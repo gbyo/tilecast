@@ -46,7 +46,11 @@ export const onRequest = defineRouteMiddleware((context) => {
     starlightRoute.entry.filePath = `src/content/docs/${starlightRoute.id}.mdx`;
   }
 
-  if (context.url.pathname.includes("/reference/api/endpoints")) {
+  if (
+    context.url.pathname.includes("/reference/api/endpoints") ||
+    starlightRoute.id === "news" ||
+    starlightRoute.id.startsWith("news/")
+  ) {
     starlightRoute.entry.data.pageContextActions = false;
   }
 });

@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "astro dev",
     "check": "node scripts/generate-content-reference.mjs --check && node scripts/check-redirects.mjs && node --test plugin-docs.test.mjs scripts/redirect-rules.test.mjs src/setup-advisor/model.test.ts && astro check",
-    "build": "node scripts/generate-content-reference.mjs --check && node scripts/check-redirects.mjs && astro build && node scripts/check-links.mjs && node scripts/check-redirects.mjs --dist && node scripts/check-navigation.mjs",
+    "build": "node scripts/generate-content-reference.mjs --check && node scripts/check-redirects.mjs && astro build && node scripts/check-links.mjs && node scripts/check-redirects.mjs --dist && node scripts/check-navigation.mjs && node scripts/check-news.mjs",
     "preview": "astro preview",
     "astro": "astro",
     "generate:content-reference": "node scripts/generate-content-reference.mjs",
@@ -18,6 +18,7 @@
     "typescript": "~6.0.3"
   },
   "dependencies": {
+    "@astrojs/rss": "^4.0.19",
     "@astrojs/starlight": "^0.42.4",
     "@fontsource-variable/geist": "^5.3.0",
     "@tilecast/design-tokens": "*",

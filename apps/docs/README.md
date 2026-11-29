@@ -132,6 +132,20 @@ publish placeholder copy.
 `pagefind: false` keeps a utility page such as the custom 404 out of search
 results. See [`STYLE.md`](STYLE.md) for when each one applies.
 
+## News and RSS
+
+`src/content/news/` is a separate collection for curated announcements, major
+releases, and project stories. Add a Markdown or MDX file with a unique,
+lowercase, hyphenated filename and `title`, `description`, and `publishedAt`
+(YYYY-MM-DD) frontmatter. The filename determines its permanent URL under
+`/news/`. Set `draft: true` to keep an unfinished article out of the public
+pages and RSS feed.
+
+The index and RSS feed are generated from the same published entries, newest
+first. The feed is at `https://tilecast.org/rss.xml`; the site advertises it
+in its HTML head for automatic discovery. Do not duplicate every release in
+News: the changelog and GitHub releases remain the detailed release history.
+
 ## Agent-friendly output
 
 The build also emits machine-readable documentation next to the HTML pages:
