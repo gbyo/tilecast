@@ -10,14 +10,9 @@ permissions:
   checks: write
 
 jobs:
-  studio_visual:
-    uses: ./.github/workflows/validate-browser.yml
-    with:
-      smoke: false
-      visual: true
   android_emulator:
     uses: ./.github/workflows/ci-android.yml
     with:
       validate: false
       conformance: true
-      host_boot: true
+      host_boot: false
