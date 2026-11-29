@@ -468,6 +468,7 @@ export class LayoutSurface implements MediaSurface {
             // as on the stage: a playing video can still present nothing.
             incoming = new HtmlVideoSurface(item, environment, epoch, {
               presentFirstFrame: true,
+              canReportProgress: () => isCurrent() && this.active && accepted,
             });
             break;
           case "widget":

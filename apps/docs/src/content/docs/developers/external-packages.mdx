@@ -5,6 +5,8 @@ description: Use versioned service grants and Player capabilities from external 
 
 External packages are untrusted third-party code installed at runtime. Their server logic runs as WebAssembly on Tilecast Server, and it reaches Tilecast through versioned service grants — never through SQL, the filesystem, or OS calls.
 
+The public SDKs and Hello Services sample are available under Apache-2.0. Your independent extension does not have to use AGPL just because it uses these SDKs. The [licensing policy](https://github.com/gbyo/tilecast/blob/main/LICENSING.md) explains where AGPL still applies. Package installation, provenance, and Marketplace requirements are unchanged.
+
 ## Request service grants
 
 Use Package API v3 or v4 and list each service in `capabilities.services` with its `{id, version}`. The install review shows every grant and the operations it unlocks before anything installs. Unknown services fail the review.
