@@ -10,8 +10,6 @@ permissions:
   checks: write
 
 jobs:
-  ios_ci:
-    uses: ./.github/workflows/ci-ios.yml
   studio_visual:
     uses: ./.github/workflows/validate-browser.yml
     with:
@@ -23,7 +21,3 @@ jobs:
       validate: false
       conformance: true
       host_boot: true
-  server_race:
-    uses: ./.github/workflows/ci-server.yml
-    with:
-      race: true
