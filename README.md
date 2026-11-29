@@ -17,11 +17,11 @@
 </h1>
 
 <p align="center">
-  <strong>Actually open source signage.</strong>
+  <strong>Signage without strings.</strong>
 </p>
 
 <p align="center">
-  Self-hosted digital signage for Android TV, Fire TV, Google TV, Linux, and Windows.
+  Create, publish and manage content across your screens with an open-source platform that runs on your own infrastructure.
 </p>
 
 <p align="center">
