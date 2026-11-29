@@ -1,0 +1,999 @@
+{
+  "playerRuntime": {
+    "title": "播放器显示区域",
+    "allowedSurfaces": "允许的区域：{{surfaces}}",
+    "priority": "优先级层级：{{tier}}",
+    "surfaces": {
+      "strip": {
+        "top": "顶部栏",
+        "bottom": "底部栏"
+      },
+      "corner": {
+        "top-left": "左上角",
+        "top-right": "右上角",
+        "bottom-left": "左下角",
+        "bottom-right": "右下角"
+      },
+      "overlay": "全屏覆盖层"
+    },
+    "tiers": {
+      "emergency": "紧急",
+      "live": "实时",
+      "scheduled": "计划",
+      "ambient": "环境"
+    }
+  },
+  "list": {
+    "title": "插件",
+    "subtitle": "为此安装添加可选的 Tilecast 功能和集成。",
+    "addAction": "添加插件",
+    "browseAction": "浏览插件",
+    "loadError": "无法加载插件。",
+    "unsupportedTitle": "来自较新 Tilecast 版本的插件",
+    "unsupportedBody_other": "{{ids}} 已记录为已安装，但不属于此版本。它们不会运行，其数据会保留以便恢复较新版本时使用。",
+    "retiredTitle": "已从 Tilecast 移除的插件",
+    "retiredBody_other": "{{ids}} 已记录为已安装，但已从 Tilecast 移除。它们不再运行，数据会保留。",
+    "loading": "正在加载插件",
+    "installedLabel": "已安装的插件",
+    "emptyTitle": "尚未安装插件",
+    "emptyDescription": "只添加此 Tilecast 安装需要的可选功能。",
+    "openAction": "打开",
+    "openLabel": "打开 {{name}}"
+  },
+  "status": {
+    "attention": "需要注意",
+    "active": "运行中",
+    "configured": "已配置",
+    "needsSetup": "需要设置"
+  },
+  "tabs": {
+    "installed": "已安装",
+    "explore": "探索",
+    "viewsLabel": "插件视图"
+  },
+  "store": {
+    "title": "探索插件",
+    "description": "Tilecast 自带的插件和官方 Tilecast Marketplace 的条目。",
+    "sourceLabel": "来源",
+    "loadError": "无法加载此插件。",
+    "emptyTitle": "没有可用插件",
+    "emptyDescription": "这些来源没有可用插件。",
+    "sources": {
+      "all": "所有来源",
+      "included": "Tilecast 自带",
+      "marketplace": "市场",
+      "custom": "自定义"
+    },
+    "featured": {
+      "title": "精选",
+      "label": "精选插件"
+    },
+    "allPlugins": "所有插件",
+    "card": {
+      "incompatible": "不兼容",
+      "moreCategories": "+{{count}}"
+    },
+    "notFoundTitle": "未找到插件",
+    "notFoundDescription": "这些来源中没有此商店条目。",
+    "backToExplore": "返回探索",
+    "marketplace": {
+      "staleTitle": "市场目录可能已过时",
+      "staleDescription": "显示上次可用的目录。",
+      "errorTitle": "无法刷新市场",
+      "refresh": "刷新目录",
+      "refreshing": "正在刷新…"
+    },
+    "detail": {
+      "version": "版本 {{version}}",
+      "installedVersion": "已安装 {{version}}",
+      "updateAvailable": "有可用更新",
+      "requires": "需要 Tilecast {{range}}",
+      "incompatible": "此条目需要 Tilecast {{range}}，当前版本不满足要求。",
+      "publisher": "发布者",
+      "license": "许可证",
+      "links": "链接",
+      "repository": "仓库",
+      "documentation": "文档",
+      "issues": "问题追踪",
+      "officialCatalog": "列于官方 Tilecast Marketplace。",
+      "featuredLabel": "重点推荐",
+      "featured": "精选条目",
+      "categoriesLabel": "类别",
+      "versionLabel": "版本",
+      "requiresLabel": "要求",
+      "digestLabel": "摘要",
+      "customNote": "从您选择的仓库添加。Tilecast 会在安装前验证其发布来源。",
+      "incompatiblePackage": "此软件包需要 Tilecast {{range}}，当前版本不满足要求。"
+    },
+    "add": {
+      "action": "从 GitHub 添加",
+      "title": "添加自定义仓库",
+      "description": "查找公开 GitHub 仓库，并在安装前审核其最新发布版本。",
+      "urlLabel": "仓库 URL",
+      "urlPlaceholder": "https://github.com/acme/tilecast-widget…",
+      "resolve": "查找",
+      "resolving": "正在查找…",
+      "install": "安装软件包",
+      "installing": "正在安装…"
+    },
+    "review": {
+      "release": "发布版本",
+      "published": "发布时间",
+      "provenance": "来源证明",
+      "signedBy": "签名者：{{signer}}",
+      "verified": "已验证",
+      "unsigned": "未签名 — 仅限开发安装",
+      "contributions": "提供的功能",
+      "noContributions": "未列出",
+      "runtime": "服务器模块",
+      "networkHosts": "出站 HTTPS 主机",
+      "backgroundJobs": "后台任务",
+      "jobSchedule": "{{id}} · 每 {{minutes}} 分钟",
+      "storage": "私有存储",
+      "storageGranted": "已授予",
+      "studioInterface": "Studio 界面",
+      "installNote": "安装会将此仓库绑定到软件包，因此更新检查会重新解析它。",
+      "catalogInstallNote": "市场条目仍是更新来源，因此更新检查会重新读取它。"
+    }
+  },
+  "catalog": {
+    "back": "所有插件",
+    "reviewDescription": "安装前审核 {{name}}。",
+    "installed": "已安装",
+    "install": "安装",
+    "reviewInstall": "审核并安装",
+    "installNote": "所有者或管理员可以安装插件。",
+    "title": "添加插件",
+    "description": "此 Tilecast 版本内置的可选功能。安装它们不会下载代码。",
+    "searchLabel": "搜索插件",
+    "searchPlaceholder": "搜索插件…",
+    "categoryLabel": "插件类别",
+    "categories": {
+      "all": "全部",
+      "display": "显示",
+      "automation": "自动化",
+      "workflow": "工作流",
+      "hardware": "硬件"
+    },
+    "emptySearchTitle": "没有匹配的插件",
+    "emptyInstalledTitle": "所有插件均已安装",
+    "emptySearchDescription": "尝试其他搜索或类别。",
+    "emptyInstalledDescription": "此安装已使用此版本提供的所有插件。",
+    "requires": "需要 {{list}}"
+  },
+  "detail": {
+    "builtIn": "Tilecast 内置",
+    "requirements": "要求",
+    "noRequirements": "没有播放器或网络要求。",
+    "uses": "使用"
+  },
+  "actionsMenu": {
+    "menuLabel": "{{name}} 插件操作",
+    "remove": "移除插件",
+    "blockedTitle": "无法移除 {{name}}",
+    "viewLabel": "查看 {{label}}",
+    "removeTitle": "移除 {{name}}？",
+    "removeDescription": "{{name}} 将离开此安装的插件列表并停止影响屏幕。您可以随时重新添加。",
+    "blockedEmpty": "此插件仍在使用中。",
+    "blockedSentence_other": "{{list}} 仍在使用此插件。",
+    "blockedWait": "等待 {{labels}} 清除后，再移除插件。",
+    "blockedDisable": "关闭此页面上的 {{disable}}，然后移除插件。",
+    "blockedDelete": "删除此页面上剩余的 {{labels}}，然后移除插件。",
+    "blockedDisableDelete": "关闭此页面上的 {{disable}} 并删除剩余的 {{labels}}，然后移除插件。"
+  },
+  "gate": {
+    "notInstalled": "{{name}} 尚未安装",
+    "installDescription": "安装 {{name}} 以开始使用。{{description}}",
+    "lockedDescription": "{{description}} 所有者或管理员可以安装它。",
+    "installAction": "安装 {{name}}",
+    "backToPlugins": "返回插件"
+  },
+  "shared": {
+    "scope": {
+      "all": "所有屏幕",
+      "screens": "单个屏幕",
+      "syncGroups": "显示组",
+      "locations": "位置"
+    },
+    "targetType": "目标类型",
+    "chooseTargets": "选择目标",
+    "available": "可用{{noun}}",
+    "selectedCount": "已选择 {{total}} 中的 {{chosen}}",
+    "nouns": {
+      "screens": "屏幕",
+      "syncGroups": "显示组",
+      "locations": "位置"
+    },
+    "empty": {
+      "screens": "尚未注册屏幕。",
+      "syncGroups": "尚无显示组。",
+      "locations": "尚无位置。"
+    },
+    "loadingNoun": "正在加载{{noun}}…",
+    "loadErrorNoun": "无法加载{{noun}}。",
+    "backToPlugins": "插件",
+    "manageNote": "更改设置需要所有者或管理员权限。",
+    "newInstance": "新实例",
+    "createInstance": "创建实例",
+    "manage": "管理",
+    "deleteTitle": "删除“{{name}}”？",
+    "deleteAction": "删除 {{name}}",
+    "nameLabel": "名称",
+    "priorityLabel": "优先级",
+    "enabledLabel": "已启用",
+    "enabledBadge": "已启用",
+    "disabledBadge": "已禁用",
+    "targetsSection": "目标"
+  },
+  "weekdays": {
+    "sunday": {
+      "short": "周日"
+    },
+    "monday": {
+      "short": "周一"
+    },
+    "tuesday": {
+      "short": "周二"
+    },
+    "wednesday": {
+      "short": "周三"
+    },
+    "thursday": {
+      "short": "周四"
+    },
+    "friday": {
+      "short": "周五"
+    },
+    "saturday": {
+      "short": "周六"
+    }
+  },
+  "history": {
+    "backLink": "噪声计",
+    "titleFallback": "噪声计",
+    "subtitle": "播放器在本地记录并通过常规心跳传送的测量值。",
+    "privacyNotice": "噪声历史存储相对噪声水平测量值，用于图表和报告。Tilecast 从不录制或存储麦克风音频。水平值相对于各播放器自身的麦克风，并非经过校准的分贝测量值。",
+    "rangeLabel": "日期范围",
+    "ranges": {
+      "today": "今天",
+      "yesterday": "昨天",
+      "sevenDays": "7 天",
+      "thirtyDays": "30 天"
+    },
+    "screenLabel": "屏幕",
+    "allScreens": "所有屏幕（合并）",
+    "screenHint": "水平值相对于各播放器自身的麦克风，因此比较屏幕时需谨慎。",
+    "exportLabel": "导出",
+    "granularity": {
+      "raw": "10 秒记录",
+      "minute": "1 分钟摘要",
+      "daily": "每日摘要"
+    },
+    "exportTitle": "导出所选范围和屏幕",
+    "exportAction": "导出 CSV",
+    "loadError": "无法加载历史。",
+    "showingSingle": "正在显示 <strong>{{name}}</strong>。",
+    "combining": "正在合并 {{count}} 个屏幕。每台播放器的水平值来自其自身麦克风，因此合并视图描述的是组，而非房间比较。",
+    "emptyTitle": "此范围内没有测量值",
+    "emptyDescription": "目标 Linux 播放器开始测量并发送心跳后，历史会显示在此处。",
+    "chartTitle": "噪声水平随时间变化",
+    "chartDescription": "根据此噪声计自身阈值显示平均值和峰值。未监视的时段留空。",
+    "chartEmpty": "尚无可绘制的测量值。",
+    "chart": {
+      "aria": "噪声水平随时间变化。警告水平 {{warning}}，过大水平 {{loud}}。",
+      "ariaLabel": "噪声水平历史图表",
+      "description": "显示随时间变化的平均和峰值噪声水平。空缺表示未监视的时段。警告阈值为 {{warning}}；过大阈值为 {{loud}}。",
+      "average": "平均",
+      "peak": "峰值",
+      "warning": "警告 {{level}}",
+      "tooLoud": "过大 {{level}}"
+    },
+    "dailyTitle": "每日比较",
+    "dailyDescription": "未监视的日期会省略，而非显示为安静。",
+    "dailyMeasureLabel": "每日指标",
+    "measures": {
+      "average": "平均水平",
+      "loud": "声音过大的时间",
+      "events": "警告事件"
+    },
+    "dailyEmpty": "尚无有测量值的日期。",
+    "summary": {
+      "averageLabel": "平均噪声水平",
+      "averageHint": "相对值，非分贝",
+      "peakLabel": "峰值噪声水平",
+      "loudLabel": "声音过大的时间",
+      "eventsLabel": "警告事件",
+      "eventsHint": "栏出现的次数",
+      "normalLabel": "正常范围内的时间",
+      "warningLabel": "警告范围内的时间",
+      "longestLabel": "最长连续声音过大时间",
+      "loudestLabel": "最响的 15 分钟",
+      "monitoredLabel": "监视时间"
+    }
+  },
+  "packages": {
+    "title": "扩展包",
+    "manageTitle": "已安装的软件包",
+    "loadError": "无法加载已安装的软件包。",
+    "contributions": "提供的功能",
+    "checkUpdate": "检查更新",
+    "upToDate": "此软件包已是最新。",
+    "updateTo": "更新到 {{version}}",
+    "rollback": "恢复上一版本",
+    "remove": "移除软件包",
+    "removeConfirmTitle": "移除此软件包？",
+    "removeConfirmBody": "这会删除 {{packageId}} 的安装及其提供的功能。自定义仓库绑定会保留以供重新安装。",
+    "blockedResource": "{{count}} {{label}}",
+    "blockedInstruction": "删除剩余内容后重试。",
+    "addedContributions": "此版本新增",
+    "removedContributions": "此版本移除",
+    "removedWarning": "更新不会删除任何内容：如果仍有内容使用已移除的功能，更新会等待您删除它。",
+    "studioTitle": "软件包界面",
+    "studioUnavailable": "无法加载软件包界面。",
+    "jobsTitle": "后台任务",
+    "jobsLoadError": "无法加载后台任务。",
+    "jobEvery": "每 {{minutes}} 分钟",
+    "jobNext": "下次运行",
+    "jobNever": "从未运行",
+    "jobOk": "成功",
+    "jobFailed": "失败",
+    "jobFailures": "连续失败 {{count}} 次"
+  },
+  "storeDetail": {
+    "by": "由 {{publisher}} 发布",
+    "byLinked": "由 <publisher>{{publisher}}</publisher> 发布",
+    "publisherLinkLabel": "{{publisher}}，仓库（在新标签页打开）",
+    "publisherSiteLinkLabel": "{{publisher}}，网站（在新标签页打开）",
+    "badgesLabel": "插件详情",
+    "sourceBadge": {
+      "included": "自带",
+      "marketplace": "市场",
+      "custom": "自定义"
+    },
+    "incompatible": {
+      "title": "与此 Tilecast 版本不兼容",
+      "body": "此插件需要 Tilecast {{range}}。"
+    },
+    "about": {
+      "title": "关于",
+      "cardTitle": "关于此软件包",
+      "customTitle": "自定义软件包",
+      "customNotice": "未经市场审核或筛选。",
+      "noDownload": "不会下载外部软件包。此插件随当前 Tilecast 版本提供。",
+      "source": "来源",
+      "marketplaceSource": "官方 Tilecast Marketplace",
+      "customSource": "自定义 GitHub 仓库",
+      "provenance": "来源证明",
+      "verified": "已验证发布来源",
+      "verifiedOnInstall": "安装时验证",
+      "reportIssue": "报告问题"
+    },
+    "adds": {
+      "title": "此插件添加的功能",
+      "pending": "安装前，安装审核会列出它添加的功能。",
+      "none": "此软件包未向 Studio 添加内容。"
+    },
+    "kinds": {
+      "widget": "小组件",
+      "dataSource": "数据源",
+      "plugin": "插件"
+    },
+    "kindDescriptions": {
+      "widget": "添加可放入布局的小组件。",
+      "dataSource": "向兼容的小组件提供数据。",
+      "plugin": "添加在 Studio 中拥有独立页面的插件。",
+      "other": "向 Studio 添加内容。"
+    },
+    "permissions": {
+      "title": "权限和行为",
+      "pending": "安装前，安装审核会列出请求的权限。",
+      "noneTitle": "无特殊权限",
+      "noneBody": "此插件不请求网络访问、本地存储、后台任务、自定义 Studio 界面或 Tilecast 服务。"
+    },
+    "capabilities": {
+      "network": {
+        "title": "网络访问",
+        "body": "可连接到："
+      },
+      "storage": {
+        "title": "本地存储",
+        "body": "在 Tilecast 服务器上存储此插件自己的数据。"
+      },
+      "background": {
+        "title": "后台活动",
+        "body_other": "运行 {{count}} 个定时任务。"
+      },
+      "realtime": {
+        "title": "高频后台活动",
+        "body": "每隔几秒运行一个有界后台任务，即使 Studio 已关闭。"
+      },
+      "studioUI": {
+        "title": "Studio 界面",
+        "body": "向 Studio 添加自己的配置界面。"
+      },
+      "service": {
+        "version": "版本 {{version}}",
+        "operationMutating": "{{title}}（更改数据）",
+        "categories": {
+          "read": "读取",
+          "directory": "目录",
+          "manage": "管理",
+          "audit": "审计"
+        }
+      }
+    },
+    "requirements": {
+      "title": "要求"
+    },
+    "status": {
+      "title": "软件包状态",
+      "compatible": "与此服务器兼容",
+      "incompatible": "与此服务器不兼容",
+      "notCompatible": "不兼容",
+      "upToDate": "已是最新 · {{version}}",
+      "notInstalled": "未安装",
+      "installedOn": "安装于 {{date}}"
+    },
+    "update": {
+      "check": "检查更新",
+      "review": "审核更新",
+      "checkAgain": "再次检查"
+    },
+    "technical": {
+      "title": "技术详情",
+      "packageId": "软件包 ID",
+      "registry": "注册表",
+      "signer": "签名者",
+      "releaseTag": "发布标签",
+      "runtime": "运行时模块",
+      "source": "来源",
+      "contributions": "提供的功能",
+      "jobIds": "后台任务 ID"
+    },
+    "screenshots": {
+      "title": "屏幕截图",
+      "slide": "屏幕截图 {{current}} / {{total}}",
+      "open": "放大屏幕截图：{{alt}}",
+      "unavailable": "屏幕截图不可用",
+      "lightboxTitle": "屏幕截图 {{current}} / {{total}}",
+      "previous": "上一张截图",
+      "next": "下一张截图",
+      "position": "{{current}} / {{total}}"
+    },
+    "review": {
+      "installTitle": "审核 {{name}}",
+      "installDescription": "安装前检查此插件添加的功能及其权限。",
+      "updateTitle": "更新 {{name}}",
+      "updateDescription": "应用前审核版本 {{version}} 的更改。",
+      "confirmInstall": "安装插件",
+      "verification": "验证",
+      "contributionChanges": "新增功能的更改",
+      "noContributionChanges": "此软件包添加的功能没有变化。",
+      "permissionChanges": "权限更改",
+      "noPermissionChanges": "权限没有变化。",
+      "permissionsAdded": "新增权限",
+      "permissionsChanged": "已更改权限",
+      "permissionsRemoved": "已移除权限",
+      "previously": "之前：{{value}}",
+      "versionChange": "从 {{from}} 到 {{to}}"
+    },
+    "settings": {
+      "title": "插件设置",
+      "description": "无需离开 Tilecast 即可配置此插件。"
+    },
+    "jobs": {
+      "description": "此插件按计划在 Tilecast 服务器上运行的工作。",
+      "lastRun": "上次运行 {{when}} · {{status}}",
+      "lastFailed": "上次失败运行 {{when}}",
+      "successful": "成功",
+      "nextRun": "下次运行 {{when}}"
+    },
+    "cadence": {
+      "minute": "每分钟",
+      "hour": "每小时",
+      "day": "每天",
+      "every": "每 {{interval}}"
+    },
+    "danger": {
+      "title": "危险区域",
+      "removeTitle": "移除此插件",
+      "removeBody": "移除会删除此软件包的安装及其添加的功能。必须先删除仍在使用它的内容。"
+    },
+    "management": {
+      "title": "软件包管理",
+      "rollbackBody": "返回上次更新前生效的版本。",
+      "confirmTitle": "恢复上一版本？",
+      "confirmBody": "{{name}} 将返回上次更新前生效的版本。如果内容仍使用较新版本添加的功能，恢复会等待您删除该内容。"
+    }
+  },
+  "hosted": {
+    "settings": "设置",
+    "new": "New {{noun}}",
+    "manage": "管理",
+    "priorityValue": "priority {{priority}}",
+    "loadError": "无法加载{{noun}}。",
+    "emptyTitle": "No {{noun}} yet",
+    "emptyDescription": "Create a {{noun}} to get started.",
+    "deleteBody": "This {{noun}} will be removed from its screens.",
+    "removedToast": "The {{noun}} was removed.",
+    "createdToast": "The {{noun}} was created.",
+    "updatedToast": "The {{noun}} was saved.",
+    "settingsSaved": "设置已保存。",
+    "createTitle": "New {{noun}}",
+    "manageTitle": "Manage {{noun}}",
+    "general": "一般",
+    "name": "名称",
+    "nameRequired": "Enter a name.",
+    "enabled": "已启用",
+    "enabledHint": "A disabled item is kept but not shown on any screen.",
+    "priority": "优先级",
+    "priorityHint": "Higher numbers win when items overlap. From {{min}} to {{max}}.",
+    "targets": "屏幕",
+    "targetRequired": "选择至少一个目标。",
+    "secretRequired": "{{label}}为必填项。",
+    "scheduleHeading": "When it shows",
+    "windowHint": "Shown from the start to the end, in the viewer's own time zone.",
+    "weeklyHint": "Shown on the chosen days between the start and end times, in the chosen time zone.",
+    "schedule": {
+      "startsAt": "开始",
+      "endsAt": "结束",
+      "timezone": "时区",
+      "days": "每周日期",
+      "startTime": "从",
+      "endTime": "Until"
+    },
+    "leaveTitle": "不保存就离开？",
+    "leaveBody": "You have unsaved changes.",
+    "conflictTitle": "Someone else saved a newer version",
+    "conflictBody": "Your changes were not saved, so nothing was overwritten. Reload the latest version, then make your change again.",
+    "conflictReload": "Reload the latest version",
+    "breadcrumbs": {
+      "list": "列表",
+      "new": "新",
+      "edit": "编辑",
+      "settings": "设置",
+      "connections": "Connections",
+      "newConnection": "New connection",
+      "connection": "连接方式",
+      "feeds": "提供给",
+      "feedRecords": "Records",
+      "status": "状态",
+      "webhooks": "网络钩子"
+    },
+    "connections": {
+      "title": "Connections",
+      "description": "Where this plugin may send requests. You choose the origin of a local connection and give each network permission separately.",
+      "open": "Connections",
+      "new": "New connection",
+      "createTitle": "New connection",
+      "manageTitle": "Manage connection",
+      "emptyTitle": "No connections yet",
+      "emptyDescription": "Create a connection, then choose it in the plugin's settings.",
+      "loadError": "The connections could not be loaded.",
+      "definition": "Kind",
+      "definitionHint": "What the plugin uses this connection for. It cannot change later.",
+      "name": "名称",
+      "nameRequired": "Enter a name.",
+      "origin": "Origin",
+      "originHint": "Scheme, host, and optional port, for example https://calendar.example.org. No path.",
+      "originRequired": "Enter an origin.",
+      "originInvalid": "Enter an origin such as https://example.org, without a path, query, or user name.",
+      "originHttps": "This connection uses HTTPS only.",
+      "approvedOrigins": "Approved origins",
+      "save": "保存",
+      "create": "Create connection",
+      "createdToast": "The connection was created.",
+      "savedToast": "The connection was saved.",
+      "deletedToast": "The connection was deleted.",
+      "consentsSavedToast": "The permissions were saved.",
+      "deleteTitle": "删除{{name}}？",
+      "deleteBody": "Plugin code can no longer use this connection.",
+      "delete": "Delete connection",
+      "referencesTitle": "使用者",
+      "noReferences": "No setting or item uses this connection.",
+      "referenceSettings": "插件设置",
+      "inUseHint": "Choose another connection where it is used before you delete it.",
+      "status": {
+        "ready": "准备好",
+        "origin_required": "Needs an origin",
+        "private_network_consent_required": "Needs private network permission",
+        "plain_http_consent_required": "Needs plain HTTP permission",
+        "declaration_removed": "No longer declared by the plugin",
+        "oauth_client_required": "Needs an OAuth client",
+        "oauth_not_connected": "未连接",
+        "oauth_reconnect_required": "Reconnect required"
+      },
+      "notices": {
+        "consents_need_confirmation": "The plugin changed what this connection may do since the permissions were given. Give them again to use them.",
+        "private_addresses_need_consent": "Private network addresses are refused until you allow them.",
+        "oauth_refresh_failing": "The provider could not renew access recently. Requests use the current token until it expires.",
+        "oauth_revocation_failed": "At the last disconnect, the provider could not be asked to revoke Tilecast's access."
+      },
+      "consents": {
+        "title": "Network permissions",
+        "description": "Each permission is separate. Saving the name or origin never changes them, and a new origin clears them.",
+        "privateNetwork": {
+          "label": "Allow private network addresses",
+          "description": "Lets this connection reach addresses on your local network: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, and fc00::/7. Loopback, link-local, and cloud metadata addresses are always refused."
+        },
+        "plainHttp": {
+          "label": "Allow plain HTTP",
+          "description": "Lets this connection send unencrypted requests to its origin on the local network. Anyone on that network can read and change the traffic."
+        },
+        "plaintextSecret": {
+          "label": "Allow secrets over plain HTTP",
+          "description": "Lets this connection send a stored secret, such as an API key, in an unencrypted request. Anyone on the local network can read the secret."
+        },
+        "requiresPrivateNetwork": "Allow private network addresses first.",
+        "requiresPlainHttp": "Allow plain HTTP first.",
+        "givenAt": "Given {{date}}",
+        "save": "Save permissions",
+        "confirmTitle": "Give these permissions?",
+        "confirmBody": "You are allowing: {{list}}. You can remove a permission at any time.",
+        "confirm": "Give permissions",
+        "none": "This connection needs no network permission."
+      },
+      "field": {
+        "none": "No connection",
+        "manage": "Manage connections",
+        "empty": "Create a connection for this field first.",
+        "missing": "The chosen connection no longer exists."
+      },
+      "review": {
+        "title": "Network connections",
+        "security": "Where data can go",
+        "operatorOrigin": "Sends requests to an origin you choose",
+        "fixedOrigins": "Sends requests to {{origins}}",
+        "privateNetwork": "Can reach your private network after you allow it",
+        "plainHttp": "Can use unencrypted HTTP on your local network after you allow it",
+        "plaintextSecret": "Can send a secret over unencrypted HTTP after you allow it",
+        "response": "Accepts responses up to {{size}}",
+        "timeout": "Waits up to {{seconds}} seconds for a response",
+        "oauthAuthorization": "Sends you to {{endpoint}} to grant access",
+        "oauthToken": "Exchanges tokens with {{endpoint}}",
+        "oauthRevocation": "Asks {{endpoint}} to revoke access when you disconnect",
+        "oauthScopes": "Requests access: {{scopes}}"
+      },
+      "oauth": {
+        "title": "Provider account",
+        "description": "Tilecast signs in to the provider with an OAuth client that you register. Tilecast stores the tokens encrypted; plugin code and screens never receive them.",
+        "status": {
+          "not_connected": "未连接",
+          "connected": "已连接",
+          "reconnect_required": "Reconnect required"
+        },
+        "connectedAt": "Connected {{date}}",
+        "refreshedAt": "Access renewed {{date}}",
+        "scopes": "Access requested",
+        "callbackUrl": "Redirect URI",
+        "callbackUrlHint": "Register this exact address with the provider as an authorized redirect URI.",
+        "copy": "Copy redirect URI",
+        "copied": "The redirect URI was copied.",
+        "copyFailed": "The redirect URI could not be copied.",
+        "clientId": "Client ID",
+        "clientIdHint": "From the OAuth client you registered with the provider.",
+        "clientSecret": "Client secret",
+        "clientSecretHint": "Tilecast stores it encrypted and never shows it again.",
+        "saveClient": "Save client",
+        "clientSavedToast": "The OAuth client was saved.",
+        "changeClientTitle": "Change the client ID?",
+        "changeClientBody": "Tilecast deletes this connection's tokens. Connect again with the new client.",
+        "changeClientConfirm": "Change client ID",
+        "connect": "Connect",
+        "reconnect": "Reconnect",
+        "connecting": "Opening the provider…",
+        "completing": "Finishing the connection…",
+        "disconnect": "断开连接",
+        "disconnectTitle": "Disconnect {{name}}?",
+        "disconnectBody": "Tilecast asks the provider to revoke its access and deletes its tokens. Requests through this connection stop until you connect again.",
+        "disconnectedToast": "The connection was disconnected.",
+        "disconnectBeforeDelete": "Disconnect this connection before you delete it, so the provider can revoke Tilecast's access.",
+        "unavailable": {
+          "public_url_https_required": "To connect, set TILECAST_PUBLIC_URL to an https address. Providers do not send an authorization response to an unencrypted address.",
+          "client_id_required": "Enter and save the client ID first.",
+          "client_secret_required": "Enter and save the client secret first."
+        },
+        "lastError": "Renewing access failed {{date}}.",
+        "refreshError": {
+          "invalid_grant": "The provider no longer accepts this connection. Connect it again.",
+          "token_rejected": "The provider refused the request. Check the client ID and the client secret.",
+          "token_endpoint_unavailable": "The provider could not be reached. Tilecast tries again later.",
+          "invalid_token_response": "The provider sent an answer Tilecast could not use.",
+          "client_secret_unavailable": "The client secret is missing or cannot be read. Enter it again.",
+          "other": "Tilecast could not renew access."
+        },
+        "revocation": {
+          "confirmed": "The provider confirmed that it revoked Tilecast's access.",
+          "failed": "Tilecast deleted its tokens; the provider could not be asked to revoke access. Remove Tilecast's access in your account at the provider.",
+          "not_declared": "Tilecast deleted its tokens. This provider has no revocation address; remove Tilecast's access in your account at the provider if you no longer use it."
+        },
+        "result": {
+          "connected": "The connection is connected to the provider.",
+          "error": "The provider did not connect this connection.",
+          "reasons": {
+            "invalid_state": "The sign-in expired, was already used, or was started by someone else. Select Connect again.",
+            "provider_denied": "Access was not granted at the provider.",
+            "invalid_response": "The provider's answer was incomplete. Select Connect again.",
+            "connection_changed": "The connection changed during sign-in. Select Connect again.",
+            "invalid_grant": "The provider refused the authorization code. Check the redirect URI and select Connect again.",
+            "token_rejected": "The provider refused the client. Check the client ID and the client secret.",
+            "token_endpoint_unavailable": "The provider could not be reached. Try again later.",
+            "invalid_token_response": "The provider sent an answer Tilecast could not use.",
+            "client_secret_unavailable": "The client secret is missing or cannot be read. Enter it again.",
+            "unavailable": "Tilecast could not finish connecting. Try again."
+          }
+        }
+      }
+    },
+    "feeds": {
+      "title": "提供给",
+      "description": "Data this plugin publishes. Each feed is a Data Source that Widgets can show. The plugin keeps the records up to date; you can change some fields here.",
+      "loadError": "The feeds could not be loaded.",
+      "emptyTitle": "Nothing published yet",
+      "emptyDescription": "The plugin publishes its feeds once it is set up and connected.",
+      "stale": "Late",
+      "current": "已是最新",
+      "open": "Records",
+      "neverPublished": "Not published yet",
+      "publishedAt": "Published {{date}}",
+      "recordsDescription": "The records as screens show them. Values from the provider stay unchanged; your changes are kept separately.",
+      "revision": "修订版 {{revision}}",
+      "noRecords": "The last publication has no records.",
+      "recordId": "Record",
+      "actions": "操作",
+      "view": "视图",
+      "openRecord": "View record {{id}}",
+      "recordTitle": "Record {{id}}",
+      "recordDescription": "Each field shows the value from the provider and the value on screens. You can change only the fields the plugin allows.",
+      "overridden": "Changed here",
+      "personal": "Personal",
+      "upstream": "From the provider",
+      "effective": "使用中的屏幕",
+      "local": "Your value",
+      "localHint": "Your value always wins over the provider. Leave it empty and save to use the provider value again.",
+      "localUntilChangedHint": "Your value wins until the provider changes this field. Then Tilecast removes your value and shows the new one.",
+      "saveOverride": "保存",
+      "clearOverride": "Use provider value",
+      "close": "关闭",
+      "imageFromProvider": "An image from the provider",
+      "imageReady": "Image ready",
+      "imageMissing": "无图像",
+      "policy": {
+        "upstream": "Provider only",
+        "local": "Your value wins",
+        "local_until_changed": "Yours until the provider changes it"
+      },
+      "removed": {
+        "upstream_changed": "Your value was removed on {{date}} because the provider changed this field.",
+        "feed_version_changed": "Your value was removed on {{date}} because the plugin changed this feed.",
+        "retention": "Your value was removed on {{date}} when its retention period ended."
+      },
+      "imageFailure": {
+        "http_refused": "The image address is not HTTPS, so Tilecast did not load it.",
+        "auth_required": "The provider refused access to the image. Check the connection.",
+        "fetch_failed": "Tilecast could not download the image.",
+        "invalid_image": "The file is not a supported image.",
+        "image_too_large": "The image is too large.",
+        "processing_failed": "Tilecast could not store the image.",
+        "quota_exceeded": "The plugin has no room left for images."
+      },
+      "records_other": "{{count}} 条记录",
+      "widgetsUsing_other": "Used by {{count}} Widgets",
+      "imageIssues_other": "{{count}} image problems",
+      "review": {
+        "title": "Data for screens",
+        "perInstance": "Publishes a Data Source ({{provider}}) for each item you create.",
+        "organization": "Publishes one Data Source ({{provider}}).",
+        "images": "Downloads pictures from the provider and keeps them privately for this plugin.",
+        "personal_other": "{{field}} is personal data, deleted {{count}} days after it last changes"
+      }
+    },
+    "status": {
+      "title": "状态",
+      "description": "The work Tilecast runs for this plugin, and problems you can act on.",
+      "loadError": "The status could not be loaded.",
+      "open": "状态",
+      "deliveries": {
+        "title": "Plugin work",
+        "healthy": "No problems",
+        "parked_other": "{{count}}需要注意",
+        "pending_other": "{{count}} 等待",
+        "running_other": "{{count}} running",
+        "lastFailure": "Last failure: {{reason}} ({{date}})",
+        "expiredTitle_other": "{{count}} items expired",
+        "expiredDescription": "The plugin never received this work: it waited more than 7 days, or it failed and nobody retried it within 14 days. Last expiry: {{date}}."
+      },
+      "parked": {
+        "title_other": "{{count}} items failed 8 times",
+        "description": "Retry runs the plugin again with the same item. Discard removes the item; the plugin never receives it.",
+        "ownerOnly": "Only an Owner can retry or discard these items.",
+        "meta": "{{reason}} · {{attempts}} attempts · Failed {{parked}} · Removed {{expires}}",
+        "retry": "重试",
+        "discard": "放弃",
+        "discardTitle": "Discard this item?",
+        "discardBody": "The plugin never receives it. You cannot undo this.",
+        "retriedToast": "The item will run again.",
+        "discardedToast": "The item was discarded."
+      },
+      "kinds": {
+        "timer": "Timer",
+        "event": "事件",
+        "webhook": "Webhook request"
+      },
+      "failures": {
+        "handler_error": "The plugin reported an error",
+        "handler_timeout": "The plugin did not finish within 30 seconds",
+        "handler_panic": "The plugin stopped unexpectedly",
+        "lease_expired": "The Server stopped while the plugin ran"
+      }
+    },
+    "events": {
+      "publishedBy": "Published by {{publisher}}",
+      "publisher": {
+        "core": "Tilecast",
+        "plugin": "{{name}} ({{id}})",
+        "unknown": "the plugin {{id}}, which this Tilecast release does not include"
+      },
+      "core": {
+        "screenStatusChanged": "A screen goes offline or comes back",
+        "takeoverStarted": "A Takeover starts",
+        "takeoverEnded": "A Takeover ends",
+        "takeoverSuspended": "A stronger Takeover hides a Takeover on all its screens",
+        "incidentOpened": "An incident opens",
+        "incidentRecovered": "An incident closes",
+        "scheduleChanged": "A schedule changes",
+        "feedStale": "One of this plugin's feeds stops updating"
+      },
+      "status": {
+        "subscriptions": {
+          "title": "Events this plugin receives",
+          "description": "Tilecast delivers these events to the plugin. An inactive event is not delivered until its reason is fixed.",
+          "active": "活跃",
+          "inactive": "不活跃"
+        },
+        "reasons": {
+          "publisher_unknown": "The plugin that publishes this event is not part of this Tilecast release.",
+          "publisher_not_installed": "{{publisher}} is not installed. Install it to receive this event.",
+          "event_not_declared": "{{publisher}} does not publish this event version.",
+          "no_own_feeds": "This event reports only this plugin's own feeds, and the plugin has none.",
+          "other": "Tilecast does not deliver this event now."
+        },
+        "published": {
+          "title": "Events this plugin publishes",
+          "noSubscribers": "No installed plugin receives it",
+          "subscribers_other": "{{count}} installed plugins receive it",
+          "schemaChangedTitle": "Not published: the payload changed",
+          "schemaChanged": "The payload of this event version is different from the one this installation recorded when the plugin first published it. Tilecast refuses to publish it, so subscribers do not receive data they cannot read. The plugin must publish the change as a new version."
+        }
+      },
+      "review": {
+        "title": "Events",
+        "description": "Events let plugins react to Tilecast and to each other. This list is for your information: installing the plugin does not give it more access.",
+        "publishes": "Publishes",
+        "subscribes": "Receives",
+        "coreEvent": "Tilecast event",
+        "pluginEvent": "Plugin event",
+        "fields_other": "{{count}} 个字段"
+      }
+    },
+    "webhooks": {
+      "title": "网络钩子",
+      "description": "Addresses where other systems send requests to this plugin. Tilecast checks each request before the plugin sees it.",
+      "loadError": "The webhooks could not be loaded.",
+      "open": "网络钩子",
+      "endpoint": "Endpoint address",
+      "copy": "复制{{label}}",
+      "copied": "已复制",
+      "copyFailed": "Could not copy. Select the text and copy it.",
+      "verification": "验证",
+      "acknowledgement": "Answer",
+      "ackStatus": "HTTP {{status}} after the request is stored",
+      "handshake": "Endpoint check",
+      "signingSecret": "Signing secret",
+      "enterSecret": "Enter it in Settings",
+      "never": "从未",
+      "accepted_other": "{{count}} requests accepted. Last: {{when}}.",
+      "duplicates_other": "{{count}} repeated requests ignored.",
+      "pending_other": "{{count}} requests wait for the plugin.",
+      "lastRefused": "Last refused: {{reason}} ({{when}}).",
+      "authentication": {
+        "token": "Token",
+        "signature": "Signed",
+        "fetch-back": "Fetch back"
+      },
+      "schemes": {
+        "standard-webhooks": "Standard Webhooks signature",
+        "hmac-sha256": "HMAC-SHA256 signature",
+        "verify": "Checked by the plugin"
+      },
+      "handshakes": {
+        "echo-query": "Tilecast answers the provider's check",
+        "echo-json": "Tilecast answers the provider's signed check"
+      },
+      "reachability": {
+        "available": "The public address uses HTTPS. Tilecast cannot test whether the provider can reach it.",
+        "public_https_required": "This webhook needs a public HTTPS address. Set TILECAST_PUBLIC_URL to an HTTPS address that the provider can reach.",
+        "local_network": "The public address uses plain HTTP. Systems on your network that can reach this address can use the webhook.",
+        "public_url_missing": "TILECAST_PUBLIC_URL is not set to a usable address, so this webhook has no endpoint."
+      },
+      "refusals": {
+        "token_invalid": "the token was missing, wrong, or revoked",
+        "signing_secret_unavailable": "the signing secret is not set",
+        "signing_secret_unusable": "the signing secret has the wrong format",
+        "signature_missing": "the request was not signed",
+        "signature_invalid": "the signature did not match",
+        "timestamp_missing": "the signed time was missing",
+        "timestamp_out_of_range": "the signed time was more than 5 minutes off",
+        "delivery_id_missing": "the delivery ID was missing",
+        "verify_failed": "the plugin's check refused it",
+        "verify_timeout": "the plugin's check took longer than 1 second",
+        "verify_panic": "the plugin's check failed",
+        "event_id_invalid": "the event ID was missing or invalid",
+        "rate_limited": "too many requests from one address",
+        "queue_full": "too many requests wait for the plugin",
+        "header_too_large": "a header was too long",
+        "body_too_large": "the body was larger than 64 KiB",
+        "handshake_value_too_large": "the check value was missing or too long"
+      },
+      "secretStates": {
+        "set": "Set",
+        "not_set": "未设置",
+        "needs_value": "Needs a new value"
+      },
+      "tokens": {
+        "title": "Tokens",
+        "description": "A sending system puts the token in the Authorization header after the word Bearer. Each token works only for this webhook.",
+        "shownOnce": "Copy this token now. Tilecast stores only a hash of it and cannot show it again.",
+        "newToken": "New token",
+        "dismiss": "I copied it",
+        "name": "令牌名称",
+        "create": "创建代币",
+        "created": "令牌已创建",
+        "empty": "No tokens yet.",
+        "manageOnly": "Only accounts that manage plugins can create or revoke tokens.",
+        "revoked": "Token revoked",
+        "revokeTitle": "Revoke {{name}}?",
+        "revokeBody": "Systems that use this token stop working at once. A revoked token cannot be turned back on.",
+        "revoke": "撤销",
+        "revokedBadge": "已撤销",
+        "lastUsed": "last used {{when}}",
+        "neverUsed": "never used"
+      },
+      "status": {
+        "title": "网络钩子",
+        "description": "Whether each inbound address can work here.",
+        "attention": "需要注意",
+        "ready": "准备好",
+        "lastAccepted": "Last accepted {{when}}",
+        "noneAccepted": "No request accepted yet",
+        "lastRefusal": "last refused: {{reason}}"
+      },
+      "review": {
+        "title": "网络钩子",
+        "description": "Addresses on your Server where other systems send requests to this plugin. Tilecast checks each request; the plugin never chooses its own address.",
+        "publicHttps": "needs a public HTTPS address",
+        "localAllowed": "works from your network",
+        "handshake": "{{handshake}}",
+        "secret": "You enter the provider's signing secret in the plugin's settings. The plugin never reads it."
+      }
+    }
+  },
+  "secrets": {
+    "state": {
+      "set": "Set",
+      "not_set": "未设置",
+      "needs_value": "Needs a new value"
+    },
+    "enterPlaceholder": "Enter a value",
+    "replacePlaceholder": "Enter a new value to replace it",
+    "clear": "清除",
+    "keep": "保留"
+  },
+  "secretKeys": {
+    "exportTitle": "Export your plugin secret keys",
+    "exportBody": "Plugin secrets are encrypted with keys stored on the server, outside backups. Export them and keep the file somewhere safe, apart from your backups; without it a restored server asks for every secret again.",
+    "confirm": "I exported and stored the keys",
+    "unreadableTitle": "Some plugin secrets need a new value",
+    "unreadableBody": "{{count}} stored secret(s) cannot be read on this server, for example after a restore without the original keys. Enter them again where they are set."
+  }
+}

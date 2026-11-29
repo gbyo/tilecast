@@ -1,6 +1,6 @@
 # Contributing to Tilecast
 
-Thank you for helping build open signage infrastructure. By contributing, you agree that your contribution is licensed under AGPL-3.0-only.
+Thank you for helping build open signage infrastructure. By contributing, you agree to license your contribution under the license of each file it changes or adds, as described in [LICENSING.md](LICENSING.md). This is AGPL-3.0-only for the core and Apache-2.0 for the listed SDKs and public contracts.
 
 1. Open an issue for substantial behavior or protocol changes before implementation.
 2. Keep changes within the current milestone and preserve package boundaries.

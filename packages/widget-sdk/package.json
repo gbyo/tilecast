@@ -2,7 +2,7 @@
   "name": "@tilecast/widget-sdk",
   "version": "1.0.0",
   "private": true,
-  "license": "AGPL-3.0-only",
+  "license": "Apache-2.0",
   "description": "The Tilecast Widgets V2 contract: defineWidget(), the Widget manifest schema, discovery, the shared WidgetMount and test helpers.",
   "type": "module",
   "exports": {
