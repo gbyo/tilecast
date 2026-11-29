@@ -63,9 +63,11 @@ export function useViewport(kind: "desktop" | "tablet" | "phone") {
     matches:
       query === "(min-width: 1024px)"
         ? kind === "desktop"
-        : query === "(max-width: 639px)"
-          ? kind === "phone"
-          : false,
+        : query === "(max-width: 1023px)"
+          ? kind !== "desktop"
+          : query === "(max-width: 639px)"
+            ? kind === "phone"
+            : false,
     media: query,
     addEventListener: () => undefined,
     removeEventListener: () => undefined,
