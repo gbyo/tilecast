@@ -20,7 +20,7 @@ These principles are self-contained. No external agent plugin or skill is requir
 Tilecast is a polished, open-source, self-hosted digital signage platform.
 
 - Product name: **Tilecast**
-- Tagline: **Open signage, built to stay on.**
+- Tagline: **Signage without strings.**
 - License: **AGPL-3.0-only** for the core; **Apache-2.0** for the SDKs and public contracts listed in [LICENSING.md](LICENSING.md). Preserve these boundaries and do not add AGPL-only code or runtime dependencies to the Apache-licensed SDKs.
 - Deployment model: one organization per installation
 - Primary users: schools, libraries, churches, local governments, nonprofits, and small businesses
