@@ -1,0 +1,1072 @@
+{
+  "playerRuntime": {
+    "title": "Superfícies Player",
+    "allowedSurfaces": "Superfícies permitidas: {{surfaces}}",
+    "priority": "Nível de prioridade: {{tier}}",
+    "surfaces": {
+      "strip": {
+        "top": "Faixa superior",
+        "bottom": "Faixa inferior"
+      },
+      "corner": {
+        "top-left": "Canto superior esquerdo",
+        "top-right": "Canto superior direito",
+        "bottom-left": "Canto inferior esquerdo",
+        "bottom-right": "Canto inferior direito"
+      },
+      "overlay": "Sobreposição de tela inteira"
+    },
+    "tiers": {
+      "emergency": "Emergência",
+      "live": "Ao vivo",
+      "scheduled": "Agendado",
+      "ambient": "Ambiente"
+    }
+  },
+  "list": {
+    "title": "Plug-ins",
+    "subtitle": "Adicione recursos e integrações Tilecast opcionais a esta instalação.",
+    "addAction": "Adicionar plug-in",
+    "browseAction": "Procure plug-ins",
+    "loadError": "Os plug-ins não puderam ser carregados.",
+    "unsupportedTitle": "Plug-ins de uma versão mais recente do Tilecast",
+    "unsupportedBody_one": "{{ids}} é registrado como instalado, mas não faz parte desta versão. Ele não será executado e seus dados serão mantidos para quando a versão mais recente retornar.",
+    "unsupportedBody_many": "{{ids}} são registrados como instalados, mas não fazem parte desta versão. Eles não serão executados e seus dados serão mantidos para quando a versão mais recente retornar.",
+    "unsupportedBody_other": "{{ids}} são registrados como instalados, mas não fazem parte desta versão. Eles não serão executados e seus dados serão mantidos para quando a versão mais recente retornar.",
+    "retiredTitle": "Plug-ins removidos de Tilecast",
+    "retiredBody_one": "{{ids}} é registrado como instalado, mas foi removido de Tilecast. Ele não é mais executado e seus dados são mantidos.",
+    "retiredBody_many": "{{ids}} são registrados como instalados, mas foram removidos de Tilecast. Eles não são mais executados e seus dados são mantidos.",
+    "retiredBody_other": "{{ids}} são registrados como instalados, mas foram removidos de Tilecast. Eles não são mais executados e seus dados são mantidos.",
+    "loading": "Carregando plug-ins",
+    "installedLabel": "Plug-ins instalados",
+    "emptyTitle": "Nenhum plug-in instalado",
+    "emptyDescription": "Adicione apenas os recursos opcionais necessários para a instalação do Tilecast.",
+    "openAction": "Abrir",
+    "openLabel": "Abra {{name}}"
+  },
+  "status": {
+    "attention": "Atenção",
+    "active": "Ativo",
+    "configured": "Configurado",
+    "needsSetup": "Precisa de configuração"
+  },
+  "tabs": {
+    "installed": "Instalado",
+    "explore": "Explorar",
+    "viewsLabel": "Visualizações de plug-in"
+  },
+  "store": {
+    "title": "Explorar plug-ins",
+    "description": "Plugins incluídos no Tilecast e listagens do Tilecast Marketplace oficial.",
+    "sourceLabel": "Fonte",
+    "loadError": "Este plugin não pôde ser carregado.",
+    "emptyTitle": "Nenhum plug-in disponível",
+    "emptyDescription": "Nenhum plug-in está disponível nessas fontes.",
+    "sources": {
+      "all": "Todas as fontes",
+      "included": "Incluído com Tilecast",
+      "marketplace": "Mercado",
+      "custom": "Personalizado"
+    },
+    "featured": {
+      "title": "Destaque",
+      "label": "Plug-ins em destaque"
+    },
+    "allPlugins": "Todos os plug-ins",
+    "card": {
+      "incompatible": "Incompatível",
+      "moreCategories": "+{{count}}"
+    },
+    "notFoundTitle": "Plug-in não encontrado",
+    "notFoundDescription": "Esta entrada da loja não está disponível nessas fontes.",
+    "backToExplore": "Voltar para explorar",
+    "marketplace": {
+      "staleTitle": "O catálogo do Marketplace pode estar desatualizado",
+      "staleDescription": "Mostrando o último catálogo disponível.",
+      "errorTitle": "Não foi possível atualizar o Marketplace",
+      "refresh": "Atualizar catálogo",
+      "refreshing": "Refrescante…"
+    },
+    "detail": {
+      "version": "Versão {{version}}",
+      "installedVersion": "{{version}} instalado",
+      "updateAvailable": "Atualização disponível",
+      "requires": "Requer Tilecast {{range}}",
+      "incompatible": "Esta listagem requer Tilecast {{range}}, que esta versão não satisfaz.",
+      "publisher": "Editora",
+      "license": "Licença",
+      "links": "Ligações",
+      "repository": "Repositório",
+      "documentation": "Documentação",
+      "issues": "Rastreador de problemas",
+      "officialCatalog": "Listado no mercado oficial Tilecast.",
+      "featuredLabel": "Destaque",
+      "featured": "Listagem em destaque",
+      "categoriesLabel": "Categorias",
+      "versionLabel": "Versão",
+      "requiresLabel": "Requer",
+      "digestLabel": "Resumo",
+      "customNote": "Adicionado de um repositório que você escolheu. Tilecast verifica a origem da versão antes da instalação.",
+      "incompatiblePackage": "Este pacote requer Tilecast {{range}}, que esta versão não satisfaz."
+    },
+    "add": {
+      "action": "Adicionar do GitHub",
+      "title": "Adicione um repositório personalizado",
+      "description": "Procure um repositório público do GitHub e revise sua última versão publicada antes de instalar.",
+      "urlLabel": "Repositório URL",
+      "urlPlaceholder": "https://github.com/acme/tilecast-widget…",
+      "resolve": "Olhe para cima",
+      "resolving": "Olhando para cima…",
+      "install": "Instalar pacote",
+      "installing": "Instalando…"
+    },
+    "review": {
+      "release": "Liberar",
+      "published": "Publicado",
+      "provenance": "Proveniência",
+      "signedBy": "Assinado por {{signer}}",
+      "verified": "Verificado",
+      "unsigned": "Não assinado – apenas instalações de desenvolvimento",
+      "contributions": "Contribuições",
+      "noContributions": "Nenhum listado",
+      "runtime": "Módulo de servidor",
+      "networkHosts": "Hosts HTTPS de saída",
+      "backgroundJobs": "Trabalhos em segundo plano",
+      "jobSchedule": "{{id}} · a cada {{minutes}} min",
+      "storage": "Armazenamento privado",
+      "storageGranted": "Concedido",
+      "studioInterface": "Interface Studio",
+      "installNote": "A instalação vincula este repositório ao pacote, portanto, as verificações de atualização o resolvem novamente.",
+      "catalogInstallNote": "A listagem do Marketplace permanece no plano de atualização, portanto, as verificações de atualização a releem."
+    }
+  },
+  "catalog": {
+    "back": "Todos os plug-ins",
+    "reviewDescription": "Revise {{name}} antes de instalá-lo.",
+    "installed": "Instalado",
+    "install": "Instalar",
+    "reviewInstall": "Revise e instale",
+    "installNote": "Um proprietário ou administrador pode instalar plugins.",
+    "title": "Adicionar um plug-in",
+    "description": "Recursos opcionais integrados nesta versão Tilecast. A instalação nunca baixa o código.",
+    "searchLabel": "Plug-ins de pesquisa",
+    "searchPlaceholder": "Pesquisar plug-ins…",
+    "categoryLabel": "Categoria de plug-in",
+    "categories": {
+      "all": "Todos",
+      "display": "Exibição",
+      "automation": "Automação",
+      "workflow": "Fluxo de trabalho",
+      "hardware": "Hardware"
+    },
+    "emptySearchTitle": "Nenhum plug-in correspondente",
+    "emptyInstalledTitle": "Cada plugin está instalado",
+    "emptySearchDescription": "Tente outra pesquisa ou categoria.",
+    "emptyInstalledDescription": "Esta instalação já usa todos os plugins que esta versão oferece.",
+    "requires": "Requer {{list}}"
+  },
+  "detail": {
+    "builtIn": "Integrado em Tilecast",
+    "requirements": "Requisitos",
+    "noRequirements": "Sem Player ou requisitos de rede.",
+    "uses": "Usos"
+  },
+  "actionsMenu": {
+    "menuLabel": "Ações do plug-in {{name}}",
+    "remove": "Remover plug-in",
+    "blockedTitle": "{{name}} não pode ser removido",
+    "viewLabel": "Ver {{label}}",
+    "removeTitle": "Remover {{name}}?",
+    "removeDescription": "{{name}} sai da lista de Plugins desta instalação e para de afetar as telas. Você pode adicioná-lo novamente a qualquer momento.",
+    "blockedEmpty": "Este plugin ainda está em uso.",
+    "blockedSentence_one": "{{list}} ainda usa este plugin.",
+    "blockedSentence_many": "{{list}} ainda usa este plugin.",
+    "blockedSentence_other": "{{list}} ainda usa este plugin.",
+    "blockedWait": "Aguarde até que {{labels}} seja limpo e remova o plugin.",
+    "blockedDisable": "Desligue o {{disable}} nesta página e remova o plugin.",
+    "blockedDelete": "Exclua o {{labels}} restante nesta página e remova o plugin.",
+    "blockedDisableDelete": "Desligue o {{disable}} e exclua o {{labels}} restante nesta página e, em seguida, remova o plugin."
+  },
+  "gate": {
+    "notInstalled": "{{name}} não está instalado",
+    "installDescription": "Instale {{name}} para começar a usá-lo. {{description}}",
+    "lockedDescription": "{{description}} Um proprietário ou administrador pode instalá-lo.",
+    "installAction": "Instale {{name}}",
+    "backToPlugins": "Voltar para plug-ins"
+  },
+  "shared": {
+    "scope": {
+      "all": "Todas as telas",
+      "screens": "Telas individuais",
+      "syncGroups": "Exibir grupos",
+      "locations": "Locais"
+    },
+    "targetType": "Tipo de destino",
+    "chooseTargets": "Escolha alvos",
+    "available": "Disponível {{noun}}",
+    "selectedCount": "{{chosen}} de {{total}} selecionado",
+    "nouns": {
+      "screens": "telas",
+      "syncGroups": "Exibir grupos",
+      "locations": "locais"
+    },
+    "empty": {
+      "screens": "Nenhuma tela está cadastrada ainda.",
+      "syncGroups": "Ainda não existe nenhum grupo de exibição.",
+      "locations": "Ainda não existem locais."
+    },
+    "loadingNoun": "Carregando {{noun}}…",
+    "loadErrorNoun": "O {{noun}} não pôde ser carregado.",
+    "backToPlugins": "Plug-ins",
+    "manageNote": "É necessário acesso de proprietário ou administrador para fazer alterações.",
+    "newInstance": "Nova instância",
+    "createInstance": "Criar instância",
+    "manage": "Gerenciar",
+    "deleteTitle": "Excluir “{{name}}”?",
+    "deleteAction": "Excluir {{name}}",
+    "nameLabel": "Nome",
+    "priorityLabel": "Prioridade",
+    "enabledLabel": "Habilitado",
+    "enabledBadge": "Habilitado",
+    "disabledBadge": "Desativado",
+    "targetsSection": "Alvos"
+  },
+  "weekdays": {
+    "sunday": {
+      "short": "Sol"
+    },
+    "monday": {
+      "short": "segunda-feira"
+    },
+    "tuesday": {
+      "short": "Terça"
+    },
+    "wednesday": {
+      "short": "Quarta"
+    },
+    "thursday": {
+      "short": "Qui"
+    },
+    "friday": {
+      "short": "Sexta-feira"
+    },
+    "saturday": {
+      "short": "Sábado"
+    }
+  },
+  "history": {
+    "backLink": "Medidor de ruído",
+    "titleFallback": "Medidor de ruído",
+    "subtitle": "As medições foram registradas localmente pelo player e entregues em seus batimentos cardíacos normais.",
+    "privacyNotice": "O histórico de ruído armazena medições relativas de nível de ruído para gráficos e relatórios. Tilecast nunca grava ou armazena áudio do microfone. Os níveis são relativos ao microfone de cada jogador e não são medidas calibradas de decibéis.",
+    "rangeLabel": "Período",
+    "ranges": {
+      "today": "Hoje",
+      "yesterday": "Ontem",
+      "sevenDays": "7 dias",
+      "thirtyDays": "30 dias"
+    },
+    "screenLabel": "Tela",
+    "allScreens": "Todas as telas (combinadas)",
+    "screenHint": "Os níveis são relativos ao microfone de cada jogador, portanto as telas são comparadas com cuidado.",
+    "exportLabel": "Exportar",
+    "granularity": {
+      "raw": "Registros de 10 segundos",
+      "minute": "Resumos de 1 minuto",
+      "daily": "Resumos diários"
+    },
+    "exportTitle": "Exporte o intervalo e a tela selecionados",
+    "exportAction": "Exportar CSV",
+    "loadError": "Não foi possível carregar o histórico.",
+    "showingSingle": "Mostrando <strong>{{name}}</strong>.",
+    "combining": "Combinando telas {{count}}. Os níveis de cada jogador vêm de seu próprio microfone, portanto, uma visão combinada descreve o grupo em vez de comparar salas.",
+    "emptyTitle": "Nenhuma medição nesta faixa",
+    "emptyDescription": "A história aparece assim que um player Linux alvo mede e dá um batimento cardíaco.",
+    "chartTitle": "Nível de ruído ao longo do tempo",
+    "chartDescription": "Média e pico, em relação aos limites deste medidor. Os períodos sem monitoramento ficam em branco.",
+    "chartEmpty": "Ainda não há medidas para desenhar.",
+    "chart": {
+      "aria": "Nível de ruído ao longo do tempo. Nível de aviso {{warning}}, nível muito alto {{loud}}.",
+      "ariaLabel": "Gráfico histórico de nível de ruído",
+      "description": "O nível de ruído médio e máximo são mostrados ao longo do tempo. As lacunas indicam períodos sem monitoramento. O limite de aviso é {{warning}}; o limite muito alto é {{loud}}.",
+      "average": "Média",
+      "peak": "Pico",
+      "warning": "Aviso {{level}}",
+      "tooLoud": "Muito alto {{level}}"
+    },
+    "dailyTitle": "Comparação diária",
+    "dailyDescription": "Os dias sem monitoramento são omitidos em vez de serem mostrados como silenciosos.",
+    "dailyMeasureLabel": "Medida diária",
+    "measures": {
+      "average": "Nível médio",
+      "loud": "Tempo muito alto",
+      "events": "Eventos de aviso"
+    },
+    "dailyEmpty": "Ainda não há dias com medições.",
+    "summary": {
+      "averageLabel": "Nível médio de ruído",
+      "averageHint": "Relativo, não decibéis",
+      "peakLabel": "Nível de ruído máximo",
+      "loudLabel": "Tempo muito alto",
+      "eventsLabel": "Eventos de aviso",
+      "eventsHint": "Vezes que o bar apareceu",
+      "normalLabel": "Tempo na faixa normal",
+      "warningLabel": "Tempo no intervalo de aviso",
+      "longestLabel": "Mais longo contínuo muito alto",
+      "loudestLabel": "15 minutos mais altos",
+      "monitoredLabel": "Tempo monitorado"
+    }
+  },
+  "packages": {
+    "title": "Pacotes de extensão",
+    "manageTitle": "Pacote instalado",
+    "loadError": "O pacote instalado não pôde ser carregado.",
+    "contributions": "Contribuições",
+    "checkUpdate": "Verifique se há atualização",
+    "upToDate": "Este pacote está atualizado.",
+    "updateTo": "Atualizar para {{version}}",
+    "rollback": "Restaurar versão anterior",
+    "remove": "Remover pacote",
+    "removeConfirmTitle": "Remover este pacote?",
+    "removeConfirmBody": "Isso exclui a instalação do {{packageId}} e suas contribuições. Uma ligação de repositório customizada sobrevive para reinstalação.",
+    "blockedResource": "{{count}} {{label}}",
+    "blockedInstruction": "Exclua o conteúdo restante e tente novamente.",
+    "addedContributions": "Novidade nesta versão",
+    "removedContributions": "Removido nesta versão",
+    "removedWarning": "A atualização não exclui nada: se alguma coisa ainda usar uma contribuição removida, a atualização aguardará até que você a exclua.",
+    "studioTitle": "Interface do pacote",
+    "studioUnavailable": "A interface do pacote não pôde ser carregada.",
+    "jobsTitle": "Trabalhos em segundo plano",
+    "jobsLoadError": "Não foi possível carregar os trabalhos em segundo plano.",
+    "jobEvery": "Cada minuto {{minutes}}",
+    "jobNext": "Próxima execução",
+    "jobNever": "Nunca corra",
+    "jobOk": "Sucesso",
+    "jobFailed": "Falha",
+    "jobFailures": "{{count}} falhas consecutivas"
+  },
+  "storeDetail": {
+    "by": "por {{publisher}}",
+    "byLinked": "por <publisher>{{publisher}}</publisher>",
+    "publisherLinkLabel": "{{publisher}}, repositório (abre em uma nova guia)",
+    "publisherSiteLinkLabel": "{{publisher}}, site (abre em uma nova guia)",
+    "badgesLabel": "Detalhes do plug-in",
+    "sourceBadge": {
+      "included": "Incluído",
+      "marketplace": "Mercado",
+      "custom": "Personalizado"
+    },
+    "incompatible": {
+      "title": "Não é compatível com esta versão Tilecast",
+      "body": "Este plugin requer Tilecast {{range}}."
+    },
+    "about": {
+      "title": "Sobre",
+      "cardTitle": "Sobre este pacote",
+      "customTitle": "Pacote personalizado",
+      "customNotice": "Não revisado ou selecionado pelo Marketplace.",
+      "noDownload": "Nenhum pacote externo é baixado. Este plugin é fornecido nesta versão do Tilecast.",
+      "source": "Fonte",
+      "marketplaceSource": "Mercado oficial Tilecast",
+      "customSource": "Repositório GitHub personalizado",
+      "provenance": "Proveniência",
+      "verified": "Proveniência de liberação verificada",
+      "verifiedOnInstall": "Verificado quando você instala",
+      "reportIssue": "Informar um problema"
+    },
+    "adds": {
+      "title": "O que este plugin adiciona",
+      "pending": "O que ele adiciona está listado na revisão da instalação, antes de qualquer coisa ser instalada.",
+      "none": "Este pacote não acrescenta nada ao Studio."
+    },
+    "kinds": {
+      "widget": "Widget",
+      "dataSource": "Fonte de dados",
+      "plugin": "Plug-in"
+    },
+    "kindDescriptions": {
+      "widget": "Adiciona um widget que você pode colocar em layouts.",
+      "dataSource": "Fornece dados para widgets compatíveis.",
+      "plugin": "Adiciona um plugin com páginas próprias em Studio.",
+      "other": "Adiciona conteúdo a Studio."
+    },
+    "permissions": {
+      "title": "Permissões e comportamento",
+      "pending": "As permissões solicitadas são listadas na revisão da instalação, antes de qualquer coisa ser instalada.",
+      "noneTitle": "Sem permissões especiais",
+      "noneBody": "Este plugin não solicita acesso à rede, armazenamento local, trabalhos em segundo plano, uma interface Studio personalizada ou serviços Tilecast."
+    },
+    "capabilities": {
+      "network": {
+        "title": "Acesso à rede",
+        "body": "Pode se conectar a:"
+      },
+      "storage": {
+        "title": "Armazenamento local",
+        "body": "Armazena os próprios dados deste plugin no servidor Tilecast."
+      },
+      "background": {
+        "title": "Atividade em segundo plano",
+        "body_one": "Executa o trabalho agendado {{count}}.",
+        "body_many": "Executa trabalhos agendados {{count}}.",
+        "body_other": "Executa trabalhos agendados {{count}}."
+      },
+      "realtime": {
+        "title": "Atividade em segundo plano de alta frequência",
+        "body": "Executa um trabalho em segundo plano limitado a cada poucos segundos, inclusive quando Studio é fechado."
+      },
+      "studioUI": {
+        "title": "Interface Studio",
+        "body": "Adiciona sua própria interface de configuração ao Studio."
+      },
+      "service": {
+        "version": "Versão {{version}}",
+        "operationMutating": "{{title}} (muda dados)",
+        "categories": {
+          "read": "Leia",
+          "directory": "Diretório",
+          "manage": "Gerenciar",
+          "audit": "Auditoria"
+        }
+      }
+    },
+    "requirements": {
+      "title": "Requisitos"
+    },
+    "status": {
+      "title": "Status do pacote",
+      "compatible": "Compatível com este servidor",
+      "incompatible": "Não é compatível com este servidor",
+      "notCompatible": "Não compatível",
+      "upToDate": "Atualizado · {{version}}",
+      "notInstalled": "Não instalado",
+      "installedOn": "{{date}} instalado"
+    },
+    "update": {
+      "check": "Verifique se há atualizações",
+      "review": "Revisão de atualização",
+      "checkAgain": "Verifique novamente"
+    },
+    "technical": {
+      "title": "Detalhes técnicos",
+      "packageId": "ID do pacote",
+      "registry": "Registro",
+      "signer": "Signatário",
+      "releaseTag": "Etiqueta de lançamento",
+      "runtime": "Módulo de tempo de execução",
+      "source": "Fonte",
+      "contributions": "Contribuições",
+      "jobIds": "IDs de trabalho em segundo plano"
+    },
+    "screenshots": {
+      "title": "Capturas de tela",
+      "slide": "Captura de tela {{current}} de {{total}}",
+      "open": "Ampliar captura de tela: {{alt}}",
+      "unavailable": "Captura de tela indisponível",
+      "lightboxTitle": "Captura de tela {{current}} de {{total}}",
+      "previous": "Captura de tela anterior",
+      "next": "Próxima captura de tela",
+      "position": "{{current}} de {{total}}"
+    },
+    "review": {
+      "installTitle": "Revisão {{name}}",
+      "installDescription": "Verifique o que este plugin adiciona e o que ele pode fazer antes de ser instalado.",
+      "updateTitle": "Atualizar {{name}}",
+      "updateDescription": "Revise o que muda na versão {{version}} antes de aplicá-la.",
+      "confirmInstall": "Instalar plug-in",
+      "verification": "Verificação",
+      "contributionChanges": "Mudanças no que adiciona",
+      "noContributionChanges": "Nenhuma alteração no que este pacote adiciona.",
+      "permissionChanges": "Mudanças nas permissões",
+      "noPermissionChanges": "As permissões permanecem inalteradas.",
+      "permissionsAdded": "Novas permissões",
+      "permissionsChanged": "Permissões alteradas",
+      "permissionsRemoved": "Permissões removidas",
+      "previously": "Anteriormente: {{value}}",
+      "versionChange": "De {{from}} a {{to}}"
+    },
+    "settings": {
+      "title": "Configurações do plug-in",
+      "description": "Configure este plugin sem sair do Tilecast."
+    },
+    "jobs": {
+      "description": "O trabalho deste plugin é executado no servidor Tilecast de acordo com uma programação.",
+      "lastRun": "Última execução {{when}} · {{status}}",
+      "lastFailed": "Última execução com falha {{when}}",
+      "successful": "Bem sucedido",
+      "nextRun": "Próxima execução {{when}}"
+    },
+    "cadence": {
+      "minute": "Cada minuto",
+      "hour": "A cada hora",
+      "day": "Todos os dias",
+      "every": "Cada {{interval}}"
+    },
+    "danger": {
+      "title": "Zona de perigo",
+      "removeTitle": "Remover este plug-in",
+      "removeBody": "A remoção exclui a instalação deste pacote e o que ele adicionou. O conteúdo que ainda o utiliza deve ser removido primeiro."
+    },
+    "management": {
+      "title": "Gerenciamento de pacotes",
+      "rollbackBody": "Volte para a versão ativa antes da última atualização.",
+      "confirmTitle": "Restaurar a versão anterior?",
+      "confirmBody": "{{name}} volta para a versão que estava ativa antes da última atualização. Se o conteúdo ainda usar algo adicionado pela versão mais recente, a restauração aguardará até que você exclua esse conteúdo."
+    }
+  },
+  "hosted": {
+    "settings": "Configurações",
+    "new": "New {{noun}}",
+    "manage": "Gerenciar",
+    "priorityValue": "priority {{priority}}",
+    "loadError": "O {{noun}} não pôde ser carregado.",
+    "emptyTitle": "No {{noun}} yet",
+    "emptyDescription": "Create a {{noun}} to get started.",
+    "deleteBody": "This {{noun}} will be removed from its screens.",
+    "removedToast": "The {{noun}} was removed.",
+    "createdToast": "The {{noun}} was created.",
+    "updatedToast": "The {{noun}} was saved.",
+    "settingsSaved": "Configurações salvas.",
+    "createTitle": "New {{noun}}",
+    "manageTitle": "Manage {{noun}}",
+    "general": "Geral",
+    "name": "Nome",
+    "nameRequired": "Enter a name.",
+    "enabled": "Habilitado",
+    "enabledHint": "A disabled item is kept but not shown on any screen.",
+    "priority": "Prioridade",
+    "priorityHint": "Higher numbers win when items overlap. From {{min}} to {{max}}.",
+    "targets": "Telas",
+    "targetRequired": "Escolha pelo menos um alvo.",
+    "secretRequired": "{{label}} é obrigatório.",
+    "scheduleHeading": "When it shows",
+    "windowHint": "Shown from the start to the end, in the viewer's own time zone.",
+    "weeklyHint": "Shown on the chosen days between the start and end times, in the chosen time zone.",
+    "schedule": {
+      "startsAt": "Começa",
+      "endsAt": "Termina",
+      "timezone": "Fuso horário",
+      "days": "Dias da semana",
+      "startTime": "De",
+      "endTime": "Until"
+    },
+    "leaveTitle": "Sair sem salvar?",
+    "leaveBody": "You have unsaved changes.",
+    "conflictTitle": "Someone else saved a newer version",
+    "conflictBody": "Your changes were not saved, so nothing was overwritten. Reload the latest version, then make your change again.",
+    "conflictReload": "Reload the latest version",
+    "breadcrumbs": {
+      "list": "Lista",
+      "new": "Novo",
+      "edit": "Editar",
+      "settings": "Configurações",
+      "connections": "Connections",
+      "newConnection": "New connection",
+      "connection": "Conexão",
+      "feeds": "Feeds",
+      "feedRecords": "Records",
+      "status": "Estado",
+      "webhooks": "Webhooks"
+    },
+    "connections": {
+      "title": "Connections",
+      "description": "Where this plugin may send requests. You choose the origin of a local connection and give each network permission separately.",
+      "open": "Connections",
+      "new": "New connection",
+      "createTitle": "New connection",
+      "manageTitle": "Manage connection",
+      "emptyTitle": "No connections yet",
+      "emptyDescription": "Create a connection, then choose it in the plugin's settings.",
+      "loadError": "The connections could not be loaded.",
+      "definition": "Kind",
+      "definitionHint": "What the plugin uses this connection for. It cannot change later.",
+      "name": "Nome",
+      "nameRequired": "Enter a name.",
+      "origin": "Origin",
+      "originHint": "Scheme, host, and optional port, for example https://calendar.example.org. No path.",
+      "originRequired": "Enter an origin.",
+      "originInvalid": "Enter an origin such as https://example.org, without a path, query, or user name.",
+      "originHttps": "This connection uses HTTPS only.",
+      "approvedOrigins": "Approved origins",
+      "save": "Salvar",
+      "create": "Create connection",
+      "createdToast": "The connection was created.",
+      "savedToast": "The connection was saved.",
+      "deletedToast": "The connection was deleted.",
+      "consentsSavedToast": "The permissions were saved.",
+      "deleteTitle": "Excluir {{name}}?",
+      "deleteBody": "Plugin code can no longer use this connection.",
+      "delete": "Delete connection",
+      "referencesTitle": "Usado por",
+      "noReferences": "No setting or item uses this connection.",
+      "referenceSettings": "Configurações do plug-in",
+      "inUseHint": "Choose another connection where it is used before you delete it.",
+      "status": {
+        "ready": "Pronto",
+        "origin_required": "Needs an origin",
+        "private_network_consent_required": "Needs private network permission",
+        "plain_http_consent_required": "Needs plain HTTP permission",
+        "declaration_removed": "No longer declared by the plugin",
+        "oauth_client_required": "Needs an OAuth client",
+        "oauth_not_connected": "Não conectado",
+        "oauth_reconnect_required": "Reconnect required"
+      },
+      "notices": {
+        "consents_need_confirmation": "The plugin changed what this connection may do since the permissions were given. Give them again to use them.",
+        "private_addresses_need_consent": "Private network addresses are refused until you allow them.",
+        "oauth_refresh_failing": "The provider could not renew access recently. Requests use the current token until it expires.",
+        "oauth_revocation_failed": "At the last disconnect, the provider could not be asked to revoke Tilecast's access."
+      },
+      "consents": {
+        "title": "Network permissions",
+        "description": "Each permission is separate. Saving the name or origin never changes them, and a new origin clears them.",
+        "privateNetwork": {
+          "label": "Allow private network addresses",
+          "description": "Lets this connection reach addresses on your local network: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, and fc00::/7. Loopback, link-local, and cloud metadata addresses are always refused."
+        },
+        "plainHttp": {
+          "label": "Allow plain HTTP",
+          "description": "Lets this connection send unencrypted requests to its origin on the local network. Anyone on that network can read and change the traffic."
+        },
+        "plaintextSecret": {
+          "label": "Allow secrets over plain HTTP",
+          "description": "Lets this connection send a stored secret, such as an API key, in an unencrypted request. Anyone on the local network can read the secret."
+        },
+        "requiresPrivateNetwork": "Allow private network addresses first.",
+        "requiresPlainHttp": "Allow plain HTTP first.",
+        "givenAt": "Given {{date}}",
+        "save": "Save permissions",
+        "confirmTitle": "Give these permissions?",
+        "confirmBody": "You are allowing: {{list}}. You can remove a permission at any time.",
+        "confirm": "Give permissions",
+        "none": "This connection needs no network permission."
+      },
+      "field": {
+        "none": "No connection",
+        "manage": "Manage connections",
+        "empty": "Create a connection for this field first.",
+        "missing": "The chosen connection no longer exists."
+      },
+      "review": {
+        "title": "Network connections",
+        "security": "Where data can go",
+        "operatorOrigin": "Sends requests to an origin you choose",
+        "fixedOrigins": "Sends requests to {{origins}}",
+        "privateNetwork": "Can reach your private network after you allow it",
+        "plainHttp": "Can use unencrypted HTTP on your local network after you allow it",
+        "plaintextSecret": "Can send a secret over unencrypted HTTP after you allow it",
+        "response": "Accepts responses up to {{size}}",
+        "timeout": "Waits up to {{seconds}} seconds for a response",
+        "oauthAuthorization": "Sends you to {{endpoint}} to grant access",
+        "oauthToken": "Exchanges tokens with {{endpoint}}",
+        "oauthRevocation": "Asks {{endpoint}} to revoke access when you disconnect",
+        "oauthScopes": "Requests access: {{scopes}}"
+      },
+      "oauth": {
+        "title": "Provider account",
+        "description": "Tilecast signs in to the provider with an OAuth client that you register. Tilecast stores the tokens encrypted; plugin code and screens never receive them.",
+        "status": {
+          "not_connected": "Não conectado",
+          "connected": "Conectado",
+          "reconnect_required": "Reconnect required"
+        },
+        "connectedAt": "Connected {{date}}",
+        "refreshedAt": "Access renewed {{date}}",
+        "scopes": "Access requested",
+        "callbackUrl": "Redirect URI",
+        "callbackUrlHint": "Register this exact address with the provider as an authorized redirect URI.",
+        "copy": "Copy redirect URI",
+        "copied": "The redirect URI was copied.",
+        "copyFailed": "The redirect URI could not be copied.",
+        "clientId": "Client ID",
+        "clientIdHint": "From the OAuth client you registered with the provider.",
+        "clientSecret": "Client secret",
+        "clientSecretHint": "Tilecast stores it encrypted and never shows it again.",
+        "saveClient": "Save client",
+        "clientSavedToast": "The OAuth client was saved.",
+        "changeClientTitle": "Change the client ID?",
+        "changeClientBody": "Tilecast deletes this connection's tokens. Connect again with the new client.",
+        "changeClientConfirm": "Change client ID",
+        "connect": "Connect",
+        "reconnect": "Reconnect",
+        "connecting": "Opening the provider…",
+        "completing": "Finishing the connection…",
+        "disconnect": "Desconectar",
+        "disconnectTitle": "Disconnect {{name}}?",
+        "disconnectBody": "Tilecast asks the provider to revoke its access and deletes its tokens. Requests through this connection stop until you connect again.",
+        "disconnectedToast": "The connection was disconnected.",
+        "disconnectBeforeDelete": "Disconnect this connection before you delete it, so the provider can revoke Tilecast's access.",
+        "unavailable": {
+          "public_url_https_required": "To connect, set TILECAST_PUBLIC_URL to an https address. Providers do not send an authorization response to an unencrypted address.",
+          "client_id_required": "Enter and save the client ID first.",
+          "client_secret_required": "Enter and save the client secret first."
+        },
+        "lastError": "Renewing access failed {{date}}.",
+        "refreshError": {
+          "invalid_grant": "The provider no longer accepts this connection. Connect it again.",
+          "token_rejected": "The provider refused the request. Check the client ID and the client secret.",
+          "token_endpoint_unavailable": "The provider could not be reached. Tilecast tries again later.",
+          "invalid_token_response": "The provider sent an answer Tilecast could not use.",
+          "client_secret_unavailable": "The client secret is missing or cannot be read. Enter it again.",
+          "other": "Tilecast could not renew access."
+        },
+        "revocation": {
+          "confirmed": "The provider confirmed that it revoked Tilecast's access.",
+          "failed": "Tilecast deleted its tokens; the provider could not be asked to revoke access. Remove Tilecast's access in your account at the provider.",
+          "not_declared": "Tilecast deleted its tokens. This provider has no revocation address; remove Tilecast's access in your account at the provider if you no longer use it."
+        },
+        "result": {
+          "connected": "The connection is connected to the provider.",
+          "error": "The provider did not connect this connection.",
+          "reasons": {
+            "invalid_state": "The sign-in expired, was already used, or was started by someone else. Select Connect again.",
+            "provider_denied": "Access was not granted at the provider.",
+            "invalid_response": "The provider's answer was incomplete. Select Connect again.",
+            "connection_changed": "The connection changed during sign-in. Select Connect again.",
+            "invalid_grant": "The provider refused the authorization code. Check the redirect URI and select Connect again.",
+            "token_rejected": "The provider refused the client. Check the client ID and the client secret.",
+            "token_endpoint_unavailable": "The provider could not be reached. Try again later.",
+            "invalid_token_response": "The provider sent an answer Tilecast could not use.",
+            "client_secret_unavailable": "The client secret is missing or cannot be read. Enter it again.",
+            "unavailable": "Tilecast could not finish connecting. Try again."
+          }
+        }
+      }
+    },
+    "feeds": {
+      "title": "Feeds",
+      "description": "Data this plugin publishes. Each feed is a Data Source that Widgets can show. The plugin keeps the records up to date; you can change some fields here.",
+      "loadError": "The feeds could not be loaded.",
+      "emptyTitle": "Nothing published yet",
+      "emptyDescription": "The plugin publishes its feeds once it is set up and connected.",
+      "stale": "Late",
+      "current": "Atualizado",
+      "open": "Records",
+      "neverPublished": "Not published yet",
+      "publishedAt": "Published {{date}}",
+      "recordsDescription": "The records as screens show them. Values from the provider stay unchanged; your changes are kept separately.",
+      "revision": "Revisão {{revision}}",
+      "noRecords": "The last publication has no records.",
+      "recordId": "Record",
+      "actions": "Ações",
+      "view": "Ver",
+      "openRecord": "View record {{id}}",
+      "recordTitle": "Record {{id}}",
+      "recordDescription": "Each field shows the value from the provider and the value on screens. You can change only the fields the plugin allows.",
+      "overridden": "Changed here",
+      "personal": "Personal",
+      "upstream": "From the provider",
+      "effective": "Nas telas",
+      "local": "Your value",
+      "localHint": "Your value always wins over the provider. Leave it empty and save to use the provider value again.",
+      "localUntilChangedHint": "Your value wins until the provider changes this field. Then Tilecast removes your value and shows the new one.",
+      "saveOverride": "Salvar",
+      "clearOverride": "Use provider value",
+      "close": "Fechar",
+      "imageFromProvider": "An image from the provider",
+      "imageReady": "Image ready",
+      "imageMissing": "Nenhuma imagem",
+      "policy": {
+        "upstream": "Provider only",
+        "local": "Your value wins",
+        "local_until_changed": "Yours until the provider changes it"
+      },
+      "removed": {
+        "upstream_changed": "Your value was removed on {{date}} because the provider changed this field.",
+        "feed_version_changed": "Your value was removed on {{date}} because the plugin changed this feed.",
+        "retention": "Your value was removed on {{date}} when its retention period ended."
+      },
+      "imageFailure": {
+        "http_refused": "The image address is not HTTPS, so Tilecast did not load it.",
+        "auth_required": "The provider refused access to the image. Check the connection.",
+        "fetch_failed": "Tilecast could not download the image.",
+        "invalid_image": "The file is not a supported image.",
+        "image_too_large": "The image is too large.",
+        "processing_failed": "Tilecast could not store the image.",
+        "quota_exceeded": "The plugin has no room left for images."
+      },
+      "records_one": "Registros {{count}}",
+      "records_many": "Registros {{count}}",
+      "records_other": "Registros {{count}}",
+      "widgetsUsing_one": "Used by {{count}} Widgets",
+      "widgetsUsing_many": "Used by {{count}} Widgets",
+      "widgetsUsing_other": "Used by {{count}} Widgets",
+      "imageIssues_one": "{{count}} image problems",
+      "imageIssues_many": "{{count}} image problems",
+      "imageIssues_other": "{{count}} image problems",
+      "review": {
+        "title": "Data for screens",
+        "perInstance": "Publishes a Data Source ({{provider}}) for each item you create.",
+        "organization": "Publishes one Data Source ({{provider}}).",
+        "images": "Downloads pictures from the provider and keeps them privately for this plugin.",
+        "personal_one": "{{field}} is personal data, deleted {{count}} days after it last changes",
+        "personal_many": "{{field}} is personal data, deleted {{count}} days after it last changes",
+        "personal_other": "{{field}} is personal data, deleted {{count}} days after it last changes"
+      }
+    },
+    "status": {
+      "title": "Estado",
+      "description": "The work Tilecast runs for this plugin, and problems you can act on.",
+      "loadError": "The status could not be loaded.",
+      "open": "Estado",
+      "deliveries": {
+        "title": "Plugin work",
+        "healthy": "No problems",
+        "parked_one": "{{count}} precisa de atenção",
+        "parked_many": "{{count}} precisa de atenção",
+        "parked_other": "{{count}} precisa de atenção",
+        "pending_one": "{{count}} aguardando",
+        "pending_many": "{{count}} aguardando",
+        "pending_other": "{{count}} aguardando",
+        "running_one": "{{count}} running",
+        "running_many": "{{count}} running",
+        "running_other": "{{count}} running",
+        "lastFailure": "Last failure: {{reason}} ({{date}})",
+        "expiredTitle_one": "{{count}} items expired",
+        "expiredTitle_many": "{{count}} items expired",
+        "expiredTitle_other": "{{count}} items expired",
+        "expiredDescription": "The plugin never received this work: it waited more than 7 days, or it failed and nobody retried it within 14 days. Last expiry: {{date}}."
+      },
+      "parked": {
+        "title_one": "{{count}} items failed 8 times",
+        "title_many": "{{count}} items failed 8 times",
+        "title_other": "{{count}} items failed 8 times",
+        "description": "Retry runs the plugin again with the same item. Discard removes the item; the plugin never receives it.",
+        "ownerOnly": "Only an Owner can retry or discard these items.",
+        "meta": "{{reason}} · {{attempts}} attempts · Failed {{parked}} · Removed {{expires}}",
+        "retry": "Tentar novamente",
+        "discard": "Descartar",
+        "discardTitle": "Discard this item?",
+        "discardBody": "The plugin never receives it. You cannot undo this.",
+        "retriedToast": "The item will run again.",
+        "discardedToast": "The item was discarded."
+      },
+      "kinds": {
+        "timer": "Timer",
+        "event": "Evento",
+        "webhook": "Webhook request"
+      },
+      "failures": {
+        "handler_error": "The plugin reported an error",
+        "handler_timeout": "The plugin did not finish within 30 seconds",
+        "handler_panic": "The plugin stopped unexpectedly",
+        "lease_expired": "The Server stopped while the plugin ran"
+      }
+    },
+    "events": {
+      "publishedBy": "Published by {{publisher}}",
+      "publisher": {
+        "core": "Tilecast",
+        "plugin": "{{name}} ({{id}})",
+        "unknown": "the plugin {{id}}, which this Tilecast release does not include"
+      },
+      "core": {
+        "screenStatusChanged": "A screen goes offline or comes back",
+        "takeoverStarted": "A Takeover starts",
+        "takeoverEnded": "A Takeover ends",
+        "takeoverSuspended": "A stronger Takeover hides a Takeover on all its screens",
+        "incidentOpened": "An incident opens",
+        "incidentRecovered": "An incident closes",
+        "scheduleChanged": "A schedule changes",
+        "feedStale": "One of this plugin's feeds stops updating"
+      },
+      "status": {
+        "subscriptions": {
+          "title": "Events this plugin receives",
+          "description": "Tilecast delivers these events to the plugin. An inactive event is not delivered until its reason is fixed.",
+          "active": "Ativo",
+          "inactive": "Inativo"
+        },
+        "reasons": {
+          "publisher_unknown": "The plugin that publishes this event is not part of this Tilecast release.",
+          "publisher_not_installed": "{{publisher}} is not installed. Install it to receive this event.",
+          "event_not_declared": "{{publisher}} does not publish this event version.",
+          "no_own_feeds": "This event reports only this plugin's own feeds, and the plugin has none.",
+          "other": "Tilecast does not deliver this event now."
+        },
+        "published": {
+          "title": "Events this plugin publishes",
+          "noSubscribers": "No installed plugin receives it",
+          "subscribers_one": "{{count}} installed plugins receive it",
+          "subscribers_many": "{{count}} installed plugins receive it",
+          "subscribers_other": "{{count}} installed plugins receive it",
+          "schemaChangedTitle": "Not published: the payload changed",
+          "schemaChanged": "The payload of this event version is different from the one this installation recorded when the plugin first published it. Tilecast refuses to publish it, so subscribers do not receive data they cannot read. The plugin must publish the change as a new version."
+        }
+      },
+      "review": {
+        "title": "Events",
+        "description": "Events let plugins react to Tilecast and to each other. This list is for your information: installing the plugin does not give it more access.",
+        "publishes": "Publishes",
+        "subscribes": "Receives",
+        "coreEvent": "Tilecast event",
+        "pluginEvent": "Plugin event",
+        "fields_one": "Campos {{count}}",
+        "fields_many": "Campos {{count}}",
+        "fields_other": "Campos {{count}}"
+      }
+    },
+    "webhooks": {
+      "title": "Webhooks",
+      "description": "Addresses where other systems send requests to this plugin. Tilecast checks each request before the plugin sees it.",
+      "loadError": "The webhooks could not be loaded.",
+      "open": "Webhooks",
+      "endpoint": "Endpoint address",
+      "copy": "Copiar {{label}}",
+      "copied": "Copiado",
+      "copyFailed": "Could not copy. Select the text and copy it.",
+      "verification": "Verificação",
+      "acknowledgement": "Answer",
+      "ackStatus": "HTTP {{status}} after the request is stored",
+      "handshake": "Endpoint check",
+      "signingSecret": "Signing secret",
+      "enterSecret": "Enter it in Settings",
+      "never": "nunca",
+      "accepted_one": "{{count}} requests accepted. Last: {{when}}.",
+      "accepted_many": "{{count}} requests accepted. Last: {{when}}.",
+      "accepted_other": "{{count}} requests accepted. Last: {{when}}.",
+      "duplicates_one": "{{count}} repeated requests ignored.",
+      "duplicates_many": "{{count}} repeated requests ignored.",
+      "duplicates_other": "{{count}} repeated requests ignored.",
+      "pending_one": "{{count}} requests wait for the plugin.",
+      "pending_many": "{{count}} requests wait for the plugin.",
+      "pending_other": "{{count}} requests wait for the plugin.",
+      "lastRefused": "Last refused: {{reason}} ({{when}}).",
+      "authentication": {
+        "token": "Token",
+        "signature": "Signed",
+        "fetch-back": "Fetch back"
+      },
+      "schemes": {
+        "standard-webhooks": "Standard Webhooks signature",
+        "hmac-sha256": "HMAC-SHA256 signature",
+        "verify": "Checked by the plugin"
+      },
+      "handshakes": {
+        "echo-query": "Tilecast answers the provider's check",
+        "echo-json": "Tilecast answers the provider's signed check"
+      },
+      "reachability": {
+        "available": "The public address uses HTTPS. Tilecast cannot test whether the provider can reach it.",
+        "public_https_required": "This webhook needs a public HTTPS address. Set TILECAST_PUBLIC_URL to an HTTPS address that the provider can reach.",
+        "local_network": "The public address uses plain HTTP. Systems on your network that can reach this address can use the webhook.",
+        "public_url_missing": "TILECAST_PUBLIC_URL is not set to a usable address, so this webhook has no endpoint."
+      },
+      "refusals": {
+        "token_invalid": "the token was missing, wrong, or revoked",
+        "signing_secret_unavailable": "the signing secret is not set",
+        "signing_secret_unusable": "the signing secret has the wrong format",
+        "signature_missing": "the request was not signed",
+        "signature_invalid": "the signature did not match",
+        "timestamp_missing": "the signed time was missing",
+        "timestamp_out_of_range": "the signed time was more than 5 minutes off",
+        "delivery_id_missing": "the delivery ID was missing",
+        "verify_failed": "the plugin's check refused it",
+        "verify_timeout": "the plugin's check took longer than 1 second",
+        "verify_panic": "the plugin's check failed",
+        "event_id_invalid": "the event ID was missing or invalid",
+        "rate_limited": "too many requests from one address",
+        "queue_full": "too many requests wait for the plugin",
+        "header_too_large": "a header was too long",
+        "body_too_large": "the body was larger than 64 KiB",
+        "handshake_value_too_large": "the check value was missing or too long"
+      },
+      "secretStates": {
+        "set": "Set",
+        "not_set": "Não definido",
+        "needs_value": "Needs a new value"
+      },
+      "tokens": {
+        "title": "Tokens",
+        "description": "A sending system puts the token in the Authorization header after the word Bearer. Each token works only for this webhook.",
+        "shownOnce": "Copy this token now. Tilecast stores only a hash of it and cannot show it again.",
+        "newToken": "New token",
+        "dismiss": "I copied it",
+        "name": "Nome do token",
+        "create": "Criar token",
+        "created": "Token criado",
+        "empty": "No tokens yet.",
+        "manageOnly": "Only accounts that manage plugins can create or revoke tokens.",
+        "revoked": "Token revoked",
+        "revokeTitle": "Revoke {{name}}?",
+        "revokeBody": "Systems that use this token stop working at once. A revoked token cannot be turned back on.",
+        "revoke": "Revogar",
+        "revokedBadge": "Revogado",
+        "lastUsed": "last used {{when}}",
+        "neverUsed": "never used"
+      },
+      "status": {
+        "title": "Webhooks",
+        "description": "Whether each inbound address can work here.",
+        "attention": "Precisa de atenção",
+        "ready": "Pronto",
+        "lastAccepted": "Last accepted {{when}}",
+        "noneAccepted": "No request accepted yet",
+        "lastRefusal": "last refused: {{reason}}"
+      },
+      "review": {
+        "title": "Webhooks",
+        "description": "Addresses on your Server where other systems send requests to this plugin. Tilecast checks each request; the plugin never chooses its own address.",
+        "publicHttps": "needs a public HTTPS address",
+        "localAllowed": "works from your network",
+        "handshake": "{{handshake}}",
+        "secret": "You enter the provider's signing secret in the plugin's settings. The plugin never reads it."
+      }
+    },
+    "providers": {
+      "kinds": {
+        "playlist": "playlists",
+        "layout": "Layouts",
+        "widget_instance": "Widgets",
+        "media_item": "media"
+      },
+      "failures": {
+        "check_failed": "the check returned an error",
+        "check_timeout": "the check took longer than 10 seconds",
+        "check_panic": "the check failed",
+        "invalid_result": "the check returned an invalid result",
+        "item_too_large": "the item is too large to check"
+      },
+      "status": {
+        "title": "Services this plugin provides",
+        "description": "Tilecast decides what to send and what becomes an incident. This shows whether the plugin's part works.",
+        "ready": "Pronto",
+        "off": "Desligado",
+        "offHelp": "The channel is turned off or not set up, so notifications skip it.",
+        "channelCounts": "{{sent}} sent, {{pending}} waiting, {{failed}} failed",
+        "lastFailed": "Last failure {{when}}",
+        "openConditions_one": "{{count}} open conditions",
+        "openConditions_many": "{{count}} open conditions",
+        "openConditions_other": "{{count}} open conditions",
+        "checkCounts": "{{checked}} items checked: {{kinds}}",
+        "failing_one": "{{count}} items could not be checked: {{reason}}. Their earlier conditions stay open.",
+        "failing_many": "{{count}} items could not be checked: {{reason}}. Their earlier conditions stay open.",
+        "failing_other": "{{count}} items could not be checked: {{reason}}. Their earlier conditions stay open."
+      },
+      "review": {
+        "title": "Services for Tilecast",
+        "description": "This plugin takes part in Tilecast features. Tilecast still decides what happens; the plugin only does its part.",
+        "channel": "Notification channel: delivers the notifications Tilecast already sends, under your notification settings.",
+        "check": "Content Health check: reads one item at a time when it changes ({{kinds}}) and reports problems as incidents."
+      }
+    }
+  },
+  "secrets": {
+    "state": {
+      "set": "Set",
+      "not_set": "Não definido",
+      "needs_value": "Needs a new value"
+    },
+    "enterPlaceholder": "Enter a value",
+    "replacePlaceholder": "Enter a new value to replace it",
+    "clear": "Limpar",
+    "keep": "Mantenha"
+  },
+  "secretKeys": {
+    "exportTitle": "Export your plugin secret keys",
+    "exportBody": "Plugin secrets are encrypted with keys stored on the server, outside backups. Export them and keep the file somewhere safe, apart from your backups; without it a restored server asks for every secret again.",
+    "confirm": "I exported and stored the keys",
+    "unreadableTitle": "Some plugin secrets need a new value",
+    "unreadableBody": "{{count}} stored secret(s) cannot be read on this server, for example after a restore without the original keys. Enter them again where they are set."
+  }
+}

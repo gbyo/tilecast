@@ -17,11 +17,11 @@
 </h1>
 
 <p align="center">
-  <strong>Actually open source signage.</strong>
+  <strong>Signage without strings.</strong>
 </p>
 
 <p align="center">
-  Self-hosted digital signage for Android TV, Fire TV, Google TV, Linux, and Windows.
+  Create, publish and manage content across your screens with an open-source platform that runs on your own infrastructure.
 </p>
 
 <p align="center">
@@ -125,4 +125,4 @@ Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) be
 
 ## License
 
-Tilecast is licensed under the [GNU Affero General Public License v3.0](LICENSE).
+Tilecast Server, Studio, Players, and bundled features are licensed under the [GNU Affero General Public License v3.0](LICENSE). The public SDKs, API clients, and selected integration contracts are licensed under Apache 2.0. See [Licensing](LICENSING.md) for the exact scope.

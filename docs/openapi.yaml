@@ -5,8 +5,8 @@ info:
   title: Tilecast API
   version: 0.10.0
   license:
-    name: AGPL-3.0-only
-    identifier: AGPL-3.0-only
+    name: Apache-2.0
+    identifier: Apache-2.0
   description: >-
     Management authentication accepts either an enrolled dashboard session cookie or a bearer user grant (an OAuth access token or a personal access token), and both produce the same user principal with the live role and screen scope. Grants additionally carry a scope ceiling of read, write, or admin (admin implies write implies read): reads take read, mutations take write, and user, token, grant, backup, and security administration take admin. CSRF is cookie-only: unsafe browser requests require X-CSRF-Token, bearer requests never send it. Browser security ceremonies (MFA, passkeys, logout, OAuth approval) stay session-only.
 paths:

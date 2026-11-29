@@ -309,6 +309,10 @@ describe("Layout child media readiness", () => {
     video.dispatchEvent(new Event("canplay"));
     await settle();
     expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
+    // An engine may report a media-time update during preparation. It must
+    // not spend the first progress report before the zone accepts the video.
+    video.currentTime = 0.25;
+    video.dispatchEvent(new Event("timeupdate"));
     expect(h.playbackEvidence).not.toHaveBeenCalled();
     await h.surface.activate();
     await settle();
