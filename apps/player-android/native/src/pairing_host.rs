@@ -277,6 +277,7 @@ impl CorePairingHost for AndroidPairingHost {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use player_state::{OpenOptions, StateDb};
 
     fn player() -> PlayerId {
         PlayerId::from_uuid(uuid::Uuid::from_u128(0x1234))
@@ -348,7 +349,10 @@ mod tests {
         let meta = Arc::new(MemMetadataSource::with_facts(r#"{"model":"Stick"}"#));
         let wake = Arc::new(tokio::sync::Notify::new());
         let link = Arc::new(tokio::sync::Notify::new());
-        let host = AndroidPairingHost::new(meta.clone(), wake, link.clone(), link);
+        let dir = tempfile::tempdir().expect("tempdir");
+        let state = StateDb::open(dir.path().join("state.db"), OpenOptions::default()).expect("state");
+        let resume = Arc::new(std::sync::Mutex::new(crate::resume::ResumeState::default()));
+        let host = AndroidPairingHost::new(meta.clone(), wake, link.clone(), link, state, resume);
         let facts = host.metadata(player()).await;
         assert_eq!(facts.model, "Stick");
         host.show_pairing(PairingStatus::Setup { phone: None }).await;
@@ -364,7 +368,11 @@ mod tests {
         let wake = Arc::new(tokio::sync::Notify::new());
         let server_wake = Arc::new(tokio::sync::Notify::new());
         let manifest_wake = Arc::new(tokio::sync::Notify::new());
-        let host = AndroidPairingHost::new(meta, wake.clone(), server_wake.clone(), manifest_wake.clone());
+        let dir = tempfile::tempdir().expect("tempdir");
+        let state = StateDb::open(dir.path().join("state.db"), OpenOptions::default()).expect("state");
+        let resume = Arc::new(std::sync::Mutex::new(crate::resume::ResumeState::default()));
+        let host =
+            AndroidPairingHost::new(meta, wake.clone(), server_wake.clone(), manifest_wake.clone(), state, resume);
         let notified = wake.notified();
         tokio::pin!(notified);
         notified.as_mut().enable();
