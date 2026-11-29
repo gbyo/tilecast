@@ -891,6 +891,16 @@ export const fixtures = [
           count: 3,
         },
       },
+      // A decoded first frame marks the zone rendered, but actual video
+      // progress is reported separately. Wait for both before comparing
+      // the engines' evidence at this checkpoint.
+      {
+        waitForEvidence: {
+          kind: "video-progress",
+          itemId: "mixed-layout",
+          zoneId: "rotation",
+        },
+      },
       {
         assertZoneItems: [
           { zoneId: "rotation", itemId: "video" },

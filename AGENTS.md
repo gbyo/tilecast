@@ -8,6 +8,7 @@ Favor the smallest **complete** change that solves the requested problem, not th
 
 - Read the affected flow before editing. Trace callers, shared owners, tests, fixtures, generated outputs, and compatibility or migration implications; fix root causes at the appropriate shared layer.
 - Reuse existing Tilecast components, contracts, utilities, platform facilities, and dependencies before introducing new abstractions, configuration, or packages. Do not build speculative flexibility.
+- Before building non-trivial, general-purpose functionality from scratch (parsers, protocol clients, codecs, cryptography, date/time or text handling, UI primitives), look for a mature open-source dependency that already solves it. Prefer one when it is actively maintained, AGPL-3.0-compatible, works offline and self-hosted without a proprietary service, fits the target platforms' constraints (Edge sandbox and binary size, Android API 23, Windows, browser bundle size), and does not duplicate a dependency already in the workspace. Never hand-roll cryptography. Keep Tilecast-specific policy and contracts in Tilecast code. Name the dependency and the alternatives you considered in the PR handoff, and update the owning lockfile.
 - Complete all affected paths, including relevant tests and documentation. Add a focused test for new non-trivial logic and validate the change with the applicable checks; report what was not verified.
 - Never optimize away trust-boundary validation, error handling, accessibility, data safety, offline reliability, or hardware-specific requirements.
 - All product, architecture, security, cross-platform, and release rules in this file and more specific guides take precedence over minimizing a diff. A larger shared implementation is preferable to a shorter platform-only workaround when ownership requires it.
@@ -19,8 +20,8 @@ These principles are self-contained. No external agent plugin or skill is requir
 Tilecast is a polished, open-source, self-hosted digital signage platform.
 
 - Product name: **Tilecast**
-- Tagline: **Open signage, built to stay on.**
-- License: **AGPL-3.0-only**
+- Tagline: **Signage without strings.**
+- License: **AGPL-3.0-only** for the core; **Apache-2.0** for the SDKs and public contracts listed in [LICENSING.md](LICENSING.md). Preserve these boundaries and do not add AGPL-only code or runtime dependencies to the Apache-licensed SDKs.
 - Deployment model: one organization per installation
 - Primary users: schools, libraries, churches, local governments, nonprofits, and small businesses
 - Server must remain self-hostable without a proprietary cloud dependency
