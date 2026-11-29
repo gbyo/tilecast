@@ -3,8 +3,8 @@ info:
   title: Tilecast API
   version: 0.10.0
   license:
-    name: AGPL-3.0-only
-    identifier: AGPL-3.0-only
+    name: Apache-2.0
+    identifier: Apache-2.0
   description: >-
     Management authentication accepts either an enrolled dashboard session
     cookie or a bearer user grant (an OAuth access token or a personal
