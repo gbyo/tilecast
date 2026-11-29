@@ -125,4 +125,4 @@ Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) be
 
 ## License
 
-Tilecast is licensed under the [GNU Affero General Public License v3.0](LICENSE).
+Tilecast Server, Studio, Players, and bundled features are licensed under the [GNU Affero General Public License v3.0](LICENSE). The public SDKs, API clients, and selected integration contracts are licensed under Apache 2.0. See [Licensing](LICENSING.md) for the exact scope.
