@@ -72,6 +72,25 @@
   outline-offset: 2px;
 }
 
+/* Keep the image-free splash hero centered instead of reserving an image column. */
+@media (min-width: 50rem) {
+  html:not([data-has-sidebar]) .hero:not(:has(> img, > .hero-html)) {
+    grid-template-columns: 100%;
+  }
+
+  html:not([data-has-sidebar]) .hero:not(:has(> img, > .hero-html)) .stack {
+    text-align: center;
+  }
+
+  html:not([data-has-sidebar]) .hero:not(:has(> img, > .hero-html)) .copy {
+    align-items: center;
+  }
+
+  html:not([data-has-sidebar]) .hero:not(:has(> img, > .hero-html)) .actions {
+    justify-content: center;
+  }
+}
+
 /* Homepage cards: quiet surface, Tilecast radius, accent border on hover. */
 .sl-link-card {
   border-color: var(--tc-border-default);
