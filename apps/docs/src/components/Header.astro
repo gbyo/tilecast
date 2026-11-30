@@ -1,0 +1,214 @@
+---
+import DefaultHeader from "@astrojs/starlight/components/Header.astro";
+import SiteTitle from "virtual:starlight/components/SiteTitle";
+import SocialIcons from "virtual:starlight/components/SocialIcons";
+import Search from "virtual:starlight/components/Search";
+import ThemeSelect from "virtual:starlight/components/ThemeSelect";
+
+const isHome = Astro.url.pathname === "/";
+const links = [
+  { label: "Features", href: "/#features" },
+  { label: "Docs", href: "/getting-started/" },
+  { label: "Guides", href: "/guides/" },
+  { label: "News", href: "/news/" },
+];
+---
+
+{
+  isHome ? (
+    <div class="home-header">
+      <div class="home-brand">
+        <SiteTitle />
+      </div>
+      <nav class="home-nav print:hidden" aria-label="Main navigation">
+        {links.map(({ label, href }) => <a href={href}>{label}</a>)}
+      </nav>
+      <div class="home-actions print:hidden">
+        <div class="home-github">
+          <SocialIcons />
+        </div>
+        <div class="home-search">
+          <Search />
+        </div>
+        <div class="home-theme">
+          <ThemeSelect />
+        </div>
+        <button
+          class="home-menu-button"
+          type="button"
+          popovertarget="tilecast-home-menu"
+          aria-label="Navigation menu"
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+        <div id="tilecast-home-menu" class="home-menu" popover="auto">
+          <nav aria-label="Mobile navigation">
+            {links.map(({ label, href }) => <a href={href}>{label}</a>)}
+          </nav>
+          <div class="home-menu-theme">
+            <ThemeSelect />
+          </div>
+        </div>
+      </div>
+    </div>
+  ) : (
+    <DefaultHeader />
+  )
+}
+
+<script>
+  const menu = document.querySelector<HTMLElement>("#tilecast-home-menu");
+  menu?.addEventListener("click", (event) => {
+    if (event.target instanceof Element && event.target.closest("a")) {
+      menu.hidePopover();
+    }
+  });
+  matchMedia("(min-width: 50rem)").addEventListener("change", (event) => {
+    if (event.matches && menu?.matches(":popover-open")) menu.hidePopover();
+  });
+</script>
+
+<style>
+  .home-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    height: 100%;
+    max-width: 90rem;
+    margin-inline: auto;
+  }
+
+  .home-brand {
+    min-width: 0;
+    padding: 0.25rem;
+    margin: -0.25rem;
+  }
+
+  .home-nav {
+    display: none;
+    align-items: center;
+    gap: clamp(1rem, 2vw, 1.75rem);
+  }
+
+  .home-nav a,
+  .home-menu a {
+    color: var(--tc-text-secondary);
+    font-size: var(--sl-text-sm);
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .home-nav a:hover,
+  .home-menu a:hover {
+    color: var(--tc-text-primary);
+  }
+
+  .home-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    flex-shrink: 0;
+  }
+
+  .home-github :global(a),
+  .home-search :global(button[data-open-modal]),
+  .home-menu-button {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--tc-text-secondary);
+    font-size: var(--sl-text-xl);
+    cursor: pointer;
+  }
+
+  .home-search :global(button[data-open-modal] > span),
+  .home-search :global(button[data-open-modal] > kbd) {
+    display: none;
+  }
+
+  .home-github :global(a:hover),
+  .home-search :global(button[data-open-modal]:hover),
+  .home-menu-button:hover {
+    background: var(--tc-bg-subtle);
+    color: var(--tc-text-primary);
+  }
+
+  .home-theme {
+    display: none;
+    margin-inline-start: 0.5rem;
+  }
+
+  .home-menu {
+    position: fixed;
+    inset: calc(var(--sl-nav-height) + 0.5rem) var(--sl-nav-pad-x) auto auto;
+    width: min(16rem, calc(100% - 2 * var(--sl-nav-pad-x)));
+    max-height: calc(100dvh - var(--sl-nav-height) - 1rem);
+    overflow: auto;
+    margin: 0;
+    padding: 0.5rem;
+    color: var(--tc-text-primary);
+    background: var(--tc-bg-surface);
+    border: 1px solid var(--tc-border-default);
+    border-radius: var(--tc-radius-card);
+    box-shadow: var(--sl-shadow-md);
+  }
+
+  .home-menu nav {
+    display: grid;
+  }
+
+  .home-menu a {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-inline: 0.75rem;
+    border-radius: 0.5rem;
+  }
+
+  .home-menu a:hover {
+    background: var(--tc-bg-subtle);
+  }
+
+  .home-menu-theme {
+    padding: 0.75rem;
+    border-top: 1px solid var(--tc-border-default);
+  }
+
+  @media (min-width: 50rem) {
+    .home-header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    }
+
+    .home-nav,
+    .home-theme {
+      display: flex;
+    }
+
+    .home-actions {
+      justify-self: end;
+    }
+
+    .home-menu-button,
+    .home-menu {
+      display: none;
+    }
+  }
+
+  @media print {
+    .home-nav,
+    .home-actions {
+      display: none;
+    }
+  }
+</style>
