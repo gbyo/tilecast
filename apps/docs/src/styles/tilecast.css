@@ -415,7 +415,6 @@ html[data-has-sidebar] h1 {
 .hero:has(.home-hero-cta) {
   position: relative;
   isolation: isolate;
-  padding-block: clamp(3rem, 7vw, 5.5rem) clamp(2.5rem, 5vw, 4rem);
 }
 
 .hero:has(.home-hero-cta)::before {
@@ -423,42 +422,22 @@ html[data-has-sidebar] h1 {
   position: absolute;
   z-index: -1;
   inset: 0;
-  border-radius: 1.5rem;
-  background:
-    radial-gradient(ellipse at 50% 0%, var(--tc-site-glow), transparent 68%),
-    radial-gradient(ellipse at 90% 65%, var(--tc-site-sky), transparent 58%);
+  /* Fade to transparent at every edge so the glow never reads as a card. */
+  background: radial-gradient(
+    ellipse 50% 50% at center,
+    var(--tc-site-glow),
+    transparent 100%
+  );
   pointer-events: none;
 }
 
-.hero:has(.home-hero-cta) .stack {
-  text-align: center;
-}
-
-.hero:has(.home-hero-cta) .copy {
-  align-items: center;
-}
-
+/* Let Starlight and the existing image-free hero rules own typography and layout. */
 .hero:has(.home-hero-cta) h1 {
   color: var(--tc-site-ink);
-  font-size: clamp(2.8rem, 7vw, 5rem);
-  letter-spacing: -0.06em;
-  font-weight: 650;
-  line-height: 1.08;
-  text-wrap: balance;
 }
 
 .hero:has(.home-hero-cta) .tagline {
   color: var(--tc-site-muted);
-  font-size: clamp(1.0625rem, 2vw, 1.25rem);
-  line-height: 1.6;
-  max-inline-size: 39rem;
-  text-wrap: pretty;
-}
-
-.hero .actions:has(> .home-hero-cta) {
-  justify-content: center;
-  flex-wrap: wrap;
-  margin-top: 0.5rem;
 }
 
 .hero .actions .home-hero-cta {
@@ -546,16 +525,6 @@ html:has(.home-hero-cta) .sl-link-card {
       color var(--tc-motion-fast) var(--tc-ease-standard),
       background-color var(--tc-motion-fast) var(--tc-ease-standard),
       border-color var(--tc-motion-fast) var(--tc-ease-standard);
-  }
-}
-
-@media (max-width: 30rem) {
-  .hero:has(.home-hero-cta) {
-    padding-block: 2.5rem 2rem;
-  }
-
-  .hero:has(.home-hero-cta) h1 {
-    font-size: clamp(2.4rem, 10vw, 3rem);
   }
 }
 
