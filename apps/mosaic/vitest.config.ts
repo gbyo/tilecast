@@ -4,9 +4,20 @@ import { defineConfig } from "vitest/config";
 
 // A throwaway Access signing key for the maintainer tests. The Worker honors
 // ACCESS_JWKS only in the development environment.
-const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
-const publicJwk = { ...publicKey.export({ format: "jwk" }), kid: "test", alg: "RS256", use: "sig" };
-const privateJwk = { ...privateKey.export({ format: "jwk" }), kid: "test", alg: "RS256" };
+const { publicKey, privateKey } = generateKeyPairSync("rsa", {
+  modulusLength: 2048,
+});
+const publicJwk = {
+  ...publicKey.export({ format: "jwk" }),
+  kid: "test",
+  alg: "RS256",
+  use: "sig",
+};
+const privateJwk = {
+  ...privateKey.export({ format: "jwk" }),
+  kid: "test",
+  alg: "RS256",
+};
 
 export default defineConfig(async () => {
   const migrations = await readD1Migrations("./migrations");

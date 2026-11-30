@@ -22,25 +22,51 @@ async function published(): Promise<PublishedStatistics> {
 
 beforeEach(async () => {
   await env.DB.batch(
-    ["installations", "windows", "usage", "daily", "published", "jobs"].map((table) => env.DB.prepare(`DELETE FROM ${table}`)),
+    ["installations", "windows", "usage", "daily", "published", "jobs"].map(
+      (table) => env.DB.prepare(`DELETE FROM ${table}`),
+    ),
   );
   resetConfigCache();
 });
 
 describe("suppression", () => {
   it("merges rare values and protects a lone rare value with complementary suppression", () => {
-    expect(suppress([{ value: "a", installations: 10 }, { value: "b", installations: 8 }], 3)).toEqual([
+    expect(
+      suppress(
+        [
+          { value: "a", installations: 10 },
+          { value: "b", installations: 8 },
+        ],
+        3,
+      ),
+    ).toEqual([
       { value: "a", installations: 10 },
       { value: "b", installations: 8 },
     ]);
     // One rare value: the smallest published value joins "other".
-    expect(suppress([{ value: "a", installations: 10 }, { value: "b", installations: 8 }, { value: "rare", installations: 1 }], 3)).toEqual([
+    expect(
+      suppress(
+        [
+          { value: "a", installations: 10 },
+          { value: "b", installations: 8 },
+          { value: "rare", installations: 1 },
+        ],
+        3,
+      ),
+    ).toEqual([
       { value: "a", installations: 10 },
       { value: "other", installations: 9 },
     ]);
     // Several rare values merge on their own.
     expect(
-      suppress([{ value: "a", installations: 10 }, { value: "r1", installations: 1 }, { value: "r2", installations: 2 }], 3),
+      suppress(
+        [
+          { value: "a", installations: 10 },
+          { value: "r1", installations: 1 },
+          { value: "r2", installations: 2 },
+        ],
+        3,
+      ),
     ).toEqual([
       { value: "a", installations: 10 },
       { value: "other", installations: 3 },
@@ -53,7 +79,16 @@ describe("suppression", () => {
 describe("daily aggregation", () => {
   it("aggregates snapshots and windows into suppressed public statistics", async () => {
     const day = today() - 2;
-    const versions = ["0.27.0", "0.27.0", "0.27.0", "0.27.0", "0.26.1", "0.26.1", "0.26.1", "0.25.0"];
+    const versions = [
+      "0.27.0",
+      "0.27.0",
+      "0.27.0",
+      "0.27.0",
+      "0.26.1",
+      "0.26.1",
+      "0.26.1",
+      "0.25.0",
+    ];
     // Pooled healthy share is (86000+86000+...+43200)/(7*86400), not the
     // mean of per-installation shares.
     const ids: string[] = [];
@@ -67,8 +102,17 @@ describe("daily aggregation", () => {
           windowEndDay: day + 1,
           serverVersion: version,
           screens: index + 1,
-          playback: [{ family: "edge", version: "0.27.0", observed: index === 7 ? 43200 : 86400, healthy: index === 7 ? 0 : 86400 }],
-          updates: [{ family: "edge", target: "0.27.0", succeeded: 9, failed: 1 }],
+          playback: [
+            {
+              family: "edge",
+              version: "0.27.0",
+              observed: index === 7 ? 43200 : 86400,
+              healthy: index === 7 ? 0 : 86400,
+            },
+          ],
+          updates: [
+            { family: "edge", target: "0.27.0", succeeded: 9, failed: 1 },
+          ],
         }),
       );
       expect(response.status).toBe(202);
@@ -84,10 +128,19 @@ describe("daily aggregation", () => {
       { value: "0.27.0", installations: 4 },
       { value: "other", installations: 4 },
     ]);
-    const playback = statistics.reliability.playback.find((row) => row.family === "edge");
-    expect(playback?.healthyShare).toBeCloseTo((7 * 86400) / (7 * 86400 + 43200), 6);
-    expect(playback?.observedHours).toBe(Math.round((7 * 86400 + 43200) / 3600));
-    const updates = statistics.reliability.updates.find((row) => row.family === "edge");
+    const playback = statistics.reliability.playback.find(
+      (row) => row.family === "edge",
+    );
+    expect(playback?.healthyShare).toBeCloseTo(
+      (7 * 86400) / (7 * 86400 + 43200),
+      6,
+    );
+    expect(playback?.observedHours).toBe(
+      Math.round((7 * 86400 + 43200) / 3600),
+    );
+    const updates = statistics.reliability.updates.find(
+      (row) => row.family === "edge",
+    );
     expect(updates?.successRate).toBeCloseTo(0.9, 6);
     expect(statistics.coverage.reliabilityInstallations).toBe(8);
     // Published statistics never carry identifiers.
@@ -99,7 +152,14 @@ describe("daily aggregation", () => {
     const day = today() - 2;
     for (let i = 0; i < 2; i += 1) {
       const installation = await newInstallation();
-      await send(installation, "/v1/reports", report(installation, { windowEndDay: day + 1, categories: ["installation"] }));
+      await send(
+        installation,
+        "/v1/reports",
+        report(installation, {
+          windowEndDay: day + 1,
+          categories: ["installation"],
+        }),
+      );
     }
     await runUntilDone();
     const statistics = await published();
@@ -112,15 +172,29 @@ describe("daily aggregation", () => {
   it("applies retention without scanning per report", async () => {
     const day = today();
     await env.DB.batch([
-      env.DB.prepare("INSERT INTO installations VALUES ('old-installation-id-xxxx', 'k', ?, ?, 'r', 0, 1, '{}')").bind(day - 60, day - 31),
-      env.DB.prepare("INSERT INTO installations VALUES ('new-installation-id-xxxx', 'k', ?, ?, 'r', 0, 1, '{}')").bind(day - 60, day - 1),
-      env.DB.prepare("INSERT INTO windows VALUES ('new-installation-id-xxxx', ?, ?, ?, 'r', '{}')").bind((day - 9) * 1440, (day - 8) * 1440, day - 9),
-      env.DB.prepare("INSERT INTO windows VALUES ('new-installation-id-xxxx', ?, ?, ?, 'r', '{}')").bind((day - 2) * 1440, (day - 1) * 1440, day - 2),
+      env.DB.prepare(
+        "INSERT INTO installations VALUES ('old-installation-id-xxxx', 'k', ?, ?, 'r', 0, 1, '{}')",
+      ).bind(day - 60, day - 31),
+      env.DB.prepare(
+        "INSERT INTO installations VALUES ('new-installation-id-xxxx', 'k', ?, ?, 'r', 0, 1, '{}')",
+      ).bind(day - 60, day - 1),
+      env.DB.prepare(
+        "INSERT INTO windows VALUES ('new-installation-id-xxxx', ?, ?, ?, 'r', '{}')",
+      ).bind((day - 9) * 1440, (day - 8) * 1440, day - 9),
+      env.DB.prepare(
+        "INSERT INTO windows VALUES ('new-installation-id-xxxx', ?, ?, ?, 'r', '{}')",
+      ).bind((day - 2) * 1440, (day - 1) * 1440, day - 2),
     ]);
     await runUntilDone();
-    const installations = await env.DB.prepare("SELECT id FROM installations").all<{ id: string }>();
-    expect(installations.results.map((row) => row.id)).toEqual(["new-installation-id-xxxx"]);
-    const windows = await env.DB.prepare("SELECT day FROM windows").all<{ day: number }>();
+    const installations = await env.DB.prepare(
+      "SELECT id FROM installations",
+    ).all<{ id: string }>();
+    expect(installations.results.map((row) => row.id)).toEqual([
+      "new-installation-id-xxxx",
+    ]);
+    const windows = await env.DB.prepare("SELECT day FROM windows").all<{
+      day: number;
+    }>();
     expect(windows.results.map((row) => row.day)).toEqual([day - 2]);
     // Once done, a trigger only reads the job row.
     expect(await runScheduled(env, new Date())).toBe("done");

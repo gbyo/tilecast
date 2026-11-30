@@ -18,36 +18,36 @@ npx vitest run test/workload.test.ts --silent=false --reporter=verbose
 
 Cloudflare documentation, read on 2026-11-30:
 
-| Limit | Free plan |
-| ----- | --------- |
-| Worker requests | 100,000 a day, reset at 00:00 UTC |
-| Worker CPU | 10 ms for each request and each cron invocation |
-| Cron triggers | 5 for each account |
-| D1 rows read | 5,000,000 a day |
-| D1 rows written | 100,000 a day. An index write is an extra row. |
-| D1 database size | 500 MB |
-| D1 storage | 5 GB for each account |
-| D1 Time Travel | 7 days |
+| Limit            | Free plan                                       |
+| ---------------- | ----------------------------------------------- |
+| Worker requests  | 100,000 a day, reset at 00:00 UTC               |
+| Worker CPU       | 10 ms for each request and each cron invocation |
+| Cron triggers    | 5 for each account                              |
+| D1 rows read     | 5,000,000 a day                                 |
+| D1 rows written  | 100,000 a day. An index write is an extra row.  |
+| D1 database size | 500 MB                                          |
+| D1 storage       | 5 GB for each account                           |
+| D1 Time Travel   | 7 days                                          |
 
 When D1 reaches a daily limit, every query fails until 00:00 UTC. Limits are
 shared by every Worker and database in the account.
 
 ## Measured values (5,000 installations)
 
-| Measurement | Value |
-| ----------- | ----- |
-| Report size | 2,016 bytes average, 2,672 bytes p95, 2,739 bytes maximum |
-| Largest valid report (registry limits) | 14,879 bytes |
-| Accepted report | 2.48 rows read, 2.74 rows written, 4.7 queries |
-| Retried report (duplicate) | 2 rows read, 0 rows written |
-| Rejected report | 0 rows written |
-| Daily job, all slices | 73 slices: 69,724 rows read, 7,499 rows written |
-| Snapshot phase | 52 slices, 5,154 rows read |
-| Window phase (7 days stored) | 19 slices, 29,870 rows read |
-| Cleanup phase (one day of windows deleted) | 34,692 rows read, 7,423 rows written |
-| 100 public statistics requests | 1 query, 1 row read |
-| Stored snapshot | about 990 bytes for each installation |
-| Stored window | about 1,060 bytes for each window |
+| Measurement                                | Value                                                     |
+| ------------------------------------------ | --------------------------------------------------------- |
+| Report size                                | 2,016 bytes average, 2,672 bytes p95, 2,739 bytes maximum |
+| Largest valid report (registry limits)     | 14,879 bytes                                              |
+| Accepted report                            | 2.48 rows read, 2.74 rows written, 4.7 queries            |
+| Retried report (duplicate)                 | 2 rows read, 0 rows written                               |
+| Rejected report                            | 0 rows written                                            |
+| Daily job, all slices                      | 73 slices: 69,724 rows read, 7,499 rows written           |
+| Snapshot phase                             | 52 slices, 5,154 rows read                                |
+| Window phase (7 days stored)               | 19 slices, 29,870 rows read                               |
+| Cleanup phase (one day of windows deleted) | 34,692 rows read, 7,423 rows written                      |
+| 100 public statistics requests             | 1 query, 1 row read                                       |
+| Stored snapshot                            | about 990 bytes for each installation                     |
+| Stored window                              | about 1,060 bytes for each window                         |
 
 In the test, 75% of installations share reliability data and 60% share
 feature usage.
@@ -67,11 +67,11 @@ installation for each reporting day.
 
 | Installations | Interval | Worker requests | D1 rows written | D1 rows read | Stored data | Cron slices |
 | ------------- | -------- | --------------- | --------------- | ------------ | ----------- | ----------- |
-| 5,000 | 24 h | 5,500 | 21,000 | 83,000 | 33 MB | 73 |
-| 10,000 | 24 h | 10,800 | 42,000 | 165,000 | 66 MB | 145 |
-| 20,000 | 24 h | 21,300 | 85,000 | 330,000 | 130 MB | 280 |
-| 50,000 | 72 h | 17,800 | 71,000 | 310,000 | 145 MB | 565 |
-| 100,000 | 168 h | 15,300 | 61,000 | 325,000 | 180 MB | 1,055 |
+| 5,000         | 24 h     | 5,500           | 21,000          | 83,000       | 33 MB       | 73          |
+| 10,000        | 24 h     | 10,800          | 42,000          | 165,000      | 66 MB       | 145         |
+| 20,000        | 24 h     | 21,300          | 85,000          | 330,000      | 130 MB      | 280         |
+| 50,000        | 72 h     | 17,800          | 71,000          | 310,000      | 145 MB      | 565         |
+| 100,000       | 168 h    | 15,300          | 61,000          | 325,000      | 180 MB      | 1,055       |
 
 Notes on the model:
 

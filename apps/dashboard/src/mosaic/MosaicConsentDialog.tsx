@@ -130,7 +130,8 @@ export function MosaicConsentDialog({
             </AlertDescription>
           </Alert>
         ) : null}
-        <DialogFooter>
+        {/* Both choices stay in view while the preview is open. */}
+        <DialogFooter className="sticky -bottom-4 z-10 bg-popover">
           <Button
             variant="outline"
             disabled={save.isPending}

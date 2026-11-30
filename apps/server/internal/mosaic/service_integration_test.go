@@ -181,7 +181,7 @@ func seed(t *testing.T, pool *pgxpool.Pool) {
 	org := uuid.New()
 	exec(`INSERT INTO organization_settings(singleton,organization_name,id,created_at) VALUES(TRUE,'Springfield Elementary',$1,now()-interval '100 days')`, org)
 	exec(`INSERT INTO users(id,name,username,password_hash,role,active) VALUES($1,'Principal','principal@example.org','x','owner',true)`, uuid.New())
-	yesterday := time.Now().UTC().Truncate(24*time.Hour).Add(-24 * time.Hour)
+	yesterday := time.Now().UTC().Truncate(24 * time.Hour).Add(-24 * time.Hour)
 	screens := []struct {
 		name, platform, version, family, arch string
 	}{
@@ -653,8 +653,14 @@ func TestManualReportIsRateLimited(t *testing.T) {
 	collector := newFakeCollector(t)
 	service := newTestService(t, pool, collector.server.URL)
 	share(t, service, Categories{Installation: true})
+	var scheduled, after time.Time
+	_ = pool.QueryRow(bg, `SELECT next_report_at FROM mosaic_state`).Scan(&scheduled)
 	if _, err := service.SendNow(bg, nil); err != nil {
 		t.Fatal(err)
+	}
+	_ = pool.QueryRow(bg, `SELECT next_report_at FROM mosaic_state`).Scan(&after)
+	if !after.Equal(scheduled) {
+		t.Fatalf("a manual report moved the schedule from %v to %v", scheduled, after)
 	}
 	if _, err := service.SendNow(bg, nil); !errors.Is(err, ErrManualRateLimited) {
 		t.Fatalf("second manual report: %v", err)

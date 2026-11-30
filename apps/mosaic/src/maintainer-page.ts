@@ -40,6 +40,8 @@ h1 { font: var(--tc-text-page-title); margin: 0; }
 h2 { font: var(--tc-text-section-title); margin: 0 0 4px; }
 h3 { font: var(--tc-text-panel-title); margin: 16px 0 8px; }
 main { padding: 8px 24px 48px; display: grid; gap: 16px; max-width: 1280px; }
+main > *, #content { min-width: 0; }
+#content { display: grid; gap: 16px; }
 .panel { background: var(--tc-bg-surface); border: 1px solid var(--tc-border-default); border-radius: 12px; padding: 16px; overflow-x: auto; }
 .supporting { font: var(--tc-text-supporting); color: var(--tc-text-secondary); margin: 4px 0 0; }
 .filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }

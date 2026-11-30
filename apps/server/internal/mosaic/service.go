@@ -746,10 +746,10 @@ func (s *Service) report(ctx context.Context, manual bool) (bool, error) {
 		s.retryLater(ctx, current, now, StatusUnavailable, 0)
 		return false, err
 	}
-	return s.applyReply(ctx, current, now, window, reply)
+	return s.applyReply(ctx, current, now, window, reply, manual)
 }
 
-func (s *Service) applyReply(ctx context.Context, current state, now time.Time, window Window, reply response) (bool, error) {
+func (s *Service) applyReply(ctx context.Context, current state, now time.Time, window Window, reply response, manual bool) (bool, error) {
 	switch {
 	case reply.Status >= 200 && reply.Status < 300:
 		interval := current.IntervalHours
@@ -758,6 +758,10 @@ func (s *Service) applyReply(ctx context.Context, current state, now time.Time, 
 		}
 		lastSuccess := now
 		next := nextReport(now, current.OffsetMinutes, interval, &lastSuccess, s.jitter)
+		if manual && current.NextReportAt != nil && current.NextReportAt.After(now) {
+			// A manual report does not move the daily schedule.
+			next = *current.NextReportAt
+		}
 		_, err := s.db.Exec(ctx, `UPDATE mosaic_state SET last_success_at=$1, last_attempt_at=$1,
 			last_window_end=GREATEST(COALESCE(last_window_end,$2), $2), interval_hours=$3, next_report_at=$4,
 			last_status=$5, failure_count=0, pending_report_id=NULL, pending_window_start=NULL, pending_window_end=NULL, updated_at=$1

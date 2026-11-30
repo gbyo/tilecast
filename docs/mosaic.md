@@ -46,14 +46,14 @@ Player ──(existing telemetry, Activity)──▶ Tilecast Server ──(1 si
 6. Public readers get the published document. Maintainers get the
    unsuppressed project-level aggregates through Cloudflare Access.
 
-| Area | Location |
-| ---- | -------- |
-| Metric registry | `apps/mosaic/contract/metrics.json` |
-| Server consent, collection, schedule, signing | `apps/server/internal/mosaic/` |
-| Server API | `apps/server/internal/httpapi/mosaic.go`, `/api/v1/system/mosaic*` |
-| Server state | migration `00138_mosaic.sql`, table `mosaic_state` |
-| Studio consent dialog and settings | `apps/dashboard/src/mosaic/` |
-| Collector | `apps/mosaic/` |
+| Area                                          | Location                                                           |
+| --------------------------------------------- | ------------------------------------------------------------------ |
+| Metric registry                               | `apps/mosaic/contract/metrics.json`                                |
+| Server consent, collection, schedule, signing | `apps/server/internal/mosaic/`                                     |
+| Server API                                    | `apps/server/internal/httpapi/mosaic.go`, `/api/v1/system/mosaic*` |
+| Server state                                  | migration `00138_mosaic.sql`, table `mosaic_state`                 |
+| Studio consent dialog and settings            | `apps/dashboard/src/mosaic/`                                       |
+| Collector                                     | `apps/mosaic/`                                                     |
 
 ## Consent
 
@@ -61,11 +61,11 @@ Player ──(existing telemetry, Activity)──▶ Tilecast Server ──(1 si
 
 Mosaic has three categories:
 
-| Category | ID | Contents |
-| -------- | -- | -------- |
-| Installation statistics | `installation` | Software versions, screen counts and platforms. |
-| Reliability and performance | `reliability` | Playback stability, hardware compatibility and update outcomes. |
-| Feature usage | `features` | Aggregate counts of widgets, plugins and other features. |
+| Category                    | ID             | Contents                                                        |
+| --------------------------- | -------------- | --------------------------------------------------------------- |
+| Installation statistics     | `installation` | Software versions, screen counts and platforms.                 |
+| Reliability and performance | `reliability`  | Playback stability, hardware compatibility and update outcomes. |
+| Feature usage               | `features`     | Aggregate counts of widgets, plugins and other features.        |
 
 Installation statistics is the parent category. These rules apply:
 
@@ -83,11 +83,11 @@ that breaks a rule gets `422 mosaic_dependent_category`.
 
 `mosaic_state.consent` has three values:
 
-| State | Meaning | Reports |
-| ----- | ------- | ------- |
-| `pending` | No administrator has decided. | None |
-| `enabled` | Installation statistics is on. | Yes |
-| `declined` | Every category is off. | None |
+| State      | Meaning                        | Reports |
+| ---------- | ------------------------------ | ------- |
+| `pending`  | No administrator has decided.  | None    |
+| `enabled`  | Installation statistics is on. | Yes     |
+| `declined` | Every category is off.         | None    |
 
 A new installation and an upgraded installation both start in `pending`. The
 consent dialog shows all three categories selected. This selection is a
@@ -175,12 +175,12 @@ or log contains the seed.
 
 Each request carries four headers:
 
-| Header | Value |
-| ------ | ----- |
-| `Mosaic-Installation` | The installation identifier. |
-| `Mosaic-Key` | The Ed25519 public key, base64url, 43 characters. |
-| `Mosaic-Timestamp` | Unix seconds. |
-| `Mosaic-Signature` | Ed25519 signature, base64url, 86 characters. |
+| Header                | Value                                             |
+| --------------------- | ------------------------------------------------- |
+| `Mosaic-Installation` | The installation identifier.                      |
+| `Mosaic-Key`          | The Ed25519 public key, base64url, 43 characters. |
+| `Mosaic-Timestamp`    | Unix seconds.                                     |
+| `Mosaic-Signature`    | Ed25519 signature, base64url, 86 characters.      |
 
 The signed message is:
 
@@ -237,15 +237,15 @@ new choice. A report that contains a category that is now off is never sent.
 
 ### Responses
 
-| Collector response | Server action | Status |
-| ------------------ | ------------- | ------ |
-| `2xx` | Records success and schedules the next day. | `sent` |
-| `429` | Waits for `Retry-After` (1 minute to 7 days) plus a jitter. | `rate_limited` |
-| `503 ingestion_paused` | Waits for `Retry-After` plus a jitter. | `paused_by_collector` |
-| `409 identity_conflict` | Generates a new identity and retries later. | `identity_reset` |
-| `401 clock_skew` | Backs off. | `clock_skew` |
-| Other `4xx` | Drops the report and waits for the next day. | `rejected` |
-| `5xx` or no connection | Keeps the report and backs off. | `collector_unavailable` |
+| Collector response      | Server action                                               | Status                  |
+| ----------------------- | ----------------------------------------------------------- | ----------------------- |
+| `2xx`                   | Records success and schedules the next day.                 | `sent`                  |
+| `429`                   | Waits for `Retry-After` (1 minute to 7 days) plus a jitter. | `rate_limited`          |
+| `503 ingestion_paused`  | Waits for `Retry-After` plus a jitter.                      | `paused_by_collector`   |
+| `409 identity_conflict` | Generates a new identity and retries later.                 | `identity_reset`        |
+| `401 clock_skew`        | Backs off.                                                  | `clock_skew`            |
+| Other `4xx`             | Drops the report and waits for the next day.                | `rejected`              |
+| `5xx` or no connection  | Keeps the report and backs off.                             | `collector_unavailable` |
 
 Backoff is exponential with full jitter. It starts at 15 minutes and stops
 growing at 24 hours. It is never shorter than one minute. A collector failure
@@ -310,15 +310,15 @@ A report is one JSON object:
 Every field below `installation`, `reliability`, and `features` is a metric
 in the registry. The metric ID is the field path. Each metric has one type:
 
-| Type | Value |
-| ---- | ----- |
-| `enum` | One string from a vocabulary. |
-| `version` | A release version, `X.Y.Z` or `X.Y.Z-beta.N`. |
-| `boolean` | `true` or `false`. |
-| `integer` | A whole number inside `min` and `max`. |
-| `counts` | An object. Keys come from a vocabulary. Values are bounded whole numbers. |
+| Type        | Value                                                                                                                          |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `enum`      | One string from a vocabulary.                                                                                                  |
+| `version`   | A release version, `X.Y.Z` or `X.Y.Z-beta.N`.                                                                                  |
+| `boolean`   | `true` or `false`.                                                                                                             |
+| `integer`   | A whole number inside `min` and `max`.                                                                                         |
+| `counts`    | An object. Keys come from a vocabulary. Values are bounded whole numbers.                                                      |
 | `histogram` | An array with one count for each bucket. Bucket `i` holds values at or below `bounds[i]`. The last bucket holds larger values. |
-| `rows` | A list of at most `maxRows` objects. Each row has unique dimension values and optional measures. |
+| `rows`      | A list of at most `maxRows` objects. Each row has unique dimension values and optional measures.                               |
 
 Values that are not in a vocabulary become `other`, or the Server drops them
 when the vocabulary has no `other`. A version that is not a release version
@@ -406,14 +406,14 @@ one installation.
 
 ### API
 
-| Route | Access | Purpose |
-| ----- | ------ | ------- |
-| `POST /v1/reports` | Signed | Accepts a report. |
-| `POST /v1/delete` | Signed | Deletes an installation's retained data. Body: `{"installationId": "..."}`. |
-| `GET /v1/statistics` | Public | Published statistics document. |
-| `GET /v1/statistics.csv` | Public | Published distributions as CSV. |
-| `GET /healthz` | Public | Health. No database access. |
-| `/maintainer/*` | Cloudflare Access | Maintainer page and API. |
+| Route                    | Access            | Purpose                                                                     |
+| ------------------------ | ----------------- | --------------------------------------------------------------------------- |
+| `POST /v1/reports`       | Signed            | Accepts a report.                                                           |
+| `POST /v1/delete`        | Signed            | Deletes an installation's retained data. Body: `{"installationId": "..."}`. |
+| `GET /v1/statistics`     | Public            | Published statistics document.                                              |
+| `GET /v1/statistics.csv` | Public            | Published distributions as CSV.                                             |
+| `GET /healthz`           | Public            | Health. No database access.                                                 |
+| `/maintainer/*`          | Cloudflare Access | Maintainer page and API.                                                    |
 
 No route returns a single installation's report or identifier.
 
@@ -454,15 +454,15 @@ counters. The daily capacity in `config.max_daily_reports` is a global limit.
 All tables are `WITHOUT ROWID` and have no secondary indexes. A write touches
 one stored row.
 
-| Table | Rows | Retention |
-| ----- | ---- | --------- |
-| `installations` | One for each installation: the latest installation and feature snapshot. | 30 days after last contact, or until deletion. |
-| `windows` | One for each installation and day: the reliability section. | 7 days. |
-| `daily` | Three for each day: snapshot aggregate, reliability aggregate, trend point. | Kept. No installation identifiers. |
-| `published` | One: the published statistics. | Replaced daily. |
-| `jobs` | One for each aggregation day. | 30 days. |
-| `config` | One: kill switch, interval, daily capacity. | Kept. |
-| `usage` | One for each day: accepted, new, and deleted counts. | 400 days. |
+| Table           | Rows                                                                        | Retention                                      |
+| --------------- | --------------------------------------------------------------------------- | ---------------------------------------------- |
+| `installations` | One for each installation: the latest installation and feature snapshot.    | 30 days after last contact, or until deletion. |
+| `windows`       | One for each installation and day: the reliability section.                 | 7 days.                                        |
+| `daily`         | Three for each day: snapshot aggregate, reliability aggregate, trend point. | Kept. No installation identifiers.             |
+| `published`     | One: the published statistics.                                              | Replaced daily.                                |
+| `jobs`          | One for each aggregation day.                                               | 30 days.                                       |
+| `config`        | One: kill switch, interval, daily capacity.                                 | Kept.                                          |
+| `usage`         | One for each day: accepted, new, and deleted counts.                        | 400 days.                                      |
 
 ### Aggregation
 

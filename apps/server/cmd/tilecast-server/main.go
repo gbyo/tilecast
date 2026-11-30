@@ -466,6 +466,7 @@ func serve() {
 		Integrations:         integrationService,
 		Approvals:            approvalService,
 		Snapshots:            snapshotService,
+		Mosaic:               mosaicService,
 		Span:                 spanService,
 		PresentationNetworks: presentationNetworkService,
 		DB:                   db,

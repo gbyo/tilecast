@@ -15,28 +15,28 @@ Cloudflare Free plan.
 
 ## Environments
 
-| Environment | Worker | Hostname | D1 database |
-| ----------- | ------ | -------- | ----------- |
-| Local | `tilecast-mosaic` (`wrangler dev`) | `localhost:8787` | local `mosaic` |
-| Staging | `tilecast-mosaic-staging` | `mosaic-staging.tilecast.org` | `mosaic-staging` |
-| Production | `tilecast-mosaic` | `mosaic.tilecast.org` | `mosaic` |
+| Environment | Worker                             | Hostname                      | D1 database      |
+| ----------- | ---------------------------------- | ----------------------------- | ---------------- |
+| Local       | `tilecast-mosaic` (`wrangler dev`) | `localhost:8787`              | local `mosaic`   |
+| Staging     | `tilecast-mosaic-staging`          | `mosaic-staging.tilecast.org` | `mosaic-staging` |
+| Production  | `tilecast-mosaic`                  | `mosaic.tilecast.org`         | `mosaic`         |
 
 ## Bindings and secrets
 
-| Name | Kind | Purpose |
-| ---- | ---- | ------- |
-| `DB` | D1 binding | The collector database. |
-| `IP_LIMITER` | Rate limit, 30 a minute | Requests for each client address. |
-| `REGISTRATION_LIMITER` | Rate limit, 5 a minute | New identifiers for each client address. |
-| `INSTALLATION_LIMITER` | Rate limit, 4 a minute | Requests for each installation. |
-| `ENVIRONMENT` | Variable | `development`, `staging` or `production`. |
-| `MIN_CONTRIBUTORS` | Variable | Minimum installations for a published value. 10 in production. |
-| `SNAPSHOT_BATCH`, `WINDOW_BATCH` | Variables | Rows in one aggregation slice. |
-| `ACCESS_TEAM_DOMAIN` | Variable | The Cloudflare Access team domain, for example `tilecast.cloudflareaccess.com`. |
-| `ACCESS_AUD` | Variable | The Access application audience tag. |
-| `CLOUDFLARE_API_TOKEN` | Secret, optional | Read-only Account Analytics token for the quota panel. |
-| `CLOUDFLARE_ACCOUNT_ID` | Secret, optional | Account for the quota panel. |
-| `D1_DATABASE_ID` | Secret, optional | Database for the quota panel. |
+| Name                             | Kind                    | Purpose                                                                         |
+| -------------------------------- | ----------------------- | ------------------------------------------------------------------------------- |
+| `DB`                             | D1 binding              | The collector database.                                                         |
+| `IP_LIMITER`                     | Rate limit, 30 a minute | Requests for each client address.                                               |
+| `REGISTRATION_LIMITER`           | Rate limit, 5 a minute  | New identifiers for each client address.                                        |
+| `INSTALLATION_LIMITER`           | Rate limit, 4 a minute  | Requests for each installation.                                                 |
+| `ENVIRONMENT`                    | Variable                | `development`, `staging` or `production`.                                       |
+| `MIN_CONTRIBUTORS`               | Variable                | Minimum installations for a published value. 10 in production.                  |
+| `SNAPSHOT_BATCH`, `WINDOW_BATCH` | Variables               | Rows in one aggregation slice.                                                  |
+| `ACCESS_TEAM_DOMAIN`             | Variable                | The Cloudflare Access team domain, for example `tilecast.cloudflareaccess.com`. |
+| `ACCESS_AUD`                     | Variable                | The Access application audience tag.                                            |
+| `CLOUDFLARE_API_TOKEN`           | Secret, optional        | Read-only Account Analytics token for the quota panel.                          |
+| `CLOUDFLARE_ACCOUNT_ID`          | Secret, optional        | Account for the quota panel.                                                    |
+| `D1_DATABASE_ID`                 | Secret, optional        | Database for the quota panel.                                                   |
 
 `ACCESS_JWKS` is for local development and tests only. The Worker ignores it
 outside the `development` environment.
@@ -147,13 +147,13 @@ Check these values every week, and every day after a Server release:
 
 Act at these levels:
 
-| Value | Level | Action |
-| ----- | ----- | ------ |
-| D1 rows written | Above 60,000 a day | Increase the reporting interval in the maintainer interface. |
-| Worker requests | Above 60,000 a day | Increase the reporting interval. Check for abuse in the status code metrics. |
-| D1 size | Above 300 MB | Increase the interval. Consider a shorter window retention. |
-| Cron CPU | Near 10 ms | Decrease `SNAPSHOT_BATCH` and `WINDOW_BATCH`. |
-| Aggregation | `published` date older than 3 days | Change the trigger to every minute. |
+| Value           | Level                              | Action                                                                       |
+| --------------- | ---------------------------------- | ---------------------------------------------------------------------------- |
+| D1 rows written | Above 60,000 a day                 | Increase the reporting interval in the maintainer interface.                 |
+| Worker requests | Above 60,000 a day                 | Increase the reporting interval. Check for abuse in the status code metrics. |
+| D1 size         | Above 300 MB                       | Increase the interval. Consider a shorter window retention.                  |
+| Cron CPU        | Near 10 ms                         | Decrease `SNAPSHOT_BATCH` and `WINDOW_BATCH`.                                |
+| Aggregation     | `published` date older than 3 days | Change the trigger to every minute.                                          |
 
 A new interval reaches each Server with its next accepted report.
 
