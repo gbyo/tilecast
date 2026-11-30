@@ -627,6 +627,7 @@
     "syncing": "सिंक हो रहा है"
   },
   "platform": {
+    "other": "अन्य Player",
     "browser": "ब्राउज़र Player",
     "linux": "लिनक्स",
     "edge": "Tilecast एज",

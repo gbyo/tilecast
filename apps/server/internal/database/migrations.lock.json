@@ -814,5 +814,11 @@
     "file": "00137_nws_takeover_class.sql",
     "owner": "emergency_alerts",
     "sha256": "fb4d2d356f3dca8c02b3dc6a2c2349a237cdbefaa800bdfd905e8643a422d806"
+  },
+  {
+    "version": 138,
+    "file": "00138_reported_player_families.sql",
+    "owner": "core",
+    "sha256": "caf85eac2cacb476310a9f6a9b1ec711ef22835571391edc2be5f84ae8dfadfc"
   }
 ]

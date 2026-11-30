@@ -635,6 +635,7 @@
     "syncing": "Sincronizando"
   },
   "platform": {
+    "other": "Otros Players",
     "browser": "Browser Player",
     "linux": "Linux",
     "edge": "Tilecast Edge",

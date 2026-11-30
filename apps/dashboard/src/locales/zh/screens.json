@@ -619,6 +619,7 @@
     "syncing": "正在同步"
   },
   "platform": {
+    "other": "其他 Player",
     "browser": "浏览器 Player",
     "linux": "Linux",
     "edge": "Tilecast 边缘",
