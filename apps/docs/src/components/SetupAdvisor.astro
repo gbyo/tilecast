@@ -139,7 +139,8 @@ const topologies = Object.values(TOPOLOGIES).filter(
       ),
     );
 
-    let answers: Answers = decodeAnswers(location.search);
+    // Fragments are not sent to the hosting server. Keep old query links working.
+    let answers: Answers = decodeAnswers(location.hash.slice(1) || location.search);
     let current: QuestionId | "result" = "players";
 
     // Wrap setting names and sample values in <code> so they read as literals.
@@ -174,7 +175,7 @@ const topologies = Object.values(TOPOLOGIES).filter(
       history.replaceState(
         null,
         "",
-        `${location.pathname}${query ? `?${query}` : ""}`,
+        `${location.pathname}${query ? `#${query}` : ""}`,
       );
     }
 
@@ -468,7 +469,7 @@ const topologies = Object.values(TOPOLOGIES).filter(
     if (initial.complete && QUESTIONS.some((q) => answers[q.id])) showResult();
     else showQuestion(initial.path[initial.path.length - 1].id, false);
     // Drop answers from the URL that the flow no longer uses.
-    if (location.search) syncUrl();
+    if (location.search || location.hash) syncUrl();
   }
 </script>
 
