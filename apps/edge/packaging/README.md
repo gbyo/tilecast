@@ -51,6 +51,12 @@ While an update is provisional, the helper also writes `tilecast-edge-update-gua
 
 ## 1. Verify and install the release
 
+For a cached Stable release with the `install-archive` command, the
+[Server bootstrap](../../docs/src/content/docs/edge/install.mdx) runs the
+checks and calls the migrator. The migrator uses the same `edge-release`
+archive verifier as the update helper. The procedure below also works when
+the Server cannot provide a release.
+
 A release is a directory tree with `tilecast-edge-release.json` (every file with its size, SHA-256 and mode) and `tilecast-edge-release.json.sig` (an Ed25519 signature with the Tilecast update key, the same key that signs Linux Player updates). Unpack it anywhere.
 
 The first installation cannot verify the migrator with itself, so verify the manifest first with OpenSSL and the published public key, [`apps/edge/release/tilecast-update-key.pem`](../release/tilecast-update-key.pem) (the same key as the server's `DefaultUpdateManifestPublicKey`):

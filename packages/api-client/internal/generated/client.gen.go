@@ -19681,6 +19681,11 @@ type ClientInterface interface {
 	// Public. Rate-limited AirPlay provisioning script with this server's URL embedded.
 	InstallAirPlayScript(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// InstallEdgeScript performs a GET /install-edge.sh (the `InstallEdgeScript` operationId) request.
+	//
+	// Public. Download the Tilecast Edge bootstrap with this installation's Server URL.
+	InstallEdgeScript(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// InstallLinuxPlayerScript performs a GET /install.sh (the `InstallLinuxPlayerScript` operationId) request.
 	//
 	// Public. Rate-limited Linux Player provisioning script with this server's URL embedded.
@@ -28981,6 +28986,21 @@ func (c *Client) Health(ctx context.Context, reqEditors ...RequestEditorFn) (*ht
 // Public. Rate-limited AirPlay provisioning script with this server's URL embedded.
 func (c *Client) InstallAirPlayScript(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewInstallAirPlayScriptRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// InstallEdgeScript performs a GET /install-edge.sh (the `InstallEdgeScript` operationId) request.
+//
+// Public. Download the Tilecast Edge bootstrap with this installation's Server URL.
+func (c *Client) InstallEdgeScript(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewInstallEdgeScriptRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -49740,6 +49760,33 @@ func NewInstallAirPlayScriptRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewInstallEdgeScriptRequest constructs an http.Request for the InstallEdgeScript method
+func NewInstallEdgeScriptRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/install-edge.sh")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewInstallLinuxPlayerScriptRequest constructs an http.Request for the InstallLinuxPlayerScript method
 func NewInstallLinuxPlayerScriptRequest(server string) (*http.Request, error) {
 	var err error
@@ -54120,6 +54167,13 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	InstallAirPlayScriptWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*InstallAirPlayScriptResponse, error)
+
+	// InstallEdgeScriptWithResponse performs a GET /install-edge.sh (the `InstallEdgeScript` operationId) request.
+	//
+	// Public. Download the Tilecast Edge bootstrap with this installation's Server URL.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	InstallEdgeScriptWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*InstallEdgeScriptResponse, error)
 
 	// InstallLinuxPlayerScriptWithResponse performs a GET /install.sh (the `InstallLinuxPlayerScript` operationId) request.
 	//
@@ -72768,6 +72822,40 @@ func (r InstallAirPlayScriptResponse) ContentType() string {
 	return ""
 }
 
+type InstallEdgeScriptResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r InstallEdgeScriptResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r InstallEdgeScriptResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r InstallEdgeScriptResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r InstallEdgeScriptResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type InstallLinuxPlayerScriptResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -80667,6 +80755,19 @@ func (c *ClientWithResponses) InstallAirPlayScriptWithResponse(ctx context.Conte
 		return nil, err
 	}
 	return ParseInstallAirPlayScriptResponse(rsp)
+}
+
+// InstallEdgeScriptWithResponse performs a GET /install-edge.sh (the `InstallEdgeScript` operationId) request.
+//
+// Public. Download the Tilecast Edge bootstrap with this installation's Server URL.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) InstallEdgeScriptWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*InstallEdgeScriptResponse, error) {
+	rsp, err := c.InstallEdgeScript(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseInstallEdgeScriptResponse(rsp)
 }
 
 // InstallLinuxPlayerScriptWithResponse performs a GET /install.sh (the `InstallLinuxPlayerScript` operationId) request.
@@ -93528,6 +93629,22 @@ func ParseInstallAirPlayScriptResponse(rsp *http.Response) (*InstallAirPlayScrip
 	}
 
 	response := &InstallAirPlayScriptResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseInstallEdgeScriptResponse parses an HTTP response from a InstallEdgeScriptWithResponse call
+func ParseInstallEdgeScriptResponse(rsp *http.Response) (*InstallEdgeScriptResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &InstallEdgeScriptResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}

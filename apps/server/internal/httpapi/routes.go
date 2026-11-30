@@ -26,6 +26,7 @@ func (s *server) routes() chi.Router {
 	// has no credential yet, and these serve only what an operator has already
 	// published — the vetted script and a release they chose to cache.
 	r.With(s.installRateLimit).Get("/install.sh", s.installScript)
+	r.With(s.installRateLimit).Get("/install-edge.sh", s.installEdgeScript)
 	r.With(s.installRateLimit).Get("/install-airplay.sh", s.airplayInstallScript)
 	r.With(s.installRateLimit).Get("/install/tilecast-player.service", s.playerServiceUnit)
 	// The Presentation Network helper installer and its system unit. Same

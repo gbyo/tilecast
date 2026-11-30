@@ -12,10 +12,51 @@ If the computer already runs the AppImage Player, [migrate it](../migrate/) inst
 ## Before you start
 
 - Check the [requirements](../requirements/). The installer takes over the display from the desktop session.
-- Get a signed Edge release for the computer's architecture. Tilecast hasn't published a signed Edge release yet; the release notes will say which hardware each release supports.
+- Ask a Studio administrator to cache a signed Stable Edge release for the computer's architecture under **Settings → Player Updates**. You can upload the signed release files there if the Server can't reach GitHub. Check the release notes for supported hardware.
 - Have root access on the computer.
 
-## Install and start Edge
+## Install from your Tilecast Server
+
+Run the preliminary check on the display computer. Replace the example URL
+with your Tilecast Server's HTTPS address.
+
+```sh
+curl --proto '=https' -fsS https://tilecast.example.org/install-edge.sh | bash -s -- --check
+```
+
+The check reads the local hardware and package status and checks for a
+cached release. It leaves the display and packages alone. The signed release
+runs its own renderer self-test during installation.
+
+When you're ready to give Edge control of the display, run the installer.
+Use this command only with a Tilecast Server you trust to provide a root script.
+
+```sh
+curl --proto '=https' -fsS https://tilecast.example.org/install-edge.sh | sudo bash
+```
+
+To review the script first, download it and open it in a text editor. Then
+run the local copy with Bash.
+
+```sh
+curl --proto '=https' -fsS -o install-edge.sh https://tilecast.example.org/install-edge.sh
+less install-edge.sh
+sudo bash ./install-edge.sh
+```
+
+For unattended installation, pass `--non-interactive --take-display`.
+Pass `--install-deps` only if the installer may install the missing packages
+it lists. The configured Debian package repositories must be reachable for
+that step. For a trusted local HTTP Server, run a separately obtained and
+reviewed copy of the script with `--server http://ADDRESS`.
+
+After the installer reports that Edge is ready, [pair the screen](../pairing/)
+using the setup screen and Studio.
+
+## Install from release files
+
+Use this procedure for an older signed release or to install without the
+Server's release cache.
 
 <Steps>
 

@@ -2,15 +2,54 @@ package httpapi
 
 import (
 	"bytes"
+	_ "embed"
 	"errors"
 	"io"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/tilecast/tilecast/apps/server/internal/config"
 	"github.com/tilecast/tilecast/apps/server/internal/updates"
 )
+
+//go:embed install/install-edge.sh
+var edgeInstallScript string
+
+//go:generate cp ../../../edge/release/system-baseline.txt install/edge-system-baseline.txt
+//go:embed install/edge-system-baseline.txt
+var edgeSystemBaseline string
+
+var debianPackageName = regexp.MustCompile(`^[a-z0-9][a-z0-9+.-]+$`)
+
+func (s *server) installEdgeScript(w http.ResponseWriter, r *http.Request) {
+	base, ok := s.requireInstallBaseURL(w, r)
+	if !ok {
+		return
+	}
+	var packages []string
+	for _, line := range strings.Split(edgeSystemBaseline, "\n") {
+		name := strings.TrimSpace(strings.SplitN(line, "#", 2)[0])
+		if name == "" {
+			continue
+		}
+		if !debianPackageName.MatchString(name) {
+			s.internalError(w, r, errors.New("invalid package name in Edge baseline"))
+			return
+		}
+		packages = append(packages, name)
+	}
+	raw := strings.NewReplacer(
+		installServerURLToken, base,
+		"__TILECAST_EDGE_PUBLIC_KEY__", config.DefaultUpdateManifestPublicKey,
+		"__TILECAST_EDGE_SYSTEM_BASELINE__", strings.Join(packages, " "),
+	).Replace(edgeInstallScript)
+	w.Header().Set("Content-Type", "text/x-shellscript; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	_, _ = io.WriteString(w, raw)
+}
 
 func (s *server) installableEdgeRelease(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
