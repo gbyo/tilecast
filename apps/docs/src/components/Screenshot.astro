@@ -18,7 +18,7 @@ const height = src.height / 2;
 if (src.width !== darkSrc.width || src.height !== darkSrc.height) {
   throw new Error("Screenshot theme variants must have matching dimensions.");
 }
-const dark = await getImage({ src: darkSrc, width, height, layout: "constrained" });
+const dark = await getImage({ src: darkSrc, width, height, layout: "constrained", format: "webp" });
 ---
 
 <figure>
@@ -36,17 +36,15 @@ const dark = await getImage({ src: darkSrc, width, height, layout: "constrained"
       height={height}
       layout="constrained"
       priority={priority}
-      loading="lazy"
+      loading={priority ? "eager" : "lazy"}
     />
     <script is:inline>
-      // Select the saved docs theme before promoting a priority image to eager.
-      // This prevents the preload scanner from fetching the wrong theme first.
+      // Match the saved docs theme; the priority image is eager from the markup.
       {
         const picture = document.currentScript.parentElement;
         picture.querySelector("source").media =
           document.documentElement.dataset.theme === "dark" ? "all" : "not all";
-        const image = picture.querySelector("img");
-        if (image.fetchPriority === "high") image.loading = "eager";
+
       }
     </script>
   </picture>
