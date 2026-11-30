@@ -47,9 +47,15 @@ export function MosaicConsentDialog({
   const client = useQueryClient();
   const initial =
     status.consent === "enabled" ? status.categories : status.recommended;
-  const [categories, setCategories] = useState<MosaicCategories>(initial);
+  const [draft, setDraft] = useState(() => ({
+    categories: initial,
+    revision: status.revision,
+  }));
+  const categories = draft.categories;
+  const setCategories = (next: MosaicCategories) =>
+    setDraft((previous) => ({ ...previous, categories: next }));
   useEffect(() => {
-    if (open) setCategories(initial);
+    if (open) setDraft({ categories: initial, revision: status.revision });
     // Reset only when the dialog opens; edits must survive refetches.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -57,7 +63,7 @@ export function MosaicConsentDialog({
   const save = useMutation({
     mutationFn: (decision: MosaicDecision) =>
       saveMosaicPreferences(
-        { revision: status.revision, decision, categories },
+        { revision: draft.revision, decision, categories },
         auth.status?.csrfToken ?? "",
       ),
     onSuccess: (next) => {

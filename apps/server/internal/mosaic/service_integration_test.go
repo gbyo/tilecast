@@ -485,8 +485,9 @@ func TestPreviewMatchesTransmission(t *testing.T) {
 		t.Fatal(err)
 	}
 	collector.set(http.StatusAccepted, "", "")
-	makeDue(t, pool)
-	service.Tick(bg)
+	if _, err := service.SendNow(bg, nil); err != nil {
+		t.Fatal(err)
+	}
 	requests := collector.received()
 	sent := requests[len(requests)-1].Body
 	var previewDoc, sentDoc map[string]any

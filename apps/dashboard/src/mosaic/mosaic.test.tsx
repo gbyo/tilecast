@@ -14,6 +14,7 @@ import type { MosaicStatus } from "@/api/domains/mosaic";
 import { applyCategoryChange } from "./categoryPreferences";
 import { MosaicPanel } from "./MosaicPanel";
 import { MosaicPrompt } from "./MosaicPrompt";
+import { MosaicConsentDialog } from "./MosaicConsentDialog";
 
 const capabilities = { systemManage: true, demoMode: false };
 
@@ -242,6 +243,27 @@ describe("Mosaic consent prompt", () => {
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(calls.some((call) => call.method === "PUT")).toBe(false);
+  });
+
+  it("submits the opening revision if a newer status arrives while editing", async () => {
+    const user = userEvent.setup();
+    const calls = stubServer(status(), {
+      "PUT /api/v1/system/mosaic/preferences": () =>
+        json({ error: { code: "mosaic_preferences_changed", message: "changed" } }, 409),
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const onOpenChange = vi.fn();
+    const dialog = (value: MosaicStatus) => (
+      <QueryClientProvider client={client}>
+        <MosaicConsentDialog status={value} open onOpenChange={onOpenChange} />
+      </QueryClientProvider>
+    );
+    const { rerender } = render(dialog(status()));
+    await screen.findByRole("dialog");
+    rerender(dialog(status({ revision: 4, consent: "declined" })));
+    await user.click(screen.getByRole("button", { name: "Share selected data" }));
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(calls.find((call) => call.method === "PUT")?.body).toMatchObject({ revision: 3 });
   });
 
   it("shows a decision made elsewhere instead of overwriting it", async () => {

@@ -682,7 +682,7 @@ func (s *Service) report(ctx context.Context, manual bool) (bool, error) {
 
 	var window Window
 	var reportID string
-	if !manual && current.PendingReportID != nil && current.PendingWindowStart != nil && current.PendingWindowEnd != nil &&
+	if current.PendingReportID != nil && current.PendingWindowStart != nil && current.PendingWindowEnd != nil &&
 		now.Sub(*current.PendingWindowEnd) <= MaxWindow {
 		window = Window{Start: current.PendingWindowStart.UTC(), End: current.PendingWindowEnd.UTC()}
 		reportID = *current.PendingReportID
