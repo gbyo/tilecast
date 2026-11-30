@@ -358,6 +358,7 @@ const rules = [
     ["player_core", "windows", ...edgeAreas],
   ],
   [/^docs\/player-core\.md$/, ["ci"]],
+  [/^deploy\/docker\/(install\.sh|compose\.yml)$/, ["docs"]],
   [/^deploy\/docker\//, ["container", "e2e"]],
   [/^\.dockerignore$/, ["container", "e2e"]],
   [/^\.(prettierignore|prettierrc(?:\.[^/]+)?)$/, ["dashboard", "docs"]],

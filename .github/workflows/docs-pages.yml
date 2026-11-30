@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "apps/docs/**"
+      - "deploy/docker/install.sh"
+      - "deploy/docker/compose.yml"
       - "packages/design-tokens/**"
       - ".github/logos/**"
       - "package.json"
