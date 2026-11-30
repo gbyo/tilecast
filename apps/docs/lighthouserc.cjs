@@ -2,7 +2,7 @@ module.exports = {
   ci: {
     collect: {
       staticDistDir: "./dist",
-      url: ["/", "/features/", "/setup/", "/guides/"],
+      url: ["/", "/features/", "/setup/", "/guides/"].map((path) => `http://localhost${path}`),
       numberOfRuns: 2,
       settings: { chromeFlags: "--no-sandbox" },
     },
