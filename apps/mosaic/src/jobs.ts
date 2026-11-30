@@ -5,7 +5,7 @@
 //
 // Day D's reliability windows arrive during D+1 (each Server reports at its
 // own time of day), so day D is aggregated on D+2.
-import { contribute, emptyAggregate, type Aggregate } from "./aggregate";
+import { contribute, contributeReliabilityInstallation, emptyAggregate, type Aggregate } from "./aggregate";
 import { all, batch, first, run } from "./db";
 import { buildPublished, type TrendPoint } from "./statistics";
 
@@ -128,27 +128,26 @@ export async function runScheduled(env: Env, now: Date): Promise<Phase> {
       return "snapshots";
     }
     case "windows": {
-      const [cursorId = "", cursorStart = "-1"] = job.cursor.split(":");
       const results = await all<{
         installation_id: string;
-        start_minute: number;
-        data: string;
+        sections: string;
       }>(
         db
           .prepare(
-            "SELECT installation_id, start_minute, data FROM windows WHERE (installation_id > ?1 OR (installation_id = ?1 AND start_minute > ?2)) AND day = ?3 ORDER BY installation_id, start_minute LIMIT ?4",
+            "SELECT installation_id, json_group_array(json(data)) AS sections FROM windows WHERE installation_id > ?1 AND day = ?2 GROUP BY installation_id ORDER BY installation_id LIMIT ?3",
           )
-          .bind(cursorId, Number(cursorStart), target, settings.windowBatch),
+          .bind(job.cursor, target, settings.windowBatch),
       );
       for (const row of results)
-        contribute(partial.reliability, "reliability", JSON.parse(row.data), [
-          "reliability",
-        ]);
+        contributeReliabilityInstallation(
+          partial.reliability,
+          JSON.parse(row.sections) as unknown[],
+        );
       const last = results.at(-1);
       const done = results.length < settings.windowBatch;
       await save(
         done ? "finalize" : "windows",
-        done || !last ? "" : `${last.installation_id}:${last.start_minute}`,
+        done || !last ? "" : last.installation_id,
       );
       return "windows";
     }
@@ -239,6 +238,7 @@ export async function runScheduled(env: Env, now: Date): Promise<Phase> {
           .prepare("DELETE FROM jobs WHERE day < ?")
           .bind(today - INSTALLATION_RETENTION_DAYS),
         db.prepare("DELETE FROM usage WHERE day < ?").bind(today - 400),
+        db.prepare("DELETE FROM retired_installations WHERE day < ?").bind(today - 1),
       ]);
       await save("done", "");
       return "cleanup";

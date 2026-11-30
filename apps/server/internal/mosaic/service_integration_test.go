@@ -391,6 +391,12 @@ func TestReportIsSentOnceSignedAndSanitized(t *testing.T) {
 		t.Fatal("signed identity does not match the report")
 	}
 	installation := document["installation"].(map[string]any)
+	screenCounts := installation["screens"].(map[string]any)
+	for _, key := range []string{"active1d", "active7d", "active30d"} {
+		if screenCounts[key] != float64(4) {
+			t.Fatalf("snapshot screen count %s = %v, want 4", key, screenCounts[key])
+		}
+	}
 	families := installation["players"].(map[string]any)["families"].(map[string]any)
 	if families["edge"] != float64(1) || families["android"] != float64(1) || families["electron-linux"] != float64(1) || families["unknown"] != float64(1) {
 		t.Fatalf("families = %v", families)

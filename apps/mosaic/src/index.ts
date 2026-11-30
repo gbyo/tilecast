@@ -187,16 +187,20 @@ async function ingest(request: Request, env: Env): Promise<Response> {
   }
   const today = dayNumber(new Date(now));
   try {
-    const [existing, usage] = await batch<{
+    const [existing, usage, retired] = await batch<{
       public_key?: string;
       last_report_id?: string;
       accepted?: number;
+      retired?: number;
     }>(env.DB, [
       env.DB.prepare(
         "SELECT public_key, last_report_id FROM installations WHERE id = ?",
       ).bind(report.installationId),
       env.DB.prepare("SELECT accepted FROM usage WHERE day = ?").bind(today),
+      env.DB.prepare("SELECT 1 AS retired FROM retired_installations WHERE id = ?").bind(report.installationId),
     ]);
+    if (retired?.results.length)
+      return error(409, "identity_conflict", "This reporting identity was retired.");
     const installation = existing?.results[0];
     if (installation && installation.public_key !== headers.value.publicKey) {
       return error(
@@ -232,7 +236,8 @@ async function ingest(request: Request, env: Env): Promise<Response> {
     const statements = [
       env.DB.prepare(
         `INSERT INTO installations (id, public_key, first_seen_day, last_seen_day, last_report_id, window_end, categories, snapshot)
-         VALUES (?1, ?2, ?3, ?3, ?4, ?5, ?6, ?7)
+         SELECT ?1, ?2, ?3, ?3, ?4, ?5, ?6, ?7
+         WHERE NOT EXISTS (SELECT 1 FROM retired_installations WHERE id = ?1)
          ON CONFLICT(id) DO UPDATE SET last_seen_day = excluded.last_seen_day, last_report_id = excluded.last_report_id,
            window_end = excluded.window_end, categories = excluded.categories, snapshot = excluded.snapshot
          WHERE excluded.window_end >= installations.window_end AND installations.public_key = excluded.public_key`,
@@ -246,9 +251,10 @@ async function ingest(request: Request, env: Env): Promise<Response> {
         snapshot,
       ),
       env.DB.prepare(
-        `INSERT INTO usage (day, accepted, registered) VALUES (?1, 1, ?2)
+        `INSERT INTO usage (day, accepted, registered)
+         SELECT ?1, 1, ?2 WHERE EXISTS (SELECT 1 FROM installations WHERE id = ?3 AND public_key = ?4)
          ON CONFLICT(day) DO UPDATE SET accepted = accepted + 1, registered = registered + excluded.registered`,
-      ).bind(today, installation ? 0 : 1),
+      ).bind(today, installation ? 0 : 1, report.installationId, headers.value.publicKey),
     ];
     if (report.reliability !== undefined && start < end) {
       // A window that overlaps one already accepted is a retry or a resend:
@@ -256,8 +262,11 @@ async function ingest(request: Request, env: Env): Promise<Response> {
       statements.push(
         env.DB.prepare(
           `INSERT OR IGNORE INTO windows (installation_id, start_minute, end_minute, day, report_id, data)
-           SELECT ?1, ?2, ?3, ?4, ?5, ?6
-           WHERE NOT EXISTS (SELECT 1 FROM windows WHERE installation_id = ?1 AND start_minute < ?3 AND end_minute > ?2)`,
+           SELECT ?1, ?2, ?3,
+             CASE WHEN ?4 < ?7 - 2 OR EXISTS (SELECT 1 FROM jobs WHERE day = ?4) THEN ?7 ELSE ?4 END,
+             ?5, ?6
+           WHERE EXISTS (SELECT 1 FROM installations WHERE id = ?1 AND public_key = ?8)
+             AND NOT EXISTS (SELECT 1 FROM windows WHERE installation_id = ?1 AND start_minute < ?3 AND end_minute > ?2)`,
         ).bind(
           report.installationId,
           start,
@@ -265,10 +274,14 @@ async function ingest(request: Request, env: Env): Promise<Response> {
           Math.floor((end - 1) / MINUTES_PER_DAY),
           report.reportId,
           JSON.stringify(report.reliability),
+          today,
+          headers.value.publicKey,
         ),
       );
     }
-    await batch(env.DB, statements);
+    const written = await batch(env.DB, statements);
+    if (!written[1]?.meta.changes)
+      return error(409, "identity_conflict", "This reporting identity is no longer available.");
   } catch {
     return unavailable(now);
   }
@@ -325,29 +338,36 @@ async function remove(request: Request, env: Env): Promise<Response> {
         headers.value.installationId,
       ),
     );
-    if (!row)
-      return error(
-        404,
-        "not_found",
-        "No data is retained for this installation.",
-      );
-    if (row.public_key !== headers.value.publicKey)
+    if (row && row.public_key !== headers.value.publicKey)
       return error(
         401,
         "invalid_signature",
         "The request signature is not valid.",
       );
-    await batch(env.DB, [
-      env.DB.prepare("DELETE FROM windows WHERE installation_id = ?").bind(
-        headers.value.installationId,
-      ),
-      env.DB.prepare("DELETE FROM installations WHERE id = ?").bind(
-        headers.value.installationId,
-      ),
+    const id = headers.value.installationId;
+    const key = headers.value.publicKey;
+    const day = dayNumber(new Date(now));
+    const results = await batch(env.DB, [
       env.DB.prepare(
-        "INSERT INTO usage (day, deleted) VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET deleted = deleted + 1",
-      ).bind(dayNumber(new Date(now))),
+        `INSERT OR IGNORE INTO retired_installations (id, day)
+         SELECT ?1, ?2 WHERE NOT EXISTS (SELECT 1 FROM installations WHERE id = ?1 AND public_key <> ?3)`,
+      ).bind(id, day, key),
+      env.DB.prepare(
+        `DELETE FROM windows WHERE installation_id = ?1
+         AND EXISTS (SELECT 1 FROM retired_installations WHERE id = ?1)
+         AND EXISTS (SELECT 1 FROM installations WHERE id = ?1 AND public_key = ?2)`,
+      ).bind(id, key),
+      env.DB.prepare("DELETE FROM installations WHERE id = ? AND public_key = ?").bind(id, key),
+      env.DB.prepare(
+        `INSERT INTO usage (day, deleted) SELECT ?, 1 WHERE changes() > 0
+         ON CONFLICT(day) DO UPDATE SET deleted = deleted + 1`,
+      ).bind(day),
     ]);
+    if (!results[2]?.meta.changes) {
+      if (row && !results[0]?.meta.changes)
+        return error(401, "invalid_signature", "The request signature is not valid.");
+      return error(404, "not_found", "No data is retained for this installation.");
+    }
   } catch {
     return unavailable(now);
   }

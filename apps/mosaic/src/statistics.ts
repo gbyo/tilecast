@@ -141,10 +141,10 @@ export function buildPublished(input: {
         published.distributions[id] = suppress(valueEntries(aggregate), k);
         break;
       case "counts":
-        published.distributions[id] = suppress(countEntries(aggregate), k);
+        published.distributions[id] = countEntries(aggregate).filter((entry) => entry.installations >= k);
         break;
       case "integer":
-        if (aggregate.installations >= k) {
+        if (aggregate.adopted >= k) {
           published.adoption[id] = {
             installations: aggregate.installations,
             adopted: aggregate.adopted,
@@ -160,7 +160,7 @@ export function buildPublished(input: {
           );
         break;
       case "rows":
-        published.distributions[id] = suppress(rowEntries(aggregate, id), k);
+        published.distributions[id] = rowEntries(aggregate, id).filter((entry) => entry.installations >= k);
         break;
     }
   }
@@ -187,7 +187,7 @@ export function buildPublished(input: {
         stalled: 0,
         black: 0,
       };
-      entry.installations += row.installations;
+      entry.installations = playback.groupInstallations?.[family] ?? 0;
       entry.observed += (row.measures["observed"] as number | undefined) ?? 0;
       entry.healthy += (row.measures["healthy"] as number | undefined) ?? 0;
       entry.stalled += (row.measures["stalled"] as number | undefined) ?? 0;
@@ -231,7 +231,7 @@ export function buildPublished(input: {
       };
       const outcomes =
         (row.measures["outcomes"] as Record<string, number> | undefined) ?? {};
-      entry.installations += row.installations;
+      entry.installations = updates.groupInstallations?.[key] ?? 0;
       entry.succeeded += outcomes["succeeded"] ?? 0;
       entry.failed += outcomes["failed"] ?? 0;
       grouped.set(key, entry);

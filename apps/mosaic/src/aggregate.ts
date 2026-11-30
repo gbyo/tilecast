@@ -32,6 +32,7 @@ export type RowMeasures = Record<
 >;
 export type RowsAggregate = {
   kind: "rows";
+  groupInstallations?: Record<string, number>;
   rows: Record<
     string,
     { dimensions: string[]; installations: number; measures: RowMeasures }
@@ -220,6 +221,52 @@ function mergeMeasure(
   }
 }
 
+/**
+ * Merge all windows from one installation for one aggregation day, counting
+ * that installation at most once per metric row and public reliability group.
+ * The intermediate identifier never enters the aggregate.
+ */
+export function contributeReliabilityInstallation(
+  aggregate: Aggregate,
+  sections: unknown[],
+): void {
+  const one = emptyAggregate();
+  for (const section of sections)
+    contribute(one, "reliability", section, ["reliability"]);
+  one.installations = 1;
+  one.categories["reliability"] = 1;
+  for (const [id, metric] of Object.entries(one.metrics)) {
+    switch (metric.kind) {
+      case "values":
+        for (const key of Object.keys(metric.values)) metric.values[key] = 1;
+        break;
+      case "integer":
+        metric.installations = 1;
+        metric.adopted = metric.sum > 0 ? 1 : 0;
+        break;
+      case "histogram":
+        metric.installations = 1;
+        break;
+      case "counts":
+        metric.installations = 1;
+        for (const entry of Object.values(metric.keys))
+          entry.installations = entry.sum > 0 ? 1 : 0;
+        break;
+      case "rows":
+        metric.groupInstallations = {};
+        for (const row of Object.values(metric.rows)) {
+          row.installations = 1;
+          const group = id === "reliability.updates"
+            ? `${row.dimensions[0]}|${row.dimensions[2]}`
+            : row.dimensions[0] ?? "unknown";
+          metric.groupInstallations[group] = 1;
+        }
+        break;
+    }
+  }
+  mergeAggregates(aggregate, one);
+}
+
 /** Merges two aggregates, as for a date range of reliability windows. */
 export function mergeAggregates(into: Aggregate, from: Aggregate): Aggregate {
   into.installations += from.installations;
@@ -254,6 +301,11 @@ export function mergeAggregates(into: Aggregate, from: Aggregate): Aggregate {
         target.buckets[index] = (target.buckets[index] ?? 0) + count;
       });
     } else if (source.kind === "rows" && target.kind === "rows") {
+      if (source.groupInstallations) {
+        const groups = (target.groupInstallations ??= {});
+        for (const [key, count] of Object.entries(source.groupInstallations))
+          groups[key] = (groups[key] ?? 0) + count;
+      }
       for (const [key, row] of Object.entries(source.rows)) {
         const current = target.rows[key];
         if (!current) {

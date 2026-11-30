@@ -148,6 +148,46 @@ describe("daily aggregation", () => {
     for (const id of ids) expect(text).not.toContain(id);
   });
 
+  it("does not let multiple versions or zero-valued features satisfy suppression", async () => {
+    const day = today() - 2;
+    for (let index = 0; index < 4; index += 1) {
+      const installation = await newInstallation();
+      const data = report(installation, {
+        windowEndDay: day + 1,
+        playback: index === 0 ? ["0.25.0", "0.26.0", "0.27.0"].map((version) => ({
+          family: "edge", version, observed: 60, healthy: 60,
+        })) : [],
+        updates: index === 0 ? ["0.25.0", "0.26.0", "0.27.0"].map((target) => ({
+          family: "edge", target, succeeded: 1, failed: 0,
+        })) : [],
+      });
+      data["features"] = { content: { layouts: index === 0 ? 7 : 0 } };
+      expect((await send(installation, "/v1/reports", data)).status).toBe(202);
+    }
+    await runUntilDone();
+    const statistics = await published();
+    expect(statistics.status).toBe("ok");
+    expect(statistics.reliability.playback).toEqual([]);
+    expect(statistics.reliability.updates).toEqual([]);
+    expect(statistics.adoption["features.content.layouts"]).toBeUndefined();
+  });
+
+  it("aggregates a signed late report in a future open job", async () => {
+    const day = today();
+    await runUntilDone();
+    const installation = await newInstallation();
+    expect((await send(installation, "/v1/reports", report(installation, {
+      windowEndDay: day - 1,
+    }))).status).toBe(202);
+    const stored = await env.DB.prepare("SELECT day FROM windows WHERE installation_id = ?")
+      .bind(installation.id).first<{ day: number }>();
+    expect(stored?.day).toBe(day);
+    await runUntilDone(new Date((day + 2) * 86_400_000));
+    const daily = await env.DB.prepare("SELECT data FROM daily WHERE day = ? AND kind = 'reliability'")
+      .bind(day).first<{ data: string }>();
+    expect(JSON.parse(daily?.data ?? "{}").installations).toBe(1);
+  });
+
   it("publishes nothing below the minimum and treats missing reports as missing", async () => {
     const day = today() - 2;
     for (let i = 0; i < 2; i += 1) {

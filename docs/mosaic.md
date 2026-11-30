@@ -277,7 +277,7 @@ an administrator decides.
 
 If reporting stays on, the next report uses a new identity. The collector
 cannot link the new identity to the deleted one. Deletion removes the
-installation's snapshot and reliability windows. Published daily aggregates
+installation's snapshot and reliability windows. A short-lived retirement record containing only the random reporting identifier and deletion day prevents in-flight reports from recreating deleted data; cleanup removes it after one full UTC day. Published daily aggregates
 that already include the installation are not changed. Cloudflare D1 Time
 Travel can restore a database to any point in the last 7 days on the Free
 plan, so deleted rows remain in that recovery history for up to 7 days.
@@ -474,8 +474,10 @@ One cron trigger runs every five minutes. Each run does one bounded slice,
 because a Free plan invocation has 10 ms of CPU. The job for day D starts on
 D+2, because Servers send day D's window during D+1.
 
+A late reliability window whose original day has already started aggregation (or is older than the current target) is assigned to the UTC day it is accepted instead. Its original start and end remain unchanged for overlap detection. It contributes to the next open daily job rather than being silently discarded or rewriting an already published day. Daily reliability figures are therefore aggregation-day statistics, not exact calendar-day observations when reports are delayed.
+
 1. `snapshots`: reads 100 installations that reported in the active period and merges them.
-2. `windows`: reads 200 windows of day D and merges them.
+2. `windows`: reads windows of day D in batches of 200 distinct installations and merges them, counting each installation once per group.
 3. `finalize`: writes the daily aggregates and the published statistics.
 4. `cleanup`: deletes expired windows, installations, jobs, and usage rows.
 
@@ -509,7 +511,8 @@ value. It is 10 in production.
 - A value that fewer installations than the minimum report is merged into `other`.
 - If only one rare value would go into `other`, the smallest published value also goes into `other`. The total then does not reveal the rare value.
 - A single rare value with nothing to merge with is not published.
-- Rows (cross-tabulations, such as family and version) follow the same rules for each row.
+- Multi-valued count metrics and rows publish only individual entries with at least the minimum number of distinct contributors; they do not pool overlapping groups into an `other` total.
+- Integer adoption totals are published only when at least the minimum number of installations report a positive value.
 - Reliability summaries are published only for groups with at least the minimum number of installations.
 
 Published statistics describe participating installations only. They do not
