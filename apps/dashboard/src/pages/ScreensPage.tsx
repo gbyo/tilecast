@@ -66,10 +66,7 @@ import {
   makeApprovalSchema,
 } from "../pairing/PairingDetailsForm";
 import { PairScreenDialog } from "../pairing/PairScreenDialog";
-import {
-  AddBrowserPlayer,
-  BrowserRecoveryPanel,
-} from "../screens/browser/BrowserPlayerControls";
+import { BrowserRecoveryPanel } from "../screens/browser/BrowserPlayerControls";
 import { BrowserCommandPanel } from "../screens/browser/BrowserCommandPanel";
 import { BrowserPlayerDiagnostics } from "../screens/browser/BrowserPlayerDiagnostics";
 import { screenRunsBrowserPlayer } from "../screens/commandApplicability";
@@ -563,15 +560,14 @@ export function ScreensWorkspacePage() {
             {pairable && (
               <Link
                 className={buttonVariants({ variant: "default", size: "sm" })}
-                to="/screens/pair"
+                to="/screens/add"
                 onClick={(event) =>
-                  void openPairScreen(event, ["pair-screen"], "/screens/pair")
+                  void openPairScreen(event, ["add-screen"], "/screens/add")
                 }
               >
-                <Plus aria-hidden="true" /> {t("page.pairScreen")}
+                <Plus aria-hidden="true" /> {t("setup.title")}
               </Link>
             )}
-            {pairable && !archive && <AddBrowserPlayer />}
             <ActionMenuButton
               label={t("page.moreActions")}
               actions={takeoverActions}
@@ -1865,12 +1861,12 @@ export function ScreenListContent({
           {canManage ? (
             <Link
               className={buttonVariants({ variant: "default", size: "sm" })}
-              to="/screens/pair"
+              to="/screens/add"
               onClick={(event) =>
-                void openPairScreen(event, ["pair-screen"], "/screens/pair")
+                void openPairScreen(event, ["add-screen"], "/screens/add")
               }
             >
-              {t("page.pairScreen")}
+              {t("setup.title")}
             </Link>
           ) : (
             <p className="text-sm text-muted-foreground">
@@ -2601,11 +2597,11 @@ export function ScreenGridCard({
   );
 }
 
-export function ScreensPairRoute() {
+export function ScreensPairRoute({ guided = false }: { guided?: boolean }) {
   return (
     <>
       <ScreensPage />
-      <PairScreenDialog />
+      <PairScreenDialog guided={guided} />
     </>
   );
 }

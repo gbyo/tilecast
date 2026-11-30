@@ -1591,5 +1591,78 @@
       "incompatible": "不兼容",
       "waiting_for_progress": "等待进展"
     }
+  },
+  "setup": {
+    "title": "添加屏幕",
+    "chooseTitle": "选择播放器设备",
+    "chooseDescription": "显示屏将连接什么设备？",
+    "stage": "第 {{step}} 步，共 {{total}} 步",
+    "deviceStep": "选择设备",
+    "installStep": "安装并连接",
+    "devices": {
+      "edge": {
+        "name": "Linux",
+        "description": "适用于专用数字标牌计算机的 Tilecast Edge。"
+      },
+      "android": {
+        "name": "Android TV / Fire TV",
+        "description": "Android TV、Google TV 和 Fire TV 设备。"
+      },
+      "windows": {
+        "name": "Windows",
+        "description": "Windows 10 或 11 电脑和迷你电脑。"
+      },
+      "browser": {
+        "name": "网页浏览器",
+        "description": "创建私密启动链接，无需安装播放器。"
+      }
+    },
+    "experimental": "实验性",
+    "install": {
+      "edge": {
+        "title": "设置 Tilecast Edge",
+        "description": "在兼容的专用 Linux 显示设备上使用 Edge。",
+        "instructions": "在 Linux 计算机上按安装指南验证签名版本，并以管理员权限运行安装程序。Edge 会在开机时启动。"
+      },
+      "android": {
+        "title": "设置 Android TV 或 Fire TV",
+        "description": "在电视上安装已签名的 Tilecast Player APK。",
+        "instructions": "将 APK 传输至电视，用常用应用安装器打开，然后启动 Tilecast Player。如果 Android 要求安装权限，请参阅指南。"
+      },
+      "windows": {
+        "title": "在 Windows 上设置 Tilecast Player",
+        "description": "为电脑选择已签名的 MSIX 软件包。",
+        "instructions": "确认已安装 WebView2 且软件包发布者受信任。使用应用安装程序打开 MSIX，选择安装，然后从开始菜单启动 Tilecast Player。"
+      }
+    },
+    "edgeNoticeTitle": "仅用于专用显示设备",
+    "edgeNotice": "Edge 将接管桌面会话的显示输出。请先检查兼容性。如果已使用 Linux Legacy 播放器，请参阅迁移指南。",
+    "download": "下载播放器",
+    "architecture": "设备架构",
+    "loadingDownloads": "正在检查可用下载…",
+    "loadError": "无法加载安装下载和服务器地址。",
+    "stableRelease": "稳定版 · {{version}}",
+    "verifiedCached": "已验证，可从此服务器下载",
+    "downloadRelease": "下载",
+    "noCachedRelease": "此设备没有已缓存的已验证稳定版软件包。安装指南说明如何获取。",
+    "installationGuide": "安装指南",
+    "installPlayer": "在设备上安装",
+    "connect": "连接到此服务器",
+    "connectDescription": "打开 Tilecast Player。如果未自动发现服务器，请输入下方服务器地址。",
+    "copyServer": "复制服务器地址",
+    "codeHint": "显示屏出现配对码后继续。",
+    "otherLinux": "其他 Linux 选项",
+    "legacyDescription": "Linux Legacy（Electron）用于兼容性。现有安装程序需要管理员权限。",
+    "copyLegacy": "复制 Legacy 安装命令",
+    "legacyGuide": "Linux Legacy 指南",
+    "migrateGuide": "迁移现有播放器",
+    "haveCode": "我有配对码",
+    "continue": "继续",
+    "back": "返回",
+    "copy": "复制",
+    "copied": "已复制到剪贴板",
+    "copyFailed": "无法复制，请手动选择并复制文本。",
+    "manageDownloads": "管理播放器下载",
+    "connectNoAddress": "打开 Tilecast Player 并发现服务器，或重试加载上方的服务器地址。"
   }
 }

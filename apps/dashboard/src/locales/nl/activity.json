@@ -814,5 +814,35 @@
     "pairTitle": "Schermen wachten op goedkeuring",
     "pairDetail_one": "{{count}}-koppelingsverzoek in behandeling",
     "pairDetail_other": "{{count}}-koppelingsverzoeken in behandeling"
+  },
+  "firstRun": {
+    "title": "Aan de slag met Tilecast",
+    "description": "Verbind je eerste scherm en speel content af.",
+    "dismiss": "Installatiegids verbergen",
+    "progress": "{{count}} van {{total}} stappen voltooid",
+    "steps": {
+      "organization": {
+        "title": "Maak je organisatie",
+        "description": "Je Tilecast-server is ingesteld."
+      },
+      "screen": {
+        "title": "Voeg je eerste scherm toe",
+        "description": "Kies een apparaat, installeer de speler en koppel deze."
+      },
+      "content": {
+        "title": "Bereid content voor",
+        "description": "Voeg een afbeelding of video toe aan je mediabibliotheek."
+      },
+      "playback": {
+        "title": "Speel content af",
+        "description": "Wijs content toe aan je scherm en wacht op bevestigde weergave."
+      }
+    },
+    "complete": "Voltooid",
+    "upload": "Mediabibliotheek openen",
+    "assign": "Scherm openen",
+    "contentUnavailable": "De contentvoortgang kon niet worden gecontroleerd.",
+    "retry": "Opnieuw proberen",
+    "done": "Gereed"
   }
 }

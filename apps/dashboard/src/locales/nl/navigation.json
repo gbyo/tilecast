@@ -65,7 +65,7 @@
     },
     "actions": {
       "pairScreen": {
-        "label": "Scherm koppelen",
+        "label": "Scherm toevoegen",
         "description": "Een nieuwe signage-speler verbinden"
       },
       "uploadMedia": {

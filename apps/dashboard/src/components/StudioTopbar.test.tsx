@@ -349,7 +349,7 @@ describe("StudioTopbar", () => {
       name: /Notifications/,
     });
     expect(notifications).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Pair screen" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Add screen" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Create/ })).toBeNull();
     fireEvent.click(notifications);
     expect(screen.getByRole("heading", { name: "Notifications" })).toBeTruthy();

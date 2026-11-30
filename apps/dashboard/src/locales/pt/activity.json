@@ -862,5 +862,35 @@
     "takeoverActive_many": "Aquisição ativa nas telas {{count}}",
     "mediaFailed_many": "Os ativos {{count}} não puderam ser processados",
     "pairDetail_many": "Solicitações de emparelhamento {{count}} pendentes"
+  },
+  "firstRun": {
+    "title": "Comece a usar o Tilecast",
+    "description": "Conecte sua primeira tela e comece a reproduzir conteúdo.",
+    "dismiss": "Ocultar guia de configuração",
+    "progress": "{{count}} de {{total}} etapas concluídas",
+    "steps": {
+      "organization": {
+        "title": "Crie sua organização",
+        "description": "Seu servidor Tilecast está configurado."
+      },
+      "screen": {
+        "title": "Adicione sua primeira tela",
+        "description": "Escolha um dispositivo, instale o player e pareie-o."
+      },
+      "content": {
+        "title": "Prepare conteúdo",
+        "description": "Adicione uma imagem ou vídeo à biblioteca."
+      },
+      "playback": {
+        "title": "Comece a reproduzir conteúdo",
+        "description": "Atribua conteúdo à tela e aguarde a confirmação da reprodução."
+      }
+    },
+    "complete": "Concluído",
+    "upload": "Abrir biblioteca",
+    "assign": "Abrir tela",
+    "contentUnavailable": "Não foi possível verificar o progresso do conteúdo.",
+    "retry": "Tentar novamente",
+    "done": "Pronto"
   }
 }

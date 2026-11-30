@@ -252,7 +252,7 @@ function collectActionResults(t: NavigationT, permissions: CommandPermissions) {
       id: "action:pair-screen",
       label: t("palette.actions.pairScreen.label"),
       description: t("palette.actions.pairScreen.description"),
-      to: "/screens/pair",
+      to: "/screens/add",
       category: "quickActions",
       Icon: MonitorCheck,
       keywords: [...actionKeywords.pairScreen],

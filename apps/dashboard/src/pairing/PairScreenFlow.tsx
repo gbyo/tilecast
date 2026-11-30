@@ -298,7 +298,9 @@ export function PairScreenFlow({
   canManage,
   onClose,
   onOpenScreen,
+  onBack,
 }: {
+  onBack?: () => void;
   initialCode?: string;
   requestId?: string;
   canManage: boolean;
@@ -462,8 +464,8 @@ export function PairScreenFlow({
         autoFocus
       />
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <Button type="button" variant="outline" onClick={onClose}>
-          {t("common:actions.cancel")}
+        <Button type="button" variant="outline" onClick={onBack ?? onClose}>
+          {onBack ? t("setup.back") : t("common:actions.cancel")}
         </Button>
         <Button type="submit" disabled={resolving}>
           {t("pair.findPlayer")}

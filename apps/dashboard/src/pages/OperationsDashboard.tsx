@@ -15,6 +15,11 @@ import {
   deriveAttention,
   summarizeFleet,
 } from "../components/overview/attention";
+import {
+  FirstRunGuide,
+  useFirstRunGuide,
+} from "../components/overview/FirstRunGuide";
+import { useNativePairScreen } from "../pairing/useNativePairScreen";
 import { ContentHealthSection } from "../components/overview/ContentHealthSection";
 import {
   FleetStatus,
@@ -79,7 +84,7 @@ function lastDay() {
  * working.
  */
 export function OperationsDashboard() {
-  const { t } = useTranslation("activity");
+  const { t } = useTranslation(["activity", "screens"]);
   const auth = useAuth();
   const now = useNow();
   const screens = useQuery({
@@ -175,6 +180,19 @@ export function OperationsDashboard() {
   const emptyInstallation =
     !screens.isLoading && !screens.isError && allScreens.length === 0;
 
+  const openPairScreen = useNativePairScreen();
+  // Only the account created at installation has an organization-wide first
+  // run. Restricted operators still get the scoped, guided Add screen action.
+  const firstRun = useFirstRunGuide(
+    canPair && auth.status?.user?.role === "owner"
+      ? auth.status.user.id
+      : undefined,
+    emptyInstallation,
+    screens.isSuccess,
+  );
+  const playbackConfirmed =
+    !overview.isError && (overview.data?.fleet?.healthy ?? 0) > 0;
+
   return (
     <div className="mx-auto w-full max-w-[1500px] space-y-4">
       <h1 className="sr-only">{t("operations.title")}</h1>
@@ -201,43 +219,59 @@ export function OperationsDashboard() {
         loading={screens.isLoading}
         skeleton={<FleetStatusSkeleton />}
       >
-        {emptyInstallation ? (
-          <Empty className="min-h-0 rounded-xl border border-dashed bg-card px-6 py-8">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <MonitorCheck aria-hidden="true" />
-              </EmptyMedia>
-              <EmptyTitle>{t("operations.emptyTitle")}</EmptyTitle>
-              <EmptyDescription>
-                {t("operations.emptyDescription")}
-              </EmptyDescription>
-            </EmptyHeader>
-            <EmptyContent>
-              {canPair ? (
-                <Link
-                  className={buttonVariants({ variant: "default" })}
-                  to="/screens/pair"
-                >
-                  {t("operations.pairScreen")}
-                </Link>
-              ) : (
-                <p className="text-muted-foreground">
-                  {t("operations.pairHint")}
-                </p>
-              )}
-            </EmptyContent>
-          </Empty>
-        ) : (
-          !screens.isError && (
-            <FleetStatus
-              summary={summary}
-              attentionCount={attention.length}
-              attentionPending={incidents.isLoading}
-              confirmed={confirmed}
-              trend={uptime.data?.buckets}
+        <div className="space-y-4">
+          {firstRun.visible && (
+            <FirstRunGuide
+              screens={allScreens}
+              playbackConfirmed={playbackConfirmed}
+              onDismiss={firstRun.dismiss}
             />
-          )
-        )}
+          )}
+          {emptyInstallation
+            ? !firstRun.visible && (
+                <Empty className="min-h-0 rounded-xl border border-dashed bg-card px-6 py-8">
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <MonitorCheck aria-hidden="true" />
+                    </EmptyMedia>
+                    <EmptyTitle>{t("operations.emptyTitle")}</EmptyTitle>
+                    <EmptyDescription>
+                      {t("operations.emptyDescription")}
+                    </EmptyDescription>
+                  </EmptyHeader>
+                  <EmptyContent>
+                    {canPair ? (
+                      <Link
+                        className={buttonVariants({ variant: "default" })}
+                        to="/screens/add"
+                        onClick={(event) =>
+                          void openPairScreen(
+                            event,
+                            ["add-screen"],
+                            "/screens/add",
+                          )
+                        }
+                      >
+                        {t("screens:setup.title")}
+                      </Link>
+                    ) : (
+                      <p className="text-muted-foreground">
+                        {t("operations.pairHint")}
+                      </p>
+                    )}
+                  </EmptyContent>
+                </Empty>
+              )
+            : !screens.isError && (
+                <FleetStatus
+                  summary={summary}
+                  attentionCount={attention.length}
+                  attentionPending={incidents.isLoading}
+                  confirmed={confirmed}
+                  trend={uptime.data?.buckets}
+                />
+              )}
+        </div>
       </LoadReveal>
 
       {!emptyInstallation && (

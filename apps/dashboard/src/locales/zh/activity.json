@@ -766,5 +766,35 @@
       "mainReason": "主要原因"
     },
     "emptyTitle": "没有预期播放"
+  },
+  "firstRun": {
+    "title": "开始使用 Tilecast",
+    "description": "连接第一块显示屏并开始播放内容。",
+    "dismiss": "隐藏设置指南",
+    "progress": "已完成 {{count}} / {{total}} 步",
+    "steps": {
+      "organization": {
+        "title": "创建组织",
+        "description": "Tilecast 服务器已设置。"
+      },
+      "screen": {
+        "title": "添加第一块屏幕",
+        "description": "选择设备，安装播放器并配对。"
+      },
+      "content": {
+        "title": "准备内容",
+        "description": "向媒体库添加图片或视频。"
+      },
+      "playback": {
+        "title": "开始播放内容",
+        "description": "为屏幕分配内容并等待确认播放。"
+      }
+    },
+    "complete": "已完成",
+    "upload": "打开媒体库",
+    "assign": "打开屏幕",
+    "contentUnavailable": "无法检查内容准备进度。",
+    "retry": "重试",
+    "done": "完成"
   }
 }
