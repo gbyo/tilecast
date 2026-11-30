@@ -137,7 +137,6 @@
     "videoCodec": ["h264", "hevc", "vp8", "vp9", "av1", "other"],
     "scheduleType": ["one_time", "weekly"],
     "reviewPolicy": ["off", "contributors", "everyone"],
-    "mfaScope": ["none", "administrators", "all"],
     "bundledPlugin": ["countdown_bar", "emergency_alerts", "forms"],
     "widget": [
       "text-notice",
@@ -1785,24 +1784,6 @@
       }
     },
     {
-      "id": "features.management.mfaScope",
-      "category": "features",
-      "type": "enum",
-      "vocabulary": "mfaScope",
-      "description": "Organization multi-factor authentication requirement.",
-      "purpose": "Security feature adoption.",
-      "source": "settings security.mfa_required_scope",
-      "unit": "category",
-      "aggregation": "distribution of installations",
-      "availability": "Always present.",
-      "retention": "snapshot",
-      "public": true,
-      "introduced": {
-        "schema": 1,
-        "policy": 1
-      }
-    },
-    {
       "id": "features.management.reviewPolicy",
       "category": "features",
       "type": "enum",
@@ -1812,23 +1793,6 @@
       "source": "settings content.review_policy",
       "unit": "category",
       "aggregation": "distribution of installations",
-      "availability": "Always present.",
-      "retention": "snapshot",
-      "public": true,
-      "introduced": {
-        "schema": 1,
-        "policy": 1
-      }
-    },
-    {
-      "id": "features.management.scheduledBackups",
-      "category": "features",
-      "type": "boolean",
-      "description": "Scheduled backups are enabled.",
-      "purpose": "Backup feature adoption.",
-      "source": "settings backups.schedule_enabled",
-      "unit": "flag",
-      "aggregation": "adoption over installations",
       "availability": "Always present.",
       "retention": "snapshot",
       "public": true,

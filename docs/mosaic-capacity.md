@@ -34,10 +34,14 @@ shared by every Worker and database in the account.
 
 ## Measured values (5,000 installations)
 
+These measurements predate the removal of MFA scope and scheduled backup
+configuration from the report. The workload now omits both fields; the
+original measurements are retained as a baseline until the workload is rerun.
+
 | Measurement                                | Value                                                     |
 | ------------------------------------------ | --------------------------------------------------------- |
 | Report size                                | 2,016 bytes average, 2,672 bytes p95, 2,739 bytes maximum |
-| Largest valid report (registry limits)     | 14,879 bytes                                              |
+| Largest valid report (original registry)   | 14,879 bytes                                              |
 | Accepted report                            | 2.48 rows read, 2.74 rows written, 4.7 queries            |
 | Retried report (duplicate)                 | 2 rows read, 0 rows written                               |
 | Rejected report                            | 0 rows written                                            |

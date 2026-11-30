@@ -326,6 +326,10 @@ becomes `other`. The Server names a marketplace package only when it was
 installed from the marketplace and its identifier is in the official catalog.
 It sends only the count of every other package.
 
+Mosaic does not collect the organization MFA requirement or whether automatic
+backups are enabled. The optional reliability category retains only bounded
+counts of successful and failed backup jobs to detect backup regressions.
+
 The Server and the collector both refuse:
 
 - an unknown field at any level,
@@ -338,8 +342,8 @@ The Server and the collector both refuse:
 - a body larger than 16,384 bytes.
 
 The registry's row and key limits keep the largest possible valid report below
-the size limit. `TestWorstCaseReportFitsTheSizeLimit` builds that report: it
-is 14,879 bytes.
+the size limit. `TestWorstCaseReportFitsTheSizeLimit` builds that report and
+checks the bound.
 
 ### Missing, unknown and zero
 

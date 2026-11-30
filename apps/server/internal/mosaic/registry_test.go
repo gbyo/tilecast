@@ -113,6 +113,14 @@ func TestValidateRejectsUnregisteredAndOutOfRangeFields(t *testing.T) {
 	}
 	cases := map[string]func(map[string]any){
 		"unknown top-level field": func(r map[string]any) { r["hostname"] = "school-server" },
+		"MFA scope": func(r map[string]any) {
+			r["categories"] = []any{"installation", "features"}
+			r["features"] = map[string]any{"management": map[string]any{"mfaScope": "administrators"}}
+		},
+		"scheduled backups": func(r map[string]any) {
+			r["categories"] = []any{"installation", "features"}
+			r["features"] = map[string]any{"management": map[string]any{"scheduledBackups": true}}
+		},
 		"unknown nested field": func(r map[string]any) {
 			r["installation"].(map[string]any)["server"].(map[string]any)["hostname"] = "x"
 		},

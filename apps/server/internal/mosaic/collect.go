@@ -789,16 +789,12 @@ func (c *collector) features(ctx context.Context, report *Report, window Window)
 		if err != nil {
 			return err
 		}
-		if value, ok := values["security.mfa_required_scope"].(string); ok && contains(c.registry.Vocabulary("mfaScope"), value) {
-			report.set("features.management.mfaScope", value)
-		}
 		if value, ok := values["content.review_policy"].(string); ok && contains(c.registry.Vocabulary("reviewPolicy"), value) {
 			report.set("features.management.reviewPolicy", value)
 		}
 		for key, metricID := range map[string]string{
-			"backups.schedule_enabled": "features.management.scheduledBackups",
-			"snapshots.enabled":        "features.management.snapshots",
-			"notifications.enabled":    "features.management.notifications",
+			"snapshots.enabled":     "features.management.snapshots",
+			"notifications.enabled": "features.management.notifications",
 		} {
 			if value, ok := values[key].(bool); ok {
 				report.set(metricID, value)

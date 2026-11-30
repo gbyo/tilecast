@@ -357,7 +357,15 @@ func TestReportIsSentOnceSignedAndSanitized(t *testing.T) {
 	pool := testPool(t)
 	seed(t, pool)
 	collector := newFakeCollector(t)
-	service := newTestService(t, pool, collector.server.URL)
+	service := newTestService(t, pool, collector.server.URL, func(config *Config) {
+		config.Settings = func(context.Context) (map[string]any, error) {
+			return map[string]any{
+				"security.mfa_required_scope": "administrators",
+				"backups.schedule_enabled":    true,
+				"snapshots.enabled":          true,
+			}, nil
+		}
+	})
 	share(t, service, Categories{Installation: true, Reliability: true, Features: true})
 	// Consent covers the whole of yesterday for this test.
 	if _, err := pool.Exec(bg, `UPDATE mosaic_state SET reliability_enabled_at=now()-interval '3 days', features_enabled_at=now()-interval '3 days'`); err != nil {
@@ -370,6 +378,15 @@ func TestReportIsSentOnceSignedAndSanitized(t *testing.T) {
 		t.Fatalf("requests = %d", len(requests))
 	}
 	document := decodeReport(t, requests[0].Body)
+	management := document["features"].(map[string]any)["management"].(map[string]any)
+	for _, key := range []string{"mfaScope", "scheduledBackups"} {
+		if _, ok := management[key]; ok {
+			t.Fatalf("report contains security configuration %s", key)
+		}
+	}
+	if management["snapshots"] != true {
+		t.Fatal("unrelated feature setting was not reported")
+	}
 	if document["installationId"] != requests[0].Installed {
 		t.Fatal("signed identity does not match the report")
 	}

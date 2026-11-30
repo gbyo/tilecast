@@ -196,6 +196,21 @@ describe("report ingestion", () => {
     expect(await count("installations")).toBe(0);
   });
 
+  it("refuses security and backup configuration without storing reports", async () => {
+    const installation = await newInstallation();
+    resetMeter();
+    for (const management of [
+      { mfaScope: "administrators" },
+      { scheduledBackups: true },
+    ]) {
+      const document = { ...report(installation), features: { management } };
+      const response = await send(installation, "/v1/reports", document);
+      expect(response.status).toBe(400);
+    }
+    expect(meter.rowsWritten).toBe(0);
+    expect(await count("installations")).toBe(0);
+  });
+
   it("refuses oversized bodies before reading them", async () => {
     const installation = await newInstallation();
     const big = JSON.stringify({
