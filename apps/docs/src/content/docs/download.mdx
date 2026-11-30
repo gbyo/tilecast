@@ -1,0 +1,149 @@
+---
+title: Download Tilecast
+description: Install Tilecast Server with Docker Compose, download the Android TV, Linux or Windows Player, or get Tilecast for iPhone and iPad.
+template: splash
+editUrl: false
+lastUpdated: false
+prev: false
+next: false
+tableOfContents: false
+---
+
+import { Badge, Card, CardGrid, LinkButton, LinkCard, Tabs, TabItem } from "@astrojs/starlight/components";
+import ProductFooter from "../../components/ProductFooter.astro";
+
+Install Tilecast Server once, then install a Player on each display. Use Stable releases for normal installations.
+
+## Tilecast Server
+
+<Card title="Docker Compose" icon="seti:docker">
+  Run the Server and Studio on a computer you control. The Compose configuration includes PostgreSQL and uses the published Server image.
+
+  <LinkButton href="../installation/" icon="right-arrow">
+    Install Tilecast Server
+  </LinkButton>
+
+  [Container images](https://github.com/gbyo?tab=packages) · [Server requirements](../setup/choose-a-server/)
+</Card>
+
+## Tilecast Player
+
+<CardGrid>
+  <LinkCard
+    title="Android TV"
+    description="Android TV, Google TV and compatible Fire TV devices. One signed APK."
+    href="#android-tv"
+  />
+  <LinkCard
+    title="Linux"
+    description="Tilecast Edge for compatible dedicated Linux displays."
+    href="#linux"
+  />
+  <LinkCard
+    title="Windows"
+    description="Signed MSIX packages for x64 and ARM64 PCs."
+    href="#windows"
+  />
+  <LinkCard
+    title="Browser"
+    description="Use the Browser Player included with Tilecast Server."
+    href="#browser"
+  />
+</CardGrid>
+
+### Android TV
+
+<Badge text="APK" variant="note" />
+
+Download the signed APK and sideload it on a compatible TV or streaming device.
+
+<LinkButton href="https://github.com/gbyo/tilecast/releases/latest/download/tilecast-player.apk" icon="download">
+  Download Android APK
+</LinkButton>
+
+[Installation and pairing](../players/install-android/) · [Fire TV compatibility](../guides/fire-tv-signage/)
+
+### Linux
+
+Tilecast Edge runs as a system service without a desktop session. Check the [hardware and graphics requirements](../edge/requirements/) before installing.
+
+<Tabs>
+  <TabItem label="Intel / AMD (x86_64)">
+    Open the latest Stable release and choose the Edge archive ending in `-x86_64.tar.zst`.
+  </TabItem>
+  <TabItem label="ARM64 (aarch64)">
+    Open the latest Stable release and choose the Edge archive ending in `-aarch64.tar.zst`. An ARM64 release does not establish compatibility with every board.
+  </TabItem>
+</Tabs>
+
+<LinkButton href="https://github.com/gbyo/tilecast/releases/latest" icon="download">
+  Get Tilecast Edge
+</LinkButton>
+
+[Install Edge](../edge/install/) · [Migrate an existing Linux Player](../edge/migrate/) · [Legacy desktop Player](../players/install-linux/)
+
+### Windows
+
+Use Windows 10 version 1809 or later, or Windows 11, with WebView2 Evergreen and a signed-in user session.
+
+<Tabs>
+  <TabItem label="x64">
+    Choose the Windows package ending in `-x86_64.msix`.
+  </TabItem>
+  <TabItem label="ARM64">
+    Choose the Windows package ending in `-aarch64.msix`.
+  </TabItem>
+</Tabs>
+
+<LinkButton href="https://github.com/gbyo/tilecast/releases/latest" icon="download">
+  Get Windows Player
+</LinkButton>
+
+[Windows installation and certificate trust](../players/install-windows/)
+
+### Browser
+
+<Badge text="Experimental" variant="caution" />
+
+The Browser Player is included with Tilecast Server. It does not require a separate download and has fewer device-management capabilities than native Players.
+
+[Install the Browser Player](../players/install-browser/)
+
+## iPhone and iPad
+
+Use the Tilecast iOS app to manage your existing installation. This is a Studio companion, not a signage Player for iPhone or Apple TV.
+
+<LinkButton href="https://apps.apple.com/us/app/tilecast/id6817553078" icon="external">
+  View on the App Store
+</LinkButton>
+
+[About the iOS app](../studio/ios-app/)
+
+## Releases and verification
+
+<CardGrid>
+  <LinkCard
+    title="Latest Stable release"
+    description="Release notes, signed packages and SHA256SUMS."
+    href="https://github.com/gbyo/tilecast/releases/latest"
+  />
+  <LinkCard
+    title="All releases and Beta builds"
+    description="Find a specific version or test a pre-release."
+    href="https://github.com/gbyo/tilecast/releases"
+  />
+  <LinkCard
+    title="Release channels and updates"
+    description="Understand versions, release files and update behavior."
+    href="../reference/releases/"
+  />
+  <LinkCard
+    title="Find your setup"
+    description="Choose a server, network configuration and Player before installing."
+    href="../setup/"
+  />
+</CardGrid>
+
+Only install published releases from the official repository or your organization's approved source. Check the release notes, checksums and platform-specific signature requirements before installation.
+
+<ProductFooter />
