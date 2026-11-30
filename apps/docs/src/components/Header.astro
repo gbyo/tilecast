@@ -141,9 +141,7 @@ const links = [
   }
 
   .home-nav a[aria-current="page"],
-  .home-menu a[aria-current="page"],
-  .home-nav a:hover,
-  .home-menu a:hover {
+  .home-menu a[aria-current="page"] {
     color: var(--tc-text-primary);
   }
 
@@ -181,13 +179,6 @@ const links = [
   .home-search :global(button[data-open-modal] > span),
   .home-search :global(button[data-open-modal] > kbd) {
     display: none;
-  }
-
-  .home-github :global(a:hover),
-  .home-search :global(button[data-open-modal]:hover),
-  .home-menu-button:hover {
-    background: var(--tc-bg-subtle);
-    color: var(--tc-text-primary);
   }
 
   .home-theme {
@@ -282,8 +273,7 @@ const links = [
       justify-self: end;
     }
 
-    .home-menu-button,
-    .home-menu {
+    .home-menu-button {
       display: none;
     }
   }
