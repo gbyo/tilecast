@@ -414,10 +414,10 @@ export const STEPS = {
   },
   "install-linux": {
     id: "install-linux",
-    title: "Install Tilecast Player on Linux",
+    title: "Choose and install the Linux Player",
     summary:
-      "Run the installer from your server on a 64-bit x86_64 Linux computer with a graphical session.",
-    href: "players/install-linux/",
+      "Use Tilecast Edge for a compatible dedicated screen. Keep the AppImage Player if the computer needs its graphical desktop.",
+    href: "edge/requirements/",
   },
   "install-windows": {
     id: "install-windows",
@@ -865,9 +865,9 @@ function considerations(topology: TopologyId, f: Facts): Consideration[] {
   }
   if (f.platforms.includes("linux")) {
     items.push({
-      id: "edge-preview",
+      id: "edge-hardware",
       tone: "note",
-      text: "This plan uses the current Linux Player. Tilecast Edge, its replacement, is a preview and not yet qualified for production hardware.",
+      text: "Tilecast Edge is recommended for dedicated Linux signage. Check the hardware requirements and pilot your content before rollout. Use the AppImage Player if the computer must retain its desktop session.",
     });
   }
   if (!f.platformKnown && topology !== "choose-server") {

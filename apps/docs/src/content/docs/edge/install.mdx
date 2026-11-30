@@ -12,7 +12,7 @@ If the computer already runs the AppImage Player, [migrate it](../migrate/) inst
 ## Before you start
 
 - Check the [requirements](../requirements/). The installer takes over the display from the desktop session.
-- Ask a Studio administrator to cache a signed Stable Edge release for the computer's architecture under **Settings → Player Updates**. You can upload the signed release files there if the Server can't reach GitHub. Check the release notes for supported hardware.
+- Get a signed Stable Edge release for the computer's architecture from [Tilecast releases](https://github.com/gbyo/tilecast/releases). Check the release notes for hardware compatibility. To install from the Server, ask a Studio administrator to cache the release under **Settings → Player Updates**. You can upload the signed release there if the Server can't reach GitHub.
 - Have root access on the computer.
 
 ## Install from your Tilecast Server
@@ -60,7 +60,7 @@ Server's release cache.
 
 <Steps>
 
-1. Unpack the release into an empty directory, and verify its signature with OpenSSL and the published Tilecast key as described in the [packaging guide](https://github.com/gbyo/tilecast/blob/main/apps/edge/packaging/README.md#1-verify-and-install-the-release).
+1. Verify the archive with the independently trusted Tilecast key before unpacking it. Then unpack into an empty private directory and verify the signed manifest and the migrator listed in it. Follow the [packaging guide](https://github.com/gbyo/tilecast/blob/main/apps/edge/packaging/README.md#1-verify-and-install-the-release).
 2. From the unpacked release directory, install the release:
 
    ```sh title="In the unpacked release directory"
