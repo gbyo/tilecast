@@ -6,7 +6,7 @@ publishedAt: 2026-11-29
 
 We've updated the tagline on the Tilecast website and in the project README.
 
-Tilecast is free and open source. You can run Tilecast Server on your own infrastructure without relying on a proprietary cloud service. There's no fee for adding displays.
+Tilecast is free and open source. You can run Tilecast Server on your own infrastructure without relying on a proprietary cloud service.
 
 In Tilecast Studio, you can manage your screens, create playlists and Layouts, and schedule content. Tilecast Player can continue playing downloaded content if it loses its connection to the server.
 
