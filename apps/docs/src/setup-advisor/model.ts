@@ -488,7 +488,7 @@ export interface Route {
 
 export interface Consideration {
   id: string;
-  tone: "note" | "caution";
+  placement: "prerequisite" | "details" | StepId;
   text: string;
 }
 
@@ -742,17 +742,19 @@ function stepIds(topology: TopologyId, facts: Facts): StepId[] {
 }
 
 // ---------------------------------------------------------------------------
-// Considerations: warnings that depend on the facts
+// Considerations: prerequisites, step-specific guidance, and optional details
 
 function considerations(topology: TopologyId, f: Facts): Consideration[] {
   const items: Consideration[] = [];
+  // Platform and network guidance belongs to the follow-up plan when no server exists.
+  if (topology === "choose-server") return items;
   const uses = (...ids: TopologyId[]) => ids.includes(topology);
 
-  if (f.hasAlwaysOnHost === "unknown" && topology !== "choose-server") {
+  if (f.hasAlwaysOnHost === "unknown") {
     items.push({
       id: "host-unsure",
-      tone: "note",
-      text: "You were not sure your computer is suitable. Read the server guide first and check it against the list before you install.",
+      placement: "choose-server",
+      text: "Check your computer against the server requirements before installing.",
     });
   }
   const tunnel =
@@ -762,37 +764,37 @@ function considerations(topology: TopologyId, f: Facts): Consideration[] {
     if (f.hasDomain === "no") {
       items.push({
         id: "domain-needed",
-        tone: "caution",
-        text: "Cloudflare Tunnel needs a domain name that you add to Cloudflare. Get one before you start the tunnel guide. Without one, a public HTTPS address is not available, and Players outside your network cannot connect.",
+        placement: "prerequisite",
+        text: "Get a domain name and add it to Cloudflare before you set up the tunnel.",
       });
     } else if (f.hasDomain === "unknown") {
       items.push({
         id: "domain-unsure",
-        tone: "note",
-        text: "A domain name is an address you own, such as signage.example.org. The Cloudflare Tunnel guide shows how to check whether you have one. If you do not, you need to get one first.",
+        placement: "prerequisite",
+        text: "Check whether you have a domain name you can add to Cloudflare. The tunnel guide explains how.",
       });
     }
     items.push({
       id: "access-policy",
-      tone: "caution",
-      text: "Do not put a Cloudflare Access login policy in front of the hostname that Players use. Players sign in with their own credential and cannot complete an Access login.",
+      placement: "cloudflare-tunnel",
+      text: "Keep Cloudflare Access login policies off the hostname Players use. Players cannot complete an Access login.",
     });
   }
   if (uses("cloudflare-tunnel")) {
     items.push({
       id: "tunnel-optional",
-      tone: "note",
-      text: "Cloudflare is a convenience, not a requirement. Any reverse proxy that serves HTTPS and forwards WebSockets also works.",
+      placement: "details",
+      text: "You can use another reverse proxy that supports HTTPS and WebSockets instead of Cloudflare.",
     });
     items.push({
       id: "internet-outage",
-      tone: "note",
-      text: "If the Internet connection at the server site goes down, Players keep playing content they already downloaded, but they cannot receive changes until it returns.",
+      placement: "details",
+      text: "During an Internet outage, Players keep playing downloaded content. Updates resume when the connection returns.",
     });
     if (f.needsRemoteStudio === "unknown" && !f.hasRemotePlayers) {
       items.push({
         id: "studio-unsure",
-        tone: "note",
+        placement: "details",
         text: "You were not sure you need Studio from outside. This setup includes it, and you can still skip the tunnel if you decide you do not.",
       });
     }
@@ -804,37 +806,39 @@ function considerations(topology: TopologyId, f: Facts): Consideration[] {
   ) {
     items.push({
       id: "mixed-sites",
-      tone: "note",
-      text: "Players at the same site as the server can connect to the server’s local address instead, so they do not depend on the Internet. See the guide for local Players with remote Studio.",
+      placement: "details",
+      text: "Local Players can use the server’s local address to stay connected during an Internet outage.",
     });
   }
   if (uses("local-and-remote-studio")) {
     items.push({
       id: "dual-address-limits",
-      tone: "caution",
+      placement: "local-and-remote",
       text: "Tilecast has no dedicated setting for two addresses. The server accepts a Player on any address that reaches it, but its public URL names only one. LAN discovery advertises that public URL, and the Linux installer writes it into the Player. The guide lists each effect.",
     });
   }
   if (uses("restricted-network")) {
     items.push({
       id: "no-bridging",
-      tone: "note",
+      placement: "details",
       text: "Tilecast does not bridge VLANs, relay multicast, or turn off client isolation. Someone with control of the network has to allow the connection.",
     });
     if (f.networkControl === "no" || f.networkControl === "limited") {
       items.push({
         id: "need-network-admin",
-        tone: "caution",
+        placement: "prerequisite",
         text:
           f.networkControl === "no"
-            ? "You cannot change network settings, so you will need your network administrator. The guide has a short message you can send them."
-            : "With limited access you may be able to do some of this yourself, but a firewall or VLAN rule usually needs your network administrator. The guide has a short message you can send them.",
+            ? "Ask your network administrator to allow Players to reach the server."
+            : "You may need your network administrator to change firewall or VLAN rules.",
       });
     }
     if (f.clientIsolationPossible) {
       items.push({
         id: "isolation",
-        tone: "caution",
+        placement: f.networkControl === "no" || f.networkControl === "limited"
+        ? "ask-network-admin"
+        : "network-readiness",
         text: "Guest and isolated Wi-Fi often stops devices from reaching anything on your own network. Move the Players to a network that can reach the server, or ask for an exception.",
       });
     }
@@ -845,35 +849,35 @@ function considerations(topology: TopologyId, f: Facts): Consideration[] {
   ) {
     items.push({
       id: "verify-network",
-      tone: "note",
+      placement: "local-network",
       text: "You were not sure about parts of your network. This plan assumes every Player can reach the server. Test that early with the network guide, and switch to the restricted-network or Cloudflare Tunnel plan if it fails.",
     });
   }
   if (uses("local-network") && f.needsRemoteStudio === "unknown") {
     items.push({
       id: "remote-later",
-      tone: "note",
+      placement: "details",
       text: "If you later need Studio from outside, the Cloudflare Tunnel guide adds that without port forwarding.",
     });
   }
   if (f.platforms.includes("windows")) {
     items.push({
       id: "windows-preview",
-      tone: "caution",
+      placement: "install-windows",
       text: "Windows Player packages are not published yet, and x64 and ARM64 physical qualification is still in progress. Follow the Windows guide for preview availability and do not use it for unattended production screens.",
     });
   }
   if (f.platforms.includes("linux")) {
     items.push({
       id: "edge-hardware",
-      tone: "note",
-      text: "Tilecast Edge is recommended for dedicated Linux signage. Check the hardware requirements and pilot your content before rollout. Use the AppImage Player if the computer must retain its desktop session.",
+      placement: "install-linux",
+      text: "Check Edge hardware requirements and pilot your content before rollout. Use the AppImage Player if you need the desktop session.",
     });
   }
-  if (!f.platformKnown && topology !== "choose-server") {
+  if (!f.platformKnown) {
     items.push({
       id: "player-undecided",
-      tone: "note",
+      placement: "choose-player",
       text: "Pick a Player platform before you buy displays. Android TV, Google TV, Fire TV, and Linux are documented production setup paths. Windows preview is being prepared; Apple TV is not supported.",
     });
   }
@@ -891,6 +895,28 @@ export interface Recommendation {
   considerations: Consideration[];
   /** When no server exists yet, the plan to follow after getting one. */
   then?: Recommendation;
+}
+
+/** Keep requirements visible and attach configuration advice to the relevant guide. */
+export function groupConsiderations(plan: Recommendation) {
+  const prerequisites: Consideration[] = [];
+  const details: Consideration[] = [];
+  const byStep = new Map<string, Consideration[]>();
+  for (const item of plan.considerations) {
+    if (item.placement === "details") {
+      details.push(item);
+    } else if (
+      item.placement === "prerequisite" ||
+      !plan.steps.some((step) => step.id === item.placement)
+    ) {
+      prerequisites.push(item);
+    } else {
+      const group = byStep.get(item.placement) ?? [];
+      group.push(item);
+      byStep.set(item.placement, group);
+    }
+  }
+  return { prerequisites, byStep, details };
 }
 
 function describe(

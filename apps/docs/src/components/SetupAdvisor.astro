@@ -112,9 +112,9 @@ const topologies = Object.values(TOPOLOGIES).filter(
     effectiveAnswers,
     encodeAnswers,
     flow,
+    groupConsiderations,
     recommend,
     type Answers,
-    type Consideration,
     type QuestionId,
     type Recommendation,
     type Step,
@@ -235,18 +235,24 @@ const topologies = Object.values(TOPOLOGIES).filter(
         .querySelector<HTMLInputElement>("input:checked")?.value;
     }
 
-    function step(item: Step) {
+    function step(item: Step, guidance: string[]) {
       const li = el("li");
       const link = el("a", undefined, item.title);
       link.href = `${base}${item.href}`;
       li.append(link, el("p", "step-summary", item.summary));
+      for (const message of guidance) {
+        li.append(text(el("p", "step-guidance"), message));
+      }
       return li;
     }
 
-    function stepList(steps: Step[]) {
+    function stepList(plan: Recommendation) {
+      const { byStep } = groupConsiderations(plan);
       const list = el("ol", "steps");
       list.setAttribute("role", "list");
-      for (const item of steps) list.append(step(item));
+      for (const item of plan.steps) {
+        list.append(step(item, (byStep.get(item.id) ?? []).map((note) => note.text)));
+      }
       return list;
     }
 
@@ -254,15 +260,6 @@ const topologies = Object.values(TOPOLOGIES).filter(
       const list = el("ul", "plain");
       for (const item of items) list.append(text(el("li"), item));
       return list;
-    }
-
-    function note(item: Consideration) {
-      const box = el("div", `note ${item.tone}`);
-      box.append(
-        el("strong", "note-label", item.tone === "caution" ? "Warning. " : "Note. "),
-      );
-      text(box, item.text);
-      return box;
     }
 
     function diagram(plan: Recommendation) {
@@ -303,12 +300,26 @@ const topologies = Object.values(TOPOLOGIES).filter(
       return parts;
     }
 
-    function planNotes(plan: Recommendation, headingLevel: "h3" | "h4") {
-      if (!plan.considerations.length) return [];
-      const wrap = el("div", "notes");
-      wrap.append(el(headingLevel, undefined, "Before you start"));
-      for (const item of plan.considerations) wrap.append(note(item));
+    function planPrerequisites(plan: Recommendation, headingLevel: "h3" | "h4") {
+      const { prerequisites } = groupConsiderations(plan);
+      if (!prerequisites.length) return [];
+      const wrap = el("div", "prerequisites");
+      wrap.append(
+        el(headingLevel, undefined, "Before you start"),
+        bulletList(prerequisites.map((item) => item.text)),
+      );
       return [wrap];
+    }
+
+    function planDetails(plan: Recommendation) {
+      const { details } = groupConsiderations(plan);
+      if (!details.length) return [];
+      const disclosure = el("details", "plan-details");
+      disclosure.append(
+        el("summary", undefined, "More about this setup"),
+        bulletList(details.map((item) => item.text)),
+      );
+      return [disclosure];
     }
 
     function answerList() {
@@ -353,21 +364,22 @@ const topologies = Object.values(TOPOLOGIES).filter(
       if (plan.then) {
         // No server yet: the server guide is the first job, and the plan that
         // fits the network comes second.
-        result.append(...planNotes(plan, "h3"), el("h3", undefined, "Your setup path"), stepList(plan.steps));
+        result.append(...planPrerequisites(plan, "h3"), el("h3", undefined, "Your setup path"), stepList(plan));
         const later = el("section", "later");
         later.append(
           el("h3", undefined, `After you have a server: ${plan.then.topology.title}`),
           text(el("p"), plan.then.topology.summary),
-          ...planNotes(plan.then, "h4"),
+          ...planPrerequisites(plan.then, "h4"),
           el("h4", undefined, "Then follow this path"),
-          stepList(plan.then.steps),
+          stepList(plan.then),
           ...planSections(plan.then, "h4"),
+          ...planDetails(plan.then),
         );
-        result.append(...planSections(plan, "h3"), later);
+        result.append(...planSections(plan, "h3"), ...planDetails(plan), later);
       } else {
-        result.append(...planNotes(plan, "h3"));
-        result.append(el("h3", undefined, "Your setup path"), stepList(plan.steps));
-        result.append(...planSections(plan, "h3"));
+        result.append(...planPrerequisites(plan, "h3"));
+        result.append(el("h3", undefined, "Your setup path"), stepList(plan));
+        result.append(...planSections(plan, "h3"), ...planDetails(plan));
       }
 
       const answersSection = el("details", "your-answers");
@@ -763,20 +775,28 @@ const topologies = Object.values(TOPOLOGIES).filter(
   .advisor .plain li + li {
     margin-top: var(--tc-space-2);
   }
-  .advisor .note {
-    margin-top: var(--tc-space-3);
+  .advisor .prerequisites {
     padding: var(--tc-space-3) var(--tc-space-4);
-    border: 1px solid var(--tc-status-info-border);
-    border-inline-start-width: 4px;
+    border: 1px solid var(--tc-border-default);
     border-radius: var(--tc-radius-card);
-    background: var(--tc-status-info-bg);
+    background: var(--tc-bg-surface);
   }
-  .advisor .note.caution {
-    border-color: var(--tc-status-warning-border);
-    background: var(--tc-status-warning-bg);
+  .advisor .prerequisites > :first-child {
+    margin-top: 0;
+    margin-bottom: var(--tc-space-2);
+    font-size: var(--sl-text-base);
   }
-  .advisor .note-label {
-    font-weight: 700;
+  .advisor .plan-details {
+    padding-block: var(--tc-space-3);
+    border-block-start: 1px solid var(--tc-border-default);
+  }
+  .advisor .plan-details summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .advisor .plan-details .plain {
+    margin-top: var(--tc-space-3);
+    color: var(--sl-color-gray-2);
   }
   .advisor .steps {
     margin: 0;
@@ -816,6 +836,13 @@ const topologies = Object.values(TOPOLOGIES).filter(
   .advisor .step-summary {
     margin: var(--tc-space-1) 0 0;
     color: var(--sl-color-gray-2);
+  }
+  .advisor .step-guidance {
+    margin: var(--tc-space-2) 0 0;
+    padding-inline-start: var(--tc-space-3);
+    border-inline-start: 2px solid var(--tc-border-strong);
+    color: var(--sl-color-white);
+    font-size: var(--sl-text-sm);
   }
   .advisor .later {
     margin-top: var(--tc-space-6);

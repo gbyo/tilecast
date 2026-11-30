@@ -10,6 +10,7 @@ import {
   effectiveAnswers,
   encodeAnswers,
   flow,
+  groupConsiderations,
   normalizeFacts,
   recommend,
   type Answers,
@@ -253,6 +254,64 @@ test("not having a domain is called out only where one is needed", () => {
   assert.equal(
     considerationIds(local).some((id) => id.startsWith("domain")),
     false,
+  );
+});
+
+test("remote setup only shows missing domain as a prerequisite", () => {
+  const plan = recommend({ ...base, players: "mixed", domain: "no" });
+  const { prerequisites, byStep, details } = groupConsiderations(plan);
+  assert.deepEqual(prerequisites.map((item) => item.id), ["domain-needed"]);
+  assert.deepEqual(byStep.get("cloudflare-tunnel")?.map((item) => item.id), [
+    "access-policy",
+  ]);
+  assert.deepEqual(details.map((item) => item.id), [
+    "tunnel-optional",
+    "internet-outage",
+    "mixed-sites",
+  ]);
+});
+
+test("a remote setup with a domain has no prerequisite callout", () => {
+  const plan = recommend({ ...base, players: "elsewhere", domain: "yes" });
+  assert.deepEqual(groupConsiderations(plan).prerequisites, []);
+});
+
+test("restricted network and Windows cautions stay visible at the relevant steps", () => {
+  const plan = recommend({
+    ...base,
+    players: "same",
+    studio: "no",
+    network: "guest",
+    networkControl: "no",
+    platform: "windows",
+  });
+  const { prerequisites, byStep, details } = groupConsiderations(plan);
+  assert.deepEqual(prerequisites.map((item) => item.id), ["need-network-admin"]);
+  assert.ok(byStep.get("ask-network-admin")?.some((item) => item.id === "isolation"));
+  assert.ok(byStep.get("install-windows")?.some((item) => item.id === "windows-preview"));
+  assert.deepEqual(details.map((item) => item.id), ["no-bridging"]);
+});
+
+test("platform advice is deferred until the follow-up plan when no host exists", () => {
+  const plan = recommend({
+    ...base,
+    host: "no",
+    players: "mixed",
+    domain: "no",
+    platform: "windows",
+  });
+  assert.deepEqual(plan.considerations, []);
+  assert.ok(plan.then);
+  const { prerequisites, byStep } = groupConsiderations(plan.then);
+  assert.ok(prerequisites.some((item) => item.id === "domain-needed"));
+  assert.ok(byStep.get("install-windows")?.some((item) => item.id === "windows-preview"));
+});
+
+test("a missing step never hides its configuration guidance", () => {
+  const plan = recommend({ ...base, players: "mixed", domain: "yes" });
+  plan.steps = plan.steps.filter((step) => step.id !== "cloudflare-tunnel");
+  assert.ok(
+    groupConsiderations(plan).prerequisites.some((item) => item.id === "access-policy"),
   );
 });
 
