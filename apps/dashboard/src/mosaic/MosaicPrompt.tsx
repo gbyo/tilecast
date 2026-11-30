@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/auth/AuthProvider";
 import { useCapabilities } from "@/auth/capabilities";
 import { claimMosaicPrompt } from "@/api/domains/mosaic";
-import { mosaicQueries } from "@/data/mosaic";
+import { mosaicKeys, mosaicQueries } from "@/data/mosaic";
 import { MosaicConsentDialog } from "./MosaicConsentDialog";
 
 /**
@@ -14,6 +14,7 @@ import { MosaicConsentDialog } from "./MosaicConsentDialog";
  */
 export function MosaicPrompt({ suppressed }: { suppressed: boolean }) {
   const auth = useAuth();
+  const client = useQueryClient();
   const allowed =
     useCapabilities().can("system.manage") && !auth.status?.demoMode;
   const status = useQuery({
@@ -25,7 +26,10 @@ export function MosaicPrompt({ suppressed }: { suppressed: boolean }) {
   const asked = useRef(false);
   const claim = useMutation({
     mutationFn: () => claimMosaicPrompt(auth.status?.csrfToken ?? ""),
-    onSuccess: (result) => setOpen(result.show),
+    onSuccess: (result) => {
+      setOpen(result.show);
+      void client.invalidateQueries({ queryKey: mosaicKeys.status });
+    },
   });
   const { mutate } = claim;
   const pending = status.data?.promptPending === true;

@@ -72,7 +72,6 @@ function availabilityNotice(status: MosaicStatus, t: Translate) {
 export function MosaicPanel() {
   const { t } = useTranslation("settings");
   const auth = useAuth();
-  const locale = useFormatLocale();
   const client = useQueryClient();
   const { confirm, dialog: confirmDialog } = useConfirm();
   const query = useQuery({
@@ -169,19 +168,10 @@ export function MosaicPanel() {
 
   const policyLocked =
     status.reporting.availability === "disabled_by_deployment";
-  const notice = availabilityNotice(status, t);
   const current = draft ?? status.categories;
   const dirty = draft !== null && !sameCategories(draft, status.categories);
   const busy = save.isPending || report.isPending || removal.isPending;
-  const canSend =
-    status.consent === "enabled" &&
-    status.reporting.availability === "available" &&
-    !status.reporting.manualAvailableAt;
-  const canDelete =
-    status.identityAssigned &&
-    status.deletion.status !== "pending" &&
-    (status.reporting.lastSuccessAt !== undefined ||
-      status.reporting.lastAttemptAt !== undefined);
+
 
   const stopSharing = async () => {
     const ok = await confirm({
@@ -232,40 +222,7 @@ export function MosaicPanel() {
         {participationBadge(status, t)}
       </header>
 
-      {notice ? (
-        <Alert role="status">
-          <AlertTitle>{notice.title}</AlertTitle>
-          <AlertDescription>{notice.body}</AlertDescription>
-        </Alert>
-      ) : null}
-
-      {!policyLocked && status.consent === "pending" ? (
-        <Alert role="status">
-          <AlertTitle>{t("mosaic.pending.title")}</AlertTitle>
-          <AlertDescription className="grid gap-2">
-            <span>{t("mosaic.pending.body")}</span>
-            <span>
-              <Button size="sm" onClick={() => setDialogOpen(true)}>
-                {t("mosaic.pending.action")}
-              </Button>
-            </span>
-          </AlertDescription>
-        </Alert>
-      ) : null}
-
-      {!policyLocked && status.reviewRequired ? (
-        <Alert role="status">
-          <AlertTitle>{t("mosaic.review.title")}</AlertTitle>
-          <AlertDescription className="grid gap-2">
-            <span>{t("mosaic.review.body")}</span>
-            <span>
-              <Button size="sm" onClick={() => setDialogOpen(true)}>
-                {t("mosaic.review.action")}
-              </Button>
-            </span>
-          </AlertDescription>
-        </Alert>
-      ) : null}
+      <MosaicNotices status={status} onReview={() => setDialogOpen(true)} />
 
       <MosaicCategoryFields
         value={current}
@@ -294,51 +251,165 @@ export function MosaicPanel() {
         </div>
       ) : null}
 
-      <dl className="grid gap-3 text-sm sm:grid-cols-2">
-        <Detail label={t("mosaic.details.frequency")}>
-          {status.reporting.intervalHours === 24
-            ? t("mosaic.details.daily")
-            : t("mosaic.details.everyHours", {
-                hours: status.reporting.intervalHours,
-              })}
-        </Detail>
-        <Detail label={t("mosaic.details.status")}>
-          {t(`mosaic.status.${status.reporting.status}`)}
-        </Detail>
-        <Detail label={t("mosaic.details.lastSuccess")}>
-          {formatDateTime(
-            status.reporting.lastSuccessAt,
-            locale,
-            t("mosaic.details.never"),
-          )}
-        </Detail>
-        <Detail label={t("mosaic.details.next")}>
-          {formatDateTime(
-            status.reporting.nextReportAt,
-            locale,
-            t("mosaic.details.notScheduled"),
-          )}
-        </Detail>
-        <Detail label={t("mosaic.details.destination")}>
-          <span className="font-mono text-xs break-all">
-            {status.reporting.destination}
-          </span>
-        </Detail>
-        <Detail label={t("mosaic.details.deletion")}>
-          {t(`mosaic.deletion.state.${status.deletion.status}`)}
-        </Detail>
-      </dl>
+      <MosaicReportingDetails status={status} />
 
       <MosaicReportPreview />
 
+      <MosaicActions
+        status={status}
+        busy={busy}
+        sending={report.isPending}
+        onSend={() => report.mutate()}
+        onDisable={() => void stopSharing()}
+        onDelete={() => void deleteData()}
+      />
+    </section>
+  );
+}
+
+function Detail({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="grid gap-0.5">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="font-medium">{children}</dd>
+    </div>
+  );
+}
+
+function MosaicNotices({
+  status,
+  onReview,
+}: {
+  status: MosaicStatus;
+  onReview: () => void;
+}) {
+  const { t } = useTranslation("settings");
+  const policyLocked = status.reporting.availability === "disabled_by_deployment";
+  const notice = availabilityNotice(status, t);
+  return (
+    <>
+      {notice ? (
+        <Alert role="status">
+          <AlertTitle>{notice.title}</AlertTitle>
+          <AlertDescription>{notice.body}</AlertDescription>
+        </Alert>
+      ) : null}
+
+      {!policyLocked && status.consent === "pending" ? (
+        <Alert role="status">
+          <AlertTitle>{t("mosaic.pending.title")}</AlertTitle>
+          <AlertDescription className="grid gap-2">
+            <span>{t("mosaic.pending.body")}</span>
+            <span>
+              <Button size="sm" onClick={onReview}>
+                {t("mosaic.pending.action")}
+              </Button>
+            </span>
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      {!policyLocked && status.reviewRequired ? (
+        <Alert role="status">
+          <AlertTitle>{t("mosaic.review.title")}</AlertTitle>
+          <AlertDescription className="grid gap-2">
+            <span>{t("mosaic.review.body")}</span>
+            <span>
+              <Button size="sm" onClick={onReview}>
+                {t("mosaic.review.action")}
+              </Button>
+            </span>
+          </AlertDescription>
+        </Alert>
+      ) : null}
+    </>
+  );
+}
+
+function MosaicReportingDetails({ status }: { status: MosaicStatus }) {
+  const { t } = useTranslation("settings");
+  const locale = useFormatLocale();
+  return (
+    <dl className="grid gap-3 text-sm sm:grid-cols-2">
+      <Detail label={t("mosaic.details.frequency")}>
+        {status.reporting.intervalHours === 24
+          ? t("mosaic.details.daily")
+          : t("mosaic.details.everyHours", {
+              hours: status.reporting.intervalHours,
+            })}
+      </Detail>
+      <Detail label={t("mosaic.details.status")}>
+        {t(`mosaic.status.${status.reporting.status}`)}
+      </Detail>
+      <Detail label={t("mosaic.details.lastSuccess")}>
+        {formatDateTime(
+          status.reporting.lastSuccessAt,
+          locale,
+          t("mosaic.details.never"),
+        )}
+      </Detail>
+      <Detail label={t("mosaic.details.next")}>
+        {formatDateTime(
+          status.reporting.nextReportAt,
+          locale,
+          t("mosaic.details.notScheduled"),
+        )}
+      </Detail>
+      <Detail label={t("mosaic.details.destination")}>
+        <span className="font-mono text-xs break-all">
+          {status.reporting.destination}
+        </span>
+      </Detail>
+      <Detail label={t("mosaic.details.deletion")}>
+        {t(`mosaic.deletion.state.${status.deletion.status}`)}
+      </Detail>
+    </dl>
+  );
+}
+
+function MosaicActions({
+  status,
+  busy,
+  sending,
+  onSend,
+  onDisable,
+  onDelete,
+}: {
+  status: MosaicStatus;
+  busy: boolean;
+  sending: boolean;
+  onSend: () => void;
+  onDisable: () => void;
+  onDelete: () => void;
+}) {
+  const { t } = useTranslation("settings");
+  const locale = useFormatLocale();
+  const policyLocked = status.reporting.availability === "disabled_by_deployment";
+  const canSend =
+    status.consent === "enabled" &&
+    status.reporting.availability === "available" &&
+    !status.reporting.manualAvailableAt;
+  const canDelete =
+    status.identityAssigned &&
+    status.deletion.status !== "pending" &&
+    (status.reporting.lastSuccessAt !== undefined ||
+      status.reporting.lastAttemptAt !== undefined);
+  return (
+    <>
       <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
         <Button
           size="sm"
           variant="outline"
           disabled={busy || !canSend}
-          onClick={() => report.mutate()}
+          onClick={onSend}
         >
-          {report.isPending ? <Spinner aria-hidden="true" /> : null}
+          {sending ? <Spinner aria-hidden="true" /> : null}
           {t("mosaic.actions.sendNow")}
         </Button>
         {status.consent === "enabled" && !policyLocked ? (
@@ -346,7 +417,7 @@ export function MosaicPanel() {
             size="sm"
             variant="outline"
             disabled={busy}
-            onClick={() => void stopSharing()}
+            onClick={onDisable}
           >
             {t("mosaic.actions.disable")}
           </Button>
@@ -355,7 +426,7 @@ export function MosaicPanel() {
           size="sm"
           variant="destructive"
           disabled={busy || !canDelete}
-          onClick={() => void deleteData()}
+          onClick={onDelete}
         >
           {t("mosaic.deletion.action")}
         </Button>
@@ -375,21 +446,6 @@ export function MosaicPanel() {
           })}
         </p>
       ) : null}
-    </section>
-  );
-}
-
-function Detail({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="grid gap-0.5">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="font-medium">{children}</dd>
-    </div>
+    </>
   );
 }

@@ -101,7 +101,7 @@ func playerFamily(reported, platform string) string {
 const activeScreens = `s.archived_at IS NULL AND s.deleted_at IS NULL`
 
 func (c *collector) installation(ctx context.Context, report *Report, in buildInput) error {
-	end := in.Window.End
+	end := time.Now().UTC()
 	if c.channel == "stable" || c.channel == "beta" {
 		report.set("installation.server.channel", c.channel)
 		if version := c.normalizeVersion(c.version); version != OtherValue {
@@ -628,7 +628,8 @@ func (c *collector) updates(ctx context.Context, report *Report, window Window) 
 		FROM screen_update_states st
 		JOIN update_deployments d ON d.id = st.deployment_id
 		JOIN player_releases pr ON pr.id = d.release_id
-		WHERE st.completed_at >= $1 AND st.completed_at < $2
+		WHERE COALESCE(st.completed_at, CASE WHEN st.state = 'failed' THEN st.updated_at END) >= $1
+			AND COALESCE(st.completed_at, CASE WHEN st.state = 'failed' THEN st.updated_at END) < $2
 			AND st.state IN ('succeeded','failed','cancelled','incompatible','already_current')
 		GROUP BY 1, 2, 3, 4, 5`, window.Start, window.End)
 	if err != nil {

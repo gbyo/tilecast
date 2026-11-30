@@ -11,7 +11,7 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MosaicStatus } from "@/api/domains/mosaic";
-import { applyCategoryChange } from "./MosaicCategoryFields";
+import { applyCategoryChange } from "./categoryPreferences";
 import { MosaicPanel } from "./MosaicPanel";
 import { MosaicPrompt } from "./MosaicPrompt";
 

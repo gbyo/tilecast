@@ -522,10 +522,13 @@ func (s *Service) Preview(ctx context.Context, categories *Categories) (json.Raw
 	if err != nil {
 		return nil, err
 	}
-	if current.PendingReportID != nil {
+	now := s.now().UTC()
+	window, _ := reportWindow(now, current.LastWindowEnd)
+	if categories == nil && current.PendingReportID != nil && current.PendingWindowStart != nil && current.PendingWindowEnd != nil &&
+		now.Sub(*current.PendingWindowEnd) <= MaxWindow {
 		reportID = *current.PendingReportID
+		window = Window{Start: current.PendingWindowStart.UTC(), End: current.PendingWindowEnd.UTC()}
 	}
-	window, _ := reportWindow(s.now(), current.LastWindowEnd)
 	policy := current.PolicyVersion
 	if policy < 1 || categories != nil || current.Consent != "enabled" {
 		policy = s.registry.Policy

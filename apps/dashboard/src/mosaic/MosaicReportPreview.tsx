@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { ChevronRightIcon } from "lucide-react";
@@ -28,6 +28,15 @@ export function MosaicReportPreview({
 }) {
   const { t } = useTranslation("settings");
   const locale = useFormatLocale();
+  const formatter = useMemo(
+    () =>
+      new Intl.NumberFormat(locale, {
+        style: "unit",
+        unit: "kilobyte",
+        maximumFractionDigits: 1,
+      }),
+    [locale],
+  );
   const [open, setOpen] = useState(defaultOpen);
   const preview = useQuery({
     ...mosaicQueries.preview(categories),
@@ -65,11 +74,7 @@ export function MosaicReportPreview({
           <>
             <p className="text-xs text-muted-foreground">
               {t("mosaic.preview.summary", {
-                size: new Intl.NumberFormat(locale, {
-                  style: "unit",
-                  unit: "kilobyte",
-                  maximumFractionDigits: 1,
-                }).format(preview.data.bytes / 1024),
+                size: formatter.format(preview.data.bytes / 1024),
                 destination: preview.data.destination,
               })}
             </p>
