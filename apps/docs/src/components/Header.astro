@@ -21,7 +21,7 @@ const links = [
         <SiteTitle />
       </div>
       <nav class="home-nav print:hidden" aria-label="Main navigation">
-        {links.map(({ label, href }) => <a href={href}>{label}</a>)}
+        {links.map(({ label, href }) => <a href={href} aria-current={Astro.url.pathname === href ? "page" : undefined}>{label}</a>)}
       </nav>
       <div class="home-actions print:hidden">
         <div class="home-github">
@@ -45,7 +45,7 @@ const links = [
         </button>
         <div id="tilecast-home-menu" class="home-menu" popover="auto">
           <nav aria-label="Mobile navigation">
-            {links.map(({ label, href }) => <a href={href}>{label}</a>)}
+            {links.map(({ label, href }) => <a href={href} aria-current={Astro.url.pathname === href ? "page" : undefined}>{label}</a>)}
           </nav>
           <div class="home-menu-theme">
             <ThemeSelect />
@@ -102,6 +102,8 @@ const links = [
     white-space: nowrap;
   }
 
+  .home-nav a[aria-current="page"],
+  .home-menu a[aria-current="page"],
   .home-nav a:hover,
   .home-menu a:hover {
     color: var(--tc-text-primary);
@@ -161,6 +163,11 @@ const links = [
     border: 1px solid var(--tc-border-default);
     border-radius: var(--tc-radius-card);
     box-shadow: var(--sl-shadow-md);
+  }
+
+  .home-nav a[aria-current="page"] {
+    text-decoration: underline;
+    text-underline-offset: 0.35em;
   }
 
   .home-menu nav {
