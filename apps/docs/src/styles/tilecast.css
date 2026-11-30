@@ -98,10 +98,10 @@
 
 .hero .actions .home-hero-cta {
   box-sizing: border-box;
-  min-height: var(--tc-control-height-lg);
-  padding: var(--tc-space-2) var(--tc-space-4);
+  min-height: 2.75rem;
+  padding: var(--tc-space-2) var(--tc-space-5);
   border-radius: var(--tc-radius-control);
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-weight: 500;
   line-height: 1.4;
   gap: var(--tc-space-2);
@@ -110,8 +110,8 @@
 }
 
 .hero .actions .home-hero-cta svg {
-  width: 1rem;
-  height: 1rem;
+  width: 1.125rem;
+  height: 1.125rem;
 }
 
 .hero .actions .home-hero-cta.primary {
