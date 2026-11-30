@@ -90,10 +90,15 @@ const links = [
 
     // Keep running until all three paths return to their resting geometry.
     // Re-entering during that cycle simply keeps the current animation going.
-    wordmark.addEventListener("animationiteration", (event) => {
-      if (event.animationName === "tc-wordmark-screen" && !isActive()) {
-        wordmark.classList.remove("is-casting");
+    wordmark.addEventListener("animationend", (event) => {
+      if (event.animationName !== "tc-wordmark-screen") return;
+      wordmark.classList.remove("is-casting");
+      // A finite cycle has already settled, even if this event is delayed.
+      // Flush the class removal so another cycle can start without a cut.
+      if (event.target instanceof Element) {
+        void getComputedStyle(event.target).animationName;
       }
+      startIfActive();
     });
 
     reducedMotion.addEventListener("change", () => {
