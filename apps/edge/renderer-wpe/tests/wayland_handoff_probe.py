@@ -50,7 +50,7 @@ def runtime(root, label, account):
     return path
 
 
-def trace_display(argv, env, account, log, descriptors=()):
+def trace_display(argv, env, account, log, descriptors=(), disconnect=None):
     with log.open("w") as stream:
         process = subprocess.Popen(
             argv, env=dict(env, WAYLAND_DEBUG="client"), pass_fds=descriptors,
@@ -60,6 +60,13 @@ def trace_display(argv, env, account, log, descriptors=()):
             until = time.monotonic() + 8
             while process.poll() is None and time.monotonic() < until:
                 if "set_fullscreen(" in log.read_text(errors="replace"):
+                    if disconnect is not None:
+                        time.sleep(0.4)
+                        disconnect()
+                        status = process.wait(timeout=8)
+                        if status != 4:
+                            detail = log.read_text(errors="replace")[-6000:]
+                            raise RuntimeError(f"renderer exited with {status}, expected the Wayland display error:\n{detail}")
                     break
                 time.sleep(0.1)
         finally:
@@ -78,18 +85,24 @@ def main():
     parser.add_argument("--runtime-dir", type=Path, required=True)
     parser.add_argument("--gst-plugin-dir", type=Path, required=True)
     parser.add_argument("--require-fullscreen", action="store_true")
+    parser.add_argument("--require-compositor-loss", action="store_true")
     args = parser.parse_args()
     if os.geteuid() != 0:
         parser.error("run the test driver as root in a disposable Linux container")
     desktop = pwd.getpwnam("nobody")
     renderer = pwd.getpwnam("daemon")
     env = {"PATH": "/usr/bin:/bin", "LC_ALL": "C", "LIBGL_ALWAYS_SOFTWARE": "1", "GALLIUM_DRIVER": "llvmpipe"}
-    with tempfile.TemporaryDirectory(prefix="tilecast-wayland-") as directory:
+    with tempfile.TemporaryDirectory(prefix="tilecast-wayland-") as directory, socket.socket(socket.AF_UNIX) as media:
         root = Path(directory)
         root.chmod(0o755)
         desktop_dir = runtime(root, "desktop", desktop)
         renderer_dir = runtime(root, "renderer", renderer)
         display = desktop_dir / "wayland-probe"
+        # The release renderer waits for the media socket before creating a
+        # view because WebKit cannot sandbox a path that does not exist yet.
+        media_path = root / "media.sock"
+        media.bind(str(media_path))
+        media.listen()
         with (root / "weston.log").open("w+") as log:
             compositor = subprocess.Popen(
                 ["weston", "--backend=headless", "--renderer=gl", "--shell=kiosk",
@@ -105,7 +118,8 @@ def main():
                     raise RuntimeError(f"Weston did not create its socket:\n{log.read()}")
                 argv = [
                     str(args.renderer), "--platform=wayland", f"--socket={root / 'no-daemon.sock'}",
-                    f"--runtime-dir={args.runtime_dir}", f"--gst-plugin-dir={args.gst_plugin_dir}", "--exit-after=2",
+                    f"--media-socket={media_path}",
+                    f"--runtime-dir={args.runtime_dir}", f"--gst-plugin-dir={args.gst_plugin_dir}", "--exit-after=12",
                 ]
                 child_env = dict(
                     env, HOME=str(renderer_dir), XDG_RUNTIME_DIR=str(renderer_dir), WAYLAND_DISPLAY=str(display),
@@ -129,6 +143,7 @@ def main():
                 try:
                     messages = trace_display(
                         argv, dict(child_env, WAYLAND_SOCKET=str(fd)), renderer, root / "passed-fd.log", (fd,),
+                        disconnect=compositor.terminate if args.require_compositor_loss else None,
                     )
                 finally:
                     os.close(fd)
@@ -141,8 +156,12 @@ def main():
                     print("No fullscreen request over the passed descriptor")
                     if "set_fullscreen(" not in baseline:
                         print("The same-user control also did not request fullscreen")
-                    if args.require_fullscreen:
+                    if args.require_fullscreen or args.require_compositor_loss:
                         raise RuntimeError(messages)
+                if args.require_compositor_loss:
+                    if "wayland: compositor disconnected" not in messages:
+                        raise RuntimeError("renderer did not report the Wayland session loss")
+                    print("Renderer reported compositor loss and exited for supervision")
             finally:
                 compositor.terminate()
                 compositor.wait(timeout=10)

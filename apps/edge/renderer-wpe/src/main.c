@@ -104,6 +104,19 @@ create_display (TcPlatform platform)
   }
 }
 
+static void
+on_wayland_disconnected (WPEDisplay *display, GError *error, gpointer user_data)
+{
+  (void) display;
+  (void) error;
+  TcHost *host = user_data;
+  if (host->exit_code == 4)
+    return;
+  g_warning ("wayland: compositor disconnected");
+  host->exit_code = 4;
+  g_main_loop_quit (host->loop);
+}
+
 /* WebKit's own bubblewrap sandbox is never switched off in a release build.
  * 0.2.0 field workarounds set this variable in systemd drop-ins; a release
  * binary clears it before WebKit can read it. Development and CI containers
@@ -239,6 +252,8 @@ main (int argc, char **argv)
     g_printerr ("tilecast-renderer-wpe: cannot open %s display: %s\n", platform ? platform : "drm", error->message);
     return 4;
   }
+  if (host.platform == TC_PLATFORM_WAYLAND)
+    g_signal_connect (host.display, "disconnected", G_CALLBACK (on_wayland_disconnected), &host);
   wpe_display_set_primary (host.display);
   /* No viewer preference: see motion-setting.h for why the value depends on
    * the WebKit release that is loaded. */
@@ -263,7 +278,8 @@ main (int argc, char **argv)
   if (host.exit_after_seconds > 0)
     g_timeout_add_seconds (host.exit_after_seconds, on_exit_timer, &host);
 
-  g_main_loop_run (host.loop);
+  if (host.exit_code == 0)
+    g_main_loop_run (host.loop);
   tc_live_encoder_stop_all (&host);
   tc_remote_web_stop (&host);
   g_clear_pointer (&host.present, tc_present_relay_free);
