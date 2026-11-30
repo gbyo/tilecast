@@ -271,7 +271,7 @@ test("Player platform controls the install steps", () => {
   assert.ok(considerationIds(windows).includes("windows-preview"));
   assert.deepEqual(normalizeFacts(windows).platforms, ["windows"]);
   assert.ok(
-    considerationIds({ ...local, platform: "linux" }).includes("edge-preview"),
+    considerationIds({ ...local, platform: "linux" }).includes("edge-hardware"),
   );
 });
 
