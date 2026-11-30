@@ -1,7 +1,13 @@
 # Tilecast Edge: production-readiness decision checklist
 
-Each item carries evidence from exactly one level. A higher level never
-implies a lower one was skipped.
+**Production decision (2026-11-30):** Edge is supported for dedicated
+direct-display signage on the field-proven reference profile. The
+[qualification ledger](tilecast-edge-qualification.md#production-qualification-2026-11-30)
+records the maintainer's confirmation of sustained school production use
+and the earlier physical screen evidence.
+
+The evidence levels distinguish field use from a controlled test. Field
+deployment does not imply every individual test passed.
 
 - Software implemented: the code exists on main.
 - Automated tests passed: the named suite ran green.
@@ -17,7 +23,7 @@ implies a lower one was skipped.
 | Verified pre-update checkpoint                | Software implemented, tests passed (`tilecastd` checkpoint + updates suites) |
 | Schema-advancing rollback restores playback   | Tests passed (harness); hardware and field pending                           |
 | Ordinary rollback without onsite recovery     | Tests passed; hardware pending                                               |
-| Signed release install and update on hardware | Not run                                                                      |
+| Signed release install and update on hardware | Controlled stock-artifact result not recorded                                |
 
 ## Remote operations
 
@@ -37,9 +43,12 @@ implies a lower one was skipped.
 
 ## Hardware qualification
 
-All items in [`tilecast-edge-qualification.md`](tilecast-edge-qualification.md)
-are pending: display output, media, remote-web helper, display control,
-network, groups, power/update on hardware, and the 24-72 h soak.
+Direct DRM/KMS output, ordinary signage playback, and reboot recovery
+have field evidence on the school reference profile. The
+[qualification ledger](tilecast-edge-qualification.md) records the scope.
+Individual controlled tests, optional hardware features, additional
+hardware classes, and the instrumented 24–72 h soak remain open where
+no result is recorded.
 
 ## Diagnostics (no-SSH review)
 
@@ -58,25 +67,33 @@ Verified against the existing migrate suites (16 tests) and systemd
 migration tests: preflight, identity and binding preservation, verified
 media import, offline compatibility, error descriptions, single-player
 ownership, service transitions, reboot behavior, settlement rollback,
-and recovery instructions. Physical kiosk migration and rollback are
-pending. The default install path must prefer Edge only after
-qualification. Legacy binaries, instructions, and compatibility code
-stay.
+and recovery instructions. The October school record proves a physical
+legacy import and reboot recovery; stock-release migration and induced
+settlement rollback remain separate qualification tasks. Legacy binaries,
+instructions, and compatibility code stay.
 
 ## Requirements for Edge as the default Linux target
 
-1. All automated suites green on the release commit.
-2. Signed release artifacts validated on reference hardware.
-3. Qualification sections 1-7 passed and recorded.
-4. One 24-72 h soak passed and recorded.
-5. No open known defect in the readiness record.
+The maintainer approved Edge as the recommended Linux Player for new
+dedicated screens based on the field qualification decision above.
+The recommendation is scoped: choose a supported Stable release and
+compatible hardware, pilot each distinct hardware class with the
+intended content, and leave optional features unqualified until their
+own evidence is recorded. A release must still pass its automated
+release gates. Continue the signed-artifact, physical acceptance and
+instrumented soak procedures to expand the supported profile.
+
+Computers that must keep a graphical desktop session, or depend on
+Legacy-only features, continue to use the AppImage Player.
 
 ## Requirements for discontinuing Linux Legacy
 
-All of the above, plus:
+Production qualification is not the same as ending Legacy support.
 
-1. Field deployment validation across a full release cycle.
-2. Migration and settlement rollback proven on kiosk hardware.
+1. Record migration and settlement rollback with stock signed artifacts
+   on the affected kiosk hardware classes.
+2. Provide a supported path for installations that must retain their
+   graphical desktop session and for other remaining compatibility gaps.
 3. AirPlay-dependent screens have a documented path. Single-screen AirPlay
    is an opt-in Edge Beta while physical hardware qualification is pending.
    It is off by default (`beta_disabled`) and can be enabled per screen in
@@ -86,6 +103,7 @@ All of the above, plus:
 
 ## Current blockers
 
-- To Edge default: hardware qualification (all sections) and the soak.
-- To Legacy retirement: field validation, kiosk migration proof, and the
-  AirPlay-dependent screen path.
+- To broader hardware support: the outstanding reference-device and
+  optional-feature tests in the qualification ledger.
+- To Legacy retirement: stock-artifact migration/rollback proof and a
+  path for desktop-session and AirPlay-dependent screens.
