@@ -37,7 +37,9 @@ export const onRequest = defineRouteMiddleware((context) => {
   }
 
   if (
-    ["/", "/setup/", "/features/", "/download/"].includes(context.url.pathname) ||
+    ["/", "/setup/", "/features/", "/download/"].includes(
+      context.url.pathname,
+    ) ||
     context.url.pathname.includes("/reference/api/endpoints") ||
     starlightRoute.id === "news" ||
     starlightRoute.id.startsWith("news/")
