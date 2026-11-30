@@ -65,7 +65,7 @@ const slides = [
       tabs.forEach((tab, i) => {
         tab.setAttribute("aria-selected", String(i === index));
         tab.tabIndex = i === index ? 0 : -1;
-        tab.style.setProperty("--progress", i === index ? String(elapsed / duration) : "0");
+        tab.style.setProperty("--progress", i === index ? String(playing ? elapsed / duration : 1) : "0");
         panels[i].hidden = i !== index;
       });
       play.setAttribute("aria-label", playing ? "Pause product tour" : "Play product tour");
@@ -132,7 +132,12 @@ const slides = [
     play.addEventListener("click", () => { playing = !playing; render(); refresh(); });
     motion.addEventListener("change", () => { if (motion.matches) playing = false; render(); refresh(); });
     document.addEventListener("visibilitychange", refresh);
-    new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; refresh(); }, { threshold: 0.15 }).observe(root);
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; refresh(); }, { threshold: 0.15 }).observe(root);
+    } else {
+      visible = true;
+      refresh();
+    }
     render();
     controls.hidden = false;
   }
@@ -145,6 +150,7 @@ const slides = [
   .tour-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(0.5rem, 2vw, 1.5rem); flex: 1; min-width: 0; }
   .tour-tabs button { display: grid; gap: 0.65rem; text-align: start; border: 0; background: transparent; color: var(--tc-text-secondary); padding: 0.4rem 0; font: inherit; font-size: clamp(0.875rem, 1.5vw, 1rem); font-weight: 500; cursor: pointer; min-height: 44px; }
   .tour-tabs button[aria-selected="true"] { color: var(--tc-text-primary); font-weight: 600; }
+  .tour-tabs button:hover { color: var(--tc-text-primary); }
   .track { height: 3px; border-radius: 2px; background: var(--tc-border-default); overflow: hidden; }
   .track > span { display: block; width: 100%; height: 100%; transform: scaleX(var(--progress, 0)); transform-origin: left; background: var(--tc-accent); }
   button[aria-selected="true"] .track { background: color-mix(in srgb, var(--tc-accent) 30%, var(--tc-border-default)); }
