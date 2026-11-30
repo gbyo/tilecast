@@ -5,12 +5,13 @@ import SocialIcons from "@astrojs/starlight/components/SocialIcons.astro";
 import Search from "@astrojs/starlight/components/Search.astro";
 import ThemeSelect from "@astrojs/starlight/components/ThemeSelect.astro";
 
-const isProductPage = ["/", "/features/", "/setup/"].includes(Astro.url.pathname);
+const isProductPage = ["/", "/features/", "/setup/", "/download/"].includes(Astro.url.pathname);
 const links = [
   { label: "Features", href: "/features/" },
   { label: "Docs", href: "/getting-started/" },
   { label: "Guides", href: "/guides/" },
   { label: "News", href: "/news/" },
+  { label: "Download", href: "/download/" },
 ];
 ---
 
@@ -67,7 +68,7 @@ const links = [
       menu.hidePopover();
     }
   });
-  matchMedia("(min-width: 50rem)").addEventListener("change", (event) => {
+  matchMedia("(min-width: 56rem)").addEventListener("change", (event) => {
     if (event.matches && menu?.matches(":popover-open")) menu.hidePopover();
   });
 </script>
@@ -218,7 +219,7 @@ const links = [
     border-top: 1px solid var(--tc-border-default);
   }
 
-  @media (min-width: 50rem) {
+  @media (min-width: 56rem) {
     .home-header {
       display: grid;
       /* Reserve space for the full wordmark and action buttons before sharing spare space. */
