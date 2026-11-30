@@ -564,3 +564,13 @@ html:has(.home-hero-cta) .sl-link-card {
     display: none;
   }
 }
+
+/* Keep both homepage actions comfortably tappable on very narrow screens. */
+@media (max-width: 24rem) {
+  .hero:has(.home-hero-cta) .actions {
+    width: 100%;
+  }
+  .hero:has(.home-hero-cta) .home-hero-cta {
+    flex: 1 1 100%;
+  }
+}
