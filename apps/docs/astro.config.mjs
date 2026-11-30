@@ -133,6 +133,15 @@ export default defineConfig({
       },
       head: [
         { tag: "link", attrs: { rel: "sitemap", href: "/sitemap-index.xml" } },
+        {
+          tag: "link",
+          attrs: {
+            rel: "alternate",
+            type: "application/rss+xml",
+            title: "Tilecast News",
+            href: "/rss.xml",
+          },
+        },
         { tag: "script", content: syncTokenTheme },
         {
           tag: "script",
@@ -150,6 +159,7 @@ export default defineConfig({
       // See README.md before you add an entry.
       sidebar: [
         { label: "Home", slug: "index" },
+        { label: "News", link: "/news/" },
         {
           label: "Start here",
           collapsed: true,
