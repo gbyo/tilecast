@@ -190,7 +190,7 @@ a.site-title::after {
   inset-block-start: 50%;
   inset-inline-start: calc(-1 * var(--tilecast-logo-bleed));
   block-size: calc(var(--tilecast-logo-height) + 2 * var(--tilecast-logo-bleed));
-  aspect-ratio: 1207.43 / 295.25;
+  inline-size: calc(var(--tilecast-logo-height) * 1207.43 / 245.25);
   transform: translateY(-50%);
   content: "";
   pointer-events: none;
