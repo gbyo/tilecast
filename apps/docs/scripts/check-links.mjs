@@ -69,6 +69,8 @@ for (const file of pages) {
       continue;
     }
     if (url.origin !== site) continue;
+    // GitHub Pages serves this special document as /404.html, not /404/.
+    if (relative(dist, file) === "404.html" && (url.pathname === "/404/" || url.pathname === "/404")) continue;
     if (!url.pathname.startsWith(base)) {
       problems.push(`${where} is outside the ${base} base path`);
       continue;
