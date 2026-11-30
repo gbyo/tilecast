@@ -227,7 +227,6 @@ a.site-title:not(.home-wordmark)::after {
   }
 }
 
-
 /* The product header keeps one SVG in the layout. Animate only the cast
  * mark, rather than swapping the entire wordmark for a background image. */
 a.home-wordmark > svg {
@@ -301,14 +300,16 @@ a.home-wordmark > svg > path:nth-of-type(3) {
 
 @media (prefers-reduced-motion: no-preference) {
   a.home-wordmark:focus-visible {
-    --tilecast-cast-wave: tc-wordmark-wave 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    --tilecast-cast-wave: tc-wordmark-wave 2.4s cubic-bezier(0.22, 1, 0.36, 1)
+      infinite;
     --tilecast-cast-screen: tc-wordmark-screen 2.4s ease-in-out infinite;
   }
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   a.home-wordmark:hover {
-    --tilecast-cast-wave: tc-wordmark-wave 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    --tilecast-cast-wave: tc-wordmark-wave 2.4s cubic-bezier(0.22, 1, 0.36, 1)
+      infinite;
     --tilecast-cast-screen: tc-wordmark-screen 2.4s ease-in-out infinite;
   }
 }
@@ -402,7 +403,9 @@ header:has(> .home-header) {
   border-color: var(--tc-site-border);
 }
 
-.home-header .home-actions :is(a, button[data-open-modal], .home-menu-button):hover {
+.home-header
+  .home-actions
+  :is(a, button[data-open-modal], .home-menu-button):hover {
   color: var(--tc-site-link);
   background-color: var(--tc-site-selected);
 }
