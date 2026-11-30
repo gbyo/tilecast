@@ -2,7 +2,7 @@
 
 This directory has the system integration files for Tilecast Edge. `tilecast-edge-migrate` installs them from a signed release and runs the one-way migration from the Electron Linux Player. `tilecast-edge-update` installs later releases (M10, section 4). The design and its guarantees are in [`docs/tilecast-edge-next.md`](../../../docs/tilecast-edge-next.md) (M7), and the root-operation reviews are [`docs/tilecast-edge-migration-threat-review.md`](../../../docs/tilecast-edge-migration-threat-review.md) and [`docs/tilecast-edge-update-threat-review.md`](../../../docs/tilecast-edge-update-threat-review.md).
 
-> **Status.** M1 to M10 are merged. Edge plays server content, including synchronized groups (M6), and installs signed updates with provisional confirmation and automatic rollback (M10). It is qualified on the headless WPE platform and under systemd in containers only. Physical DRM and Wayland hardware qualification, and update and rollback on reference hardware, are M11. Do not migrate a production screen before the release notes say that its hardware class is qualified.
+> **Status.** M1 to M10 are merged. Edge plays server content, including synchronized groups (M6), and installs signed updates with provisional confirmation and automatic rollback (M10). Edge is production-qualified for the dedicated direct-display reference profile (Debian 13, Intel i915 DRM/KMS, HDMI) based on the [field qualification record](../../../docs/tilecast-edge-qualification.md). Additional graphics, Wayland deployment and physical update/rollback qualification remain open. Pilot your hardware and content before migrating production screens.
 
 ## Files
 
@@ -57,7 +57,7 @@ checks and calls the migrator. The migrator uses the same `edge-release`
 archive verifier as the update helper. The procedure below also works when
 the Server cannot provide a release.
 
-A release is a directory tree with `tilecast-edge-release.json` (every file with its size, SHA-256 and mode) and `tilecast-edge-release.json.sig` (an Ed25519 signature with the Tilecast update key, the same key that signs Linux Player updates). Unpack it anywhere.
+A release is a directory tree with `tilecast-edge-release.json` (every file with its size, SHA-256 and mode) and `tilecast-edge-release.json.sig` (an Ed25519 signature with the Tilecast update key, the same key that signs Linux Player updates). For a release archive, first verify the detached signature on the matching `tilecast-edge-update-<arch>.json` envelope with the command below and the independently trusted release key. Compare the archive's byte count and SHA-256 with `artifactSizeBytes` and `artifactSha256` in that signed envelope. Then unpack the verified archive as an ordinary user in an empty private directory.
 
 The first installation cannot verify the migrator with itself, so verify the manifest first with OpenSSL and the published public key, [`apps/edge/release/tilecast-update-key.pem`](../release/tilecast-update-key.pem) (the same key as the server's `DefaultUpdateManifestPublicKey`):
 
@@ -67,7 +67,9 @@ openssl pkeyutl -verify -rawin -pubin -inkey tilecast-update-key.pem \
   -sigfile <(openssl base64 -d -A -in tilecast-edge-release.json.sig)
 ```
 
-Then, as root:
+Compare the output of `sha256sum bin/tilecast-edge-migrate` with the
+`sha256` in the signed manifest's entry for that exact path. Stop if the
+digest differs. Then, as root:
 
 ```sh
 ./bin/tilecast-edge-migrate install --from .
