@@ -69,7 +69,7 @@ const links = [
   const menu = document.querySelector<HTMLElement>("#tilecast-home-menu");
   const menuButton = document.querySelector<HTMLButtonElement>(".home-menu-button");
   menu?.addEventListener("toggle", () => {
-    menuButton?.setAttribute("aria-expanded", String(menu.matches(":popover-open")));
+    menuButton?.setAttribute("aria-expanded", String(menu?.matches(":popover-open") ?? false));
   });
   menu?.addEventListener("click", (event) => {
     if (event.target instanceof Element && event.target.closest("a")) {
