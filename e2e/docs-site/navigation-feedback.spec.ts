@@ -41,7 +41,7 @@ test("mobile menu has accessible states, touch targets and native dismissal", as
 
   await button.click();
   await expect(menu).toBeVisible();
-  await page.locator("h1").click();
+  await page.mouse.click(5, 700);
   await expect(menu).toBeHidden();
   await expect(button).toHaveAttribute("aria-expanded", "false");
 
@@ -67,7 +67,8 @@ test("navigation fits narrow screens and closes when switching to desktop", asyn
     }
     expect(
       await page.evaluate(
-        () => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1,
+        () =>
+          document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1,
       ),
       `viewport ${width}px`,
     ).toBe(true);
