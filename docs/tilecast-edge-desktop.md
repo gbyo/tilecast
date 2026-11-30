@@ -153,6 +153,14 @@ crash matrices for profile-specific transitions. The
 
 ## Qualification and X11
 
+The [Wayland handoff probe](../apps/edge/renderer-wpe/tests/wayland_handoff_probe.py)
+ran with the release-mode renderer and headless Weston in an aarch64 Linux
+VM on 2026-11-30. Direct access to the other user's runtime directory was
+refused. After descriptor handoff, the renderer read the compositor
+registry. It did not reach a fullscreen request during the test window.
+The same-user control also did not reach fullscreen. Run the probe with
+`--require-fullscreen` to make that step an acceptance condition.
+
 Qualify GNOME on Wayland, KDE Plasma on Wayland, and a lightweight kiosk
 compositor. Record versions and physical equipment in the
 [qualification ledger](tilecast-edge-qualification.md). For each
