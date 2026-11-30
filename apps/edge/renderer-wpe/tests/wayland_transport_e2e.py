@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+"""Exercise the real connector and renderer against Weston and fixture logind."""
+
+import argparse
+import array
+from contextlib import ExitStack
+import os
+from pathlib import Path
+import pwd
+import selectors
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+
+from wayland_handoff_probe import identity
+
+
+ADDRESS = Path("/run/tilecast-edge-desktop/wayland.sock")
+OFFER = Path(__file__).resolve().parents[4] / "packages/edge-protocol/fixtures/wayland/offer-v1.hex"
+
+
+def stop(process):
+    if process.poll() is not None:
+        return
+    process.terminate()
+    try:
+        process.wait(timeout=3)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait(timeout=3)
+
+
+def start(stack, argv, **kwargs):
+    process = subprocess.Popen(argv, **kwargs)
+    stack.callback(stop, process)
+    return process
+
+
+def read_line(process):
+    with selectors.DefaultSelector() as ready:
+        ready.register(process.stdout, selectors.EVENT_READ)
+        if not ready.select(5):
+            raise RuntimeError("fixture did not report readiness")
+        return process.stdout.readline().strip()
+
+
+def until(predicate, seconds=10):
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        if predicate():
+            return
+        time.sleep(0.05)
+    raise RuntimeError("fixture did not become ready")
+
+
+def launch_renderer():
+    saved, *argv = sys.argv[2:]
+    fd = int(saved)
+    os.dup2(fd, 3, inheritable=True)
+    if fd != 3:
+        os.close(fd)
+    os.environ.update(LISTEN_PID=str(os.getpid()), LISTEN_FDS="1", LISTEN_FDNAMES="wayland-session")
+    os.execv(argv[0], argv)
+
+
+def offer_bad_descriptor():
+    count = int(sys.argv[2])
+    marker = bytes.fromhex(OFFER.read_text())
+    with socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET) as channel, open("/dev/null", "rb") as file:
+        channel.connect(str(ADDRESS))
+        rights = array.array("i", [file.fileno()] * count)
+        channel.sendmsg([marker], [(socket.SOL_SOCKET, socket.SCM_RIGHTS, rights)])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for arg in ("renderer", "connector", "logind", "runtime", "gst"):
+        parser.add_argument(f"--{arg}", required=True)
+    args = parser.parse_args()
+    if os.geteuid() != 0:
+        parser.error("use a disposable root test container")
+    desktop = pwd.getpwnam("nobody")
+    renderer = pwd.getpwnam("daemon")
+    with ExitStack() as stack:
+        # A sandbox subprocess can finish its cache write after the renderer
+        # exits. The harness runs in a disposable container with a private /tmp.
+        root = Path(stack.enter_context(tempfile.TemporaryDirectory(
+            prefix="tilecast-transport-", ignore_cleanup_errors=True,
+        )))
+        root.chmod(0o755)
+        state = root / "session-state"
+        runtime = Path(f"/run/user/{desktop.pw_uid}")
+        # Refuse to run on a machine using either endpoint.
+        runtime.mkdir(mode=0o700)
+        stack.callback(runtime.rmdir)
+        os.chown(runtime, desktop.pw_uid, desktop.pw_gid)
+        ADDRESS.parent.mkdir(mode=0o755)
+        stack.callback(ADDRESS.parent.rmdir)
+        listener = stack.enter_context(socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET))
+        listener.bind(str(ADDRESS))
+        stack.callback(ADDRESS.unlink)
+        ADDRESS.chmod(0o666)
+        listener.listen(4)
+        media = stack.enter_context(socket.socket(socket.AF_UNIX))
+        media.bind(str(root / "media.sock"))
+        media.listen()
+        env = dict(os.environ, PATH="/usr/bin:/bin", LC_ALL="C", LIBGL_ALWAYS_SOFTWARE="1")
+        config = root / "bus.conf"
+        config.write_text(
+            f'<busconfig><type>system</type><listen>unix:path={root / "bus"}</listen>'
+            '<auth>EXTERNAL</auth><policy context="default"><allow user="*"/>'
+            '<allow own="*"/><allow send_destination="*"/><allow receive_sender="*"/></policy></busconfig>'
+        )
+        bus = start(stack, ["dbus-daemon", f"--config-file={config}", "--nofork", "--print-address"],
+                    stdout=subprocess.PIPE, text=True)
+        env["DBUS_SYSTEM_BUS_ADDRESS"] = read_line(bus)
+        logind = start(stack, [args.logind, str(desktop.pw_uid), str(state)], env=env,
+                       stdout=subprocess.PIPE, text=True)
+        if read_line(logind) != "ready":
+            raise RuntimeError("logind fixture failed")
+
+        with (root / "weston.log").open("w") as log:
+            compositor = start(
+                stack, ["weston", "--backend=headless", "--renderer=gl", "--shell=kiosk",
+                        "--idle-time=0", "--socket=wayland-test"],
+                env=dict(env, XDG_RUNTIME_DIR=str(runtime)), stdout=log, stderr=log, **identity(desktop),
+            )
+        until(lambda: (runtime / "wayland-test").exists() or compositor.poll() is not None)
+        assert compositor.poll() is None, (root / "weston.log").read_text()
+
+        def launch(label):
+            home = root / "renderer"
+            if not home.exists():
+                home.mkdir(mode=0o700)
+                os.chown(home, renderer.pw_uid, renderer.pw_gid)
+            trace = root / f"{label}.log"
+            with trace.open("w") as stream:
+                process = start(
+                    stack, [sys.executable, __file__, "--launch", str(listener.fileno()), args.renderer,
+                            "--platform=wayland", f"--desktop-uid={desktop.pw_uid}",
+                            f"--socket={root / 'no-daemon.sock'}", f"--media-socket={root / 'media.sock'}",
+                            f"--runtime-dir={args.runtime}", f"--gst-plugin-dir={args.gst}", "--exit-after=15"],
+                    env=dict(env, HOME=str(home), XDG_RUNTIME_DIR=str(home), WAYLAND_DEBUG="client"),
+                    pass_fds=(listener.fileno(),), stdout=stream, stderr=stream, **identity(renderer),
+                )
+            return process, trace
+
+        def rejected(process, trace, reason):
+            assert process.wait(timeout=8) == 4, trace.read_text()
+            assert reason in trace.read_text(), trace.read_text()
+
+        def fullscreen(process, trace):
+            until(lambda: "set_fullscreen(" in trace.read_text() or process.poll() is not None)
+            assert process.poll() is None, trace.read_text()
+
+        state.mkdir()
+        rejected(*launch("ambiguous"), "desktop_session_ambiguous")
+        state.rmdir()
+        receiver, trace = launch("wrong-uid")
+        with socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET) as wrong:
+            wrong.connect(str(ADDRESS))
+            rejected(receiver, trace, "desktop_handoff_unavailable")
+        for count in (1, 8):
+            receiver, trace = launch(f"bad-rights-{count}")
+            subprocess.run([sys.executable, __file__, "--bad-rights", str(count)], check=True, timeout=5,
+                           **identity(desktop))
+            rejected(receiver, trace, "desktop_handoff_unavailable")
+
+        connector = start(stack, [args.connector], env=dict(env, WAYLAND_DISPLAY="wayland-test"), **identity(desktop))
+        receiver, trace = launch("active")
+        fullscreen(receiver, trace)
+        state.touch()
+        rejected(receiver, trace, "desktop_session_locked")
+        rejected(*launch("already-locked"), "desktop_session_locked")
+        state.unlink()
+        receiver, trace = launch("resumed")
+        fullscreen(receiver, trace)
+        state.symlink_to(root / "no-session")
+        rejected(receiver, trace, "desktop_session_unavailable")
+        state.unlink()
+        receiver, trace = launch("new-session")
+        fullscreen(receiver, trace)
+        stop(connector)
+        rejected(receiver, trace, "desktop_handoff_closed")
+        stop(compositor)
+        print("Wayland desktop transport passed UID, descriptor, lock, logout, reconnect and lease checks")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "--launch":
+        launch_renderer()
+    elif len(sys.argv) > 1 and sys.argv[1] == "--bad-rights":
+        offer_bad_descriptor()
+    else:
+        main()

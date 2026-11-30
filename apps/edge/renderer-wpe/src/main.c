@@ -1,4 +1,5 @@
 #include "host.h"
+#include "desktop-session.h"
 #include "motion-setting.h"
 #include "remote-web.h"
 #include "validate.h"
@@ -7,6 +8,7 @@
 #include <glib-unix.h>
 #include <glib/gstdio.h>
 #include <signal.h>
+#include <string.h>
 #include <unistd.h>
 #include <wpe/drm/wpe-drm.h>
 #include <wpe/headless/wpe-headless.h>
@@ -139,6 +141,8 @@ main (int argc, char **argv)
 {
   enforce_webkit_sandbox ();
   g_autofree char *platform = NULL;
+  g_autofree char *desktop_uid = NULL;
+  g_autofree char *desktop_seat = NULL;
   g_autofree char *socket_path = NULL;
   g_autofree char *runtime_dir = NULL;
   g_autofree char *size = NULL;
@@ -152,6 +156,8 @@ main (int argc, char **argv)
   int exit_after = 0;
   GOptionEntry entries[] = {
     { "platform", 0, 0, G_OPTION_ARG_STRING, &platform, "drm, wayland or headless", "NAME" },
+    { "desktop-uid", 0, 0, G_OPTION_ARG_STRING, &desktop_uid, "Local desktop UID for the Wayland session listener", "UID" },
+    { "desktop-seat", 0, 0, G_OPTION_ARG_STRING, &desktop_seat, "Local logind seat (default seat0)", "SEAT" },
     { "socket", 0, 0, G_OPTION_ARG_FILENAME, &socket_path, "tilecastd socket", "PATH" },
     { "runtime-dir", 0, 0, G_OPTION_ARG_FILENAME, &runtime_dir, "Trusted web runtime directory", "PATH" },
     { "media-socket", 0, 0, G_OPTION_ARG_FILENAME, &media_socket, "tilecastd media capability socket", "PATH" },
@@ -191,6 +197,21 @@ main (int argc, char **argv)
   else {
     g_printerr ("tilecast-renderer-wpe: unknown platform %s\n", platform);
     return 2;
+  }
+  TcDesktopSession desktop = { .host = &host, .channel = -1 };
+  if (desktop_uid || desktop_seat) {
+    guint64 id = 0;
+    const char *seat_characters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_";
+    gboolean valid_seat = !desktop_seat || (strlen (desktop_seat) <= 32
+      && g_str_has_prefix (desktop_seat, "seat") && !desktop_seat[strspn (desktop_seat, seat_characters)]);
+    if (host.platform != TC_PLATFORM_WAYLAND || !desktop_uid
+        || !g_ascii_string_to_unsigned (desktop_uid, 10, 1, G_MAXUINT32 - 1, &id, NULL) || id == getuid ()
+        || !valid_seat) {
+      g_printerr ("tilecast-renderer-wpe: invalid Wayland desktop UID or seat\n");
+      return 2;
+    }
+    desktop.uid = (uid_t) id;
+    desktop.seat = desktop_seat ? desktop_seat : "seat0";
   }
   if (size != NULL && sscanf (size, "%dx%d", &host.headless_width, &host.headless_height) != 2) {
     g_printerr ("tilecast-renderer-wpe: --headless-size must be WxH\n");
@@ -247,8 +268,23 @@ main (int argc, char **argv)
     existing && *existing ? g_strjoin (":", host.gst_plugin_dir, existing, NULL) : g_strdup (host.gst_plugin_dir);
   g_setenv ("GST_PLUGIN_PATH", plugin_path, TRUE);
 
+  if (desktop.uid) {
+    const char *reason = NULL;
+    int display = tc_desktop_session_open (&desktop, &reason);
+    if (display < 0) {
+      g_printerr ("wayland: %s\n", reason);
+      tc_desktop_session_close (&desktop);
+      return 4;
+    }
+    char descriptor[32];
+    g_snprintf (descriptor, sizeof descriptor, "%d", display);
+    g_setenv ("WAYLAND_SOCKET", descriptor, TRUE);
+  }
   host.display = create_display (host.platform);
-  if (!wpe_display_connect (host.display, &error)) {
+  gboolean display_connected = wpe_display_connect (host.display, &error);
+  if (desktop.uid)
+    g_unsetenv ("WAYLAND_SOCKET");
+  if (!display_connected) {
     g_printerr ("tilecast-renderer-wpe: cannot open %s display: %s\n", platform ? platform : "drm", error->message);
     return 4;
   }
@@ -268,6 +304,15 @@ main (int argc, char **argv)
     return 4;
   }
 
+  if (desktop.uid) {
+    const char *reason = NULL;
+    if (!tc_desktop_session_current (&desktop, &reason)) {
+      g_printerr ("wayland: %s\n", reason);
+      tc_desktop_session_close (&desktop);
+      return 4;
+    }
+    tc_desktop_session_watch (&desktop);
+  }
   tc_ipc_start (&host);
   tc_remote_web_start (&host);
   /* Watch Live H.264: probe the encoders off the main loop. */
@@ -280,6 +325,7 @@ main (int argc, char **argv)
 
   if (host.exit_code == 0)
     g_main_loop_run (host.loop);
+  tc_desktop_session_close (&desktop);
   tc_live_encoder_stop_all (&host);
   tc_remote_web_stop (&host);
   g_clear_pointer (&host.present, tc_present_relay_free);

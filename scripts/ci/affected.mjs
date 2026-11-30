@@ -333,7 +333,7 @@ const rules = [
   [/^crates\/webview-host\//, ["player_core", "windows"]],
   [/^apps\/edge\/(tilecastd|tilecastctl|crates)\//, ["edge_rust"]],
   [
-    /^apps\/edge\/(renderer-wpe|web-renderer-wpe|session-bridge)\//,
+    /^apps\/edge\/(renderer-wpe|web-renderer-wpe|session-bridge|desktop-session)\//,
     ["edge_wpe", "edge_conformance", "edge_server"],
   ],
   [
