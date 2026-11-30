@@ -184,7 +184,10 @@ const topologies = Object.values(TOPOLOGIES).filter(
         if (active) item.setAttribute("aria-current", "step");
         else item.removeAttribute("aria-current");
         const order = stageItems.indexOf(item);
-        item.classList.toggle("done", order < stageItems.findIndex((s) => s.dataset.stage === stage));
+        const done = order < stageItems.findIndex((s) => s.dataset.stage === stage);
+        item.classList.toggle("done", done);
+        if (done) item.setAttribute("aria-label", `${item.dataset.stage}, completed`);
+        else item.removeAttribute("aria-label");
       }
     }
 
@@ -268,6 +271,7 @@ const topologies = Object.values(TOPOLOGIES).filter(
         const group = el("div", "route-group");
         group.append(el("p", "route-label", route.label));
         const list = el("ol", "route");
+        list.setAttribute("role", "list");
         route.nodes.forEach((node, index) => {
           const item = el("li", undefined, node);
           if (index === 0 || index === route.nodes.length - 1) {
@@ -498,6 +502,10 @@ const topologies = Object.values(TOPOLOGIES).filter(
   .advisor .stages li.done {
     border-color: var(--tc-accent);
   }
+  .advisor .stages li.done .stage-name::after {
+    content: " ✓";
+    content: " ✓" / "";
+  }
   .advisor .stages li[aria-current="step"] {
     border-color: var(--tc-accent);
     color: var(--sl-color-white);
@@ -653,6 +661,14 @@ const topologies = Object.values(TOPOLOGIES).filter(
     color: var(--sl-color-gray-2);
     margin: var(--tc-space-2) 0 0;
   }
+  .advisor .result code {
+    font-family: var(--sl-font-mono);
+    font-size: 0.9em;
+    background: var(--sl-color-bg-inline-code);
+    padding: 0.1em 0.2em;
+    border-radius: 0.2em;
+    overflow-wrap: anywhere;
+  }
   .advisor .result a {
     color: var(--sl-color-text-accent);
     text-decoration: underline;
@@ -687,17 +703,20 @@ const topologies = Object.values(TOPOLOGIES).filter(
   }
   .advisor .route {
     display: flex;
-    flex-wrap: wrap;
     align-items: stretch;
-    gap: var(--tc-space-2);
+    gap: 1.5rem;
     list-style: none;
     padding: 0;
     margin: 0;
   }
   .advisor .route li {
-    display: flex;
-    align-items: center;
-    gap: var(--tc-space-2);
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-align: center;
     margin: 0;
     padding: var(--tc-space-2) var(--tc-space-3);
     border: 1px dashed var(--tc-border-strong);
@@ -712,7 +731,11 @@ const topologies = Object.values(TOPOLOGIES).filter(
   .advisor .route li:not(:last-child)::after {
     content: "→";
     content: "→" / "";
-    margin-inline-start: var(--tc-space-2);
+    position: absolute;
+    inset-inline-start: calc(100% + 1px);
+    inline-size: 1.5rem;
+    top: 50%;
+    transform: translateY(-50%);
     color: var(--sl-color-gray-3);
   }
   .advisor .topology figcaption {
@@ -735,6 +758,7 @@ const topologies = Object.values(TOPOLOGIES).filter(
   .advisor .plain {
     margin: 0;
     padding-inline-start: 1.25rem;
+    list-style: disc;
   }
   .advisor .plain li + li {
     margin-top: var(--tc-space-2);
@@ -846,17 +870,23 @@ const topologies = Object.values(TOPOLOGIES).filter(
     .advisor .route {
       flex-direction: column;
     }
+    .advisor .route li {
+      flex: none;
+    }
     .advisor .route li:not(:last-child)::after {
       content: "↓";
       content: "↓" / "";
+      inset-inline-start: 50%;
+      top: calc(100% + 1px);
+      inline-size: 1.5rem;
+      transform: translateX(-50%);
     }
     .advisor .stages {
       font-size: 0.75rem;
       gap: var(--tc-space-1);
     }
-    .advisor .question-form [data-restart] {
-      order: 3;
-      flex-basis: 100%;
+    .advisor .question-form .btn {
+      padding-inline: var(--tc-space-3);
     }
   }
   @media (prefers-reduced-motion: no-preference) {
