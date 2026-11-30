@@ -160,7 +160,7 @@ describe("category rules", () => {
 });
 
 describe("Mosaic consent prompt", () => {
-  it("offers all three categories checked and saves the choice on Continue", async () => {
+  it("offers all three categories checked and saves the choice when sharing selected data", async () => {
     const user = userEvent.setup();
     const calls = stubServer(status());
     renderWithClient(<MosaicPrompt suppressed={false} />);
@@ -182,7 +182,7 @@ describe("Mosaic consent prompt", () => {
     await user.click(
       within(dialog).getByRole("checkbox", { name: "Feature usage" }),
     );
-    await user.click(within(dialog).getByRole("button", { name: "Continue" }));
+    await user.click(within(dialog).getByRole("button", { name: "Share selected data" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     const put = calls.find((call) => call.method === "PUT");
     expect(put?.body).toEqual({
@@ -255,7 +255,7 @@ describe("Mosaic consent prompt", () => {
     });
     renderWithClient(<MosaicPrompt suppressed={false} />);
     const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "Continue" }));
+    await user.click(within(dialog).getByRole("button", { name: "Share selected data" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(calls.filter((call) => call.method === "PUT")).toHaveLength(1);
   });

@@ -2095,7 +2095,7 @@
       "description": "Mosaic 会与 Tilecast 项目共享有限的安装统计信息，帮助我们改进可靠性、硬件支持和后续版本。",
       "privacy": "绝不包含您的内容、凭据、屏幕名称或个人信息。",
       "decline": "不共享",
-      "continue": "继续",
+      "continue": "共享所选数据",
       "savedSharing": "已保存 Mosaic 偏好设置。",
       "savedDeclined": "Mosaic 已关闭。不会共享任何内容。",
       "conflict": "另一位管理员已保存 Mosaic 偏好设置。现显示其选择。",

@@ -2137,7 +2137,7 @@
       "description": "Mosaic partage des statistiques d'installation limitées avec le projet Tilecast pour nous aider à améliorer la fiabilité, la prise en charge du matériel et les prochaines versions.",
       "privacy": "Votre contenu, vos identifiants, les noms de vos écrans et vos informations personnelles ne sont jamais inclus.",
       "decline": "Ne pas partager",
-      "continue": "Continuer",
+      "continue": "Partager les données sélectionnées",
       "savedSharing": "Préférences Mosaic enregistrées.",
       "savedDeclined": "Mosaic est désactivé. Rien ne sera partagé.",
       "conflict": "Un autre administrateur a déjà enregistré les préférences Mosaic. Son choix est affiché.",

@@ -2116,7 +2116,7 @@
       "description": "Mosaic deelt beperkte installatiestatistieken met het Tilecast-project, zodat wij de betrouwbaarheid, hardwareondersteuning en toekomstige releases kunnen verbeteren.",
       "privacy": "Uw content, inloggegevens, schermnamen en persoonlijke gegevens worden nooit meegestuurd.",
       "decline": "Niet delen",
-      "continue": "Doorgaan",
+      "continue": "Geselecteerde gegevens delen",
       "savedSharing": "Mosaic-voorkeuren opgeslagen.",
       "savedDeclined": "Mosaic staat uit. Er wordt niets gedeeld.",
       "conflict": "Een andere beheerder heeft de Mosaic-voorkeuren al opgeslagen. Hun keuze wordt getoond.",
