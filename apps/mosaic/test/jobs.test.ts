@@ -22,7 +22,7 @@ async function published(): Promise<PublishedStatistics> {
 
 beforeEach(async () => {
   await env.DB.batch(
-    ["installations", "windows", "usage", "daily", "published", "jobs"].map(
+    ["installations", "windows", "usage", "daily", "published", "jobs", "retired_installations"].map(
       (table) => env.DB.prepare(`DELETE FROM ${table}`),
     ),
   );

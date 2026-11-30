@@ -173,7 +173,6 @@ export function MosaicPanel() {
   const dirty = draft !== null && !sameCategories(draft, status.categories);
   const busy = save.isPending || report.isPending || removal.isPending;
 
-
   const stopSharing = async () => {
     const ok = await confirm({
       title: t("mosaic.actions.disableConfirmTitle"),
@@ -294,7 +293,8 @@ function MosaicNotices({
   onReview: () => void;
 }) {
   const { t } = useTranslation("settings");
-  const policyLocked = status.reporting.availability === "disabled_by_deployment";
+  const policyLocked =
+    status.reporting.availability === "disabled_by_deployment";
   const notice = availabilityNotice(status, t);
   return (
     <>
@@ -394,7 +394,8 @@ function MosaicActions({
 }) {
   const { t } = useTranslation("settings");
   const locale = useFormatLocale();
-  const policyLocked = status.reporting.availability === "disabled_by_deployment";
+  const policyLocked =
+    status.reporting.availability === "disabled_by_deployment";
   const canSend =
     status.consent === "enabled" &&
     status.reporting.availability === "available" &&

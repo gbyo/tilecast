@@ -494,6 +494,7 @@ the interval is longer.
 - Counts metrics are summed for each key. The aggregate counts the installations with a value above zero for each key.
 - Histograms are merged bucket by bucket. They are never converted to averages.
 - Rows are merged for each set of dimension values. Measures are summed.
+- Historical playback observations have no recorded producing release. They use version `other` rather than the latest heartbeat version; release-specific playback comparisons require new observation-time instrumentation. Update outcomes still use the actual target release.
 - Rates use pooled sums: healthy share is the sum of healthy seconds divided by the sum of observed seconds. Mosaic never averages ratios, averages, or percentiles.
 
 Some Player telemetry is already a five-minute average or percentile. Mosaic

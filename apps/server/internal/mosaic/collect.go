@@ -335,7 +335,9 @@ func (c *collector) reliability(ctx context.Context, report *Report, window Wind
 			rows.Close()
 			return err
 		}
-		key := screenKey{playerFamily(reported, platform), c.normalizeVersion(playerVersion)}
+		// Historical rollups do not carry the release that produced them. Never
+		// attribute old observations to the version from the latest heartbeat.
+		key := screenKey{playerFamily(reported, platform), OtherValue}
 		familyOf[screenID] = key
 		rowKey := key.family + "\x00" + key.version
 		item := playback[rowKey]
@@ -430,7 +432,7 @@ func (c *collector) reliability(ctx context.Context, report *Report, window Wind
 		}
 		key, ok := familyOf[screenID]
 		if !ok {
-			key = screenKey{playerFamily(reported, platform), c.normalizeVersion(playerVersion)}
+			key = screenKey{playerFamily(reported, platform), OtherValue}
 		}
 		rowKey := key.family + "\x00" + key.version
 		item := playback[rowKey]

@@ -356,6 +356,9 @@ func decodeReport(t *testing.T, body []byte) map[string]any {
 func TestReportIsSentOnceSignedAndSanitized(t *testing.T) {
 	pool := testPool(t)
 	seed(t, pool)
+	if _, err := pool.Exec(bg, `UPDATE screens SET last_heartbeat_at=now(), player_version='0.28.0'`); err != nil {
+		t.Fatal(err)
+	}
 	collector := newFakeCollector(t)
 	service := newTestService(t, pool, collector.server.URL, func(config *Config) {
 		config.Settings = func(context.Context) (map[string]any, error) {
@@ -412,6 +415,9 @@ func TestReportIsSentOnceSignedAndSanitized(t *testing.T) {
 	var observed float64
 	for _, raw := range reliability["playback"].([]any) {
 		item := raw.(map[string]any)
+		if item["version"] != OtherValue {
+			t.Fatalf("historical observation was attributed to current release: %v", item)
+		}
 		observed += item["observed"].(float64)
 		events := item["events"].(map[string]any)
 		if _, leaked := events["custom.secret_event"]; leaked || events["renderer.failure"] != float64(1) {
@@ -471,6 +477,9 @@ func TestPreviewMatchesTransmission(t *testing.T) {
 	collector.set(http.StatusServiceUnavailable, "", "")
 	makeDue(t, pool)
 	service.Tick(bg)
+	// The retry must retain its original window even after midnight passes.
+	later := time.Now().UTC().Truncate(24 * time.Hour).Add(25 * time.Hour)
+	service.now = func() time.Time { return later }
 	preview, err := service.Preview(bg, nil)
 	if err != nil {
 		t.Fatal(err)

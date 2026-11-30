@@ -227,6 +227,15 @@ export function SettingsPage() {
   );
 }
 
+function SystemSettingsDestination({ canManage }: { canManage: boolean }) {
+  return (
+    <div className="grid gap-4">
+      <SystemPanel canManage={canManage} />
+      {canManage ? <MosaicPanel /> : null}
+    </div>
+  );
+}
+
 function Destination({
   active,
   capabilities,
@@ -262,12 +271,7 @@ function Destination({
       />
     );
   if (active === "system")
-    return (
-      <div className="grid gap-4">
-        <SystemPanel canManage={can("system.manage")} />
-        {can("system.manage") ? <MosaicPanel /> : null}
-      </div>
-    );
+    return <SystemSettingsDestination canManage={can("system.manage")} />;
   if (active === "fonts")
     return <FontLibraryPanel canManage={can("settings.manage")} />;
   if (active === "backups")

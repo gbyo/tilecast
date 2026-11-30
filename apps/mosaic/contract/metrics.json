@@ -851,12 +851,12 @@
           "max": 100000000
         }
       ],
-      "description": "Playback stability by Player family and version for the window. Seconds are summed from five-minute rollups: observed is healthy plus stalled plus black. Frame and failure counts are summed rollup counters. events counts allowlisted Activity events.",
-      "purpose": "Playback stability, renderer stability and release regression detection.",
+      "description": "Playback stability by last known Player family for the window; historical version is other until observations carry their producing release. Seconds are summed from five-minute rollups: observed is healthy plus stalled plus black. Frame and failure counts are summed rollup counters. events counts allowlisted Activity events.",
+      "purpose": "Playback and renderer stability; version regression analysis requires observation-time release attribution.",
       "source": "screen_telemetry_rollups and player_activity_events",
       "unit": "seconds, frames, failures, events",
       "aggregation": "sum per (family, version). Rates divide by observed seconds of the same rows.",
-      "availability": "A measure no Player in the row reported is omitted, so absence means not observed and 0 means observed with no occurrences. Rows beyond the limit merge into (family, other).",
+      "availability": "A measure no Player in the row reported is omitted, so absence means not observed and 0 means observed with no occurrences. Historical rollups and events do not record the producing release; their version is other. Rows beyond the limit merge into (family, other).",
       "retention": "window",
       "public": true,
       "introduced": {

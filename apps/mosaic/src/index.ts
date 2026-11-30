@@ -357,13 +357,14 @@ async function remove(request: Request, env: Env): Promise<Response> {
          AND EXISTS (SELECT 1 FROM retired_installations WHERE id = ?1)
          AND EXISTS (SELECT 1 FROM installations WHERE id = ?1 AND public_key = ?2)`,
       ).bind(id, key),
-      env.DB.prepare("DELETE FROM installations WHERE id = ? AND public_key = ?").bind(id, key),
       env.DB.prepare(
-        `INSERT INTO usage (day, deleted) SELECT ?, 1 WHERE changes() > 0
+        `INSERT INTO usage (day, deleted) SELECT ?1, 1
+         WHERE EXISTS (SELECT 1 FROM installations WHERE id = ?2 AND public_key = ?3)
          ON CONFLICT(day) DO UPDATE SET deleted = deleted + 1`,
-      ).bind(day),
+      ).bind(day, id, key),
+      env.DB.prepare("DELETE FROM installations WHERE id = ? AND public_key = ?").bind(id, key),
     ]);
-    if (!results[2]?.meta.changes) {
+    if (!results[3]?.meta.changes) {
       if (row && !results[0]?.meta.changes)
         return error(401, "invalid_signature", "The request signature is not valid.");
       return error(404, "not_found", "No data is retained for this installation.");

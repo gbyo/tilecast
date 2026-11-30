@@ -29,6 +29,7 @@ beforeEach(async () => {
     env.DB.prepare("DELETE FROM installations"),
     env.DB.prepare("DELETE FROM windows"),
     env.DB.prepare("DELETE FROM usage"),
+    env.DB.prepare("DELETE FROM retired_installations"),
     env.DB.prepare(
       "UPDATE config SET ingestion_enabled = 1, interval_hours = 24, max_daily_reports = 20000",
     ),
