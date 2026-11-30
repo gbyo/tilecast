@@ -175,6 +175,7 @@ export default defineConfig({
             },
           ],
         },
+        { slug: "guides" },
         {
           label: "Create & publish",
           collapsed: true,

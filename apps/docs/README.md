@@ -70,7 +70,7 @@ not a table of contents, and not every public page belongs in it.
 
 - The sidebar has eight groups: Start here, Create & publish, Screens &
   players, Manage Tilecast, Automate & extend, Troubleshooting, Developers,
-  and Reference. Home and Privacy stand alone.
+  and Reference. Home, News, Guides, and Privacy stand alone.
 - Keep each group to direct links. Do not add a subgroup. Put deeper material
   on a hub page instead.
 - A deeper page can stay out of the sidebar when its hub links to it. It stays
