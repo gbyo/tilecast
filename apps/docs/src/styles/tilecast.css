@@ -262,7 +262,7 @@ a.home-wordmark > svg > path:nth-of-type(3) {
 }
 
 /* A short resting hold on either side of the cycle also makes the
- * iteration boundary safe if the animation event arrives a frame late. */
+ * transition between cycles visually seamless. */
 @keyframes tc-wordmark-wave {
   0%,
   8%,
@@ -302,11 +302,11 @@ a.home-wordmark > svg > path:nth-of-type(3) {
 @media (prefers-reduced-motion: no-preference) {
   a.home-wordmark.is-casting > svg > path:nth-of-type(1),
   a.home-wordmark.is-casting > svg > path:nth-of-type(2) {
-    animation: tc-wordmark-wave 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    animation: tc-wordmark-wave 2.4s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   a.home-wordmark.is-casting > svg > path:nth-of-type(3) {
-    animation: tc-wordmark-screen 2.4s ease-in-out infinite;
+    animation: tc-wordmark-screen 2.4s ease-in-out;
   }
 }
 
