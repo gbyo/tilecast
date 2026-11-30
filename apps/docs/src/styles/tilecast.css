@@ -160,30 +160,38 @@
   background-color: var(--tc-bg-surface);
 }
 
-/* The Tilecast wordmark is wide; keep it visually balanced in the docs nav. */
-.site-title {
+/* Keep the logo link and animated artwork at the same intrinsic size. */
+a.site-title {
+  --tilecast-logo-height: 1.75rem;
+  /* The animated SVG has 25 extra viewBox units on every side. */
+  --tilecast-logo-bleed: calc(var(--tilecast-logo-height) * 25 / 245.25);
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  inline-size: max-content;
+  max-inline-size: 100%;
+  line-height: 1;
 }
 
-.site-title img {
-  height: 1.75rem;
+a.site-title img {
+  height: var(--tilecast-logo-height);
   width: auto;
+  flex: none;
 }
 
 /*
- * Keep the header logo still at rest, then reveal the cast animation on
- * hover or keyboard focus. The pseudo-element preserves Starlight's existing
- * home link and accessible title while letting light and dark themes use the
- * matching animated wordmark.
+ * Anchor the animation to the wordmark, not the available header column.
+ * Both SVGs use the same original artwork coordinates; the animated one
+ * has a larger viewBox to accommodate the moving cast mark.
  */
-.site-title::after {
+a.site-title::after {
   position: absolute;
-  /*
-   * The animated SVG adds 25 viewBox units of bleed on every edge. Expand
-   * the overlay by the same visual amount so its 1157.43×245.25 artwork
-   * aligns exactly with the static 1.75rem-tall wordmark instead of shrinking.
-   */
-  inset: -0.1784rem;
+  inset-block-start: 50%;
+  inset-inline-start: calc(-1 * var(--tilecast-logo-bleed));
+  block-size: calc(var(--tilecast-logo-height) + 2 * var(--tilecast-logo-bleed));
+  inline-size: calc(var(--tilecast-logo-height) * 1207.43 / 245.25);
+  transform: translateY(-50%);
   content: "";
   pointer-events: none;
   background: center / contain no-repeat
@@ -191,18 +199,26 @@
   opacity: 0;
 }
 
-:root[data-theme="light"] .site-title::after {
+:root[data-theme="light"] a.site-title::after {
   background-image: url("../../../../.github/logos/animated/tilecast-logo-cast-black.svg");
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .site-title:hover img,
-  .site-title:focus-visible img {
+  a.site-title:focus-visible img {
     opacity: 0;
   }
 
-  .site-title:hover::after,
-  .site-title:focus-visible::after {
+  a.site-title:focus-visible::after {
+    opacity: 1;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  a.site-title:hover img {
+    opacity: 0;
+  }
+
+  a.site-title:hover::after {
     opacity: 1;
   }
 }
