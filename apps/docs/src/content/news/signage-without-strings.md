@@ -1,13 +1,15 @@
 ---
 title: Signage without strings.
-description: A new place to follow Tilecast, and what it means to run your own digital signage platform.
+description: Tilecast's new tagline, news section, and RSS feed.
 publishedAt: 2026-11-29
 ---
 
-Tilecast has a new tagline: Signage without strings. It's a short way of describing the idea behind the project. You should be able to create and publish content to your own screens without depending on a proprietary cloud service or paying a subscription for each display.
+We've updated the tagline on the Tilecast website and in the project README.
 
-Tilecast Server runs on your infrastructure. Tilecast Studio is where you manage screens, create playlists and layouts, and schedule content. Tilecast Player downloads the content it needs, so a temporary network outage doesn't leave your displays blank.
+Tilecast is free and open source. You can run Tilecast Server on your own infrastructure without relying on a proprietary cloud service. There's no fee for adding displays.
 
-This news section is where we'll share significant project updates, releases, and stories about how Tilecast is used. The [documentation](../../getting-started/) remains the place to learn how to install and operate Tilecast, and the [changelog](https://github.com/gbyo/tilecast/blob/main/CHANGELOG.md) records the details of development.
+In Tilecast Studio, you can manage your screens, create playlists and Layouts, and schedule content. Tilecast Player can continue playing downloaded content if it loses its connection to the server.
 
-You can follow future posts through the [RSS feed](/rss.xml).
+We'll use this news section to announce major releases, share project updates, and write about how people are using Tilecast. You can subscribe to the [RSS feed](/rss.xml).
+
+The [documentation](../../getting-started/) covers installation and day-to-day use. See the [changelog](https://github.com/gbyo/tilecast/blob/main/CHANGELOG.md) for a list of changes in each release.
