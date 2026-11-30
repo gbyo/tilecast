@@ -70,14 +70,19 @@ for (const file of pages) {
     }
     if (url.origin !== site) continue;
     // GitHub Pages serves this special document as /404.html, not /404/.
-    if (relative(dist, file) === "404.html" && (url.pathname === "/404/" || url.pathname === "/404")) continue;
+    if (
+      relative(dist, file) === "404.html" &&
+      (url.pathname === "/404/" || url.pathname === "/404")
+    )
+      continue;
     if (!url.pathname.startsWith(base)) {
       problems.push(`${where} is outside the ${base} base path`);
       continue;
     }
 
     let target = targetFile(url);
-    if (existsSync(target) && statSync(target).isDirectory()) target = join(target, "index.html");
+    if (existsSync(target) && statSync(target).isDirectory())
+      target = join(target, "index.html");
     if (!existsSync(target)) {
       problems.push(`${where} has no target in dist/`);
       continue;
