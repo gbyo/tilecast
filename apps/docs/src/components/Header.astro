@@ -71,20 +71,30 @@ const links = [
 </script>
 
 <style>
+  /* Center the homepage row in the fixed-height Starlight header. */
+  :global(header:has(> .home-header)) {
+    display: flex;
+    align-items: center;
+    padding-block: 0;
+  }
+
   .home-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    height: 100%;
+    width: 100%;
+    min-height: 0;
+    align-self: center;
     max-width: 90rem;
     margin-inline: auto;
   }
 
   .home-brand {
+    display: flex;
+    align-items: center;
+    justify-self: start;
     min-width: 0;
-    padding: 0.25rem;
-    margin: -0.25rem;
   }
 
   .home-nav {
@@ -102,6 +112,13 @@ const links = [
     white-space: nowrap;
   }
 
+  .home-nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+    line-height: 1.25;
+  }
+
   .home-nav a:hover,
   .home-menu a:hover {
     color: var(--tc-text-primary);
@@ -112,6 +129,12 @@ const links = [
     align-items: center;
     gap: 0.25rem;
     flex-shrink: 0;
+  }
+
+  .home-github,
+  .home-search {
+    display: flex;
+    align-items: center;
   }
 
   .home-github :global(a),
@@ -128,6 +151,7 @@ const links = [
     background: transparent;
     color: var(--tc-text-secondary);
     font-size: var(--sl-text-xl);
+    line-height: 1;
     cursor: pointer;
   }
 
@@ -145,6 +169,7 @@ const links = [
 
   .home-theme {
     display: none;
+    align-items: center;
     margin-inline-start: 0.5rem;
   }
 
@@ -188,6 +213,7 @@ const links = [
     .home-header {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-content: center;
     }
 
     .home-nav,
