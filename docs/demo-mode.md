@@ -135,3 +135,14 @@ The demo Compose file publishes the server on `127.0.0.1` only. Its PostgreSQL s
 | `TILECAST_DEMO_RESET_ON_START` | `true`         | Seeds again at each start. When false, the data stays and the players enroll again. |
 | `TILECAST_DEMO_PLAYERS`        | `true`         | Starts the simulated players.                                                       |
 | `TILECAST_DEMO_ALLOW_REMOTE`   | `false`        | Permits a public URL that is not a loopback address.                                |
+
+## Presentation showcase
+
+The `ninety-six` scenario is a fictional Wildcat campus inspired by the project’s school deployments. It uses healthy simulated screens, assigned content, sample school announcements, a published layout, and Eastern time schedules. Use it for product presentations without replacing the deliberately unhealthy `kitchen-sink` regression fixtures.
+
+```sh
+make demo
+make demo-reset SCENARIO=ninety-six
+```
+
+To start directly in the showcase, run `TILECAST_DEMO_SCENARIO=ninety-six make demo`. This remains a disposable installation, not a production school system. The existing simulator limitations (including unsupported live capture) still apply.

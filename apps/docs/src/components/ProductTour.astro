@@ -154,11 +154,12 @@ const slides = [
   .track { height: 3px; border-radius: 2px; background: var(--tc-site-border); overflow: hidden; }
   .track > span { display: block; width: 100%; height: 100%; transform: scaleX(var(--progress, 0)); transform-origin: left; background: var(--tc-site-accent); }
   button[aria-selected="true"] .track { background: color-mix(in srgb, var(--tc-site-accent) 30%, var(--tc-site-border)); }
-  .playback { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: var(--tc-radius-control); border: 1px solid var(--tc-site-border); background: var(--tc-site-surface); color: var(--tc-site-ink); cursor: pointer; }
-  .playback:hover { background: var(--tc-site-subtle); }
-  .tour-stage { border: 1px solid var(--tc-site-border); border-radius: var(--tc-site-radius); padding: clamp(0.65rem, 2vw, 1.25rem); background: var(--tc-site-surface); }
+  .playback { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border: 0; background: transparent; color: var(--tc-site-muted); cursor: pointer; }
+  .playback:hover { color: var(--tc-site-ink); }
+  .tour-stage { min-width: 0; }
+  .tour-panel :global(figure) { padding: 0; border: 0; background: transparent; }
   .tour-panel :global(figure) { margin: 0; }
-  .tour-panel :global(img) { width: 100%; aspect-ratio: 16 / 10; object-fit: contain; object-position: top center; background: var(--tc-site-canvas); }
+  .tour-panel :global(img) { width: 100%; aspect-ratio: 16 / 10; object-fit: contain; object-position: top center; background: var(--tc-site-canvas); border: 0; border-radius: var(--tc-site-radius); }
   .tour-description { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.15rem 0.25rem 0.25rem; min-height: 5.5rem; }
   .tour-description h2 { font-size: 1rem; margin: 0 0 0.25rem; font-weight: 600; }
   .tour-description p { font-size: 0.95rem; color: var(--tc-site-muted); margin: 0; line-height: 1.5; }

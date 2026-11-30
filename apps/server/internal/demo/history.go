@@ -93,7 +93,13 @@ func backfillHistory(ctx context.Context, db *pgxpool.Pool, spec ScreenSpec, now
 	if silent {
 		until = now.Add(-spec.State.lastContactAge())
 	}
-	intervals := stateHistory(spec.ID, now.Add(-historyDays*24*time.Hour), until, silent)
+	from := now.Add(-historyDays * 24 * time.Hour)
+	intervals := stateHistory(spec.ID, from, until, silent)
+	if spec.Showcase && !silent {
+		// The presentation scenario represents a healthy, established fleet.
+		// Keep deliberately injected historical faults in the test scenarios.
+		intervals = []historyInterval{{State: "healthy", Start: from, End: &until}}
+	}
 	ids := make([]uuid.UUID, len(intervals))
 	states := make([]string, len(intervals))
 	reasons := make([]string, len(intervals))

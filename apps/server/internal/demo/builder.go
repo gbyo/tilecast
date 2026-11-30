@@ -100,6 +100,7 @@ type ScreenSpec struct {
 	Description string
 	Device      Device
 	State       ScreenState
+	Showcase    bool
 }
 
 // Player is a simulated player the seed enrolled. The credential exists only

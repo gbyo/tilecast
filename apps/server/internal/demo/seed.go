@@ -22,6 +22,7 @@ const (
 type Scenario struct {
 	Name        string
 	Description string
+	organization string
 	seed        func(*builder) error
 	// screens lists the seeded screens, so a restart without a reset can
 	// enroll the simulated players again.
@@ -74,8 +75,12 @@ func Seed(ctx context.Context, svc Services, name string) ([]Player, error) {
 	}
 	// First-run setup is the real one-time path, which creates the
 	// organization and its Owner together.
+	nameForSetup := scenario.organization
+	if nameForSetup == "" {
+		nameForSetup = organizationName
+	}
 	owner, err := svc.Auth.Setup(b0(ctx), auth.SetupInput{
-		OrganizationName: organizationName, OwnerName: ownerName, Username: ownerUsername, Password: randomPassword(),
+		OrganizationName: nameForSetup, OwnerName: ownerName, Username: ownerUsername, Password: randomPassword(),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("set up demo organization: %w", err)
