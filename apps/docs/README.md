@@ -165,7 +165,12 @@ documentation and are not included.
 ## Theme
 
 `src/styles/tilecast.css` sets the documented Starlight color, font, and type
-scale variables to Tilecast tokens. It does not replace Starlight components.
+scale variables to Tilecast tokens.
+
+`src/components/Header.astro` gives the homepage a compact product navigation
+with Features, Docs, Guides, News, GitHub, search, and the theme picker. It
+reuses Starlight's site title, search, social links, and theme controls. All
+other pages render Starlight's default header.
 
 The design tokens select dark values with the `html.dark` class. Starlight
 stores the theme in the `data-theme` attribute. An inline script in
