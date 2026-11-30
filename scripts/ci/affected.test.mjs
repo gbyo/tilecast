@@ -704,6 +704,15 @@ test("actual stacked base excludes base-only commits and retains rename/delete p
   }
 });
 
+test("the Mosaic collector has its own lane and shares its registry with the server", () => {
+  assert.deepEqual(selected(["apps/mosaic/src/index.ts"]), ["mosaic"]);
+  const registry = affected(["apps/mosaic/contract/metrics.json"]);
+  assert.equal(registry.mosaic, true);
+  assert.equal(registry.server, true);
+  assert.equal(affected(["apps/server/internal/mosaic/metrics.json"]).mosaic, true);
+  assert.equal(affected(["packages/design-tokens/semantic.css"]).mosaic, true);
+});
+
 test("the phone setup relay has its own lane", () => {
   assert.deepEqual(selected(["apps/setup-relay/src/rendezvous.ts"]), [
     "setup_relay",
