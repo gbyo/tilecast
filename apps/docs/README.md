@@ -208,3 +208,19 @@ change them to absolute paths.
 `.github/workflows/docs-pages.yml` builds the site from the repository root and
 deploys `apps/docs/dist` to GitHub Pages. It runs on pushes to `main` that
 change the site or its dependencies. It can also be started manually.
+
+## Website quality checks
+
+The production build checks product-page canonicals, metadata, news JSON-LD,
+preview images and sitemap coverage. It also reports site-wide SEO warnings.
+
+After `npm run docs:build`, run the browser checks from the repository root:
+
+```sh
+npx playwright install chromium webkit
+npx playwright test -c e2e/docs-site/playwright.config.ts
+```
+
+Lighthouse reports are advisory until a baseline is established. Run them in
+`apps/docs` with `npx --yes @lhci/cli@0.14.0 autorun`. Check both screenshot
+variants and verify the preview image before publishing a design change.

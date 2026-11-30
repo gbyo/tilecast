@@ -1,18 +1,32 @@
 ---
 title: Find the right setup for you
 description: Answer a few questions about your network, server, and displays to get the simplest supported way to run Tilecast, with a checklist of guides.
+template: splash
 tableOfContents: false
+editUrl: false
+lastUpdated: false
+prev: false
+next: false
+head:
+  - tag: meta
+    attrs:
+      name: referrer
+      content: no-referrer
 ---
 
 import SetupAdvisor from "../../../components/SetupAdvisor.astro";
+import ProductFooter from "../../../components/ProductFooter.astro";
 
 Answer a few questions about your network, server, and displays to get a recommended setup and the guides to follow. It takes about a minute.
 
 <SetupAdvisor />
 
-Your answers stay in your browser. Bookmark or share this page's address to save your progress. At the end, **Copy my setup** gives you a summary for a support request or GitHub issue.
+The advisor runs in your browser without analytics. Bookmark or share this page's address to save your progress; the address includes your answers. At the end, **Copy my setup** gives you a summary for a support request or GitHub issue.
 
-## The setups it can recommend
+<details>
+<summary>Browse setup guides instead</summary>
+
+## Setup guides
 
 - **Local network.** The server and every Player are at the same site. Players connect directly. See [Set up Tilecast on a local network](./local-network/).
 - **Cloudflare Tunnel.** Players or staff are away from the server. See [Set up Tilecast with Cloudflare Tunnel](./cloudflare-tunnel/).
@@ -21,3 +35,7 @@ Your answers stay in your browser. Bookmark or share this page's address to save
 - **Choose a server first.** You need a computer that stays on. See [Choose where to run Tilecast Server](./choose-a-server/).
 
 Every setup ends with [Verify before you leave the screens unattended](./production-readiness/). If you already know your setup, start from [Getting started](../getting-started/) or [Installation](../installation/) instead.
+
+</details>
+
+<ProductFooter />
