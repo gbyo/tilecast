@@ -28,7 +28,7 @@ const slides = [
     </div>
     <button type="button" class="playback" data-play aria-label="Pause product tour">
       <svg data-pause-icon width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>
-      <svg data-play-icon hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 12 7-12 7z"/></svg>
+      <svg data-play-icon data-icon-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 12 7-12 7z"/></svg>
     </button>
   </div>
   <div class="tour-stage">
@@ -69,8 +69,8 @@ const slides = [
         panels[i].hidden = i !== index;
       });
       play.setAttribute("aria-label", playing ? "Pause product tour" : "Play product tour");
-      play.querySelector("[data-pause-icon]")!.toggleAttribute("hidden", !playing);
-      play.querySelector("[data-play-icon]")!.toggleAttribute("hidden", playing);
+      play.querySelector("[data-pause-icon]")!.toggleAttribute("data-icon-hidden", !playing);
+      play.querySelector("[data-play-icon]")!.toggleAttribute("data-icon-hidden", playing);
     }
 
     function tick(now: number) {
@@ -145,7 +145,7 @@ const slides = [
 
 <style>
   .tour { margin-block: 1.5rem 0; color: var(--tc-site-ink); }
-  .tour [hidden] { display: none !important; }
+  .tour [hidden], .playback [data-icon-hidden] { display: none !important; }
   .tour-controls { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
   .tour-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(0.5rem, 2vw, 1.5rem); flex: 1; min-width: 0; }
   .tour-tabs button { display: grid; gap: 0.65rem; text-align: start; border: 0; background: transparent; color: var(--tc-site-muted); padding: 0.4rem 0; font: inherit; font-size: clamp(0.875rem, 1.5vw, 1rem); font-weight: 500; cursor: pointer; min-height: 44px; }
