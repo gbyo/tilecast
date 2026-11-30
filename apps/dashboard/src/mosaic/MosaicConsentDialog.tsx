@@ -25,6 +25,8 @@ import { mosaicKeys } from "@/data/mosaic";
 import { apiErrorMessage } from "@/i18n";
 import { MosaicCategoryFields } from "./MosaicCategoryFields";
 import { MosaicReportPreview } from "./MosaicReportPreview";
+import { MosaicMark } from "./MosaicMark";
+import { Spinner } from "@/components/ui/spinner";
 
 /**
  * The Mosaic consent dialog. The checked boxes are a recommendation only:
@@ -89,61 +91,88 @@ export function MosaicConsentDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-lg overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
-          <span
-            aria-hidden="true"
-            className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary"
-          >
-            <ShieldCheckIcon className="size-5" />
-          </span>
-          <DialogTitle className="text-lg">
-            {t("mosaic.dialog.title")}
-          </DialogTitle>
-          <DialogDescription>
-            {t("mosaic.dialog.description")}
-          </DialogDescription>
-        </DialogHeader>
-        <MosaicCategoryFields
-          value={categories}
-          onChange={setCategories}
-          disabled={save.isPending}
-        />
-        <p className="rounded-lg bg-muted/60 p-3 text-sm text-muted-foreground">
-          {t("mosaic.dialog.privacy")}{" "}
-          <a
-            href={status.documentation}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="font-medium text-foreground underline underline-offset-4"
-          >
-            {t("mosaic.privacyLink")}
-          </a>
-        </p>
-        <MosaicReportPreview categories={categories} />
-        {save.error && !conflict ? (
-          <Alert variant="destructive">
-            <AlertDescription>
-              {t("mosaic.dialog.saveFailed", {
-                error: apiErrorMessage(save.error),
-              })}
-            </AlertDescription>
-          </Alert>
-        ) : null}
-        {/* Both choices stay in view while the preview is open. */}
-        <DialogFooter className="sticky -bottom-4 z-10 bg-popover">
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] max-w-lg flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
+        <div className="min-h-0 overflow-y-auto overscroll-contain">
+          <DialogHeader className="relative isolate gap-3 overflow-hidden border-b border-violet-200/50 bg-linear-to-br from-violet-100/80 via-purple-50/60 to-popover p-5 pe-14 sm:p-6 sm:pe-14 dark:border-violet-900/50 dark:from-violet-950/70 dark:via-violet-950/25">
+            <div className="flex items-center gap-2.5">
+              <MosaicMark className="size-10" />
+              <span className="text-sm font-semibold tracking-tight text-violet-800 dark:text-violet-300">
+                {t("mosaic.title")}
+              </span>
+            </div>
+            <DialogTitle className="text-2xl leading-tight font-semibold tracking-tight text-foreground">
+              {t("mosaic.dialog.title")}
+            </DialogTitle>
+            <DialogDescription className="max-w-prose leading-relaxed">
+              {t("mosaic.dialog.description")}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="grid gap-4 p-5 sm:p-6">
+            {status.consent === "pending" ? (
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                {t("mosaic.pending.body")}
+              </p>
+            ) : null}
+            <MosaicCategoryFields
+              value={categories}
+              onChange={setCategories}
+              disabled={save.isPending}
+              appearance="cards"
+            />
+            <div className="flex items-start gap-2.5 text-sm leading-relaxed text-muted-foreground">
+              <ShieldCheckIcon
+                aria-hidden="true"
+                className="mt-0.5 size-4 shrink-0 text-violet-700 dark:text-violet-300"
+              />
+              <p>
+                {t("mosaic.dialog.privacy")}{" "}
+                <a
+                  href={status.documentation}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="rounded-sm font-medium text-foreground underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                >
+                  {t("mosaic.privacyLink")}
+                </a>
+              </p>
+            </div>
+            <MosaicReportPreview categories={categories} />
+            {save.error && !conflict ? (
+              <Alert variant="destructive">
+                <AlertDescription>
+                  {t("mosaic.dialog.saveFailed", {
+                    error: apiErrorMessage(save.error),
+                  })}
+                </AlertDescription>
+              </Alert>
+            ) : null}
+          </div>
+        </div>
+        {/* Keep both choices visible while the report preview scrolls. */}
+        <DialogFooter className="mx-0 mb-0 shrink-0 flex-col gap-2 bg-popover p-4 sm:flex-row sm:px-6">
           <Button
             variant="outline"
+            className="min-h-11 flex-1 whitespace-normal"
             disabled={save.isPending}
             onClick={() => save.mutate("decline")}
           >
+            {save.isPending && save.variables === "decline" ? (
+              <Spinner aria-hidden="true" />
+            ) : null}
             {t("mosaic.dialog.decline")}
           </Button>
           <Button
+            className="min-h-11 flex-1 border-violet-700 bg-violet-700 whitespace-normal text-white hover:bg-violet-800 dark:border-violet-600 dark:bg-violet-600 dark:hover:bg-violet-700"
             disabled={save.isPending}
             onClick={() => save.mutate("share")}
           >
-            {t("mosaic.dialog.continue")}
+            {save.isPending && save.variables === "share" ? (
+              <Spinner aria-hidden="true" />
+            ) : null}
+            {categories.installation
+              ? t("mosaic.dialog.continue")
+              : t("mosaic.actions.save")}
           </Button>
         </DialogFooter>
       </DialogContent>

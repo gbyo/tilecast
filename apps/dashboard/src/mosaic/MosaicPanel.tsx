@@ -22,6 +22,7 @@ import { formatDateTime } from "@/lib/dateTime";
 import { MosaicCategoryFields } from "./MosaicCategoryFields";
 import { MosaicConsentDialog } from "./MosaicConsentDialog";
 import { MosaicReportPreview } from "./MosaicReportPreview";
+import { MosaicMark } from "./MosaicMark";
 
 type Translate = ReturnType<typeof useTranslation<"settings">>["t"];
 
@@ -212,9 +213,12 @@ export function MosaicPanel() {
       />
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="grid gap-1">
-          <h3 id="mosaic-heading" className="text-base font-semibold">
-            {t("mosaic.title")}
-          </h3>
+          <div className="flex items-center gap-2">
+            <MosaicMark className="size-7" />
+            <h3 id="mosaic-heading" className="text-base font-semibold">
+              {t("mosaic.title")}
+            </h3>
+          </div>
           <p className="max-w-prose text-sm text-muted-foreground">
             {t("mosaic.summary")}
           </p>

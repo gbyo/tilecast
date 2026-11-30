@@ -45,10 +45,10 @@ export function MosaicReportPreview({
   const nothingSelected = categories !== undefined && !categories.installation;
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
-      <CollapsibleTrigger className="group/preview inline-flex items-center gap-1 rounded-md text-sm font-medium text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
+      <CollapsibleTrigger className="group/preview flex min-h-10 w-full items-center gap-2 rounded-lg border border-border px-3 py-2 text-start text-sm font-medium text-foreground outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50">
         <ChevronRightIcon
           aria-hidden="true"
-          className="size-4 transition-transform group-data-[panel-open]/preview:rotate-90 motion-reduce:transition-none"
+          className="size-4 shrink-0 transition-transform group-data-[panel-open]/preview:rotate-90 motion-reduce:transition-none"
         />
         {t("mosaic.preview.toggle")}
       </CollapsibleTrigger>
