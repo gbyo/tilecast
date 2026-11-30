@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
 for (const theme of ["light", "dark"] as const) {
   test(`product pages fit the viewport (${theme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme });
-    for (const path of ["/", "/features/", "/setup/", "/guides/", "/news/"]) {
+    for (const path of ["/", "/features/", "/setup/", "/guides/", "/news/", "/download/"]) {
       await page.goto(path);
       await expect(page.locator("h1").first()).toBeVisible();
       expect(await page.evaluate(() =>
@@ -83,4 +83,16 @@ test("product tour has a pause control", async ({ page }) => {
   await expect(tour.getByRole("button", { name: "Play product tour" })).toBeVisible();
   await tour.getByRole("button", { name: "Play product tour" }).click();
   await expect(tour.getByRole("button", { name: "Pause product tour" })).toBeVisible();
+});
+
+
+test("download center exposes installation and official release links", async ({ page }) => {
+  await page.goto("/download/");
+  await expect(page.getByRole("heading", { name: "Download Tilecast", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Download Android APK" })).toHaveAttribute(
+    "href",
+    "https://github.com/gbyo/tilecast/releases/latest/download/tilecast-player.apk",
+  );
+  await page.getByRole("tab", { name: "ARM64 (aarch64)", exact: true }).click();
+  await expect(page.getByRole("tabpanel").filter({ hasText: "-aarch64.tar.zst" })).toBeVisible();
 });
