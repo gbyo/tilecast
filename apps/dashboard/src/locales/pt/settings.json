@@ -2101,5 +2101,120 @@
       "loadingFont": "Carregando fonte…"
     },
     "files_many": "Arquivos {{count}}"
+  },
+  "mosaic": {
+    "title": "Mosaic",
+    "summary": "O Mosaic é o sistema de relatórios de uso e confiabilidade do Tilecast. Quando ativado, este servidor envia um relatório por dia com estatísticas limitadas ao projeto Tilecast.",
+    "loading": "Carregando o status do Mosaic…",
+    "loadError": "Não foi possível carregar o status do Mosaic. {{error}}",
+    "privacyLink": "Como o Mosaic trata os dados",
+    "categories": {
+      "legend": "Informações a compartilhar",
+      "requiresInstallation": "Requer as estatísticas de instalação.",
+      "installation": {
+        "title": "Estatísticas de instalação",
+        "description": "Versões de software, quantidade de telas e plataformas."
+      },
+      "reliability": {
+        "title": "Confiabilidade e desempenho",
+        "description": "Estabilidade de reprodução, compatibilidade de hardware e resultados de atualizações."
+      },
+      "features": {
+        "title": "Uso de recursos",
+        "description": "Contagens agregadas de widgets, plugins e outros recursos."
+      }
+    },
+    "preview": {
+      "toggle": "Mostrar o relatório que seria enviado",
+      "nothing": "Nenhuma categoria selecionada, então nada seria enviado.",
+      "error": "Não foi possível gerar a prévia. {{error}}",
+      "loading": "Gerando a prévia…",
+      "summary": "{{size}}, enviado para {{destination}}. Este é o relatório exato, gerado pelo mesmo código que o envia.",
+      "label": "Prévia do relatório do Mosaic"
+    },
+    "dialog": {
+      "title": "Ajude a melhorar o Tilecast",
+      "description": "O Mosaic compartilha estatísticas limitadas da instalação com o projeto Tilecast para nos ajudar a melhorar a confiabilidade, o suporte a hardware e as próximas versões.",
+      "privacy": "Seu conteúdo, credenciais, nomes de telas e informações pessoais nunca são incluídos.",
+      "decline": "Não compartilhar",
+      "continue": "Continuar",
+      "savedSharing": "Preferências do Mosaic salvas.",
+      "savedDeclined": "O Mosaic está desativado. Nada será compartilhado.",
+      "conflict": "Outro administrador já salvou as preferências do Mosaic. A escolha dele está sendo exibida.",
+      "saveFailed": "As preferências não foram salvas. {{error}}"
+    },
+    "state": {
+      "enabled": "Compartilhando",
+      "declined": "Sem compartilhar",
+      "pending": "Sem escolha",
+      "disabled": "Desativado pela implantação"
+    },
+    "availability": {
+      "disabledTitle": "Desativado pela política de implantação",
+      "disabledBody": "TILECAST_MOSAIC_DISABLED está definido neste servidor. O Mosaic não envia nada, e estas configurações não podem alterar isso.",
+      "developmentTitle": "Esta compilação não envia relatórios",
+      "developmentBody": "Compilações de desenvolvimento nunca contatam o coletor do Mosaic. Sua escolha é salva e vale para as versões publicadas.",
+      "demoTitle": "O modo de demonstração não envia relatórios",
+      "demoBody": "Instalações de demonstração nunca contatam o coletor do Mosaic."
+    },
+    "pending": {
+      "title": "O Mosaic aguarda uma escolha",
+      "body": "Nada é compartilhado até que um administrador escolha. Você pode decidir agora ou depois.",
+      "action": "Revisar e escolher"
+    },
+    "review": {
+      "title": "O Mosaic mudou",
+      "body": "Relatórios mais recentes podem incluir informações que você não revisou. Elas só são enviadas depois da sua revisão.",
+      "action": "Revisar as mudanças"
+    },
+    "actions": {
+      "save": "Salvar preferências do Mosaic",
+      "discard": "Descartar alterações",
+      "saved": "Preferências do Mosaic salvas.",
+      "failed": "A solicitação não foi concluída. {{error}}",
+      "reportSent": "Relatório enviado.",
+      "sendNow": "Enviar relatório agora",
+      "sendLater": "Você poderá enviar outro relatório depois de {{time}}.",
+      "disable": "Desativar relatórios",
+      "disableConfirmTitle": "Desativar o Mosaic?",
+      "disableConfirmBody": "Este servidor para de enviar relatórios. Os relatórios já enviados são excluídos do coletor após 30 dias, ou agora se você também excluir os dados enviados."
+    },
+    "details": {
+      "frequency": "Frequência",
+      "daily": "Cerca de uma vez por dia",
+      "everyHours": "Cerca de a cada {{hours}} horas",
+      "status": "Último resultado",
+      "lastSuccess": "Último relatório bem-sucedido",
+      "never": "Nunca",
+      "next": "Próximo relatório",
+      "notScheduled": "Não agendado",
+      "destination": "Destino",
+      "deletion": "Exclusão de dados"
+    },
+    "status": {
+      "idle": "Sem relatórios",
+      "scheduled": "Agendado",
+      "sent": "Enviado",
+      "collector_unavailable": "Coletor inacessível; nova tentativa depois",
+      "rate_limited": "Coletor ocupado; nova tentativa depois",
+      "paused_by_collector": "Coletor em pausa; nova tentativa depois",
+      "rejected": "Relatório recusado pelo coletor",
+      "clock_skew": "Relógio do servidor incorreto; nova tentativa depois",
+      "identity_reset": "Identidade substituída; nova tentativa depois",
+      "report_invalid": "O relatório falhou na validação e não foi enviado",
+      "cancelled": "Cancelado após uma mudança de preferências"
+    },
+    "deletion": {
+      "action": "Excluir dados enviados",
+      "completed": "Dados enviados excluídos.",
+      "pending": "Exclusão solicitada. Ela será repetida até que o coletor confirme.",
+      "confirmTitle": "Excluir os dados enviados?",
+      "confirmBody": "O coletor exclui os relatórios que mantém desta instalação e este servidor recebe uma nova identidade do Mosaic. Totais do projeto já publicados que incluem esta instalação não podem ser alterados.",
+      "state": {
+        "none": "Não solicitada",
+        "pending": "Pendente",
+        "completed": "Concluída"
+      }
+    }
   }
 }

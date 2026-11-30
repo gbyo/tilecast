@@ -41,6 +41,7 @@ import { IntegrationTokensPanel } from "../settings/IntegrationTokensPanel";
 import { LocationsPanel } from "../settings/LocationsPanel";
 import { ActivityRetentionPanel } from "../settings/ActivityRetentionPanel";
 import { PresentationNetworksPanel } from "../settings/PresentationNetworksPanel";
+import { MosaicPanel } from "../mosaic/MosaicPanel";
 
 export { PlayerPolicyEditor } from "../settings/PlayerPolicyEditor";
 export {
@@ -261,7 +262,12 @@ function Destination({
       />
     );
   if (active === "system")
-    return <SystemPanel canManage={can("system.manage")} />;
+    return (
+      <div className="grid gap-4">
+        <SystemPanel canManage={can("system.manage")} />
+        {can("system.manage") ? <MosaicPanel /> : null}
+      </div>
+    );
   if (active === "fonts")
     return <FontLibraryPanel canManage={can("settings.manage")} />;
   if (active === "backups")
