@@ -5,7 +5,7 @@ import SocialIcons from "@astrojs/starlight/components/SocialIcons.astro";
 import Search from "@astrojs/starlight/components/Search.astro";
 import ThemeSelect from "@astrojs/starlight/components/ThemeSelect.astro";
 
-const isHome = ["/", "/features/", "/setup/"].includes(Astro.url.pathname);
+const isProductPage = ["/", "/features/", "/setup/"].includes(Astro.url.pathname);
 const links = [
   { label: "Features", href: "/features/" },
   { label: "Docs", href: "/getting-started/" },
@@ -15,7 +15,7 @@ const links = [
 ---
 
 {
-  isHome ? (
+  isProductPage ? (
     <div class="home-header">
       <div class="home-brand">
         <SiteTitle />
