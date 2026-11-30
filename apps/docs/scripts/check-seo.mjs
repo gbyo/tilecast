@@ -16,7 +16,7 @@ const tags = (html, name) => [...html.matchAll(new RegExp(`<${name}\\b[^>]*>`, "
 const canonical = (html) => tags(html, "link").filter((tag) => tag.rel === "canonical");
 const meta = (html, name) => tags(html, "meta").find((tag) => tag.name === name || tag.property === name)?.content;
 const jsonLd = (html) => [...html.matchAll(/<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map(([, json]) => JSON.parse(json));
-const required = new Set(["/", "/features/", "/setup/", "/guides/", "/news/"]);
+const required = new Set(["/", "/features/", "/setup/", "/guides/", "/news/", "/download/"]);
 const titles = new Map();
 const warnings = [];
 const routes = new Set();
