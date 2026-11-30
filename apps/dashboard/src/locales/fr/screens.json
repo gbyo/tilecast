@@ -1,4 +1,27 @@
 {
+  "edgeInstall": {
+    "installTitle": "Installer un Player Linux",
+    "migrationTitle": "Passer à Tilecast Edge",
+    "requirements": "Tilecast Edge est recommandé pour les écrans Linux dédiés. Utilisez un ordinateur compatible sous Debian 13 avec une sortie DRM/KMS. Gardez le Player AppImage si vous avez besoin d’une session de bureau ou d’AirPlay pour les groupes d’écrans.",
+    "reported": "Player signalé : {{player}} · Linux · {{hardware}} · {{architecture}}",
+    "compatibilityUnknown": "La compatibilité du matériel est inconnue. Exécutez la vérification préalable sur cet ordinateur avant la migration.",
+    "unsupportedArchitecture": "Aucune version d’Edge n’est prévue pour l’architecture signalée.",
+    "loading": "Vérification des versions stables en cache…",
+    "error": "Impossible de vérifier les versions d’Edge.",
+    "available": "Versions stables en cache : {{releases}}",
+    "noRelease": "Aucune version stable d’Edge en cache pour cette sélection.",
+    "releaseLibrary": "Ouvrir la bibliothèque des versions d’Edge",
+    "askAdministrator": "Demandez à un administrateur disposant de l’accès aux versions Player de mettre une version stable d’Edge en cache.",
+    "runInstall": "Exécutez cette commande sur l’ordinateur de l’écran. Le programme détecte son architecture.",
+    "runMigration": "Exécutez cette commande sur l’ordinateur de l’écran ou via SSH. La migration conserve l’association de l’écran, ses affectations et son historique.",
+    "inspectHttp": "En HTTP local, comparez le script téléchargé à une copie de confiance avant d’exécuter la deuxième commande.",
+    "copyCommand": "Copier la commande",
+    "command": "Commande",
+    "settlement": "L’écran peut se reconnecter pendant la vérification. Consultez l’état de la migration sur l’ordinateur pour confirmer son acceptation.",
+    "pairNext": "Une fois Edge démarré, utilisez le code de l’écran de configuration pour terminer l’association ici.",
+    "invalidUrl": "Définissez l’URL publique de Tilecast Server sur une origine HTTP ou HTTPS accessible avant de copier une commande.",
+    "guide": "Ouvrir le guide Edge"
+  },
   "browser": {
     "add": "Ajouter un navigateur Player",
     "createBody": "Connectez un écran de navigateur à ce serveur Tilecast.",

@@ -46,6 +46,7 @@ func (s *server) routes() chi.Router {
 		api.With(s.installRateLimit).Get("/install/linux", s.installableLinuxRelease)
 		api.With(s.installRateLimit).Get("/install/linux/artifact", s.installableLinuxArtifact)
 		api.With(s.installRateLimit).Head("/install/linux/artifact", s.installableLinuxArtifact)
+		api.With(s.installRateLimit).Get("/install/edge", s.edgeInstallAvailability)
 		api.With(s.installRateLimit).Get("/install/edge/latest/{architecture}", s.installableEdgeRelease)
 		api.With(s.installRateLimit).Get("/install/edge/releases/{releaseId}/{asset}", s.installableEdgeAsset)
 		api.With(s.installRateLimit).Head("/install/edge/releases/{releaseId}/{asset}", s.installableEdgeAsset)

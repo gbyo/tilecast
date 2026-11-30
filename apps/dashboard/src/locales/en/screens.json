@@ -1,4 +1,27 @@
 {
+  "edgeInstall": {
+    "installTitle": "Install a Linux Player",
+    "migrationTitle": "Upgrade to Tilecast Edge",
+    "requirements": "Tilecast Edge is recommended for dedicated Linux signs. Use a compatible Debian 13 computer with DRM/KMS output. Keep the AppImage Player if you need the desktop session or Display Group AirPlay.",
+    "reported": "Reported Player: {{player}} · Linux · {{hardware}} · {{architecture}}",
+    "compatibilityUnknown": "Hardware compatibility is unknown. Run the installer’s preliminary check on this computer before migrating.",
+    "unsupportedArchitecture": "No Edge release is built for the reported architecture.",
+    "loading": "Checking cached Stable releases…",
+    "error": "Could not check Edge releases.",
+    "available": "Cached Stable releases: {{releases}}",
+    "noRelease": "There is no cached Stable Edge release for this selection.",
+    "releaseLibrary": "Open the Edge release library",
+    "askAdministrator": "Ask an administrator with Player release access to cache a Stable Edge release.",
+    "runInstall": "Run this on the display computer. The installer detects its architecture.",
+    "runMigration": "Run this locally on the display computer or over SSH. The migrator keeps the screen’s pairing, assignments, and history.",
+    "inspectHttp": "For local HTTP, review the downloaded script against a trusted copy before running the second command.",
+    "copyCommand": "Copy command",
+    "command": "Command",
+    "settlement": "The screen can reconnect during settlement. Check the local migrator status for acceptance.",
+    "pairNext": "After Edge starts, use the code on the setup screen to finish pairing here.",
+    "invalidUrl": "Set Tilecast Server’s public URL to a reachable HTTP or HTTPS origin before copying a command.",
+    "guide": "Open the Edge guide"
+  },
   "browser": {
     "add": "Add Browser Player",
     "createBody": "Connect a browser display to this Tilecast server.",

@@ -1,4 +1,27 @@
 {
+  "edgeInstall": {
+    "installTitle": "Instalar un Player para Linux",
+    "migrationTitle": "Actualizar a Tilecast Edge",
+    "requirements": "Se recomienda Tilecast Edge para pantallas dedicadas con Linux. Usa un equipo compatible con Debian 13 y salida DRM/KMS. Conserva el Player AppImage si necesitas una sesión de escritorio o AirPlay para grupos de pantallas.",
+    "reported": "Player detectado: {{player}} · Linux · {{hardware}} · {{architecture}}",
+    "compatibilityUnknown": "Se desconoce la compatibilidad del equipo. Ejecuta la comprobación preliminar del instalador en este equipo antes de migrar.",
+    "unsupportedArchitecture": "No hay una versión de Edge para la arquitectura indicada.",
+    "loading": "Comprobando versiones estables en caché…",
+    "error": "No se pudieron comprobar las versiones de Edge.",
+    "available": "Versiones estables en caché: {{releases}}",
+    "noRelease": "No hay ninguna versión estable de Edge en caché para esta selección.",
+    "releaseLibrary": "Abrir la biblioteca de versiones de Edge",
+    "askAdministrator": "Pide a un administrador con acceso a las versiones de Player que guarde una versión estable de Edge en caché.",
+    "runInstall": "Ejecuta el comando en el equipo de la pantalla. El instalador detecta su arquitectura.",
+    "runMigration": "Ejecuta el comando en el equipo de la pantalla o por SSH. La migración conserva el emparejamiento, las asignaciones y el historial.",
+    "inspectHttp": "Para HTTP local, compara el script descargado con una copia de confianza antes de ejecutar el segundo comando.",
+    "copyCommand": "Copiar comando",
+    "command": "Comando",
+    "settlement": "La pantalla puede reconectarse durante la comprobación. Consulta el estado del migrador local para confirmar la aceptación.",
+    "pairNext": "Cuando se inicie Edge, usa el código de la pantalla de configuración para terminar el emparejamiento aquí.",
+    "invalidUrl": "Configura la URL pública de Tilecast Server con un origen HTTP o HTTPS accesible antes de copiar un comando.",
+    "guide": "Abrir la guía de Edge"
+  },
   "browser": {
     "add": "Añadir Browser Player",
     "createBody": "Conecta una pantalla del navegador a este servidor Tilecast.",

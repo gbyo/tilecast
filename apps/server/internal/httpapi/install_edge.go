@@ -11,9 +11,45 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 	"github.com/tilecast/tilecast/apps/server/internal/config"
 	"github.com/tilecast/tilecast/apps/server/internal/updates"
 )
+
+type edgeInstallRelease struct {
+	ID           uuid.UUID `json:"releaseId"`
+	Architecture string    `json:"architecture"`
+	VersionName  string    `json:"versionName"`
+	VersionCode  int64     `json:"versionCode"`
+}
+
+func edgeInstallReleaseData(release updates.InstallableEdgeRelease) edgeInstallRelease {
+	return edgeInstallRelease{release.ID, release.Architecture, release.VersionName, release.VersionCode}
+}
+
+func (s *server) edgeInstallAvailability(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	base, ok := s.requireInstallBaseURL(w, r)
+	if !ok {
+		return
+	}
+	releases := make([]edgeInstallRelease, 0, len(updates.EnvelopeArchitectures))
+	for _, architecture := range []string{"x86_64", "aarch64"} {
+		release, err := s.updates.LatestInstallableEdge(r.Context(), architecture)
+		if errors.Is(err, updates.ErrEdgeInstallReleaseUnavailable) {
+			continue
+		}
+		if err != nil {
+			s.internalError(w, r, err)
+			return
+		}
+		releases = append(releases, edgeInstallReleaseData(release))
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"data": map[string]any{
+		"serverUrl": base,
+		"releases":  releases,
+	}})
+}
 
 //go:embed install/install-edge.sh
 var edgeInstallScript string
@@ -63,12 +99,7 @@ func (s *server) installableEdgeRelease(w http.ResponseWriter, r *http.Request) 
 		s.edgeInstallReleaseError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"data": map[string]any{
-		"releaseId":    release.ID,
-		"architecture": release.Architecture,
-		"versionName":  release.VersionName,
-		"versionCode":  release.VersionCode,
-	}})
+	writeJSON(w, http.StatusOK, map[string]any{"data": edgeInstallReleaseData(release)})
 }
 
 func (s *server) installableEdgeAsset(w http.ResponseWriter, r *http.Request) {

@@ -248,6 +248,12 @@ Studio cannot disconnect that override.
 
 ## Unpaired Edge provisioning
 
+Studio reads `GET /api/v1/install/edge` to get the effective public Server
+URL and the latest installable release of each architecture. It links to
+the existing release library when the account has `player.releases`.
+Reports from a connected screen identify its current Player family.
+Migration acceptance remains in the local migrator's attempt record.
+
 The public Linux provisioning API uses the release cache and the installation
 rate limit. Ask for `GET /api/v1/install/edge/latest/{architecture}` with
 `x86_64` or `aarch64`. The Server selects the latest cached and verified
