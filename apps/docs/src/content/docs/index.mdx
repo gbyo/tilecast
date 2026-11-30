@@ -85,79 +85,16 @@ hero:
         class: home-hero-cta
 ---
 
-import Screenshot from "../../components/Screenshot.astro";
-import screenshot from "../../assets/screenshots/studio-overview.png";
-import darkScreenshot from "../../assets/screenshots/studio-overview-dark.png";
-
+import ProductTour from "../../components/ProductTour.astro";
+import HomeSections from "../../components/HomeSections.astro";
 import ProductFooter from "../../components/ProductFooter.astro";
-import { CardGrid, LinkCard } from "@astrojs/starlight/components";
 
-<Screenshot
-  src={screenshot}
-  darkSrc={darkScreenshot}
-  alt="Tilecast Studio Overview with fleet status, screens needing attention, assigned presentations, and upcoming schedules."
-  priority
-/>
+<ProductTour />
 
-## Features
+<div id="features" />
 
-- **Create content.** Build [layouts](layouts/) and [playlists](playlists/) with media, websites and widgets.
-- **Schedule and publish.** Use [schedules](schedules/) to decide what plays on each display and when.
-- **Manage your displays.** Organize [screens and groups](screens/groups-and-walls/), monitor [fleet activity](operations/activity/) and keep playback running from the Player's local cache.
+[Explore all Tilecast features](features/)
 
-[Explore Tilecast features](features/)
-
-## Where to start
-
-<CardGrid>
-  <LinkCard
-    title="Start here"
-    description="Install Tilecast Server with Docker Compose, create the first Owner account, and pair one display."
-    href="getting-started/"
-  />
-  <LinkCard
-    title="Create & publish"
-    description="Add media, build playlists and layouts, and decide what plays on each screen and when."
-    href="studio/"
-  />
-  <LinkCard
-    title="Screens & players"
-    description="Install Tilecast Player on Android TV, Linux, or Windows. See the platform limits for each."
-    href="players/"
-  />
-  <LinkCard
-    title="Manage Tilecast"
-    description="Monitor your fleet, manage accounts and settings, and back up and update the server."
-    href="manage/"
-  />
-  <LinkCard
-    title="Automate & extend"
-    description="Use the command line or an MCP client, connect other systems, and add plugins."
-    href="integrations/"
-  />
-  <LinkCard
-    title="Troubleshooting"
-    description="Find the right checks when the server, Studio, a Player, or content isn't working."
-    href="troubleshooting/"
-  />
-</CardGrid>
-
-Choosing hardware or planning a rollout? See [Guides](guides/) for practical setup and hardware tutorials.
-
-## How Tilecast fits together
-
-A Tilecast installation has three parts:
-
-- **Tilecast Server** runs on hardware you control. It stores your content and settings in PostgreSQL and serves both Studio and the Player API.
-- **Tilecast Studio** is the management app. You open it in a browser to manage screens, content, and schedules.
-- **Tilecast Player** runs on each display. It downloads its content, keeps playing from its cache if the network drops, and reports its status back to the server.
-
-New to Tilecast? [Getting started](getting-started/) walks through the order to set things up.
-
-## Open source and self-hosted
-
-Tilecast's core is licensed under AGPL-3.0 and doesn't depend on a paid cloud service. Its public SDKs and selected integration contracts use Apache-2.0. The source code, releases, and issue tracker are in the [Tilecast repository on GitHub](https://github.com/gbyo/tilecast).
-
-Follow [Tilecast News](news/) for major releases, project announcements, and stories about how Tilecast is used.
+<HomeSections />
 
 <ProductFooter />
