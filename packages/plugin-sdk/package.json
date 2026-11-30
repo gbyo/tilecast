@@ -28,7 +28,7 @@
     "@types/node": "^26.6.11",
     "ajv": "^8.17.1",
     "prettier": "^3.10.1",
-    "typescript": "~7.0.2",
+    "typescript": "~6.0.3",
     "vitest": "^5.0.2",
     "yaml": "^2.9.1"
   }

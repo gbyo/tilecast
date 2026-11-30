@@ -21,6 +21,11 @@ updates:
       # minor/patch updates. Bump the major deliberately in its own PR.
       - dependency-name: "electron"
         update-types: ["version-update:semver-major"]
+      # Astro check and the presentation-model AST boundary test still
+      # require the TypeScript 6 compiler API. Upgrade deliberately once both
+      # support the native compiler.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
 
   # Go server
   - package-ecosystem: "gomod"

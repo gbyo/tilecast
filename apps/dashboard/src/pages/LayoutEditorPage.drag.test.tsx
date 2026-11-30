@@ -216,20 +216,21 @@ describe("Layout editor drag: snap-then-clamp", () => {
     dragBy(placementEl, 5000, 5000);
 
     const style = (placementEl as HTMLElement).style;
-    expect(parseFloat(style.left)).toBeCloseTo(pctOfWidth(1815), 5);
-    expect(parseFloat(style.top)).toBeCloseTo(pctOfHeight(925), 5);
+    // CSSOM serialization rounds percentages; resolve differences well below a pixel.
+    expect(parseFloat(style.left)).toBeCloseTo(pctOfWidth(1815), 3);
+    expect(parseFloat(style.top)).toBeCloseTo(pctOfHeight(925), 3);
     // Size is untouched by a plain move.
-    expect(parseFloat(style.width)).toBeCloseTo(pctOfWidth(105), 5);
-    expect(parseFloat(style.height)).toBeCloseTo(pctOfHeight(155), 5);
+    expect(parseFloat(style.width)).toBeCloseTo(pctOfWidth(105), 3);
+    expect(parseFloat(style.height)).toBeCloseTo(pctOfHeight(155), 3);
 
     // Explicitly assert the invariant the fix restores: the item's right and
     // bottom edges never exceed the canvas.
     expect(
       parseFloat(style.left) + parseFloat(style.width),
-    ).toBeLessThanOrEqual(100.000001);
+    ).toBeLessThanOrEqual(100.0001);
     expect(
       parseFloat(style.top) + parseFloat(style.height),
-    ).toBeLessThanOrEqual(100.000001);
+    ).toBeLessThanOrEqual(100.0001);
   });
 
   it("still snaps to the nearest 10px grid away from the canvas edges", async () => {
@@ -242,8 +243,8 @@ describe("Layout editor drag: snap-then-clamp", () => {
     dragBy(placementEl, 23, 27);
 
     const style = (placementEl as HTMLElement).style;
-    expect(parseFloat(style.left)).toBeCloseTo(pctOfWidth(120), 5);
-    expect(parseFloat(style.top)).toBeCloseTo(pctOfHeight(130), 5);
+    expect(parseFloat(style.left)).toBeCloseTo(pctOfWidth(120), 3);
+    expect(parseFloat(style.top)).toBeCloseTo(pctOfHeight(130), 3);
   });
 
   it("moves by the raw unsnapped delta (still clamped) when snapping is disabled", async () => {
@@ -259,8 +260,8 @@ describe("Layout editor drag: snap-then-clamp", () => {
     dragBy(placementEl, 23, 27);
 
     const style = (placementEl as HTMLElement).style;
-    expect(parseFloat(style.left)).toBeCloseTo(pctOfWidth(123), 5);
-    expect(parseFloat(style.top)).toBeCloseTo(pctOfHeight(127), 5);
+    expect(parseFloat(style.left)).toBeCloseTo(pctOfWidth(123), 3);
+    expect(parseFloat(style.top)).toBeCloseTo(pctOfHeight(127), 3);
   });
 
   it("does not create an unsaved change when a placement is only selected", async () => {
