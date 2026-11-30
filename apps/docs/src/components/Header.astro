@@ -219,7 +219,8 @@ const links = [
   @media (min-width: 50rem) {
     .home-header {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      /* Reserve space for the full wordmark and action buttons before sharing spare space. */
+      grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
       align-content: center;
     }
 
