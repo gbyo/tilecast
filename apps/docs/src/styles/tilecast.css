@@ -91,6 +91,63 @@
   }
 }
 
+/* Homepage hero actions use the same control geometry and colors as Studio. */
+.hero .actions:has(> .home-hero-cta) {
+  gap: var(--tc-space-3);
+}
+
+.hero .actions .home-hero-cta {
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  padding: var(--tc-space-2) var(--tc-space-5);
+  border-radius: var(--tc-radius-control);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.4;
+  gap: var(--tc-space-2);
+  justify-content: center;
+  outline-offset: 2px;
+}
+
+.hero .actions .home-hero-cta svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.hero .actions .home-hero-cta.primary {
+  background: var(--tc-button-primary-bg);
+  border-color: transparent;
+  color: var(--tc-button-primary-text);
+}
+
+.hero .actions .home-hero-cta.primary:hover {
+  background: var(--tc-button-primary-hover-bg);
+  color: var(--tc-button-primary-text);
+}
+
+.hero .actions .home-hero-cta.primary:active {
+  background: var(--tc-button-primary-active-bg);
+}
+
+.hero .actions .home-hero-cta.secondary {
+  background: var(--tc-button-secondary-bg);
+  border-color: var(--tc-button-secondary-border);
+  color: var(--tc-button-secondary-text);
+}
+
+.hero .actions .home-hero-cta.secondary:hover {
+  background: var(--tc-button-secondary-hover-bg);
+  color: var(--tc-button-secondary-text);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero .actions .home-hero-cta {
+    transition:
+      background-color var(--tc-motion-fast) var(--tc-ease-standard),
+      border-color var(--tc-motion-fast) var(--tc-ease-standard);
+  }
+}
+
 /* Homepage cards: quiet surface, Tilecast radius, accent border on hover. */
 .sl-link-card {
   border-color: var(--tc-border-default);

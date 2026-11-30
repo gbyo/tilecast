@@ -52,14 +52,13 @@ hero:
     - text: Get started
       link: getting-started/
       icon: right-arrow
+      attrs:
+        class: home-hero-cta
     - text: Find your setup
       link: setup/
-      icon: right-arrow
       variant: secondary
-    - text: View on GitHub
-      link: https://github.com/gbyo/tilecast
-      icon: external
-      variant: minimal
+      attrs:
+        class: home-hero-cta
 ---
 
 import Screenshot from "../../components/Screenshot.astro";
@@ -74,6 +73,12 @@ import { CardGrid, LinkCard } from "@astrojs/starlight/components";
   alt="Tilecast Studio Overview with fleet status, screens needing attention, assigned presentations, and upcoming schedules."
   priority
 />
+
+## Features
+
+- **Create content.** Build [layouts](layouts/) and [playlists](playlists/) with media, websites and widgets.
+- **Schedule and publish.** Use [schedules](schedules/) to decide what plays on each display and when.
+- **Manage your displays.** Organize [screens and groups](screens/groups-and-walls/), monitor [fleet activity](operations/activity/) and keep playback running from the Player's local cache.
 
 ## Install Tilecast Server
 
