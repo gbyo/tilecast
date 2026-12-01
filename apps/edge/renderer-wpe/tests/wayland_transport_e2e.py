@@ -4,6 +4,7 @@
 import argparse
 import array
 from contextlib import ExitStack
+import json
 import os
 from pathlib import Path
 import pwd
@@ -177,7 +178,7 @@ def main():
         until(lambda: (runtime / "wayland-test").exists() or compositor.poll() is not None)
         assert compositor.poll() is None, (root / "weston.log").read_text()
 
-        def launch(label):
+        def launch(label, *renderer_options):
             home = root / "renderer"
             if not home.exists():
                 home.mkdir(mode=0o700)
@@ -188,7 +189,8 @@ def main():
                     stack, [sys.executable, __file__, "--launch", str(listener.fileno()), args.renderer,
                             "--platform=wayland", f"--desktop-uid={desktop.pw_uid}",
                             f"--socket={root / 'no-daemon.sock'}", f"--media-socket={root / 'media.sock'}",
-                            f"--runtime-dir={args.runtime}", f"--gst-plugin-dir={args.gst}", "--exit-after=15"],
+                            f"--runtime-dir={args.runtime}", f"--gst-plugin-dir={args.gst}", "--exit-after=15",
+                            *renderer_options],
                     env=dict(env, HOME=str(home), XDG_RUNTIME_DIR=str(home), WAYLAND_DEBUG="client"),
                     pass_fds=(listener.fileno(),), stdout=stream, stderr=stream, **identity(renderer),
                 )
@@ -221,6 +223,21 @@ def main():
             subprocess.run([sys.executable, __file__, "--bad-rights", str(count)], check=True, timeout=5,
                            **identity(desktop))
             rejected(receiver, trace, "desktop_handoff_unavailable")
+
+        receiver, trace = launch("display-probe", "--probe-wayland")
+        probe = offer_probe()
+        assert receiver.wait(timeout=8) == 0, trace.read_text()
+        assert probe.wait(timeout=5) == 0
+        trace_content = trace.read_text()
+        assert "get_xdg_surface(" not in trace_content, trace_content
+        reports = [json.loads(line) for line in trace_content.splitlines() if line.startswith("{")]
+        assert reports == [{"usable": True, "outputs": 1}], trace_content
+        state.touch()
+        receiver, trace = launch("display-probe-locked", "--probe-wayland")
+        probe = offer_probe()
+        rejected(receiver, trace, "desktop_session_locked")
+        assert probe.wait(timeout=5) == 0
+        state.unlink()
 
         receiver, trace = launch("descriptor-lifetime")
         probe = offer_probe()
@@ -255,7 +272,7 @@ def main():
         stop(connector)
         rejected(receiver, trace, "desktop_handoff_closed")
         stop(compositor)
-        print("Wayland desktop transport passed UID, descriptor, WebKit inheritance, lock, logout, reconnect and lease checks")
+        print("Wayland desktop transport passed UID, descriptor, WebKit inheritance, preflight, lock, logout, reconnect and lease checks")
 
 
 if __name__ == "__main__":

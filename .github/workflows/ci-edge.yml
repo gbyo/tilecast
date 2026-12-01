@@ -115,6 +115,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/edge-target"
           docker run --rm -v "$PWD:/src" -v "$RUNNER_TEMP/edge-target:/target" \
             tilecast-edge-dev /src/apps/edge/renderer-wpe/ci/run-e2e.sh all
+      - name: Allow user namespaces for WebKit's own sandbox
+        # The following containers use bubblewrap under an unprivileged UID.
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: External plugin surface with WebKit's sandbox on
         # The same scenario with a renderer built without the sandbox opt-out.
         # bubblewrap needs a privileged container to create namespaces.

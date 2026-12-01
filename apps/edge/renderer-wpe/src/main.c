@@ -152,6 +152,7 @@ main (int argc, char **argv)
   g_autofree char *web_frames_dir = NULL;
   gboolean console = FALSE;
   gboolean probe_drm = FALSE;
+  gboolean probe_wayland = FALSE;
   gboolean crash_backtrace = FALSE;
   int exit_after = 0;
   GOptionEntry entries[] = {
@@ -170,6 +171,8 @@ main (int argc, char **argv)
     { "console", 0, 0, G_OPTION_ARG_NONE, &console, "Write page console messages to stderr (development)", NULL },
     { "exit-after", 0, 0, G_OPTION_ARG_INT, &exit_after, "Exit after N seconds (CI)", "N" },
     { "probe-drm", 0, 0, G_OPTION_ARG_NONE, &probe_drm, "Print the DRM/KMS outputs as JSON and exit (read-only)", NULL },
+    { "probe-wayland", 0, 0, G_OPTION_ARG_NONE, &probe_wayland,
+      "Check the authorized Wayland session and its outputs without opening a window", NULL },
     { "crash-backtrace", 0, 0, G_OPTION_ARG_NONE, &crash_backtrace, "Print a backtrace on a fatal signal (development)", NULL },
     { NULL },
   };
@@ -178,6 +181,10 @@ main (int argc, char **argv)
   g_autoptr (GError) error = NULL;
   if (!g_option_context_parse (options, &argc, &argv, &error)) {
     g_printerr ("tilecast-renderer-wpe: %s\n", error->message);
+    return 2;
+  }
+  if (probe_drm && probe_wayland) {
+    g_printerr ("tilecast-renderer-wpe: choose one output probe\n");
     return 2;
   }
   if (probe_drm)
@@ -212,6 +219,10 @@ main (int argc, char **argv)
     }
     desktop.uid = (uid_t) id;
     desktop.seat = desktop_seat ? desktop_seat : "seat0";
+  }
+  if (probe_wayland && !desktop.uid) {
+    g_printerr ("tilecast-renderer-wpe: --probe-wayland requires an authorized desktop UID\n");
+    return 2;
   }
   if (size != NULL && sscanf (size, "%dx%d", &host.headless_width, &host.headless_height) != 2) {
     g_printerr ("tilecast-renderer-wpe: --headless-size must be WxH\n");
@@ -254,15 +265,17 @@ main (int argc, char **argv)
   g_setenv ("TILECAST_MEDIA_SOCKET", host.media_socket, TRUE);
   /* tcwebsrc (gst-tcmedia.c) resolves tcweb://cap/<capability> here. */
   g_setenv ("TILECAST_WEB_FRAMES_DIR", host.web_frames_dir, TRUE);
-  host.present_dir = g_dir_make_tmp ("tilecast-present-XXXXXX", &error);
-  if (host.present_dir == NULL) {
-    g_warning ("cannot create the AirPlay relay directory: %s", error->message);
-    g_clear_error (&error);
-  } else {
-    g_setenv ("TILECAST_PRESENT_DIR", host.present_dir, TRUE);
+  if (!probe_wayland) {
+    host.present_dir = g_dir_make_tmp ("tilecast-present-XXXXXX", &error);
+    if (host.present_dir == NULL) {
+      g_warning ("cannot create the AirPlay relay directory: %s", error->message);
+      g_clear_error (&error);
+    } else {
+      g_setenv ("TILECAST_PRESENT_DIR", host.present_dir, TRUE);
+    }
+    host.present = tc_present_relay_new (host.present_dir, host.media_socket);
+    tc_present_relay_on_stopped (host.present, on_present_relay_stopped, &host);
   }
-  host.present = tc_present_relay_new (host.present_dir, host.media_socket);
-  tc_present_relay_on_stopped (host.present, on_present_relay_stopped, &host);
   const char *existing = g_getenv ("GST_PLUGIN_PATH");
   g_autofree char *plugin_path =
     existing && *existing ? g_strjoin (":", host.gst_plugin_dir, existing, NULL) : g_strdup (host.gst_plugin_dir);
@@ -286,7 +299,21 @@ main (int argc, char **argv)
     g_unsetenv ("WAYLAND_SOCKET");
   if (!display_connected) {
     g_printerr ("tilecast-renderer-wpe: cannot open %s display: %s\n", platform ? platform : "drm", error->message);
+    tc_desktop_session_close (&desktop);
     return 4;
+  }
+  if (probe_wayland) {
+    const char *reason = NULL;
+    gboolean current = tc_desktop_session_current (&desktop, &reason);
+    guint outputs = wpe_display_get_n_screens (host.display);
+    tc_desktop_session_close (&desktop);
+    g_clear_object (&host.display);
+    if (!current || outputs == 0) {
+      g_printerr ("wayland: %s\n", current ? "desktop_output_unavailable" : reason);
+      return 4;
+    }
+    g_print ("{\"usable\":true,\"outputs\":%u}\n", outputs);
+    return 0;
   }
   if (host.platform == TC_PLATFORM_WAYLAND)
     g_signal_connect (host.display, "disconnected", G_CALLBACK (on_wayland_disconnected), &host);
