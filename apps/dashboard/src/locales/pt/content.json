@@ -1,7 +1,9 @@
 {
   "media": {
     "action": {
-      "deletePermanently": "Excluir permanentemente"
+      "deletePermanently": "Excluir permanentemente",
+      "editDetails": "Editar detalhes",
+      "organize": "Organizar…"
     },
     "archiveDialog": {
       "description": "Os itens arquivados permanecem disponíveis até que você os restaure ou exclua permanentemente.",
@@ -949,7 +951,8 @@
         "listEntry": "{{label}} {{index}}",
         "removeEntry": "Remover {{label}} {{index}}",
         "addEntry": "Adicionar entrada",
-        "noEntries": "Nenhum"
+        "noEntries": "Nenhum",
+        "tilecastFont": "Fonte Tilecast"
       },
       "data": {
         "none": "Nenhum dado conectado",
@@ -1302,7 +1305,16 @@
       "selection": "Seleção",
       "titleCreate": "Criar fonte de dados de tabela manual",
       "titleEdit": "Editar fonte de dados de tabela manual",
-      "typeForColumn": "Digite para {{label}}"
+      "typeForColumn": "Digite para {{label}}",
+      "entryMode": "Modo de entrada",
+      "simpleList": "Lista simples",
+      "simpleListUnavailable": "A lista simples só está disponível para tabelas com exatamente uma coluna de texto e sem células com várias linhas.",
+      "tableMode": "Tabela",
+      "textListCount": "Entradas: {{count}}/200",
+      "textListHint": "Digite ou cole uma entrada por linha. Linhas vazias são ignoradas; a ordem é preservada.",
+      "textListLabel": "Entradas de texto",
+      "textListTooLong": "Cada entrada da lista deve ter no máximo 500 caracteres.",
+      "textListTooMany": "Uma lista pode conter no máximo 200 linhas não vazias."
     },
     "options": {
       "agenda": "Agenda",

@@ -217,6 +217,14 @@
       "customUserAgent": {
         "label": "कस्टम उपयोगकर्ता एजेंट",
         "description": "Player के मानक उपयोगकर्ता एजेंट के लिए खाली छोड़ें। ओवरराइड से साइटें टूट सकती हैं."
+      },
+      "dataSourceId": {
+        "label": "डेटा स्रोत",
+        "description": "वैकल्पिक। पहले रिकॉर्ड के room फ़ील्ड के लिए {data.room}, दूसरे के लिए {data.room:1} या JSON में सभी रिकॉर्ड के लिए {data.json} का उपयोग करें। ये भी उपलब्ध हैं: {screen.id}, {date}, {time}, {datetime}।"
+      },
+      "urlTemplatesEnabled": {
+        "label": "URL वेरिएबल सक्षम करें",
+        "description": "स्क्रीन, तारीख, समय और डेटा स्रोत वेरिएबल बदलें। संगत Players आवश्यक हैं।"
       }
     }
   },

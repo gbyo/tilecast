@@ -1,0 +1,45 @@
+---
+title: Choose a digital signage player
+description: Compare Android TV devices, Windows mini PCs, and Linux computers for Tilecast digital signage. Check playback, display outputs, networking, and unattended startup before buying hardware.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+A digital signage player is the device that displays your content. You need a Player at each screen, but one Tilecast Server can manage many Players. Choose a device that can run the appropriate Tilecast Player and play your actual content without someone at the screen.
+
+## Compare Player devices
+
+| Device                            | When to consider it                                                                   | What to check                                                                    |
+| --------------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Android TV or Google TV           | The display already runs Android TV, or you want a separate HDMI device.              | APK installation, startup after a reboot, storage, and optional permissions.     |
+| Fire TV                           | You already have a device that supports Android APKs.                                 | Operating system, sideloading, update confirmation, and return to playback.      |
+| Windows PC or mini PC             | You already manage Windows PCs or need the computer to keep its Windows installation. | Supported Windows version and architecture, WebView2, and user sign-in.          |
+| Linux PC or single-board computer | You want a dedicated Linux device with a system service and no desktop session.       | Edge release requirements, graphics, display output, codecs, and update support. |
+
+Tilecast Edge also ships an `aarch64` release. A matching processor alone does not qualify a single-board computer, including a Raspberry Pi. Check the release notes and [Edge requirements](../../edge/requirements/) for the exact board, operating system, and display setup.
+
+The [Browser Player](../../players/install-browser/) is experimental. Check its limits before you use it in place of a native Player.
+
+## Check the hardware before you buy
+
+<Steps>
+
+1. List the display resolutions and orientations you need. Check that the device can drive those displays at the required resolution and that you have the right connectors.
+2. List your content types. Test the video formats, Layouts, Websites, and Widgets you plan to use. Compare the [Player capability matrix](../../players/capabilities/) for platform differences.
+3. Check the available storage against the size of the content you plan to download. Leave space for the operating system and Player updates.
+4. Choose a network connection that reaches Tilecast Server. Test it from the display's actual network, not from your own computer on another network.
+5. Check whether you need automatic startup, display power control, or managed kiosk features. Test the platform-specific behavior rather than assuming that support is the same on every device.
+
+</Steps>
+
+## Test one device first
+
+Set up one screen of each planned hardware type before buying or installing the rest. Use your intended content and display, run it for several days, then test a reboot, a network interruption, and a Player update. If the display must turn on without an operator, include the TV or monitor in the reboot test.
+
+Record the model, operating system, Player version, and any settings you changed so you can reproduce the setup.
+
+## Next steps
+
+- [Choose where to run Tilecast Server](../../setup/choose-a-server/).
+- [Install and pair a Player](../../players/install-and-pair/).
+- [Verify before you leave the screens unattended](../../setup/production-readiness/).

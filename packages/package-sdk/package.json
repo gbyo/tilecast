@@ -2,7 +2,7 @@
   "name": "@tilecast/package-sdk",
   "version": "1.0.0",
   "private": true,
-  "license": "AGPL-3.0-only",
+  "license": "Apache-2.0",
   "description": "The Tilecast package manifest (tilecast.package.json): distribution, version, provenance, and contribution metadata. Validation only; a package manifest never grants capabilities.",
   "type": "module",
   "exports": {

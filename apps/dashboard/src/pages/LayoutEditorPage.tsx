@@ -2448,9 +2448,7 @@ export function LayoutEditorPage() {
       ? t("library.publicationChanges")
       : t("library.publicationPublished", { revision: publishedRevision });
   const publishDisabled =
-    saveState !== "saved" ||
-    publish.isPending ||
-    zoneIssues.issues.length > 0;
+    saveState !== "saved" || publish.isPending || zoneIssues.issues.length > 0;
   const requestPublish = () => {
     if (
       canSubmit &&
@@ -4344,9 +4342,7 @@ export function LayoutEditorPage() {
         }
         right={
           <div className="flex shrink-0 items-center gap-2">
-            {fullHeader && (
-              <Badge variant="outline">{publicationLabel}</Badge>
-            )}
+            {fullHeader && <Badge variant="outline">{publicationLabel}</Badge>}
             <LayoutSaveStatus
               state={saveState}
               onRetry={() => void save()}
