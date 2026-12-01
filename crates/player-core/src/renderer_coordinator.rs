@@ -46,6 +46,8 @@ impl RecoveryCause {
     }
 }
 
+const RENDERER_READY_TIMEOUT_MS: i64 = 90_000;
+
 /// Hosts retain their projection inputs. Core owns native activation identity,
 /// requirements, evidence expectations, and recovery timing, never Runtime fields.
 #[derive(Debug)]
@@ -53,6 +55,8 @@ pub struct RendererCoordinator {
     packaged: PackagedRendererProfile,
     connected: Option<(uuid::Uuid, ConnectedRendererProfile)>,
     connection: Option<uuid::Uuid>,
+    unready_since_ms: Option<i64>,
+    last_startup_restart_ms: Option<i64>,
     current: Option<(RendererActivationRef, RendererMetadata)>,
     next_generation: u64,
     tracker: RendererTracker,
@@ -77,6 +81,8 @@ impl RendererCoordinator {
             packaged,
             connected: None,
             connection: None,
+            unready_since_ms: None,
+            last_startup_restart_ms: None,
             current: None,
             next_generation: 1,
             tracker: RendererTracker::default(),
@@ -107,6 +113,7 @@ impl RendererCoordinator {
     pub fn connected(&mut self, connection: uuid::Uuid, now: Timestamp) {
         self.connection = Some(connection);
         self.connected = None;
+        self.unready_since_ms = Some(now.unix_millis());
         self.tracker.connected(connection);
         self.health.clear();
         self.supervisor.reset_clock(now.unix_millis());
@@ -115,6 +122,8 @@ impl RendererCoordinator {
     pub fn ready(&mut self, connection: uuid::Uuid, profile: ConnectedRendererProfile) {
         if self.connection == Some(connection) {
             self.connected = Some((connection, profile));
+            self.unready_since_ms = None;
+            self.last_startup_restart_ms = None;
         }
     }
 
@@ -124,6 +133,7 @@ impl RendererCoordinator {
             self.health.clear();
             self.connection = None;
             self.connected = None;
+            self.unready_since_ms = None;
         }
     }
 
@@ -232,6 +242,24 @@ impl RendererCoordinator {
     }
 
     pub fn evaluate_recovery(&mut self, now: Timestamp) -> HealAction {
+        // Readiness is a separate lifecycle contract, even on a status
+        // surface. Do not run the playback ladder before the runtime starts.
+        if let Some(since) = self.unready_since_ms {
+            let now_ms = now.unix_millis();
+            self.supervisor.reset_clock(now_ms);
+            if now_ms.saturating_sub(since) >= RENDERER_READY_TIMEOUT_MS
+                && self.last_startup_restart_ms.is_none_or(|last| {
+                    now_ms.saturating_sub(last) >= self.config.action_spacing_ms.max(RENDERER_READY_TIMEOUT_MS)
+                })
+            {
+                self.last_startup_restart_ms = Some(now_ms);
+                self.supervisor.last_action_at_ms = Some(now_ms);
+                let action = HealAction::RestartRenderer;
+                self.last_recovery = Some(RecoveryCause { action, at_ms: now_ms, stall: Self::readiness_stall(since) });
+                return action;
+            }
+            return HealAction::None;
+        }
         if !self.playback_expected() {
             // Policy/status surfaces such as off-hours sleep, disabled, setup,
             // pairing, and idle are intentional states with no playback
@@ -260,6 +288,16 @@ impl RendererCoordinator {
         self.connected.is_some() && self.current.as_ref().is_some_and(|(_, metadata)| !metadata.expectations.is_empty())
     }
 
+    fn readiness_stall(since_ms: i64) -> Stall {
+        Stall {
+            reason: StallReason::RendererNotResponding,
+            expectation: crate::Expectation::Indefinite,
+            since_ms,
+            item_id: None,
+            zone_id: None,
+        }
+    }
+
     /// What the content on screen owes and whether it is paying. This is the
     /// one source for recovery diagnostics and telemetry; the supervisor's
     /// own thresholds and ladder are unchanged.
@@ -268,6 +306,11 @@ impl RendererCoordinator {
     /// is overdue but the renderer has reported nothing at all for the stall
     /// threshold, the renderer is not responding.
     pub fn playback_health(&self, now: Timestamp) -> PlaybackHealth {
+        if let Some(since) = self.unready_since_ms
+            && now.unix_millis().saturating_sub(since) >= RENDERER_READY_TIMEOUT_MS
+        {
+            return PlaybackHealth::Stalled(Self::readiness_stall(since));
+        }
         if self.supervisor.safe_mode || !self.playback_expected() {
             return PlaybackHealth::Healthy;
         }
@@ -597,7 +640,8 @@ mod tests {
         let connection = uuid::Uuid::from_u128(1);
         assert_eq!(core.evaluate_recovery(now(180_000)), HealAction::None);
         core.connected(connection, now(180_000));
-        assert_eq!(core.evaluate_recovery(now(360_000)), HealAction::None);
+        assert_eq!(core.evaluate_recovery(now(269_999)), HealAction::None);
+        assert_eq!(core.evaluate_recovery(now(360_000)), HealAction::RestartRenderer);
         core.ready(connection, ConnectedRendererProfile(support()));
         assert_eq!(core.evaluate_recovery(now(539_999)), HealAction::None);
         assert_eq!(core.evaluate_recovery(now(540_000)), HealAction::Reactivate);
@@ -999,5 +1043,23 @@ mod tests {
         assert_eq!(core.evaluate_recovery(now(10_000_000)), HealAction::None);
         assert!(core.clear_safe_mode(now(10_000_001)));
         assert!(!core.is_safe_mode());
+    }
+
+    #[test]
+    fn unready_connection_restarts_even_without_a_presentation_and_is_rate_limited() {
+        let mut core = coordinator();
+        let one = uuid::Uuid::from_u128(1);
+        core.connected(one, now(0));
+        assert_eq!(core.evaluate_recovery(now(RENDERER_READY_TIMEOUT_MS - 1)), HealAction::None);
+        assert_eq!(core.evaluate_recovery(now(RENDERER_READY_TIMEOUT_MS)), HealAction::RestartRenderer);
+        assert!(!core.playback_health(now(RENDERER_READY_TIMEOUT_MS)).is_healthy());
+        assert_eq!(core.evaluate_recovery(now(RENDERER_READY_TIMEOUT_MS + 1)), HealAction::None);
+        let two = uuid::Uuid::from_u128(2);
+        core.connected(two, now(RENDERER_READY_TIMEOUT_MS + 2));
+        core.ready(one, ConnectedRendererProfile(support())); // stale ready
+        assert_eq!(core.evaluate_recovery(now(2 * RENDERER_READY_TIMEOUT_MS + 2)), HealAction::RestartRenderer);
+        core.ready(two, ConnectedRendererProfile(support()));
+        assert!(core.playback_health(now(3 * RENDERER_READY_TIMEOUT_MS)).is_healthy());
+        assert_eq!(core.evaluate_recovery(now(3 * RENDERER_READY_TIMEOUT_MS)), HealAction::None);
     }
 }

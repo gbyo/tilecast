@@ -380,7 +380,9 @@ Do not duplicate presentation-default calculations in Core.
 
 Core decides whether the content on screen is doing what that content owes.
 A connected renderer, an answering renderer, and healthy playback are three
-different facts. Only the last one is playback health. The reference for the
+different facts. Only the last one is playback health. A connected renderer that
+never declares readiness is restarted after a 90-second startup budget,
+independently of the playback recovery ladder. The reference for the
 semantics is `apps/player-linux/src/core/render-progress.ts`.
 
 The recovery supervisor does not reset on every accepted evidence event. Core
