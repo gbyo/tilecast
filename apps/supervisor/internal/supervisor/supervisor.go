@@ -118,7 +118,7 @@ func (s *Supervisor) project(ctx context.Context, generation state.Generation) (
 
 // Reconcile starts a job that makes the host match the desired generation.
 // The job is idempotent: it changes only what differs.
-func (s *Supervisor) Reconcile(requester string) (state.Job, error) {
+func (s *Supervisor) Reconcile(origin Origin) (state.Job, error) {
 	generation, err := s.store.Desired()
 	if errors.Is(err, state.ErrNotFound) {
 		return state.Job{}, ErrNoDeployment
@@ -126,7 +126,7 @@ func (s *Supervisor) Reconcile(requester string) (state.Job, error) {
 	if err != nil {
 		return state.Job{}, err
 	}
-	return s.jobs.Start(jobs.Request{Kind: JobReconcile, Requester: requester, Generation: generation.Number}, func(ctx context.Context, report *jobs.Reporter) error {
+	return s.jobs.Start(jobs.Request{Kind: JobReconcile, Requester: origin.Requester, Actor: origin.Actor, Generation: generation.Number}, func(ctx context.Context, report *jobs.Reporter) error {
 		return s.reconcile(ctx, report, generation)
 	})
 }
@@ -205,7 +205,7 @@ func (s *Supervisor) verify(ctx context.Context, desired deployment.DesiredState
 
 // ServiceAction starts a start, stop, or restart job for managed services.
 // An empty list selects every managed service.
-func (s *Supervisor) ServiceAction(kind, requester string, services []string) (state.Job, error) {
+func (s *Supervisor) ServiceAction(kind string, origin Origin, services []string) (state.Job, error) {
 	if !slices.Contains([]string{JobStart, JobStop, JobRestart}, kind) {
 		return state.Job{}, fmt.Errorf("unknown service action %q", kind)
 	}
@@ -221,7 +221,7 @@ func (s *Supervisor) ServiceAction(kind, requester string, services []string) (s
 	if err != nil {
 		return state.Job{}, err
 	}
-	return s.jobs.Start(jobs.Request{Kind: kind, Requester: requester, Generation: generation.Number, Services: services}, func(ctx context.Context, report *jobs.Reporter) error {
+	return s.jobs.Start(jobs.Request{Kind: kind, Requester: origin.Requester, Actor: origin.Actor, Generation: generation.Number, Services: services}, func(ctx context.Context, report *jobs.Reporter) error {
 		report.Phase("render", 5)
 		project, err := s.project(ctx, generation)
 		if err != nil {
@@ -265,9 +265,10 @@ func (s *Supervisor) Job(id string) (state.Job, error) { return s.store.Job(id) 
 // Jobs returns recent jobs.
 func (s *Supervisor) Jobs(limit int) ([]state.Job, error) { return s.store.Jobs(limit) }
 
-// Recover runs once at start. It marks jobs that a crash interrupted and,
-// when a deployment exists, starts a reconcile so the host converges again.
-func (s *Supervisor) Recover(ctx context.Context) {
+// RecoverJobs marks the jobs that a crash or power loss interrupted. It
+// runs once at start, before any socket accepts a request, so it can never
+// mark a job that this process started.
+func (s *Supervisor) RecoverJobs() {
 	interrupted, err := s.store.InterruptUnfinished()
 	if err != nil {
 		s.logger.Error("mark interrupted jobs", "error", err)
@@ -275,6 +276,14 @@ func (s *Supervisor) Recover(ctx context.Context) {
 	for _, job := range interrupted {
 		s.logger.Warn("job was interrupted", "job", job.ID, "kind", job.Kind, "phase", job.Phase)
 	}
+}
+
+// Converge runs once at start, after RecoverJobs. When a deployment exists
+// it waits for the Docker Engine and starts a reconcile so the host
+// converges again. A maintenance job that a client started first holds the
+// slot; Converge waits for it and then reconciles, because the promised
+// startup reconcile must not be lost.
+func (s *Supervisor) Converge(ctx context.Context) {
 	if _, err := s.store.Desired(); err != nil {
 		return
 	}
@@ -292,8 +301,20 @@ func (s *Supervisor) Recover(ctx context.Context) {
 		}
 		backoff = min(backoff*2, 5*time.Minute)
 	}
-	if _, err := s.Reconcile("supervisor"); err != nil {
-		s.logger.Error("start recovery reconcile", "error", err)
+	for {
+		_, err := s.Reconcile(Local(RequesterSupervisor))
+		if err == nil {
+			return
+		}
+		if !errors.Is(err, jobs.ErrBusy) {
+			s.logger.Error("start recovery reconcile", "error", err)
+			return
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(2 * time.Second):
+		}
 	}
 }
 

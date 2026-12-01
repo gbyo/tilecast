@@ -112,6 +112,10 @@ func run(parent context.Context, options *globalOptions) error {
 		StateDir: options.stateDir, SecretsDir: options.secretsDir(), RuntimeDir: filepath.Dir(options.socket),
 	})
 
+	// Jobs that a crash interrupted are marked before any socket accepts a
+	// request, so a job this process starts is never marked by mistake.
+	service.RecoverJobs()
+
 	listener, activated, err := host.Listener(options.socket, options.adminGroup)
 	if err != nil {
 		return err
@@ -124,7 +128,7 @@ func run(parent context.Context, options *globalOptions) error {
 	go host.Watchdog(ctx, logger, store.Ping)
 	host.Ready("Accepting management requests")
 	logger.Info("Supervisor started", "version", supervisor.Version, "socket", options.socket, "socketActivated", activated)
-	go service.Recover(ctx)
+	go service.Converge(ctx)
 
 	select {
 	case <-ctx.Done():

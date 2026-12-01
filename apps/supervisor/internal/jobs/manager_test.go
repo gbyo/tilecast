@@ -6,6 +6,7 @@ import (
 	"io"
 	"log/slog"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -92,5 +93,37 @@ func TestShutdownInterruptsRunningJob(t *testing.T) {
 	manager.Wait()
 	if job := waitFinished(t, store, job.ID); job.Status != state.JobInterrupted {
 		t.Fatalf("job = %+v", job)
+	}
+}
+
+// A final status that the state file refuses at first is retried while the
+// slot is held, so the job never stays "running" after its work finished.
+func TestFinalStatusRetriesFailedWrites(t *testing.T) {
+	manager, store, _ := newManager(t)
+	finishBackoff = time.Millisecond
+	failures := 3
+	var mu sync.Mutex
+	manager.updateJob = func(id string, change func(*state.Job)) (state.Job, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		var final bool
+		probe := state.Job{}
+		change(&probe)
+		final = probe.FinishedAt != nil
+		if final && failures > 0 {
+			failures--
+			return state.Job{}, errors.New("state file is not writable")
+		}
+		return store.UpdateJob(id, change)
+	}
+	job, err := manager.Start(Request{Kind: "test"}, func(context.Context, *Reporter) error { return nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if finished := waitFinished(t, store, job.ID); finished.Status != state.JobSucceeded {
+		t.Fatalf("job = %+v", finished)
+	}
+	if manager.Running() != "" {
+		t.Fatal("slot still held after the job finished")
 	}
 }

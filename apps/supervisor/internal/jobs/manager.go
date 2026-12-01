@@ -31,6 +31,7 @@ type Func func(ctx context.Context, report *Reporter) error
 type Request struct {
 	Kind       string
 	Requester  string
+	Actor      *state.Actor
 	Generation uint64
 	Services   []string
 }
@@ -44,11 +45,15 @@ type Manager struct {
 	mu      sync.Mutex
 	running string
 	wg      sync.WaitGroup
+
+	// updateJob writes a job record. Tests replace it to inject state file
+	// failures.
+	updateJob func(id string, change func(*state.Job)) (state.Job, error)
 }
 
 // NewManager returns a manager. Jobs stop when ctx ends.
 func NewManager(ctx context.Context, store *state.Store, logger *slog.Logger) *Manager {
-	return &Manager{store: store, logger: logger, ctx: ctx}
+	return &Manager{store: store, logger: logger, ctx: ctx, updateJob: store.UpdateJob}
 }
 
 // Start records a job and runs it in the background. It fails with ErrBusy
@@ -63,6 +68,7 @@ func (m *Manager) Start(request Request, run Func) (state.Job, error) {
 	job, err := m.store.CreateJob(state.Job{
 		Kind:       request.Kind,
 		Requester:  request.Requester,
+		Actor:      request.Actor,
 		Generation: request.Generation,
 		Services:   request.Services,
 	})
@@ -109,7 +115,18 @@ func (m *Manager) run(job state.Job, run Func) {
 		j.Status = state.JobRunning
 		j.StartedAt = &started
 	}); err != nil {
+		// Nothing ran. Record that, so a client never waits on a queued
+		// job that will not start.
 		report.logger.Error("start job", "error", err)
+		m.mu.Lock()
+		m.finish(report.logger, job.ID, func(j *state.Job) {
+			j.FinishedAt = &started
+			j.Status = state.JobFailed
+			j.Error = &state.JobError{Code: "state_unavailable", Message: "The Supervisor state file could not record the job, so it did not run."}
+		})
+		m.running = ""
+		released = true
+		m.mu.Unlock()
 		return
 	}
 	report.logger.Info("job started")
@@ -128,7 +145,7 @@ func (m *Manager) run(job state.Job, run Func) {
 	// The final state and the release of the maintenance lock happen under
 	// one lock, so a caller that sees the job finished can start the next.
 	m.mu.Lock()
-	final, updateErr := m.store.UpdateJob(job.ID, func(j *state.Job) {
+	m.finish(report.logger, job.ID, func(j *state.Job) {
 		j.FinishedAt = &finished
 		switch {
 		case err == nil:
@@ -145,11 +162,53 @@ func (m *Manager) run(job state.Job, run Func) {
 	m.running = ""
 	released = true
 	m.mu.Unlock()
-	if updateErr != nil {
-		report.logger.Error("finish job", "error", updateErr)
-		return
+}
+
+// finishAttempts and finishBackoff bound how long the manager holds the
+// maintenance slot while the state file refuses a final status.
+var (
+	finishAttempts = 6
+	finishBackoff  = 250 * time.Millisecond
+)
+
+// finish writes the final status of a job. A state file that refuses the
+// write is retried with backoff while the maintenance slot is held, so no
+// other job can start before the record is right. When it still fails,
+// the slot is released and the write continues in the background; the
+// next Supervisor start marks the job interrupted if it never lands. The
+// caller holds m.mu.
+func (m *Manager) finish(logger *slog.Logger, id string, change func(*state.Job)) {
+	delay := finishBackoff
+	for attempt := 1; ; attempt++ {
+		final, err := m.updateJob(id, change)
+		if err == nil {
+			logger.Info("job finished", "status", final.Status)
+			return
+		}
+		logger.Error("record final job status", "attempt", attempt, "error", err)
+		if attempt >= finishAttempts {
+			break
+		}
+		time.Sleep(delay)
+		delay *= 2
 	}
-	report.logger.Info("job finished", "status", final.Status)
+	m.wg.Add(1)
+	go func() {
+		defer m.wg.Done()
+		ticker := time.NewTicker(5 * time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-m.ctx.Done():
+				return
+			case <-ticker.C:
+				if final, err := m.updateJob(id, change); err == nil {
+					logger.Info("job finished after a state file retry", "status", final.Status)
+					return
+				}
+			}
+		}
+	}()
 }
 
 // CodedError carries a stable machine-readable code to the job record.

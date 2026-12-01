@@ -154,6 +154,9 @@ func checkService(name string, service types.ServiceConfig, image, repository st
 	if service.CustomLabels[api.ProjectLabel] != desired.ProjectName || service.CustomLabels[api.ServiceLabel] != name {
 		add("%s is missing its Compose project labels", name)
 	}
+	if service.PullPolicy != types.PullPolicyMissing {
+		add("%s pull policy must be missing", name)
+	}
 	if service.Restart != types.RestartPolicyUnlessStopped {
 		add("%s restart policy must be unless-stopped", name)
 	}

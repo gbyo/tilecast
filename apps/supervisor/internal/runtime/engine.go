@@ -29,6 +29,9 @@ import (
 // API 1.44 is Docker Engine 25.0.
 const MinimumAPIVersion = "1.44"
 
+// PullTimeout bounds the image download of one apply.
+var PullTimeout = 20 * time.Minute
+
 // ErrNotManaged answers a request for a resource the Supervisor does not own.
 var ErrNotManaged = errors.New("resource is not part of the managed project")
 
@@ -121,8 +124,21 @@ func (e *Engine) Apply(ctx context.Context, project *types.Project, progress Pro
 	if err != nil {
 		return err
 	}
-	if err := service.Pull(ctx, project, api.PullOptions{}); err != nil {
+	// The pull has its own deadline, so a stalled registry cannot hold the
+	// maintenance slot until the health wait ends. The images are pinned
+	// to digests and the template sets pull_policy missing, so an image
+	// that is already present is never downloaded again and a host without
+	// registry access can still recreate a container.
+	pullCtx, cancelPull := context.WithTimeout(ctx, PullTimeout)
+	err = service.Pull(pullCtx, project, api.PullOptions{})
+	pullErr := pullCtx.Err()
+	cancelPull()
+	if err != nil {
 		return fmt.Errorf("pull images: %w", err)
+	}
+	// The SDK can return nil from an interrupted pull.
+	if pullErr != nil {
+		return fmt.Errorf("pull images: %w", pullErr)
 	}
 	return service.Up(ctx, project, api.UpOptions{
 		Create: api.CreateOptions{

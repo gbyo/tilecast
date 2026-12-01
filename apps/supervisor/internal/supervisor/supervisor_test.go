@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/tilecast/tilecast/apps/supervisor/internal/jobs"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/runtime"
@@ -16,7 +17,7 @@ import (
 
 func TestReconcileCommitsAKnownGoodGeneration(t *testing.T) {
 	fixture := supervisortest.New(t)
-	job, err := fixture.Supervisor.Reconcile("test")
+	job, err := fixture.Supervisor.Reconcile(supervisor.Local("test"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +55,7 @@ func TestReconcileCommitsAKnownGoodGeneration(t *testing.T) {
 func TestFailedApplyIsNotKnownGood(t *testing.T) {
 	fixture := supervisortest.New(t)
 	fixture.Engine.ApplyErr = errors.New("image pull failed")
-	job, err := fixture.Supervisor.Reconcile("test")
+	job, err := fixture.Supervisor.Reconcile(supervisor.Local("test"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +75,7 @@ func TestFailedApplyIsNotKnownGood(t *testing.T) {
 func TestForeignContainersBlockChanges(t *testing.T) {
 	fixture := supervisortest.New(t)
 	fixture.Engine.Foreign = []string{"abc123"}
-	job, err := fixture.Supervisor.Reconcile("test")
+	job, err := fixture.Supervisor.Reconcile(supervisor.Local("test"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,16 +95,16 @@ func TestForeignContainersBlockChanges(t *testing.T) {
 func TestOneMaintenanceJobAtATime(t *testing.T) {
 	fixture := supervisortest.New(t)
 	fixture.Engine.Block = make(chan struct{})
-	first, err := fixture.Supervisor.Reconcile("test")
+	first, err := fixture.Supervisor.Reconcile(supervisor.Local("test"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := fixture.Supervisor.ServiceAction(supervisor.JobRestart, "test", nil); !errors.Is(err, jobs.ErrBusy) {
+	if _, err := fixture.Supervisor.ServiceAction(supervisor.JobRestart, supervisor.Local("test"), nil); !errors.Is(err, jobs.ErrBusy) {
 		t.Fatalf("second job = %v, want ErrBusy", err)
 	}
 	close(fixture.Engine.Block)
 	fixture.WaitJob(t, first.ID)
-	job, err := fixture.Supervisor.ServiceAction(supervisor.JobRestart, "test", []string{"server"})
+	job, err := fixture.Supervisor.ServiceAction(supervisor.JobRestart, supervisor.Local("test"), []string{"server"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,10 +118,10 @@ func TestOneMaintenanceJobAtATime(t *testing.T) {
 
 func TestServiceActionsAreClosed(t *testing.T) {
 	fixture := supervisortest.New(t)
-	if _, err := fixture.Supervisor.ServiceAction(supervisor.JobStop, "test", []string{"unrelated-app"}); !errors.Is(err, runtime.ErrNotManaged) {
+	if _, err := fixture.Supervisor.ServiceAction(supervisor.JobStop, supervisor.Local("test"), []string{"unrelated-app"}); !errors.Is(err, runtime.ErrNotManaged) {
 		t.Fatalf("unknown service = %v", err)
 	}
-	if _, err := fixture.Supervisor.ServiceAction("exec", "test", nil); err == nil {
+	if _, err := fixture.Supervisor.ServiceAction("exec", supervisor.Local("test"), nil); err == nil {
 		t.Fatal("unknown action was accepted")
 	}
 }
@@ -140,7 +141,7 @@ func TestStatusReportsIssuesWhileServerIsDown(t *testing.T) {
 	if status.Deployment == nil || status.Deployment.ServerVersion != "0.27.0" {
 		t.Fatalf("deployment = %+v", status.Deployment)
 	}
-	job, _ := fixture.Supervisor.Reconcile("test")
+	job, _ := fixture.Supervisor.Reconcile(supervisor.Local("test"))
 	fixture.WaitJob(t, job.ID)
 	if status := fixture.Supervisor.Status(context.Background()); len(status.Issues) != 0 {
 		t.Fatalf("issues after repair = %+v", status.Issues)
@@ -156,13 +157,49 @@ func TestRecoverResumesAfterInterruption(t *testing.T) {
 	if _, err := fixture.Store.UpdateJob(stale.ID, func(j *state.Job) { j.Status = state.JobRunning }); err != nil {
 		t.Fatal(err)
 	}
-	fixture.Supervisor.Recover(context.Background())
+	fixture.Supervisor.RecoverJobs()
 	if job, _ := fixture.Store.Job(stale.ID); job.Status != state.JobInterrupted {
 		t.Fatalf("stale job = %+v", job)
 	}
+	fixture.Supervisor.Converge(context.Background())
 	list, _ := fixture.Store.Jobs(1)
 	recovery := fixture.WaitJob(t, list[0].ID)
 	if recovery.Kind != supervisor.JobReconcile || recovery.Requester != "supervisor" || recovery.Status != state.JobSucceeded {
 		t.Fatalf("recovery job = %+v", recovery)
+	}
+}
+
+// A request that takes the maintenance slot before the startup reconcile
+// must not cancel it: Converge waits and reconciles afterwards.
+func TestConvergeWaitsForBusySlot(t *testing.T) {
+	fixture := supervisortest.New(t)
+	block := make(chan struct{})
+	fixture.Engine.Block = block
+	first, err := fixture.Supervisor.Reconcile(supervisor.Local("test"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan struct{})
+	go func() {
+		fixture.Supervisor.Converge(context.Background())
+		close(done)
+	}()
+	time.Sleep(100 * time.Millisecond)
+	select {
+	case <-done:
+		t.Fatal("Converge returned while the slot was busy")
+	default:
+	}
+	close(block)
+	fixture.WaitJob(t, first.ID)
+	select {
+	case <-done:
+	case <-time.After(10 * time.Second):
+		t.Fatal("Converge did not reconcile after the slot was released")
+	}
+	list, _ := fixture.Store.Jobs(1)
+	recovery := fixture.WaitJob(t, list[0].ID)
+	if recovery.ID == first.ID || recovery.Requester != supervisor.RequesterSupervisor {
+		t.Fatalf("startup reconcile = %+v", recovery)
 	}
 }

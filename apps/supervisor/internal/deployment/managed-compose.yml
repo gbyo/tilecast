@@ -11,6 +11,9 @@ name: ${TILECAST_PROJECT}
 services:
   postgres:
     image: ${TILECAST_POSTGRES_IMAGE}
+    # The image is pinned to a digest: a local copy is the same image, so
+    # it is never downloaded again.
+    pull_policy: missing
     restart: unless-stopped
     environment:
       POSTGRES_DB: tilecast
@@ -39,6 +42,7 @@ services:
 
   server:
     image: ${TILECAST_SERVER_IMAGE}
+    pull_policy: missing
     restart: unless-stopped
     environment:
       TILECAST_ENV: production

@@ -15,10 +15,16 @@ const (
 
 // Job is one durable Supervisor operation.
 type Job struct {
-	ID         string     `json:"id"`
-	Kind       string     `json:"kind"`
-	Status     JobStatus  `json:"status"`
-	Requester  string     `json:"requester"`
+	ID     string    `json:"id"`
+	Kind   string    `json:"kind"`
+	Status JobStatus `json:"status"`
+	// Requester is the caller that the Supervisor authenticated: a local
+	// account (kernel peer credentials), the Tilecast Server (Server
+	// credential), or the Supervisor itself.
+	Requester string `json:"requester"`
+	// Actor is the person the Server says it acts for. The Supervisor did
+	// not authenticate it; it is attribution for the job history only.
+	Actor      *Actor     `json:"actor,omitempty"`
 	Generation uint64     `json:"generation,omitempty"`
 	Services   []string   `json:"services,omitempty"`
 	Phase      string     `json:"phase,omitempty"`
@@ -31,6 +37,15 @@ type Job struct {
 	CreatedAt   time.Time    `json:"createdAt"`
 	StartedAt   *time.Time   `json:"startedAt,omitempty"`
 	FinishedAt  *time.Time   `json:"finishedAt,omitempty"`
+}
+
+// Actor is the Studio user on whose behalf the Tilecast Server requested a
+// job. The Server asserts it; the Supervisor stores it without trusting it.
+type Actor struct {
+	Kind       string `json:"kind"`
+	ID         string `json:"id"`
+	Name       string `json:"name,omitempty"`
+	AssertedBy string `json:"assertedBy"`
 }
 
 // Resource is the latest progress of one Compose resource, as the Compose

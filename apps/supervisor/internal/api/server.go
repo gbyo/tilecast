@@ -196,7 +196,7 @@ func (s *Server) reconcile(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &body) {
 		return
 	}
-	job, err := s.supervisor.Reconcile(requesterOf(r))
+	job, err := s.supervisor.Reconcile(supervisor.Local(requesterOf(r)))
 	s.writeJob(w, job, err)
 }
 
@@ -239,7 +239,7 @@ func (s *Server) serviceAction(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_request", "Too many services.")
 		return
 	}
-	job, err := s.supervisor.ServiceAction(action, requesterOf(r), body.Services)
+	job, err := s.supervisor.ServiceAction(action, supervisor.Local(requesterOf(r)), body.Services)
 	s.writeJob(w, job, err)
 }
 
