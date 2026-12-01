@@ -281,7 +281,11 @@ preparation-worker supervision, verified content preparation, repair, pin identi
 and target-bound pending storage. Core tests use SQLite and CAS to check repair
 and replacement during a fetch.
 Core worker tests cover replacement and shutdown cancellation, deterministic
-rejection, transient retries, and cached-content repair.
+rejection, transient retries, and cached-content repair. A separate, bounded
+repair worker verifies the binding's active manifest even when a newer target
+is rejected, backlogged, or downloading. It fetches verified bytes and refreshes
+only active pins, rechecking the active digest before writing; target status,
+pending, and activation facts are unchanged.
 Core tests cover identity order, saved claims, storage failure, session
 retirement, polling outcomes, reset suppression, and the enrollment retry budget.
 The four existing Edge pairing integration tests pass after orchestration moves.

@@ -14,8 +14,8 @@
 //!
 //! A WebSocket push only makes this run sooner. A malformed answer never
 //! becomes the target; a failed or incompatible preparation never replaces
-//! the committed presentation. Only one preparation runs at a time, on the
-//! target; a newer target aborts an obsolete one, and the pending write
+//! the committed presentation. One preparation runs at a time on the
+//! target, alongside a repair-only worker for the committed manifest; a newer target aborts an obsolete one, and the pending write
 //! re-checks the target, so an obsolete manifest can never become pending.
 
 use edge_server::AuthenticatedServer;
