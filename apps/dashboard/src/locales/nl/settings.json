@@ -1303,7 +1303,8 @@
         "active": "Actief",
         "paused": "Gepauzeerd",
         "completed": "Voltooid",
-        "cancelled": "Geannuleerd"
+        "cancelled": "Geannuleerd",
+        "completedWithIssues": "Voltooid met problemen"
       },
       "deployments": "Implementaties",
       "releases": "Releases",
@@ -1395,7 +1396,37 @@
       "certificate": "Ondertekeningscertificaat SHA-256",
       "releaseNotes": "Release-opmerkingen",
       "noNotes": "Er zijn geen release-opmerkingen verstrekt.",
-      "trustedKeyMissing": "Configureer de openbare sleutel van het vertrouwde updatemanifest op de server voordat u releases importeert."
+      "trustedKeyMissing": "Configureer de openbare sleutel van het vertrouwde updatemanifest op de server voordat u releases importeert.",
+      "architectures": {
+        "x86_64": "Intel / AMD 64-bit",
+        "aarch64": "ARM64",
+        "standard": "Standaardbuild"
+      },
+      "playerFamilyHint": "Kies welke Tilecast Player je bijwerkt. Je kunt dit wijzigen zonder de implementatiestappen te verlaten.",
+      "chooseVersion": "Kies een versie",
+      "versionLabel": "Versie",
+      "buildLabel": "Architectuur",
+      "buildHint": "Kies de CPU-architectuur die past bij de schermen die je wilt bijwerken.",
+      "singleBuildHint": "Deze versie heeft één build voor dit Player-type, dus Tilecast heeft die geselecteerd.",
+      "buildReady": "Gereed",
+      "buildPrepareNeeded": "Wordt gedownload",
+      "buildScreenCount_one": "{{count}} passend scherm",
+      "buildScreenCount_other": "{{count}} passende schermen",
+      "noReleasesForFamily": "Er zijn geen releases beschikbaar voor {{family}}.",
+      "prepareBuildAction": "Build voorbereiden",
+      "preparingBuild": "Build voorbereiden…",
+      "startingPreparation": "Voorbereiding starten…",
+      "preparationContinuesHint": "De voorbereiding gaat door op de server. Je kunt dit venster sluiten en later terugkomen.",
+      "prepareBuildFailed": "Tilecast kon deze build niet voorbereiden.",
+      "prepareBuildTimedOut": "De voorbereiding van deze build duurde te lang. Probeer het opnieuw.",
+      "needsAttention": "Aandacht vereist",
+      "attentionElsewhere_one": "{{count}} uitrol voor een ander Player-type vereist aandacht.",
+      "attentionElsewhere_other": "{{count}} uitrollen voor andere Player-types vereisen aandacht.",
+      "inProgress": "In uitvoering",
+      "noActiveDeployments": "Er zijn momenteel geen Player-updates bezig.",
+      "rolloutSafeguards": "Uitrolbeveiligingen",
+      "buildScreenCount": "{{count}} passende schermen",
+      "attentionElsewhere": "{{count}} uitrollen voor andere Player-types vereisen aandacht."
     },
     "states": {
       "held": {
