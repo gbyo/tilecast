@@ -23,6 +23,7 @@
 #include "present-relay.h"
 #include "preview-pixels.h"
 #include "rw-channel.h"
+#include "wayland-presentation.h"
 
 G_BEGIN_DECLS
 
@@ -75,6 +76,7 @@ struct _TcHost {
   WebKitWebContext *web_context;
   WebKitNetworkSession *network_session;
   WebKitWebView *view;
+  TcWaylandPresentation *wayland_presentation;
   gboolean runtime_ready;
   JsonNode *runtime_support;
   guint web_process_terminations;

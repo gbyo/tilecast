@@ -56,6 +56,11 @@ The headless end-to-end test runs this path with SHM buffers. The DMA-BUF import
 
 ## Build and test
 
+The CMake build uses `wayland-scanner` and the stable `presentation-time`
+XML from `wayland-protocols`. The development and release builder images
+provide both. The finished renderer uses the existing `libwayland-client0`
+host dependency.
+
 ```sh
 docker build -t tilecast-wpe-dev -f ci/Dockerfile ci
 docker build -t tilecast-edge-dev -f ci/Dockerfile.edge ci

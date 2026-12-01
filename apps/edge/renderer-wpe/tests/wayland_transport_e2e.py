@@ -21,6 +21,7 @@ from wayland_handoff_probe import identity
 ADDRESS = Path("/run/tilecast-edge-desktop/wayland.sock")
 PROBE_ADDRESS = ADDRESS.with_name("probe.sock")
 OFFER = Path(__file__).resolve().parents[4] / "packages/edge-protocol/fixtures/wayland/offer-v1.hex"
+PRESENTATION = "wayland: compositor presented the renderer surface on an output"
 
 
 def stop(process):
@@ -214,6 +215,14 @@ def main():
             until(lambda: "set_fullscreen(" in trace.read_text() or process.poll() is not None)
             assert process.poll() is None, trace.read_text()
 
+        def presented(process, trace):
+            until(lambda: PRESENTATION in trace.read_text() or process.poll() is not None)
+            output = trace.read_text()
+            assert process.poll() is None and PRESENTATION in output, output
+            feedback = [line for line in output.splitlines() if "wp_presentation_feedback" in line]
+            assert any(".sync_output(" in line for line in feedback), output
+            assert any(".presented(" in line for line in feedback), output
+
         def offer_probe(address=ADDRESS):
             return start(stack, [sys.executable, __file__, "--probe-rights", str(runtime / "wayland-test"), str(address)],
                          stdout=subprocess.PIPE, text=True, **identity(desktop))
@@ -242,8 +251,10 @@ def main():
         assert probe.wait(timeout=5) == 0
         trace_content = trace.read_text()
         assert "get_xdg_surface(" not in trace_content, trace_content
+        assert PRESENTATION not in trace_content, trace_content
+        assert ".feedback(" not in trace_content, trace_content
         reports = [json.loads(line) for line in trace_content.splitlines() if line.startswith("{")]
-        assert reports == [{"usable": True, "outputs": 1}], trace_content
+        assert reports == [{"usable": True, "outputs": 1, "presentationFeedback": True}], trace_content
         state.touch()
         receiver, trace = launch("display-probe-locked", "--probe-wayland")
         probe = offer_probe(PROBE_ADDRESS)
@@ -270,12 +281,14 @@ def main():
         connector = start(stack, [args.connector], env=dict(env, WAYLAND_DISPLAY="wayland-test"), **identity(desktop))
         receiver, trace = launch("active")
         fullscreen(receiver, trace)
+        presented(receiver, trace)
         state.touch()
         rejected(receiver, trace, "desktop_session_locked")
         rejected(*launch("already-locked"), "desktop_session_locked")
         state.unlink()
         receiver, trace = launch("resumed")
         fullscreen(receiver, trace)
+        presented(receiver, trace)
         state.symlink_to(root / "no-session")
         rejected(receiver, trace, "desktop_session_unavailable")
         state.unlink()
@@ -283,8 +296,14 @@ def main():
         fullscreen(receiver, trace)
         stop(connector)
         rejected(receiver, trace, "desktop_handoff_closed")
+        receiver, trace = launch("compositor-loss")
+        probe = offer_probe()
+        read_line(probe)
+        presented(receiver, trace)
         stop(compositor)
-        print("Wayland desktop transport passed UID, descriptor, WebKit inheritance, preflight, lock, logout, reconnect and lease checks")
+        rejected(receiver, trace, "compositor disconnected")
+        assert probe.wait(timeout=5) == 0
+        print("Wayland desktop transport passed UID, descriptor, WebKit inheritance, preflight, presentation, lock, logout, reconnect, lease and compositor-loss checks")
 
 
 if __name__ == "__main__":

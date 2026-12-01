@@ -173,8 +173,9 @@ same handoff when the graphical session has no user manager. The probe
 socket and task have no boot enablement and no
 dependency on the daemon, remote website renderer, display manager or
 console. The probe opens no window and starts no WebKit page. Its report
-counts the outputs that WPEPlatform sees. The migrator still needs the
-offline playback self-test and fresh evidence during settlement.
+counts the outputs that WPEPlatform sees and confirms that the compositor
+advertises `presentation-time`. The migrator still needs the offline
+playback self-test and fresh evidence during settlement.
 
 ## Readiness, settlement, and Activity
 
@@ -221,7 +222,12 @@ It does not count as a renderer crash or a software update failure by itself.
   Edge reads the presence of the root-owned desktop profile at startup.
   Runtime progress drives local playback health and recovery. Until Edge
   has qualified compositor feedback, desktop mode withholds playback
-  Activity, heartbeat playback claims, and settlement evidence.
+  Activity, heartbeat playback claims, and settlement evidence. The Wayland
+  renderer can diagnose presentation of its own surface using the stable
+  `presentation-time` protocol. This diagnostic requires both `presented`
+  and `sync_output` for the same commit. The separate display probe still
+  opens no window. The diagnostic does not establish which activation the
+  renderer presented.
 - **Preview and Watch Live.** Continue to capture Edge's own presentation.
   Mark capture unavailable when session loss makes the renderer
   unavailable. A capture cannot prove that another person saw the window.

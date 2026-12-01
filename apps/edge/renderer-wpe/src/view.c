@@ -487,6 +487,8 @@ tc_view_create (TcHost *host, GError **error)
     wpe_toplevel_fullscreen (toplevel);
   wpe_toplevel_set_title (toplevel, "Tilecast");
 
+  if (host->platform == TC_PLATFORM_WAYLAND)
+    host->wayland_presentation = tc_wayland_presentation_watch (wpe_view);
   webkit_web_view_load_uri (host->view, RUNTIME_URI);
   return TRUE;
 }

@@ -304,15 +304,18 @@ main (int argc, char **argv)
   }
   if (probe_wayland) {
     const char *reason = NULL;
-    gboolean current = tc_desktop_session_current (&desktop, &reason);
+    const char *feedback_error = tc_wayland_presentation_check (host.display);
     guint outputs = wpe_display_get_n_screens (host.display);
+    if (outputs == 0)
+      feedback_error = "desktop_output_unavailable";
+    gboolean current = tc_desktop_session_current (&desktop, &reason);
     tc_desktop_session_close (&desktop);
     g_clear_object (&host.display);
-    if (!current || outputs == 0) {
-      g_printerr ("wayland: %s\n", current ? "desktop_output_unavailable" : reason);
+    if (!current || feedback_error != NULL) {
+      g_printerr ("wayland: %s\n", current ? feedback_error : reason);
       return 4;
     }
-    g_print ("{\"usable\":true,\"outputs\":%u}\n", outputs);
+    g_print ("{\"usable\":true,\"outputs\":%u,\"presentationFeedback\":true}\n", outputs);
     return 0;
   }
   if (host.platform == TC_PLATFORM_WAYLAND)
@@ -362,6 +365,7 @@ main (int argc, char **argv)
   g_clear_pointer (&host.runtime_support, json_node_unref);
 
   tc_preview_detach_view (&host);
+  g_clear_pointer (&host.wayland_presentation, tc_wayland_presentation_free);
   g_clear_object (&host.view);
   g_clear_object (&host.network_session);
   g_clear_object (&host.web_context);

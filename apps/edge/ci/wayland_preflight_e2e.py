@@ -114,9 +114,10 @@ def main():
         m.run(*USER_CTL, "daemon-reload")
         m.run(*USER_CTL, "set-environment", f"WAYLAND_DISPLAY={DISPLAY}")
         report = json.loads(m.output(m.MIGRATE, "check-desktop"))
-        assert report == {"outputs": 1, "usable": True}, report
+        assert report == {"outputs": 1, "usable": True, "presentationFeedback": True}, report
         trace = (PROBE_RUN / "wayland-probe.err").read_text()
-        assert "get_registry(" in trace and "get_xdg_surface(" not in trace, trace
+        assert "get_registry(" in trace and "wp_presentation" in trace, trace
+        assert "get_xdg_surface(" not in trace and ".feedback(" not in trace, trace
         assert not SOCKET.exists()
         assert m.run(*USER_CTL, "is-active", CONNECTOR, check=False, capture_output=True).stdout.strip() == b"inactive"
 
