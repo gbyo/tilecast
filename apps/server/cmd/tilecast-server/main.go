@@ -41,6 +41,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/httpapi"
 	"github.com/tilecast/tilecast/apps/server/internal/integrations"
 	"github.com/tilecast/tilecast/apps/server/internal/layouts"
+	"github.com/tilecast/tilecast/apps/server/internal/managed"
 	"github.com/tilecast/tilecast/apps/server/internal/managedpresentations"
 	"github.com/tilecast/tilecast/apps/server/internal/media"
 	"github.com/tilecast/tilecast/apps/server/internal/mosaic"
@@ -450,6 +451,13 @@ func serve() {
 		})
 		defer demoRuntime.Stop()
 	}
+	// A Managed deployment names the Supervisor socket. The link never
+	// decides whether the installation is Managed; the configuration does.
+	var managedLink *managed.Link
+	if cfg.Supervisor.Managed() {
+		managedLink = managed.NewLink(cfg.Supervisor.Socket, cfg.Supervisor.Token, version.Display(), logger)
+		go managedLink.Run(ctx)
+	}
 	handler := httpapi.New(httpapi.Dependencies{
 		Auth:                 authService,
 		PublicURL:            cfg.PublicURL,
@@ -494,7 +502,13 @@ func serve() {
 			MaxIdentifySeconds:          cfg.Operations.MaxIdentifySeconds,
 			CommandRetentionDays:        cfg.Operations.CommandRetentionDays,
 		},
-		Demo: demoRuntime,
+		Demo:       demoRuntime,
+		Managed:    managedLink,
+		Deployment: cfg.Inventory,
+		StorageRoots: httpapi.StorageRoots{
+			Media: cfg.Media.Root, Backups: cfg.Backup.Root, Updates: cfg.Updates.Root, Packages: cfg.Packages.Root,
+			MediaReservedBytes: int64(cfg.Media.ReservedFreeBytes), BackupReservedBytes: cfg.Backup.ReservedFreeBytes,
+		},
 	})
 
 	server := &http.Server{

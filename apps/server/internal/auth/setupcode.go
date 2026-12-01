@@ -2,6 +2,7 @@ package auth
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/hex"
@@ -154,3 +155,24 @@ func (s *Service) RequireSetupCode(code *SetupCode) {
 func (s *Service) SetupCodeRequired() bool {
 	return s.setupCode != nil
 }
+
+// VerifySetupCode checks a setup code before the Owner account form is
+// shown. It applies the same check and the same failure count as setup,
+// so it gives no extra guesses, and it does not consume the code.
+func (s *Service) VerifySetupCode(ctx context.Context, code string) error {
+	if s.setupCode == nil {
+		return ErrSetupCodeNotUsed
+	}
+	required, err := s.SetupRequired(ctx)
+	if err != nil {
+		return err
+	}
+	if !required {
+		return ErrSetupComplete
+	}
+	return s.setupCode.Check(code, time.Now())
+}
+
+// ErrSetupCodeNotUsed answers a code check on an installation without a
+// setup code (Tilecast Container).
+var ErrSetupCodeNotUsed = errors.New("this installation does not use a setup code")

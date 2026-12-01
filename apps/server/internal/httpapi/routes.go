@@ -53,6 +53,7 @@ func (s *server) routes() chi.Router {
 		api.With(s.installRateLimit).Get("/install/presentation-network/helper.sha256", s.presentationNetworkHelperChecksum)
 		api.Get("/auth/status", s.authStatus)
 		api.With(s.authRateLimit).Post("/auth/setup", s.setup)
+		api.With(s.authRateLimit).Post("/auth/setup/code", s.verifySetupCode)
 		api.With(s.authRateLimit).Post("/auth/login", s.login)
 		api.With(s.requireSession, s.requireCSRF).Post("/auth/logout", s.logout)
 		api.With(s.authRateLimit).Post("/auth/mfa/verify", s.verifyMFA)
@@ -258,6 +259,23 @@ func (s *server) routes() chi.Router {
 			dashboard.With(s.requireCapability(auth.CapScreenManage), s.requireCSRF, s.requireScope("write")).Delete("/screens/{id}/policy", s.deleteScreenPolicy)
 			dashboard.With(s.requireCapability(auth.CapSystemManage), s.requireScope("read")).Get("/system/status", s.systemStatus)
 			dashboard.With(s.requireCapability(auth.CapSystemManage), s.requireCSRF, s.requireScope("admin")).Post("/system/maintenance/{action}", s.systemMaintenance)
+			// Installation management. Every route needs system.manage and a
+			// Studio browser session; host operations and installation
+			// configuration changes also need the Owner role and CSRF. The
+			// Supervisor validates and rate-limits each request again.
+			studioSystem := dashboard.With(s.requireCapability(auth.CapSystemManage), s.requireStudioSession)
+			studioSystem.Get("/system/installation", s.systemInstallation)
+			studioSystem.Get("/system/storage", s.systemStorage)
+			studioSystem.Get("/system/resources", s.systemResources)
+			studioSystem.Get("/system/configuration", s.systemConfiguration)
+			studioSystem.Get("/system/managed/diagnostics", s.managedDiagnostics)
+			studioSystem.Get("/system/managed/jobs", s.managedJobs)
+			studioSystem.Get("/system/managed/jobs/{id}", s.managedJob)
+			studioSystem.Get("/system/managed/email", s.managedEmail)
+			studioSystem.With(s.requireOwner).Get("/system/managed/logs", s.managedLogs)
+			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/repair", s.managedRepair)
+			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/restart", s.managedRestart)
+			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Put("/system/managed/email", s.updateManagedEmail)
 			if s.backups != nil {
 				dashboard.With(s.requireCapability(auth.CapSystemBackups), s.requireScope("admin")).Get("/system/backups", s.listBackups)
 				dashboard.With(s.requireCapability(auth.CapSystemBackups), s.requireCSRF, s.requireScope("admin")).Post("/system/backups", s.createBackup)
