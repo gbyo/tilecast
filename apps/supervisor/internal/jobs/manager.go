@@ -18,6 +18,9 @@ import (
 // ErrBusy answers a request while another maintenance job runs.
 var ErrBusy = errors.New("another maintenance operation is running")
 
+// ErrSuperseded answers a retry when another job has since been accepted.
+var ErrSuperseded = errors.New("another maintenance operation superseded the retry")
+
 // maxResources bounds the progress records kept for one job.
 const maxResources = 64
 
@@ -41,6 +44,9 @@ type Request struct {
 	Requester  string
 	Generation uint64
 	Services   []string
+	// AfterJob restricts a retry to the last accepted job, so automatic
+	// recovery cannot undo a subsequent administrator's operation.
+	AfterJob string
 }
 
 // Manager starts jobs and serializes maintenance.
@@ -49,9 +55,10 @@ type Manager struct {
 	logger *slog.Logger
 	ctx    context.Context
 
-	mu      sync.Mutex
-	running string
-	wg      sync.WaitGroup
+	mu          sync.Mutex
+	running     string
+	lastStarted string
+	wg          sync.WaitGroup
 }
 
 // NewManager returns a manager. Jobs stop when ctx ends.
@@ -66,6 +73,10 @@ func (m *Manager) Start(request Request, run Func) (state.Job, error) {
 	if err := m.ctx.Err(); err != nil {
 		m.mu.Unlock()
 		return state.Job{}, err
+	}
+	if request.AfterJob != "" && request.AfterJob != m.lastStarted {
+		m.mu.Unlock()
+		return state.Job{}, ErrSuperseded
 	}
 	if m.running != "" {
 		running := m.running
@@ -83,6 +94,7 @@ func (m *Manager) Start(request Request, run Func) (state.Job, error) {
 		return state.Job{}, fmt.Errorf("record job: %w", err)
 	}
 	m.running = job.ID
+	m.lastStarted = job.ID
 	m.wg.Add(1)
 	m.mu.Unlock()
 

@@ -50,6 +50,9 @@ func NewClient(socket string) *Client {
 	return &Client{socket: socket, http: &http.Client{Transport: transport}}
 }
 
+// CloseIdleConnections releases unused connections when the client is done.
+func (c *Client) CloseIdleConnections() { c.http.CloseIdleConnections() }
+
 // Status returns the overview.
 func (c *Client) Status(ctx context.Context) (supervisor.Status, error) {
 	var status supervisor.Status

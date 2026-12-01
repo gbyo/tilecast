@@ -88,10 +88,14 @@ request receives `409 operation_in_progress`.
 A reconcile records the checkpoints `rendered`, `services-up`, `verified`, and
 `committed`. When the Supervisor starts, it marks every unfinished job
 `interrupted` before it accepts requests, then starts a reconcile when Docker
-and the maintenance slot are available. If a job status write fails, the
-Supervisor retries that write before it releases the maintenance slot. It does
-not repeat a completed Docker operation. The Supervisor keeps the newest 200
-jobs.
+and the maintenance slot are available. It waits for that job to finish.
+If Docker access, image pull, service startup, or readiness fails, recovery
+tries again with a delay that increases from five seconds to five minutes.
+It stops on other failures, when the Supervisor stops, or when another
+maintenance job supersedes the failed recovery job. If a job status write
+fails, the Supervisor retries that write before it releases the maintenance
+slot. It does not repeat a completed Docker operation. The Supervisor keeps
+the newest 200 jobs.
 
 ## Management protocol
 
@@ -140,9 +144,11 @@ the first detection time in the state file until the issue clears.
 ## systemd
 
 `tilecast-supervisor.socket` creates the socket. `tilecast-supervisor.service`
-is `Type=notify` with `WatchdogSec=60s`. The Supervisor sends `READY=1`
-after the API accepts requests and withholds the watchdog ping when the state
-file is unusable. systemd stops restarting the service after five failures in
+is `Type=notify` with `WatchdogSec=60s`. Docker is a wanted dependency, not a
+required dependency. The management API remains available for diagnostics
+when Docker fails to start or its socket does not exist. The Supervisor sends
+`READY=1` after the API accepts requests and withholds the watchdog ping when
+the state file is unusable. systemd stops restarting the service after five failures in
 ten minutes. Logs go to the journal with `TC_` fields, for example
 `journalctl -u tilecast-supervisor TC_JOB=<id>`.
 
