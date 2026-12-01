@@ -311,6 +311,8 @@ Local files (the legacy import and development fixtures) use the same verified c
 
 The origin source keeps the Electron player's resume rules: `Range` with `If-Range` set to the server's strong validator; a `200` answer to a range request restarts from zero; `401`, `403`, `404` and `410` end that source; other failures are transient and keep the partial. Download paths come from the manifest and must be plain `/api/v1/player/` paths without a query, fragment or dot segment.
 
+A partial that already contains the expected number of bytes is verified and committed locally before opening any source, including after a crash or a transport failure at the end of a download. If verification fails, the partial is discarded and any remaining source starts from zero. This avoids requesting a range at the end of an object without weakening size or digest verification.
+
 Sources implement one trait, `edge_cas::BlobSource`, and the `Fetcher` tries them in order. A source never decides integrity; the store does. This is the extension seam for a later source such as a release-artifact store. Edge 1 carries no peer source.
 
 ### 9.3 Pins, limits and eviction
