@@ -1303,7 +1303,8 @@
         "active": "सक्रिय",
         "paused": "रुका हुआ",
         "completed": "पूरा हुआ",
-        "cancelled": "रद्द किया गया"
+        "cancelled": "रद्द किया गया",
+        "completedWithIssues": "समस्याओं के साथ पूर्ण"
       },
       "deployments": "तैनाती",
       "releases": "विज्ञप्ति",
@@ -1395,7 +1396,38 @@
       "certificate": "हस्ताक्षर प्रमाणपत्र SHA-256",
       "releaseNotes": "नोट जारी करें",
       "noNotes": "कोई रिलीज़ नोट उपलब्ध नहीं कराया गया.",
-      "trustedKeyMissing": "रिलीज़ आयात करने से पहले सर्वर पर विश्वसनीय अपडेट मेनिफेस्ट सार्वजनिक कुंजी कॉन्फ़िगर करें।"
+      "trustedKeyMissing": "रिलीज़ आयात करने से पहले सर्वर पर विश्वसनीय अपडेट मेनिफेस्ट सार्वजनिक कुंजी कॉन्फ़िगर करें।",
+      "architectures": {
+        "x86_64": "Intel / AMD 64-bit",
+        "aarch64": "ARM64",
+        "standard": "मानक बिल्ड"
+      },
+      "playerFamilyHint": "चुनें कि आप किस Tilecast Player को अपडेट कर रहे हैं। आप परिनियोजन प्रक्रिया छोड़े बिना इसे बदल सकते हैं।",
+      "chooseVersion": "एक संस्करण चुनें",
+      "versionLabel": "संस्करण",
+      "buildLabel": "आर्किटेक्चर",
+      "buildHint": "उस CPU आर्किटेक्चर को चुनें जो अपडेट की जाने वाली स्क्रीन से मेल खाता हो।",
+      "singleBuildHint": "इस संस्करण में इस Player प्रकार के लिए एक ही बिल्ड है, इसलिए Tilecast ने उसे चुन लिया है।",
+      "buildReady": "तैयार",
+      "buildPrepareNeeded": "डाउनलोड होगा",
+      "buildScreenCount_one": "{{count}} मेल खाने वाली स्क्रीन",
+      "buildScreenCount_other": "{{count}} मेल खाने वाली स्क्रीन",
+      "noReleasesForFamily": "{{family}} के लिए कोई रिलीज़ उपलब्ध नहीं है।",
+      "prepareBuildAction": "बिल्ड तैयार करें",
+      "preparingBuild": "बिल्ड तैयार हो रहा है…",
+      "startingPreparation": "तैयारी शुरू हो रही है…",
+      "preparationContinuesHint": "तैयारी सर्वर पर जारी रहेगी। आप यह संवाद बंद करके बाद में लौट सकते हैं।",
+      "prepareBuildFailed": "Tilecast इस बिल्ड को तैयार नहीं कर सका।",
+      "prepareBuildTimedOut": "बिल्ड की तैयारी में बहुत समय लगा। पुनः प्रयास करें।",
+      "needsAttention": "ध्यान देने की आवश्यकता",
+      "attentionElsewhere_one": "अन्य Player प्रकार में {{count}} परिनियोजन पर ध्यान देने की आवश्यकता है।",
+      "attentionElsewhere_other": "अन्य Player प्रकारों में {{count}} परिनियोजन पर ध्यान देने की आवश्यकता है।",
+      "inProgress": "प्रगति पर",
+      "noActiveDeployments": "अभी कोई Player अपडेट नहीं चल रहा है।",
+      "rolloutSafeguards": "परिनियोजन सुरक्षा उपाय",
+      "buildScreenCount": "{{count}} मेल खाने वाली स्क्रीन",
+      "attentionElsewhere": "अन्य Player प्रकारों में {{count}} परिनियोजन पर ध्यान देने की आवश्यकता है।",
+      "prepareAndContinue": "तैयार करें और जारी रखें"
     },
     "states": {
       "held": {

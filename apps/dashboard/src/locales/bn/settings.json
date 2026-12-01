@@ -1424,7 +1424,8 @@
         "active": "সক্রিয়",
         "paused": "বিরত",
         "completed": "সম্পন্ন",
-        "cancelled": "বাতিল"
+        "cancelled": "বাতিল",
+        "completedWithIssues": "সমস্যাসহ সম্পন্ন"
       },
       "deployments": "ডিপ্লয়মেন্ট",
       "releases": "রিলিজ",
@@ -1516,7 +1517,38 @@
       "certificate": "স্বাক্ষরকারী সার্টিফিকেট SHA-256",
       "releaseNotes": "রিলিজ নোট",
       "noNotes": "কোনো রিলিজ নোট দেওয়া হয়নি।",
-      "trustedKeyMissing": "রিলিজ ইমপোর্টের আগে সার্ভারে বিশ্বস্ত আপডেট ম্যানিফেস্টের পাবলিক কী কনফিগার করুন।"
+      "trustedKeyMissing": "রিলিজ ইমপোর্টের আগে সার্ভারে বিশ্বস্ত আপডেট ম্যানিফেস্টের পাবলিক কী কনফিগার করুন।",
+      "architectures": {
+        "x86_64": "Intel / AMD 64-bit",
+        "aarch64": "ARM64",
+        "standard": "স্ট্যান্ডার্ড বিল্ড"
+      },
+      "playerFamilyHint": "কোন Tilecast Player আপডেট করছেন তা বেছে নিন। ডিপ্লয়মেন্ট প্রক্রিয়া না ছেড়েই এটি বদলাতে পারবেন।",
+      "chooseVersion": "একটি সংস্করণ বেছে নিন",
+      "versionLabel": "সংস্করণ",
+      "buildLabel": "আর্কিটেকচার",
+      "buildHint": "যেসব স্ক্রিন আপডেট করতে চান সেগুলোর CPU আর্কিটেকচার বেছে নিন।",
+      "singleBuildHint": "এই সংস্করণে এই ধরনের প্লেয়ারের জন্য একটি বিল্ড আছে, তাই Tilecast সেটি নির্বাচন করেছে।",
+      "buildReady": "প্রস্তুত",
+      "buildPrepareNeeded": "ডাউনলোড হবে",
+      "buildScreenCount_one": "{{count}}টি মিলে যাওয়া স্ক্রিন",
+      "buildScreenCount_other": "{{count}}টি মিলে যাওয়া স্ক্রিন",
+      "noReleasesForFamily": "{{family}}-এর জন্য কোনো রিলিজ নেই।",
+      "prepareBuildAction": "বিল্ড প্রস্তুত করুন",
+      "preparingBuild": "বিল্ড প্রস্তুত হচ্ছে…",
+      "startingPreparation": "প্রস্তুতি শুরু হচ্ছে…",
+      "preparationContinuesHint": "প্রস্তুতি সার্ভারে চলবে। এই ডায়ালগ বন্ধ করে পরে ফিরে আসতে পারেন।",
+      "prepareBuildFailed": "Tilecast এই বিল্ড প্রস্তুত করতে পারেনি।",
+      "prepareBuildTimedOut": "এই বিল্ড প্রস্তুত করতে অতিরিক্ত সময় লেগেছে। আবার চেষ্টা করুন।",
+      "needsAttention": "মনোযোগ প্রয়োজন",
+      "attentionElsewhere_one": "অন্য ধরনের প্লেয়ারে {{count}}টি ডিপ্লয়মেন্টে মনোযোগ প্রয়োজন।",
+      "attentionElsewhere_other": "অন্য ধরনের প্লেয়ারে {{count}}টি ডিপ্লয়মেন্টে মনোযোগ প্রয়োজন।",
+      "inProgress": "চলছে",
+      "noActiveDeployments": "এখন কোনো প্লেয়ার আপডেট চলছে না।",
+      "rolloutSafeguards": "ডিপ্লয়মেন্টের সুরক্ষা ব্যবস্থা",
+      "buildScreenCount": "{{count}}টি মিলে যাওয়া স্ক্রিন",
+      "attentionElsewhere": "অন্য ধরনের প্লেয়ারে {{count}}টি ডিপ্লয়মেন্টে মনোযোগ প্রয়োজন।",
+      "prepareAndContinue": "প্রস্তুত করুন ও এগিয়ে যান"
     },
     "states": {
       "held": {

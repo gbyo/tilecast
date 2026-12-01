@@ -1305,7 +1305,8 @@
         "active": "Actif",
         "paused": "En pause",
         "completed": "Terminé",
-        "cancelled": "Annulé"
+        "cancelled": "Annulé",
+        "completedWithIssues": "Terminé avec des problèmes"
       },
       "deployments": "Déploiements",
       "releases": "Sorties",
@@ -1403,7 +1404,40 @@
       "selectedCount_many": "Écrans {{count}} sélectionnés",
       "canarySummary_many": "Écrans canari {{count}}",
       "offlineWarning_many": "Les écrans {{count}} n’ont pas de battement de cœur récent. Leurs commandes de mise à jour attendent la reconnexion et expirent au bout de sept jours.",
-      "currentWarning_many": "Les écrans {{count}} ont déjà cette version ou une version plus récente. Ils ne reçoivent aucune commande de mise à jour."
+      "currentWarning_many": "Les écrans {{count}} ont déjà cette version ou une version plus récente. Ils ne reçoivent aucune commande de mise à jour.",
+      "architectures": {
+        "x86_64": "Intel / AMD 64-bit",
+        "aarch64": "ARM64",
+        "standard": "Compilation standard"
+      },
+      "playerFamilyHint": "Choisissez le Tilecast Player à mettre à jour. Vous pouvez modifier ce choix sans quitter le déploiement.",
+      "chooseVersion": "Choisir une version",
+      "versionLabel": "Version",
+      "buildLabel": "Architecture",
+      "buildHint": "Choisissez l’architecture du processeur correspondant aux écrans à mettre à jour.",
+      "singleBuildHint": "Cette version n’a qu’une seule compilation pour ce type de Player. Tilecast l’a sélectionnée pour vous.",
+      "buildReady": "Prêt",
+      "buildPrepareNeeded": "À télécharger",
+      "buildScreenCount_one": "{{count}} écran correspondant",
+      "buildScreenCount_other": "{{count}} écrans correspondants",
+      "noReleasesForFamily": "Aucune version disponible pour {{family}}.",
+      "prepareBuildAction": "Préparer la compilation",
+      "preparingBuild": "Préparation de la compilation…",
+      "startingPreparation": "Lancement de la préparation…",
+      "preparationContinuesHint": "La préparation continue sur le serveur. Vous pouvez fermer cette fenêtre et revenir plus tard.",
+      "prepareBuildFailed": "Tilecast n’a pas pu préparer cette compilation.",
+      "prepareBuildTimedOut": "La préparation de cette compilation a pris trop de temps. Réessayez.",
+      "needsAttention": "À vérifier",
+      "attentionElsewhere_one": "{{count}} déploiement d’un autre type de Player nécessite votre attention.",
+      "attentionElsewhere_other": "{{count}} déploiements d’autres types de Player nécessitent votre attention.",
+      "inProgress": "En cours",
+      "noActiveDeployments": "Aucune mise à jour de Player n’est en cours.",
+      "rolloutSafeguards": "Protections du déploiement",
+      "buildScreenCount": "{{count}} écrans correspondants",
+      "buildScreenCount_many": "{{count}} écrans correspondants",
+      "attentionElsewhere": "{{count}} déploiements d’autres types de Player nécessitent votre attention.",
+      "attentionElsewhere_many": "{{count}} déploiements d’autres types de Player nécessitent votre attention.",
+      "prepareAndContinue": "Préparer et continuer"
     },
     "states": {
       "held": {

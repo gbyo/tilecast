@@ -1301,7 +1301,8 @@
         "active": "活跃",
         "paused": "已暂停",
         "completed": "已完成",
-        "cancelled": "取消"
+        "cancelled": "取消",
+        "completedWithIssues": "已完成但存在问题"
       },
       "deployments": "部署",
       "releases": "发布",
@@ -1387,7 +1388,36 @@
       "certificate": "签名证书 SHA-256",
       "releaseNotes": "发行说明",
       "noNotes": "未提供发行说明。",
-      "trustedKeyMissing": "在导入版本之前，在服务器上配置受信任的更新清单公钥。"
+      "trustedKeyMissing": "在导入版本之前，在服务器上配置受信任的更新清单公钥。",
+      "architectures": {
+        "x86_64": "Intel / AMD 64-bit",
+        "aarch64": "ARM64",
+        "standard": "标准构建"
+      },
+      "playerFamilyHint": "选择要更新的 Tilecast Player。无需退出部署流程即可更改。",
+      "chooseVersion": "选择版本",
+      "versionLabel": "版本",
+      "buildLabel": "架构",
+      "buildHint": "选择与要更新的屏幕相匹配的 CPU 架构。",
+      "singleBuildHint": "此版本只有一个适用于此 Player 类型的构建，因此 Tilecast 已为您选择。",
+      "buildReady": "就绪",
+      "buildPrepareNeeded": "将下载",
+      "buildScreenCount_other": "{{count}} 个匹配的屏幕",
+      "noReleasesForFamily": "没有适用于 {{family}} 的版本。",
+      "prepareBuildAction": "准备构建",
+      "preparingBuild": "正在准备构建…",
+      "startingPreparation": "正在开始准备…",
+      "preparationContinuesHint": "准备工作将在服务器上继续。您可以关闭此对话框，稍后返回。",
+      "prepareBuildFailed": "Tilecast 无法准备此构建。",
+      "prepareBuildTimedOut": "准备此构建耗时过长。请重试。",
+      "needsAttention": "需要关注",
+      "attentionElsewhere_other": "其他 Player 类型有 {{count}} 个部署需要关注。",
+      "inProgress": "进行中",
+      "noActiveDeployments": "当前没有正在运行的 Player 更新。",
+      "rolloutSafeguards": "部署保护措施",
+      "buildScreenCount": "{{count}} 个匹配的屏幕",
+      "attentionElsewhere": "其他 Player 类型有 {{count}} 个部署需要关注。",
+      "prepareAndContinue": "准备并继续"
     },
     "states": {
       "held": {
