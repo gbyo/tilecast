@@ -1568,6 +1568,10 @@
     }
   },
   "livePreview": {
+    "startupFailure": {
+      "drm_display_unavailable": "Edge не удалось открыть графическое устройство. На выделенном плеере проверьте, запущен ли дисплейный менеджер рабочего стола.",
+      "renderer_startup_failed": "Проверьте журналы службы рендерера на плеере."
+    },
     "title": "Прямой предпросмотр",
     "onDemand": "По запросу",
     "watchLive": "Смотреть прямой эфир",
@@ -1676,6 +1680,8 @@
       "unknown": "Неизвестно"
     },
     "causes": {
+      "drm_display_unavailable": "Дисплей DRM недоступен",
+      "renderer_startup_failed": "Не удалось запустить рендерер",
       "screen_disabled": "Экран отключён",
       "credential_revoked": "Учётные данные отозваны",
       "awaiting_player": "Ожидание проигрывателя",

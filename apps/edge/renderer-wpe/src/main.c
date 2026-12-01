@@ -237,7 +237,10 @@ main (int argc, char **argv)
   host.display = create_display (host.platform);
   if (!wpe_display_connect (host.display, &error)) {
     g_printerr ("tilecast-renderer-wpe: cannot open %s display: %s\n", platform ? platform : "drm", error->message);
-    return 4;
+    /* tilecastd reads the systemd exit status even when IPC never starts.
+     * Keep 4 for general startup failures and reserve 20 for DRM display
+     * initialization. No diagnostic text or device path leaves the host. */
+    return host.platform == TC_PLATFORM_DRM ? 20 : 4;
   }
   wpe_display_set_primary (host.display);
   /* No viewer preference: see motion-setting.h for why the value depends on

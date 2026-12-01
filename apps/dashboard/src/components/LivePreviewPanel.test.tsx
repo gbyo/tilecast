@@ -11,6 +11,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LivePreviewPanel } from "./LivePreviewPanel";
+import type { PlayerHealth } from "../api/types";
 
 const { screenMock, metadataMock, renewMock } = vi.hoisted(() => ({
   screenMock: vi.fn(),
@@ -48,13 +49,17 @@ const preview = {
   fileSize: 1024,
 };
 
-function renderPanel(onOpenHistory?: () => void) {
+function renderPanel(onOpenHistory?: () => void, health?: PlayerHealth) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   const view = render(
     <QueryClientProvider client={client}>
-      <LivePreviewPanel screenId="screen-1" onOpenHistory={onOpenHistory} />
+      <LivePreviewPanel
+        screenId="screen-1"
+        onOpenHistory={onOpenHistory}
+        health={health}
+      />
     </QueryClientProvider>,
   );
   return { client, ...view };
@@ -98,6 +103,61 @@ describe("LivePreviewPanel", () => {
       await screen.findByRole("button", { name: "Snapshot history" }),
     );
     expect(onOpenHistory).toHaveBeenCalledTimes(1);
+  });
+
+  it("explains why an online player cannot capture a DRM display", async () => {
+    metadataMock.mockResolvedValue({
+      ...preview,
+      status: "capture_error",
+      imageAvailable: false,
+      captureFailureStatus: "drm_display_unavailable",
+    });
+    renderPanel();
+    expect(
+      await screen.findByText(
+        /check whether a desktop display manager is running/i,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("DRM display unavailable")).toHaveLength(2);
+    expect(
+      screen.queryByAltText("Current Tilecast output for Lobby"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows current player health before a diagnostic preview capture arrives", async () => {
+    metadataMock.mockResolvedValue({
+      ...preview,
+      status: "unavailable",
+      imageAvailable: false,
+    });
+    renderPanel(undefined, {
+      state: "renderer_unavailable",
+      cause: "renderer_startup_failed",
+    });
+    expect(
+      await screen.findByText("Check the renderer service logs on the player."),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps protected previews protected even if a renderer failure was reported", async () => {
+    metadataMock.mockResolvedValue({
+      ...preview,
+      status: "unavailable",
+      imageAvailable: false,
+      captureFailureStatus: "sensitive_admin",
+    });
+    renderPanel(undefined, {
+      state: "renderer_unavailable",
+      cause: "renderer_startup_failed",
+    });
+    expect(
+      await screen.findByText(
+        "Preview is paused while a protected player screen is open.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Renderer failed to start"),
+    ).not.toBeInTheDocument();
   });
 
   it("shows an image error and recovers only for a newer capture", async () => {

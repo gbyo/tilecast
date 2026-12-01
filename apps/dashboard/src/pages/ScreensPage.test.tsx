@@ -559,6 +559,17 @@ describe("screen management", () => {
       expect(screen.queryByText("Preview unavailable")).not.toBeInTheDocument();
     });
 
+    it("names the DRM startup failure while the player remains online", async () => {
+      const rail = await renderCard("online", {
+        status: "capture_error",
+        imageAvailable: false,
+        captureFailureStatus: "drm_display_unavailable",
+      });
+      expect(rail).toHaveAttribute("data-state", "error");
+      expect(screen.getByText("DRM display unavailable")).toBeInTheDocument();
+      expect(screen.queryByText("Capture error")).not.toBeInTheDocument();
+    });
+
     it("does not treat an unavailable preview as a failure", async () => {
       const rail = await renderCard("online", {
         status: "unavailable",

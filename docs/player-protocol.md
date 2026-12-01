@@ -123,6 +123,17 @@ heartbeat field ships server-first: the strict HTTP fallback rejects a
 heartbeat with unknown fields, so the server accepts a field before any
 player sends it.
 
+Edge reports `renderer_startup_failed` or `drm_display_unavailable` when
+the renderer fails before IPC startup. These are stable, bounded tokens,
+not raw system logs. They use the existing `lastRendererFailure` heartbeat
+field for diagnostic history and the telemetry `rendererState` field for
+current health. The server maps fresh startup-failure telemetry to
+`renderer_unavailable` with the specific cause. New playback progress or
+a later renderer observation supersedes that failure. A preview attempt may
+report the same codes as `failureStatus` without an image. These failure
+codes do not grant access to a cached preview or change protected capture
+checks.
+
 Edge also reports stream-backed video: the `media-streaming` presentation
 capability and the activation's `streamBackedAssetCount`, the number of
 videos playing through origin range reads without a complete local copy.

@@ -1494,6 +1494,10 @@
     }
   },
   "livePreview": {
+    "startupFailure": {
+      "drm_display_unavailable": "Edge ग्राफ़िक्स डिवाइस नहीं खोल सका। समर्पित साइनेज प्लेयर पर जाँचें कि डेस्कटॉप डिस्प्ले मैनेजर चल रहा है या नहीं।",
+      "renderer_startup_failed": "प्लेयर पर रेंडरर सेवा के लॉग देखें।"
+    },
     "title": "लाइव पूर्वावलोकन",
     "onDemand": "मांग पर",
     "watchLive": "लाइव देखें",
@@ -1602,6 +1606,8 @@
       "unknown": "अज्ञात"
     },
     "causes": {
+      "drm_display_unavailable": "DRM डिस्प्ले उपलब्ध नहीं है",
+      "renderer_startup_failed": "रेंडरर शुरू नहीं हो सका",
       "screen_disabled": "स्क्रीन अक्षम",
       "credential_revoked": "क्रेडेंशियल निरस्त कर दिया गया",
       "awaiting_player": "प्रतीक्षारत खिलाड़ी",

@@ -75,6 +75,13 @@ trait Manager {
         force: bool,
     ) -> zbus::Result<(bool, Vec<(String, String, String)>)>;
     fn disable_unit_files(&self, files: &[&str], runtime: bool) -> zbus::Result<Vec<(String, String, String)>>;
+    fn mask_unit_files(
+        &self,
+        files: &[&str],
+        runtime: bool,
+        force: bool,
+    ) -> zbus::Result<Vec<(String, String, String)>>;
+    fn unmask_unit_files(&self, files: &[&str], runtime: bool) -> zbus::Result<Vec<(String, String, String)>>;
     fn add_dependency_unit_files(
         &self,
         files: &[&str],
@@ -546,13 +553,19 @@ impl Host for LinuxHost {
         let path = self.unit_path(name).await?;
         let unit = "org.freedesktop.systemd1.Unit";
         let load: String = self.property(&path, unit, "LoadState").await?;
-        if load != "loaded" {
-            return Ok(UnitState { loaded: false, id: name.to_owned(), enabled: false, active: false });
+        if !matches!(load.as_str(), "loaded" | "masked") {
+            return Ok(UnitState { id: name.to_owned(), ..UnitState::default() });
         }
         let id: String = self.property(&path, unit, "Id").await?;
         let file_state: String = self.property(&path, unit, "UnitFileState").await?;
         let active: String = self.property(&path, unit, "ActiveState").await?;
-        Ok(UnitState { loaded: true, id, enabled: is_enabled(&file_state), active: is_active(&active) })
+        Ok(UnitState {
+            loaded: load == "loaded",
+            id,
+            enabled: is_enabled(&file_state),
+            masked: file_state == "masked",
+            active: is_active(&active),
+        })
     }
 
     async fn enable(&self, units: &[&str]) -> Result<(), HostError> {
@@ -562,6 +575,25 @@ impl Host for LinuxHost {
 
     async fn disable(&self, units: &[&str]) -> Result<(), HostError> {
         self.manager().await?.disable_unit_files(units, false).await.map_err(|e| failed("disable", e))?;
+        self.reload().await
+    }
+
+    async fn mask_display_manager(&self, unit: &str) -> Result<(), HostError> {
+        // Never overwrite a locally installed unit file or another override.
+        self.manager()
+            .await?
+            .mask_unit_files(&[unit], false, false)
+            .await
+            .map_err(|e| failed("mask display manager", e))?;
+        self.reload().await
+    }
+
+    async fn unmask_display_manager(&self, unit: &str) -> Result<(), HostError> {
+        self.manager()
+            .await?
+            .unmask_unit_files(&[unit], false)
+            .await
+            .map_err(|e| failed("unmask display manager", e))?;
         self.reload().await
     }
 
@@ -719,6 +751,7 @@ impl Host for LinuxHost {
             loaded: get("LoadState") == "loaded",
             id: LEGACY_UNIT.to_owned(),
             enabled: is_enabled(get("UnitFileState")),
+            masked: get("UnitFileState") == "masked",
             active: is_active(get("ActiveState")),
         })
     }

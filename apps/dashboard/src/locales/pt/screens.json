@@ -1531,6 +1531,10 @@
     "queued_many": "Comandos {{count}} enfileirados{{failed}}."
   },
   "livePreview": {
+    "startupFailure": {
+      "drm_display_unavailable": "O Edge não conseguiu abrir o dispositivo gráfico. Num leitor dedicado, verifique se um gestor de ecrã do ambiente de trabalho está em execução.",
+      "renderer_startup_failed": "Consulte os registos do serviço de renderização no leitor."
+    },
     "title": "Visualização ao vivo",
     "onDemand": "Sob demanda",
     "watchLive": "Assistir ao vivo",
@@ -1639,6 +1643,8 @@
       "unknown": "Desconhecido"
     },
     "causes": {
+      "drm_display_unavailable": "Ecrã DRM indisponível",
+      "renderer_startup_failed": "O renderizador não iniciou",
       "screen_disabled": "Tela desativada",
       "credential_revoked": "Credencial revogada",
       "awaiting_player": "Aguardando jogador",

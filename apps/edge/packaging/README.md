@@ -90,7 +90,7 @@ The migration follows the binding sequence. It stops at the first failure:
 | 3    | Self-test: read the DRM outputs as `tilecast`, and run the real daemon and renderer on the built-in fixture until each item is proven.     | refused     |
 | 4    | Check the legacy player's cached presentation against the installed capability profile, offline.                                           | refused     |
 | 5    | Hold the migration lock. Hold Edge's commands (probation). Enable the boot recovery.                                                       | rolled back |
-| 6    | Disable and stop the legacy unit, the display manager and the console on tty1. Confirm that no legacy process runs.                        | rolled back |
+| 6    | Disable and stop the legacy unit, display manager and tty1 console; mask the DRM display manager. Confirm that no legacy process runs.     | rolled back |
 | 7    | Leave the legacy AppImage, data and unit files where they are. Record their digests.                                                       |             |
 | 8    | Copy the legacy state for the `tilecast` account and run `tilecastd import-legacy --refresh`. Remove the copy.                             | rolled back |
 | 9    | Enable and start Edge.                                                                                                                     | rolled back |
@@ -98,6 +98,12 @@ The migration follows the binding sequence. It stops at the first failure:
 | 11   | Accept: release Edge's commands, disable the boot recovery.                                                                                |             |
 
 "Refused" means nothing was changed. "Rolled back" means: Edge is disabled and confirmed stopped, then the display session and the legacy unit are restored exactly as they were, and the legacy files are compared with their digests. The attempt's record, with the reason, is in `tilecast-edge-migrate status`.
+
+On DRM hosts the mask applies to the actual display-manager unit, such as
+`lightdm.service`, not its generic alias. Package configuration can restore
+the alias after a disable. The migrator verifies the mask and inactive state
+during settlement, and rolls back if the display manager returns. Rollback
+removes the migration's mask and restores the original display session.
 
 A refusal or rollback names the layer that failed, and keeps at most 320 characters of what the machine said. Examples: `drm_probe_failed: exit status 127: error while loading shared libraries: ...` (the probe could not start), `self_test_failed: renderer_exited: signal 5: ...` (the renderer ended while the self-test host waited; the migrator stops at once, not after 120 s) and `self_test_failed: fixture_import_failed: ...`. The full list is in [`docs/tilecast-edge-sandbox-review.md`](../../../docs/tilecast-edge-sandbox-review.md) §6. The probe, the self-test host and the self-test renderer write standard error to `.err` files in `/run/tilecast-edge-migrate`, not to the journal. After acceptance, the stopped Electron player unit shows `disabled` and `inactive` (its `failed` state is cleared).
 

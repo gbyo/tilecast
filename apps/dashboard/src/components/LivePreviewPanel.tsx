@@ -19,6 +19,7 @@ import { livePreviewFrameStyle } from "./livePreviewFrameStyle";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { api } from "../api/client";
+import type { PlayerHealth } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
 import { apiErrorMessage, useFormatLocale } from "../i18n";
 import { useOpenNativePresentation } from "../native-presentation/openNativePresentation";
@@ -40,6 +41,7 @@ import {
   livePreviewState,
   previewAge,
   previewUnavailableMessage,
+  rendererStartupFailure,
 } from "./livePreviewState";
 
 const METADATA_REFRESH_MILLIS = 5_000;
@@ -54,9 +56,11 @@ const captureAgeToneClasses = {
 
 export function LivePreviewPanel({
   screenId,
+  health,
   onOpenHistory,
 }: {
   screenId: string;
+  health?: PlayerHealth;
   onOpenHistory?: () => void;
 }) {
   const auth = useAuth();
@@ -149,6 +153,20 @@ export function LivePreviewPanel({
     imageLoadFailed && imageUrl && (state === "live" || state === "stale")
       ? "image-error"
       : state;
+  const startupFailure =
+    !protectedPreview &&
+    (screen.data?.status === "online" || screen.data?.status === "recent") &&
+    (displayState === "capture-error" ||
+      displayState === "unavailable" ||
+      displayState === "loading")
+      ? (rendererStartupFailure(preview.data?.captureFailureStatus) ??
+        (health?.state === "renderer_unavailable"
+          ? rendererStartupFailure(health.cause)
+          : undefined))
+      : undefined;
+  const failureLabel = startupFailure
+    ? t(`playerHealth.causes.${startupFailure}`)
+    : undefined;
   const capturedAt = preview.data?.capturedAt
     ? new Date(preview.data.capturedAt)
     : null;
@@ -224,6 +242,7 @@ export function LivePreviewPanel({
             <PreviewState
               state={displayState}
               failureStatus={preview.data?.captureFailureStatus}
+              failureLabel={failureLabel}
             />
           )}
           {imageUrl && !imageLoadFailed && captureAge && (
@@ -244,10 +263,12 @@ export function LivePreviewPanel({
 
         <div className="grid gap-1" aria-live="polite">
           <strong className="text-sm font-medium">
-            {t(stateLabelKeys[displayState])}
+            {failureLabel ?? t(stateLabelKeys[displayState])}
           </strong>
           <span className="text-sm text-muted-foreground">
-            {stateDescription(displayState, previewError, t)}
+            {startupFailure
+              ? t(`livePreview.startupFailure.${startupFailure}`)
+              : stateDescription(displayState, previewError, t)}
           </span>
           {preview.data?.status === "capture_error" &&
             preview.data.imageAvailable && (
@@ -333,9 +354,11 @@ const stateDescriptionKeys = {
 function PreviewState({
   state,
   failureStatus,
+  failureLabel,
 }: {
   state: LivePreviewDisplayState;
   failureStatus?: string;
+  failureLabel?: string;
 }) {
   const { t } = useTranslation("screens");
   const content = {
@@ -347,12 +370,11 @@ function PreviewState({
     "image-error": [ImageOff, "livePreview.overlay.imageError"],
     live: [Monitor, "livePreview.overlay.live"],
   } as const;
-  const [Icon, messageKey] = content[state] ?? [
-    ImageOff,
-    "livePreview.overlay.unknown",
-  ];
+  const [Icon, messageKey] = content[
+    failureLabel ? "capture-error" : state
+  ] ?? [ImageOff, "livePreview.overlay.unknown"];
   const stateClasses =
-    state === "capture-error" || state === "image-error"
+    failureLabel || state === "capture-error" || state === "image-error"
       ? "bg-destructive/10 text-destructive"
       : state === "offline" || state === "unavailable"
         ? "bg-muted"
@@ -363,9 +385,10 @@ function PreviewState({
     >
       <Icon className="size-7" aria-hidden="true" />
       <span>
-        {messageKey
-          ? t(messageKey)
-          : previewUnavailableMessage(failureStatus, t)}
+        {failureLabel ??
+          (messageKey
+            ? t(messageKey)
+            : previewUnavailableMessage(failureStatus, t))}
       </span>
     </div>
   );

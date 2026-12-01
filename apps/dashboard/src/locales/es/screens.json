@@ -1531,6 +1531,10 @@
     }
   },
   "livePreview": {
+    "startupFailure": {
+      "drm_display_unavailable": "Edge no pudo abrir el dispositivo gráfico. En un reproductor dedicado, comprueba si hay un gestor de pantalla de escritorio en ejecución.",
+      "renderer_startup_failed": "Consulta los registros del servicio de renderizado en el reproductor."
+    },
     "title": "Vista previa en directo",
     "onDemand": "A petición",
     "watchLive": "Ver en directo",
@@ -1639,6 +1643,8 @@
       "unknown": "Desconocido"
     },
     "causes": {
+      "drm_display_unavailable": "Pantalla DRM no disponible",
+      "renderer_startup_failed": "El motor de renderizado no pudo iniciarse",
       "screen_disabled": "Pantalla deshabilitada",
       "credential_revoked": "Credencial revocada",
       "awaiting_player": "Esperando al reproductor",

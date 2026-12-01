@@ -395,7 +395,7 @@ impl<'a, H: Host> Migrator<'a, H> {
         if attempt.backend == Backend::Drm {
             for name in [DISPLAY_MANAGER_UNIT, CONSOLE_UNIT] {
                 let state = self.host.unit(name).await.map_err(|e| refuse(host_reason("display_unit", &e)))?;
-                if state.loaded && (state.enabled || state.active) {
+                if state.loaded && !state.masked && (name == DISPLAY_MANAGER_UNIT || state.enabled || state.active) {
                     attempt.display_units.push(UnitRecord {
                         name: state.id,
                         was_enabled: state.enabled,
@@ -510,8 +510,19 @@ impl<'a, H: Host> Migrator<'a, H> {
                 .await
                 .map_err(|e| roll_back(host_reason("display_disable", &e)))?;
             self.host.stop(&unit.name).await.map_err(|e| roll_back(host_reason("display_stop", &e)))?;
+            if unit.name != CONSOLE_UNIT {
+                // Debian display-manager packages can restore the alias at
+                // configuration time. Mask the canonical unit, not the alias.
+                // The previously unmasked unit was recorded before cutover,
+                // so recovery can undo this even after a crash.
+                self.host
+                    .mask_display_manager(&unit.name)
+                    .await
+                    .map_err(|e| roll_back(host_reason("display_mask", &e)))?;
+            }
         }
         self.crash(CrashPoint::AfterDisplayStopped)?;
+        self.verify_display_stopped(attempt).await?;
         if let Some(kiosk) = attempt.kiosk.clone() {
             let state = self.host.legacy_unit(&kiosk).await.map_err(|e| roll_back(host_reason("legacy_unit", &e)))?;
             if state.enabled || state.active {
@@ -540,6 +551,29 @@ impl<'a, H: Host> Migrator<'a, H> {
         }
         self.save(attempt, Phase::LegacyStopped, "legacy player and display session stopped")?;
         self.crash(CrashPoint::AfterLegacyStoppedSaved)?;
+        Ok(())
+    }
+
+    /// A completed disable/stop job does not prove that the display manager
+    /// stays disabled. Check the canonical unit recorded before cutover,
+    /// since disabling a display manager can remove its generic alias.
+    async fn verify_display_stopped(&self, attempt: &Attempt) -> Result<(), Stop> {
+        for unit in &attempt.display_units {
+            let state = self.host.unit(&unit.name).await.map_err(|e| roll_back(host_reason("display_unit", &e)))?;
+            if state.enabled || state.active {
+                return Err(roll_back(bounded_reason("display_unit_still_enabled_or_active", &unit.name)));
+            }
+            if unit.name != CONSOLE_UNIT && !state.masked {
+                return Err(roll_back(bounded_reason("display_manager_not_masked", &unit.name)));
+            }
+        }
+        if attempt.backend == Backend::Drm {
+            let alias =
+                self.host.unit(DISPLAY_MANAGER_UNIT).await.map_err(|e| roll_back(host_reason("display_unit", &e)))?;
+            if alias.enabled || alias.active {
+                return Err(roll_back(bounded_reason("display_unit_still_enabled_or_active", &alias.id)));
+            }
+        }
         Ok(())
     }
 
@@ -642,6 +676,7 @@ impl<'a, H: Host> Migrator<'a, H> {
                 attempt.settlement = Some(summary(self.host.edge_status().await.as_ref()));
                 return Err(roll_back("legacy_started_during_settlement"));
             }
+            self.verify_display_stopped(attempt).await?;
             let status = self.host.edge_status().await;
             if let Some(started) = status.as_ref().map(|s| s.started_at) {
                 if daemon_started.is_some_and(|previous| previous != started) {
@@ -747,8 +782,15 @@ impl<'a, H: Host> Migrator<'a, H> {
         let _ = self.host.stop(SELFTEST_RENDERER_UNIT).await;
         let _ = self.host.stop(SELFTEST_HOST_UNIT).await;
 
-        // The display session, exactly as it was.
+        // The display session, exactly as it was. The recorded manager
+        // was loaded before cutover, never an existing administrator mask.
         for unit in attempt.display_units.clone() {
+            if unit.name != CONSOLE_UNIT {
+                self.host
+                    .unmask_display_manager(&unit.name)
+                    .await
+                    .map_err(|e| MigrateError::RollbackIncomplete(e.to_string()))?;
+            }
             if unit.was_enabled {
                 self.host
                     .enable(&[unit.name.as_str()])

@@ -50,7 +50,7 @@ Until the migration is accepted, the migrator puts the AppImage Player and the d
 
 - Edge can't import the Player's credential or reach the server;
 - Edge can't show the presentation, enters safe mode, or doesn't settle within the time limit;
-- the AppImage Player starts again;
+- the AppImage Player or the desktop display manager starts again;
 - the computer crashes or loses power during the switch.
 
 The AppImage Player's files are never changed during a migration. `tilecast-edge-migrate status` shows the last attempt and its reason. You can also roll back by hand before the migration is accepted:
@@ -60,5 +60,10 @@ sudo /opt/tilecast-edge/current/bin/tilecast-edge-migrate rollback
 ```
 
 To try again after a rollback, fix the reason and run `migrate` again. A command that either Player already ran never runs twice.
+
+On dedicated DRM installations, the migrator also masks the original desktop
+display manager so a package update can't start it again and take over the
+graphics device. If migration rolls back, it removes that mask and restores
+the desktop session.
 
 After acceptance, rollback is no longer possible. The AppImage Player stays on the disk, turned off, until you remove it later.

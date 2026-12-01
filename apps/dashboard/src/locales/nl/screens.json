@@ -1494,6 +1494,10 @@
     }
   },
   "livePreview": {
+    "startupFailure": {
+      "drm_display_unavailable": "Edge kon het grafische apparaat niet openen. Controleer op een speciale signage-speler of er een desktop-displaymanager actief is.",
+      "renderer_startup_failed": "Bekijk de logboeken van de rendererservice op de speler."
+    },
     "title": "Live-voorbeeld",
     "onDemand": "Op aanvraag",
     "watchLive": "Kijk live",
@@ -1602,6 +1606,8 @@
       "unknown": "Onbekend"
     },
     "causes": {
+      "drm_display_unavailable": "DRM-scherm niet beschikbaar",
+      "renderer_startup_failed": "Renderer kon niet starten",
       "screen_disabled": "Scherm uitgeschakeld",
       "credential_revoked": "Referentie ingetrokken",
       "awaiting_player": "In afwachting van speler",
