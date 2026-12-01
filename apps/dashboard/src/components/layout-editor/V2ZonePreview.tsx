@@ -122,6 +122,7 @@ export function V2ZonePreview({
   onState,
   fit = "shrink",
   previewDate,
+  transparentBackdrop,
 }: {
   provider: string;
   asset?: Asset;
@@ -139,6 +140,8 @@ export function V2ZonePreview({
    * still fill their placement when Studio zooms above 100%.
    */
   fit?: PreviewFit;
+  /** True for embedded Layout zones, not standalone Widget snapshots. */
+  transparentBackdrop?: boolean;
   /**
    * Layout-selected preview date (YYYY-MM-DD). It freezes the Widget's own
    * clock and date-selects its Data Source previews, so time-sensitive
@@ -321,6 +324,7 @@ export function V2ZonePreview({
       label={t("widgets.editors.v2.zonePreview")}
       onState={onState}
       fit={fit}
+      transparentBackdrop={transparentBackdrop}
       sandbox={sandbox}
     />
   );

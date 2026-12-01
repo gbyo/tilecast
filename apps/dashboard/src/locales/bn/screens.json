@@ -1056,7 +1056,16 @@
     "mapPositionPlaceCenter": "মানচিত্রের কেন্দ্রে রাখুন",
     "mapPositionAriaLabel": "মানচিত্রে স্ক্রিনের অবস্থান বেছে নিন",
     "mapPositionHint": "সঠিক স্ক্রিন অবস্থান সেট করতে মানচিত্রে ক্লিক করুন বা মার্কার টানুন।",
-    "sectionPlayback": "প্লেব্যাক"
+    "sectionPlayback": "প্লেব্যাক",
+    "airplayBetaTitle": "AirPlay",
+    "betaBadge": "বিটা",
+    "airplayBetaBody": "এই Tilecast Edge স্ক্রিনে iPhone, iPad ও Mac থেকে AirPlay গ্রহণ করুন।",
+    "airplayBetaHint": "কিছু হার্ডওয়্যারে বিটা সমর্থন কম নির্ভরযোগ্য হতে পারে। AirPlay শুধু একটি স্ক্রিনে চলে; ডিসপ্লে গ্রুপ এখনও উপলব্ধ নয়।",
+    "airplayBetaToggle": "AirPlay বিটা চালু করুন",
+    "airplayBetaEnabled": "AirPlay বিটা চালু হয়েছে।",
+    "airplayBetaDisabled": "AirPlay বিটা বন্ধ হয়েছে।",
+    "airplayBetaSaveError": "AirPlay বিটা সেটিং সংরক্ষণ করা যায়নি।",
+    "airplayBetaUnsavedPolicy": "AirPlay পরিবর্তনের আগে Player-এর অন্য সেটিং পরিবর্তনগুলি সংরক্ষণ বা বাতিল করুন।"
   },
   "diagnostics": {
     "playbackTitle": "প্লেব্যাক",
@@ -1100,7 +1109,9 @@
       "failed_one": "{{count}}টি ব্যর্থ",
       "failed_other": "{{count}}টি ব্যর্থ",
       "targeted_one": "{{count}}টি লক্ষ্য",
-      "targeted_other": "{{count}}টি লক্ষ্য"
+      "targeted_other": "{{count}}টি লক্ষ্য",
+      "suspended_one": "{{count}}টি অপেক্ষায়",
+      "suspended_other": "{{count}}টি অপেক্ষায়"
     },
     "end": "দখল শেষ করুন",
     "endTitle": "{{name}}-এর দখল শেষ করবেন?",
@@ -1148,7 +1159,25 @@
     "passwordTitle": "পাসওয়ার্ড নিশ্চিত করুন",
     "passwordBody": "দখল শুরুর আগে এই ইনস্টলেশনে আপনার বর্তমান পাসওয়ার্ড প্রয়োজন।",
     "currentPassword": "বর্তমান পাসওয়ার্ড",
-    "confirmAction": "দখল নিশ্চিত করুন"
+    "confirmAction": "দখল নিশ্চিত করুন",
+    "class": {
+      "life_safety": "জীবন সুরক্ষা",
+      "emergency": "জরুরি অবস্থা",
+      "operator": "সাধারণ",
+      "automation": "স্বয়ংক্রিয়"
+    },
+    "classLabel": "অগ্রাধিকার",
+    "classOperatorHint": "ঘোষণা ও অনুষ্ঠানের জন্য। সক্রিয় জরুরি দখল শেষ হওয়া পর্যন্ত এটি অপেক্ষা করে।",
+    "classEmergencyHint": "জরুরি নিরাপত্তা সতর্কতার জন্য। এটি সাধারণ দখলের আগে দেখানো হয় এবং সময়ের আগে শেষ করতে কারণ দিতে হয়।",
+    "strongerActiveTitle_one": "{{count}}টি উচ্চ অগ্রাধিকারের দখল সক্রিয়",
+    "strongerActiveTitle_other": "{{count}}টি উচ্চ অগ্রাধিকারের দখল সক্রিয়",
+    "strongerActiveBody": "অন্তর্ভুক্ত স্ক্রিনে এই দখল অপেক্ষা করে এবং উচ্চ অগ্রাধিকারের দখল শেষ হলে শুরু হয়।",
+    "confirmBodyEmergency": "নির্বাচিত স্ক্রিন ও গ্রুপে এই জরুরি দখল সাধারণ দখলের আগে দেখানো হয়। মেয়াদ শেষ হওয়ার আগে কেবল স্পষ্টভাবে কারণ দিয়ে এটি বন্ধ করা যায়।",
+    "endBodyEmergency": "এটি জরুরি দখল। নির্ধারিত বা বিকল্প প্লেব্যাক আবার শুরু হবে। বাতিলের রেকর্ডে কারণ দিতে হবে।",
+    "reasonLabelRequired": "বাতিলের কারণ (আবশ্যক)",
+    "endError": "দখল শেষ করা যায়নি",
+    "startedSuspended_one": "দখল শুরু হয়েছে। এটি {{count}}টি স্ক্রিনে উচ্চ অগ্রাধিকারের দখল শেষ হওয়ার অপেক্ষায় আছে।",
+    "startedSuspended_other": "দখল শুরু হয়েছে। এটি {{count}}টি স্ক্রিনে উচ্চ অগ্রাধিকারের দখল শেষ হওয়ার অপেক্ষায় আছে।"
   },
   "network": {
     "title": "প্রেজেন্টেশন নেটওয়ার্ক",

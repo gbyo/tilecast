@@ -178,19 +178,22 @@ describe("PlaybackExplanationPanel", () => {
       release = resolve;
     });
     server.use(
-      http.get("/api/v1/screens/screen-1/playback-plan", async ({ request }) => {
-        const at = new URL(request.url).searchParams.get("at");
-        if (!at) return HttpResponse.json({ data: planFixture() });
-        await response;
-        return HttpResponse.json({
-          data: {
-            screenId: "screen-1",
-            at,
-            evaluatedAt: "2026-09-28T14:00:00Z",
-            basis: "historical_expectation_unavailable",
-          },
-        });
-      }),
+      http.get(
+        "/api/v1/screens/screen-1/playback-plan",
+        async ({ request }) => {
+          const at = new URL(request.url).searchParams.get("at");
+          if (!at) return HttpResponse.json({ data: planFixture() });
+          await response;
+          return HttpResponse.json({
+            data: {
+              screenId: "screen-1",
+              at,
+              evaluatedAt: "2026-09-28T14:00:00Z",
+              basis: "historical_expectation_unavailable",
+            },
+          });
+        },
+      ),
     );
     renderPanel();
     await screen.findByText("Selection precedence");
@@ -222,8 +225,9 @@ describe("PlaybackExplanationPanel", () => {
   it("offers a retry when an inspection fails", async () => {
     const interaction = userEvent.setup();
     server.use(
-      http.get("/api/v1/screens/screen-1/playback-plan", () =>
-        new HttpResponse(null, { status: 500 }),
+      http.get(
+        "/api/v1/screens/screen-1/playback-plan",
+        () => new HttpResponse(null, { status: 500 }),
       ),
     );
     renderPanel();

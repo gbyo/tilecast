@@ -15,6 +15,7 @@ import { DemoModeBanner } from "@/components/DemoModeBanner";
 import { StudioTopbar } from "@/components/StudioTopbar";
 import { EditorHeaderProvider } from "@/components/studio/EditorHeaderSlots";
 import { WidgetSnapshotQueue } from "@/components/content/widget-editor/WidgetSnapshotQueue";
+import { MosaicPrompt } from "@/mosaic/MosaicPrompt";
 import {
   StudioNavigationProvider,
   useStudioNavigation,
@@ -242,6 +243,7 @@ function StudioChrome({
           {/* Saved Widgets capture their thumbnails here, outside any one
               route, so leaving the editor never cancels a capture. */}
           <WidgetSnapshotQueue />
+          <MosaicPrompt suppressed={editorRoute} />
         </EditorHeaderProvider>
       </SidebarInset>
     </SidebarProvider>

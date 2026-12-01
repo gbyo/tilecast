@@ -217,6 +217,14 @@
       "customUserAgent": {
         "label": "নিজস্ব ইউজার এজেন্ট",
         "description": "Player-এর স্বাভাবিক ইউজার এজেন্ট রাখতে ফাঁকা রাখুন। পরিবর্তন করলে সাইট নাও চলতে পারে।"
+      },
+      "dataSourceId": {
+        "label": "ডেটা উৎস",
+        "description": "ঐচ্ছিক। প্রথম রেকর্ডের room ফিল্ডের জন্য {data.room}, দ্বিতীয়টির জন্য {data.room:1}, অথবা JSON-এ সব রেকর্ডের জন্য {data.json} ব্যবহার করুন। আরও রয়েছে: {screen.id}, {date}, {time}, {datetime}।"
+      },
+      "urlTemplatesEnabled": {
+        "label": "URL ভেরিয়েবল চালু করুন",
+        "description": "স্ক্রিন, তারিখ, সময় ও ডেটা উৎসের ভেরিয়েবল প্রতিস্থাপন করে। সামঞ্জস্যপূর্ণ Player প্রয়োজন।"
       }
     }
   },

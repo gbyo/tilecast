@@ -184,6 +184,10 @@ Manifest v9 adds native Clock, Date, QR Code, and Ticker Apps plus date-aware st
 
 Takeovers are separate lifecycle records rather than schedules. Manifest v4 references a Takeover playlist and expiration only for affected screens; its released `emergency` JSON key remains a compatibility boundary. Optional NWS rules monitor official active alerts and raise bounded Takeovers using a hidden Tilecast-managed live alert presentation or an operator-selected playlist. Persistent typed player commands use PostgreSQL as the delivery source of truth; WebSockets only announce availability. See [takeover-and-operations.md](takeover-and-operations.md).
 
+## Mosaic
+
+Mosaic is the optional project usage and reliability reporting. `internal/mosaic` keeps one installation-level consent record. It builds one bounded report a day from existing records, through the allowlist in `apps/mosaic/contract/metrics.json`, and sends it with a Mosaic-only Ed25519 signature. The collector in `apps/mosaic/` is a Cloudflare Worker with D1. Players never contact Mosaic. Mosaic failures never affect other Server work. See [Mosaic](mosaic.md).
+
 ## Settings architecture
 
 The closed typed registry separates organization settings, preferences, group policy, and screen policy. Effective player policy uses screen, group priority plus stable UUID, organization, then built-in precedence. A separate ETag-enabled player configuration document changes policy and branding without revising content manifests. See [settings.md](settings.md).
