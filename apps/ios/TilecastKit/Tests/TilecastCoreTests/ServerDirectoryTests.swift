@@ -62,11 +62,15 @@ func identity(_ name: String, id: UUID = UUID()) -> InstallationIdentity {
         #expect(restored.activeServer?.lastOpenedAt != nil)
     }
 
-    @Test func ignoresSnapshotsFromANewerAppVersion() throws {
+    @Test func rejectsSnapshotsFromANewerAppVersion() throws {
         let file = FileManager.default.temporaryDirectory.appending(path: "tilecast-\(UUID()).json")
         defer { try? FileManager.default.removeItem(at: file) }
         try Data(#"{"version": 99, "servers": []}"#.utf8).write(to: file)
-        #expect(try FileServerDirectoryStorage(fileURL: file).load() == nil)
+        let storage = FileServerDirectoryStorage(fileURL: file)
+        #expect(throws: UnsupportedSnapshotVersion.self) { try storage.load() }
+        let directory = ServerDirectory(storage: storage)
+        #expect(directory.loadFailed)
+        #expect(directory.servers.isEmpty)
     }
 
     @Test func removingTheActiveServerSelectsTheMostRecentOne() throws {

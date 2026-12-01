@@ -10,10 +10,12 @@ use std::sync::Arc;
 /// What preparation settled on: verified CAS digests to pin, plus videos
 /// the renderer reads through bounded authenticated range fetches.
 /// Stream claims are never pinned and never written to the store.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug)]
 pub struct PreparedContent {
     pub verified: Vec<Sha256Digest>,
     pub streams: Vec<StreamClaim>,
+    // Retained until the caller has committed durable manifest pins.
+    pub(crate) lease: player_cas::ContentLease,
 }
 
 fn is_video(asset: &ManifestAsset) -> bool {
@@ -133,8 +135,8 @@ pub enum ManifestPreparationError {
     #[error("a required Widget frame failed digest verification")]
     FrameDigestInvalid,
     /// A Widget frame fetch failed in transport (unauthorized, stalled,
-    /// or unreachable origin). Unlike a missing or corrupt frame, this
-    /// may clear on its own, so preparation retries it.
+    /// or unreachable origin). All frame resource failures may clear when
+    /// the origin recovers, so preparation retries them.
     #[error("a required Widget frame could not be fetched")]
     FrameFetchFailed,
 }
@@ -314,6 +316,15 @@ pub(crate) async fn prepare_content<P: ManifestSourcePlan>(
     candidate: &NativeManifest,
 ) -> Result<PreparedContent, ManifestPreparationError> {
     let threshold = store.download_threshold_bytes();
+    let required = candidate
+        .required_downloads
+        .iter()
+        .filter(|asset| stream_claim(asset, threshold).is_none())
+        .map(|asset| asset.digest)
+        .chain(candidate.required_bundles.iter().map(|bundle| bundle.digest))
+        .chain(candidate.required_frames.iter().map(|frame| frame.digest))
+        .collect();
+    let lease = store.protect(required).await;
     let mut digests = BTreeSet::new();
     let mut seen_stream = BTreeSet::new();
     let mut streams = Vec::new();
@@ -367,7 +378,7 @@ pub(crate) async fn prepare_content<P: ManifestSourcePlan>(
             return Err(ManifestPreparationError::Missing);
         }
     }
-    Ok(PreparedContent { verified: digests.into_iter().collect(), streams })
+    Ok(PreparedContent { verified: digests.into_iter().collect(), streams, lease })
 }
 
 #[cfg(test)]
@@ -386,29 +397,7 @@ mod tests {
         }
     }
 
-    #[derive(Debug)]
-    struct TestOpener;
-
-    impl player_cas::SecureOpener for TestOpener {
-        fn open_regular(&self, path: &Path, max_bytes: u64) -> std::io::Result<player_cas::RegularOpen> {
-            use player_cas::RegularOpen;
-            if path.symlink_metadata().is_ok_and(|meta| meta.file_type().is_symlink()) {
-                return Ok(RegularOpen::Refused);
-            }
-            match std::fs::File::open(path) {
-                Ok(file) => {
-                    let meta = file.metadata()?;
-                    if !meta.is_file() || meta.len() > max_bytes {
-                        Ok(RegularOpen::Refused)
-                    } else {
-                        Ok(RegularOpen::Opened(file, meta.len()))
-                    }
-                }
-                Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(RegularOpen::Missing),
-                Err(error) => Err(error),
-            }
-        }
-    }
+    use player_cas::open::TestOpener;
 
     async fn test_store(dir: &Path, limit_bytes: u64) -> ContentStore {
         let db = player_state::StateDb::open(dir.join("state.db"), player_state::OpenOptions::default()).unwrap();
@@ -514,6 +503,44 @@ mod tests {
 
     fn asset_ids(n: u128) -> (uuid::Uuid, uuid::Uuid) {
         (uuid::Uuid::from_u128(n), uuid::Uuid::from_u128(n + 1))
+    }
+
+    #[tokio::test]
+    async fn preparation_keeps_its_own_media_under_cache_pressure() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = test_store(dir.path(), 100).await;
+        let update = vec![9u8; 60];
+        let update_digest = Sha256Digest::of(&update);
+        let path = dir.path().join("update");
+        std::fs::write(&path, &update).unwrap();
+        store
+            .import_file(
+                &path,
+                update_digest,
+                60,
+                IngestMeta { domain: Domain::Update, content_type: None, source: SourceKind::Local },
+            )
+            .await
+            .unwrap();
+        let a = vec![1u8; 40];
+        let b = vec![2u8; 40];
+        let ad = Sha256Digest::of(&a);
+        let bd = Sha256Digest::of(&b);
+        let (aa, av) = asset_ids(100);
+        let (ba, bv) = asset_ids(200);
+        let manifest = candidate(
+            vec![video_asset(aa, av, ad, 40), video_asset(ba, bv, bd, 40)],
+            vec![item(aa, av, "download"), item(ba, bv, "download")],
+        );
+        let plan = StaticPlan { files: [(ad, a), (bd, b)].into_iter().collect(), calls: Mutex::new(vec![]) };
+        let prepared = manifest.prepare_content(&store, &plan).await.unwrap();
+        assert_eq!(prepared.verified.len(), 2);
+        assert_eq!(plan.calls.lock().unwrap().len(), 2);
+        assert!(store.open_verified(&update_digest).await.unwrap().is_none());
+        assert_eq!(store.evict(u64::MAX).await.unwrap(), 0, "lease survives until durable pin handoff");
+        assert_eq!(manifest.verify_content(&store).await.unwrap().len(), 2);
+        drop(prepared);
+        assert_eq!(store.evict(u64::MAX).await.unwrap(), 80);
     }
 
     #[tokio::test]
