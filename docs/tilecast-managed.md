@@ -55,7 +55,7 @@ generation. It tracks three generation pointers:
 | Field                              | Rule                                                                                                                               |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | `schemaVersion`                    | `1`.                                                                                                                               |
-| `projectName`                      | Starts with a lowercase letter, at most 63 characters. Lowercase letters, digits, `-`, `_`. Normal installations use `tilecast`. |
+| `projectName`                      | Starts with a lowercase letter, at most 63 characters. Lowercase letters, digits, `-`, `_`. Normal installations use `tilecast`.   |
 | `channel`                          | `stable` or `beta`. A Stable channel cannot install a Beta version.                                                                |
 | `serverVersion`                    | A release version, for example `0.27.0` or `0.27.0-beta.3`.                                                                        |
 | `images.server`, `images.postgres` | Fully qualified references pinned to a sha256 digest. The policy approves the repository.                                          |
@@ -135,20 +135,20 @@ title, a detail, the time of first detection, and the supported repair
 operations. The Supervisor computes issues on each status request and keeps
 the first detection time in the state file until the issue clears.
 
-| Key                                                                                     | Condition                                                    |
-| --------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `deployment-missing`                                                                    | No desired generation exists.                                |
-| `deployment-unreadable`                                                                 | The desired generation cannot be read.                       |
-| `secrets-unavailable`                                                                   | A secret is missing or not protected.                        |
-| `docker-unavailable`, `docker-unsupported`                                              | The Engine does not answer or is older than API 1.44.        |
-| `docker-unit-inactive`                                                                  | systemd reports `docker.service` inactive.                   |
-| `service-missing-*`, `service-stopped-*`, `service-restarting-*`, `service-unhealthy-*` | A managed container is absent or not healthy.                |
-| `services-unavailable`                                                                  | The state of the managed services cannot be read.            |
+| Key                                                                                     | Condition                                                                                                                    |
+| --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `deployment-missing`                                                                    | No desired generation exists.                                                                                                |
+| `deployment-unreadable`                                                                 | The desired generation cannot be read.                                                                                       |
+| `secrets-unavailable`                                                                   | A secret is missing or not protected.                                                                                        |
+| `docker-unavailable`, `docker-unsupported`                                              | The Engine does not answer or is older than API 1.44.                                                                        |
+| `docker-unit-inactive`                                                                  | systemd reports `docker.service` inactive.                                                                                   |
+| `service-missing-*`, `service-stopped-*`, `service-restarting-*`, `service-unhealthy-*` | A managed container is absent or not healthy.                                                                                |
+| `services-unavailable`                                                                  | The state of the managed services cannot be read.                                                                            |
 | `server-not-ready`                                                                      | `/readyz` fails through the first loopback binding, or the first configured binding if none is loopback. Check that address. |
-| `project-conflict`                                                                      | A container without the managed label uses the project name. |
-| `low-disk-*`                                                                            | Less than 5 GiB (warning) or 1 GiB (critical) is free.       |
-| `job-interrupted`                                                                       | The most recent job was interrupted.                         |
-| `release-unverified`                                                                    | The deployment uses development images (warning).            |
+| `project-conflict`                                                                      | A container without the managed label uses the project name.                                                                 |
+| `low-disk-*`                                                                            | Less than 5 GiB (warning) or 1 GiB (critical) is free.                                                                       |
+| `job-interrupted`                                                                       | The most recent job was interrupted.                                                                                         |
+| `release-unverified`                                                                    | The deployment uses development images (warning).                                                                            |
 
 ## First-run setup code
 
@@ -258,15 +258,15 @@ ten minutes. Logs go to the journal with `TC_` fields, for example
 `tilecast-admin` talks only to the management socket. It writes data to
 stdout and progress to stderr. `--json` renders data as JSON.
 
-| Command                                 | Action                                                                                             |
-| --------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `status`                                | Overview and open issues.                                                                          |
-| `doctor`                                | All diagnostic checks.                                                                             |
-| `logs [server\|postgres] [-f] [-n N]`   | Service output.                                                                                    |
-| `start`, `stop`, `restart [service...]` | Service actions. `stop` and `restart` ask for confirmation and require `--yes` without a terminal. |
+| Command                                 | Action                                                                                                                  |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `status`                                | Overview and open issues.                                                                                               |
+| `doctor`                                | All diagnostic checks.                                                                                                  |
+| `logs [server\|postgres] [-f] [-n N]`   | Service output.                                                                                                         |
+| `start`, `stop`, `restart [service...]` | Service actions. `stop` and `restart` ask for confirmation and require `--yes` without a terminal.                      |
 | `repair`                                | Reconcile the desired generation and wait for readiness. Asks for confirmation and requires `--yes` without a terminal. |
-| `jobs [id]`                             | Job history or one job.                                                                            |
-| `setup-code`                            | Issue a new first-run setup code. Asks for confirmation; requires `--yes` without a terminal.      |
+| `jobs [id]`                             | Job history or one job.                                                                                                 |
+| `setup-code`                            | Issue a new first-run setup code. Asks for confirmation; requires `--yes` without a terminal.                           |
 
 Exit codes: `0` success, `1` failure, `2` usage or missing confirmation, `3`
 Supervisor unreachable, `4` another operation in progress, `5` job failed,
