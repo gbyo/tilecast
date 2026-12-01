@@ -11,7 +11,7 @@ Work through this list once the first display shows content. Each item links to 
 - **`TILECAST_PUBLIC_URL` is correct.** It must be the address people and Players really use. See [Networking and remote access](../../administration/networking/).
 - **HTTPS is on where it's needed.** Any address reachable from the Internet needs HTTPS, with `TILECAST_COOKIE_SECURE=true`. A local HTTP address is acceptable only on a network you trust. See [Installation](../../installation/).
 - **PostgreSQL isn't exposed.** Compose doesn't publish its port. Don't add one.
-- **Credentials are secure.** `POSTGRES_PASSWORD` is long and random, the deployment's `.env` isn't in version control, and the Owner account has a strong password. Turn on two-step verification. See [Sign-in security](../../administration/sign-in-security/).
+- **Credentials are secure.** `POSTGRES_PASSWORD` is long and random, the deployment's `.env` isn't in version control, and the Owner account has a strong password. Turn on two-step verification. See [Sign-in security](../../administration/sign-in-security/). To keep the database URL, SMTP password, or Presentation Network key out of the container environment, pass them as files with the `_FILE` variables in the [deployment reference](https://github.com/gbyo/tilecast/blob/main/docs/deployment.md#secret-files).
 - **Storage is persistent and backed up.** Both Docker volumes are kept. A scheduled backup runs, and you downloaded a copy to another location. See [Back up and restore Tilecast](../../administration/backups/).
 
 ## The displays

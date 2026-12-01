@@ -26,6 +26,25 @@ An empty value preserves the normal Compose behavior. The installer sets
 loopback for local-only or HTTPS proxy deployments, and the selected private
 IPv4 address for direct LAN HTTP deployments.
 
+## Secret files
+
+The Server reads these secrets from a file when the variable with the `_FILE`
+suffix names the file:
+
+- `TILECAST_DATABASE_URL_FILE`
+- `TILECAST_PRESENTATION_NETWORK_KEY_FILE`
+- `TILECAST_SMTP_PASSWORD_FILE`
+- `TILECAST_GITHUB_TOKEN_FILE`
+- `TILECAST_RELEASE_PUBLISH_TOKEN_FILE`
+
+Use Compose or Docker secrets to keep these values out of the container
+environment. Set the variable or its `_FILE` form, not both: the Server
+refuses to start when both are set. The Server removes trailing line breaks
+from the file and keeps all other characters. The file must be readable by
+the `tilecast` account in the image, uid 100 and gid 101, and must not be
+larger than 64 KiB. Tilecast Managed uses these files. See
+[Tilecast Managed](tilecast-managed.md).
+
 ## HTTPS reverse proxy
 
 Set `TILECAST_PUBLIC_URL` to the external URL and `TILECAST_COOKIE_SECURE=true`. Forward HTTP to `server:8080` on a private Docker network. Preserve WebSocket upgrade headers for the existing Player and Studio realtime connections.
