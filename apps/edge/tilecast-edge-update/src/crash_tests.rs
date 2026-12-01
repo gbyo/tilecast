@@ -8,15 +8,17 @@
 
 #![allow(clippy::unwrap_used)]
 
+use std::os::unix::fs::MetadataExt as _;
 use std::path::PathBuf;
 use std::time::Duration;
 
 use base64::Engine as _;
+use edge_release::desktop::{CONFIG_NAME, SOCKET_OWNER_DROP_IN, SOCKET_UNIT as DESKTOP_SOCKET};
 use edge_release::install::{
-    Layout, StageOutcome, current_version, install_with_key, installed_versions, verify_installed,
+    Layout, StageOutcome, current_version, install_with_key, installed_versions, verify_installed, write_atomic,
 };
 use edge_release::protocol::{HelperRequest, Phase};
-use edge_release::testing::{Signer, layout, rehash, write_archive};
+use edge_release::testing::{Signer, layout, rehash, write_archive, write_desktop_units};
 
 use crate::fake::{Behavior, FakeHost};
 use crate::host::{EDGE_DAEMON, EDGE_RENDERER, EDGE_WEB};
@@ -52,13 +54,39 @@ struct World {
 impl World {
     fn new() -> Self {
         let root = tempfile::tempdir().unwrap();
-        let layout = layout(root.path());
+        Self::with_profile(root, false)
+    }
+
+    fn with_profile(root: tempfile::TempDir, desktop: bool) -> Self {
+        let directory = root.path().canonicalize().unwrap();
+        let layout = layout(&directory);
         let signer = Signer::new();
-        let first = root.path().join("tree-0.1.0");
+        let first = directory.join("tree-0.1.0");
         signer.write_release(&first, "0.1.0");
+        if desktop {
+            write_atomic(&directory, CONFIG_NAME, b"TILECAST_DESKTOP_UID=1001\nTILECAST_DESKTOP_SEAT=seat0\n", 0o600)
+                .unwrap();
+            let socket_drop_in = layout.unit_dir.join(SOCKET_OWNER_DROP_IN);
+            let drop_in_dir = socket_drop_in.parent().unwrap();
+            std::fs::create_dir_all(drop_in_dir).unwrap();
+            write_atomic(
+                drop_in_dir,
+                socket_drop_in.file_name().unwrap().to_str().unwrap(),
+                b"[Socket]\nSocketUser=1001\n",
+                0o644,
+            )
+            .unwrap();
+            write_desktop_units(&first, "0.1.0");
+            signer.sign(&first, &serde_json::to_vec(&rehash(&first)).unwrap());
+        }
         install_with_key(&first, &layout, &signer.public()).unwrap();
         let host = FakeHost::new(layout.install_root.clone());
-        host.with(|s| s.running_version = Some("0.1.0".into()));
+        host.with(|s| {
+            s.running_version = Some("0.1.0".into());
+            if desktop {
+                s.active.insert(DESKTOP_SOCKET.to_owned());
+            }
+        });
         let store = TransactionStore::new(root.path().join("update-state"));
         // The helper follows no link on the way to an object, and the
         // temporary directory may sit behind one (/var on macOS).
@@ -181,6 +209,52 @@ impl World {
                 .unwrap_or_else(|e| panic!("{version} must stay installed and intact: {e}"));
         }
     }
+}
+
+#[tokio::test]
+async fn desktop_updates_wait_for_a_session_and_switch_through_the_listener() {
+    let root = tempfile::tempdir().unwrap();
+    if std::fs::metadata(root.path()).unwrap().uid() != 0 {
+        // The profile is accepted only when owned by root. The Linux CI
+        // container exercises this case with real file ownership.
+        return;
+    }
+    let world = World::with_profile(root, true);
+    let candidate = world.candidate_with("0.2.0", None, |tree| write_desktop_units(tree, "0.2.0"));
+    world.stage(&candidate).await.unwrap();
+    let updater = world.updater(None);
+    world.host.with(|s| s.active.remove(EDGE_RENDERER));
+    assert_eq!(updater.activate("0.2.0").await.unwrap_err().reason_code(), "desktop_session_unavailable");
+    assert!(world.store.load().unwrap().is_none());
+    assert!(world.host.with(|s| s.log.is_empty()));
+
+    world.host.with(|s| s.active.insert(EDGE_RENDERER.into()));
+    assert_eq!(updater.activate("0.2.0").await.unwrap().phase, Phase::Provisional);
+    let actions = world.host.with(|s| s.log.clone());
+    assert!(actions.windows(3).any(|entries| entries
+        == [format!("stop {EDGE_WEB}"), format!("stop {DESKTOP_SOCKET}"), format!("stop {EDGE_RENDERER}"),]));
+    assert!(world.host.is_active(DESKTOP_SOCKET));
+    assert!(!world.host.is_active(EDGE_RENDERER));
+    assert_eq!(updater.guard().await.unwrap().unwrap().phase, Phase::Provisional);
+    assert!(!world.host.is_active(EDGE_RENDERER));
+
+    world.host.advance(TIMING.provisional);
+    let rolled_back = updater.guard().await.unwrap().unwrap();
+    assert_eq!(rolled_back.phase, Phase::RolledBack);
+    assert_eq!(rolled_back.reason.as_deref(), Some("desktop_session_unavailable"));
+    assert_eq!(current_version(&world.layout).as_deref(), Some("0.1.0"));
+    assert!(world.host.is_active(DESKTOP_SOCKET));
+    assert!(updater.activate("0.2.0").await.is_err());
+    world.host.with(|s| s.active.insert(EDGE_RENDERER.into()));
+    assert_eq!(updater.activate("0.2.0").await.unwrap().phase, Phase::Provisional);
+
+    world.host.power_loss();
+    let rolled_back = updater.guard().await.unwrap().unwrap();
+    assert_eq!(rolled_back.phase, Phase::RolledBack);
+    assert_eq!(rolled_back.reason.as_deref(), Some("rebooted_while_provisional"));
+    assert_eq!(current_version(&world.layout).as_deref(), Some("0.1.0"));
+    assert!(world.host.is_active(DESKTOP_SOCKET));
+    assert!(!world.host.is_active(EDGE_RENDERER));
 }
 
 #[tokio::test]
@@ -391,7 +465,7 @@ async fn activation_preserves_a_mask_added_after_the_intent() {
     let world = World::new();
     world.staged("0.2.0").await;
     let updater = world.updater(None);
-    let intent = updater.begin_activation("0.2.0").unwrap();
+    let intent = updater.begin_activation("0.2.0").await.unwrap();
     let unit = world.layout.unit_dir.join("tilecast-airplay.socket");
     std::os::unix::fs::symlink("/dev/null", &unit).unwrap();
     assert_eq!(updater.run_activation(intent).await.unwrap().phase, Phase::RolledBack);

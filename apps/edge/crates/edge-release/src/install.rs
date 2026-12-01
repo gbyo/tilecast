@@ -678,8 +678,7 @@ pub fn free_bytes(path: &Path) -> std::io::Result<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::manifest::{DESKTOP_CONNECTOR, DESKTOP_UNITS};
-    use crate::testing::{Signer, layout, rehash};
+    use crate::testing::{Signer, layout, rehash, write_desktop_units};
 
     #[test]
     fn an_operator_install_replaces_the_legacy_networkd_unit() {
@@ -702,14 +701,7 @@ mod tests {
 
     fn write_desktop_release(signer: &Signer, source: &Path, version: &str) {
         signer.write_release(source, version);
-        for path in DESKTOP_UNITS {
-            let (directory, name) = path.rsplit_once('/').unwrap();
-            let directory = source.join(directory);
-            std::fs::create_dir_all(&directory).unwrap();
-            write_file(&directory, name, format!("[Unit]\n# desktop profile {version}\n").as_bytes(), 0o644).unwrap();
-        }
-        let (directory, name) = DESKTOP_CONNECTOR.rsplit_once('/').unwrap();
-        write_file(&source.join(directory), name, b"test connector", 0o755).unwrap();
+        write_desktop_units(source, version);
         signer.sign(source, &serde_json::to_vec(&rehash(source)).unwrap());
     }
 

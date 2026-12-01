@@ -18,9 +18,10 @@ use edge_ipc::client::{ClientOptions, IpcClient};
 use edge_protocol::ipc::Role;
 use edge_protocol::ipc::method::{Empty, Method};
 use edge_protocol::ipc::status::DaemonStatus;
+use edge_release::desktop::SOCKET_UNIT as DESKTOP_SOCKET;
 use zbus::zvariant::OwnedObjectPath;
 
-use crate::host::{GUARD_SERVICE, GUARD_TIMER, HostError, UnitActivity, UpdateHost};
+use crate::host::{EDGE_RENDERER, GUARD_SERVICE, GUARD_TIMER, HostError, UnitActivity, UpdateHost};
 
 const EDGE_SOCKET: &str = "/run/tilecast-edge/edge.sock";
 const JOB_TIMEOUT: Duration = Duration::from_secs(90);
@@ -136,6 +137,9 @@ impl UpdateHost for LinuxHost {
 
     async fn start(&self, unit: &str) -> Result<(), HostError> {
         let manager = self.manager().await?;
+        if unit == DESKTOP_SOCKET {
+            let _ = manager.reset_failed_unit(EDGE_RENDERER).await;
+        }
         let _ = manager.reset_failed_unit(unit).await;
         manager.start_unit(unit, "replace").await.map_err(|e| failed(unit, e))?;
         Ok(())
