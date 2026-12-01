@@ -64,6 +64,9 @@ assignment, takeover and schedule targets, Quick Present, AirPlay Present, and
 bulk changes use this rule. A screen that shares a group with a screen outside
 the access is refused with `403 out_of_scope`.
 
+A location target requires access to the location and every screen it reaches.
+This includes Display Group peers at other locations.
+
 ### Display Group membership
 
 - Adding a screen to a group needs the group and the screen, and the current

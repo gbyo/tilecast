@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/tilecast/tilecast/apps/server/internal/authz"
 	"github.com/tilecast/tilecast/apps/server/internal/ids"
+	"github.com/tilecast/tilecast/apps/server/internal/manifestchanges"
 )
 
 type Location struct {
@@ -209,11 +210,26 @@ func (s *Service) DeleteLocation(ctx context.Context, id, userID uuid.UUID) erro
 	if assigned > 0 {
 		return ErrConflict
 	}
-	// No screen is left at the location, so no manifest changes. A schedule
-	// that targeted it would keep no target, so disable it as a deleted
-	// Display Group does.
-	if _, err := tx.Exec(ctx, `UPDATE schedules SET enabled=FALSE,updated_at=now() WHERE deleted_at IS NULL AND enabled AND id IN (SELECT schedule_id FROM schedule_targets WHERE target_type='location' AND location_id=$1)`, id); err != nil {
+	// A schedule with this location as a target must be disabled. It can
+	// still reach other screens through its other targets.
+	rows, err := tx.Query(ctx, `WITH disabled AS (
+		UPDATE schedules SET enabled=FALSE,updated_at=now()
+		WHERE deleted_at IS NULL AND enabled AND id IN (
+			SELECT schedule_id FROM schedule_targets WHERE target_type='location' AND location_id=$1)
+		RETURNING id
+	)
+	SELECT DISTINCT t.screen_id FROM schedule_target_screens t
+	JOIN disabled d ON d.id=t.schedule_id`, id)
+	if err != nil {
 		return fmt.Errorf("disable location schedules: %w", err)
+	}
+	affected, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil {
+		return fmt.Errorf("read affected schedule screens: %w", err)
+	}
+	changes, err := manifestchanges.BumpScreens(ctx, tx, affected, "location.deleted")
+	if err != nil {
+		return fmt.Errorf("advance affected screen manifests: %w", err)
 	}
 	result, err := tx.Exec(ctx, `DELETE FROM locations WHERE id=$1`, id)
 	if err != nil {
@@ -225,5 +241,11 @@ func (s *Service) DeleteLocation(ctx context.Context, id, userID uuid.UUID) erro
 	if _, err := tx.Exec(ctx, `INSERT INTO audit_logs(id,user_id,action,resource_type,resource_id) VALUES($1,$2,'location.deleted','location',$3)`, uuid.New(), userID, id.String()); err != nil {
 		return err
 	}
-	return tx.Commit(ctx)
+	if err := tx.Commit(ctx); err != nil {
+		return err
+	}
+	for _, change := range changes {
+		s.ManifestChanged(change.ScreenID, change.Version)
+	}
+	return nil
 }

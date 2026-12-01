@@ -72,6 +72,7 @@ export function ScheduleTargetsSection({
 }) {
   const { t } = useTranslation("schedules");
   const { draft, edit, errors, readOnly } = session;
+  const locationTargetsAllowed = draft.presentationMode !== "display_control";
   const problem = errors.targets ? problemMessage(errors.targets, t) : null;
   // The fleet is read when someone opens the picker, not when the editor opens:
   // a saved schedule already names its targets.
@@ -84,17 +85,23 @@ export function ScheduleTargetsSection({
   const locations = useQuery({
     queryKey: ["locations"],
     queryFn: api.locations,
-    enabled: catalogWanted,
+    enabled: catalogWanted && locationTargetsAllowed,
   });
   const catalog = useMemo(
     () =>
       buildCatalog(
         screens.data?.items,
         groups.data?.items,
-        locations.data?.items,
+        locationTargetsAllowed ? locations.data?.items : undefined,
         t,
       ),
-    [screens.data?.items, groups.data?.items, locations.data?.items, t],
+    [
+      screens.data?.items,
+      groups.data?.items,
+      locations.data?.items,
+      locationTargetsAllowed,
+      t,
+    ],
   );
   const known = useMemo(
     () =>
@@ -106,8 +113,13 @@ export function ScheduleTargetsSection({
   );
   const loading =
     catalogWanted &&
-    (screens.isPending || groups.isPending || locations.isPending);
-  const failed = screens.isError || groups.isError || locations.isError;
+    (screens.isPending ||
+      groups.isPending ||
+      (locationTargetsAllowed && locations.isPending));
+  const failed =
+    screens.isError ||
+    groups.isError ||
+    (locationTargetsAllowed && locations.isError);
   const remove = (target: ScheduleTarget) => {
     edit((current) => ({
       ...current,
@@ -191,7 +203,7 @@ export function ScheduleTargetsSection({
                   onClick={() => {
                     void screens.refetch();
                     void groups.refetch();
-                    void locations.refetch();
+                    if (locationTargetsAllowed) void locations.refetch();
                   }}
                 >
                   {t("targets.retry")}

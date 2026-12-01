@@ -512,6 +512,27 @@ describe("Targets", () => {
     void lobby;
     void libraries;
   });
+
+  it("removes location targets and hides locations for Display Control", async () => {
+    const { user } = await open({
+      targets: [
+        ...morning.targets,
+        { type: "location", id: "loc-1", name: "Main Library" },
+      ],
+    });
+    expect(
+      screen.getByRole("button", { name: "Remove Main Library" }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: /Display control/ }));
+    expect(
+      screen.queryByRole("button", { name: "Remove Main Library" }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("combobox", { name: "Add targets" }));
+    await screen.findByRole("option", { name: /Libraries/ });
+    expect(
+      screen.queryByRole("option", { name: /Main Library/ }),
+    ).not.toBeInTheDocument();
+  });
 });
 
 describe("Priority", () => {

@@ -177,10 +177,11 @@ func TestScheduleLocationTargets(t *testing.T) {
 	// Deleting a location that no screen uses disables its schedules.
 	empty := uuid.New()
 	exec(`INSERT INTO locations(id,organization_id,name) VALUES($1,$2,'Storage')`, empty, org)
-	emptyRecord, err := service.Create(ctx, user, input(scheduling.Target{Type: "location", ID: empty}))
+	emptyRecord, err := service.Create(ctx, user, input(scheduling.Target{Type: "location", ID: empty}, scheduling.Target{Type: "screen", ID: lobby}))
 	if err != nil {
 		t.Fatal(err)
 	}
+	before = manifestVersion(lobby)
 	if err = deviceService.DeleteLocation(ctx, empty, user); err != nil {
 		t.Fatal(err)
 	}
@@ -190,5 +191,8 @@ func TestScheduleLocationTargets(t *testing.T) {
 	}
 	if enabled {
 		t.Fatal("schedule for a deleted location is still enabled")
+	}
+	if manifestVersion(lobby) <= before {
+		t.Fatal("disabling a mixed-target schedule did not advance the remaining screen's manifest")
 	}
 }

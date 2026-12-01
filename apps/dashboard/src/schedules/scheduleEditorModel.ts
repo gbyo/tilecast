@@ -361,7 +361,14 @@ export function withPresentationMode(
 ): ScheduleDraft {
   return presentationMode === draft.presentationMode
     ? draft
-    : { ...draft, presentationMode };
+    : {
+        ...draft,
+        presentationMode,
+        targets:
+          presentationMode === "display_control"
+            ? draft.targets.filter((target) => target.type !== "location")
+            : draft.targets,
+      };
 }
 
 // ---------------------------------------------------------------------------

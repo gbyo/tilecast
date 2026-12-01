@@ -185,6 +185,16 @@ describe("Schedule draft", () => {
     expect(again.oneTimeStart).toBe(there.oneTimeStart);
   });
 
+  it("removes only location targets when switching to Display Control", () => {
+    const base = complete();
+    const location = { type: "location" as const, id: "loc-1", name: "Library" };
+    const mode = withPresentationMode(
+      { ...base, targets: [...base.targets, location] },
+      "display_control",
+    );
+    expect(mode.targets).toEqual(base.targets);
+  });
+
   it("adds and removes targets once", () => {
     const group = { type: "group" as const, id: "g", name: "G" };
     const once = withTarget([], group);
