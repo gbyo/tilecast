@@ -66,9 +66,15 @@ Player development and platform-specific details live in [`apps/`](apps/) and [`
 
 ## Run Tilecast
 
-You need Docker Engine and Docker Compose v2.
+You need Docker Engine and Docker Compose v2. For a new installation with Bash, curl, and OpenSSL, run:
 
-Create the environment file:
+```sh
+curl -fsSL https://tilecast.org/install.sh -o tilecast-install.sh && bash tilecast-install.sh
+```
+
+The installer creates a new Compose deployment in `~/tilecast` and prints the address for initial setup in Studio. See the [installation guide](https://tilecast.org/installation/) for supported addresses and options. It refuses to overwrite an existing installation.
+
+To configure the Compose deployment from this repository instead, create the environment file:
 
 ```sh
 cp deploy/docker/.env.example deploy/docker/.env

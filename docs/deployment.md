@@ -12,6 +12,20 @@ The organization font library can copy families from the Google Fonts catalog. T
 
 Mosaic, the Tilecast usage and reliability reporting, is off until an administrator enables it in Studio. When it is on, the Server sends one report a day to `https://mosaic.tilecast.org`. Players never contact Mosaic. To forbid Mosaic on a deployment, set `TILECAST_MOSAIC_DISABLED=true`. This setting overrides the Studio choice and stops every Mosaic network request. Development and demo builds never send reports. See [Mosaic](mosaic.md).
 
+## Installer deployment
+
+The documentation site builds `https://tilecast.org/install.sh` from
+`deploy/docker/install.sh` and embeds the canonical `deploy/docker/compose.yml`.
+It creates a fresh directory (default `~/tilecast`) with `compose.yml` and a
+private `.env`. The installer uses the Stable server image, rejects existing
+Tilecast project containers and volumes, and never installs Docker or deletes
+data. Run subsequent Compose commands from that directory.
+
+`TILECAST_BIND_ADDRESS` limits the published HTTP port to a host IP address.
+An empty value preserves the normal Compose behavior. The installer sets
+loopback for local-only or HTTPS proxy deployments, and the selected private
+IPv4 address for direct LAN HTTP deployments.
+
 ## HTTPS reverse proxy
 
 Set `TILECAST_PUBLIC_URL` to the external URL and `TILECAST_COOKIE_SECURE=true`. Forward HTTP to `server:8080` on a private Docker network. Preserve WebSocket upgrade headers for the existing Player and Studio realtime connections.
