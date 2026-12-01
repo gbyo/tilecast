@@ -1,5 +1,5 @@
 ---
-title: "Tilecast as an Anthias (Screenly OSE) alternative"
+title: "Anthias (Screenly OSE) vs Tilecast"
 description: "Compare Anthias and Tilecast for Raspberry Pi, Linux PCs, mixed Player platforms and centrally managed signage."
 ---
 
@@ -12,6 +12,16 @@ Anthias can run on a display device and provides a local management interface. I
 Tilecast uses a separate logical Server and Player architecture. A central Studio can manage different presentations, screen groups and schedules for remote sites when the Players can reach the server.
 
 If you want a Raspberry Pi-based setup, check [Anthias's installation requirements](https://anthias.screenly.io/docs/install/) and Tilecast's [Raspberry Pi guidance](../raspberry-pi-signage/). A matching ARM64 architecture alone does not establish that Tilecast Edge is qualified on that board. Anthias may be the better fit for hardware that it explicitly supports.
+
+## Compare local management
+
+| Decision | Anthias | Tilecast |
+| --- | --- | --- |
+| Management | Individual device or local controller | Central Server and Studio |
+| Shared content | Controller distributes matching playlists | Individual screens and Display Groups can have separate presentations |
+| Hardware focus | Raspberry Pi and supported x86 configurations | Native Android, Windows and qualified Linux configurations |
+
+The controller can manage multiple Anthias screens, so do not assume Anthias is single-screen only. Its documentation describes copying the controller's playlist to selected managed screens. If all displays share content on one network, that may be precisely what you need.
 
 ## Consider a mixed-device fleet
 

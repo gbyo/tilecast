@@ -16,6 +16,18 @@ Free digital signage software can mean several different things. A hosted servic
 
 Tilecast's self-hosted Server and native Players are available without a required Tilecast subscription or per-display license fee. The core uses AGPL-3.0; selected SDKs and integration contracts use Apache-2.0. Read the [source and license](https://github.com/gbyo/tilecast) before redistributing or modifying it.
 
+## Compare examples of free plans and software
+
+| Option | What free means |
+| --- | --- |
+| [Yodeck](../yodeck-alternative/) | One-screen hosted account; multiple screens follow paid terms |
+| [OptiSigns](../optisigns-alternative/) | Up to three screens with device and feature limits |
+| [Anthias](../anthias-alternative/) | Open-source software installed on supported hardware |
+| [Xibo](../xibo-alternative/) | Open-source CMS and some free Player applications |
+| Tilecast | Self-hosted Server and native Players without required per-screen fees |
+
+These are examples, not a ranking. Plan terms were reviewed November 30, 2026; follow the linked comparisons and vendor documentation for current conditions.
+
 ## Budget for the equipment
 
 You still need a server, a compatible Player at each screen, storage and network access. If you have an existing Docker host and a compatible TV or spare PC, you may be able to reuse them. Check the [hardware requirements](../choose-a-signage-player/) before purchasing anything.

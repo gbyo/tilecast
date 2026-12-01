@@ -1,5 +1,5 @@
 ---
-title: "Tilecast as a self-hosted Xibo alternative"
+title: "Xibo vs Tilecast: a self-hosted digital signage alternative"
 description: "Compare Tilecast with Xibo Community Edition when choosing Player platforms, licenses and a central signage server."
 ---
 
@@ -12,6 +12,17 @@ Xibo publishes its open-source CMS and Windows and Linux Players under AGPLv3. I
 Tilecast uses a self-hosted Server with PostgreSQL and a browser-based Studio. Its native Android, Linux and Windows Players do not require a Tilecast per-display license fee. Tilecast does not publish native Samsung Tizen or LG webOS Players.
 
 If you already have compatible Xibo Players or commercial licenses, keeping Xibo may be the more practical choice. Check whether your hardware can run Tilecast before considering a change.
+
+## Compare the editions
+
+| Decision | Xibo Community Edition | Tilecast |
+| --- | --- | --- |
+| Server | Self-hosted open-source CMS | Self-hosted open-source Server |
+| Native Player licensing | Free open-source Windows and Linux Players; separate terms for commercial Players | No required per-display license fee |
+| Smart TV apps | Commercial apps for supported Tizen and webOS devices | External compatible Player required |
+| Support | Community resources and commercial options | Project documentation and community resources |
+
+Both projects support self-hosted fleets. Do not count a free CMS as a free license for every device. Compare the exact Xibo Player you need and include any licenses or hardware you already own.
 
 ## Recreate a representative presentation
 

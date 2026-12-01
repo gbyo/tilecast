@@ -20,6 +20,10 @@ A self-hosted server can run in a rented virtual machine as well as on premises.
 
 Tilecast can run on a private network without a required cloud management account. Players can continue prepared downloaded playback when they lose the server connection. Live websites and data still have their own connectivity requirements. A hosted system may also cache media, so test that feature rather than assuming that cloud signage always stops during an outage.
 
+## Compare actual services
+
+For examples of hosted services, see the [Yodeck](../yodeck-alternative/), [ScreenCloud](../screencloud-alternative/) and [OptiSigns](../optisigns-alternative/) comparisons. If you prefer an on-premise server, the [open-source software comparison](../open-source-digital-signage-comparison/) covers several deployment architectures. A commercial self-hosted offering may still require a license or subscription; hosting and licensing are separate choices.
+
 ## Choose the right arrangement
 
 If nobody can maintain a server, a managed service may be a better choice. If your organization needs local network operation, control of its data or integration with existing infrastructure, evaluate a self-hosted system.

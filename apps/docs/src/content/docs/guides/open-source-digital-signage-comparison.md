@@ -14,6 +14,14 @@ Choose an open-source signage project by the way you intend to operate it. A pro
 | [Anthias](https://anthias.screenly.io/) | Self-hosted signage for Raspberry Pi and x86 PCs, with local multi-screen controller support |
 | [piSignage](https://www.pisignage.com/doc/open-source-vs-self-hosted) | Open-source server option and separate commercial offerings; check the Player license terms |
 
+## Read the individual comparisons
+
+- [Xibo vs Tilecast](../xibo-alternative/): distinguish free CMS and commercial Player licenses.
+- [Anthias vs Tilecast](../anthias-alternative/): compare local controllers and central fleet management.
+- [piSignage vs Tilecast](../pisignage-alternative/): distinguish the open-source server, commercial server and Player licenses.
+
+For hosted products, see [choose digital signage software](../choosing-signage-software/). Commercial offerings should not be included in an open-source ranking merely because they share a name with a community project.
+
 These are different architectures, not a ranking. Consult each project's current hardware and license documentation before deploying it. A paid offering from an open-source project's maintainers is not necessarily the same product as its community edition.
 
 ## Compare a real workload
