@@ -111,6 +111,21 @@ no-follow, nonblocking flags and opened-file checks on Linux and macOS, and its
 Windows opening rejects reparse points and non-regular files. Privileged
 Edge helpers do not depend on CAS, state, the server client, or Core.
 
+The store checks that a verified object still exists before it returns an
+object or skips a download. A missing file invalidates its object row, so a
+later fetch can repair it without a restart. Capacity checks count the actual
+size of idle partial files and the full expected size of open writers. Under
+cache or free-space pressure, the store removes idle, unprotected partials
+before it evicts verified objects. A cache-clear command also removes idle
+partials. Active writers, durable pins and preparation leases protect their
+content from eviction.
+
+Manifest preparation holds a process-local lease for the complete required
+download set. The lease releases on cancellation or failure. On success,
+Core commits the pending manifest and its durable pins in one transaction
+while the lease is still held. Pin cleanup reads the current durable stages
+and target in the same database operation as the cleanup.
+
 ## Server identity and credentials
 
 Preserve the type boundary between public `ServerClient` and
@@ -147,6 +162,13 @@ active, and a changed binding resets trial state. Core drives offline activation
 ordering and wake timers. Hosts project Runtime documents and supply opaque
 comparison keys. Edge retains Runtime document comparison, projection, and
 surface construction. Core checks packaged and connected support before a trial.
+A host can also report an external presentation
+(`OfflineActivationHost::external_presentation`). Core then shows it instead of
+the selection and the active-hours and disabled gates, and holds a pending
+trial. Only a takeover target outranks it: Core calls
+`yield_external_presentation` and shows the takeover. Edge uses this for
+AirPlay Present ([`tilecast-edge-airplay.md`](tilecast-edge-airplay.md) §6.1).
+The other hosts keep the default (no external presentation).
 
 ### Activation trials
 
@@ -157,9 +179,11 @@ the binding and the pending digest.
 1. Core records the trial as running before the host shows the manifest.
 2. Core promotes the manifest only when the current renderer accepted exactly
    that activation and reported content evidence for it.
-3. Only two facts fail a trial: the renderer refused the whole activation, or
-   no accepted content evidence arrived in 30 seconds. A host also fails a
-   trial when it cannot issue the activation.
+3. A trial fails if the renderer refuses the whole activation, no accepted
+   content evidence arrives in 30 seconds, or promotion fails at the trial
+   deadline (reason `promotion_failed`). A host also fails a trial when it
+   cannot issue the activation. A pending manifest with unavailable content
+   or unsupported requirements does not block the committed presentation.
 4. An item failure does not fail a trial. The Runtime isolates the failed item
    and continues to the next item, which can supply the evidence. Hosts send
    item failures to `RendererCoordinator::item_failed`, never to `rejected`.
@@ -183,7 +207,7 @@ Every native host reports the manifest stages through
 `pendingManifestVersion`. The heartbeat reports
 `lastSynchronizationError: activation_trial_failed:<reason>` instead, unless a
 preparation error for a newer target applies. The reasons are
-`renderer_refused`, `no_content_evidence`, `activation_rejected`, and
+`renderer_refused`, `no_content_evidence`, `activation_rejected`, `promotion_failed`, and
 `trial_interrupted`.
 
 The manifest digest identifies the Server's answer. The version is a label.
@@ -574,20 +598,28 @@ The experimental Browser Player in `apps/player-web` uses Player Runtime and
 shared presentation contracts without native appliance Core; see
 [Browser Player](browser-player.md) for its separately qualified host model.
 Other browser-based platforms may reuse that family after qualification.
-This project does not currently build a macOS, Tizen, or webOS Player.
+This project does not currently build a Tizen or webOS Player.
 The Windows Player (`apps/player-windows`) is the second native host: it
 proves the extraction by composing the same shared crates with a WebView2
 renderer instead of a second Player implementation.
 It does not replace Runtime or Presentation Model, rewrite shipped migrations,
 create a universal updater or IPC framework, change Player API behavior,
-relax privilege boundaries, or decide macOS process topology.
+or relax privilege boundaries.
+The macOS Player (`apps/player-macos`) is the third native host. It is in
+development; see [`tilecast-macos.md`](tilecast-macos.md).
+The Windows and macOS hosts share one composition crate,
+`crates/webview-host`. It is a host layer, not a sixth shared Player crate:
+no shared Player crate depends on it, and it calls no OS API. Each platform
+supplies narrow seams (`webview_host::host`) for identity, device facts, the
+renderer, capture, updates, sealing, free space, and secure opening.
 
 At completion, a new native host needs platform composition, a renderer host,
 capability providers, lifecycle, distribution, and secure media delivery.
 It must not need another implementation of pairing, reconciliation, manifests,
 offline selection, idempotency, Activity, recovery, or content verification.
-Record remaining macOS work in a readiness review. Do not create the app.
-The current review is [`player-core-readiness.md`](player-core-readiness.md).
+The readiness review is [`player-core-readiness.md`](player-core-readiness.md).
+The macOS platform contract and its remaining work are in
+[`tilecast-macos.md`](tilecast-macos.md).
 
 ## Current characterization
 

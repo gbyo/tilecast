@@ -323,4 +323,13 @@ jobs:
             # shell, so a bare cd does not persist to the next line.
             # One boot smoke, not the whole package: the qualification
             # suite is long and runs before merge, not on every push.
-            cd apps/player-android && ./gradlew :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=org.tilecast.player.core.PlayerCoreHostDeviceTest"
+            cd apps/player-android && ./gradlew :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=org.tilecast.player.core.PlayerCoreHostDeviceTest" || { adb logcat -d -s TestRunner AndroidRuntime; exit 1; }
+      - name: Keep Core host device test reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-core-host-boot
+          path: |
+            apps/player-android/app/build/outputs/androidTest-results/connected
+            apps/player-android/app/build/reports/androidTests/connected
+          if-no-files-found: ignore
