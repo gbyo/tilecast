@@ -177,13 +177,12 @@ describe("Fleet bulk changes", () => {
 
   it("does not show a preview that arrives after the operator changes screens", async () => {
     let finish!: (value: BulkPreview) => void;
+    const pendingPreview = new Promise<BulkPreview>((resolve) => {
+      finish = resolve;
+    });
     const build = vi
       .spyOn(api, "previewBulkOperation")
-      .mockReturnValueOnce(
-        new Promise((resolve) => {
-          finish = resolve;
-        }),
-      )
+      .mockReturnValueOnce(pendingPreview)
       .mockResolvedValue(preview);
     const apply = vi.spyOn(api, "applyBulkOperation");
     renderPage();
@@ -198,8 +197,9 @@ describe("Fleet bulk changes", () => {
     await waitFor(() => expect(build).toHaveBeenCalledTimes(1));
     await user.click(screen.getByRole("checkbox", { name: /Cafeteria/ }));
     await user.click(screen.getByRole("checkbox", { name: /Gym/ }));
-    await act(() => {
+    await act(async () => {
       finish(preview);
+      await pendingPreview;
     });
     const previewButton = await screen.findByRole("button", {
       name: /Preview the change/,
