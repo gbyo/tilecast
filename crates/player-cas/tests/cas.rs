@@ -385,6 +385,29 @@ async fn free_space_reserve_is_enforced() {
 }
 
 #[tokio::test]
+async fn overflowing_free_space_requirement_fails_closed() {
+    let env = env();
+    let store = store_with(&env, u64::MAX, u64::MAX).await;
+    store.set_policy(StorePolicy { limit_bytes: u64::MAX, reserved_free_bytes: u64::MAX });
+    let digest = Sha256Digest::of(DATA);
+    let result = store.begin_write(digest, DATA.len() as u64, meta()).await;
+    assert!(matches!(result, Err(CasError::InsufficientSpace { .. })));
+    assert_eq!(store.usage().await.unwrap().partial_bytes, 0);
+}
+
+#[tokio::test]
+async fn overflowing_cache_requirement_fails_closed() {
+    let env = env();
+    let store = store_with(&env, u64::MAX, u64::MAX).await;
+    let digest = Sha256Digest::of(DATA);
+    store.import_file(&write_temp(&env, "existing", DATA), digest, DATA.len() as u64, meta()).await.unwrap();
+    let result = store.begin_write(Sha256Digest::of(b"oversized"), u64::MAX, meta()).await;
+    assert!(matches!(result, Err(CasError::OverLimit)));
+    assert!(store.stat(&digest).await.unwrap().is_some());
+    assert_eq!(store.usage().await.unwrap().partial_bytes, 0);
+}
+
+#[tokio::test]
 async fn suspect_objects_are_rehashed_before_use() {
     let env = env();
     let digest = Sha256Digest::of(DATA);

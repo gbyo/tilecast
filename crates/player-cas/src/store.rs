@@ -501,16 +501,27 @@ impl ContentStore {
         for (reserved, expected) in others {
             let present =
                 self.inner.db.run(move |c| repo::get_partial(c, &reserved)).await?.map_or(0, |row| row.bytes_present);
-            pending += expected.saturating_sub(present);
+            pending = pending.checked_add(expected.saturating_sub(present)).ok_or(CasError::OverLimit)?;
         }
         let policy = self.policy();
         let usage = self.usage().await?;
-        let over_limit = (usage.used_bytes + usage.partial_bytes + pending + needed).saturating_sub(policy.limit_bytes);
+        let total = usage
+            .used_bytes
+            .checked_add(usage.partial_bytes)
+            .and_then(|total| total.checked_add(pending))
+            .and_then(|total| total.checked_add(needed))
+            .ok_or(CasError::OverLimit)?;
+        // An unrepresentable requirement cannot fit in any reported free space.
+        let required = needed
+            .checked_add(pending)
+            .and_then(|total| total.checked_add(policy.reserved_free_bytes))
+            .ok_or(CasError::InsufficientSpace { needed })?;
+        let over_limit = total.saturating_sub(policy.limit_bytes);
         if over_limit > 0 && self.evict(over_limit).await? < over_limit {
             return Err(CasError::OverLimit);
         }
         let available = self.inner.space.available_bytes(&self.inner.partial_dir)?;
-        let shortfall = (needed + pending + policy.reserved_free_bytes).saturating_sub(available);
+        let shortfall = required.saturating_sub(available);
         if shortfall > 0 && self.evict(shortfall).await? < shortfall {
             return Err(CasError::InsufficientSpace { needed });
         }
