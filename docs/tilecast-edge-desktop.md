@@ -133,6 +133,13 @@ the unit files and requires mode `0644`. Existing installers leave the
 desktop units in the signed release tree. The desktop installer must select
 the renderer source explicitly before it installs the canonical system unit.
 
+The shared release installer accepts the local profile only from a
+root-owned `0600` file without links. It checks that the root-owned socket
+UID drop-in matches the same profile. Both the candidate and the rollback
+release must carry the complete set of signed desktop units. An installed
+desktop socket with missing local configuration blocks activation and keeps
+the current renderer unit in place.
+
 The socket uses mode `0600` in a directory owned by the system manager.
 Local provisioning must set its `SocketUser` to the selected UID in a
 root-owned drop-in. The renderer reads that UID and the seat from
