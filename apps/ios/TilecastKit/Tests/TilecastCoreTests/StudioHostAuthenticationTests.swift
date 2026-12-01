@@ -148,14 +148,24 @@ import WebKit
         let host = makeHost()
         await host.activate(a.id)
         _ = try await signIn(host)
+        let firstAuth = try #require(host.nativeAuth)
         await host.activate(b.id)
         #expect(host.nativeAuth?.key == NativeCredentialKey(profile: b))
         await #expect(throws: NativeAuthError.unauthenticated) { try await host.nativeAuth?.accessToken() }
         #expect(servers["b.example.org"].refreshCalls.isEmpty, "A's refresh token never reaches B")
 
         await host.activate(a.id)
-        #expect(try await host.nativeAuth?.accessToken() == "tca_access2")
+        let restored = try #require(host.nativeAuth)
+        #expect(restored === firstAuth)
+        #expect(try await restored.accessToken() == "tca_access1")
+        #expect(servers["a.example.org"].refreshCalls.isEmpty)
+
+        // When A's cached access token is rejected, only A's refresh token
+        // may be presented, even after switching through B.
+        await restored.accessTokenRejected("tca_access1")
+        #expect(try await restored.accessToken() == "tca_access2")
         #expect(servers["a.example.org"].refreshCalls.map(\.token) == ["tcr_refresh1"])
+        #expect(servers["b.example.org"].refreshCalls.isEmpty)
         host.page?.close()
     }
 

@@ -50,6 +50,9 @@ export const graph = {
   // The phone setup relay is a separate Cloudflare Worker. Nothing builds
   // against it; Players and Studio follow its documented contract.
   setup_relay: [],
+  // Mosaic's collector is a separate Cloudflare Worker. The Server embeds a
+  // copy of its metric registry, so the contract selects both lanes below.
+  mosaic: [],
   linux: ["edge_runtime", "edge_conformance"],
   protocol: ["server", "android", "runtime", "edge_rust", "edge_server"],
   activity: ["protocol", "edge_activity"],
@@ -151,6 +154,13 @@ const rules = [
   [/^apps\/server\/(internal\/updates|cmd\/tilecast-release-verify)\//, ["ci"]],
   [/^apps\/ios\//, ["ios"]],
   [/^apps\/setup-relay\//, ["setup_relay"]],
+  [/^apps\/mosaic\//, ["mosaic"]],
+  // The registry is the collector's inbound schema and the Server's outbound
+  // allowlist; a drift test keeps the two copies identical.
+  [/^apps\/mosaic\/contract\//, ["server"]],
+  [/^apps\/server\/internal\/mosaic\/metrics\.json$/, ["mosaic"]],
+  // The maintainer page serves the shared token stylesheets.
+  [/^packages\/design-tokens\/(colors|semantic|typography)\.css$/, ["mosaic"]],
   // The phone setup envelope vectors are opened by Player Core and by the
   // relay's WebCrypto reference.
   [
@@ -358,6 +368,7 @@ const rules = [
     ["player_core", "windows", ...edgeAreas],
   ],
   [/^docs\/player-core\.md$/, ["ci"]],
+  [/^deploy\/docker\/(install\.sh|compose\.yml)$/, ["docs"]],
   [/^deploy\/docker\//, ["container", "e2e"]],
   [/^\.dockerignore$/, ["container", "e2e"]],
   [/^\.(prettierignore|prettierrc(?:\.[^/]+)?)$/, ["dashboard", "docs"]],

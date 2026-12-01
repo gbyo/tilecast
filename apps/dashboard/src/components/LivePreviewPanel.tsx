@@ -303,6 +303,11 @@ export function LivePreviewPanel({
           csrfToken={csrfToken}
           initialWidth={preview.data?.width}
           initialHeight={preview.data?.height}
+          posterUrl={
+            !imageLoadFailed && (state === "live" || state === "stale")
+              ? imageUrl
+              : null
+          }
           onClose={() => setWatchingLive(false)}
         />
       )}

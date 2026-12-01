@@ -2,7 +2,7 @@
   "name": "@tilecast/data-source-sdk",
   "version": "1.0.0",
   "private": true,
-  "license": "AGPL-3.0-only",
+  "license": "Apache-2.0",
   "description": "The Tilecast declarative Data Source contract: tilecast.datasource.json manifests, the Data Types registry, fetch declarations, setup guidance, and source-aware discovery.",
   "type": "module",
   "exports": {
