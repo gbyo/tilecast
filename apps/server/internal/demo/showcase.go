@@ -88,6 +88,17 @@ func seedShowcase(b *builder) error {
 				Locations: map[string]uuid.UUID{"high_school": IDs.HighSchool, "middle_school": IDs.MiddleSchool},
 			})
 		},
+		// Last, once schedules and assignments exist, so the plan the
+		// expectations come from is the one the players replay.
+		func(b *builder) error {
+			screens := []uuid.UUID{}
+			for _, player := range b.players {
+				if player.History {
+					screens = append(screens, player.ScreenID)
+				}
+			}
+			return backfillExpectedPlayback(b.ctx, b.svc.DB, b.svc.Planner, screens, time.Now())
+		},
 	}
 	for _, step := range steps {
 		if err := step(b); err != nil {
