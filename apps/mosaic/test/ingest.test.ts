@@ -301,7 +301,9 @@ describe("deletion", () => {
     expect(deleted.status).toBe(200);
     expect(await count("installations")).toBe(0);
     expect(await count("windows")).toBe(0);
-    expect((await send(installation, "/v1/reports", report(installation))).status).toBe(409);
+    expect(
+      (await send(installation, "/v1/reports", report(installation))).status,
+    ).toBe(409);
     expect(await count("installations")).toBe(0);
     expect(await count("windows")).toBe(0);
     expect(

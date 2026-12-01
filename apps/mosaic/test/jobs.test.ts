@@ -22,9 +22,15 @@ async function published(): Promise<PublishedStatistics> {
 
 beforeEach(async () => {
   await env.DB.batch(
-    ["installations", "windows", "usage", "daily", "published", "jobs", "retired_installations"].map(
-      (table) => env.DB.prepare(`DELETE FROM ${table}`),
-    ),
+    [
+      "installations",
+      "windows",
+      "usage",
+      "daily",
+      "published",
+      "jobs",
+      "retired_installations",
+    ].map((table) => env.DB.prepare(`DELETE FROM ${table}`)),
   );
   resetConfigCache();
 });
@@ -154,12 +160,24 @@ describe("daily aggregation", () => {
       const installation = await newInstallation();
       const data = report(installation, {
         windowEndDay: day + 1,
-        playback: index === 0 ? ["0.25.0", "0.26.0", "0.27.0"].map((version) => ({
-          family: "edge", version, observed: 60, healthy: 60,
-        })) : [],
-        updates: index === 0 ? ["0.25.0", "0.26.0", "0.27.0"].map((target) => ({
-          family: "edge", target, succeeded: 1, failed: 0,
-        })) : [],
+        playback:
+          index === 0
+            ? ["0.25.0", "0.26.0", "0.27.0"].map((version) => ({
+                family: "edge",
+                version,
+                observed: 60,
+                healthy: 60,
+              }))
+            : [],
+        updates:
+          index === 0
+            ? ["0.25.0", "0.26.0", "0.27.0"].map((target) => ({
+                family: "edge",
+                target,
+                succeeded: 1,
+                failed: 0,
+              }))
+            : [],
       });
       data["features"] = { content: { layouts: index === 0 ? 7 : 0 } };
       expect((await send(installation, "/v1/reports", data)).status).toBe(202);
@@ -176,15 +194,29 @@ describe("daily aggregation", () => {
     const day = today();
     await runUntilDone();
     const installation = await newInstallation();
-    expect((await send(installation, "/v1/reports", report(installation, {
-      windowEndDay: day - 1,
-    }))).status).toBe(202);
-    const stored = await env.DB.prepare("SELECT day FROM windows WHERE installation_id = ?")
-      .bind(installation.id).first<{ day: number }>();
+    expect(
+      (
+        await send(
+          installation,
+          "/v1/reports",
+          report(installation, {
+            windowEndDay: day - 1,
+          }),
+        )
+      ).status,
+    ).toBe(202);
+    const stored = await env.DB.prepare(
+      "SELECT day FROM windows WHERE installation_id = ?",
+    )
+      .bind(installation.id)
+      .first<{ day: number }>();
     expect(stored?.day).toBe(day);
     await runUntilDone(new Date((day + 2) * 86_400_000));
-    const daily = await env.DB.prepare("SELECT data FROM daily WHERE day = ? AND kind = 'reliability'")
-      .bind(day).first<{ data: string }>();
+    const daily = await env.DB.prepare(
+      "SELECT data FROM daily WHERE day = ? AND kind = 'reliability'",
+    )
+      .bind(day)
+      .first<{ data: string }>();
     expect(JSON.parse(daily?.data ?? "{}").installations).toBe(1);
   });
 

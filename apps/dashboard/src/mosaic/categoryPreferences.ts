@@ -21,4 +21,3 @@ export function applyCategoryChange(
   if (!current.installation) return current;
   return { ...current, [category]: checked };
 }
-

@@ -256,9 +256,10 @@ export function contributeReliabilityInstallation(
         metric.groupInstallations = {};
         for (const row of Object.values(metric.rows)) {
           row.installations = 1;
-          const group = id === "reliability.updates"
-            ? `${row.dimensions[0]}|${row.dimensions[2]}`
-            : row.dimensions[0] ?? "unknown";
+          const group =
+            id === "reliability.updates"
+              ? `${row.dimensions[0]}|${row.dimensions[2]}`
+              : (row.dimensions[0] ?? "unknown");
           metric.groupInstallations[group] = 1;
         }
         break;

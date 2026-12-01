@@ -141,7 +141,9 @@ export function buildPublished(input: {
         published.distributions[id] = suppress(valueEntries(aggregate), k);
         break;
       case "counts":
-        published.distributions[id] = countEntries(aggregate).filter((entry) => entry.installations >= k);
+        published.distributions[id] = countEntries(aggregate).filter(
+          (entry) => entry.installations >= k,
+        );
         break;
       case "integer":
         if (aggregate.adopted >= k) {
@@ -160,7 +162,9 @@ export function buildPublished(input: {
           );
         break;
       case "rows":
-        published.distributions[id] = rowEntries(aggregate, id).filter((entry) => entry.installations >= k);
+        published.distributions[id] = rowEntries(aggregate, id).filter(
+          (entry) => entry.installations >= k,
+        );
         break;
     }
   }

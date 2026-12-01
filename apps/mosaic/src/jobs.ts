@@ -5,7 +5,12 @@
 //
 // Day D's reliability windows arrive during D+1 (each Server reports at its
 // own time of day), so day D is aggregated on D+2.
-import { contribute, contributeReliabilityInstallation, emptyAggregate, type Aggregate } from "./aggregate";
+import {
+  contribute,
+  contributeReliabilityInstallation,
+  emptyAggregate,
+  type Aggregate,
+} from "./aggregate";
 import { all, batch, first, run } from "./db";
 import { buildPublished, type TrendPoint } from "./statistics";
 
@@ -238,7 +243,9 @@ export async function runScheduled(env: Env, now: Date): Promise<Phase> {
           .prepare("DELETE FROM jobs WHERE day < ?")
           .bind(today - INSTALLATION_RETENTION_DAYS),
         db.prepare("DELETE FROM usage WHERE day < ?").bind(today - 400),
-        db.prepare("DELETE FROM retired_installations WHERE day < ?").bind(today - 1),
+        db
+          .prepare("DELETE FROM retired_installations WHERE day < ?")
+          .bind(today - 1),
       ]);
       await save("done", "");
       return "cleanup";

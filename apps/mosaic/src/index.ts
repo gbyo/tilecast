@@ -197,10 +197,16 @@ async function ingest(request: Request, env: Env): Promise<Response> {
         "SELECT public_key, last_report_id FROM installations WHERE id = ?",
       ).bind(report.installationId),
       env.DB.prepare("SELECT accepted FROM usage WHERE day = ?").bind(today),
-      env.DB.prepare("SELECT 1 AS retired FROM retired_installations WHERE id = ?").bind(report.installationId),
+      env.DB.prepare(
+        "SELECT 1 AS retired FROM retired_installations WHERE id = ?",
+      ).bind(report.installationId),
     ]);
     if (retired?.results.length)
-      return error(409, "identity_conflict", "This reporting identity was retired.");
+      return error(
+        409,
+        "identity_conflict",
+        "This reporting identity was retired.",
+      );
     const installation = existing?.results[0];
     if (installation && installation.public_key !== headers.value.publicKey) {
       return error(
@@ -254,7 +260,12 @@ async function ingest(request: Request, env: Env): Promise<Response> {
         `INSERT INTO usage (day, accepted, registered)
          SELECT ?1, 1, ?2 WHERE EXISTS (SELECT 1 FROM installations WHERE id = ?3 AND public_key = ?4)
          ON CONFLICT(day) DO UPDATE SET accepted = accepted + 1, registered = registered + excluded.registered`,
-      ).bind(today, installation ? 0 : 1, report.installationId, headers.value.publicKey),
+      ).bind(
+        today,
+        installation ? 0 : 1,
+        report.installationId,
+        headers.value.publicKey,
+      ),
     ];
     if (report.reliability !== undefined && start < end) {
       // A window that overlaps one already accepted is a retry or a resend:
@@ -281,7 +292,11 @@ async function ingest(request: Request, env: Env): Promise<Response> {
     }
     const written = await batch(env.DB, statements);
     if (!written[1]?.meta.changes)
-      return error(409, "identity_conflict", "This reporting identity is no longer available.");
+      return error(
+        409,
+        "identity_conflict",
+        "This reporting identity is no longer available.",
+      );
   } catch {
     return unavailable(now);
   }
@@ -362,12 +377,22 @@ async function remove(request: Request, env: Env): Promise<Response> {
          WHERE EXISTS (SELECT 1 FROM installations WHERE id = ?2 AND public_key = ?3)
          ON CONFLICT(day) DO UPDATE SET deleted = deleted + 1`,
       ).bind(day, id, key),
-      env.DB.prepare("DELETE FROM installations WHERE id = ? AND public_key = ?").bind(id, key),
+      env.DB.prepare(
+        "DELETE FROM installations WHERE id = ? AND public_key = ?",
+      ).bind(id, key),
     ]);
     if (!results[3]?.meta.changes) {
       if (row && !results[0]?.meta.changes)
-        return error(401, "invalid_signature", "The request signature is not valid.");
-      return error(404, "not_found", "No data is retained for this installation.");
+        return error(
+          401,
+          "invalid_signature",
+          "The request signature is not valid.",
+        );
+      return error(
+        404,
+        "not_found",
+        "No data is retained for this installation.",
+      );
     }
   } catch {
     return unavailable(now);

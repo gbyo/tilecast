@@ -709,7 +709,10 @@ test("the Mosaic collector has its own lane and shares its registry with the ser
   const registry = affected(["apps/mosaic/contract/metrics.json"]);
   assert.equal(registry.mosaic, true);
   assert.equal(registry.server, true);
-  assert.equal(affected(["apps/server/internal/mosaic/metrics.json"]).mosaic, true);
+  assert.equal(
+    affected(["apps/server/internal/mosaic/metrics.json"]).mosaic,
+    true,
+  );
   assert.equal(affected(["packages/design-tokens/semantic.css"]).mosaic, true);
 });
 

@@ -11,9 +11,33 @@ export function MosaicMark({ className }: { className?: string }) {
     >
       <rect width="40" height="40" rx="12" fill="currentColor" opacity=".12" />
       <rect x="9" y="9" width="10" height="10" rx="3" fill="currentColor" />
-      <rect x="21" y="9" width="10" height="10" rx="3" fill="currentColor" opacity=".48" />
-      <rect x="9" y="21" width="10" height="10" rx="3" fill="currentColor" opacity=".68" />
-      <rect x="21" y="21" width="10" height="10" rx="3" fill="currentColor" opacity=".86" />
+      <rect
+        x="21"
+        y="9"
+        width="10"
+        height="10"
+        rx="3"
+        fill="currentColor"
+        opacity=".48"
+      />
+      <rect
+        x="9"
+        y="21"
+        width="10"
+        height="10"
+        rx="3"
+        fill="currentColor"
+        opacity=".68"
+      />
+      <rect
+        x="21"
+        y="21"
+        width="10"
+        height="10"
+        rx="3"
+        fill="currentColor"
+        opacity=".86"
+      />
     </svg>
   );
 }

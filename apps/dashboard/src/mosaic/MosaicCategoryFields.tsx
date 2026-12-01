@@ -49,14 +49,19 @@ export function MosaicCategoryFields({
                 "items-start gap-3",
                 appearance === "cards" &&
                   "rounded-lg border border-border p-3 transition-colors motion-reduce:transition-none",
-                appearance === "cards" && value[category] &&
+                appearance === "cards" &&
+                  value[category] &&
                   "border-violet-200/80 bg-violet-50/50 dark:border-violet-900/70 dark:bg-violet-950/20",
               )}
               data-disabled={disabled || blocked ? "true" : undefined}
             >
               <Checkbox
                 id={id}
-                className={appearance === "cards" ? "size-5 data-checked:border-violet-700 data-checked:bg-violet-700 data-checked:text-white dark:data-checked:border-violet-500 dark:data-checked:bg-violet-600" : undefined}
+                className={
+                  appearance === "cards"
+                    ? "size-5 data-checked:border-violet-700 data-checked:bg-violet-700 data-checked:text-white dark:data-checked:border-violet-500 dark:data-checked:bg-violet-600"
+                    : undefined
+                }
                 checked={value[category]}
                 disabled={disabled || blocked}
                 onCheckedChange={(checked) =>
@@ -67,7 +72,13 @@ export function MosaicCategoryFields({
               <FieldContent>
                 <FieldLabel
                   htmlFor={id}
-                  className={cn("font-medium", appearance === "cards" && !disabled && !blocked && "cursor-pointer")}
+                  className={cn(
+                    "font-medium",
+                    appearance === "cards" &&
+                      !disabled &&
+                      !blocked &&
+                      "cursor-pointer",
+                  )}
                 >
                   {t(`mosaic.categories.${category}.title`)}
                 </FieldLabel>
