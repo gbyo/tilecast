@@ -24,14 +24,20 @@ Links to github.com, including the repository and its releases, take you to GitH
 
 ## The Tilecast software
 
-Tilecast is self-hosted. Tilecast Server, Studio, and Players run on hardware you control, and their data stays there: accounts, media, screens, schedules, and activity records are stored in your installation's PostgreSQL database and media volume. The Tilecast project doesn't operate a cloud service, and the software doesn't send usage data, crash reports, or analytics to the project.
+Tilecast is self-hosted. Tilecast Server, Studio, and Players run on hardware you control, and their data stays there: accounts, media, screens, schedules, and activity records are stored in your installation's PostgreSQL database and media volume. The Tilecast project does not host your installation or receive its content. Optional Mosaic reporting is the exception described below.
 
 Your organization decides who can see that data and how long it's kept. If you run Tilecast for other people, such as students, patrons, or staff, you are responsible for telling them what your installation records. See [Activity](../operations/activity/) and the retention settings in Studio for what is kept and for how long.
 
-Two features connect to outside services, and only when an administrator uses them:
+Features that connect to outside services include:
 
 - **Player updates.** **Sync from GitHub** in **Settings** > **Player updates** makes your server contact github.com to list and download signed Player releases. GitHub sees your server's IP address, as it would for any download. You can upload releases by hand instead. See [Update Tilecast Player](../administration/player-updates/).
 - **Content you add.** Websites, data sources, and streams you configure are fetched from the addresses you give. Those services see requests from your server or displays and apply their own policies.
+
+### Mosaic reporting
+
+Mosaic is optional usage and reliability reporting. Nothing is sent until an administrator explicitly chooses to share. In **Settings** > **System**, administrators can choose installation statistics (versions, platforms and screen counts), reliability and performance, and feature usage. The latter two require installation statistics. Administrators can preview the report, change their choices, stop sharing, or request deletion of retained installation-level reports. Deployment operators can disable Mosaic with `TILECAST_MOSAIC_DISABLED=true`.
+
+Tilecast Server sends bounded aggregate reports to `https://mosaic.tilecast.org` over HTTPS, normally once a day. Players do not contact Mosaic. Reports use a randomly generated reporting identifier and signing key; they do not contain account details, screen names, content, URLs, addresses, logs or hardware serial numbers. The collector runs on Cloudflare and uses client IP addresses for rate limiting but does not store them in its database. Latest installation snapshots are retained for 30 days after last contact and reliability windows for 7 days. A short-lived record of the retired random reporting identifier prevents in-flight reports from recreating deleted data and is removed after one full UTC day. Project-level aggregates may remain after deletion; public statistics suppress small groups. See the [Mosaic data inventory and reporting contract](https://github.com/gbyo/tilecast/blob/main/docs/mosaic.md).
 
 If you put Tilecast behind a service such as Cloudflare Tunnel, that service handles your traffic under its own terms.
 

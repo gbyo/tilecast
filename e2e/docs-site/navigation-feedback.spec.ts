@@ -80,7 +80,10 @@ test("navigation fits narrow screens and closes when switching to desktop", asyn
   await menu.getByRole("link", { name: "Guides" }).focus();
   await page.setViewportSize({ width: 1024, height: 900 });
   await expect(menu).toBeHidden();
-  await expect(button).toHaveAttribute("aria-expanded", "false");
+  // The mobile trigger is intentionally hidden at desktop widths.
+  await expect(
+    page.getByRole("button", { name: "Navigation menu", includeHidden: true }),
+  ).toHaveAttribute("aria-expanded", "false");
   await expect(desktop.getByRole("link", { name: "Guides" })).toBeFocused();
 });
 
