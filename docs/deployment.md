@@ -10,6 +10,8 @@ Docker bridge networking does not reliably publish multicast DNS on every Linux 
 
 The organization font library can copy families from the Google Fonts catalog. The Server contacts `api.fontsource.org` and `cdn.jsdelivr.net` only when an administrator browses or adds a family. Players and Studio never contact the catalog. To stop all catalog requests, set `TILECAST_FONT_CATALOG_ENABLED=false`. Uploads of TTF and OTF files continue to operate. See [Organization font library](fonts.md).
 
+Mosaic, the Tilecast usage and reliability reporting, is off until an administrator enables it in Studio. When it is on, the Server sends one report a day to `https://mosaic.tilecast.org`. Players never contact Mosaic. To forbid Mosaic on a deployment, set `TILECAST_MOSAIC_DISABLED=true`. This setting overrides the Studio choice and stops every Mosaic network request. Development and demo builds never send reports. See [Mosaic](mosaic.md).
+
 ## Installer deployment
 
 The documentation site builds `https://tilecast.org/install.sh` from

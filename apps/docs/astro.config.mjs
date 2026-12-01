@@ -147,7 +147,7 @@ export default defineConfig({
         {
           tag: "script",
           attrs: { type: "text/javascript" },
-          content: `(function(c,l,a,r,i,t,y){
+          content: `if (!/^\\/setup\\/?$/.test(location.pathname)) (function(c,l,a,r,i,t,y){
     c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
     t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
     y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
@@ -166,6 +166,7 @@ export default defineConfig({
           collapsed: true,
           items: [
             { slug: "getting-started" },
+            { slug: "download" },
             { label: "Find the right setup", slug: "setup" },
             { label: "Install Tilecast", slug: "installation" },
             { slug: "setup/choose-a-server" },
