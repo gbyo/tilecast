@@ -224,3 +224,58 @@ it("advances from the displayed occurrence when the item count shrinks", async (
   view.unmount();
   client.clear();
 });
+
+it("holds a loaded zone while its containing playlist preview is paused", async () => {
+  vi.useFakeTimers();
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity, gcTime: Infinity } },
+  });
+  client.setQueryData(["settings"], { values: {} });
+  const playlist = {
+    id: "playlist",
+    name: "Rotation",
+    revision: 1,
+    items: ["first", "second"].map((id) => ({
+      id,
+      assetId: id,
+      assetType: "image",
+      assetStatus: "ready",
+      durationMs: 100,
+      fitMode: "contain",
+      transition: "none",
+      audioEnabled: false,
+      volume: 0,
+    })),
+  } as Playlist;
+  const placement = { width: 100, height: 100 } as LayoutPlacement;
+  const assetsById = new Map(
+    ["first", "second"].map((id) => [id, { id, type: "image" } as Asset]),
+  );
+  const preview = (paused: boolean) => (
+    <QueryClientProvider client={client}>
+      <PlaylistZonePreview
+        playlist={playlist}
+        placement={placement}
+        assetsById={assetsById}
+        paused={paused}
+      />
+    </QueryClientProvider>
+  );
+  const view = render(preview(true));
+  const first = view.container.querySelector("img")!;
+  fireEvent.load(first);
+  await act(() => vi.advanceTimersByTime(1000));
+  expect(view.container.querySelector("img")).toBe(first);
+  view.rerender(preview(false));
+  await act(() => vi.advanceTimersByTime(50));
+  view.rerender(preview(true));
+  await act(() => vi.advanceTimersByTime(1000));
+  expect(view.container.querySelector("img")).toBe(first);
+  view.rerender(preview(false));
+  await act(() => vi.advanceTimersByTime(50));
+  expect(view.container.querySelector("img")?.getAttribute("src")).toContain(
+    "second",
+  );
+  view.unmount();
+  client.clear();
+});

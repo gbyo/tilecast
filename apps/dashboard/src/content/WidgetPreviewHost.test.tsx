@@ -65,6 +65,7 @@ describe("WidgetPreviewHost", () => {
       />,
     );
     const region = screen.getByRole("img", { name: "Clock preview" });
+    expect(region.style.backgroundColor).toBe("rgb(0, 0, 0)");
     const element = await waitFor(() =>
       region.querySelector("tc-widget-clock"),
     );

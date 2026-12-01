@@ -70,7 +70,7 @@ not a table of contents, and not every public page belongs in it.
 
 - The sidebar has eight groups: Start here, Create & publish, Screens &
   players, Manage Tilecast, Automate & extend, Troubleshooting, Developers,
-  and Reference. Home and Privacy stand alone.
+  and Reference. Home, News, Guides, and Privacy stand alone.
 - Keep each group to direct links. Do not add a subgroup. Put deeper material
   on a hub page instead.
 - A deeper page can stay out of the sidebar when its hub links to it. It stays
@@ -132,6 +132,20 @@ publish placeholder copy.
 `pagefind: false` keeps a utility page such as the custom 404 out of search
 results. See [`STYLE.md`](STYLE.md) for when each one applies.
 
+## News and RSS
+
+`src/content/news/` is a separate collection for curated announcements, major
+releases, and project stories. Add a Markdown or MDX file with a unique,
+lowercase, hyphenated filename and `title`, `description`, and `publishedAt`
+(YYYY-MM-DD) frontmatter. The filename determines its permanent URL under
+`/news/`. Set `draft: true` to keep an unfinished article out of the public
+pages and RSS feed.
+
+The index and RSS feed are generated from the same published entries, newest
+first. The feed is at `https://tilecast.org/rss.xml`; the site advertises it
+in its HTML head for automatic discovery. Do not duplicate every release in
+News: the changelog and GitHub releases remain the detailed release history.
+
 ## Agent-friendly output
 
 The build also emits machine-readable documentation next to the HTML pages:
@@ -151,7 +165,12 @@ documentation and are not included.
 ## Theme
 
 `src/styles/tilecast.css` sets the documented Starlight color, font, and type
-scale variables to Tilecast tokens. It does not replace Starlight components.
+scale variables to Tilecast tokens.
+
+`src/components/Header.astro` gives the homepage a compact product navigation
+with Features, Docs, Guides, News, GitHub, search, and the theme picker. It
+reuses Starlight's site title, search, social links, and theme controls. All
+other pages render Starlight's default header.
 
 The design tokens select dark values with the `html.dark` class. Starlight
 stores the theme in the `data-theme` attribute. An inline script in
@@ -189,3 +208,23 @@ change them to absolute paths.
 `.github/workflows/docs-pages.yml` builds the site from the repository root and
 deploys `apps/docs/dist` to GitHub Pages. It runs on pushes to `main` that
 change the site or its dependencies. It can also be started manually.
+
+## Website quality checks
+
+The production build checks product-page canonicals, metadata, news JSON-LD,
+preview images and sitemap coverage. It also reports site-wide SEO warnings.
+
+After `npm run docs:build`, run the browser checks from the repository root:
+
+```sh
+npx playwright install chromium webkit
+npx playwright test -c e2e/docs-site/playwright.config.ts
+```
+
+Lighthouse reports are advisory until a baseline is established. Run them in
+`apps/docs` with `npx --yes @lhci/cli@0.14.0 autorun`. Check both screenshot
+variants and verify the preview image before publishing a design change.
+
+## Download catalog
+
+The download center uses a checked-in snapshot of published GitHub release metadata for deterministic offline builds. The Pages workflow refreshes the catalog before deployment, on release publication and every six hours (including releases published by automation that do not trigger another workflow). A refresh failure stops deployment rather than publishing stale data over the current site. To refresh locally, run `npm run refresh:downloads --workspace @tilecast/docs`. The catalog excludes drafts, legacy release tags and superseded Betas; missing packages link to release notes instead of guessing URLs. No visitor-side requests to the GitHub API are needed.
