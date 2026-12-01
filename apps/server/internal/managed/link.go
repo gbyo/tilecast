@@ -62,7 +62,19 @@ type Link struct {
 	reason    string
 	checkedAt time.Time
 	contact   time.Time
+
+	// status keeps the last Supervisor status briefly and shares one
+	// request between concurrent callers. A status takes the Supervisor a
+	// few seconds, and one Studio page asks for it several times.
+	statusMu      sync.Mutex
+	statusValue   *Status
+	statusAt      time.Time
+	statusPending chan struct{}
+	statusErr     error
 }
+
+// statusTTL is how long a Supervisor status answers later callers.
+const statusTTL = 3 * time.Second
 
 // NewLink returns the link for a Managed installation.
 func NewLink(socket, token, serverVersion string, logger *slog.Logger) *Link {
@@ -194,9 +206,61 @@ func call[T any](ctx context.Context, l *Link, request func(*Client) (T, error))
 	return result, err
 }
 
-// Status returns the Supervisor overview.
+// Status returns the Supervisor overview. Concurrent callers share one
+// request, and a result answers for a few seconds.
 func (l *Link) Status(ctx context.Context) (Status, error) {
-	return call(ctx, l, func(c *Client) (Status, error) { return c.Status(ctx) })
+	if l == nil {
+		return Status{}, ErrNotManaged
+	}
+	l.statusMu.Lock()
+	if l.statusValue != nil && l.now().Sub(l.statusAt) < statusTTL {
+		value := *l.statusValue
+		l.statusMu.Unlock()
+		return value, nil
+	}
+	if pending := l.statusPending; pending != nil {
+		l.statusMu.Unlock()
+		select {
+		case <-pending:
+		case <-ctx.Done():
+			return Status{}, ctx.Err()
+		}
+		l.statusMu.Lock()
+		defer l.statusMu.Unlock()
+		if l.statusErr != nil {
+			return Status{}, l.statusErr
+		}
+		return *l.statusValue, nil
+	}
+	pending := make(chan struct{})
+	l.statusPending = pending
+	l.statusMu.Unlock()
+
+	// The shared request is not tied to the first caller's request, so a
+	// browser that goes away does not fail the others.
+	shared, cancel := context.WithTimeout(context.WithoutCancel(ctx), 25*time.Second)
+	value, err := call(shared, l, func(c *Client) (Status, error) { return c.Status(shared) })
+	cancel()
+
+	l.statusMu.Lock()
+	l.statusPending = nil
+	l.statusErr = err
+	if err == nil {
+		l.statusValue, l.statusAt = &value, l.now()
+	}
+	close(pending)
+	l.statusMu.Unlock()
+	return value, err
+}
+
+// ForgetStatus drops the cached status, after a change or when a caller needs a fresh one.
+func (l *Link) ForgetStatus() {
+	if l == nil {
+		return
+	}
+	l.statusMu.Lock()
+	l.statusValue = nil
+	l.statusMu.Unlock()
 }
 
 // Diagnostics runs every diagnostic check.
@@ -221,11 +285,13 @@ func (l *Link) Resources(ctx context.Context) ([]ServiceUsage, error) {
 
 // Repair starts a reconcile.
 func (l *Link) Repair(ctx context.Context, actor *ActorRequest) (Job, error) {
+	defer l.ForgetStatus()
 	return call(ctx, l, func(c *Client) (Job, error) { return c.Repair(ctx, actor) })
 }
 
 // Restart restarts managed services.
 func (l *Link) Restart(ctx context.Context, services []string, actor *ActorRequest) (Job, error) {
+	defer l.ForgetStatus()
 	return call(ctx, l, func(c *Client) (Job, error) { return c.Restart(ctx, services, actor) })
 }
 
@@ -236,6 +302,7 @@ func (l *Link) Email(ctx context.Context) (EmailView, error) {
 
 // UpdateEmail starts a job that changes the mail relay.
 func (l *Link) UpdateEmail(ctx context.Context, change EmailChange) (Job, error) {
+	defer l.ForgetStatus()
 	return call(ctx, l, func(c *Client) (Job, error) { return c.UpdateEmail(ctx, change) })
 }
 

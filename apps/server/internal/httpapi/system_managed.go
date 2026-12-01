@@ -273,6 +273,8 @@ func (s *server) writeManagedError(w http.ResponseWriter, r *http.Request, err e
 			writeError(w, http.StatusConflict, "no_deployment", "The Supervisor has no deployment configured.")
 		case "invalid_credential":
 			writeError(w, http.StatusServiceUnavailable, "supervisor_unavailable", "The Tilecast Supervisor refused this Server. Run tilecast-admin repair on the host.")
+		case "busy":
+			writeError(w, http.StatusServiceUnavailable, "supervisor_busy", "The Tilecast Supervisor is busy. Try again in a moment.")
 		case "docker_unavailable":
 			writeError(w, http.StatusServiceUnavailable, "container_runtime_unavailable", "The container runtime on the host did not answer.")
 		default:

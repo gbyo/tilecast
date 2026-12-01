@@ -87,6 +87,7 @@ func TestManagedInstallationStatus(t *testing.T) {
 			"runningJob": "0193b6b2-7c8d-7e4f-9a1b-2c3d4e5f6a7f",
 			"issues":     []map[string]any{{"key": "release-unverified", "severity": "warning", "title": "This installation runs unverified images", "since": "2026-12-01T10:00:00Z"}},
 		})
+		env.server.managedLink.ForgetStatus()
 		status = env.must("installation", env.owner.get("/api/v1/system/installation"), http.StatusOK).data()
 		if status["health"] != "attention" || status["maintenance"] != true || status["runningJob"] == nil {
 			t.Fatalf("installation with issue = %v", status)
@@ -95,6 +96,7 @@ func TestManagedInstallationStatus(t *testing.T) {
 		// The Supervisor goes away: still Managed, health unknown, and host
 		// operations answer that the Supervisor is unavailable.
 		fake.Stop()
+		env.server.managedLink.ForgetStatus()
 		status = env.must("installation while stopped", env.owner.get("/api/v1/system/installation"), http.StatusOK).data()
 		connection = status["connection"].(map[string]any)
 		if status["method"] != "managed" || status["health"] != "unknown" || connection["state"] != "unavailable" {

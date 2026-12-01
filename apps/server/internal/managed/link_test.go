@@ -43,6 +43,7 @@ func TestLinkSurvivesSupervisorRestart(t *testing.T) {
 		t.Fatal(err)
 	}
 	fake.Stop()
+	link.ForgetStatus()
 	if _, err := link.Status(context.Background()); !errors.Is(err, managed.ErrUnavailable) {
 		t.Fatalf("status while stopped = %v", err)
 	}
@@ -170,5 +171,33 @@ func TestValidateEmailChange(t *testing.T) {
 		if err := managed.ValidateEmailChange(candidate); err == nil {
 			t.Errorf("%s accepted", name)
 		}
+	}
+}
+
+// One Studio page asks for the status several times at once; the
+// Supervisor receives one request.
+func TestStatusIsSharedBetweenConcurrentCallers(t *testing.T) {
+	fake := managedtest.New(t)
+	link := managed.NewLink(fake.Socket, managedtest.Token, "0.28.0", nil)
+	done := make(chan error, 8)
+	for range 8 {
+		go func() {
+			_, err := link.Status(context.Background())
+			done <- err
+		}()
+	}
+	for range 8 {
+		if err := <-done; err != nil {
+			t.Fatal(err)
+		}
+	}
+	count := 0
+	for _, request := range fake.Requests() {
+		if request.Path == "/v1/status" {
+			count++
+		}
+	}
+	if count != 1 {
+		t.Fatalf("%d status requests reached the Supervisor", count)
 	}
 }

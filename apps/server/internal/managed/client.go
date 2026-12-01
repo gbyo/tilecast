@@ -226,8 +226,6 @@ func decodeError(response *http.Response) error {
 	switch apiErr.Code {
 	case "protocol_unsupported", "protocol_mismatch":
 		return fmt.Errorf("%w: %w", ErrIncompatible, apiErr)
-	case "busy":
-		return fmt.Errorf("%w: %w", ErrUnavailable, apiErr)
 	}
 	return apiErr
 }
