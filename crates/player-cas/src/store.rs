@@ -72,7 +72,11 @@ struct Inner {
     /// different digests cannot all fit into the same free space.
     reservations: Mutex<HashMap<Sha256Digest, u64>>,
     /// Serializes space checks with the reservation each one records.
-    room: tokio::sync::Mutex<()>,
+    room: Arc<tokio::sync::Mutex<()>>,
+    /// In-process leases survive awaits but release on cancellation. They
+    /// protect a preparation's entire required set, including not-yet-fetched
+    /// digests, until the manifest's durable pins take over.
+    protected: Mutex<HashMap<Sha256Digest, usize>>,
 }
 
 /// Eviction candidates read from the index per round.
@@ -151,7 +155,8 @@ impl ContentStore {
                 writers: Mutex::new(HashMap::new()),
                 touches: Mutex::new(HashMap::new()),
                 reservations: Mutex::new(HashMap::new()),
-                room: tokio::sync::Mutex::new(()),
+                room: Arc::new(tokio::sync::Mutex::new(())),
+                protected: Mutex::new(HashMap::new()),
             }),
         };
         store.reconcile().await?;
@@ -302,11 +307,8 @@ impl ContentStore {
     /// Path of a verified object for trusted daemon-side local consumers.
     /// Only returned after verification; suspect objects are re-hashed first.
     pub async fn verified_path(&self, digest: &Sha256Digest) -> Result<Option<PathBuf>, CasError> {
-        match self.ensure_verified(digest).await? {
-            Some(_) => {
-                self.touch(digest);
-                Ok(Some(object_path(&self.inner.cas_dir, digest)))
-            }
+        match self.open_verified(digest).await? {
+            Some(_) => Ok(Some(object_path(&self.inner.cas_dir, digest))),
             None => Ok(None),
         }
     }
@@ -316,12 +318,24 @@ impl ContentStore {
         &self,
         digest: &Sha256Digest,
     ) -> Result<Option<(std::fs::File, ObjectRecord)>, CasError> {
+        let _guard = self.writer_lock(digest).await;
+        self.open_verified_locked(digest).await
+    }
+
+    async fn open_verified_locked(
+        &self,
+        digest: &Sha256Digest,
+    ) -> Result<Option<(std::fs::File, ObjectRecord)>, CasError> {
         let Some(record) = self.ensure_verified(digest).await? else {
             return Ok(None);
         };
         let path = object_path(&self.inner.cas_dir, digest);
         match self.inner.opener.open_regular(&path, record.size_bytes)? {
-            RegularOpen::Missing => Ok(None),
+            RegularOpen::Missing => {
+                let digest = *digest;
+                self.inner.db.run(move |c| repo::delete_object(c, &digest)).await?;
+                Ok(None)
+            }
             RegularOpen::Refused => {
                 self.remove_unchecked(digest).await?;
                 Ok(None)
@@ -344,7 +358,7 @@ impl ContentStore {
         if record.verify_state == VerifyState::Verified {
             return Ok(Some(record));
         }
-        match self.verify(digest).await? {
+        match self.verify_locked(digest).await? {
             VerifyOutcome::Verified => Ok(self.stat(digest).await?),
             VerifyOutcome::Missing | VerifyOutcome::Corrupt => Ok(None),
         }
@@ -353,6 +367,11 @@ impl ContentStore {
     /// Re-hashes an object. A mismatch removes it (even if pinned: corrupt
     /// bytes must never be served) so it can be fetched again.
     pub async fn verify(&self, digest: &Sha256Digest) -> Result<VerifyOutcome, CasError> {
+        let _guard = self.writer_lock(digest).await;
+        self.verify_locked(digest).await
+    }
+
+    async fn verify_locked(&self, digest: &Sha256Digest) -> Result<VerifyOutcome, CasError> {
         let digest = *digest;
         let Some(record) = self.stat(&digest).await? else {
             return Ok(VerifyOutcome::Missing);
@@ -408,12 +427,43 @@ impl ContentStore {
     }
 
     pub async fn usage(&self) -> Result<repo::Usage, CasError> {
-        Ok(self.inner.db.run(|c| repo::usage(c)).await?)
+        let _room = self.inner.room.lock().await;
+        let mut usage = self.inner.db.run(|c| repo::usage(c)).await?;
+        usage.partial_bytes = self.partial_files().await?.iter().map(|(_, size)| *size).sum();
+        Ok(usage)
+    }
+
+    /// Protects the full required set against eviction until the returned
+    /// lease is dropped. Acquire before checking/downloading any object.
+    pub async fn protect(&self, mut digests: Vec<Sha256Digest>) -> ContentLease {
+        digests.sort_unstable();
+        digests.dedup();
+        let _room = self.inner.room.lock().await;
+        let mut protected = self.inner.protected.lock().unwrap_or_else(|p| p.into_inner());
+        for digest in &digests {
+            *protected.entry(*digest).or_default() += 1;
+        }
+        ContentLease { store: self.clone(), digests }
+    }
+
+    fn is_protected(&self, digest: &Sha256Digest) -> bool {
+        self.inner.protected.lock().unwrap_or_else(|p| p.into_inner()).contains_key(digest)
     }
 
     /// Removes an unpinned object. The pin check and the row deletion are one
     /// statement, so a pin taken concurrently always wins.
     pub async fn remove(&self, digest: &Sha256Digest) -> Result<(), CasError> {
+        let _room = self.inner.room.lock().await;
+        self.remove_locked(digest).await
+    }
+
+    async fn remove_locked(&self, digest: &Sha256Digest) -> Result<(), CasError> {
+        if self.is_protected(digest) {
+            return Err(CasError::Pinned(*digest));
+        }
+        // Never wait for a writer while holding the capacity lock: that
+        // writer may itself be waiting to reserve capacity.
+        let _guard = self.writer_mutex(digest).try_lock_owned().map_err(|_| CasError::Pinned(*digest))?;
         let d = *digest;
         // Row first: a crash after this leaves an orphan file, which the
         // next reconciliation re-hashes and adopts or deletes.
@@ -447,20 +497,55 @@ impl ContentStore {
         Ok(())
     }
 
-    /// Frees at least `bytes` by evicting unpinned objects. Returns bytes freed.
+    /// Frees at least `bytes` by reclaiming idle partials and evicting unpinned
+    /// objects. Returns bytes freed. Active writers and leases always win.
     /// Candidates are read in batches, so `u64::MAX` clears every eligible
     /// object rather than only the first batch.
     pub async fn evict(&self, bytes: u64) -> Result<u64, CasError> {
+        let _room = self.inner.room.lock().await;
+        self.evict_locked(bytes, None).await
+    }
+
+    async fn evict_locked(&self, bytes: u64, keep: Option<Sha256Digest>) -> Result<u64, CasError> {
         let mut freed = 0u64;
+        for (partial, _) in self.partial_files().await? {
+            if freed >= bytes {
+                break;
+            }
+            let digest = partial.sha256;
+            if Some(digest) == keep || self.is_protected(&digest) {
+                continue;
+            }
+            let Ok(_guard) = self.writer_mutex(&digest).try_lock_owned() else { continue };
+            if self.inner.db.run(move |c| repo::is_pinned(c, &digest)).await? {
+                continue;
+            }
+            let path = partial_path(&self.inner.partial_dir, &digest);
+            let size = match tokio::fs::symlink_metadata(&path).await {
+                Ok(metadata) => metadata.len(),
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => 0,
+                Err(error) => return Err(error.into()),
+            };
+            match tokio::fs::remove_file(&path).await {
+                Ok(()) => freed = freed.saturating_add(size),
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                Err(error) => return Err(error.into()),
+            }
+            self.inner.db.run(move |c| repo::delete_partial(c, &digest)).await?;
+            tracing::info!(component = "cas", event = "partial_evicted", sha256 = %digest.short(), bytes = size);
+        }
         while freed < bytes {
-            let candidates = self.inner.db.run(|c| repo::eviction_candidates(c, EVICTION_BATCH)).await?;
-            let last_batch = candidates.len() < EVICTION_BATCH;
+            let protected = self.inner.protected.lock().unwrap_or_else(|p| p.into_inner()).len();
+            let limit = EVICTION_BATCH.saturating_add(protected);
+            let mut candidates = self.inner.db.run(move |c| repo::eviction_candidates(c, limit)).await?;
+            let last_batch = candidates.len() < limit;
+            candidates.retain(|candidate| !self.is_protected(&candidate.sha256));
             let selected = self.inner.eviction.select(&candidates, bytes - freed);
             let mut removed = 0usize;
             for digest in selected {
                 let size = candidates.iter().find(|c| c.sha256 == digest).map_or(0, |c| c.size_bytes);
                 // Re-checked inside remove(): a pin taken since selection wins.
-                match self.remove(&digest).await {
+                match self.remove_locked(&digest).await {
                     Ok(()) => {
                         freed += size;
                         removed += 1;
@@ -481,35 +566,53 @@ impl ContentStore {
         Ok(freed)
     }
 
+    /// The filesystem, not the last checkpoint, is authoritative for partial
+    /// sizes. Dropping an aborted future can bypass suspend().
+    async fn partial_files(&self) -> Result<Vec<(PartialRecord, u64)>, CasError> {
+        let rows = self.inner.db.run(|c| repo::all_partials(c)).await?;
+        let mut files = Vec::with_capacity(rows.len());
+        for row in rows {
+            let path = partial_path(&self.inner.partial_dir, &row.sha256);
+            let size = match tokio::fs::symlink_metadata(&path).await {
+                Ok(metadata) => metadata.len(),
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => 0,
+                Err(error) => return Err(error.into()),
+            };
+            files.push((row, size));
+        }
+        Ok(files)
+    }
+
     /// Ensures the rest of `digest` (`expected_size` less `offset` already
     /// present) fits under the limit and above the free space reserve,
     /// counting bytes other open writers still expect, evicting unpinned
     /// objects if necessary. Returns the reservation for the new writer.
     async fn make_room(&self, digest: Sha256Digest, expected_size: u64, offset: u64) -> Result<Reservation, CasError> {
-        let _room = self.inner.room.lock().await;
         let needed = expected_size - offset;
-        let others: Vec<(Sha256Digest, u64)> = self
-            .inner
-            .reservations
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .iter()
-            .filter(|(reserved, _)| **reserved != digest)
-            .map(|(reserved, expected)| (*reserved, *expected))
-            .collect();
+        let others = self.inner.reservations.lock().unwrap_or_else(|p| p.into_inner()).clone();
+        let partials = self.partial_files().await?;
         let mut pending = 0u64;
-        for (reserved, expected) in others {
-            let present =
-                self.inner.db.run(move |c| repo::get_partial(c, &reserved)).await?.map_or(0, |row| row.bytes_present);
+        let mut reserved_bytes = 0u64;
+        for (reserved, expected) in &others {
+            if *reserved == digest {
+                continue;
+            }
+            let present = partials.iter().find(|(row, _)| row.sha256 == *reserved).map_or(0, |(_, size)| *size);
+            reserved_bytes = reserved_bytes.checked_add(*expected).ok_or(CasError::OverLimit)?;
             pending = pending.checked_add(expected.saturating_sub(present)).ok_or(CasError::OverLimit)?;
         }
         let policy = self.policy();
-        let usage = self.usage().await?;
+        let usage = self.inner.db.run(|c| repo::usage(c)).await?;
+        let idle = partials
+            .iter()
+            .filter(|(row, _)| row.sha256 != digest && !others.contains_key(&row.sha256))
+            .try_fold(0u64, |total, (_, size)| total.checked_add(*size))
+            .ok_or(CasError::OverLimit)?;
         let total = usage
             .used_bytes
-            .checked_add(usage.partial_bytes)
-            .and_then(|total| total.checked_add(pending))
-            .and_then(|total| total.checked_add(needed))
+            .checked_add(idle)
+            .and_then(|total| total.checked_add(reserved_bytes))
+            .and_then(|total| total.checked_add(expected_size))
             .ok_or(CasError::OverLimit)?;
         // An unrepresentable requirement cannot fit in any reported free space.
         let required = needed
@@ -517,32 +620,33 @@ impl ContentStore {
             .and_then(|total| total.checked_add(policy.reserved_free_bytes))
             .ok_or(CasError::InsufficientSpace { needed })?;
         let over_limit = total.saturating_sub(policy.limit_bytes);
-        if over_limit > 0 && self.evict(over_limit).await? < over_limit {
+        if over_limit > 0 && self.evict_locked(over_limit, Some(digest)).await? < over_limit {
             return Err(CasError::OverLimit);
         }
         let available = self.inner.space.available_bytes(&self.inner.partial_dir)?;
         let shortfall = required.saturating_sub(available);
-        if shortfall > 0 && self.evict(shortfall).await? < shortfall {
+        if shortfall > 0 && self.evict_locked(shortfall, Some(digest)).await? < shortfall {
             return Err(CasError::InsufficientSpace { needed });
         }
         self.inner.reservations.lock().unwrap_or_else(|p| p.into_inner()).insert(digest, expected_size);
         Ok(Reservation { store: self.clone(), digest })
     }
 
-    async fn writer_lock(&self, digest: &Sha256Digest) -> OwnedMutexGuard<()> {
-        let lock = {
-            let mut writers = self.inner.writers.lock().unwrap_or_else(|p| p.into_inner());
-            writers.retain(|_, weak| weak.strong_count() > 0);
-            match writers.get(digest).and_then(Weak::upgrade) {
-                Some(lock) => lock,
-                None => {
-                    let lock = Arc::new(tokio::sync::Mutex::new(()));
-                    writers.insert(*digest, Arc::downgrade(&lock));
-                    lock
-                }
+    fn writer_mutex(&self, digest: &Sha256Digest) -> Arc<tokio::sync::Mutex<()>> {
+        let mut writers = self.inner.writers.lock().unwrap_or_else(|p| p.into_inner());
+        writers.retain(|_, weak| weak.strong_count() > 0);
+        match writers.get(digest).and_then(Weak::upgrade) {
+            Some(lock) => lock,
+            None => {
+                let lock = Arc::new(tokio::sync::Mutex::new(()));
+                writers.insert(*digest, Arc::downgrade(&lock));
+                lock
             }
-        };
-        lock.lock_owned().await
+        }
+    }
+
+    async fn writer_lock(&self, digest: &Sha256Digest) -> OwnedMutexGuard<()> {
+        self.writer_mutex(digest).lock_owned().await
     }
 
     /// Starts (or resumes) writing `digest`. Returns `None` if a verified
@@ -554,9 +658,10 @@ impl ContentStore {
         meta: IngestMeta,
     ) -> Result<Option<WriteSession>, CasError> {
         let guard = self.writer_lock(&digest).await;
-        if self.ensure_verified(&digest).await?.is_some() {
+        if self.open_verified_locked(&digest).await?.is_some() {
             return Ok(None);
         }
+        let _room = self.inner.room.lock().await;
         let path = partial_path(&self.inner.partial_dir, &digest);
         let existing = self.inner.db.run(move |c| repo::get_partial(c, &digest)).await?;
         let on_disk = tokio::fs::metadata(&path).await.map(|m| m.len()).unwrap_or(0);
@@ -564,6 +669,10 @@ impl ContentStore {
             Some(row) if row.expected_size == expected_size && on_disk <= expected_size => on_disk,
             _ => 0,
         };
+        // An invalid old partial will not contribute to the new write.
+        if offset == 0 && on_disk > 0 {
+            tokio::fs::remove_file(&path).await?;
+        }
         let reservation = self.make_room(digest, expected_size, offset).await?;
         let file = tokio::fs::OpenOptions::new()
             .create(true)
@@ -643,6 +752,27 @@ pub enum VerifyOutcome {
     Corrupt,
 }
 
+/// A cancellation-safe, process-local eviction lease.
+#[derive(Debug)]
+pub struct ContentLease {
+    store: ContentStore,
+    digests: Vec<Sha256Digest>,
+}
+
+impl Drop for ContentLease {
+    fn drop(&mut self) {
+        let mut protected = self.store.inner.protected.lock().unwrap_or_else(|p| p.into_inner());
+        for digest in &self.digests {
+            if let Some(count) = protected.get_mut(digest) {
+                *count -= 1;
+                if *count == 0 {
+                    protected.remove(digest);
+                }
+            }
+        }
+    }
+}
+
 /// The space a write session holds until it ends.
 struct Reservation {
     store: ContentStore,
@@ -658,14 +788,16 @@ impl Drop for Reservation {
 /// Exclusive write access to one digest's partial file.
 pub struct WriteSession {
     store: ContentStore,
-    _guard: OwnedMutexGuard<()>,
-    _reservation: Reservation,
     digest: Sha256Digest,
     expected_size: u64,
     meta: IngestMeta,
     path: PathBuf,
     file: Option<std::fs::File>,
     written: u64,
+    // Close the file and release the reservation before releasing the digest
+    // lock, so a new writer cannot lose its reservation to this one's Drop.
+    _reservation: Reservation,
+    _guard: OwnedMutexGuard<()>,
 }
 
 impl std::fmt::Debug for WriteSession {
@@ -781,10 +913,22 @@ impl WriteSession {
                 CasError::DigestMismatch { expected: self.digest }
             });
         }
+        // Commit and reservation accounting move together. The blocking
+        // closure keeps both locks even if the calling future is cancelled.
+        let room = self.store.inner.room.clone().lock_owned().await;
+        tokio::task::spawn_blocking(move || {
+            let _room = room;
+            self.promote_verified()
+        })
+        .await
+        .map_err(|_| CasError::Task)?
+    }
+
+    fn promote_verified(self) -> Result<ObjectRecord, CasError> {
         let final_path = object_path(&self.store.inner.cas_dir, &self.digest);
         let fanout = final_path.parent().map(Path::to_path_buf).ok_or(CasError::Task)?;
-        tokio::fs::create_dir_all(&fanout).await?;
-        tokio::fs::rename(&self.path, &final_path).await?;
+        std::fs::create_dir_all(&fanout)?;
+        std::fs::rename(&self.path, &final_path)?;
         fsync_dir(&fanout);
         fsync_dir(&self.store.inner.partial_dir);
         let now = self.store.now();
@@ -801,14 +945,13 @@ impl WriteSession {
         };
         let stored = record.clone();
         let digest = self.digest;
-        self.store
-            .inner
-            .db
-            .run(move |c| {
-                repo::put_object(c, &stored)?;
-                repo::delete_partial(c, &digest)
-            })
-            .await?;
+        self.store.inner.db.run_blocking(move |c| {
+            let tx = c.transaction()?;
+            repo::put_object(&tx, &stored)?;
+            repo::delete_partial(&tx, &digest)?;
+            tx.commit()?;
+            Ok(())
+        })?;
         tracing::info!(component = "cas", event = "object_added", sha256 = %self.digest.short(), bytes = self.expected_size);
         Ok(record)
     }

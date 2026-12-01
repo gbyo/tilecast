@@ -831,3 +831,14 @@ test("a change to a build graph reruns the release input checks and nothing else
   assert.equal(affected(["apps/player-windows/src/main.rs"]).ci, false);
   assert.equal(affected(["apps/player-windows/Cargo.toml"]).windows, true);
 });
+
+test("the docs build consumes the server installer and canonical Compose file", () => {
+  for (const path of [
+    "deploy/docker/install.sh",
+    "deploy/docker/compose.yml",
+  ]) {
+    const result = affected([path]);
+    assert.equal(result.docs, true, path);
+    assert.equal(result.container, true, path);
+  }
+});

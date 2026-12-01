@@ -17,6 +17,8 @@ jobs:
         run: |
           docker compose --env-file deploy/docker/.env.example -f deploy/docker/compose.yml config --quiet
           docker compose --env-file deploy/docker/.env.example -f deploy/docker/compose.yml -f deploy/docker/compose.dev.yml config --quiet
+          TILECAST_BIND_ADDRESS=127.0.0.1 docker compose --env-file deploy/docker/.env.example -f deploy/docker/compose.yml config --format json | jq -e '.services.server.ports[0].host_ip == "127.0.0.1"'
+          TILECAST_BIND_ADDRESS=192.168.1.10 docker compose --env-file deploy/docker/.env.example -f deploy/docker/compose.yml config --format json | jq -e '.services.server.ports[0].host_ip == "192.168.1.10"'
       - uses: docker/setup-buildx-action@v4
       - name: Start build timer
         id: build_timer
