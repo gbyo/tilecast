@@ -62,6 +62,12 @@ def build(release, managed, packages_dir, server_platforms, channels):
     server = next((c for c in release.get("components", []) if c.get("id") == "server"), None)
     if server is None or server.get("status") != "available" or not DIGEST.fullmatch(server.get("digest", "")):
         raise InventoryError("the release has no available Server image digest")
+    if server.get("origin") == "inherited":
+        server_commit = (server.get("source") or {}).get("commit", "")
+    else:
+        server_commit = release["commit"]
+    if not COMMIT.fullmatch(server_commit):
+        raise InventoryError("the Server image has no full originating commit")
     for platform in server_platforms:
         if platform not in PLATFORMS:
             raise InventoryError(f"{platform} is not a Managed platform")
@@ -83,14 +89,18 @@ def build(release, managed, packages_dir, server_platforms, channels):
         })
     if not packages:
         raise InventoryError(f"no tilecast-supervisor package of {version} in {packages_dir}")
+    postgres = managed["services"]["postgres"]
+    if not set(server_platforms).intersection(postgres["platforms"], (p["platform"] for p in packages)):
+        raise InventoryError("the Server, PostgreSQL and Supervisor package must share at least one platform")
 
     inventory = {
         "schemaVersion": 1,
         "version": version,
         "channel": channel,
         "commit": release["commit"],
+        "serverCommit": server_commit,
         "server": {"image": f"{server['image']}@{server['digest']}", "platforms": sorted(server_platforms)},
-        "services": {"postgres": managed["services"]["postgres"]},
+        "services": {"postgres": postgres},
         "supervisor": {"packages": packages},
         "compatibility": {
             "deploymentSchema": managed["deploymentSchema"],

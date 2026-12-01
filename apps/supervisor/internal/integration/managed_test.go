@@ -225,6 +225,21 @@ func TestManagedLifecycleOnDocker(t *testing.T) {
 			t.Fatalf("unrelated container state = %+v", inspect.Container.State)
 		}
 	})
+
+	t.Run("cached pinned image permits offline container recreation", func(t *testing.T) {
+		if _, err := docker.ContainerStop(ctx, registry.GetContainerID(), client.ContainerStopOptions{}); err != nil {
+			t.Fatal(err)
+		}
+		// Remove only the disposable Server container, not its data volume.
+		list, err := docker.ContainerList(ctx, client.ContainerListOptions{All: true, Filters: make(client.Filters).Add("label", api.ProjectLabel+"="+h.desired.ProjectName).Add("label", api.ServiceLabel+"="+deployment.ServiceServer)})
+		if err != nil || len(list.Items) != 1 {
+			t.Fatalf("managed Server containers: %d, %v", len(list.Items), err)
+		}
+		if _, err := docker.ContainerRemove(ctx, list.Items[0].ID, client.ContainerRemoveOptions{Force: true}); err != nil {
+			t.Fatal(err)
+		}
+		h.run(t, func() (state.Job, error) { return h.supervisor.Reconcile("integration") })
+	})
 }
 
 func newHarness(t *testing.T, ctx context.Context, docker *client.Client, serverImage, repository string) *harness {

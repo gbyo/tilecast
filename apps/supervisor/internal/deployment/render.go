@@ -54,12 +54,26 @@ const SetupCodeLabel = "org.tilecast.setup-code-issued"
 // directory is used only for relative paths that Compose resolves; the
 // template has none that reach the host file system.
 func Render(ctx context.Context, desired DesiredState, secrets Secrets, policy Policy, workingDir string) (*types.Project, error) {
+	return render(ctx, desired, &secrets, policy, workingDir)
+}
+
+// RenderLifecycle renders the same restricted project without loading secret
+// values. Only operations on existing containers may use this model.
+func RenderLifecycle(ctx context.Context, desired DesiredState, policy Policy, workingDir string) (*types.Project, error) {
+	return render(ctx, desired, nil, policy, workingDir)
+}
+
+func render(ctx context.Context, desired DesiredState, secrets *Secrets, policy Policy, workingDir string) (*types.Project, error) {
 	if err := desired.Validate(); err != nil {
 		return nil, err
 	}
-	setupCode, err := secrets.validate()
-	if err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrInvalid, err)
+	var setupCode setupcode.Document
+	if secrets != nil {
+		var err error
+		setupCode, err = secrets.validate()
+		if err != nil {
+			return nil, fmt.Errorf("%w: %v", ErrInvalid, err)
+		}
 	}
 	environment := types.Mapping{
 		"TILECAST_PROJECT":        desired.ProjectName,
@@ -103,7 +117,9 @@ func Render(ctx context.Context, desired DesiredState, secrets Secrets, policy P
 	if desired.Platform != "" {
 		server.Platform = desired.Platform
 	}
-	server.Labels = server.Labels.Add(SetupCodeLabel, setupCode.IssuedAt.UTC().Format(time.RFC3339Nano))
+	if secrets != nil {
+		server.Labels = server.Labels.Add(SetupCodeLabel, setupCode.IssuedAt.UTC().Format(time.RFC3339Nano))
+	}
 	project.Services[ServiceServer] = server
 	if desired.Platform != "" {
 		postgres := project.Services[ServicePostgres]
@@ -111,21 +127,24 @@ func Render(ctx context.Context, desired DesiredState, secrets Secrets, policy P
 		project.Services[ServicePostgres] = postgres
 	}
 
-	databaseURL := (&url.URL{
-		Scheme:   "postgres",
-		User:     url.UserPassword("tilecast", secrets.PostgresPassword),
-		Host:     "postgres:5432",
-		Path:     "/tilecast",
-		RawQuery: "sslmode=disable",
-	}).String()
 	// Compose copies environment-sourced secrets into the container and
 	// applies the uid, gid, and mode of the reference. Compose 5.8 also
 	// bind-mounts content-sourced secrets, so content is not used.
-	project.Environment = types.Mapping{
-		secretVariables["postgres_password"]:        secrets.PostgresPassword,
-		secretVariables["database_url"]:             databaseURL,
-		secretVariables["presentation_network_key"]: secrets.PresentationNetworkKey,
-		secretVariables["setup_code"]:               string(secrets.SetupCode),
+	project.Environment = types.Mapping{}
+	if secrets != nil {
+		databaseURL := (&url.URL{
+			Scheme:   "postgres",
+			User:     url.UserPassword("tilecast", secrets.PostgresPassword),
+			Host:     "postgres:5432",
+			Path:     "/tilecast",
+			RawQuery: "sslmode=disable",
+		}).String()
+		project.Environment = types.Mapping{
+			secretVariables["postgres_password"]:        secrets.PostgresPassword,
+			secretVariables["database_url"]:             databaseURL,
+			secretVariables["presentation_network_key"]: secrets.PresentationNetworkKey,
+			secretVariables["setup_code"]:               string(secrets.SetupCode),
+		}
 	}
 
 	// The Compose SDK loader labels every service with its project and
@@ -142,7 +161,7 @@ func Render(ctx context.Context, desired DesiredState, secrets Secrets, policy P
 		project.Services[name] = service
 	}
 
-	if err := CheckProject(project, desired, policy); err != nil {
+	if err := checkProject(project, desired, policy, secrets != nil); err != nil {
 		return nil, err
 	}
 	return project, nil

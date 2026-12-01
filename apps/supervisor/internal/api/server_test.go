@@ -143,6 +143,8 @@ func TestRequestsAreStrictlyDecoded(t *testing.T) {
 	}{
 		{"unknown field", "/v1/services/restart", "application/json", `{"services":["server"],"command":"rm -rf /"}`, http.StatusBadRequest},
 		{"two objects", "/v1/reconcile", "application/json", `{} {}`, http.StatusBadRequest},
+		{"null reconcile", "/v1/reconcile", "application/json", `null`, http.StatusBadRequest},
+		{"null service action", "/v1/services/stop", "application/json", `null`, http.StatusBadRequest},
 		{"wrong media type", "/v1/reconcile", "text/plain", `{}`, http.StatusUnsupportedMediaType},
 		{"oversized body", "/v1/services/restart", "application/json", `{"services":["` + strings.Repeat("a", maxBodyBytes) + `"]}`, http.StatusBadRequest},
 		{"unknown action", "/v1/services/exec", "application/json", `{}`, http.StatusNotFound},

@@ -111,6 +111,9 @@ func run(parent context.Context, options *globalOptions) error {
 	service := supervisor.New(store, secretStore, engine, manager, logger, supervisor.Paths{
 		StateDir: options.stateDir, SecretsDir: options.secretsDir(), RuntimeDir: filepath.Dir(options.socket),
 	})
+	if err := service.InterruptUnfinished(); err != nil {
+		return err
+	}
 
 	listener, activated, err := host.Listener(options.socket, options.adminGroup)
 	if err != nil {
@@ -124,21 +127,31 @@ func run(parent context.Context, options *globalOptions) error {
 	go host.Watchdog(ctx, logger, store.Ping)
 	host.Ready("Accepting management requests")
 	logger.Info("Supervisor started", "version", supervisor.Version, "socket", options.socket, "socketActivated", activated)
-	go service.Recover(ctx)
+	recoveryDone := make(chan struct{})
+	go func() {
+		defer close(recoveryDone)
+		service.Recover(ctx)
+	}()
 
+	var apiErr error
+	serving := true
 	select {
 	case <-ctx.Done():
-	case err := <-serveErr:
-		if err != nil {
-			logger.Error("management API stopped", "error", err)
-			stop()
-			host.Stopping()
-			manager.Wait()
-			return err
+	case apiErr = <-serveErr:
+		serving = false
+		if apiErr != nil {
+			logger.Error("management API stopped", "error", apiErr)
 		}
 	}
+	stop()
 	host.Stopping()
 	logger.Info("Supervisor stopping")
+	// Stop request handling and background reconciliation before waiting for
+	// jobs, so neither can add a worker after the wait begins.
+	if serving {
+		apiErr = <-serveErr
+	}
+	<-recoveryDone
 	waited := make(chan struct{})
 	go func() { manager.Wait(); close(waited) }()
 	select {
@@ -146,5 +159,5 @@ func run(parent context.Context, options *globalOptions) error {
 	case <-time.After(30 * time.Second):
 		logger.Warn("a job did not stop within 30 seconds; it will be marked interrupted at the next start")
 	}
-	return nil
+	return apiErr
 }

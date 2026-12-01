@@ -66,6 +66,21 @@ func TestImageAttestationVerifies(t *testing.T) {
 	}
 }
 
+func TestImageProvenanceMustNameOriginatingCommit(t *testing.T) {
+	original := strings.Repeat("a", 40)
+	coordinated := strings.Repeat("b", 40)
+	provenance := Provenance{SourceCommit: original}
+	if err := provenance.verifySourceCommit(original); err != nil {
+		t.Fatal(err)
+	}
+	if err := provenance.verifySourceCommit(coordinated); !errors.Is(err, ErrProvenanceInvalid) {
+		t.Fatalf("different coordinated commit: err = %v", err)
+	}
+	if err := (Provenance{}).verifySourceCommit(original); !errors.Is(err, ErrProvenanceInvalid) {
+		t.Fatalf("missing source commit: err = %v", err)
+	}
+}
+
 func TestImageAttestationRejects(t *testing.T) {
 	sigstore := virtualSigstore(t)
 	other := virtualSigstore(t)

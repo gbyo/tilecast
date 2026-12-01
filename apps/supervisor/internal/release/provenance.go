@@ -128,6 +128,20 @@ func NewImageVerifier(policy ImagePolicy, bundles BundleSource, trusted TrustedM
 // Verify checks image, a fully qualified reference pinned to a sha256
 // digest. It returns the provenance of the first bundle that verifies.
 func (v *ImageVerifier) Verify(ctx context.Context, image string) (Provenance, error) {
+	return v.verify(ctx, image, "")
+}
+
+// VerifyForCommit accepts only an attestation of the originating build
+// commit authenticated by the signed inventory. A missing source commit
+// is not proof of that build. Other valid attestations cannot mask a match.
+func (v *ImageVerifier) VerifyForCommit(ctx context.Context, image, commit string) (Provenance, error) {
+	if !commitPattern.MatchString(commit) {
+		return Provenance{}, fmt.Errorf("%w: expected source commit must be a full lowercase Git commit", ErrProvenanceInvalid)
+	}
+	return v.verify(ctx, image, commit)
+}
+
+func (v *ImageVerifier) verify(ctx context.Context, image, commit string) (Provenance, error) {
 	if err := deployment.PinnedReference(image); err != nil {
 		return Provenance{}, fmt.Errorf("%w: %v", ErrProvenanceInvalid, err)
 	}
@@ -154,6 +168,9 @@ func (v *ImageVerifier) Verify(ctx context.Context, image string) (Provenance, e
 			continue
 		}
 		provenance, err := v.VerifyEntity(trusted, &entity, digest)
+		if err == nil && commit != "" {
+			err = provenance.verifySourceCommit(commit)
+		}
 		if err == nil {
 			provenance.Image = image
 			return provenance, nil
@@ -161,6 +178,13 @@ func (v *ImageVerifier) Verify(ctx context.Context, image string) (Provenance, e
 		problems = append(problems, err.Error())
 	}
 	return Provenance{}, fmt.Errorf("%w: %s", ErrProvenanceInvalid, strings.Join(problems, "; "))
+}
+
+func (p Provenance) verifySourceCommit(commit string) error {
+	if p.SourceCommit != commit {
+		return fmt.Errorf("%w: the Server image attestation names source commit %q, but the signed inventory names %s", ErrProvenanceInvalid, p.SourceCommit, commit)
+	}
+	return nil
 }
 
 // VerifyEntity verifies one signed entity for digest (sha256:<hex>).

@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/tilecast/tilecast/apps/supervisor/internal/api"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/supervisor"
@@ -68,29 +69,40 @@ func TestStatusJSONAndUnhealthyExit(t *testing.T) {
 
 func TestRepairWaitsAndSucceeds(t *testing.T) {
 	_, socket := serve(t)
-	code, stdout, stderr := run("repair", "--socket", socket)
+	code, stdout, stderr := run("repair", "--yes", "--socket", socket)
 	if code != ExitOK {
 		t.Fatalf("code = %d, stderr = %q", code, stderr)
 	}
 	if !strings.Contains(stdout, "succeeded") || !strings.Contains(stderr, "started") {
 		t.Fatalf("stdout = %q, stderr = %q", stdout, stderr)
 	}
-	code, stdout, _ = run("status", "--socket", socket)
-	if code != ExitOK || !strings.Contains(stdout, "No issues.") || !strings.Contains(stdout, "server") {
-		t.Fatalf("status after repair: code %d\n%s", code, stdout)
+	_, stdout, _ = run("status", "--json", "--socket", socket)
+	var status supervisor.Status
+	if err := json.Unmarshal([]byte(stdout), &status); err != nil {
+		t.Fatal(err)
+	}
+	if len(status.Services) != 2 {
+		t.Fatalf("services after repair = %+v", status.Services)
+	}
+	for _, issue := range status.Issues {
+		if strings.HasPrefix(issue.Key, "service-missing-") || issue.Key == "server-not-ready" {
+			t.Fatalf("outage issue after repair: %+v", issue)
+		}
 	}
 }
 
 func TestDisruptiveCommandsNeedConfirmationWithoutTerminal(t *testing.T) {
 	fixture, socket := serve(t)
-	code, _, stderr := run("stop", "--socket", socket)
-	if code != ExitUsage || !strings.Contains(stderr, "--yes") {
-		t.Fatalf("code = %d, stderr = %q", code, stderr)
+	for _, action := range []string{"stop", "restart", "repair"} {
+		code, _, stderr := run(action, "--socket", socket)
+		if code != ExitUsage || !strings.Contains(stderr, "--yes") {
+			t.Fatalf("%s: code = %d, stderr = %q", action, code, stderr)
+		}
 	}
 	if len(fixture.Engine.CallList()) != 0 {
 		t.Fatal("stop ran without confirmation")
 	}
-	code, _, stderr = run("stop", "server", "--yes", "--socket", socket)
+	code, _, stderr := run("stop", "server", "--yes", "--socket", socket)
 	if code != ExitOK {
 		t.Fatalf("code = %d, stderr = %q", code, stderr)
 	}
@@ -114,7 +126,7 @@ func TestLogsAndJobs(t *testing.T) {
 	if code != ExitOK || stdout != "postgres log line\n" {
 		t.Fatalf("logs: code %d, %q", code, stdout)
 	}
-	if code, _, _ := run("repair", "--quiet", "--socket", socket); code != ExitOK {
+	if code, _, _ := run("repair", "--yes", "--quiet", "--socket", socket); code != ExitOK {
 		t.Fatal("repair failed")
 	}
 	code, stdout, _ = run("jobs", "--json", "--socket", socket)
@@ -147,5 +159,28 @@ func TestSetupCodeCommand(t *testing.T) {
 	code, _, stderr = run("setup-code", "--yes", "--socket", socket)
 	if code != ExitFailure || !strings.Contains(stderr, "already complete") {
 		t.Fatalf("after setup: code = %d, stderr = %q", code, stderr)
+	}
+}
+
+func TestConfirmationCanBeCancelledWhileInputIsBlocked(t *testing.T) {
+	reader, writer := io.Pipe()
+	defer reader.Close()
+	defer writer.Close()
+	opts := &options{stdin: reader, isTTY: func() bool { return true }}
+	cmd := newRoot(opts)
+	cmd.SetErr(io.Discard)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	cmd.SetContext(ctx)
+	done := make(chan error, 1)
+	go func() { done <- opts.confirm(cmd, "Confirm") }()
+	cancel()
+	select {
+	case err := <-done:
+		if err != context.Canceled {
+			t.Fatalf("confirmation = %v", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("confirmation blocked after cancellation")
 	}
 }

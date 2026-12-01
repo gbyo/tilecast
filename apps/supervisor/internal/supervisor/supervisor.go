@@ -223,7 +223,7 @@ func (s *Supervisor) ServiceAction(kind, requester string, services []string) (s
 	}
 	return s.jobs.Start(jobs.Request{Kind: kind, Requester: requester, Generation: generation.Number, Services: services}, func(ctx context.Context, report *jobs.Reporter) error {
 		report.Phase("render", 5)
-		project, err := s.project(ctx, generation)
+		project, err := deployment.RenderLifecycle(ctx, generation.Desired, s.policy, s.paths.StateDir)
 		if err != nil {
 			return &jobs.CodedError{Code: "render_failed", Message: "The managed deployment could not be prepared", Err: err}
 		}
@@ -265,17 +265,26 @@ func (s *Supervisor) Job(id string) (state.Job, error) { return s.store.Job(id) 
 // Jobs returns recent jobs.
 func (s *Supervisor) Jobs(limit int) ([]state.Job, error) { return s.store.Jobs(limit) }
 
-// Recover runs once at start. It marks jobs that a crash interrupted and,
-// when a deployment exists, starts a reconcile so the host converges again.
-func (s *Supervisor) Recover(ctx context.Context) {
+// InterruptUnfinished must complete before the management API accepts any
+// requests. Only jobs from an earlier process may be marked interrupted.
+func (s *Supervisor) InterruptUnfinished() error {
 	interrupted, err := s.store.InterruptUnfinished()
 	if err != nil {
-		s.logger.Error("mark interrupted jobs", "error", err)
+		return fmt.Errorf("mark interrupted jobs: %w", err)
 	}
 	for _, job := range interrupted {
 		s.logger.Warn("job was interrupted", "job", job.ID, "kind", job.Kind, "phase", job.Phase)
 	}
+	return nil
+}
+
+// Recover runs in the background after startup job recovery. When a
+// deployment exists, it waits for Docker and queues a reconcile.
+func (s *Supervisor) Recover(ctx context.Context) {
 	if _, err := s.store.Desired(); err != nil {
+		if !errors.Is(err, state.ErrNotFound) {
+			s.logger.Error("read desired deployment for recovery", "error", err)
+		}
 		return
 	}
 	backoff := 5 * time.Second
@@ -292,8 +301,20 @@ func (s *Supervisor) Recover(ctx context.Context) {
 		}
 		backoff = min(backoff*2, 5*time.Minute)
 	}
-	if _, err := s.Reconcile("supervisor"); err != nil {
-		s.logger.Error("start recovery reconcile", "error", err)
+	for ctx.Err() == nil {
+		_, err := s.Reconcile("supervisor")
+		if err == nil {
+			return
+		}
+		if !errors.Is(err, jobs.ErrBusy) {
+			s.logger.Error("start recovery reconcile", "error", err)
+			return
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(time.Second):
+		}
 	}
 }
 

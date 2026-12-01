@@ -1,0 +1,83 @@
+"""Exercise installer preflights and saved-deployment reporting without root."""
+import os
+import subprocess
+import unittest
+from pathlib import Path
+
+INSTALLER = Path(__file__).resolve().parents[2] / "deploy" / "managed" / "install.sh"
+
+
+def run(command, **env):
+    return subprocess.run(
+        ["bash", "-c", 'source "$1"; shift; ' + command, "test", str(INSTALLER)],
+        env={**os.environ, **env}, capture_output=True, text=True,
+    )
+
+
+class ManagedInstaller(unittest.TestCase):
+    def test_port_preflight(self):
+        command = """
+RESUME=no
+BINDINGS=('[::1]:9090')
+ss() {
+    if [[ $* == *'src [::1]:9090'* && $CASE == exact ]]; then
+        echo 'LISTEN 0 128 [::1]:9090 [::]:*'
+    elif [[ $* == *'sport = :9090'* && $CASE == wildcard ]]; then
+        echo 'LISTEN 0 128 [::]:9090 [::]:*'
+    elif [[ $CASE == error ]]; then
+        return 1
+    fi
+    return 0
+}
+check_ports
+"""
+        for case in ("exact", "wildcard", "error", "free"):
+            with self.subTest(case=case):
+                result = run(command, CASE=case)
+                self.assertEqual(result.returncode == 0, case == "free", result.stderr)
+                if case in ("exact", "wildcard"):
+                    self.assertIn("already in use", result.stderr)
+
+    def test_summary_uses_saved_state(self):
+        for address, origin, tunnel in (
+            ("192.168.1.42", "http://192.168.1.42:9090", ""),
+            ("::1", "http://[::1]:9090", "9090:[::1]:9090"),
+            ("127.0.0.2", "http://127.0.0.2:9090", "9090:127.0.0.2:9090"),
+        ):
+            with self.subTest(address=address):
+                result = run("""
+PORT=8080 PUBLIC_URL=https://ignored.example SETUP_DONE=yes SETUP_CODE=
+tilecast-admin() {
+    printf '{"deployment":{"publicUrl":"%s","bindings":[{"address":"%s","port":9090}]}}' "$ORIGIN" "$ADDRESS"
+}
+summary
+""", ADDRESS=address, ORIGIN=origin)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("Open " + origin + " and sign in.", result.stdout)
+                self.assertNotIn("ignored.example", result.stdout)
+                self.assertEqual("SSH tunnel" in result.stdout, bool(tunnel))
+                if tunnel:
+                    self.assertIn(tunnel, result.stdout)
+
+    def test_docker_key_requires_one_pinned_primary(self):
+        result = run("""
+gpg() { printf '%s\n' "$KEYS"; }
+docker_key_matches unused PINNED
+""", KEYS="pub:::::::::\nfpr:::::::::PINNED:\nsub:::::::::\nfpr:::::::::SUBKEY:")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for keys in (
+            "pub:::::::::\nfpr:::::::::OTHER:\nsub:::::::::\nfpr:::::::::PINNED:",
+            "pub:::::::::\nfpr:::::::::PINNED:\npub:::::::::\nfpr:::::::::OTHER:",
+            "pub:::::::::\nfpr:::::::::OTHER:\npub:::::::::\nfpr:::::::::PINNED:",
+        ):
+            self.assertNotEqual(run('gpg() { printf "%s\\n" "$KEYS"; }; docker_key_matches unused PINNED', KEYS=keys).returncode, 0)
+
+    def test_supervisor_package_never_installs_recommendations(self):
+        result = run('apt-get() { printf "%s\\n" "$*" >&2; }; apt_install /tmp/tilecast.deb')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--no-install-recommends", result.stderr)
+
+    def test_help_does_not_advertise_container_installer(self):
+        result = run("usage")
+        self.assertIn("sudo bash install.sh", result.stdout)
+        self.assertNotIn("tilecast.org/install.sh", result.stdout)

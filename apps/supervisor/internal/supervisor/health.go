@@ -142,10 +142,13 @@ func (s *Supervisor) inspect(ctx context.Context) (Status, []Check) {
 			issue("release-unverified", SeverityWarning, "This installation runs unverified images",
 				"The deployment was created with development images that TUF and Sigstore did not authenticate. Reinstall from a published release for a verified installation.")
 		}
-	} else {
+	} else if errors.Is(desiredErr, state.ErrNotFound) {
 		check("deployment", "Managed deployment", "fail", "no desired deployment is stored")
 		issue("deployment-missing", SeverityCritical, "No managed deployment is configured",
 			"Run tilecast-supervisor init to provision the deployment.")
+	} else {
+		check("deployment", "Managed deployment", "fail", desiredErr.Error())
+		issue("deployment-unreadable", SeverityCritical, "Cannot read managed deployment state", desiredErr.Error())
 	}
 
 	missing := []string{}
@@ -200,6 +203,7 @@ func (s *Supervisor) inspect(ctx context.Context) (Status, []Check) {
 		services, err := s.engine.Services(ctx, project)
 		if err != nil {
 			check("services", "Managed services", "fail", err.Error())
+			issue("services-unavailable", SeverityCritical, "Cannot determine managed service state", err.Error())
 		} else {
 			status.Services = services
 			s.serviceIssues(services, check, issue)

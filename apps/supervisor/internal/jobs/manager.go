@@ -24,6 +24,14 @@ const maxResources = 64
 // persistInterval limits how often progress events reach the state file.
 const persistInterval = 500 * time.Millisecond
 
+// Retry failed state transitions without repeating the operation itself.
+const transitionRetryInterval = time.Second
+
+type jobStore interface {
+	CreateJob(state.Job) (state.Job, error)
+	UpdateJob(string, func(*state.Job)) (state.Job, error)
+}
+
 // Func is the body of a job.
 type Func func(ctx context.Context, report *Reporter) error
 
@@ -37,7 +45,7 @@ type Request struct {
 
 // Manager starts jobs and serializes maintenance.
 type Manager struct {
-	store  *state.Store
+	store  jobStore
 	logger *slog.Logger
 	ctx    context.Context
 
@@ -55,6 +63,10 @@ func NewManager(ctx context.Context, store *state.Store, logger *slog.Logger) *M
 // when another job holds the maintenance lock.
 func (m *Manager) Start(request Request, run Func) (state.Job, error) {
 	m.mu.Lock()
+	if err := m.ctx.Err(); err != nil {
+		m.mu.Unlock()
+		return state.Job{}, err
+	}
 	if m.running != "" {
 		running := m.running
 		m.mu.Unlock()
@@ -105,51 +117,87 @@ func (m *Manager) run(job state.Job, run Func) {
 
 	report := &Reporter{store: m.store, logger: m.logger.With("job", job.ID, "kind", job.Kind), jobID: job.ID, resources: map[string]state.Resource{}}
 	started := time.Now().UTC()
-	if _, err := m.store.UpdateJob(job.ID, func(j *state.Job) {
-		j.Status = state.JobRunning
-		j.StartedAt = &started
-	}); err != nil {
-		report.logger.Error("start job", "error", err)
-		return
+	for m.ctx.Err() == nil {
+		if _, err := m.store.UpdateJob(job.ID, func(j *state.Job) {
+			j.Status = state.JobRunning
+			j.StartedAt = &started
+		}); err == nil {
+			break
+		} else {
+			report.logger.Error("start job; retrying state write", "error", err)
+		}
+		if !m.retryTransition() {
+			break
+		}
 	}
-	report.logger.Info("job started")
-
-	err := func() (err error) {
-		defer func() {
-			if recovered := recover(); recovered != nil {
-				err = fmt.Errorf("job panicked: %v", recovered)
-			}
+	err := m.ctx.Err()
+	if err == nil {
+		report.logger.Info("job started")
+		err = func() (err error) {
+			defer func() {
+				if recovered := recover(); recovered != nil {
+					err = fmt.Errorf("job panicked: %v", recovered)
+				}
+			}()
+			return run(m.ctx, report)
 		}()
-		return run(m.ctx, report)
-	}()
+	}
 
-	report.flush(true)
 	finished := time.Now().UTC()
+	// Capture the outcome once, so cancellation during a retry cannot turn a
+	// completed Docker operation into an interrupted job.
+	status := state.JobSucceeded
+	var failure *state.JobError
+	if err != nil {
+		if m.ctx.Err() != nil {
+			status = state.JobInterrupted
+			failure = &state.JobError{Code: "interrupted", Message: "The Supervisor stopped before this job finished."}
+		} else {
+			status = state.JobFailed
+			failure = jobError(err)
+		}
+	}
+	report.mu.Lock()
+	resources := report.snapshot()
+	report.mu.Unlock()
 	// The final state and the release of the maintenance lock happen under
 	// one lock, so a caller that sees the job finished can start the next.
-	m.mu.Lock()
-	final, updateErr := m.store.UpdateJob(job.ID, func(j *state.Job) {
-		j.FinishedAt = &finished
-		switch {
-		case err == nil:
-			j.Status = state.JobSucceeded
-			j.Progress = 100
-		case m.ctx.Err() != nil:
-			j.Status = state.JobInterrupted
-			j.Error = &state.JobError{Code: "interrupted", Message: "The Supervisor stopped before this job finished."}
-		default:
-			j.Status = state.JobFailed
-			j.Error = jobError(err)
+	for {
+		m.mu.Lock()
+		final, updateErr := m.store.UpdateJob(job.ID, func(j *state.Job) {
+			j.FinishedAt = &finished
+			j.Status = status
+			j.Error = failure
+			j.Resources = resources
+			if status == state.JobSucceeded {
+				j.Progress = 100
+			}
+		})
+		if updateErr == nil {
+			m.running = ""
+			released = true
+			m.mu.Unlock()
+			report.logger.Info("job finished", "status", final.Status)
+			return
 		}
-	})
-	m.running = ""
-	released = true
-	m.mu.Unlock()
-	if updateErr != nil {
-		report.logger.Error("finish job", "error", updateErr)
-		return
+		m.mu.Unlock()
+		report.logger.Error("finish job; retrying state write", "error", updateErr)
+		if !m.retryTransition() {
+			// Startup recovery marks any still-unfinished record interrupted.
+			return
+		}
 	}
-	report.logger.Info("job finished", "status", final.Status)
+}
+
+func (m *Manager) retryTransition() bool {
+	timer := time.NewTimer(transitionRetryInterval)
+	defer timer.Stop()
+	select {
+	case <-m.ctx.Done():
+		return false
+	case <-timer.C:
+		return m.ctx.Err() == nil
+	}
 }
 
 // CodedError carries a stable machine-readable code to the job record.
@@ -178,7 +226,7 @@ func jobError(err error) *state.JobError {
 
 // Reporter records the progress of one job.
 type Reporter struct {
-	store  *state.Store
+	store  jobStore
 	logger *slog.Logger
 	jobID  string
 
@@ -229,20 +277,25 @@ func (r *Reporter) Resource(resource state.Resource) {
 
 func (r *Reporter) flush(force bool) {
 	r.mu.Lock()
+	defer r.mu.Unlock()
 	if !r.dirty || (!force && time.Since(r.lastWrite) < persistInterval) {
-		r.mu.Unlock()
 		return
 	}
+	resources := r.snapshot()
+	if _, err := r.store.UpdateJob(r.jobID, func(j *state.Job) { j.Resources = resources }); err != nil {
+		r.logger.Error("record progress", "error", err)
+		return
+	}
+	r.dirty = false
+	r.lastWrite = time.Now()
+}
+
+// snapshot returns the latest sorted resources. The caller holds r.mu.
+func (r *Reporter) snapshot() []state.Resource {
 	resources := make([]state.Resource, 0, len(r.resources))
 	for _, resource := range r.resources {
 		resources = append(resources, resource)
 	}
-	r.dirty = false
-	r.lastWrite = time.Now()
-	r.mu.Unlock()
-
 	sort.Slice(resources, func(i, j int) bool { return resources[i].ID < resources[j].ID })
-	if _, err := r.store.UpdateJob(r.jobID, func(j *state.Job) { j.Resources = resources }); err != nil {
-		r.logger.Error("record progress", "error", err)
-	}
+	return resources
 }

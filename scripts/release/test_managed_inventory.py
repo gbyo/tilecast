@@ -5,6 +5,7 @@ import tempfile
 import unittest
 
 import managed_inventory as mi
+from release_assemble import inherited_entry
 
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
 DIGEST = "sha256:" + "a" * 64
@@ -48,6 +49,10 @@ class ManagedInventory(unittest.TestCase):
             "wrong channel": lambda: mi.build(release("0.29.0-beta.1", "stable"), self.managed, self.packages("0.29.0-beta.1"), ["linux/amd64"], []),
             "no packages": lambda: mi.build(release(), self.managed, os.path.join(self.root, "empty"), ["linux/amd64"], []),
             "unknown platform": lambda: mi.build(release(), self.managed, self.packages(), ["linux/riscv64"], []),
+            "empty platforms": lambda: mi.build(release(), self.managed, self.packages(), [], ["stable"]),
+            "disjoint package": lambda: mi.build(release("0.29.0"), self.managed, self.packages("0.29.0", ("arm64",)), ["linux/amd64"], ["stable"]),
+            "disjoint postgres": lambda: mi.build(release(), {**self.managed, "services": {"postgres": {**self.managed["services"]["postgres"], "platforms": ["linux/arm64"]}}}, self.packages(), ["linux/amd64"], ["stable"]),
+            "missing inherited commit": lambda: mi.build(release(origin="inherited"), self.managed, self.packages(), ["linux/amd64"], []),
             "development version": lambda: mi.build(release("0.25.0"), self.managed, self.packages("0.25.0"), ["linux/amd64"], []),
         }
         for name, call in cases.items():
@@ -55,10 +60,22 @@ class ManagedInventory(unittest.TestCase):
                 call()
 
     def test_beta_release_moves_only_beta(self):
-        targets = mi.build(release("0.29.0-beta.1", "beta"), self.managed, self.packages("0.29.0-beta.1", ("arm64",)), ["linux/amd64"], ["beta"])
+        targets = mi.build(release("0.29.0-beta.1", "beta"), self.managed, self.packages("0.29.0-beta.1", ("arm64",)), ["linux/arm64"], ["beta"])
         self.assertEqual(sorted(targets), ["channels/beta.json", "releases/0.29.0-beta.1.json"])
         packages = targets["releases/0.29.0-beta.1.json"]["supervisor"]["packages"]
         self.assertEqual([p["platform"] for p in packages], ["linux/arm64"])
+
+    def test_inherited_server_uses_originating_build_commit(self):
+        original = "b" * 40
+        coordinated = release()
+        coordinated["components"] = [inherited_entry({"id": "server"}, {
+            "versionName": "0.27.0", "versionCode": 270000, "channel": "stable",
+            "source": {"commit": original}, "reason": "unchanged inputs", "inputs": "fingerprint",
+            "image": "ghcr.io/gbyo/tilecast-server", "tag": "0.27.0", "digest": DIGEST,
+        })]
+        inventory = mi.build(coordinated, self.managed, self.packages(), ["linux/amd64"], ["stable"])["releases/0.28.0.json"]
+        self.assertEqual(inventory["commit"], COMMIT)
+        self.assertEqual(inventory["serverCommit"], original)
 
 
 if __name__ == "__main__":

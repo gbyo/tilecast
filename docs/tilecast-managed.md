@@ -47,7 +47,7 @@ The Supervisor stores a `DesiredState` for each change as an immutable
 generation. It tracks three generation pointers:
 
 - `desired`: the generation to make true.
-- `applied`: the last generation that reached the Docker Engine.
+- `applied`: the last generation for which the Supervisor attempted to apply the project. A failed image pull can set this pointer before Compose changes any containers.
 - `knownGood`: the last generation that passed the Server readiness check.
 
 `DesiredState` fields:
@@ -55,7 +55,7 @@ generation. It tracks three generation pointers:
 | Field                              | Rule                                                                                                                               |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | `schemaVersion`                    | `1`.                                                                                                                               |
-| `projectName`                      | Lowercase letters, digits, `-`, `_`. Normal installations use `tilecast`.                                                          |
+| `projectName`                      | Starts with a lowercase letter, at most 63 characters. Lowercase letters, digits, `-`, `_`. Normal installations use `tilecast`. |
 | `channel`                          | `stable` or `beta`. A Stable channel cannot install a Beta version.                                                                |
 | `serverVersion`                    | A release version, for example `0.27.0` or `0.27.0-beta.3`.                                                                        |
 | `images.server`, `images.postgres` | Fully qualified references pinned to a sha256 digest. The policy approves the repository.                                          |
@@ -98,7 +98,10 @@ request receives `409 operation_in_progress`.
 
 A reconcile records the checkpoints `rendered`, `services-up`, `verified`, and
 `committed`. When the Supervisor starts, it marks every unfinished job
-`interrupted` and starts a reconcile. The Supervisor keeps the newest 200
+`interrupted` before it accepts requests, then starts a reconcile when Docker
+and the maintenance slot are available. If a job status write fails, the
+Supervisor retries that write before it releases the maintenance slot. It does
+not repeat a completed Docker operation. The Supervisor keeps the newest 200
 jobs.
 
 ## Management protocol
@@ -135,11 +138,13 @@ the first detection time in the state file until the issue clears.
 | Key                                                                                     | Condition                                                    |
 | --------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | `deployment-missing`                                                                    | No desired generation exists.                                |
+| `deployment-unreadable`                                                                 | The desired generation cannot be read.                       |
 | `secrets-unavailable`                                                                   | A secret is missing or not protected.                        |
 | `docker-unavailable`, `docker-unsupported`                                              | The Engine does not answer or is older than API 1.44.        |
 | `docker-unit-inactive`                                                                  | systemd reports `docker.service` inactive.                   |
 | `service-missing-*`, `service-stopped-*`, `service-restarting-*`, `service-unhealthy-*` | A managed container is absent or not healthy.                |
-| `server-not-ready`                                                                      | `/readyz` fails through the first loopback binding.          |
+| `services-unavailable`                                                                  | The state of the managed services cannot be read.            |
+| `server-not-ready`                                                                      | `/readyz` fails through the first loopback binding, or the first configured binding if none is loopback. Check that address. |
 | `project-conflict`                                                                      | A container without the managed label uses the project name. |
 | `low-disk-*`                                                                            | Less than 5 GiB (warning) or 1 GiB (critical) is free.       |
 | `job-interrupted`                                                                       | The most recent job was interrupted.                         |
@@ -205,26 +210,31 @@ writes the version and the SHA-256 of each package into it. It:
 
 1. Requires root, systemd, Debian 12 or 13 or Ubuntu 22.04 or 24.04, and
    amd64 or arm64.
-2. Requires 2 GB of memory, 10 GB free in `/var/lib`, and access to
+2. Installs missing host tools (curl, iproute2, jq, CA certificates) before
+   checking network access. Requires 2 GB of memory, 10 GB free in `/var/lib`, and access to
    `ghcr.io` and `github.com`.
 3. Uses an existing Docker Engine with API 1.44 or later. A Docker that
    does not answer or is older stops the installer; it is never replaced.
    A missing Docker is installed from download.docker.com only after
-   consent (a prompt, or `--install-docker`). The repository key must have
-   Docker's published fingerprint. No account joins the `docker` group.
+   consent (a prompt, or `--install-docker`). The repository key must contain
+   only the primary key with Docker's published fingerprint. No account
+   joins the `docker` group. Package recommendations are not installed.
 4. Stops when Compose project `tilecast` or the volume
    `tilecast_postgres_data` exists without Managed state (Tilecast
    Container). Adoption is Phase 6.
 5. Publishes Tilecast on `127.0.0.1` and on the private IPv4 address of
    the default route (RFC 1918 or 100.64.0.0/10). A public address is never
    chosen; the installer prints an SSH tunnel command instead. It stops
-   when a chosen port is in use.
+   when a chosen port is in use. The first non-loopback binding supplies
+   the public URL, unless `--public-url` specifies it. When every binding
+   is loopback, the first binding supplies the default URL.
 6. Downloads the package of the release and checks the pinned SHA-256
    before `apt-get install`.
 7. Runs `tilecast-supervisor init`, which verifies the release and creates
    the secrets and the setup code, then starts the units and runs
-   `tilecast-admin repair` until the Server is ready.
-8. Prints the address and the setup code.
+   `tilecast-admin repair --yes` until the Server is ready.
+8. Prints the saved public URL and the setup code. Tunnel instructions
+   use the saved bindings, also on a resumed installation.
 
 Running it again resumes: it keeps the deployment and the secrets, and
 issues a new setup code only while setup is incomplete. It changes no
@@ -254,7 +264,7 @@ stdout and progress to stderr. `--json` renders data as JSON.
 | `doctor`                                | All diagnostic checks.                                                                             |
 | `logs [server\|postgres] [-f] [-n N]`   | Service output.                                                                                    |
 | `start`, `stop`, `restart [service...]` | Service actions. `stop` and `restart` ask for confirmation and require `--yes` without a terminal. |
-| `repair`                                | Reconcile the desired generation and wait for readiness.                                           |
+| `repair`                                | Reconcile the desired generation and wait for readiness. Asks for confirmation and requires `--yes` without a terminal. |
 | `jobs [id]`                             | Job history or one job.                                                                            |
 | `setup-code`                            | Issue a new first-run setup code. Asks for confirmation; requires `--yes` without a terminal.      |
 

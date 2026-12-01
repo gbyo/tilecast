@@ -9,9 +9,8 @@
 #
 # The release workflow writes the release version and the SHA-256 of each
 # package into the values below. Every Tilecast release publishes its own
-# copy of this script with a Sigstore attestation; see
-# https://tilecast.org/administration/managed/ for download-and-inspect
-# instructions.
+# copy of this script with a Sigstore attestation. Download and inspect
+# the installer from the release before running it.
 #
 # Running this script again is safe: it resumes an interrupted
 # installation and never replaces existing secrets, data, or a working
@@ -39,8 +38,7 @@ usage() {
   cat <<'HELP'
 Install Tilecast Managed on this Debian or Ubuntu host.
 
-Usage: curl -fsSL https://tilecast.org/install.sh | sudo bash -s -- [options]
-       sudo bash install.sh [options]
+Usage: sudo bash install.sh [options]
 
   --channel CHANNEL   Updates follow stable (default) or beta.
   --port PORT         Host port for Tilecast (default: 8080).
@@ -55,6 +53,7 @@ Usage: curl -fsSL https://tilecast.org/install.sh | sudo bash -s -- [options]
   --help              Show this help.
 
 Supported: Debian 12 and 13, Ubuntu 22.04 and 24.04, on amd64 or arm64.
+Download and inspect the installer of a published Tilecast release first.
 The installer never replaces a working Docker installation, never adds an
 account to the docker group, never changes firewall rules, and never
 modifies other Docker projects.
@@ -104,6 +103,20 @@ check_resources() {
   done
 }
 
+ensure_prerequisites() {
+  local packages=()
+  command -v curl >/dev/null || packages+=(curl)
+  command -v ip >/dev/null && command -v ss >/dev/null || packages+=(iproute2)
+  command -v jq >/dev/null || packages+=(jq)
+  [[ -s /etc/ssl/certs/ca-certificates.crt ]] || packages+=(ca-certificates)
+  if ((${#packages[@]})); then
+    say "Installing required host tools: ${packages[*]}"
+    apt-get update -qq &&
+      DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "${packages[@]}" >/dev/null ||
+      fail "Could not install the required host tools. Check apt and run the installer again."
+  fi
+}
+
 # --- Docker Engine -------------------------------------------------------
 
 version_at_least() {
@@ -135,24 +148,34 @@ ensure_docker() {
 
 # Docker's documented apt repository installation. The repository key is
 # checked against Docker's published fingerprint before apt trusts it.
+docker_key_matches() {
+  local listing primary
+  listing=$(gpg --batch --show-keys --with-colons "$1" 2>/dev/null) || return 1
+  # Count primary keys, not subkeys, and accept only Docker's primary key.
+  primary=$(awk -F: '$1 == "pub" {primary=1; count++} $1 == "fpr" && primary {print $10; primary=0} END {if (count != 1) exit 1}' <<<"$listing") || return 1
+  [[ $primary == "$2" ]]
+}
+
 install_docker() {
   local keyring=/etc/apt/keyrings/docker.asc fingerprint=9DC858229FC7DD38854AE2D88D81803C0EBFCD88
   say "Installing Docker Engine from download.docker.com"
   export DEBIAN_FRONTEND=noninteractive
   apt-get update -qq
-  apt-get install -y -qq ca-certificates curl gnupg >/dev/null
+  apt-get install -y -qq --no-install-recommends ca-certificates curl gnupg >/dev/null
   install -m 0755 -d /etc/apt/keyrings
-  curl -fsSL "https://download.docker.com/linux/$OS_ID/gpg" -o "$keyring.new"
-  if ! gpg --show-keys --with-colons "$keyring.new" 2>/dev/null | grep -q "^fpr:::::::::$fingerprint:"; then
-    rm -f "$keyring.new"
+  local downloaded
+  downloaded=$(mktemp /etc/apt/keyrings/docker.XXXXXX)
+  if ! curl -fsSL "https://download.docker.com/linux/$OS_ID/gpg" -o "$downloaded" ||
+    ! docker_key_matches "$downloaded" "$fingerprint"; then
+    rm -f "$downloaded"
     fail "The Docker repository key does not have Docker's published fingerprint. Nothing was installed."
   fi
-  mv "$keyring.new" "$keyring"
-  chmod a+r "$keyring"
-  printf 'Types: deb\nURIs: https://download.docker.com/linux/%s\nSuites: %s\nComponents: stable\nSigned-By: %s\n' \
-    "$OS_ID" "$OS_CODENAME" "$keyring" >/etc/apt/sources.list.d/docker.sources
+  chmod 0644 "$downloaded"
+  mv "$downloaded" "$keyring"
+  printf 'Types: deb\nURIs: https://download.docker.com/linux/%s\nSuites: %s\nComponents: stable\nSigned-By: %s %s\n' \
+    "$OS_ID" "$OS_CODENAME" "$keyring" "$fingerprint" >/etc/apt/sources.list.d/docker.sources
   apt-get update -qq
-  apt-get install -y -qq docker-ce docker-ce-cli containerd.io >/dev/null
+  apt-get install -y -qq --no-install-recommends docker-ce docker-ce-cli containerd.io >/dev/null
   systemctl enable --now docker.service >/dev/null
   docker version --format '{{.Server.APIVersion}}' >/dev/null || fail "Docker Engine did not start."
   note "Docker Engine installed. No account was added to the docker group."
@@ -191,10 +214,9 @@ choose_bindings() {
   fi
   BINDINGS=("127.0.0.1:$PORT")
   local lan
-  lan=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "src") {print $(i + 1); exit}}')
+  lan=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "src") {print $(i + 1); exit}}' || true)
   if [[ -n $lan ]] && private_ipv4 "$lan"; then
     BINDINGS+=("$lan:$PORT")
-    LAN_ADDRESS=$lan
   elif [[ -n $lan ]]; then
     warn "$lan is a public address. Tilecast stays on 127.0.0.1 until you finish setup and configure access."
   fi
@@ -202,12 +224,17 @@ choose_bindings() {
 
 check_ports() {
   [[ $RESUME == yes ]] && return
-  local binding address port listeners
-  listeners=$(ss -Hltn 2>/dev/null | awk '{print $4}')
+  local binding address port listeners exact
   for binding in "${BINDINGS[@]}"; do
+    [[ $binding =~ ^(\[[0-9A-Fa-f:.]+\]|[0-9.]+):([1-9][0-9]{0,4})$ ]] ||
+      fail "--bind must be a numeric ADDRESS:PORT, for example [::1]:8080."
     address=${binding%:*}
     port=${binding##*:}
-    if grep -qE "^(\\*|0\\.0\\.0\\.0|\\[::\\]|${address//./\\.}):${port}\$" <<<"$listeners"; then
+    ((10#$port <= 65535)) || fail "--bind port is outside 1–65535."
+    # Let ss parse the IP address, including compressed/expanded IPv6.
+    exact=$(ss -Hltn "src $binding") || fail "Could not check TCP listeners for $binding."
+    listeners=$(ss -Hltn "sport = :$port") || fail "Could not check TCP listeners for port $port."
+    if [[ -n $exact ]] || awk -v port="$port" '$4 == "*:" port || $4 == "0.0.0.0:" port || $4 == "[::]:" port {found=1} END {exit !found}' <<<"$listeners"; then
       fail "Port $port on $address is already in use. Choose another port with --port."
     fi
   done
@@ -241,7 +268,7 @@ install_package() {
 
 apt_install() {
   say "Installing the Tilecast Supervisor package"
-  DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "$(realpath "$1")" >/dev/null
+  DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "$(realpath "$1")" >/dev/null
 }
 
 # --- provisioning ---------------------------------------------------------
@@ -277,7 +304,7 @@ start_and_wait() {
   local deadline=$((SECONDS + 1200)) status output
   while :; do
     status=0
-    output=$(tilecast-admin --quiet --timeout 30s repair 2>&1) || status=$?
+    output=$(tilecast-admin --quiet --timeout 30s repair --yes 2>&1) || status=$?
     case $status in
       0) break ;;
       3 | 4) ;; # Supervisor starting, or its startup reconcile is running.
@@ -307,14 +334,16 @@ ensure_setup_code() {
 }
 
 summary() {
-  local origin
-  if [[ -n $PUBLIC_URL ]]; then
-    origin=$PUBLIC_URL
-  elif [[ -n $LAN_ADDRESS ]]; then
-    origin="http://$LAN_ADDRESS:$PORT"
-  else
-    origin="http://127.0.0.1:$PORT"
-  fi
+  local origin status=0 document tunnel
+  document=$(tilecast-admin status --json) || status=$?
+  ((status == 0 || status == 6)) || fail "Could not read the installed deployment. Run tilecast-admin status."
+  origin=$(jq -er '.deployment.publicUrl | strings | select(length > 0)' <<<"$document") ||
+    fail "The installed deployment has no public URL. Run tilecast-admin status."
+  tunnel=$(jq -er '
+    def loopback: .address == "::1" or (.address | startswith("127.")) or (.address | startswith("::ffff:127."));
+    .deployment.bindings | if length > 0 and all(.[]; loopback) then
+      .[0] | "\(.port):\(if .address | contains(":") then "[\(.address)]" else .address end):\(.port)"
+    else "" end' <<<"$document") || fail "Could not read the installed bindings."
   echo
   say "Tilecast is installed."
   echo
@@ -325,9 +354,9 @@ summary() {
     [[ -n $SETUP_CODE ]] && note "Setup code: $SETUP_CODE   (valid for 24 hours, used once)"
     note "Lost the code? Run: sudo tilecast-admin setup-code"
   fi
-  if [[ -z $LAN_ADDRESS && -z $PUBLIC_URL ]]; then
-    note "Tilecast listens only on this host. From another computer, open an SSH tunnel:"
-    note "  ssh -L $PORT:127.0.0.1:$PORT <user>@<this-host>   then open http://localhost:$PORT"
+  if [[ -n $tunnel ]]; then
+    note "Tilecast listens only on loopback. If the public URL is not reachable, open an SSH tunnel:"
+    note "  ssh -L $tunnel <user>@<this-host>   then open http://localhost:${tunnel%%:*}"
   fi
   echo
   note "Status: sudo tilecast-admin status    Diagnostics: sudo tilecast-admin doctor"
@@ -335,7 +364,7 @@ summary() {
 
 main() {
   CHANNEL=stable PORT=8080 PUBLIC_URL='' INSTALL_DOCKER=no ASSUME_YES=no RESUME=no
-  PACKAGE_FILE='' DEVELOPMENT_IMAGES='' SETUP_CODE='' SETUP_DONE=no LAN_ADDRESS='' DOWNLOAD_DIR=''
+  PACKAGE_FILE='' DEVELOPMENT_IMAGES='' SETUP_CODE='' SETUP_DONE=no DOWNLOAD_DIR=''
   BINDINGS=()
   while (($#)); do
     case "$1" in
@@ -374,6 +403,7 @@ main() {
 
   require_root
   detect_host
+  ensure_prerequisites
   check_resources
   ensure_docker
   check_existing
@@ -391,4 +421,6 @@ main() {
   summary
 }
 
-main "$@"
+if [[ -z ${BASH_SOURCE[0]:-} || ${BASH_SOURCE[0]} == "$0" ]]; then
+  main "$@"
+fi

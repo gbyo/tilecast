@@ -3,6 +3,7 @@
   "version": "0.28.0",
   "channel": "stable",
   "commit": "0123456789abcdef0123456789abcdef01234567",
+  "serverCommit": "0123456789abcdef0123456789abcdef01234567",
   "server": {
     "image": "ghcr.io/gbyo/tilecast-server@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "platforms": ["linux/amd64"]

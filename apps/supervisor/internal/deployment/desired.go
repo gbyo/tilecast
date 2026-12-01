@@ -165,7 +165,7 @@ func (b Binding) validate() error {
 	if err != nil {
 		return fmt.Errorf("address %q is not an IP address", b.Address)
 	}
-	if address.IsUnspecified() {
+	if address.Unmap().IsUnspecified() {
 		return errors.New("an unspecified address publishes on every interface; name a host address")
 	}
 	if address.Zone() != "" {
@@ -180,7 +180,7 @@ func (b Binding) validate() error {
 // Loopback reports whether the binding is only reachable from the host.
 func (b Binding) Loopback() bool {
 	address, err := netip.ParseAddr(b.Address)
-	return err == nil && address.IsLoopback()
+	return err == nil && address.Unmap().IsLoopback()
 }
 
 func validatePublicURL(raw string) error {
@@ -205,7 +205,8 @@ func validatePublicURL(raw string) error {
 
 // CookieSecure follows the scheme of the public URL.
 func (d DesiredState) CookieSecure() bool {
-	return strings.HasPrefix(d.PublicURL, "https://")
+	parsed, err := url.Parse(d.PublicURL)
+	return err == nil && parsed.Scheme == "https"
 }
 
 // pinnedReference accepts only a fully qualified reference with a sha256

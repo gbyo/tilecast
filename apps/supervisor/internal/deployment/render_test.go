@@ -91,6 +91,25 @@ func TestRenderedProjectNeverSerializesSecretContent(t *testing.T) {
 	}
 }
 
+func TestLifecycleProjectDoesNotRequireOrContainSecrets(t *testing.T) {
+	desired := testDesired()
+	project, err := RenderLifecycle(context.Background(), desired, DefaultPolicy(), t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if project.Name != desired.ProjectName || len(project.Services) != 2 || len(project.Environment) != 0 {
+		t.Fatal("lifecycle project has unexpected services, name or secret content")
+	}
+	if err := CheckProject(project, desired, DefaultPolicy()); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("apply policy accepted a project without secret values: %v", err)
+	}
+	for name, service := range project.Services {
+		if service.PullPolicy != "missing" {
+			t.Fatalf("service %s pull policy = %q", name, service.PullPolicy)
+		}
+	}
+}
+
 func TestRenderIgnoresTheProcessEnvironment(t *testing.T) {
 	t.Setenv("TILECAST_SERVER_IMAGE", "docker.io/attacker/image@sha256:"+strings.Repeat("0", 64))
 	t.Setenv("TILECAST_PUBLIC_URL", "http://attacker.invalid")
@@ -110,6 +129,7 @@ func TestDesiredStateValidation(t *testing.T) {
 		"interpolation in image":   func(d *DesiredState) { d.Images.Server = "ghcr.io/gbyo/${X}@sha256:" + strings.Repeat("a", 64) },
 		"unspecified bind address": func(d *DesiredState) { d.Bindings = []Binding{{Address: "0.0.0.0", Port: 8080}} },
 		"IPv6 unspecified":         func(d *DesiredState) { d.Bindings = []Binding{{Address: "::", Port: 8080}} },
+		"mapped IPv4 unspecified":  func(d *DesiredState) { d.Bindings = []Binding{{Address: "::ffff:0.0.0.0", Port: 8080}} },
 		"hostname binding":         func(d *DesiredState) { d.Bindings = []Binding{{Address: "example.com", Port: 8080}} },
 		"no bindings":              func(d *DesiredState) { d.Bindings = nil },
 		"port zero":                func(d *DesiredState) { d.Bindings = []Binding{{Address: "127.0.0.1", Port: 0}} },
@@ -141,6 +161,22 @@ func TestDesiredStateValidation(t *testing.T) {
 	}
 }
 
+func TestCookieSecureFollowsValidatedURLScheme(t *testing.T) {
+	for _, raw := range []string{"HTTPS://example.com", "Https://example.com", "https://example.com"} {
+		desired := testDesired()
+		desired.PublicURL = raw
+		if err := desired.Validate(); err != nil {
+			t.Fatal(err)
+		}
+		if !desired.CookieSecure() {
+			t.Fatalf("secure cookies disabled for %s", raw)
+		}
+	}
+	if testDesired().CookieSecure() {
+		t.Fatal("HTTP unexpectedly enables secure cookies")
+	}
+}
+
 func TestPolicyRefusesUnapprovedRepositories(t *testing.T) {
 	desired := testDesired()
 	desired.Images.Server = "docker.io/attacker/tilecast-server@sha256:" + strings.Repeat("a", 64)
@@ -168,6 +204,11 @@ func TestPolicyRefusesModifiedProjects(t *testing.T) {
 		},
 		"extra service": func(p *types.Project) {
 			p.Services["shell"] = types.ServiceConfig{Name: "shell", Image: testServerImage}
+		},
+		"always pull": func(p *types.Project) {
+			s := p.Services[ServiceServer]
+			s.PullPolicy = "always"
+			p.Services[ServiceServer] = s
 		},
 		"postgres port": func(p *types.Project) {
 			s := p.Services[ServicePostgres]
