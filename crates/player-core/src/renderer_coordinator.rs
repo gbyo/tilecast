@@ -548,6 +548,24 @@ mod tests {
     }
 
     #[test]
+    fn unready_connection_restarts_even_without_a_presentation_and_is_rate_limited() {
+        let mut core = coordinator();
+        let one = uuid::Uuid::from_u128(1);
+        core.connected(one, now(0));
+        assert_eq!(core.evaluate_recovery(now(RENDERER_READY_TIMEOUT_MS - 1)), HealAction::None);
+        assert_eq!(core.evaluate_recovery(now(RENDERER_READY_TIMEOUT_MS)), HealAction::RestartRenderer);
+        assert!(!core.playback_health(now(RENDERER_READY_TIMEOUT_MS)).is_healthy());
+        assert_eq!(core.evaluate_recovery(now(RENDERER_READY_TIMEOUT_MS + 1)), HealAction::None);
+        let two = uuid::Uuid::from_u128(2);
+        core.connected(two, now(RENDERER_READY_TIMEOUT_MS + 2));
+        core.ready(one, ConnectedRendererProfile(support())); // stale ready
+        assert_eq!(core.evaluate_recovery(now(2 * RENDERER_READY_TIMEOUT_MS + 2)), HealAction::RestartRenderer);
+        core.ready(two, ConnectedRendererProfile(support()));
+        assert!(core.playback_health(now(3 * RENDERER_READY_TIMEOUT_MS)).is_healthy());
+        assert_eq!(core.evaluate_recovery(now(3 * RENDERER_READY_TIMEOUT_MS)), HealAction::None);
+    }
+
+    #[test]
     fn readiness_and_identity_guard_opaque_dispatch() {
         let mut core = coordinator();
         let port = Port::default();
@@ -1043,23 +1061,5 @@ mod tests {
         assert_eq!(core.evaluate_recovery(now(10_000_000)), HealAction::None);
         assert!(core.clear_safe_mode(now(10_000_001)));
         assert!(!core.is_safe_mode());
-    }
-
-    #[test]
-    fn unready_connection_restarts_even_without_a_presentation_and_is_rate_limited() {
-        let mut core = coordinator();
-        let one = uuid::Uuid::from_u128(1);
-        core.connected(one, now(0));
-        assert_eq!(core.evaluate_recovery(now(RENDERER_READY_TIMEOUT_MS - 1)), HealAction::None);
-        assert_eq!(core.evaluate_recovery(now(RENDERER_READY_TIMEOUT_MS)), HealAction::RestartRenderer);
-        assert!(!core.playback_health(now(RENDERER_READY_TIMEOUT_MS)).is_healthy());
-        assert_eq!(core.evaluate_recovery(now(RENDERER_READY_TIMEOUT_MS + 1)), HealAction::None);
-        let two = uuid::Uuid::from_u128(2);
-        core.connected(two, now(RENDERER_READY_TIMEOUT_MS + 2));
-        core.ready(one, ConnectedRendererProfile(support())); // stale ready
-        assert_eq!(core.evaluate_recovery(now(2 * RENDERER_READY_TIMEOUT_MS + 2)), HealAction::RestartRenderer);
-        core.ready(two, ConnectedRendererProfile(support()));
-        assert!(core.playback_health(now(3 * RENDERER_READY_TIMEOUT_MS)).is_healthy());
-        assert_eq!(core.evaluate_recovery(now(3 * RENDERER_READY_TIMEOUT_MS)), HealAction::None);
     }
 }
