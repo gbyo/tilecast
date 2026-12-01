@@ -7,11 +7,11 @@ ScreenCloud provides a managed digital signage service with its own hardware and
 
 ## Compare the operating models
 
-| Decision | ScreenCloud | Tilecast |
-| --- | --- | --- |
-| Server maintenance | Managed service | Your administrator |
-| Billing | Screen subscriptions and plan-dependent features | No required per-screen software fee |
-| Hardware | ScreenCloud devices and supported third-party devices | Supported Android, Windows and Linux Players |
+| Decision           | ScreenCloud                                           | Tilecast                                     |
+| ------------------ | ----------------------------------------------------- | -------------------------------------------- |
+| Server maintenance | Managed service                                       | Your administrator                           |
+| Billing            | Screen subscriptions and plan-dependent features      | No required per-screen software fee          |
+| Hardware           | ScreenCloud devices and supported third-party devices | Supported Android, Windows and Linux Players |
 
 ScreenCloud's [pricing page](https://screencloud.com/pricing) and [billing guide](https://help.screencloud.com/en/articles/10120260-screencloud-studio-billing-managing-licenses-discounts-and-payment-details) describe screen licensing and annual billing. Include any included hardware, support and app requirements when comparing costs.
 

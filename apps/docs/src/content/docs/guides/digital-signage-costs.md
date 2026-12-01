@@ -7,11 +7,11 @@ Open-source software can remove a software subscription from the budget, but it 
 
 ## List one-time and recurring costs
 
-| One-time | Recurring |
-| --- | --- |
-| TVs and Players | Electricity |
-| Mounts and cabling | Network or hosting services |
-| Server hardware and storage | Backup storage and replacement parts |
+| One-time                    | Recurring                                |
+| --------------------------- | ---------------------------------------- |
+| TVs and Players             | Electricity                              |
+| Mounts and cabling          | Network or hosting services              |
+| Server hardware and storage | Backup storage and replacement parts     |
 | Installation and setup time | Maintenance and content preparation time |
 
 Existing TVs and computers may reduce initial purchases. Check their power consumption and recovery behavior before deciding whether to keep them.

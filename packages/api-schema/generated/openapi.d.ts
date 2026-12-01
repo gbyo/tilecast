@@ -27988,7 +27988,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Unknown category */
+      /** @description Unknown category, or a dependent category without installation statistics */
       422: {
         headers: {
           [name: string]: unknown;
@@ -28042,7 +28042,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Preferences changed since they were read */
+      /** @description Preferences changed since they were read, or Mosaic is disabled by deployment policy */
       409: {
         headers: {
           [name: string]: unknown;
@@ -28180,7 +28180,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Nothing was submitted */
+      /** @description Nothing was submitted, or an earlier deletion is still pending */
       409: {
         headers: {
           [name: string]: unknown;

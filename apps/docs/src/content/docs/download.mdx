@@ -9,7 +9,13 @@ next: false
 tableOfContents: false
 ---
 
-import { Card, CardGrid, LinkButton, Tabs, TabItem } from "@astrojs/starlight/components";
+import {
+  Card,
+  CardGrid,
+  LinkButton,
+  Tabs,
+  TabItem,
+} from "@astrojs/starlight/components";
 import ProductFooter from "../../components/ProductFooter.astro";
 import ReleaseDownloads from "../../components/ReleaseDownloads.astro";
 import downloads from "../../downloads.json";
@@ -22,11 +28,12 @@ Install Tilecast Server once, then install a Player on each display.
   Run the Server and Studio on your own computer. The Compose configuration
   includes PostgreSQL and uses the published Server image.
 
-  <LinkButton href="../installation/" icon="right-arrow">
-    Install Tilecast Server
-  </LinkButton>
+<LinkButton href="../installation/" icon="right-arrow">
+  Install Tilecast Server
+</LinkButton>
 
-  [Container images](https://github.com/gbyo?tab=packages) · [Server requirements](../setup/choose-a-server/)
+[Container images](https://github.com/gbyo?tab=packages) · [Server requirements](../setup/choose-a-server/)
+
 </Card>
 
 ## Tilecast Player
@@ -36,11 +43,13 @@ Install Tilecast Server once, then install a Player on each display.
     Use Stable releases for normal installations.
 
     <ReleaseDownloads release={downloads.stable} />
+
   </TabItem>
   <TabItem label="Beta">
     Use Beta releases only for testing.
 
     {downloads.beta ? <ReleaseDownloads release={downloads.beta} /> : <p>There is no published Beta newer than this Stable release. Check <a href="https://github.com/gbyo/tilecast/releases">all releases</a> for the latest release information.</p>}
+
   </TabItem>
 </Tabs>
 
@@ -50,11 +59,15 @@ Install Tilecast Server once, then install a Player on each display.
   Manage your existing installation from iOS 26 or iPadOS 26 or later. This
   app is a Studio companion, not a signage Player.
 
-  <LinkButton href="https://apps.apple.com/us/app/tilecast/id6817553078" icon="external">
-    View on the App Store
-  </LinkButton>
+<LinkButton
+  href="https://apps.apple.com/us/app/tilecast/id6817553078"
+  icon="external"
+>
+  View on the App Store
+</LinkButton>
 
-  [About the iOS app](../studio/ios-app/)
+[About the iOS app](../studio/ios-app/)
+
 </Card>
 
 ## Other installation options

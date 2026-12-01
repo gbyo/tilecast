@@ -17,10 +17,10 @@ Keep prices readable from the queue and make sure labels such as portion sizes a
 
 Prepare the breakfast and lunch presentations before opening. For example:
 
-| Presentation | Example time |
-| --- | --- |
-| Breakfast | 07:00 to 10:30 |
-| Lunch | 10:30 to 15:00 |
+| Presentation   | Example time     |
+| -------------- | ---------------- |
+| Breakfast      | 07:00 to 10:30   |
+| Lunch          | 10:30 to 15:00   |
 | Afternoon menu | 15:00 to closing |
 
 Create [weekly schedules](../../schedules/) for the correct screens. Check the time zone, days and priority in the schedule editor. Keep a published all-day fallback so a gap between schedules does not leave customers without a menu.

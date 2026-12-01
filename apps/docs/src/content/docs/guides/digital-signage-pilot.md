@@ -13,13 +13,13 @@ Prepare the media that will actually play, including the largest video and the m
 
 ## Define acceptance criteria
 
-| Test | Example evidence |
-| --- | --- |
-| Normal playback | Complete presentation plays without unexpected blank output |
-| Publishing | A changed presentation reaches the intended screen |
-| Restart | Player and display recover without an operator |
+| Test            | Example evidence                                             |
+| --------------- | ------------------------------------------------------------ |
+| Normal playback | Complete presentation plays without unexpected blank output  |
+| Publishing      | A changed presentation reaches the intended screen           |
+| Restart         | Player and display recover without an operator               |
 | Connection loss | Prepared downloaded content continues; the screen reconnects |
-| Maintenance | A supported update can be applied and its result checked |
+| Maintenance     | A supported update can be applied and its result checked     |
 
 These are example checks, not a promise that every combination of hardware and software will pass.
 

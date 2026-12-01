@@ -15,12 +15,12 @@ If you already have compatible Xibo Players or commercial licenses, keeping Xibo
 
 ## Compare the editions
 
-| Decision | Xibo Community Edition | Tilecast |
-| --- | --- | --- |
-| Server | Self-hosted open-source CMS | Self-hosted open-source Server |
-| Native Player licensing | Free open-source Windows and Linux Players; separate terms for commercial Players | No required per-display license fee |
-| Smart TV apps | Commercial apps for supported Tizen and webOS devices | External compatible Player required |
-| Support | Community resources and commercial options | Project documentation and community resources |
+| Decision                | Xibo Community Edition                                                            | Tilecast                                      |
+| ----------------------- | --------------------------------------------------------------------------------- | --------------------------------------------- |
+| Server                  | Self-hosted open-source CMS                                                       | Self-hosted open-source Server                |
+| Native Player licensing | Free open-source Windows and Linux Players; separate terms for commercial Players | No required per-display license fee           |
+| Smart TV apps           | Commercial apps for supported Tizen and webOS devices                             | External compatible Player required           |
+| Support                 | Community resources and commercial options                                        | Project documentation and community resources |
 
 Both projects support self-hosted fleets. Do not count a free CMS as a free license for every device. Compare the exact Xibo Player you need and include any licenses or hardware you already own.
 

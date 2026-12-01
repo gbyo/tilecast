@@ -13,7 +13,7 @@ on:
   release:
     types: [published]
   schedule:
-    - cron: '23 */6 * * *'
+    - cron: "23 */6 * * *"
   workflow_dispatch:
 
 # One deployment at a time. A queued run waits instead of cancelling a

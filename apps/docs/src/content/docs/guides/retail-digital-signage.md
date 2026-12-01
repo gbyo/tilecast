@@ -7,11 +7,11 @@ A storefront screen needs content that someone can understand while walking past
 
 ## Plan content by location
 
-| Location | Example content |
-| --- | --- |
-| Store entrance | Opening hours, seasonal offer, store directions |
-| Product area | Product demonstrations and category promotions |
-| Checkout | Returns information, loyalty instructions, upcoming offers |
+| Location       | Example content                                            |
+| -------------- | ---------------------------------------------------------- |
+| Store entrance | Opening hours, seasonal offer, store directions            |
+| Product area   | Product demonstrations and category promotions             |
+| Checkout       | Returns information, loyalty instructions, upcoming offers |
 
 Use short, silent videos or high-contrast images near the entrance. For a screen facing a window, check glare, operating temperature and brightness at the time of day the sun reaches it. A consumer TV may not be rated for that environment.
 

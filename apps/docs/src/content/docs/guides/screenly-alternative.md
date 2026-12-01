@@ -7,11 +7,11 @@ Screenly's commercial service and Anthias (formerly Screenly OSE) are distinct o
 
 ## Compare deployment
 
-| Decision | Screenly | Tilecast |
-| --- | --- | --- |
-| Management | Online Screenly account | Studio on your own server |
-| Billing | Per-screen plans, with plan minimums | No required per-screen software fee |
-| Players | Screenly hardware, Screenly Anywhere and supported apps | Native Android, Windows and Linux Players |
+| Decision   | Screenly                                                | Tilecast                                  |
+| ---------- | ------------------------------------------------------- | ----------------------------------------- |
+| Management | Online Screenly account                                 | Studio on your own server                 |
+| Billing    | Per-screen plans, with plan minimums                    | No required per-screen software fee       |
+| Players    | Screenly hardware, Screenly Anywhere and supported apps | Native Android, Windows and Linux Players |
 
 Screenly's [pricing documentation](https://www.screenly.io/pricing/) describes what counts as a billable screen, including supported app instances. Compare the plan minimums and hardware terms for your installation.
 
