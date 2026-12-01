@@ -166,6 +166,7 @@ export default defineConfig({
           collapsed: true,
           items: [
             { slug: "getting-started" },
+            { slug: "download" },
             { label: "Find the right setup", slug: "setup" },
             { label: "Install Tilecast", slug: "installation" },
             { slug: "setup/choose-a-server" },
