@@ -5,8 +5,8 @@ info:
   title: Tilecast API
   version: 0.10.0
   license:
-    name: AGPL-3.0-only
-    identifier: AGPL-3.0-only
+    name: Apache-2.0
+    identifier: Apache-2.0
   description: >-
     Management authentication accepts either an enrolled dashboard session cookie or a bearer user grant (an OAuth access token or a personal access token), and both produce the same user principal with the live role and screen scope. Grants additionally carry a scope ceiling of read, write, or admin (admin implies write implies read): reads take read, mutations take write, and user, token, grant, backup, and security administration take admin. CSRF is cookie-only: unsafe browser requests require X-CSRF-Token, bearer requests never send it. Browser security ceremonies (MFA, passkeys, logout, OAuth approval) stay session-only.
 paths:
@@ -8261,7 +8261,7 @@ paths:
         "401": { description: Dashboard authentication required }
     post:
       description: >-
-        Requires an authenticated dashboard user. Activating a takeover is immediate and disruptive; when the organization requires reauthentication, the current account password travels in the body and a wrong one answers 401.
+        Requires an authenticated dashboard user. Activating a takeover is immediate and disruptive; when the organization requires reauthentication, the current account password travels in the body and a wrong one answers 401. An activation never cancels another Takeover. On each screen the strongest class is shown, then the latest activation; a weaker Takeover waits there.
       operationId: createTakeover
       summary: Activate a Takeover
       security: [{ sessionCookie: [] }, { userBearer: [] }]
@@ -8274,6 +8274,12 @@ paths:
               type: object
               required: [name, playlistId, expiresAt]
               properties:
+                class:
+                  type: string
+                  enum: [operator, emergency]
+                  default: operator
+                  description: >-
+                    Takeover class. life_safety and automation are not available from Studio.
                 name: { type: string, minLength: 1, maxLength: 180 }
                 description: { type: string, maxLength: 2000 }
                 playlistId: { type: string, format: uuid }
@@ -8299,7 +8305,8 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/TakeoverActivation" }
         "401": { description: Dashboard authentication required }
-        "422": { description: "Invalid targets, playlist, or expiration" }
+        "422":
+          { description: "Invalid class, targets, playlist, or expiration" }
   /api/v1/takeovers/{id}:
     get:
       description: >-
@@ -8329,7 +8336,7 @@ paths:
   /api/v1/takeovers/{id}/cancel:
     post:
       description: >-
-        Requires an authenticated dashboard user.
+        Requires an authenticated dashboard user. Ending an emergency or life_safety Takeover needs a non-empty reason.
       operationId: cancelTakeover
       summary: Cancel an active Takeover
       security: [{ sessionCookie: [] }, { userBearer: [] }]
@@ -8361,6 +8368,9 @@ paths:
                   data: { $ref: "#/components/schemas/TakeoverCancellation" }
         "401": { description: Dashboard authentication required }
         "409": { description: Takeover already ended }
+        "422":
+          description: >-
+            takeover_reason_required when an emergency or life_safety Takeover is ended without a reason, or the reason is too long.
   /api/v1/presentation-networks:
     get:
       operationId: listPresentationNetworks
@@ -9104,6 +9114,143 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/MaintenanceResult" }
         "422": { description: Unsupported action }
+  /api/v1/system/mosaic:
+    get:
+      operationId: getMosaic
+      summary: Read Mosaic reporting status
+      description: >-
+        Read the installation's Mosaic consent, category choices, reporting schedule and deletion state. Requires the system.manage capability and the read scope. The response never contains the signing key.
+      responses:
+        "200":
+          description: Mosaic status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/MosaicStatus" }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Missing capability }
+  /api/v1/system/mosaic/preview:
+    get:
+      operationId: previewMosaicReport
+      summary: Preview the next Mosaic report
+      description: >-
+        Build the exact report the next transmission would send, through the same builder and registry validation, without sending it. Pass categories to preview another selection. Requires the system.manage capability and the read scope.
+      parameters:
+        - in: query
+          name: categories
+          required: false
+          description: Comma-separated categories (installation, reliability, features).
+          schema: { type: string, maxLength: 64 }
+      responses:
+        "200":
+          description: Report preview
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/MosaicPreview" }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Missing capability }
+        "422":
+          description: "Unknown category, or a dependent category without installation statistics"
+  /api/v1/system/mosaic/preferences:
+    put:
+      operationId: putMosaicPreferences
+      summary: Save Mosaic preferences
+      description: >-
+        Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MosaicPreferencesRequest" }
+      responses:
+        "200":
+          description: Saved preferences
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/MosaicStatus" }
+        "400": { description: Invalid request }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Missing capability or CSRF token }
+        "409":
+          description: "Preferences changed since they were read, or Mosaic is disabled by deployment policy"
+        "422": { description: Invalid decision or category combination }
+  /api/v1/system/mosaic/prompt:
+    post:
+      operationId: claimMosaicPrompt
+      summary: Claim the one-time Mosaic consent prompt
+      description: >-
+        Report whether this administrator should see the one-time consent dialog. Only the first caller receives show true. Closing the dialog does not record a decision. Requires the system.manage capability, the write scope and the CSRF token.
+      responses:
+        "200":
+          description: Prompt decision
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [show]
+                    properties:
+                      show: { type: boolean }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Missing capability or CSRF token }
+  /api/v1/system/mosaic/report:
+    post:
+      operationId: sendMosaicReport
+      summary: Send a Mosaic report now
+      description: >-
+        Send a report immediately. Allowed once an hour and only while reporting is enabled. Requires the system.manage capability, the admin scope and the CSRF token.
+      responses:
+        "200":
+          description: Status after the attempt
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/MosaicStatus" }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Missing capability or CSRF token }
+        "409":
+          {
+            description: Reporting is not enabled or not available on this server,
+          }
+        "429": { description: A report was sent in the last hour }
+  /api/v1/system/mosaic/deletion:
+    post:
+      operationId: deleteMosaicData
+      summary: Delete submitted Mosaic data
+      description: >-
+        Ask the collector to delete the data it retains for this installation and retire the installation's Mosaic identity. If the collector cannot be reached, the request is kept and retried. Requires the system.manage capability, the admin scope and the CSRF token.
+      responses:
+        "202":
+          description: Deletion requested
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/MosaicStatus" }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Missing capability or CSRF token }
+        "409":
+          description: "Nothing was submitted, or an earlier deletion is still pending"
   /api/v1/system/settings/export:
     get:
       description: Requires an authenticated dashboard user.
@@ -12235,6 +12382,125 @@ components:
         workerCount: { type: integer, minimum: 1 }
         ffmpegAvailable: { type: boolean }
         ffprobeAvailable: { type: boolean }
+    MosaicCategories:
+      type: object
+      additionalProperties: false
+      required: [installation, reliability, features]
+      properties:
+        installation: { type: boolean }
+        reliability: { type: boolean }
+        features: { type: boolean }
+    MosaicPreferencesRequest:
+      type: object
+      additionalProperties: false
+      required: [revision, decision, categories]
+      properties:
+        revision: { type: integer, minimum: 1 }
+        decision: { type: string, enum: [share, decline] }
+        categories: { $ref: "#/components/schemas/MosaicCategories" }
+    MosaicStatus:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          consent,
+          categories,
+          recommended,
+          policyVersion,
+          currentPolicyVersion,
+          reviewRequired,
+          revision,
+          promptPending,
+          reporting,
+          deletion,
+          documentation,
+          categoryInfo,
+          identityAssigned,
+          metrics,
+        ]
+      properties:
+        consent: { type: string, enum: [pending, enabled, declined] }
+        categories: { $ref: "#/components/schemas/MosaicCategories" }
+        recommended: { $ref: "#/components/schemas/MosaicCategories" }
+        policyVersion: { type: integer, minimum: 0 }
+        currentPolicyVersion: { type: integer, minimum: 1 }
+        reviewRequired: { type: boolean }
+        revision: { type: integer, minimum: 1 }
+        decidedAt: { type: string, format: date-time }
+        promptPending: { type: boolean }
+        identityAssigned: { type: boolean }
+        documentation: { type: string, format: uri }
+        metrics:
+          type: object
+          additionalProperties: false
+          required: [total]
+          properties:
+            total: { type: integer, minimum: 0 }
+        categoryInfo:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, required, description, metrics]
+            properties:
+              id: { type: string, enum: [installation, reliability, features] }
+              required: { type: boolean }
+              requires: { type: string }
+              description: { type: string }
+              metrics: { type: integer, minimum: 0 }
+        reporting:
+          type: object
+          additionalProperties: false
+          required: [availability, status, destination, intervalHours]
+          properties:
+            availability:
+              {
+                type: string,
+                enum:
+                  [available, disabled_by_deployment, development_build, demo],
+              }
+            status:
+              type: string
+              enum:
+                [
+                  idle,
+                  scheduled,
+                  sent,
+                  collector_unavailable,
+                  rate_limited,
+                  paused_by_collector,
+                  rejected,
+                  clock_skew,
+                  identity_reset,
+                  report_invalid,
+                  cancelled,
+                ]
+            destination: { type: string, format: uri }
+            intervalHours: { type: integer, minimum: 24, maximum: 720 }
+            lastSuccessAt: { type: string, format: date-time }
+            lastAttemptAt: { type: string, format: date-time }
+            nextReportAt: { type: string, format: date-time }
+            manualAvailableAt: { type: string, format: date-time }
+        deletion:
+          type: object
+          additionalProperties: false
+          required: [status]
+          properties:
+            status: { type: string, enum: [none, pending, completed] }
+            requestedAt: { type: string, format: date-time }
+            completedAt: { type: string, format: date-time }
+    MosaicPreview:
+      type: object
+      additionalProperties: false
+      required: [report, bytes, destination]
+      properties:
+        report:
+          description: >-
+            The report document exactly as it would be sent, or null when no category is selected. Its fields are defined by apps/mosaic/contract/metrics.json.
+          type: [object, "null"]
+          additionalProperties: true
+        bytes: { type: integer, minimum: 0 }
+        destination: { type: string, format: uri }
     SnapshotUsage:
       type: object
       additionalProperties: false
@@ -12323,8 +12589,15 @@ components:
           type: string
           description: >-
             Selected Watch Live profile. Absent until the Player first reconciles the lease; the limits are then the legacy profile.
-          enum:
-            [h264-720p15, h264-540p15, h264-540p10, mjpeg-540p10, mjpeg-360p8]
+          x-extensible-enum:
+            [
+              h264-720p30,
+              h264-720p15,
+              h264-540p15,
+              h264-540p10,
+              mjpeg-540p10,
+              mjpeg-360p8,
+            ]
         transport: { type: string, enum: [h264, mjpeg] }
         codec:
           type: string
@@ -12400,7 +12673,7 @@ components:
       type: object
       additionalProperties: false
       description: >-
-        Compact takeover row returned by the takeover list, with live per-state screen counts. The per-screen breakdown requires the detail read.
+        Compact takeover row returned by the takeover list, with live per-state screen counts. Playing, preparing, and failed counts include only screens where this Takeover is shown; a screen where a stronger, or a newer equal, Takeover is shown counts as suspended. The per-screen breakdown requires the detail read.
       required:
         [
           id,
@@ -12409,11 +12682,13 @@ components:
           playlistId,
           playlistName,
           status,
+          class,
           expiresAt,
           affectedCount,
           activeCount,
           preparingCount,
           failedCount,
+          suspendedCount,
         ]
       properties:
         id: { type: string, format: uuid }
@@ -12422,6 +12697,7 @@ components:
         playlistId: { type: string, format: uuid }
         playlistName: { type: string }
         status: { type: string, enum: [active, expired, cancelled] }
+        class: { $ref: "#/components/schemas/TakeoverClass" }
         activatedAt: { type: [string, "null"], format: date-time }
         expiresAt: { type: string, format: date-time }
         cancelledAt: { type: [string, "null"], format: date-time }
@@ -12430,6 +12706,12 @@ components:
         activeCount: { type: integer, minimum: 0 }
         preparingCount: { type: integer, minimum: 0 }
         failedCount: { type: integer, minimum: 0 }
+        suspendedCount: { type: integer, minimum: 0 }
+    TakeoverClass:
+      type: string
+      enum: [life_safety, emergency, operator, automation]
+      description: >-
+        Orders Takeovers that share a screen, strongest first. The strongest class is shown; a weaker Takeover waits on that screen until the stronger one ends.
     TakeoverList:
       type: object
       additionalProperties: false
@@ -12442,7 +12724,8 @@ components:
     TakeoverScreenState:
       type: object
       additionalProperties: false
-      required: [screenId, screenName, manifestVersion, state, lastUpdatedAt]
+      required:
+        [screenId, screenName, manifestVersion, state, lastUpdatedAt, suspended]
       properties:
         screenId: { type: string, format: uuid }
         screenName: { type: string }
@@ -12454,6 +12737,21 @@ components:
         preparedAt: { type: [string, "null"], format: date-time }
         activatedAt: { type: [string, "null"], format: date-time }
         restoredAt: { type: [string, "null"], format: date-time }
+        suspended:
+          type: boolean
+          description: >-
+            True while this Takeover is active on the screen but another Takeover is shown there.
+        suspendedBy:
+          description: The Takeover shown on the screen while this one is suspended.
+          oneOf:
+            - type: "null"
+            - type: object
+              additionalProperties: false
+              required: [id, name, class]
+              properties:
+                id: { type: string, format: uuid }
+                name: { type: string }
+                class: { $ref: "#/components/schemas/TakeoverClass" }
     TakeoverDetail:
       type: object
       additionalProperties: false
@@ -12465,6 +12763,7 @@ components:
           name,
           description,
           status,
+          class,
           playlistId,
           playlistName,
           expiresAt,
@@ -12475,6 +12774,7 @@ components:
         name: { type: string }
         description: { type: string }
         status: { type: string, enum: [active, expired, cancelled] }
+        class: { $ref: "#/components/schemas/TakeoverClass" }
         playlistId: { type: string, format: uuid }
         playlistName: { type: string }
         activatedAt: { type: [string, "null"], format: date-time }
@@ -12487,11 +12787,16 @@ components:
     TakeoverActivation:
       type: object
       additionalProperties: false
-      required: [id, status, affectedCount, expiresAt]
+      required: [id, status, class, affectedCount, suspendedCount, expiresAt]
       properties:
         id: { type: string, format: uuid }
         status: { type: string, enum: [active] }
+        class: { $ref: "#/components/schemas/TakeoverClass" }
         affectedCount: { type: integer, minimum: 0 }
+        suspendedCount:
+          type: integer
+          minimum: 0
+          description: Target screens where a stronger, or a newer equal, Takeover is shown.
         expiresAt: { type: string, format: date-time }
     TakeoverCancellation:
       type: object
@@ -13783,6 +14088,7 @@ components:
                 media_asset,
                 repeating_group,
                 string_list,
+                font,
               ],
           }
         required: { type: boolean }
@@ -17148,6 +17454,8 @@ components:
       properties:
         mode: { type: string }
         url: { type: string }
+        dataSourceId: { type: string, format: uuid }
+        urlTemplatesEnabled: { type: boolean }
         bundleId: { type: string }
         entryPoint: { type: string }
         integritySha256: { type: string }
@@ -18028,6 +18336,15 @@ components:
         ]
       properties:
         url: { type: string }
+        dataSourceId:
+          type: string
+          format: uuid
+          description: >-
+            Optional Data Source whose records `{data.*}` URL variables read. Setting it requires the `datasource.read` capability.
+        urlTemplatesEnabled:
+          type: boolean
+          description: >-
+            Expands `{screen.id}`, `{date}`, `{time}`, `{datetime}` and `{data.*}` in query parameter values. A Website that enables it requires a Player that reports `web.remote` 3. A URL that contains a placeholder is rejected unless this is true.
         displayUrl: { type: string }
         allowedHosts:
           type: array

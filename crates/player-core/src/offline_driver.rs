@@ -109,6 +109,18 @@ pub trait OfflineActivationHost: Send + Sync {
         time: ActivationTime,
     );
     async fn show_waiting(&self, now_ms: i64);
+    /// A device-local presentation, AirPlay Present on Edge, that outranks
+    /// the activation gates and every selection except a takeover
+    /// (docs/tilecast-edge-airplay.md §6). A pending manifest is not tried
+    /// while it shows. Hosts without one keep the default.
+    async fn external_presentation(&self) -> bool {
+        false
+    }
+    /// Shows the external presentation instead of the selection.
+    async fn show_external_presentation(&self, _time: ActivationTime) {}
+    /// The target is a takeover while an external presentation is active.
+    /// The host ends the external presentation; Core then shows the takeover.
+    async fn yield_external_presentation(&self) {}
     async fn activate(
         &self,
         candidate: &NativeManifest,
@@ -226,6 +238,21 @@ async fn tick<H: OfflineActivationHost>(
         NativeManifest::parse(stored.document.clone(), binding.screen_id, stored.digest)
     };
     let active_candidate = local.active.as_ref().and_then(|stored| parse(stored).ok());
+    if host.external_presentation().await {
+        // The target the selection would show: the pending manifest when it
+        // parses, else the committed one. Only a takeover outranks.
+        let target = local.pending.as_ref().and_then(|stored| parse(stored).ok()).or_else(|| active_candidate.clone());
+        let resolved = target.as_ref().and_then(|candidate| host.project(candidate, &configuration, time).ok());
+        if resolved.as_ref().is_some_and(|resolved| resolved.source == crate::Source::Takeover) {
+            host.yield_external_presentation().await;
+        } else {
+            state.suspend_trial(&binding).await;
+            host.show_external_presentation(time).await;
+            let next =
+                resolved.and_then(|resolved| resolved.next_transition_ms).map(|at| at.saturating_sub(time.offset_ms));
+            return earliest(earliest(hours_wake, next), retry_at);
+        }
+    }
     // A pending manifest whose trial failed is held back until this local
     // time; the committed presentation shows meanwhile.
     let mut held_until = None;
@@ -268,6 +295,7 @@ async fn tick<H: OfflineActivationHost>(
                 match decision {
                     TrialDecision::Failed(failure) => {
                         held_until = state.record_failure(&binding, stored.digest, failure, time.local_ms).await;
+                        held_until = held_until.or(retry_at);
                         break 'pending;
                     }
                     TrialDecision::Promote => {
@@ -275,7 +303,20 @@ async fn tick<H: OfflineActivationHost>(
                             host.promoted();
                             return Some(time.local_ms.saturating_add(50));
                         }
-                        return retry_at;
+                        let deadline = state.trial_deadline_ms(stored.digest).unwrap_or(time.local_ms);
+                        if time.local_ms >= deadline {
+                            held_until = state
+                                .record_failure(
+                                    &binding,
+                                    stored.digest,
+                                    crate::TrialFailure::PromotionFailed,
+                                    time.local_ms,
+                                )
+                                .await
+                                .or(retry_at);
+                            break 'pending;
+                        }
+                        return earliest(Some(deadline), retry_at);
                     }
                     TrialDecision::AwaitEvidence { deadline_ms } => {
                         let next = show(state, host, &candidate, Some(current), &configuration, time).await;
@@ -307,7 +348,8 @@ async fn tick<H: OfflineActivationHost>(
                 );
             }
             if !host.supports(&resolved.requirements).await {
-                return retry_at;
+                held_until = retry_at;
+                break 'pending;
             }
             if let Some(active) = active_candidate.as_ref()
                 && let Some(current) = current.as_ref()
@@ -321,7 +363,8 @@ async fn tick<H: OfflineActivationHost>(
                 && plugin_only
             {
                 if state.pin(PinReason::ActivePresentation, &candidate).await.is_err() {
-                    return retry_at;
+                    held_until = retry_at;
+                    break 'pending;
                 }
                 // Recheck the durable target after resource verification.
                 if !state
@@ -354,13 +397,15 @@ async fn tick<H: OfflineActivationHost>(
                 .is_some_and(|current| current.source == ActivationSource::ServerManifest && current.playing);
             let grace_at = stored.stored_at.unix_millis().saturating_add(activation_grace_ms(&stored.document));
             if should_activate_pending(playing, takeover, item_boundary, time.local_ms, grace_at) {
-                if state.verify_content(&candidate).await.is_err() {
-                    return retry_at;
+                if state.pin(PinReason::PendingPresentation, &candidate).await.is_err() {
+                    held_until = retry_at;
+                    break 'pending;
                 }
                 // Durable before visible: a trial that takes the process down
                 // is known as interrupted after the restart.
                 if !state.start_trial(&binding, stored.digest, time.local_ms).await {
-                    return retry_at;
+                    held_until = retry_at;
+                    break 'pending;
                 }
                 match host.activate(&candidate, resolved.projection, time).await {
                     Ok(reference) => {
@@ -469,6 +514,9 @@ mod tests {
 
     struct Host {
         current: Mutex<Option<(Sha256Digest, Value)>>,
+        external: AtomicBool,
+        external_shown: AtomicUsize,
+        yielded: AtomicUsize,
         supported: AtomicBool,
         evidence: AtomicBool,
         activations: AtomicUsize,
@@ -481,6 +529,9 @@ mod tests {
         fn new() -> Self {
             Self {
                 current: Mutex::new(None),
+                external: AtomicBool::new(false),
+                external_shown: AtomicUsize::new(0),
+                yielded: AtomicUsize::new(0),
                 supported: AtomicBool::new(false),
                 evidence: AtomicBool::new(false),
                 activations: AtomicUsize::new(0),
@@ -512,10 +563,11 @@ mod tests {
             _: ActivationTime,
         ) -> Result<OfflineProjection<Value, Value>, &'static str> {
             let payload = candidate.document["playlist"].clone();
+            let source = if payload["label"] == "takeover" { Source::Takeover } else { Source::Direct };
             Ok(OfflineProjection {
                 projection: payload.clone(),
                 key: payload,
-                source: Source::Direct,
+                source,
                 requirements: vec![],
                 next_transition_ms: None,
             })
@@ -547,6 +599,17 @@ mod tests {
         ) {
         }
         async fn show_waiting(&self, _: i64) {}
+        async fn external_presentation(&self) -> bool {
+            self.external.load(Ordering::Relaxed)
+        }
+        async fn show_external_presentation(&self, _: ActivationTime) {
+            self.external_shown.fetch_add(1, Ordering::Relaxed);
+            *self.current.lock().unwrap() = None;
+        }
+        async fn yield_external_presentation(&self) {
+            self.yielded.fetch_add(1, Ordering::Relaxed);
+            self.external.store(false, Ordering::Relaxed);
+        }
         async fn activate(
             &self,
             candidate: &NativeManifest,
@@ -886,6 +949,132 @@ mod tests {
             assert_eq!(state.load().await.unwrap().active.unwrap().digest, digest);
             digest
         }
+    }
+
+    async fn stage_media_replacement(rig: &Rig) -> (Sha256Digest, Sha256Digest) {
+        let bytes = b"pending video";
+        let hash = Sha256Digest::of(bytes);
+        let path = rig._dir.path().join("source");
+        std::fs::write(&path, bytes).unwrap();
+        rig.store
+            .import_file(
+                &path,
+                hash,
+                bytes.len() as u64,
+                player_cas::IngestMeta {
+                    domain: player_state::repo::cas::Domain::Media,
+                    content_type: Some("video/mp4".into()),
+                    source: player_state::repo::cas::SourceKind::Local,
+                },
+            )
+            .await
+            .unwrap();
+        let mut next = manifest_document(&rig.binding, 2, "replacement");
+        let asset = uuid::Uuid::from_u128(100);
+        let variant = uuid::Uuid::from_u128(101);
+        next["assets"] = json!([{"assetId":asset,"variantId":variant,"sha256":hash.to_hex(),"fileSize":bytes.len(),"mimeType":"video/mp4","downloadPath":format!("/api/v1/player/assets/{asset}/variants/{variant}")}]);
+        next["playlist"]["items"] = json!([{"id":uuid::Uuid::from_u128(102),"assetId":asset,"variantId":variant,"assetType":"video","deliveryPolicy":"download"}]);
+        let pending = stage_pending(&rig.db, &rig.binding, next, rig.clock.now()).await;
+        (pending, hash)
+    }
+
+    #[tokio::test]
+    async fn broken_pending_media_does_not_block_committed_playlist_on_restart() {
+        let rig = rig().await;
+        let host = Host::new();
+        host.supported.store(true, Ordering::Relaxed);
+        let mut state = rig.coordinator();
+        let committed = rig.committed(&host, &mut state, 1).await;
+        let (pending, hash) = stage_media_replacement(&rig).await;
+        std::fs::remove_file(rig.store.verified_path(&hash).await.unwrap().unwrap()).unwrap();
+        drop(state);
+        let mut restarted = rig.coordinator();
+        let fresh = Host::new();
+        fresh.supported.store(true, Ordering::Relaxed);
+        assert!(tick(&mut restarted, &fresh, false).await.is_some());
+        assert_eq!(fresh.showing(), Some(committed));
+        assert_eq!(restarted.load().await.unwrap().pending.unwrap().digest, pending);
+        // The same target can activate once repaired, without a new publish.
+        let bytes = b"pending video";
+        rig.store
+            .import_file(
+                &rig._dir.path().join("source"),
+                hash,
+                bytes.len() as u64,
+                player_cas::IngestMeta {
+                    domain: player_state::repo::cas::Domain::Media,
+                    content_type: None,
+                    source: player_state::repo::cas::SourceKind::Local,
+                },
+            )
+            .await
+            .unwrap();
+        tick(&mut restarted, &fresh, true).await;
+        assert_eq!(fresh.showing(), Some(pending));
+    }
+
+    #[tokio::test]
+    async fn failed_promotion_rolls_back_at_trial_deadline() {
+        let rig = rig().await;
+        let host = Host::new();
+        host.supported.store(true, Ordering::Relaxed);
+        let mut state = rig.coordinator();
+        let committed = rig.committed(&host, &mut state, 1).await;
+        let (pending, hash) = stage_media_replacement(&rig).await;
+        host.evidence.store(false, Ordering::Relaxed);
+        tick(&mut state, &host, true).await;
+        assert_eq!(host.showing(), Some(pending));
+        host.evidence.store(true, Ordering::Relaxed);
+        std::fs::remove_file(rig.store.verified_path(&hash).await.unwrap().unwrap()).unwrap();
+        tick(&mut state, &host, false).await;
+        assert_eq!(host.showing(), Some(pending), "retry before deadline");
+        rig.clock
+            .set(Timestamp::from_unix_millis(rig.clock.now().unix_millis() + ACTIVATION_TRIAL_TIMEOUT_MS).unwrap());
+        tick(&mut state, &host, false).await;
+        assert_eq!(host.showing(), Some(committed));
+        let trial = state.load().await.unwrap().trial.unwrap();
+        assert_eq!(trial.reason.as_deref(), Some("promotion_failed"));
+    }
+
+    /// AirPlay Present outranks the committed selection and holds a pending
+    /// manifest's trial; only a takeover target outranks it, and the host is
+    /// then asked to end it before the takeover shows.
+    #[tokio::test]
+    async fn an_external_presentation_outranks_everything_but_a_takeover() {
+        let rig = rig().await;
+        let host = Host::new();
+        host.supported.store(true, Ordering::Relaxed);
+        let mut state = rig.coordinator();
+        let committed = rig.committed(&host, &mut state, 1).await;
+        host.external.store(true, Ordering::Relaxed);
+        tick(&mut state, &host, true).await;
+        assert_eq!(host.external_shown.load(Ordering::Relaxed), 1);
+        assert_eq!(host.showing(), None, "the external presentation replaces the committed selection");
+
+        // A new manifest syncs but is not tried while the session shows.
+        let activations = host.activations.load(Ordering::Relaxed);
+        let replacement =
+            stage_pending(&rig.db, &rig.binding, manifest_document(&rig.binding, 2, "replacement"), rig.clock.now())
+                .await;
+        for boundary in [false, true] {
+            tick(&mut state, &host, boundary).await;
+        }
+        assert_eq!(host.activations.load(Ordering::Relaxed), activations);
+        assert!(state.load().await.unwrap().trial.is_none(), "no trial runs under the session");
+
+        // The session ends: the pending manifest is tried, not a stale snapshot.
+        host.external.store(false, Ordering::Relaxed);
+        tick(&mut state, &host, false).await;
+        assert_eq!(host.showing(), Some(replacement));
+        assert_ne!(host.showing(), Some(committed));
+
+        // A takeover target ends the session and shows.
+        host.external.store(true, Ordering::Relaxed);
+        let takeover =
+            stage_pending(&rig.db, &rig.binding, manifest_document(&rig.binding, 3, "takeover"), rig.clock.now()).await;
+        tick(&mut state, &host, false).await;
+        assert_eq!(host.yielded.load(Ordering::Relaxed), 1);
+        assert_eq!(host.showing(), Some(takeover));
     }
 
     /// The old Core rejected a failed trial only in memory: the replacement

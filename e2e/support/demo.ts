@@ -27,6 +27,7 @@ export type PlayerStatus = {
   manifestFetches: number;
   commandsHandled: number;
   lastCommand?: string;
+  historyReported: boolean;
 };
 
 export type ScreenSummary = { id: string; name: string; status: string };

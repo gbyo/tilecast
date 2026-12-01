@@ -14,6 +14,7 @@ import type {
   WidgetDefinition,
 } from "../../api/types";
 import listManifest from "../../../../../widgets/list/tilecast.widget.json";
+import countdownManifest from "../../../../../widgets/countdown/tilecast.widget.json";
 import { AppPlacementPreview, WidgetLivePreview } from "./WidgetLivePreview";
 import { LayoutCaptureCoordinator } from "./layoutCaptureReadiness";
 
@@ -53,6 +54,80 @@ function listDefinition(): WidgetDefinition {
 }
 
 describe("WidgetLivePreview capture tracking", () => {
+  it.each([0, 40, 100])(
+    "preserves Countdown background opacity %i in a Layout zone",
+    async (backgroundOpacity) => {
+      vi.spyOn(api, "contentDefinitions").mockResolvedValue({
+        revision: "test",
+        compilerVersion: "99",
+        fingerprint: "test",
+        widgets: [
+          {
+            ...listDefinition(),
+            id: "countdown",
+            name: "Countdown",
+            configurationSchema: countdownManifest.configurationSchema as {
+              fields: ContentDefinitionField[];
+            },
+            defaultConfiguration: countdownManifest.defaultConfiguration,
+            component: {
+              type: "tilecast.countdown",
+              version: 1,
+              tagName: "tc-widget-countdown",
+              entrypoint: "./runtime/index.ts",
+              configTemplate: countdownManifest.component.configTemplate,
+              dataSourceFields: [],
+              empty: "render",
+            },
+          },
+        ],
+        dataSources: [],
+      });
+      vi.spyOn(api, "settings").mockResolvedValue({ values: {} } as never);
+      const client = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      const asset = {
+        id: "countdown-asset",
+        widget: {
+          provider: "countdown",
+          authorConfiguration: {
+            ...countdownManifest.defaultConfiguration,
+            target: "2099-12-25T00:00",
+            segmentStyle: "plain",
+            backgroundOpacity,
+          },
+        },
+      } as unknown as Asset;
+      render(
+        <QueryClientProvider client={client}>
+          <div style={{ background: "#ff0000" }}>
+            <WidgetLivePreview
+              asset={asset}
+              item={{ width: 480, height: 270 } as LayoutPlacement}
+            />
+          </div>
+        </QueryClientProvider>,
+      );
+      const frame = await screen.findByRole("img", {
+        name: "Live Widget preview",
+      });
+      expect(frame.style.background).toBe("transparent");
+      await waitFor(() => {
+        const widget = frame.querySelector<HTMLElement>("tc-widget-countdown");
+        expect(widget).toBeInTheDocument();
+        expect(widget?.style.getPropertyValue("--tc-color-bg")).toBe("#0e141b");
+        expect(widget?.style.getPropertyValue("--tc-color-bg-fill")).toBe(
+          backgroundOpacity === 100
+            ? ""
+            : backgroundOpacity === 40
+              ? "#0e141b66"
+              : "#0e141b00",
+        );
+      });
+    },
+  );
+
   it("ignores legacy placement overrides and uses the shared Widget appearance", () => {
     const asset = {
       id: "clock-asset",
