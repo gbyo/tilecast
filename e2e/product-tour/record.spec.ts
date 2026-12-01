@@ -85,30 +85,75 @@ async function finish(page: Page, name: string, theme: string) {
   );
 }
 
+// Where an instant falls along the Fleet health chart, which spans the first
+// bucket's start to the report's end.
+type UptimeReport = {
+  range: { to: string };
+  buckets: { start: string; downPercent: number; impairedPercent: number }[];
+};
+
+async function uptime(page: Page): Promise<UptimeReport> {
+  const response = await page.request.get("/api/v1/activity/uptime?window=24h");
+  expect(response.ok()).toBe(true);
+  return (await response.json()).data;
+}
+
 test("overview", async ({ page }, info) => {
   await prepare(page, "/");
   await expect(page.getByText(/All 9 screens are online/)).toBeVisible();
+  const report = await uptime(page);
+  const first = Date.parse(report.buckets[0].start);
+  const last = Date.parse(report.range.to);
+  const hour = 3_600_000;
+  // The hour with the most downtime, and the most recent hour with any.
+  const faults = report.buckets
+    .map((bucket) => ({
+      at: Date.parse(bucket.start) + hour / 2,
+      lost: bucket.downPercent + bucket.impairedPercent,
+    }))
+    .filter((bucket) => bucket.lost > 0);
+  expect(
+    faults.length,
+    "the showcase day has visible downtime",
+  ).toBeGreaterThan(1);
+  const worst = faults.reduce((a, b) => (b.lost > a.lost ? b : a));
+  const latest = faults.at(-1)!;
+
+  const health = page.getByRole("region", { name: "Fleet health" });
+  const lastDay = page.getByRole("region", { name: "Last 24 hours" });
   const director = new Director(page);
   await director.start({ x: 1100, y: 160 });
   await begin(page, "overview", info.project.name);
-  await director.pause(1400);
-  await director.moveTo(page.getByText("Online", { exact: true }).first(), {
-    duration: 900,
-  });
-  await director.pause(900);
-  await director.moveTo(page.getByText("On air now", { exact: true }), {
-    duration: 800,
-  });
-  await director.pause(700);
-  await director.moveTo(
-    page.getByRole("link", { name: /Wildcat Athletics/ }).first(),
-    { duration: 600 },
-  );
-  await director.pause(1100);
-  await director.moveTo(page.getByText("Coming up", { exact: true }), {
-    duration: 700,
-  });
   await director.pause(1300);
+  // The day's measured playback.
+  await director.moveTo(lastDay.getByText(/^\d+(\.\d)?%$/), { duration: 900 });
+  await director.pause(1300);
+  // Along the uptime chart: its tooltip follows the pointer to the worst
+  // hour of the day, then to the most recent fault.
+  await expect(health.locator(".recharts-area").first()).toBeVisible();
+  const plot = await health.locator(".recharts-cartesian-grid").boundingBox();
+  if (!plot) throw new Error("The uptime chart is not visible.");
+  const along = (at: number) => ({
+    x: plot.x + (plot.width * (at - first)) / (last - first),
+    y: plot.y + plot.height * 0.55,
+  });
+  await director.moveTo(along(first + hour), { duration: 800 });
+  await director.moveTo(along(worst.at), { duration: 1400 });
+  await director.pause(1500);
+  await director.moveTo(along(latest.at), { duration: 1100 });
+  await director.pause(1500);
+  // The week, then which screens the downtime belonged to.
+  await director.click(health.getByRole("button", { name: "7 days" }));
+  await director.pause(1500);
+  await director.click(health.getByRole("button", { name: /^Per screen/ }));
+  await director.pause(500);
+  await director.scroll(320);
+  await director.pause(400);
+  await director.moveTo(
+    health.getByText("Wildcat Stadium — Concessions", { exact: true }),
+    { duration: 800 },
+  );
+  await director.pause(1800);
   await finish(page, "overview", info.project.name);
 });
 
@@ -193,15 +238,19 @@ test("schedule", async ({ page }, info) => {
   );
   await director.pause(500);
   await director.scroll(420);
-  const time = (label: string) =>
-    page
-      .getByRole("group")
-      .filter({ has: page.getByText(label, { exact: true }) })
-      .getByRole("textbox")
-      .first();
-  await director.replaceText(time("Starts"), "07:00");
-  await director.replaceText(time("Ends"), "08:30");
-  await director.pause(400);
+  // The defaults are 9:00 AM to 5:00 PM.
+  await director.typeTime(page.locator("#schedule-daily-start"), [
+    ["hour", "7"],
+  ]);
+  await director.pause(500);
+  await director.typeTime(page.locator("#schedule-daily-end"), [
+    ["hour", "8"],
+    ["minute", "30"],
+    ["meridiem", "A"],
+  ]);
+  await expect(page.locator("#schedule-daily-start")).toHaveValue("07:00");
+  await expect(page.locator("#schedule-daily-end")).toHaveValue("08:30");
+  await director.pause(600);
   await director.scroll(380);
   await director.click(page.getByRole("combobox", { name: "Add targets" }));
   await director.click(
