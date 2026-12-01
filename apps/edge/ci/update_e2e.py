@@ -469,6 +469,7 @@ def stage_tree(version, bin_dir, out):
         "--bin-dir", bin_dir, "--renderer", os.path.join(m.RENDERER_BUILD, "tilecast-renderer-wpe"),
         "--web-renderer", os.path.join(m.WEB_BUILD, "tilecast-web-renderer-wpe"),
         "--session-bridge", os.path.join(m.BRIDGE_BUILD, "tilecast-session-bridge"),
+        "--wayland-connector", os.path.join(m.BRIDGE_BUILD, "tilecast-wayland-connector"),
         "--gst-plugin-dir", os.path.join(m.RENDERER_BUILD, "gstreamer-1.0"), "--runtime-dir", m.RUNTIME,
         "--uxplay-dir", m.stage_uxplay_inputs(),
         "--sbom", sbom, "--wpe-version", wpe, "--base-distribution", "debian-sid-ci", stdout=subprocess.DEVNULL)
@@ -703,6 +704,10 @@ def update_success():
     assert os.path.isdir(f"{INSTALL}/0.1.0"), "0.1.0 is retained"
     helper = json.loads(output(f"{INSTALL}/current/bin/tilecast-edge-update", "status"))
     assert {"0.1.0", "0.2.0"} <= set(helper["installed"]) and helper["current"]["versionName"] == "0.2.0", helper
+    assert os.path.isfile(f"{INSTALL}/current/share/tilecast/desktop/tilecast-renderer.service")
+    assert not os.path.lexists("/etc/systemd/system/tilecast-renderer.socket")
+    assert not os.path.lexists("/etc/systemd/user/tilecast-wayland-connector.service")
+    assert "--platform=wayland" not in show("tilecast-renderer.service", "ExecStart")["ExecStart"]
     assert_switch_order(started_usec, "0.2.0", "tilecast-edge-update.service", "A")
     assert_migration_untouched("A")
     settle_field_workaround()

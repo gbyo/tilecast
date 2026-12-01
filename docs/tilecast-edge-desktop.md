@@ -123,6 +123,25 @@ run under bubblewrap without the descriptor or `WAYLAND_SOCKET`.
 Packaged session activation and physical qualification have separate
 acceptance gates.
 
+### Signed unit files
+
+The release stores the desktop renderer, handoff socket, and user connector
+units under `share/tilecast/desktop/`. The direct-display renderer stays
+under `packaging/systemd/`. If the manifest carries desktop units, it must
+list all three fixed paths and the executable connector. The verifier bounds
+the unit files and requires mode `0644`. Existing installers leave the
+desktop units in the signed release tree. The desktop installer must select
+the renderer source explicitly before it installs the canonical system unit.
+
+The socket uses mode `0600` in a directory owned by the system manager.
+Local provisioning must set its `SocketUser` to the selected UID in a
+root-owned drop-in. The renderer reads that UID and the seat from
+`/etc/tilecast-edge/desktop-session.conf`, under the same local provisioning
+authority. The connector's user unit stops with `graphical-session.target`.
+Only the selected user should enable it. A missing compositor does not
+activate the renderer. A rejected offer closes the connector lease so a
+later attempt can obtain a fresh connection.
+
 ## Readiness, settlement, and Activity
 
 The Linux host reports separate daemon health, session availability, and
