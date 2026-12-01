@@ -460,6 +460,7 @@ function ZoneWidgetPreview({
       regional={regional}
       className={className}
       frame={{ width: placement.width, height: placement.height }}
+      transparentBackdrop
       previewDate={previewDate}
       onReady={onReady}
       onError={onError}
@@ -567,6 +568,7 @@ export function WidgetLivePreview({
         width={item.width}
         height={item.height}
         fit="fill"
+        transparentBackdrop
         previewDate={previewDate}
         onState={
           captureTracking
