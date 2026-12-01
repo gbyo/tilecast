@@ -20,10 +20,10 @@ func TestManifestHasPlayerUpdateArtifacts(t *testing.T) {
 		t.Fatal("empty player_updates component should not report archived artifacts")
 	}
 
-	legacy := Manifest{Components: []ManifestComponent{{
-		Name:      ComponentPlayerUpdates,
-		FileCount: 1,
-	}}}
+	legacy := Manifest{
+		Components: []ManifestComponent{{Name: ComponentPlayerUpdates, FileCount: 1}},
+		Files:      []ManifestFile{{Path: "updates/legacy.apk"}},
+	}
 	if !manifestHasPlayerUpdateArtifacts(legacy) {
 		t.Fatal("legacy backup with player update files should report archived artifacts")
 	}
