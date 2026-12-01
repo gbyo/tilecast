@@ -669,7 +669,7 @@
       "retention": "Conservation des données",
       "backups": "Sauvegarde et restauration",
       "notifications": "Notifications",
-      "system": "Système",
+      "system": "Vue d’ensemble",
       "content-review": "Révision du contenu",
       "snapshots": "Historique des instantanés",
       "integrations": "Jetons d'intégration",
@@ -680,7 +680,7 @@
       "system-network": "Réseau",
       "system-updates": "Mises à jour",
       "system-storage": "Stockage",
-      "system-performance": "Performance",
+      "system-performance": "Performances",
       "system-email": "Email",
       "system-diagnostics": "Diagnostic et réparation"
     },
@@ -763,7 +763,7 @@
       },
       "system": {
         "title": "Système",
-        "description": "Diagnostics sûrs et actions de maintenance délibérées."
+        "description": "État, versions et maintenance de cette installation."
       },
       "content-review": {
         "title": "Révision du contenu",
@@ -795,27 +795,27 @@
       },
       "system-network": {
         "title": "Réseau",
-        "description": "Comment les navigateurs et les écrans atteignent cette installation."
+        "description": "Comment les navigateurs et les écrans accèdent à cette installation."
       },
       "system-updates": {
         "title": "Mises à jour",
-        "description": "La version Tilecast installée et comment elle est vérifiée."
+        "description": "La version de Tilecast installée et sa vérification."
       },
       "system-storage": {
         "title": "Stockage",
-        "description": "L’espace libre et ce qui l’utilise."
+        "description": "Espace disponible et utilisation du stockage."
       },
       "system-performance": {
-        "title": "Performance",
-        "description": "Utilisation des ressources de Tilecast et de l'ordinateur hôte."
+        "title": "Performances",
+        "description": "Utilisation des ressources de Tilecast et de l’hôte."
       },
       "system-email": {
         "title": "Email",
-        "description": "Le serveur de messagerie qui envoie des notifications."
+        "description": "Le serveur de messagerie qui envoie les notifications."
       },
       "system-diagnostics": {
         "title": "Diagnostic et réparation",
-        "description": "Problèmes, réparations, logs et histoire de maintenance."
+        "description": "Problèmes, réparations, journaux et historique de maintenance."
       }
     }
   },
@@ -1986,7 +1986,7 @@
       "adding": "Ajout…",
       "add": "Ajouter un webhook"
     },
-    "smtpSetupManaged": "Configurez le serveur de messagerie dans <link>System → Email</link>."
+    "smtpSetupManaged": "Configurez le serveur de messagerie dans <link>Système → E-mail</link>."
   },
   "operations": {
     "system": {

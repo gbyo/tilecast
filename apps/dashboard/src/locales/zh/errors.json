@@ -42,17 +42,17 @@
     "setup_code_invalid": "设置代码不正确。",
     "setup_code_expired": "设置代码已过期。在服务器上运行 tilecast-admin setup-code 可签发新代码。",
     "setup_code_locked": "错误的设置代码次数过多。请等待 15 分钟，或在服务器上运行 tilecast-admin setup-code 签发新代码。",
-    "studio_session_required": "系统管理仅在Tilecast Studio中可用。",
-    "owner_required": "只有一个主人可以管理安装。",
-    "not_managed": "这个安装不是Tilecast Managed。",
-    "supervisor_unavailable": "无法连接 Tilecast Supervisor。Tilecast 将继续运行；连接恢复后可继续管理系统。",
-    "supervisor_incompatible": "在此主机计算机上的 Tilecast Supervisor 需要更新,直到 Studio 能够管理安装。",
-    "maintenance_in_progress": "还有一个维修工作正在进行中,等待完成。",
-    "maintenance_rate_limited": "此操作刚刚执行过。请稍后重试。",
-    "configuration_changed": "安装设置改变了,重新加载并尝试一次。",
-    "confirmation_required": "确认操作继续。",
+    "studio_session_required": "系统管理仅在 Tilecast Studio 中可用。",
+    "owner_required": "只有所有者才能管理此安装实例。",
+    "not_managed": "此安装实例不是 Tilecast Managed。",
+    "supervisor_unavailable": "无法连接 Tilecast Supervisor。Tilecast 会继续运行；恢复连接后将重新提供系统管理功能。",
+    "supervisor_incompatible": "需要更新此主机上的 Tilecast Supervisor，Studio 才能管理此安装实例。",
+    "maintenance_in_progress": "另一项维护操作正在进行，请等待其完成。",
+    "maintenance_rate_limited": "此操作最近已执行过，请稍后重试。",
+    "configuration_changed": "安装配置已更改，请重新加载后重试。",
+    "confirmation_required": "请确认操作后继续。",
     "container_runtime_unavailable": "主机上的容器运行时未响应。",
-    "supervisor_error": "Tilecast Supervisor 未能完成请求。",
-    "setup_code_not_used": "此安装不使用设置代码。"
+    "supervisor_error": "Tilecast Supervisor 无法完成请求。",
+    "setup_code_not_used": "此安装实例不使用设置代码。"
   }
 }

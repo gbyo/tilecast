@@ -28,7 +28,7 @@
       "retention": "ডেটা সংরক্ষণকাল",
       "backups": "ব্যাকআপ ও পুনরুদ্ধার",
       "notifications": "বিজ্ঞপ্তি",
-      "system": "সিস্টেম",
+      "system": "সারসংক্ষেপ",
       "content-review": "কনটেন্ট পর্যালোচনা",
       "snapshots": "স্ন্যাপশটের ইতিহাস",
       "integrations": "ইন্টিগ্রেশন টোকেন",
@@ -39,7 +39,7 @@
       "system-network": "নেটওয়ার্ড",
       "system-updates": "আপডেট",
       "system-storage": "স্টোরেজ",
-      "system-performance": "অভিনয়",
+      "system-performance": "পারফরম্যান্স",
       "system-email": "ইমেইল",
       "system-diagnostics": "গবেষণা ও রেকর্ডিং"
     },
@@ -122,7 +122,7 @@
       },
       "system": {
         "title": "সিস্টেম",
-        "description": "নিরাপদ ডায়াগনস্টিক ও সচেতন রক্ষণাবেক্ষণের কাজ।"
+        "description": "এই ইনস্টলেশনের অবস্থা, সংস্করণ ও রক্ষণাবেক্ষণ।"
       },
       "content-review": {
         "title": "কনটেন্ট পর্যালোচনা",
@@ -154,27 +154,27 @@
       },
       "system-network": {
         "title": "নেটওয়ার্ড",
-        "description": "কীভাবে ব্রাউজার এবং স্ক্রিন এই ইনস্টলেশন পৌঁছায়।"
+        "description": "ব্রাউজার ও স্ক্রিন যেভাবে এই ইনস্টলেশনে সংযোগ করে।"
       },
       "system-updates": {
         "title": "আপডেট",
-        "description": "ইনস্টল করা হয়েছে Tilecast রিপোর্ট এবং এটি কীভাবে স verified হয়।"
+        "description": "ইনস্টল করা Tilecast রিলিজ ও তার যাচাই।"
       },
       "system-storage": {
         "title": "স্টোরেজ",
-        "description": "বিনামূল্যে জায়গা এবং এটি কী ব্যবহার করে।"
+        "description": "খালি জায়গা ও স্টোরেজের ব্যবহার।"
       },
       "system-performance": {
-        "title": "অভিনয়",
-        "description": "Tilecast এবং হোস্ট কম্পিউটার ব্যবহার।"
+        "title": "পারফরম্যান্স",
+        "description": "Tilecast ও হোস্টের রিসোর্স ব্যবহার।"
       },
       "system-email": {
         "title": "ইমেইল",
-        "description": "ইমেল সার্ভার যা বার্তা পাঠান।"
+        "description": "বিজ্ঞপ্তি পাঠানোর মেল সার্ভার।"
       },
       "system-diagnostics": {
         "title": "গবেষণা ও রেকর্ডিং",
-        "description": "সমস্যা, मरम्मत, লগ এবং维护 ইতিহাস।"
+        "description": "সমস্যা, মেরামত, লগ ও রক্ষণাবেক্ষণের ইতিহাস।"
       }
     }
   },
@@ -635,7 +635,7 @@
       "adding": "যোগ হচ্ছে…",
       "add": "ওয়েবহুক যোগ করুন"
     },
-    "smtpSetupManaged": "মেইল সার্ভারটি <link>System → Email</link>তে ইনস্টল করুন।"
+    "smtpSetupManaged": "<link>সিস্টেম → ইমেল</link>-এ মেল সার্ভার সেট আপ করুন।"
   },
   "networks": {
     "saved": "প্রেজেন্টেশন নেটওয়ার্ক সংরক্ষিত হয়েছে।",

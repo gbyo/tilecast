@@ -669,7 +669,7 @@
       "retention": "Gegevensretentie",
       "backups": "Back-up en herstel",
       "notifications": "Meldingen",
-      "system": "Systeem",
+      "system": "Overzicht",
       "content-review": "Inhoud beoordeling",
       "snapshots": "Geschiedenis van momentopnamen",
       "integrations": "Integratietokens",
@@ -680,7 +680,7 @@
       "system-network": "Netwerk",
       "system-updates": "Updates",
       "system-storage": "Opslag",
-      "system-performance": "prestaties",
+      "system-performance": "Prestaties",
       "system-email": "E-mail",
       "system-diagnostics": "Diagnose en reparatie"
     },
@@ -763,7 +763,7 @@
       },
       "system": {
         "title": "Systeem",
-        "description": "Veilige diagnose en doordachte onderhoudsacties."
+        "description": "Status, versies en onderhoud van deze installatie."
       },
       "content-review": {
         "title": "Inhoud beoordeling",
@@ -795,27 +795,27 @@
       },
       "system-network": {
         "title": "Netwerk",
-        "description": "Hoe browsers en screens deze installatie bereiken."
+        "description": "Hoe browsers en schermen deze installatie bereiken."
       },
       "system-updates": {
         "title": "Updates",
-        "description": "De geïnstalleerde Tilecast release en hoe het wordt gecontroleerd."
+        "description": "De geïnstalleerde Tilecast-release en hoe deze wordt geverifieerd."
       },
       "system-storage": {
         "title": "Opslag",
-        "description": "De vrije ruimte en wat het gebruikt."
+        "description": "Vrije ruimte en opslaggebruik."
       },
       "system-performance": {
-        "title": "prestaties",
-        "description": "Resource gebruik van Tilecast en de hostcomputer."
+        "title": "Prestaties",
+        "description": "Resourcegebruik van Tilecast en de host."
       },
       "system-email": {
         "title": "E-mail",
-        "description": "De mailserver die meldingen verzendt."
+        "description": "De mailserver die meldingen verstuurt."
       },
       "system-diagnostics": {
         "title": "Diagnose en reparatie",
-        "description": "Problemen, reparaties, logs en onderhoudsgeschiedenis."
+        "description": "Problemen, reparaties, logboeken en onderhoudsgeschiedenis."
       }
     }
   },
@@ -1969,7 +1969,7 @@
       "adding": "Toevoegen…",
       "add": "Webhook toevoegen"
     },
-    "smtpSetupManaged": "Installeer de mailserver in <link>System → Email</link>."
+    "smtpSetupManaged": "Stel de mailserver in via <link>Systeem → E-mail</link>."
   },
   "operations": {
     "system": {

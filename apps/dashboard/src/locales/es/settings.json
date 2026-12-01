@@ -669,7 +669,7 @@
       "retention": "Retención de datos",
       "backups": "Copia y restauración",
       "notifications": "Notificaciones",
-      "system": "Sistema",
+      "system": "Información general",
       "content-review": "Revisión de contenido",
       "snapshots": "Historial de capturas",
       "integrations": "Tokens de integración",
@@ -680,7 +680,7 @@
       "system-network": "Red",
       "system-updates": "Actualizaciones",
       "system-storage": "Almacenamiento",
-      "system-performance": "El rendimiento",
+      "system-performance": "Rendimiento",
       "system-email": "e-mail",
       "system-diagnostics": "Diagnóstico y reparación"
     },
@@ -763,7 +763,7 @@
       },
       "system": {
         "title": "Sistema",
-        "description": "Diagnósticos seguros y acciones de mantenimiento deliberadas."
+        "description": "Estado, versiones y mantenimiento de esta instalación."
       },
       "content-review": {
         "title": "Revisión de contenido",
@@ -795,27 +795,27 @@
       },
       "system-network": {
         "title": "Red",
-        "description": "Cómo los navegadores y las pantallas alcanzan esta instalación."
+        "description": "Cómo acceden los navegadores y las pantallas a esta instalación."
       },
       "system-updates": {
         "title": "Actualizaciones",
-        "description": "El lanzamiento instalado Tilecast y cómo se verifica."
+        "description": "La versión de Tilecast instalada y cómo se verifica."
       },
       "system-storage": {
         "title": "Almacenamiento",
-        "description": "El espacio libre y lo que lo utiliza."
+        "description": "Espacio libre y uso del almacenamiento."
       },
       "system-performance": {
-        "title": "El rendimiento",
-        "description": "Utilización de recursos de Tilecast y el ordenador anfitrión."
+        "title": "Rendimiento",
+        "description": "Uso de recursos de Tilecast y del equipo anfitrión."
       },
       "system-email": {
         "title": "e-mail",
-        "description": "El servidor de correo que envía notificaciones."
+        "description": "El servidor de correo que envía las notificaciones."
       },
       "system-diagnostics": {
         "title": "Diagnóstico y reparación",
-        "description": "Problemas, reparaciones, logs y historia de mantenimiento."
+        "description": "Problemas, reparaciones, registros e historial de mantenimiento."
       }
     }
   },
@@ -1986,7 +1986,7 @@
       "adding": "Añadiendo…",
       "add": "Añadir webhook"
     },
-    "smtpSetupManaged": "Configure el servidor de correo electrónico en <link>System → Email</link>."
+    "smtpSetupManaged": "Configura el servidor de correo en <link>Sistema → Correo electrónico</link>."
   },
   "operations": {
     "system": {

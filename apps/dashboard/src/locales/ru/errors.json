@@ -42,17 +42,17 @@
     "setup_code_invalid": "Код настройки неверен.",
     "setup_code_expired": "Срок действия кода настройки истёк. Чтобы получить новый код, выполните на сервере tilecast-admin setup-code.",
     "setup_code_locked": "Слишком много неверных кодов настройки. Подождите 15 минут или выполните на сервере tilecast-admin setup-code, чтобы получить новый код.",
-    "studio_session_required": "Системное управление доступно только в Tilecast Studio.",
+    "studio_session_required": "Управление системой доступно только в Tilecast Studio.",
     "owner_required": "Только владелец может управлять установкой.",
-    "not_managed": "Эта установка не Tilecast Managed.",
-    "supervisor_unavailable": "Tilecast Supervisor недоступен. Tilecast продолжает работать; управление системой станет доступно после восстановления связи.",
-    "supervisor_incompatible": "Tilecast Supervisor на этом хостинг-компьютере требует обновления, прежде чем Studio сможет управлять установкой.",
-    "maintenance_in_progress": "Еще одна операция по поддержанию работает.Почекайте, пока она закончится.",
-    "maintenance_rate_limited": "Эта операция выполнялась недавно. Повторите попытку чуть позже.",
-    "configuration_changed": "Конфигурация установки изменилась. перезагрузите ее и попробуйте снова.",
-    "confirmation_required": "Подтвердите, что операция будет продолжаться.",
+    "not_managed": "Эта установка не относится к Tilecast Managed.",
+    "supervisor_unavailable": "Tilecast Supervisor недоступен. Tilecast продолжает работать; управление системой восстановится после возобновления связи.",
+    "supervisor_incompatible": "На этом хосте необходимо обновить Tilecast Supervisor, чтобы Studio могла управлять установкой.",
+    "maintenance_in_progress": "Выполняется другая операция обслуживания. Дождитесь её завершения.",
+    "maintenance_rate_limited": "Эта операция выполнялась недавно. Повторите попытку немного позже.",
+    "configuration_changed": "Конфигурация установки изменилась. Обновите её и повторите попытку.",
+    "confirmation_required": "Подтвердите операцию, чтобы продолжить.",
     "container_runtime_unavailable": "Среда выполнения контейнеров на хосте не ответила.",
     "supervisor_error": "Tilecast Supervisor не смог выполнить запрос.",
-    "setup_code_not_used": "Эта установка не использует код установки."
+    "setup_code_not_used": "Эта установка не использует код настройки."
   }
 }
