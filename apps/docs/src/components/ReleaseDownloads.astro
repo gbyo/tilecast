@@ -1,0 +1,90 @@
+---
+import { Card, CardGrid, LinkButton } from "@astrojs/starlight/components";
+
+interface Asset {
+  name: string;
+  url: string;
+  size: number;
+  sha256: string | null;
+}
+interface Release {
+  tag: string;
+  published: string;
+  url: string;
+  assets: Partial<Record<"android" | "edgeX64" | "edgeArm64" | "windowsX64" | "windowsArm64" | "checksums", Asset>>;
+}
+interface Props {
+  release: Release;
+}
+const { release } = Astro.props;
+const platforms = [
+  {
+    title: "Android TV",
+    description: "Android TV, Google TV and compatible Fire TV devices.",
+    guide: "/players/install-android/",
+    options: [{ label: "Android APK", asset: release.assets.android }],
+    more: [{ label: "Fire TV compatibility", href: "/guides/fire-tv-signage/" }],
+  },
+  {
+    title: "Tilecast Edge",
+    description: "Dedicated Linux displays. Check graphics and hardware requirements first.",
+    guide: "/edge/install/",
+    options: [
+      { label: "Linux x86_64", asset: release.assets.edgeX64 },
+      { label: "Linux ARM64", asset: release.assets.edgeArm64 },
+    ],
+    more: [
+      { label: "Requirements", href: "/edge/requirements/" },
+      { label: "Migrate from Legacy", href: "/edge/migrate/" },
+    ],
+  },
+  {
+    title: "Windows Player",
+    description: "Windows 10 (1809+) or 11 with WebView2 Evergreen. Requires a signed-in user.",
+    guide: "/players/install-windows/",
+    options: [
+      { label: "Windows x64", asset: release.assets.windowsX64 },
+      { label: "Windows ARM64", asset: release.assets.windowsArm64 },
+    ],
+    more: [],
+  },
+];
+const size = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MiB`;
+---
+<p><strong>{release.tag}</strong> · Released <time datetime={release.published}>{new Date(release.published + "T00:00:00Z").toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" })}</time> · <a href={release.url}>Release notes</a></p>
+<CardGrid>
+  {platforms.map((platform) => (
+    <Card title={platform.title}>
+      <p>{platform.description}</p>
+      {platform.options.map(({ label, asset }) => asset ? (
+        <div class="download-option">
+          <LinkButton href={asset.url} icon="download">Download {label}</LinkButton>
+          <p class="download-size">{size(asset.size)}</p>
+        </div>
+      ) : (
+        <p>{label} is not included in this release. <a href={release.url}>See release notes</a> for carried-forward or unavailable packages.</p>
+      ))}
+      <p><a href={platform.guide}>Installation guide</a>{platform.more.map(({ label, href }) => <> · <a href={href}>{label}</a></>)}</p>
+    </Card>
+  ))}
+  <Card title="Browser Player" icon="information">
+    <p>Included with Tilecast Server. No separate download. Experimental, with fewer device-management features than native Players.</p>
+    <LinkButton href="/players/install-browser/" variant="secondary" icon="right-arrow">Browser setup</LinkButton>
+  </Card>
+</CardGrid>
+<details>
+  <summary>Verify downloads</summary>
+  <p>Check the release notes and platform-specific signature requirements before installing. Verify file hashes against the published checksum file.</p>
+  {release.assets.checksums && <p><a href={release.assets.checksums.url}>Download SHA256SUMS</a></p>}
+  <ul>
+    {Object.entries(release.assets).filter(([key, asset]) => key !== "checksums" && asset?.sha256).map(([, asset]) => (
+      <li><strong>{asset.name}</strong> <code class="checksum">{asset.sha256}</code></li>
+    ))}
+  </ul>
+  <p><a href="/reference/releases/#check-a-download">How to verify a download</a></p>
+</details>
+<style>
+  .download-option { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+  .download-option .download-size { margin: 0; font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); white-space: nowrap; }
+  .checksum { overflow-wrap: anywhere; }
+</style>
