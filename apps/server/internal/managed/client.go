@@ -151,7 +151,7 @@ func (c *Client) Logs(ctx context.Context, service string, tail int) ([]byte, bo
 	}
 	body, err := io.ReadAll(io.LimitReader(response.Body, maxLogBytes))
 	if err != nil {
-		return nil, false, fmt.Errorf("%w: %v", ErrUnavailable, err)
+		return nil, false, fmt.Errorf("%w: %w", ErrUnavailable, err)
 	}
 	return body, response.Header.Get("Tilecast-Log-Truncated") == "true", nil
 }
@@ -169,7 +169,7 @@ func (c *Client) do(ctx context.Context, method, path string, body, target any, 
 		Data json.RawMessage `json:"data"`
 	}
 	if err := json.NewDecoder(io.LimitReader(response.Body, maxResponseBytes)).Decode(&envelope); err != nil {
-		return fmt.Errorf("%w: the response could not be read: %v", ErrUnavailable, err)
+		return fmt.Errorf("%w: the response could not be read: %w", ErrUnavailable, err)
 	}
 	if target == nil {
 		return nil
@@ -204,7 +204,7 @@ func (c *Client) request(ctx context.Context, method, path string, body any, ver
 	if err != nil {
 		// The socket path is fixed by the deployment and is not a secret,
 		// but the error text stays out of responses.
-		return nil, fmt.Errorf("%w: %v", ErrUnavailable, err)
+		return nil, fmt.Errorf("%w: %w", ErrUnavailable, err)
 	}
 	return response, nil
 }

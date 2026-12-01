@@ -67,8 +67,9 @@ func (f *Supervisor) Start(t testing.TB) {
 		t.Fatal(err)
 	}
 	f.listener = listener
-	f.server = &http.Server{Handler: http.HandlerFunc(f.serve), ReadHeaderTimeout: time.Second}
-	go func() { _ = f.server.Serve(listener) }()
+	server := &http.Server{Handler: http.HandlerFunc(f.serve), ReadHeaderTimeout: time.Second}
+	f.server = server
+	go func() { _ = server.Serve(listener) }()
 	t.Cleanup(f.Stop)
 }
 

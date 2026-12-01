@@ -49,7 +49,8 @@ export function isReconnecting(error: unknown): boolean {
   return (
     error.status === 503 &&
     !error.code.startsWith("supervisor_") &&
-    error.code !== "container_runtime_unavailable"
+    error.code !== "container_runtime_unavailable" &&
+    error.code !== "database_unavailable"
   );
 }
 
@@ -123,7 +124,11 @@ export const installationQueries = {
       // Server restarts, keep asking: the job lives in the Supervisor and
       // its result is still there when the Server returns.
       refetchInterval: (query) =>
-        jobFinished(query.state.data) ? false : 1_500,
+        jobFinished(query.state.data) ||
+        (query.state.error instanceof ApiError &&
+          query.state.error.status === 404)
+          ? false
+          : 1_500,
       retry: retryable,
     }),
   logs: (service: "server" | "postgres", tail: number) =>

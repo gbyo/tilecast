@@ -69,8 +69,14 @@ type Link struct {
 	statusMu      sync.Mutex
 	statusValue   *Status
 	statusAt      time.Time
-	statusPending chan struct{}
-	statusErr     error
+	statusPending *statusCall
+	statusGen     uint64
+}
+
+type statusCall struct {
+	done  chan struct{}
+	value Status
+	err   error
 }
 
 // statusTTL is how long a Supervisor status answers later callers.
@@ -132,6 +138,9 @@ func (l *Link) refresh(ctx context.Context) (Handshake, error) {
 // observe records the outcome of a request. A successful handshake
 // replaces the negotiated values.
 func (l *Link) observe(err error, handshake *Handshake) {
+	if errors.Is(err, context.Canceled) {
+		return
+	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	previous := l.state
@@ -147,7 +156,7 @@ func (l *Link) observe(err error, handshake *Handshake) {
 		}
 	case errors.Is(err, ErrIncompatible):
 		l.state, l.reason = LinkIncompatible, ReasonProtocol
-	case errors.As(err, &apiErr) && apiErr.Status == http.StatusUnauthorized:
+	case errors.As(err, &apiErr) && (apiErr.Status == http.StatusUnauthorized || apiErr.Status == http.StatusForbidden):
 		l.state, l.reason = LinkUnavailable, ReasonCredentialRejected
 	case errors.Is(err, ErrUnavailable):
 		l.state, l.reason = LinkUnavailable, ReasonUnreachable
@@ -221,18 +230,14 @@ func (l *Link) Status(ctx context.Context) (Status, error) {
 	if pending := l.statusPending; pending != nil {
 		l.statusMu.Unlock()
 		select {
-		case <-pending:
+		case <-pending.done:
 		case <-ctx.Done():
 			return Status{}, ctx.Err()
 		}
-		l.statusMu.Lock()
-		defer l.statusMu.Unlock()
-		if l.statusErr != nil {
-			return Status{}, l.statusErr
-		}
-		return *l.statusValue, nil
+		return pending.value, pending.err
 	}
-	pending := make(chan struct{})
+	pending := &statusCall{done: make(chan struct{})}
+	gen := l.statusGen
 	l.statusPending = pending
 	l.statusMu.Unlock()
 
@@ -244,11 +249,11 @@ func (l *Link) Status(ctx context.Context) (Status, error) {
 
 	l.statusMu.Lock()
 	l.statusPending = nil
-	l.statusErr = err
-	if err == nil {
+	pending.value, pending.err = value, err
+	if err == nil && l.statusGen == gen {
 		l.statusValue, l.statusAt = &value, l.now()
 	}
-	close(pending)
+	close(pending.done)
 	l.statusMu.Unlock()
 	return value, err
 }
@@ -259,7 +264,9 @@ func (l *Link) ForgetStatus() {
 		return
 	}
 	l.statusMu.Lock()
+	l.statusGen++
 	l.statusValue = nil
+	l.statusAt = time.Time{}
 	l.statusMu.Unlock()
 }
 

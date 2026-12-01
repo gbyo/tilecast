@@ -69,7 +69,7 @@ The installer calls it.`,
 	flags.StringVar(&options.channel, "channel", deployment.ChannelStable, "release channel: stable or beta")
 	flags.StringVar(&options.version, "version", "", "install this release instead of the newest release of the channel")
 	flags.StringVar(&options.platform, "platform", "", "image platform, linux/amd64 or linux/arm64 (default: the Docker Engine platform)")
-	flags.StringVar(&options.publicURL, "public-url", "", "address that browsers and Players use (default: http://<first binding>)")
+	flags.StringVar(&options.publicURL, "public-url", "", "address that browsers and Players use (default: first non-loopback binding, or first loopback binding)")
 	flags.StringSliceVar(&options.bindings, "bind", []string{"127.0.0.1:8080"}, "host address and port for the Server; repeat for more")
 	flags.BoolVar(&options.allowUnverified, "allow-unverified-images", false, "development only: use --server-image and --postgres-image without release verification")
 	flags.StringVar(&options.serverImage, "server-image", "", "development only: Server image pinned to a digest")
@@ -89,10 +89,7 @@ func initialize(cmd *cobra.Command, global *globalOptions, options *initOptions)
 	if err != nil {
 		return err
 	}
-	publicURL := options.publicURL
-	if publicURL == "" {
-		publicURL = "http://" + netip.AddrPortFrom(netip.MustParseAddr(bindings[0].Address), uint16(bindings[0].Port)).String()
-	}
+	publicURL := defaultPublicURL(options.publicURL, bindings)
 
 	for _, dir := range []string{global.configDir, global.stateDir} {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -284,12 +281,9 @@ func resolveRelease(ctx context.Context, global *globalOptions, options *initOpt
 		return release.Inventory{}, release.Provenance{}, fmt.Errorf("Tilecast %s is not available for %s", inventory.Version, platform)
 	}
 	verifier := release.NewImageVerifier(release.ServerImagePolicy(), release.OCIBundles{}, release.SigstorePublicGood(filepath.Join(releaseDir, "sigstore")))
-	provenance, err := verifier.Verify(ctx, inventory.Server.Image)
+	provenance, err := verifier.VerifyForCommit(ctx, inventory.Server.Image, inventory.ServerCommit)
 	if err != nil {
 		return release.Inventory{}, release.Provenance{}, err
-	}
-	if provenance.SourceCommit != "" && provenance.SourceCommit != inventory.Commit {
-		return release.Inventory{}, release.Provenance{}, fmt.Errorf("the Server image was built from %s, but the signed inventory names %s", provenance.SourceCommit, inventory.Commit)
 	}
 	return inventory, provenance, nil
 }
@@ -312,6 +306,9 @@ func trustRepository(options *initOptions) (release.Repository, error) {
 }
 
 func parseBindings(values []string) ([]deployment.Binding, error) {
+	if len(values) == 0 {
+		return nil, errors.New("at least one --bind address is required")
+	}
 	bindings := make([]deployment.Binding, 0, len(values))
 	for _, value := range values {
 		addressPort, err := netip.ParseAddrPort(strings.TrimSpace(value))
@@ -321,4 +318,18 @@ func parseBindings(values []string) ([]deployment.Binding, error) {
 		bindings = append(bindings, deployment.Binding{Address: addressPort.Addr().String(), Port: int(addressPort.Port())})
 	}
 	return bindings, nil
+}
+
+func defaultPublicURL(explicit string, bindings []deployment.Binding) string {
+	if explicit != "" {
+		return explicit
+	}
+	binding := bindings[0]
+	for _, candidate := range bindings {
+		if !netip.MustParseAddr(candidate.Address).Unmap().IsLoopback() {
+			binding = candidate
+			break
+		}
+	}
+	return "http://" + netip.AddrPortFrom(netip.MustParseAddr(binding.Address), uint16(binding.Port)).String()
 }

@@ -6,8 +6,6 @@
 // this package is a security boundary for the host.
 //
 // The types below are the JSON contract of the Server socket, protocol 1.
-// apps/supervisor/internal/api/testdata/serverlink holds the fixtures that
-// both sides decode.
 package managed
 
 import "time"

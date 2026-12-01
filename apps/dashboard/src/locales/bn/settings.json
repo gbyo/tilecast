@@ -5,7 +5,8 @@
       "content": "কনটেন্ট ও প্লেব্যাক",
       "players": "প্লেয়ার পরিচালনা",
       "operations": "পরিচালনা",
-      "tools": "সিস্টেম সরঞ্জাম"
+      "tools": "সিস্টেম সরঞ্জাম",
+      "system": "সিস্টেম"
     },
     "items": {
       "general": "সাধারণ",
@@ -34,7 +35,13 @@
       "import-export": "ইমপোর্ট ও এক্সপোর্ট",
       "dependency-graph": "নির্ভরতা এক্সপ্লোরার",
       "preferences": "পছন্দ",
-      "roles": "ভূমিকা"
+      "roles": "ভূমিকা",
+      "system-network": "নেটওয়ার্ড",
+      "system-updates": "আপডেট",
+      "system-storage": "স্টোরেজ",
+      "system-performance": "অভিনয়",
+      "system-email": "ইমেইল",
+      "system-diagnostics": "গবেষণা ও রেকর্ডিং"
     },
     "sections": {
       "general": {
@@ -144,6 +151,30 @@
       "roles": {
         "title": "ভূমিকা",
         "description": "কে কী করতে পারবেন নির্ধারণ করুন। অন্তর্নির্মিত ভূমিকা ব্যবহার করুন বা নিজস্ব ভূমিকা তৈরি করে ব্যবহারকারী পাতায় বরাদ্দ করুন।"
+      },
+      "system-network": {
+        "title": "নেটওয়ার্ড",
+        "description": "কীভাবে ব্রাউজার এবং স্ক্রিন এই ইনস্টলেশন পৌঁছায়।"
+      },
+      "system-updates": {
+        "title": "আপডেট",
+        "description": "ইনস্টল করা হয়েছে Tilecast রিপোর্ট এবং এটি কীভাবে স verified হয়।"
+      },
+      "system-storage": {
+        "title": "স্টোরেজ",
+        "description": "বিনামূল্যে জায়গা এবং এটি কী ব্যবহার করে।"
+      },
+      "system-performance": {
+        "title": "অভিনয়",
+        "description": "Tilecast এবং হোস্ট কম্পিউটার ব্যবহার।"
+      },
+      "system-email": {
+        "title": "ইমেইল",
+        "description": "ইমেল সার্ভার যা বার্তা পাঠান।"
+      },
+      "system-diagnostics": {
+        "title": "গবেষণা ও রেকর্ডিং",
+        "description": "সমস্যা, मरम्मत, লগ এবং维护 ইতিহাস।"
       }
     }
   },
@@ -603,7 +634,8 @@
       "categoriesHint": "সব বিভাগ পেতে কিছু নির্বাচন করবেন না।",
       "adding": "যোগ হচ্ছে…",
       "add": "ওয়েবহুক যোগ করুন"
-    }
+    },
+    "smtpSetupManaged": "মেইল সার্ভারটি <link>System → Email</link>তে ইনস্টল করুন।"
   },
   "networks": {
     "saved": "প্রেজেন্টেশন নেটওয়ার্ক সংরক্ষিত হয়েছে।",

@@ -12,3 +12,38 @@ Use the information Tilecast reports here to check server state. A browser reque
 For checks outside Studio, see the [installation readiness checks](../../installation/#check-server-readiness).
 
 For a Player problem, use [Player commands](../../operations/player-commands/) and the screen's Activity page instead of server maintenance controls.
+
+## Installation information
+
+The System section groups the overview, network, updates, storage,
+performance, backups, email, and diagnostics. In a Container installation,
+Studio reports the Server's measurements and the settings it reads from
+your container configuration. Change deployment settings, including SMTP,
+in your container configuration and restart the Server.
+
+Use **Email** to see whether a mail relay is configured and send a test
+message to your own address. Notification rules are separate from the
+mail relay. If a test fails, check the mail server address, credentials,
+and connection security.
+
+## Managed development installations
+
+Tilecast Managed is under development and is not a public install option.
+In development installations that use the Supervisor, the setup code
+protects first-run setup. An Owner can finish or resume guided setup from
+the dashboard.
+
+The System section also shows host service health and maintenance jobs.
+An Owner can request repairs, restart Tilecast services, view recent
+service logs, and configure the mail relay. Applying mail settings
+restarts Tilecast, so Studio may disconnect briefly; it follows the
+operation when the Server returns. The Supervisor restores the previous
+configuration if the Server does not become ready.
+
+If the Supervisor is disconnected, Studio still identifies the installation
+as Managed. Host actions are unavailable until the connection returns.
+Local administration remains available on the host.
+
+Network changes, verified Server updates, migration from Container, and
+host-level backup management are not available in this development phase.
+The normal Container installer remains in use.

@@ -9150,6 +9150,7 @@ paths:
   /api/v1/system/installation:
     get:
       operationId: systemInstallation
+      security: [{ sessionCookie: [] }]
       description: >-
         Requires system.manage and a Tilecast Studio browser session; API grants are refused. Reports the installation method (Tilecast Managed or Tilecast Container), the Supervisor connection, release verification, overall health, issues, managed services, and the running maintenance job. A Managed installation whose Supervisor is unreachable stays method managed with connection state unavailable.
       responses:
@@ -9170,6 +9171,7 @@ paths:
   /api/v1/system/storage:
     get:
       operationId: systemStorage
+      security: [{ sessionCookie: [] }]
       description: >-
         Requires system.manage and a Studio session. Free and total space of the file systems that hold Tilecast data, the host container storage on Tilecast Managed, and measured use of the media, backup, update, and package directories and the database. Directory totals are measured by walking each directory at most once every five minutes; a walk that reaches its time or file limit reports incomplete.
       responses:
@@ -9187,6 +9189,7 @@ paths:
   /api/v1/system/resources:
     get:
       operationId: systemResources
+      security: [{ sessionCookie: [] }]
       description: >-
         Requires system.manage and a Studio session. Resource use measured by the Server process itself, the database pool, queued work, and, on Tilecast Managed, the container runtime's measurement of each Tilecast container and the host capacity.
       responses:
@@ -9204,6 +9207,7 @@ paths:
   /api/v1/system/configuration:
     get:
       operationId: systemConfiguration
+      security: [{ sessionCookie: [] }]
       description: >-
         Requires system.manage and a Studio session. The deployment settings that System settings explains, each with its owner: the Managed installation, the host administrator's configuration (Tilecast Container), or the built-in default. Secret values are never returned.
       responses:
@@ -9221,6 +9225,7 @@ paths:
   /api/v1/system/managed/diagnostics:
     get:
       operationId: managedDiagnostics
+      security: [{ sessionCookie: [] }]
       description: >-
         Requires system.manage and a Studio session on Tilecast Managed. Runs every Supervisor diagnostic check.
       responses:
@@ -9244,6 +9249,7 @@ paths:
   /api/v1/system/managed/jobs:
     get:
       operationId: listManagedJobs
+      security: [{ sessionCookie: [] }]
       description: >-
         Requires system.manage and a Studio session on Tilecast Managed. Recent Supervisor maintenance jobs, newest first.
       parameters:
@@ -9277,6 +9283,7 @@ paths:
   /api/v1/system/managed/jobs/{id}:
     get:
       operationId: getManagedJob
+      security: [{ sessionCookie: [] }]
       description: >-
         Requires system.manage and a Studio session on Tilecast Managed. One maintenance job with its phase, checkpoints, and progress events.
       parameters:
@@ -9303,6 +9310,7 @@ paths:
   /api/v1/system/managed/logs:
     get:
       operationId: managedLogs
+      security: [{ sessionCookie: [] }]
       description: >-
         Owner only, with system.manage and a Studio session. The most recent output of one Tilecast service. The Supervisor bounds the output to 1,000 lines and 512 KiB and removes credentials it recognizes.
       parameters:
@@ -9336,6 +9344,12 @@ paths:
   /api/v1/system/managed/repair:
     post:
       operationId: repairManagedInstallation
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema: { type: string }
       description: >-
         Owner only, with system.manage, a Studio session, and CSRF. Starts a Supervisor reconcile that brings the installation back to its desired configuration. The Supervisor runs one maintenance job at a time and applies its own cooldown.
       requestBody:
@@ -9369,6 +9383,12 @@ paths:
   /api/v1/system/managed/restart:
     post:
       operationId: restartManagedServices
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema: { type: string }
       description: >-
         Owner only, with system.manage, a Studio session, and CSRF. Restarts the Tilecast Server, its database, or both. Stopping Tilecast is not available in Studio; use tilecast-admin on the host.
       requestBody:
@@ -9402,6 +9422,7 @@ paths:
   /api/v1/system/managed/email:
     get:
       operationId: getManagedEmail
+      security: [{ sessionCookie: [] }]
       description: >-
         Requires system.manage and a Studio session on Tilecast Managed. The mail relay that the Supervisor provides to the Server. The password is never returned; passwordSet reports whether one is stored.
       responses:
@@ -9421,6 +9442,12 @@ paths:
         "503": { description: Supervisor unreachable or incompatible }
     put:
       operationId: updateManagedEmail
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema: { type: string }
       description: >-
         Owner only, with system.manage, a Studio session, and CSRF. Changes the mail relay in a Supervisor job that stores the password as a host secret file, writes a new deployment generation, restarts the Server, and waits for readiness. A change after which the Server does not become ready is rolled back. The revision must be the one that was read.
       requestBody:

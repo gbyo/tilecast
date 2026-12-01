@@ -41,6 +41,18 @@
     "setup_code_required": "Voer de installatiecode in die het installatieprogramma heeft getoond.",
     "setup_code_invalid": "De installatiecode is onjuist.",
     "setup_code_expired": "De installatiecode is verlopen. Voer tilecast-admin setup-code uit op de server om een nieuwe code aan te maken.",
-    "setup_code_locked": "Te veel onjuiste installatiecodes. Wacht 15 minuten of voer tilecast-admin setup-code uit op de server om een nieuwe code aan te maken."
+    "setup_code_locked": "Te veel onjuiste installatiecodes. Wacht 15 minuten of voer tilecast-admin setup-code uit op de server om een nieuwe code aan te maken.",
+    "studio_session_required": "System management is alleen beschikbaar in Tilecast Studio.",
+    "owner_required": "Alleen een eigenaar kan de installatie beheren.",
+    "not_managed": "Deze installatie is niet Tilecast Managed.",
+    "supervisor_unavailable": "Tilecast Supervisor is niet bereikbaar. Tilecast blijft werken; systeembeheer wordt hervat zodra de verbinding is hersteld.",
+    "supervisor_incompatible": "De Tilecast Supervisor op deze hostcomputer heeft een update nodig voordat Studio de installatie kan beheren.",
+    "maintenance_in_progress": "Een andere onderhoudsoperatie is in werking. wacht tot het is voltooid.",
+    "maintenance_rate_limited": "Deze bewerking is onlangs uitgevoerd. Probeer het over even opnieuw.",
+    "configuration_changed": "De installatieconfiguratie is gewijzigd. herladen en proberen opnieuw.",
+    "confirmation_required": "bevestigen dat de operatie doorgaat.",
+    "container_runtime_unavailable": "De containerruntime op de host heeft niet gereageerd.",
+    "supervisor_error": "De Tilecast Supervisor kon de aanvraag niet voltooien.",
+    "setup_code_not_used": "Deze installatie gebruikt geen setup code."
   }
 }

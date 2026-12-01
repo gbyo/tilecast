@@ -237,7 +237,8 @@ func (s *Store) Desired() (Generation, error) {
 	return s.Generation(pointers.Desired)
 }
 
-// MarkApplied records that a generation reached the host. When healthy is
+// MarkApplied records that the Supervisor attempted to apply a generation.
+// An image pull can fail before any container changes. When healthy is
 // true the generation also becomes the known-good generation, which is the
 // recovery target for a later failed change.
 func (s *Store) MarkApplied(number uint64, healthy bool) error {

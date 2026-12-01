@@ -53,7 +53,12 @@ type Inventory struct {
 	Version       string `json:"version"`
 	Channel       string `json:"channel"`
 	// Commit is the source commit of the coordinated release.
-	Commit        string        `json:"commit"`
+	Commit string `json:"commit"`
+
+	// ServerCommit is the originating Server build commit, which can differ
+	// from Commit when the coordinated release inherits the Server image.
+	ServerCommit string `json:"serverCommit"`
+
 	Server        Image         `json:"server"`
 	Services      Services      `json:"services"`
 	Supervisor    Supervisor    `json:"supervisor"`
@@ -183,6 +188,9 @@ func (i Inventory) Validate() error {
 	if !commitPattern.MatchString(i.Commit) {
 		add("commit must be a full lowercase Git commit")
 	}
+	if !commitPattern.MatchString(i.ServerCommit) {
+		add("serverCommit must be a full lowercase Git commit")
+	}
 	validateImage(i.Server, "server", add)
 	validateImage(i.Services.Postgres, "services.postgres", add)
 	platforms := map[string]bool{}
@@ -209,6 +217,16 @@ func (i Inventory) Validate() error {
 	}
 	if len(i.Supervisor.Packages) == 0 {
 		add("supervisor.packages must list at least one package")
+	}
+	installable := false
+	for platform := range platforms {
+		if deployment.ValidPlatform(platform) && i.Supports(platform) {
+			installable = true
+			break
+		}
+	}
+	if !installable {
+		add("the Server, PostgreSQL and Supervisor package must share at least one platform")
 	}
 	if i.Compatibility.DeploymentSchema < 1 {
 		add("compatibility.deploymentSchema is required")

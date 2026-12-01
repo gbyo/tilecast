@@ -206,10 +206,16 @@ func LinkJobView(job state.Job) LinkJob {
 	case RequesterSupervisor:
 		requester = LinkRequesterSupervisor
 	}
+	var safeError *state.JobError
+	if job.Error != nil {
+		// The local error can contain host paths, account IDs or runtime
+		// diagnostics. Only its stable code crosses the restricted socket.
+		safeError = &state.JobError{Code: job.Error.Code, Message: "Maintenance did not complete. See host diagnostics for details."}
+	}
 	return LinkJob{
 		ID: job.ID, Kind: job.Kind, Status: job.Status, Requester: requester, Actor: job.Actor,
 		Phase: job.Phase, Progress: job.Progress, Resources: job.Resources, Checkpoints: job.Checkpoints,
-		Error: job.Error, CreatedAt: job.CreatedAt, StartedAt: job.StartedAt, FinishedAt: job.FinishedAt,
+		Error: safeError, CreatedAt: job.CreatedAt, StartedAt: job.StartedAt, FinishedAt: job.FinishedAt,
 	}
 }
 

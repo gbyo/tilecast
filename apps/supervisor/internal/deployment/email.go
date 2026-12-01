@@ -80,7 +80,10 @@ func ValidateEmailHost(host string) error {
 	if host == "" || len(host) > MaxEmailHostLength {
 		return fmt.Errorf("email.host must be a host name of 1 to %d characters", MaxEmailHostLength)
 	}
-	if _, err := netip.ParseAddr(host); err == nil {
+	if addr, err := netip.ParseAddr(host); err == nil {
+		if addr.Zone() != "" {
+			return fmt.Errorf("email.host must not include an IPv6 zone")
+		}
 		return nil
 	}
 	for _, label := range strings.Split(strings.TrimSuffix(host, "."), ".") {

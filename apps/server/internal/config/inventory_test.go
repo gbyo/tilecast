@@ -56,3 +56,20 @@ func TestInventoryNeverHoldsSecretValues(t *testing.T) {
 		t.Fatalf("log level = %+v", v)
 	}
 }
+
+func TestInventoryUsesParsedSettings(t *testing.T) {
+	t.Setenv("TILECAST_DATABASE_URL", "postgres://example")
+	t.Setenv("TILECAST_SMTP_TLS", "STARTTLS")
+	t.Setenv("TILECAST_SMTP_HOST", "  smtp.example.org  ")
+	t.Setenv("TILECAST_COOKIE_SECURE", "TRUE")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	effective := map[string]string{"TILECAST_SMTP_TLS": "starttls", "TILECAST_SMTP_HOST": "smtp.example.org", "TILECAST_COOKIE_SECURE": "true"}
+	for _, v := range cfg.Inventory {
+		if want, ok := effective[v.Name]; ok && (!v.Set || v.Value != want) {
+			t.Errorf("%s = %+v; want %s", v.Name, v, want)
+		}
+	}
+}

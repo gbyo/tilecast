@@ -155,7 +155,15 @@ func (s *Supervisor) Reconcile(origin Origin) (state.Job, error) {
 		return state.Job{}, err
 	}
 	return s.jobs.Start(jobs.Request{Kind: JobReconcile, Requester: origin.Requester, Actor: origin.Actor, Generation: generation.Number}, func(ctx context.Context, report *jobs.Reporter) error {
-		return s.reconcile(ctx, report, generation)
+		if _, err := s.RecoverEmailChange(); err != nil {
+			return err
+		}
+		// The recovery may have restored a different desired generation.
+		current, err := s.store.Desired()
+		if err != nil {
+			return err
+		}
+		return s.reconcile(ctx, report, current)
 	})
 }
 
@@ -251,7 +259,7 @@ func (s *Supervisor) ServiceAction(kind string, origin Origin, services []string
 	}
 	return s.jobs.Start(jobs.Request{Kind: kind, Requester: origin.Requester, Actor: origin.Actor, Generation: generation.Number, Services: services}, func(ctx context.Context, report *jobs.Reporter) error {
 		report.Phase("render", 5)
-		project, err := s.project(ctx, generation)
+		project, err := deployment.RenderLifecycle(ctx, generation.Desired, s.policy, s.paths.StateDir)
 		if err != nil {
 			return &jobs.CodedError{Code: "render_failed", Message: "The managed deployment could not be prepared", Err: err}
 		}
@@ -293,26 +301,26 @@ func (s *Supervisor) Job(id string) (state.Job, error) { return s.store.Job(id) 
 // Jobs returns recent jobs.
 func (s *Supervisor) Jobs(limit int) ([]state.Job, error) { return s.store.Jobs(limit) }
 
-// RecoverJobs marks the jobs that a crash or power loss interrupted. It
-// runs once at start, before any socket accepts a request, so it can never
-// mark a job that this process started.
-func (s *Supervisor) RecoverJobs() {
+// InterruptUnfinished must complete before the management API accepts any
+// requests. Only jobs from an earlier process may be marked interrupted.
+func (s *Supervisor) InterruptUnfinished() error {
 	interrupted, err := s.store.InterruptUnfinished()
 	if err != nil {
-		s.logger.Error("mark interrupted jobs", "error", err)
+		return fmt.Errorf("mark interrupted jobs: %w", err)
 	}
 	for _, job := range interrupted {
 		s.logger.Warn("job was interrupted", "job", job.ID, "kind", job.Kind, "phase", job.Phase)
 	}
+	return nil
 }
 
-// Converge runs once at start, after RecoverJobs. When a deployment exists
-// it waits for the Docker Engine and starts a reconcile so the host
-// converges again. A maintenance job that a client started first holds the
-// slot; Converge waits for it and then reconciles, because the promised
-// startup reconcile must not be lost.
-func (s *Supervisor) Converge(ctx context.Context) {
+// Recover runs in the background after startup job recovery. When a
+// deployment exists, it waits for Docker and queues a reconcile.
+func (s *Supervisor) Recover(ctx context.Context) {
 	if _, err := s.store.Desired(); err != nil {
+		if !errors.Is(err, state.ErrNotFound) {
+			s.logger.Error("read desired deployment for recovery", "error", err)
+		}
 		return
 	}
 	backoff := 5 * time.Second
@@ -329,7 +337,7 @@ func (s *Supervisor) Converge(ctx context.Context) {
 		}
 		backoff = min(backoff*2, 5*time.Minute)
 	}
-	for {
+	for ctx.Err() == nil {
 		_, err := s.Reconcile(Local(RequesterSupervisor))
 		if err == nil {
 			return
@@ -341,7 +349,7 @@ func (s *Supervisor) Converge(ctx context.Context) {
 		select {
 		case <-ctx.Done():
 			return
-		case <-time.After(2 * time.Second):
+		case <-time.After(time.Second):
 		}
 	}
 }

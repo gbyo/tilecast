@@ -219,7 +219,6 @@ func Load() (Config, error) {
 	if cfg.Supervisor.Socket != "" && !strings.HasPrefix(cfg.Supervisor.Socket, "/") {
 		return Config{}, errors.New("TILECAST_SUPERVISOR_SOCKET must be an absolute path")
 	}
-	cfg.Inventory = processInventory()
 	if cfg.DatabaseURL == "" {
 		return Config{}, errors.New("TILECAST_DATABASE_URL is required")
 	}
@@ -425,6 +424,7 @@ func Load() (Config, error) {
 		}
 	}
 
+	cfg.Inventory = effectiveInventory(cfg)
 	return cfg, nil
 }
 

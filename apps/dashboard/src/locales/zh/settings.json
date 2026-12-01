@@ -646,7 +646,8 @@
       "content": "内容及播放",
       "players": "Player 管理",
       "operations": "运营",
-      "tools": "系统工具"
+      "tools": "系统工具",
+      "system": "系统"
     },
     "items": {
       "general": "一般",
@@ -675,7 +676,13 @@
       "import-export": "进出口",
       "dependency-graph": "依赖项浏览器",
       "preferences": "偏好设置",
-      "roles": "角色"
+      "roles": "角色",
+      "system-network": "网络",
+      "system-updates": "更新",
+      "system-storage": "存储",
+      "system-performance": "表演",
+      "system-email": "电子邮件",
+      "system-diagnostics": "诊断与修复"
     },
     "sections": {
       "general": {
@@ -785,6 +792,30 @@
       "roles": {
         "title": "角色",
         "description": "决定人们可以做什么。使用内置角色或创建您自己的角色，然后在“用户”页面上分配它们。"
+      },
+      "system-network": {
+        "title": "网络",
+        "description": "如何浏览器和屏幕到达这个安装。"
+      },
+      "system-updates": {
+        "title": "更新",
+        "description": "安装的Tilecast发布和它是如何验证的。"
+      },
+      "system-storage": {
+        "title": "存储",
+        "description": "自由空间和它使用什么。"
+      },
+      "system-performance": {
+        "title": "表演",
+        "description": "Tilecast和主机计算机的资源使用。"
+      },
+      "system-email": {
+        "title": "电子邮件",
+        "description": "发送通知的邮件服务器。"
+      },
+      "system-diagnostics": {
+        "title": "诊断与修复",
+        "description": "问题,修复,日志和维护历史。"
       }
     }
   },
@@ -1920,7 +1951,8 @@
       "categoriesHint": "选择“无”即可接收每个类别。",
       "adding": "添加...",
       "add": "添加网络钩子"
-    }
+    },
+    "smtpSetupManaged": "安装邮件服务器在 <link>System → Email</link> 中。"
   },
   "operations": {
     "system": {

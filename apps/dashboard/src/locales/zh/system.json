@@ -1,0 +1,584 @@
+{
+  "common": {
+    "ownerOnly": "只有一个主人能做到这一点。",
+    "refresh": "刷新",
+    "dismiss": "解散",
+    "unavailable": "此安装目前不支持此功能。"
+  },
+  "connection": {
+    "reconnecting": {
+      "title": "正在重新连接 Tilecast",
+      "description": "Tilecast 正在重启或暂时无法访问。恢复连接后此页面会自动更新。屏幕将继续播放。"
+    },
+    "failed": "系统信息不可用",
+    "unavailable": {
+      "title": "系统管理目前不适用",
+      "description": "Tilecast 正在运行，但 Studio 无法连接主机上的 Tilecast Supervisor。连接恢复后，状态、修复和安装设置将重新可用。如果问题持续，请在主机上运行 sudo tilecast-admin status。"
+    },
+    "rejected": {
+      "title": "主持人不接受此服务器",
+      "description": "Tilecast 正在运行，但 Supervisor 拒绝了此 Server 的凭据。请在主机上运行 sudo tilecast-admin repair 以恢复连接。"
+    },
+    "incompatible": {
+      "title": "主持人需要更新",
+      "description": "此主机上的 Tilecast Supervisor 使用的管理协议与当前 Tilecast 版本不同。Tilecast 将继续运行；请同时更新 Supervisor 和 Tilecast，以便在 Studio 中管理安装。"
+    },
+    "state": {
+      "connected": "已连接",
+      "unavailable": "不可访问",
+      "incompatible": "需要更新"
+    }
+  },
+  "health": {
+    "healthy": {
+      "title": "Tilecast 正常运行",
+      "managed": "每个服务都完成了,监督员没有报告任何问题。",
+      "container": "服务器、数据库和媒体存储正在运行中。"
+    },
+    "attention": {
+      "title": "Tilecast 需要注意",
+      "managed": "Tilecast 正在运行. 您可以随时查看下面的项目。",
+      "container": "Tilecast 正在运行. 您可以随时查看下面的项目。"
+    },
+    "critical": {
+      "title": "Tilecast 有问题",
+      "managed": "Tilecast的部分不起作用 诊断和修复解释了发生了什么和该怎么做。",
+      "container": "部分 Tilecast 不起作用. 查看此安装的数据库和媒体存储。"
+    },
+    "unknown": {
+      "title": "安装状态不可用",
+      "managed": "Tilecast正在运行,但监督员没有报告安装状态。",
+      "container": "Tilecast 正在运行,但其状态无法阅读。"
+    }
+  },
+  "overview": {
+    "maintenanceTitle": "维持进展",
+    "maintenanceHint": "屏幕将继续播放。如果 Tilecast 重启，Studio 可能会短暂断开连接。",
+    "issuesTitle_other": "{{count}} 项需关注",
+    "reviewIssues": "审核",
+    "installationTitle": "安装",
+    "servicesTitle": "服务",
+    "servicesHint": "Tilecast 的部分必须运行 Studio 和屏幕工作。",
+    "storageTitle": "存储",
+    "openStorage": "详情"
+  },
+  "method": {
+    "managed": "Tilecast Managed",
+    "managedHint": "Tilecast Supervisor 在其主机计算机上运行、检查和修复此安装。",
+    "container": "Tilecast Container",
+    "containerHint": "您使用自己的容器设置运行 Tilecast 并管理其配置。"
+  },
+  "facts": {
+    "method": "安装方法",
+    "version": "Tilecast 版本",
+    "channel": "发布渠道",
+    "verification": "版本验证",
+    "supervisorVersion": "监督版",
+    "uptime": "奔跑为"
+  },
+  "release": {
+    "verified": "已验证",
+    "unverified": "未验证",
+    "notApplicable": "由你管理",
+    "unknown": "未知",
+    "verifiedAt": "签署的发布数据和图像认证已在{{date}}上进行检查。",
+    "notApplicableHint": "Tilecast Container 运行您选择的图像. 在您拖动时,检查其签名。",
+    "unverifiedHint": "此安装正在运行未根据签名发布元数据验证的开发镜像。",
+    "channels": {
+      "stable": "稳定",
+      "beta": "贝塔",
+      "development": "發展"
+    }
+  },
+  "services": {
+    "server": "Tilecast Server",
+    "database": "数据库",
+    "media": "媒体处理",
+    "supervisor": "Tilecast Supervisor",
+    "states": {
+      "running": "运行中",
+      "ready": "已就绪",
+      "unavailable": "不可用"
+    }
+  },
+  "issues": {
+    "title": "问题",
+    "hint": "管理员在这个主机计算机上发现的问题,它们意味着什么,你可以做什么。",
+    "loading": "查询问题...",
+    "unavailable": "不可用,而监督者无法到达。",
+    "noneTitle": "没有问题",
+    "noneDescription": "监督员检查了该安装的服务、存储和释放。",
+    "since": "第{{date}}章",
+    "why": "為什麼重要",
+    "availability": "Tilecast",
+    "whatToDo": "要做什么",
+    "unknownImpact": "监察员报告了一个问题,该版本的 Studio 没有描述。",
+    "unknownAction": "在主机上运行 sudo tilecast-admin doctor 查看详情。",
+    "impact": {
+      "running": "吉普赛跑",
+      "degraded": "不能完全工作",
+      "down": "不可用"
+    },
+    "deploymentMissing": {
+      "title": "安装不设置",
+      "impact": "监控器没有配置运行Tilecast。",
+      "action": "在主机上重新运行 Tilecast Managed 安装程序。现有数据将保留。"
+    },
+    "secretsUnavailable": {
+      "title": "已失去保护的安装文件",
+      "impact": "Tilecast 无法在没有数据库密码和其他保护文件的情况下重新启动。",
+      "action": "从恢复副本还原 /etc/tilecast/secrets 中的文件。Tilecast 不会自行替换这些文件。"
+    },
+    "runtimeUnavailable": {
+      "title": "容器运行时无响应",
+      "impact": "容器运行时响应之前，Supervisor 无法检查或修复 Tilecast。",
+      "action": "检查主机上的 Docker 服务，例如运行 sudo systemctl status docker。"
+    },
+    "runtimeUnsupported": {
+      "title": "容器运行时版本过旧",
+      "impact": "修复和更新可能与此版本不起作用。",
+      "action": "在主机上更新 Docker 到版本 25 或更高版本。"
+    },
+    "serviceMissing": {
+      "title": "{{service}} 未安装",
+      "impact": "Tilecast 的部分在主机计算机上丢失。",
+      "action": "开始修复,恢复服务,并保留您的数据。"
+    },
+    "serviceStopped": {
+      "title": "{{service}} 已停止",
+      "impact": "工作室和屏幕可能不会在停止时获得更新。",
+      "action": "开始修复,然后重新运行。"
+    },
+    "serviceRestarting": {
+      "title": "{{service}} 不断重启",
+      "impact": "它开始,然后再次停止,所以Tilecast可能不适用。",
+      "action": "查看下面的日志,然后开始修复,如果继续,运行 sudo tilecast-admin doctor on 主机计算机。"
+    },
+    "serviceUnhealthy": {
+      "title": "{{service}} 没有正确回复",
+      "impact": "它正在运行,但没有通过其健康检查。",
+      "action": "重启服务。如果问题未解决，请启动修复。"
+    },
+    "serverNotReady": {
+      "title": "Tilecast Server 未完成",
+      "impact": "屏幕可能不会收到新内容,直到服务器准备好。",
+      "action": "重新启动服务器,如果没有帮助,就开始修复。"
+    },
+    "projectConflict": {
+      "title": "另一个 Tilecast 安装在这个主机计算机上",
+      "impact": "管理员不管理的容器使用Tilecast的名称,因此它不会改变任何东西。",
+      "action": "除去其他安装,或者在采用时将其移动到Tilecast Managed。"
+    },
+    "lowDisk": {
+      "title": "存储运行低",
+      "impact": "仅剩 {{free}} 可用空间。上传、备份和更新需要存储空间。",
+      "action": "删除旧备份或未使用的媒体,或添加存储到主机计算机。"
+    },
+    "jobInterrupted": {
+      "title": "维修工作被中断",
+      "impact": "监控员在完成之前停止,例如在主机计算机重新启动时。",
+      "action": "开始修复完成,将安装带到其配置。"
+    },
+    "releaseUnverified": {
+      "title": "此安装正在运行未经验证的镜像",
+      "impact": "Tilecast 工作,但图像没有对签署的发布数据进行检查。",
+      "action": "使用此仅用于开发. 安装从发布版进行验证的安装。"
+    },
+    "linkMissing": {
+      "title": "Studio 与 Supervisor 的连接中断",
+      "impact": "Tilecast 正在运行,但 Studio 无法显示现场状态或启动维修。",
+      "action": "检查主机上的 Supervisor。恢复可访问后，Studio 将自动重新连接。"
+    },
+    "stateUnreadable": {
+      "title": "监察员无法阅读记录",
+      "impact": "Tilecast 仍在运行,但修复和操作历史不适用。",
+      "action": "运行 sudo tilecast-admin doctor on 主机计算机。"
+    }
+  },
+  "repairs": {
+    "title": "修理",
+    "hint": "安全操作将 Tilecast 带回工作状态 屏幕继续播放他们所拥有的。",
+    "restartServer": "重启 Tilecast Server",
+    "restartDatabase": "重启数据库",
+    "hostOnly": "停止 Tilecast 仅在主机上可用,因为停止的 Tilecast 无法从 Studio 重新启动:",
+    "repair": {
+      "action": "修复安装",
+      "confirmTitle": "修复此安装？",
+      "confirmBody": "监控员对每个服务进行检查,反对安装配置,并重新设置不同情况。Tilecast 可重新启动,而 Studio 可暂时关闭。"
+    },
+    "restart": {
+      "action": "重新启动",
+      "confirmTitle": "重启{{service}}？",
+      "confirmBody": "工作室和屏幕将失去连接一分钟,屏幕将继续播放他们所拥有的。"
+    },
+    "targets": {
+      "server": "Tilecast Server",
+      "postgres": "数据库",
+      "all": "Tilecast"
+    }
+  },
+  "jobs": {
+    "historyTitle": "维护历史",
+    "historyHint": "管理员的操作,从工作室和主机计算机。",
+    "loading": "正在加载操作…",
+    "loadingHistory": "正在加载维护历史…",
+    "none": "目前还没有维护工作。",
+    "reconnecting": "Tilecast 正在重启。正在重新连接…",
+    "stepsLabel": "完成步骤",
+    "requestedBy": "被要求",
+    "started": "开始",
+    "finished": "结束",
+    "technicalDetails": "技术细节",
+    "interruptedHint": "监督员在完成此操作之前停止了,开始修复完成。",
+    "failedHint": "查看此页面上的问题,然后再试一次。",
+    "kinds": {
+      "reconcile": "修复",
+      "start": "启动服务",
+      "stop": "停止服务",
+      "restart": "重新启动",
+      "setup-code": "新设置代码",
+      "email-settings": "电子邮件设置变更",
+      "server-credential": "Server 凭据轮换",
+      "other": "维护保养"
+    },
+    "requester": {
+      "studioUser": "Studio 中的 {{name}}",
+      "studio": "Tilecast Studio",
+      "supervisor": "Tilecast 自动",
+      "local": "主机计算机上的管理员"
+    },
+    "status": {
+      "queued": "等待中",
+      "running": "进行中",
+      "succeeded": "完成",
+      "failed": "失败",
+      "interrupted": "被中断"
+    },
+    "phases": {
+      "waiting": "等待开始......",
+      "prepare": "准备改变......",
+      "render": "准备配置...",
+      "apply": "从服务开始......",
+      "verify": "等待 Tilecast 回复...",
+      "rollback": "恢复以前的设置...",
+      "start": "开始…",
+      "stop": "正在停止…",
+      "restart": "重新启动...",
+      "setup-code": "存储设置代码...",
+      "server-credential": "取代信用..."
+    },
+    "checkpoints": {
+      "rendered": "配置准备",
+      "services-up": "服务开始",
+      "verified": "Tilecast 回复",
+      "committed": "保存作为工作配置",
+      "secret-stored": "保存保护文件",
+      "generation-stored": "新配置存储",
+      "rolled-back": "上一篇:重新设置",
+      "rollback-failed": "以前的设置无法恢复",
+      "setup-code-stored": "安装代码存储",
+      "start-done": "服务开始",
+      "stop-done": "服务停止",
+      "restart-done": "服务重新启动"
+    },
+    "errors": {
+      "apply_failed": "服务并没有开始。",
+      "verify_failed": "Tilecast 未能及时完成。",
+      "change_rolled_back": "Tilecast 未完成新设置,因此以前的设置已恢复。",
+      "rollback_failed": "更改失败了,以前的设置无法恢复。",
+      "interrupted": "监察员在这次行动结束之前停止了。",
+      "docker_unavailable": "容器运行时间没有回应。",
+      "project_conflict": "此主機電腦上的另一個安裝使用 Tilecast 名稱。",
+      "render_failed": "配置不能准备。",
+      "secret_write_failed": "无法存储保护的文件。",
+      "revision_conflict": "配置在这个操作等待时改变了。",
+      "state_unavailable": "监察员无法记录行动。",
+      "other": "行动失败了。"
+    }
+  },
+  "logs": {
+    "title": "服务日志",
+    "hint": "Tilecast服务的最新输出,缩短并删除认证。",
+    "show": "显示LOGS",
+    "service": "服务",
+    "lines": "线路",
+    "copy": "复制",
+    "copied": "登录复制",
+    "copyFailed": "记录不能复制",
+    "loading": "加载LOG...",
+    "outputLabel": "第{{service}}章",
+    "empty": "没有出口。",
+    "truncated": "记录长于 Studio 显示. 运行 sudo tilecast-admin logs on 主机计算机为所有。",
+    "redactedHint": "密码、代币和连接线在日志到达 Studio 之前被删除。"
+  },
+  "diagnostics": {
+    "title": "诊断检查",
+    "hint": "再一次检查监督员的每一个检查。",
+    "run": "跑步检查",
+    "running": "运行检查...",
+    "currentTitle": "目前运营",
+    "containerTitle": "客人诊断",
+    "containerHint": "此安装使用 Tilecast Container,所以 Studio 没有访问主机计算机. 使用容器工具查看其服务和日志。",
+    "applicationTitle": "应用维护",
+    "applicationHint": "检查和清洁在Tilecast本身,它们在每个安装方法上都是一样的。",
+    "results": {
+      "pass": "過去",
+      "warn": "需要注意",
+      "fail": "失败",
+      "skip": "滑雪"
+    },
+    "checks": {
+      "state": "监督记录",
+      "deployment": "安装配置",
+      "release": "释放验证",
+      "secrets": "保护文件",
+      "systemd": "客人服务",
+      "runtime": "容器运行时间",
+      "services": "Tilecast 服务",
+      "readiness": "Tilecast Server 准备",
+      "link": "工作室连接",
+      "diskState": "监控存储",
+      "diskRuntime": "容器存储",
+      "serviceServer": "Tilecast Server",
+      "serviceDatabase": "数据库",
+      "runtimeUnit": "Docker 服务",
+      "supervisorUnit": "监督服务",
+      "other": "查看 {{id}}"
+    }
+  },
+  "network": {
+    "addressTitle": "地址",
+    "addressHint": "在哪里浏览器和屏幕达到Tilecast。",
+    "address": "Tilecast 地址",
+    "https": "HTTPS",
+    "httpsOn": "开",
+    "httpsOff": "关闭",
+    "httpsOffHint": "使用 HTTPS 当 Tilecast 在可靠的本地网络之外可访问时。",
+    "listening": "发表在",
+    "listeningHint": "主机计算机地址和端口,Tilecast接受连接。",
+    "settingsTitle": "网络设置",
+    "managedReadOnly": "这些设置在安装 Tilecast 时选定，暂不支持在 Studio 中修改。",
+    "containerReadOnly": "您的容器配置设置这些,工作室不会改变它们。"
+  },
+  "updates": {
+    "installedTitle": "安装释放",
+    "installedHint": "此安装的版本 Tilecast Server。",
+    "build": "建造",
+    "howTitle": "安装更新",
+    "managedHow": "暂不支持从 Studio 安装新版 Tilecast。功能推出后，Supervisor 将验证版本、创建备份，并在更新失败时还原备份。",
+    "containerHow": "按您安装的方式更新此安装,例如,通过拖动您想要的发布的更新的图像,并重新启动容器。",
+    "playersTitle": "Player 更新",
+    "playersHint": "您的屏幕上的 Tilecast Player 更新单独管理。",
+    "openPlayerUpdates": "Player 更新"
+  },
+  "storage": {
+    "spaceTitle": "空间",
+    "spaceHint": "Tilecast 保留其数据的自由空间。",
+    "dataFilesystem": "Tilecast 数据",
+    "hostFilesystem": "主持人容器存储",
+    "hostHint": "主机计算机存储与主机计算机上的其他任何东西都共享,它可以保持与Tilecast数据相同的空间。",
+    "usedOfTotal": "{{used}} 的 {{total}} 使用({{percent}})",
+    "freeAmount": "{{free}} 免费",
+    "freeSpace": "自由空间",
+    "freeOfTotal": "{{total}} 中可用 {{free}}",
+    "lowHint": "太空正在运行低。",
+    "lowTitle": "存储运行低",
+    "lowDescription": "可用空间低于 Tilecast 的预留空间时，上传和备份会停止。请使用下方操作释放空间。",
+    "categoriesTitle": "使用什么空间",
+    "measuredAt": "测量 {{date}}. 总数计算每个文件夹中的文件。",
+    "notMeasured": "未测量",
+    "incomplete": "部分测量:文件夹太大,可以快速计算。",
+    "databaseHint": "内容、账户、历史和截图。",
+    "filesCount_other": "{{count}} 个文件",
+    "categories": {
+      "media": "媒体库",
+      "backups": "备份",
+      "updates": "播放器更新文件",
+      "packages": "扩展包",
+      "database": "数据库"
+    },
+    "recoveryTitle": "自由空间",
+    "recoveryHint": "Tilecast 不会自行删除文件以释放空间。",
+    "recovery": {
+      "backups": "管理备份",
+      "media": "查看媒体",
+      "updates": "管理 Player 更新文件"
+    },
+    "settingsTitle": "存储设置"
+  },
+  "performance": {
+    "tilecastTitle": "Tilecast",
+    "tilecastHint": "第Tilecast Server章 自己怎么看",
+    "serverMemory": "使用的服务器内存",
+    "serverMemoryHint": "{{reserved}} 由服务器过程保留。",
+    "databaseConnections": "数据库连接",
+    "connectionsInUse": "{{inUse}} 使用 {{maximum}}",
+    "mediaProcessing": "媒体处理",
+    "mediaJobs": "{{running}} 项正在处理，{{queued}} 项排队中",
+    "mediaWorkers_other": "同时使用 {{count}} 个工作进程处理媒体。",
+    "connectedScreens": "连接的屏幕",
+    "pendingCommands": "待处理的屏幕命令",
+    "containersTitle": "Tilecast 服务",
+    "containersHint": "容器运行时对各 Tilecast 服务最近一秒的测量结果。",
+    "containerUse": "{{memory}} 記憶體, {{cpu}} CPU",
+    "notMeasured": "未测量",
+    "memoryLimit": "可使用高达{{limit}}。",
+    "hostTitle": "整台主机",
+    "hostHint": "主机计算机的能力,与其它运行的任何东西共享。",
+    "hostCpus": "处理器",
+    "hostMemory": "记忆",
+    "settingsTitle": "性能设置",
+    "settingsHint": "Tilecast 當它開始時會閱讀這些。"
+  },
+  "configuration": {
+    "secretStored": "安全存储",
+    "secretMissing": "未设置",
+    "notSet": "未设置",
+    "on": "开",
+    "off": "关闭",
+    "owners": {
+      "editable": "由 Tilecast 管理。您可以在此页面更改。",
+      "installation": "此设置由安装配置管理。",
+      "external": "此设置由安装配置管理。",
+      "externalDefault": "安装配置显式使用内置默认值。",
+      "default": "建造的故障。"
+    },
+    "keys": {
+      "TILECAST_PUBLIC_URL": "公共地址",
+      "TILECAST_HTTP_ADDR": "倾听地址",
+      "TILECAST_COOKIE_SECURE": "安全登录Cookies",
+      "TILECAST_MDNS_ENABLED": "地点网络发现",
+      "TILECAST_WEBAUTHN_RP_ID": "Passkey 域名",
+      "TILECAST_WEBAUTHN_ORIGINS": "Passkey 地址",
+      "TILECAST_SMTP_HOST": "邮件服务器",
+      "TILECAST_SMTP_PORT": "邮政服务器端口",
+      "TILECAST_SMTP_USERNAME": "邮件用户名",
+      "TILECAST_SMTP_TLS": "邮件连接安全",
+      "TILECAST_SMTP_ALLOW_INSECURE": "跳过证书验证",
+      "TILECAST_SMTP_ALLOW_PLAINTEXT_AUTH": "无加密登录",
+      "TILECAST_SMTP_PASSWORD": "邮件密码",
+      "TILECAST_MEDIA_ROOT": "媒体文件夹",
+      "TILECAST_BACKUP_ROOT": "备份文件夹",
+      "TILECAST_UPDATE_ROOT": "Player 更新文件夹",
+      "TILECAST_PACKAGES_ROOT": "扩展包文件夹",
+      "TILECAST_MAX_UPLOAD_BYTES": "最大上传",
+      "TILECAST_MEDIA_RESERVED_FREE_BYTES": "空间免费留给媒体",
+      "TILECAST_BACKUP_RESERVED_FREE_BYTES": "空间保留备份免费",
+      "TILECAST_KEEP_ORIGINALS": "保持原始上传",
+      "TILECAST_UPDATE_RETENTION_DAYS": "Player 更新文件保留天数",
+      "TILECAST_MEDIA_WORKERS": "媒體處理員工",
+      "TILECAST_VIDEO_MAX_WIDTH": "最大的视频宽度",
+      "TILECAST_VIDEO_MAX_HEIGHT": "最大视频高度",
+      "TILECAST_VIDEO_MAX_FRAME_RATE": "最高视频框率",
+      "TILECAST_ENV": "环境",
+      "TILECAST_LOG_LEVEL": "记录细节",
+      "TILECAST_SESSION_TTL": "登录会议长度",
+      "TILECAST_FONT_CATALOG_ENABLED": "字体目录",
+      "TILECAST_MOSAIC_DISABLED": "使用报告关闭",
+      "TILECAST_DATABASE_URL": "数据库连接",
+      "TILECAST_PRESENTATION_NETWORK_KEY": "网密钥介绍",
+      "TILECAST_SUPERVISOR_TOKEN": "Supervisor 凭据"
+    }
+  },
+  "email": {
+    "relayTitle": "邮件服务器",
+    "managedHint": "Tilecast 通过此服务器发送电子邮件通知。密码保存在主机的受保护文件中，不会再次显示。",
+    "containerHint": "您的集装箱配置设置了邮件服务器. Studio 显示并不会改变它。",
+    "loading": "发送电子邮件设置...",
+    "enabled": "发送电子邮件",
+    "host": "邮件服务器",
+    "hostHint": "主機電腦名稱或 IP address,沒有端口。",
+    "port": "港口",
+    "security": "连接安全",
+    "tls": {
+      "starttls": "STARTTLS(通常港口587)",
+      "implicit": "TLS(通常港口465)",
+      "none": "无"
+    },
+    "tlsHint": {
+      "starttls": "推荐:连接打开后加密。",
+      "implicit": "连接从一开始就加密了。",
+      "none": "只用于您自己的网络内的邮件服务器。"
+    },
+    "username": "用户名",
+    "password": "密码",
+    "passwordHint": "放空,如果邮件服务器不需要登录。",
+    "passwordStoredPlaceholder": "存储",
+    "passwordStoredHint": "已保存密码。输入新密码即可替换。",
+    "clearPassword": "删除存储的密码",
+    "allowInsecure": "跳过证书验证",
+    "allowInsecureHint": "连接已加密，但 Tilecast 不会验证邮件服务器的身份。仅在可信网络中使用。",
+    "allowPlaintextAuth": "允许无加密身份验证",
+    "allowPlaintextAuthHint": "以明文发送密码。仅在您控制的网络中使用。",
+    "apply": "应用",
+    "applying": "正在申请…",
+    "applyHint": "Tilecast 将重启以应用新设置。屏幕将继续播放。",
+    "testTitle": "测试",
+    "sendTest": "发送测试电子邮件",
+    "sendingTest": "正在发送...",
+    "testHint": "向您自己的地址发送邮件。",
+    "testSent": "测试电子邮件已发送到{{address}}。",
+    "rulesTitle": "通知规则",
+    "rulesHint": "选择什么 Tilecast 报告,多少次,以及谁。",
+    "openNotifications": "通知",
+    "validation": {
+      "host": "输入主机计算机名称或IP address,没有端口或图表。",
+      "port": "从 1 到 65535 的港口。",
+      "username": "使用最多256个字符。",
+      "password": "使用最多1024个字符的单行。",
+      "usernameNeeded": "密码需要用户名。"
+    }
+  },
+  "onboarding": {
+    "eyebrow": "开始的",
+    "title": "完成设置 Tilecast",
+    "progress": "步骤 {{current}} 的 {{total}}",
+    "skip": "结束后",
+    "continue": "继续",
+    "back": "返回",
+    "steps": {
+      "check": "系统检查",
+      "screen": "第一屏幕",
+      "finish": "完成"
+    },
+    "check": {
+      "title": "查看 Tilecast 已完成",
+      "description": "这些检查来自 Tilecast 和您的主机计算机上的监控员。",
+      "rerun": "再次检查",
+      "server": "Tilecast Server",
+      "database": "数据库",
+      "media": "媒體儲存與處理",
+      "supervisor": "Tilecast Supervisor",
+      "release": "释放验证",
+      "address": "地址",
+      "pass": "已就绪",
+      "fail": "还没准备好",
+      "pending": "正在检查…",
+      "skip": "未检查",
+      "addressValue": "屏幕和浏览器使用 {{address}}.",
+      "problems": "Tilecast 发现了需要关注的问题。您可以继续，稍后在<link>诊断与修复</link>中查看。"
+    },
+    "screen": {
+      "title": "添加第一个屏幕",
+      "description": "在电视或小型计算机上安装 Tilecast Player，然后输入其显示的代码。也可稍后在屏幕页面操作。",
+      "skip": "暂时跳过",
+      "added": "屏幕添加",
+      "addedDescription": "{{name}} 已配对。接下来为它分配展示内容。"
+    },
+    "finish": {
+      "title": "Tilecast 已完成",
+      "description": "安装已配置完成。接下来，上传媒体、创建播放列表并将其分配给屏幕。",
+      "open": "開放 Tilecast Studio",
+      "settings": "系统设置",
+      "settingsHint": "在设置 → 系统中查看状态、存储、电子邮件和修复。"
+    },
+    "card": {
+      "title": "完成设置 Tilecast",
+      "description": "检查安装并添加您的第一个屏幕。",
+      "continue": "继续设置",
+      "dismiss": "解散"
+    },
+    "saveFailed": "安装进展无法挽救。",
+    "timezoneSaveFailed": "无法保存所选时区。请重试，或稍后在常规设置中更改。"
+  }
+}

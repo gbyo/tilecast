@@ -48,7 +48,7 @@ import (
 const systemdHostDockerfile = `FROM debian:trixie
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-    systemd systemd-sysv dbus iproute2 curl ca-certificates procps \
+    systemd systemd-sysv dbus iproute2 ca-certificates procps \
  && rm -rf /var/lib/apt/lists/* \
  && systemctl mask getty@tty1.service console-getty.service
 COPY ca.crt /usr/local/share/ca-certificates/tilecast-test-ca.crt
@@ -204,13 +204,27 @@ func TestPackageInstallOnSystemdHost(t *testing.T) {
 	}
 
 	var setupCode string
+	step("occupied IPv6 port is refused before provisioning", func(t *testing.T) {
+		host.t = t
+		host.must("systemd-run --unit=tilecast-test-listener /usr/bin/systemd-socket-activate --listen='[::1]:9090' /bin/cat")
+		defer host.must("systemctl stop tilecast-test-listener.service")
+		host.waitFor("IPv6 listener", `test -n "$(ss -Hltn 'src [::1]:9090')"`, 30*time.Second)
+		code, output := host.exec(`source /root/install.sh; RESUME=no; BINDINGS=('[0:0:0:0:0:0:0:1]:9090'); check_ports`)
+		if code == 0 || !strings.Contains(output, "already in use") {
+			t.Fatalf("port preflight: exit %d, %s", code, output)
+		}
+		host.must("test ! -e /var/lib/tilecast/supervisor.db")
+	})
+
 	step("fresh host without Docker", func(t *testing.T) {
 		host.t = t
 		if code, _ := host.exec("command -v docker"); code == 0 {
 			t.Fatal("the host already has Docker")
 		}
+		if code, _ := host.exec("command -v curl || command -v jq"); code == 0 {
+			t.Fatal("the host already has curl or jq")
+		}
 		output := host.must(install, installEnv...)
-		t.Log(output)
 		match := regexp.MustCompile(`Setup code: ([0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4})`).FindStringSubmatch(output)
 		if match == nil {
 			t.Fatal("the installer did not print a setup code")
@@ -220,6 +234,14 @@ func TestPackageInstallOnSystemdHost(t *testing.T) {
 			if !strings.Contains(output, want) {
 				t.Fatalf("installer output lacks %q", want)
 			}
+		}
+		lan := strings.TrimSpace(host.must(`ip -4 route get 1.1.1.1 | awk '{for (i=1;i<NF;i++) if ($i=="src") {print $(i+1); exit}}'`))
+		origin := "http://" + lan + ":8080"
+		if saved := strings.TrimSpace(host.must("tilecast-admin status --json | jq -r .deployment.publicUrl")); saved != origin {
+			t.Fatalf("saved public URL = %q, want %q", saved, origin)
+		}
+		if !strings.Contains(output, "Open "+origin+" to create") || strings.Contains(output, "only on loopback") {
+			t.Fatal("installer did not advertise the saved LAN origin")
 		}
 	})
 
@@ -284,6 +306,24 @@ func TestPackageInstallOnSystemdHost(t *testing.T) {
 		if got := post("AAAA-AAAA-AAAA"); got != "403" {
 			t.Fatalf("wrong code: HTTP %s", got)
 		}
+		// Rotate before the Owner exists. The running Server must be
+		// recreated and read the new code document, not the old inode.
+		serverID := func() string {
+			return strings.TrimSpace(host.must("docker ps -q --filter label=com.docker.compose.project=tilecast --filter label=com.docker.compose.service=server"))
+		}
+		before := serverID()
+		rotated := host.must("tilecast-admin setup-code --yes")
+		match := regexp.MustCompile(`Setup code: ([0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4})`).FindStringSubmatch(rotated)
+		if match == nil || match[1] == setupCode {
+			t.Fatal("rotation did not issue a new setup code")
+		}
+		if after := serverID(); before == "" || after == "" || before == after {
+			t.Fatal("rotation did not recreate the running Server")
+		}
+		if got := post(setupCode); got != "403" {
+			t.Fatalf("old code after rotation: HTTP %s", got)
+		}
+		setupCode = match[1]
 		if got := post(strings.ToLower(setupCode)); got != "201" {
 			t.Fatalf("correct code: HTTP %s", got)
 		}
@@ -294,9 +334,13 @@ func TestPackageInstallOnSystemdHost(t *testing.T) {
 
 	step("rerunning the installer resumes", func(t *testing.T) {
 		host.t = t
-		output := host.must(install, installEnv...)
+		origin := strings.TrimSpace(host.must("tilecast-admin status --json | jq -r .deployment.publicUrl"))
+		output := host.must(install+" --port 9090 --bind '[::1]:9090' --public-url https://different.example", installEnv...)
 		if !strings.Contains(output, "Resuming") || !strings.Contains(output, "sign in") || strings.Contains(output, "Setup code:") {
 			t.Fatalf("resume output:\n%s", output)
+		}
+		if !strings.Contains(output, "Open "+origin+" and sign in.") || strings.Contains(output, "https://different.example") || strings.Contains(output, "only on loopback") {
+			t.Fatal("resume did not advertise the saved deployment")
 		}
 	})
 

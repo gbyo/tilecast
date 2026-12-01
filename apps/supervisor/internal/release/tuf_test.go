@@ -24,6 +24,7 @@ func testInventory(version, channel string) Inventory {
 		Version:       version,
 		Channel:       channel,
 		Commit:        testCommit,
+		ServerCommit:  testCommit,
 		Server: Image{
 			Image:     "ghcr.io/gbyo/tilecast-server@sha256:" + strings.Repeat("a", 64),
 			Platforms: []string{"linux/amd64"},

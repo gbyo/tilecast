@@ -69,6 +69,7 @@ func (c *storageCache) measure(ctx context.Context, roots StorageRoots) ([]stora
 	if !c.measuredAt.IsZero() && time.Since(c.measuredAt) < storageCacheTTL {
 		return c.categories, c.measuredAt
 	}
+	parent := ctx
 	ctx, cancel := context.WithTimeout(ctx, storageWalkDeadline)
 	defer cancel()
 	categories := []storageCategory{}
@@ -80,8 +81,11 @@ func (c *storageCache) measure(ctx context.Context, roots StorageRoots) ([]stora
 		}
 		categories = append(categories, walkSize(ctx, entry.id, entry.root))
 	}
-	c.categories, c.measuredAt = categories, time.Now().UTC()
-	return c.categories, c.measuredAt
+	measuredAt := time.Now().UTC()
+	if parent.Err() == nil {
+		c.categories, c.measuredAt = categories, measuredAt
+	}
+	return categories, measuredAt
 }
 
 var errWalkLimit = errors.New("storage walk limit")
@@ -108,6 +112,8 @@ func walkSize(ctx context.Context, id, root string) storageCategory {
 			if info, err := entry.Info(); err == nil {
 				category.Bytes += info.Size()
 				category.Files++
+			} else {
+				category.Status = "incomplete"
 			}
 		}
 		return nil

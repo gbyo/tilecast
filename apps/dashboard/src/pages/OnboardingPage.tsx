@@ -13,9 +13,16 @@ import { Spinner } from "../components/ui/spinner";
 import { canPairScreens, screenQueries } from "../data/screens";
 import { installationQueries } from "../data/installation";
 import { PairScreenFlow } from "../pairing/PairScreenFlow";
-import { StatusText, type Tone } from "../settings/system/shared";
+import {
+  ConnectionNotice,
+  StatusText,
+  type Tone,
+} from "../settings/system/shared";
 import { clearSetupDraft } from "./ManagedSetupFlow";
-import { takePendingOrganizationTimezone } from "./onboardingHandoff";
+import {
+  clearPendingOrganizationTimezone,
+  pendingOrganizationTimezone,
+} from "./onboardingHandoff";
 import { useOnboardingState } from "./onboardingState";
 
 const STEPS = ["check", "screen", "finish"] as const;
@@ -79,7 +86,7 @@ function Onboarding() {
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => headingRef.current?.focus(), [step]);
   useEffect(() => clearSetupDraft(), []);
-  useApplyPendingTimezone();
+  const timezone = useApplyPendingTimezone();
 
   return (
     <main className="flex min-h-svh flex-col items-center bg-muted px-4 py-8 sm:py-14">
@@ -140,6 +147,22 @@ function Onboarding() {
                 {t(`onboarding.${step}.description`)}
               </p>
             </header>
+            {timezone.error ? (
+              <div
+                role="alert"
+                className="flex items-center justify-between gap-3 text-sm text-[var(--tc-status-danger)]"
+              >
+                <p>{t("onboarding.timezoneSaveFailed")}</p>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={timezone.pending}
+                  onClick={timezone.retry}
+                >
+                  {t("common.refresh")}
+                </Button>
+              </div>
+            ) : null}
             {step === "check" ? (
               <SystemCheck onContinue={() => setStep("screen")} />
             ) : null}
@@ -169,25 +192,35 @@ function useApplyPendingTimezone() {
   const auth = useAuth();
   const client = useQueryClient();
   const applied = useRef(false);
+  const [error, setError] = useState(false);
+  const [pending, setPending] = useState(false);
+  const apply = useMutation({
+    mutationFn: async () => {
+      const timezone = pendingOrganizationTimezone();
+      if (!timezone) return;
+      const settings = await api.settings();
+      await api.updateSettings(
+        settings.revision,
+        { "organization.timezone": timezone },
+        auth.status?.csrfToken ?? "",
+      );
+      clearPendingOrganizationTimezone(timezone);
+      await client.invalidateQueries({ queryKey: ["settings"] });
+    },
+    onMutate: () => {
+      setPending(true);
+      setError(false);
+    },
+    onError: () => setError(true),
+    onSettled: () => setPending(false),
+  });
+  const retry = apply.mutate;
   useEffect(() => {
     if (applied.current) return;
     applied.current = true;
-    const timezone = takePendingOrganizationTimezone();
-    if (!timezone || timezone === "UTC") return;
-    void (async () => {
-      try {
-        const settings = await api.settings();
-        await api.updateSettings(
-          settings.revision,
-          { "organization.timezone": timezone },
-          auth.status?.csrfToken ?? "",
-        );
-        await client.invalidateQueries({ queryKey: ["settings"] });
-      } catch {
-        // The timezone stays at its default; General settings can change it.
-      }
-    })();
-  }, [auth.status?.csrfToken, client]);
+    if (pendingOrganizationTimezone()) retry();
+  }, [retry]);
+  return { error, pending, retry: () => retry() };
 }
 
 type CheckState = "pass" | "warn" | "fail" | "pending" | "skip";
@@ -206,7 +239,9 @@ function SystemCheck({ onContinue }: { onContinue: () => void }) {
   const local = (id: "database" | "media"): CheckState => {
     const check = status?.checks.find((item) => item.id === id);
     return !check
-      ? "pending"
+      ? query.error
+        ? "skip"
+        : "pending"
       : check.status === "pass"
         ? "pass"
         : check.status === "skip"
@@ -214,12 +249,16 @@ function SystemCheck({ onContinue }: { onContinue: () => void }) {
           : "fail";
   };
   const supervisor: CheckState = !status
-    ? "pending"
+    ? query.error
+      ? "skip"
+      : "pending"
     : status.connection?.state === "connected"
       ? "pass"
       : "fail";
   const release: CheckState = !status
-    ? "pending"
+    ? query.error
+      ? "skip"
+      : "pending"
     : status.release.verification === "verified"
       ? "pass"
       : status.release.verification === "unknown"
@@ -234,7 +273,7 @@ function SystemCheck({ onContinue }: { onContinue: () => void }) {
     {
       id: "server",
       label: t("onboarding.check.server"),
-      state: status ? "pass" : "pending",
+      state: query.error ? "fail" : status ? "pass" : "pending",
     },
     {
       id: "database",
@@ -258,10 +297,12 @@ function SystemCheck({ onContinue }: { onContinue: () => void }) {
     },
   ];
   const problems =
+    Boolean(query.error) ||
     rows.some((row) => row.state === "fail") ||
     (status?.issues.length ?? 0) > 0;
   return (
     <div className="grid gap-5">
+      <ConnectionNotice status={status} error={query.error} />
       <ul
         className="divide-y divide-border rounded-xl bg-muted/40 px-4"
         aria-busy={query.isFetching}
@@ -412,16 +453,17 @@ function Finish({
   const navigate = useNavigate();
   const finish = useMutation({
     mutationFn: async (target: string) => {
-      if (await complete()) {
-        try {
-          sessionStorage.removeItem(STEP_KEY);
-        } catch {
-          // Nothing stored.
-        }
+      if (!(await complete())) return undefined;
+      try {
+        sessionStorage.removeItem(STEP_KEY);
+      } catch {
+        // Nothing stored.
       }
       return target;
     },
-    onSuccess: (target) => void navigate(target),
+    onSuccess: (target) => {
+      if (target) void navigate(target);
+    },
   });
   return (
     <div className="grid gap-5">

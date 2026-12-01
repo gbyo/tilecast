@@ -28849,7 +28849,9 @@ export interface operations {
   repairManagedInstallation: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -28917,7 +28919,9 @@ export interface operations {
   restartManagedServices: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -29035,7 +29039,9 @@ export interface operations {
   updateManagedEmail: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
       path?: never;
       cookie?: never;
     };

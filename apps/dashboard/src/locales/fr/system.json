@@ -1,0 +1,590 @@
+{
+  "common": {
+    "ownerOnly": "Seul un propriétaire peut le faire.",
+    "refresh": "Actualiser",
+    "dismiss": "Démission",
+    "unavailable": "Actuellement indisponible sur cette installation."
+  },
+  "connection": {
+    "reconnecting": {
+      "title": "Reconnexion à Tilecast",
+      "description": "Tilecast redémarre ou est temporairement inaccessible. Cette page s’actualisera dès son retour. Les écrans continuent la lecture."
+    },
+    "failed": "Les informations du système ne sont pas disponibles",
+    "unavailable": {
+      "title": "La gestion du système n'est pas disponible",
+      "description": "Tilecast fonctionne, mais Studio ne parvient pas à joindre Tilecast Supervisor sur l’hôte. L’état, les réparations et les paramètres d’installation seront de nouveau accessibles après rétablissement de la connexion. Si le problème persiste, exécutez sudo tilecast-admin status sur l’hôte."
+    },
+    "rejected": {
+      "title": "L'administrateur n'a pas accepté ce serveur",
+      "description": "Tilecast fonctionne, mais Supervisor a refusé les identifiants de ce serveur. Exécutez sudo tilecast-admin repair sur l’hôte pour rétablir la connexion."
+    },
+    "incompatible": {
+      "title": "Le directeur a besoin d’une mise à jour",
+      "description": "Le Tilecast Supervisor de cet hôte utilise un protocole de gestion différent de celui de cette version de Tilecast. Tilecast continue de fonctionner. Mettez à jour Supervisor et Tilecast ensemble pour gérer l’installation depuis Studio."
+    },
+    "state": {
+      "connected": "Connecté",
+      "unavailable": "Pas accessible",
+      "incompatible": "Il faut une mise à jour"
+    }
+  },
+  "health": {
+    "healthy": {
+      "title": "Tilecast fonctionne normalement",
+      "managed": "Chaque service est terminé et le Supervisor ne raconte aucun problème.",
+      "container": "Le serveur, sa base de données et le stockage des médias fonctionnent."
+    },
+    "attention": {
+      "title": "Tilecast nécessite l'attention",
+      "managed": "Tilecast est en cours de fonctionnement. réviser les articles ci-dessous quand vous pouvez.",
+      "container": "Tilecast est en cours de fonctionnement. réviser les articles ci-dessous quand vous pouvez."
+    },
+    "critical": {
+      "title": "Tilecast Il y a un problème",
+      "managed": "La partie Tilecast ne fonctionne pas. Les diagnostics et les réparations expliquent ce qui s'est passé et ce que faire.",
+      "container": "Partie Tilecast ne fonctionne pas. Vérifiez la base de données et le stockage médiatique de cette installation."
+    },
+    "unknown": {
+      "title": "Le statut d’installation n’est pas disponible",
+      "managed": "Tilecast est en cours d'exécution, mais le Supervisor n'a pas rapporté l'état de l'installation.",
+      "container": "Tilecast est en cours, mais son statut ne pouvait pas être lu."
+    }
+  },
+  "overview": {
+    "maintenanceTitle": "Maintenance en progression",
+    "maintenanceHint": "Les écrans continuent la lecture. Studio peut se déconnecter brièvement si Tilecast redémarre.",
+    "issuesTitle_one": "{{count}} élément nécessite une attention particulière",
+    "issuesTitle_many": "{{count}} éléments nécessitent une attention particulière",
+    "issuesTitle_other": "{{count}} éléments nécessitent une attention particulière",
+    "reviewIssues": "Examen",
+    "installationTitle": "Installation",
+    "servicesTitle": "Services",
+    "servicesHint": "Les pièces de Tilecast qui doivent être en cours pour Studio et les écrans pour travailler.",
+    "storageTitle": "Stockage",
+    "openStorage": "Détails"
+  },
+  "method": {
+    "managed": "Tilecast Managed",
+    "managedHint": "Le Tilecast Supervisor exécute, vérifie et réparera cette installation sur son ordinateur hôte.",
+    "container": "Tilecast Container",
+    "containerHint": "Vous exécutez Tilecast avec votre propre configuration de conteneur et gérez sa configuration."
+  },
+  "facts": {
+    "method": "Méthode d’installation",
+    "version": "La version Tilecast",
+    "channel": "Canal de distribution",
+    "verification": "Vérification de la version",
+    "supervisorVersion": "La version supervisée",
+    "uptime": "Courir pour"
+  },
+  "release": {
+    "verified": "Vérifiée",
+    "unverified": "Non vérifiée",
+    "notApplicable": "Géré par vous",
+    "unknown": "Inconnu",
+    "verifiedAt": "Les métadonnées de sortie signées et l'attestation d'image ont été vérifiées sur {{date}}.",
+    "notApplicableHint": "Tilecast Container exécute l'image que vous avez choisie. vérifier sa signature lorsqu'il est tiré.",
+    "unverifiedHint": "Cette installation utilise des images de développement qui n’ont pas été vérifiées à l’aide des métadonnées de version signées.",
+    "channels": {
+      "stable": "Stable",
+      "beta": "Bêta",
+      "development": "Développement"
+    }
+  },
+  "services": {
+    "server": "Tilecast Server",
+    "database": "Base de données",
+    "media": "Traitement des médias",
+    "supervisor": "Tilecast Supervisor",
+    "states": {
+      "running": "En cours d’exécution",
+      "ready": "Prêt",
+      "unavailable": "Pas disponible"
+    }
+  },
+  "issues": {
+    "title": "Problèmes",
+    "hint": "Problèmes que le Supervisor a trouvé sur ce ordinateur hôte, avec ce qu'ils signifient et ce que vous pouvez faire.",
+    "loading": "Vérification des problèmes...",
+    "unavailable": "Il n'est pas disponible tandis que le Supervisor ne peut pas être atteint.",
+    "noneTitle": "Aucun problème",
+    "noneDescription": "Le Supervisor a vérifié les services, le stockage et la libération de cette installation.",
+    "since": "à partir de {{date}}",
+    "why": "Pourquoi ça compte",
+    "availability": "Tilecast",
+    "whatToDo": "Que faire",
+    "unknownImpact": "Le Supervisor a signalé un problème que cette version de Studio ne décrit pas.",
+    "unknownAction": "Exécutez sudo tilecast-admin doctor sur l’hôte pour plus de détails.",
+    "impact": {
+      "running": "Keeps à courir",
+      "degraded": "ne peut pas fonctionner pleinement",
+      "down": "Pas disponible"
+    },
+    "deploymentMissing": {
+      "title": "L’installation n’est pas installée",
+      "impact": "Le Supervisor n’a pas de configuration pour fonctionner avec Tilecast.",
+      "action": "Relancez le programme d’installation de Tilecast Managed sur l’hôte. Les données existantes seront conservées."
+    },
+    "secretsUnavailable": {
+      "title": "Un fichier d'installation protégé manque",
+      "impact": "Tilecast ne peut pas recommencer sans le mot de passe de base et les autres fichiers protégés.",
+      "action": "Restaurez les fichiers de /etc/tilecast/secrets depuis votre copie de récupération. Tilecast ne les remplace jamais de lui-même."
+    },
+    "runtimeUnavailable": {
+      "title": "Le moteur de conteneurs ne répond pas",
+      "impact": "Supervisor ne peut ni vérifier ni réparer Tilecast tant que le moteur de conteneurs ne répond pas.",
+      "action": "Vérifiez le service Docker sur l’hôte, par exemple avec sudo systemctl status docker."
+    },
+    "runtimeUnsupported": {
+      "title": "Le moteur de conteneurs est trop ancien",
+      "impact": "Les réparations et les mises à jour peuvent ne pas fonctionner avec cette version.",
+      "action": "Mise à jour Docker sur l'ordinateur hôte à la version 25 ou plus récente."
+    },
+    "serviceMissing": {
+      "title": "{{service}} n'est pas installé",
+      "impact": "Une partie du Tilecast est manquante sur l'ordinateur hôte.",
+      "action": "Commencez une réparation. Il récupère le service et conserve vos données."
+    },
+    "serviceStopped": {
+      "title": "{{service}} est arrêté",
+      "impact": "Le studio et les écrans peuvent ne pas recevoir des mises à jour pendant qu'il est arrêté.",
+      "action": "Commencez une réparation pour le réexécuter."
+    },
+    "serviceRestarting": {
+      "title": "{{service}} redémarre en boucle",
+      "impact": "Il commence et s’arrête à nouveau, de sorte que Tilecast peut ne pas être disponible à certains moments.",
+      "action": "Vérifiez son journal ci-dessous, puis commencez une réparation. Si cela continue, exécutez sudo tilecast-admin doctor on l'ordinateur hôte."
+    },
+    "serviceUnhealthy": {
+      "title": "{{service}} ne répond pas correctement",
+      "impact": "Il fonctionne mais ne passe pas son contrôle de santé.",
+      "action": "Redémarrez le service. Si cela ne suffit pas, lancez une réparation."
+    },
+    "serverNotReady": {
+      "title": "Tilecast Server n'est pas prêt",
+      "impact": "Les écrans peuvent ne pas recevoir de nouveau contenu jusqu'à ce que le serveur soit prêt.",
+      "action": "Récupérer le serveur.Si cela ne vous aide pas, commencez une réparation."
+    },
+    "projectConflict": {
+      "title": "Une autre installation Tilecast est sur ce ordinateur hôte",
+      "impact": "Les conteneurs que le Supervisor ne gère pas utilisent le nom Tilecast, de sorte qu'il ne changera rien.",
+      "action": "Retirez l’autre installation ou déplacez-la à Tilecast Managed lorsque l’adoption est disponible."
+    },
+    "lowDisk": {
+      "title": "Le stockage est bas",
+      "impact": "Il ne reste que {{free}} d’espace libre. Les imports, sauvegardes et mises à jour nécessitent de l’espace.",
+      "action": "Supprimer les copies de sauvegarde anciennes ou les médias inutilisés, ou ajouter de l’enregistrement à l’ordinateur hôte."
+    },
+    "jobInterrupted": {
+      "title": "Une opération de maintenance a été interrompue",
+      "impact": "Le Supervisor s'est arrêté avant qu'il ne soit terminé, par exemple lors d'un reboot de l'ordinateur hôte.",
+      "action": "Commencez une réparation pour finir en apportant l'installation à sa configuration."
+    },
+    "releaseUnverified": {
+      "title": "Cette installation utilise des images non vérifiées",
+      "impact": "Tilecast fonctionne, mais les images n'ont pas été vérifiées contre les métadonnées de sortie signées.",
+      "action": "Utilisez-le uniquement pour le développement.Installez à partir d'une version publiée pour une installation vérifiée."
+    },
+    "linkMissing": {
+      "title": "Studio a perdu la connexion à Supervisor",
+      "impact": "Tilecast est en cours de fonctionnement, mais Studio ne peut pas afficher l'état en direct ou démarrer les réparations.",
+      "action": "Vérifiez Supervisor sur l’hôte. Studio se reconnectera automatiquement dès qu’il sera accessible."
+    },
+    "stateUnreadable": {
+      "title": "Le contrôleur ne peut pas lire ses dossiers",
+      "impact": "Tilecast continue à fonctionner, mais les réparations et l'historique d'exploitation ne sont pas disponibles.",
+      "action": "Exécutez sudo tilecast-admin doctor on l’ordinateur hôte."
+    }
+  },
+  "repairs": {
+    "title": "Réparations",
+    "hint": "Opérations sécurisées qui ramènent Tilecast à un état de travail. les écrans continuent de jouer ce qu'ils ont.",
+    "restartServer": "Redémarrer Tilecast Server",
+    "restartDatabase": "Redémarrer la base de données",
+    "hostOnly": "Stop Tilecast n'est disponible que sur l'ordinateur hôte, car un stop Tilecast ne peut pas être réinitialisé de Studio :",
+    "repair": {
+      "action": "Réparer l’installation",
+      "confirmTitle": "Réparer cette installation ?",
+      "confirmBody": "Le Supervisor vérifie chaque service contre la configuration de l'installation et récupère ce qui diffère. Tilecast peut redémarrer, et Studio peut disconnecter pendant une minute."
+    },
+    "restart": {
+      "action": "Redémarrer",
+      "confirmTitle": "Redémarrer {{service}} ?",
+      "confirmBody": "Studio et écrans perdent la connexion pendant jusqu'à une minute. écrans continuent à jouer ce qu'ils ont."
+    },
+    "targets": {
+      "server": "Tilecast Server",
+      "postgres": "la base de données",
+      "all": "Tilecast"
+    }
+  },
+  "jobs": {
+    "historyTitle": "Historique de maintenance",
+    "historyHint": "Les opérations du Supervisor, du Studio et de l’ordinateur hôte.",
+    "loading": "Chargement de l’opération…",
+    "loadingHistory": "Chargement de l’historique de maintenance…",
+    "none": "Aucune opération de maintenance encore.",
+    "reconnecting": "Tilecast redémarre. Reconnexion…",
+    "stepsLabel": "Les étapes complètes",
+    "requestedBy": "Demandé par",
+    "started": "Commencé",
+    "finished": "terminé",
+    "technicalDetails": "Détails techniques",
+    "interruptedHint": "Le contrôleur s'est arrêté avant que cette opération ne soit terminée. démarrer une réparation pour la terminer.",
+    "failedHint": "Consultez les problèmes sur cette page avant d'essayer à nouveau.",
+    "kinds": {
+      "reconcile": "Réparation",
+      "start": "Démarrer les services",
+      "stop": "Arrêter les services",
+      "restart": "Redémarrer",
+      "setup-code": "Nouveau code de configuration",
+      "email-settings": "Modifier les paramètres de l'email",
+      "server-credential": "Rotation des identifiants du serveur",
+      "other": "Entretien"
+    },
+    "requester": {
+      "studioUser": "{{name}} dans Studio",
+      "studio": "Tilecast Studio",
+      "supervisor": "Tilecast en automatique",
+      "local": "Un administrateur sur l'ordinateur hôte"
+    },
+    "status": {
+      "queued": "En attente",
+      "running": "En cours",
+      "succeeded": "Terminé",
+      "failed": "Échec",
+      "interrupted": "interrompu"
+    },
+    "phases": {
+      "waiting": "En attendant de commencer...",
+      "prepare": "Préparer le changement...",
+      "render": "Préparer la configuration...",
+      "apply": "Début des services...",
+      "verify": "En attendant Tilecast pour répondre...",
+      "rollback": "Récupérer les réglages précédents...",
+      "start": "Commencer…",
+      "stop": "Arrêter…",
+      "restart": "Rétablir...",
+      "setup-code": "Enregistrer le code de configuration...",
+      "server-credential": "Remplacer le crédit..."
+    },
+    "checkpoints": {
+      "rendered": "Configuration prête",
+      "services-up": "Les services ont commencé",
+      "verified": "Tilecast réponses",
+      "committed": "Économisé comme configuration de travail",
+      "secret-stored": "fichiers protégés",
+      "generation-stored": "Nouvelle configuration stockée",
+      "rolled-back": "Les installations précédentes ont été restaurées",
+      "rollback-failed": "Les installations antérieures ne pouvaient pas être restaurées",
+      "setup-code-stored": "Code de configuration stocké",
+      "start-done": "Les services ont commencé",
+      "stop-done": "Les services sont arrêtés",
+      "restart-done": "Les services réinitialisés"
+    },
+    "errors": {
+      "apply_failed": "Les services n’ont pas commencé.",
+      "verify_failed": "Tilecast n'est pas prêt à temps.",
+      "change_rolled_back": "Tilecast n'est pas prêt avec les nouvelles paramètres, donc les paramètres antérieurs ont été restaurés.",
+      "rollback_failed": "Le changement a échoué et les paramètres antérieurs ne pouvaient pas être restaurés.",
+      "interrupted": "La police s'est arrêtée avant que cette opération ne soit terminée.",
+      "docker_unavailable": "Le conteneur n’a pas répondu.",
+      "project_conflict": "Une autre installation sur ce ordinateur hôte utilise le nom Tilecast.",
+      "render_failed": "La configuration ne pouvait pas être préparée.",
+      "secret_write_failed": "Un fichier protégé ne peut pas être enregistré.",
+      "revision_conflict": "La configuration a changé pendant que cette opération était en attente.",
+      "state_unavailable": "Le contrôleur ne pouvait pas enregistrer l’opération.",
+      "other": "L’opération a échoué."
+    }
+  },
+  "logs": {
+    "title": "Logs de service",
+    "hint": "La plus récente sortie d'un service Tilecast, raccourci et avec des certificats supprimés.",
+    "show": "Afficher les logs",
+    "service": "Service",
+    "lines": "Les lignes",
+    "copy": "Copier",
+    "copied": "Log copie",
+    "copyFailed": "Le log ne pouvait pas être copié",
+    "loading": "Le chargement du log...",
+    "outputLabel": "Résumé de {{service}}",
+    "empty": "Pas de production.",
+    "truncated": "Le journal est plus long que les affiches Studio. Exécuter sudo tilecast-admin logs on l'ordinateur hôte pour tout cela.",
+    "redactedHint": "Les mots de passe, les tokens et les lignes de connexion sont supprimés avant que le journal atteigne Studio."
+  },
+  "diagnostics": {
+    "title": "Vérification diagnostique",
+    "hint": "Faites de nouveau chaque vérification du contrôleur.",
+    "run": "Rendez-vous les vérifications",
+    "running": "Les vérifications...",
+    "currentTitle": "Opération actuelle",
+    "containerTitle": "Diagnostic hôte",
+    "containerHint": "Cette installation utilise Tilecast Container, de sorte que Studio n'a pas accès au ordinateur hôte. Utilisez vos outils de conteneur pour vérifier ses services et ses logs.",
+    "applicationTitle": "Maintenance de l’application",
+    "applicationHint": "Vérifier et nettoyer à l'intérieur de Tilecast lui-même. Ils fonctionnent de la même manière sur chaque méthode d'installation.",
+    "results": {
+      "pass": "Passé",
+      "warn": "Il faut l’attention",
+      "fail": "échoué",
+      "skip": "Escapé"
+    },
+    "checks": {
+      "state": "Les registres de supervisors",
+      "deployment": "Configuration de l'installation",
+      "release": "Vérification de la libération",
+      "secrets": "Fichiers protégés",
+      "systemd": "Services hôtes",
+      "runtime": "Containers à runtime",
+      "services": "Tilecast Services",
+      "readiness": "Tilecast Server Préparation",
+      "link": "Connexion studio",
+      "diskState": "Supervisor de stockage",
+      "diskRuntime": "stockage de conteneurs",
+      "serviceServer": "Tilecast Server",
+      "serviceDatabase": "Base de données",
+      "runtimeUnit": "Docker service",
+      "supervisorUnit": "Service de surveillance",
+      "other": "Résultat : {{id}}"
+    }
+  },
+  "network": {
+    "addressTitle": "Adresse",
+    "addressHint": "Où les navigateurs et les écrans atteignent Tilecast.",
+    "address": "Tilecast adresses",
+    "https": "HTTPS",
+    "httpsOn": "Sur",
+    "httpsOff": "Désactivé",
+    "httpsOffHint": "Utilisez HTTPS lorsque Tilecast est accessible en dehors d'un réseau local fiable.",
+    "listening": "Publié sur",
+    "listeningHint": "Les adresses et ports de l'ordinateur hôte où Tilecast accepte les connexions.",
+    "settingsTitle": "Les réglages réseau",
+    "managedReadOnly": "Ces paramètres ont été choisis lors de l’installation de Tilecast. Ils ne sont pas encore modifiables depuis Studio.",
+    "containerReadOnly": "Votre configuration de conteneur définit ces. Studio ne les modifie pas."
+  },
+  "updates": {
+    "installedTitle": "La libération installée",
+    "installedHint": "La version de Tilecast Server sur cette installation.",
+    "build": "Construire",
+    "howTitle": "Installation des mises à jour",
+    "managedHow": "L’installation d’une nouvelle version de Tilecast depuis Studio n’est pas encore disponible. Lorsqu’elle le sera, Supervisor vérifiera la version, effectuera une sauvegarde et la restaurera si la mise à jour échoue.",
+    "containerHow": "Mettre à jour cette installation de la manière dont vous l’avez installée, par exemple en tirant une nouvelle image de la sortie que vous voulez et en réinitialisant vos conteneurs.",
+    "playersTitle": "Mises à jour de Player",
+    "playersHint": "Les mises à jour pour le Tilecast Player sur vos écrans sont gérés séparément.",
+    "openPlayerUpdates": "Mises à jour de Player"
+  },
+  "storage": {
+    "spaceTitle": "Espace",
+    "spaceHint": "Un espace libre où Tilecast conserve ses données.",
+    "dataFilesystem": "Tilecast données",
+    "hostFilesystem": "Conservation de conteneurs",
+    "hostHint": "Le stockage de l'ordinateur hôte est partagé avec tout le reste de l'ordinateur hôte. Il peut conserver le même espace que Tilecast données.",
+    "usedOfTotal": "{{used}} sur {{total}} utilisés ({{percent}})",
+    "freeAmount": "{{free}} gratuitement",
+    "freeSpace": "espace libre",
+    "freeOfTotal": "{{free}} libres sur {{total}}",
+    "lowHint": "L’espace est bas.",
+    "lowTitle": "Le stockage est bas",
+    "lowDescription": "Les imports et les sauvegardes s’arrêtent lorsque l’espace libre passe sous le seuil réservé par Tilecast. Libérez de l’espace à l’aide des actions ci-dessous.",
+    "categoriesTitle": "Qu’est-ce qui utilise l’espace",
+    "measuredAt": "Mesurée {{date}}.Total comptent les fichiers dans chaque dossier.",
+    "notMeasured": "Pas mesurée",
+    "incomplete": "Particulièrement mesuré : le dossier est trop grand pour compter rapidement.",
+    "databaseHint": "Contenu, comptes, histoire et snapshots.",
+    "filesCount_one": "{{count}} fichier",
+    "filesCount_many": "{{count}} fichiers",
+    "filesCount_other": "{{count}} fichiers",
+    "categories": {
+      "media": "Médiathèque",
+      "backups": "Sauvegardes",
+      "updates": "Fichiers de mise à jour des joueurs",
+      "packages": "Forfaits d'extension",
+      "database": "Base de données"
+    },
+    "recoveryTitle": "espace libre",
+    "recoveryHint": "Tilecast ne supprime jamais de fichiers de lui-même pour libérer de l’espace.",
+    "recovery": {
+      "backups": "Gérer les backups",
+      "media": "Examiner les médias",
+      "updates": "Gérer les fichiers de mise à jour de Player"
+    },
+    "settingsTitle": "Paramètres de stockage"
+  },
+  "performance": {
+    "tilecastTitle": "Tilecast",
+    "tilecastHint": "Qu’est-ce que Tilecast Server mesure sur lui-même.",
+    "serverMemory": "La mémoire du serveur en utilisation",
+    "serverMemoryHint": "{{reserved}} réservé par le processus Server.",
+    "databaseConnections": "Connexions de base de données",
+    "connectionsInUse": "{{inUse}} en utilisation de {{maximum}}",
+    "mediaProcessing": "Traitement des médias",
+    "mediaJobs": "{{running}} en cours, {{queued}} en attente",
+    "mediaWorkers_one": "{{count}} processus de traitement des médias à la fois.",
+    "mediaWorkers_many": "{{count}} processus de traitement des médias à la fois.",
+    "mediaWorkers_other": "{{count}} processus de traitement des médias à la fois.",
+    "connectedScreens": "Écrans connectés",
+    "pendingCommands": "Commandes d’écran en attente",
+    "containersTitle": "Tilecast Services",
+    "containersHint": "Mesures du moteur de conteneurs pour chaque service Tilecast pendant la dernière seconde.",
+    "containerUse": "{{memory}} mémoire, {{cpu}} CPU",
+    "notMeasured": "Pas mesuré",
+    "memoryLimit": "Il peut être utilisé jusqu'à {{limit}}.",
+    "hostTitle": "Hôte entier",
+    "hostHint": "La capacité de l'ordinateur hôte, partagée avec tout ce qui fonctionne sur elle.",
+    "hostCpus": "Les processeurs",
+    "hostMemory": "mémoire",
+    "settingsTitle": "Les paramètres de performance",
+    "settingsHint": "Tilecast lit ces éléments lorsqu’il commence."
+  },
+  "configuration": {
+    "secretStored": "stocké en toute sécurité",
+    "secretMissing": "Non défini",
+    "notSet": "Non défini",
+    "on": "Sur",
+    "off": "Désactivé",
+    "owners": {
+      "editable": "Géré par Tilecast. Vous pouvez le modifier sur cette page.",
+      "installation": "Ce paramètre est géré par votre configuration d’installation.",
+      "external": "Ce paramètre est géré par votre configuration d’installation.",
+      "externalDefault": "La configuration d’installation définit la valeur par défaut.",
+      "default": "Le défaut est construit."
+    },
+    "keys": {
+      "TILECAST_PUBLIC_URL": "Adresse publique",
+      "TILECAST_HTTP_ADDR": "L’adresse écoutée",
+      "TILECAST_COOKIE_SECURE": "Les cookies de signature sécurisés",
+      "TILECAST_MDNS_ENABLED": "Découverte de réseau local",
+      "TILECAST_WEBAUTHN_RP_ID": "Domaine de Passage",
+      "TILECAST_WEBAUTHN_ORIGINS": "Les adresses Pasquey",
+      "TILECAST_SMTP_HOST": "serveur mail",
+      "TILECAST_SMTP_PORT": "Port du serveur de messagerie",
+      "TILECAST_SMTP_USERNAME": "Nom d'utilisateur mail",
+      "TILECAST_SMTP_TLS": "Sécurité de la connexion mail",
+      "TILECAST_SMTP_ALLOW_INSECURE": "Ignorer la vérification du certificat",
+      "TILECAST_SMTP_ALLOW_PLAINTEXT_AUTH": "Connexion sans chiffrement",
+      "TILECAST_SMTP_PASSWORD": "Parole de messagerie",
+      "TILECAST_MEDIA_ROOT": "Médias de fichiers",
+      "TILECAST_BACKUP_ROOT": "Backup de la dossier",
+      "TILECAST_UPDATE_ROOT": "Dossier de mises à jour de Player",
+      "TILECAST_PACKAGES_ROOT": "Extension du paquet",
+      "TILECAST_MAX_UPLOAD_BYTES": "Le plus grand upload",
+      "TILECAST_MEDIA_RESERVED_FREE_BYTES": "L’espace est resté libre pour les médias",
+      "TILECAST_BACKUP_RESERVED_FREE_BYTES": "L'espace est resté gratuit pour les sauvegardes",
+      "TILECAST_KEEP_ORIGINALS": "Gardez les upload originaux",
+      "TILECAST_UPDATE_RETENTION_DAYS": "Jours de conservation des fichiers de mise à jour de Player",
+      "TILECAST_MEDIA_WORKERS": "Médias Travailleurs",
+      "TILECAST_VIDEO_MAX_WIDTH": "La plus grande largeur vidéo",
+      "TILECAST_VIDEO_MAX_HEIGHT": "La plus grande hauteur vidéo",
+      "TILECAST_VIDEO_MAX_FRAME_RATE": "Le plus haut taux de frame vidéo",
+      "TILECAST_ENV": "Environnement",
+      "TILECAST_LOG_LEVEL": "Loger les détails",
+      "TILECAST_SESSION_TTL": "Durée de session de signature",
+      "TILECAST_FONT_CATALOG_ENABLED": "Catégorie Font",
+      "TILECAST_MOSAIC_DISABLED": "Les rapports d'utilisation sont désactivés",
+      "TILECAST_DATABASE_URL": "Connexion de base de données",
+      "TILECAST_PRESENTATION_NETWORK_KEY": "Présentation réseau clé",
+      "TILECAST_SUPERVISOR_TOKEN": "Identifiant de Supervisor"
+    }
+  },
+  "email": {
+    "relayTitle": "serveur mail",
+    "managedHint": "Tilecast envoie les notifications par ce serveur de messagerie. Le mot de passe est conservé dans un fichier protégé sur l’hôte et ne sera plus affiché.",
+    "containerHint": "Votre configuration du conteneur définit le serveur de messagerie. Studio le montre et ne le modifie pas.",
+    "loading": "Les paramètres de téléchargement d’email...",
+    "enabled": "Envoyer email",
+    "host": "serveur mail",
+    "hostHint": "Un nom d'ordinateur hôte ou IP address, sans port.",
+    "port": "Le port",
+    "security": "Sécurité de connexion",
+    "tls": {
+      "starttls": "STARTTLS (généralement port 587)",
+      "implicit": "TLS (généralement port 465)",
+      "none": "Aucun"
+    },
+    "tlsHint": {
+      "starttls": "La connexion est cryptée après son ouverture.",
+      "implicit": "La connexion est cryptée dès le début.",
+      "none": "Utilisez uniquement pour un serveur de messagerie dans votre propre réseau."
+    },
+    "username": "Nom d'utilisateur",
+    "password": "Mot de passe",
+    "passwordHint": "Laissez vide si le serveur de messagerie n’a pas besoin de signature.",
+    "passwordStoredPlaceholder": "stocké",
+    "passwordStoredHint": "Un mot de passe est déjà enregistré. Saisissez-en un nouveau pour le remplacer.",
+    "clearPassword": "Supprimer le mot de passe stocké",
+    "allowInsecure": "Ignorer la vérification du certificat",
+    "allowInsecureHint": "La connexion est chiffrée, mais Tilecast ne vérifie pas l’identité du serveur de messagerie. À utiliser uniquement sur un réseau de confiance.",
+    "allowPlaintextAuth": "Autoriser l’authentification sans chiffrement",
+    "allowPlaintextAuthHint": "Le mot de passe est envoyé sans chiffrement. À utiliser uniquement sur un réseau que vous contrôlez.",
+    "apply": "Postuler",
+    "applying": "Candidature…",
+    "applyHint": "Tilecast redémarre pour appliquer les nouveaux paramètres. Les écrans continuent la lecture.",
+    "testTitle": "Tester",
+    "sendTest": "Envoyer un email de test",
+    "sendingTest": "Envoi…",
+    "testHint": "Envoyez un message à votre adresse.",
+    "testSent": "Un e-mail de test a été envoyé à {{address}}.",
+    "rulesTitle": "Règles de notification",
+    "rulesHint": "Choisissez ce que Tilecast rapporte, à quelle fréquence, et à qui.",
+    "openNotifications": "Notifications",
+    "validation": {
+      "host": "Entrez un nom d'ordinateur hôte ou un IP address, sans port ni schéma.",
+      "port": "Entrez dans un port de 1 à 65535.",
+      "username": "Utilisez jusqu'à 256 caractères.",
+      "password": "Utilisez une ligne de 1024 caractères au maximum.",
+      "usernameNeeded": "Un mot de passe a besoin d’un nom d’utilisateur."
+    }
+  },
+  "onboarding": {
+    "eyebrow": "Pour commencer",
+    "title": "Réservez la configuration Tilecast",
+    "progress": "Étape {{current}} sur {{total}}",
+    "skip": "Finir plus tard",
+    "continue": "Continuer",
+    "back": "Retour",
+    "steps": {
+      "check": "Vérification du système",
+      "screen": "Première écran",
+      "finish": "Terminé"
+    },
+    "check": {
+      "title": "Vérifiez que Tilecast est prêt",
+      "description": "Ces vérifications proviennent de Tilecast et du Supervisor sur votre ordinateur hôte.",
+      "rerun": "Vérifiez à nouveau",
+      "server": "Tilecast Server",
+      "database": "Base de données",
+      "media": "Médias de stockage et de traitement",
+      "supervisor": "Tilecast Supervisor",
+      "release": "Vérification de la libération",
+      "address": "Adresse",
+      "pass": "Prêt",
+      "fail": "Pas prêt",
+      "pending": "Vérification…",
+      "skip": "Pas vérifié",
+      "addressValue": "Les écrans et les navigateurs utilisent {{address}}.",
+      "problems": "Tilecast a détecté un problème à examiner. Vous pouvez continuer et le consulter plus tard dans <link>Diagnostics et réparations</link>."
+    },
+    "screen": {
+      "title": "Ajoutez votre premier écran",
+      "description": "Installez Tilecast Player sur un téléviseur ou un petit ordinateur, puis saisissez le code affiché. Vous pourrez aussi le faire plus tard depuis Écrans.",
+      "skip": "Ignorer pour le moment",
+      "added": "écran ajouté",
+      "addedDescription": "{{name}} est associé. Attribuez-lui maintenant du contenu."
+    },
+    "finish": {
+      "title": "Tilecast est prêt",
+      "description": "Votre installation est configurée. Importez maintenant des médias, créez une liste de lecture et attribuez-la à un écran.",
+      "open": "Ouverture Tilecast Studio",
+      "settings": "Les réglages système",
+      "settingsHint": "L’état, le stockage, les e-mails et les réparations se trouvent dans Paramètres → Système."
+    },
+    "card": {
+      "title": "Réservez la configuration Tilecast",
+      "description": "Vérifiez l’installation et ajoutez votre premier écran.",
+      "continue": "Continuez à installer",
+      "dismiss": "Démission"
+    },
+    "saveFailed": "Le progrès de l'installation ne pouvait pas être sauvé.",
+    "timezoneSaveFailed": "Impossible d’enregistrer le fuseau horaire sélectionné. Réessayez ou modifiez-le plus tard dans les paramètres généraux."
+  }
+}

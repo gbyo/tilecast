@@ -194,14 +194,31 @@ jobs:
       # Tilecast Managed verifies this attestation (sigstore-go, through the
       # OCI referrers of the digest) before it installs the image: the
       # certificate must name this workflow on main, called by release.yml.
-      # A resumed run attests again; an image can carry several valid
-      # attestations of the same digest.
+      # A recorded digest must already have its attestation. A tag from an
+      # interrupted build may need its first attestation, but a verification
+      # or registry failure is not permission to sign it again.
+      - name: Check for existing build provenance
+        id: provenance
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ steps.verify.outputs.digest }}
+          RECORDED_DIGEST: ${{ inputs.existing_digest }}
+          EXISTING_DIGEST: ${{ steps.existing.outputs.digest }}
+        run: bash scripts/release/server-attestation.sh check
+
       - name: Attest the published image
+        if: steps.provenance.outputs.sign == 'true'
         uses: actions/attest-build-provenance@v4
         with:
           subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           subject-digest: ${{ steps.verify.outputs.digest }}
           push-to-registry: true
+
+      - name: Verify the published build provenance
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ steps.verify.outputs.digest }}
+        run: bash scripts/release/server-attestation.sh verify
 
   promote:
     if: inputs.stage == 'promote'

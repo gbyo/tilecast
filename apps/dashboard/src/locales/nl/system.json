@@ -1,0 +1,587 @@
+{
+  "common": {
+    "ownerOnly": "Alleen een eigenaar kan dat doen.",
+    "refresh": "Vernieuwen",
+    "dismiss": "Dismissies",
+    "unavailable": "Momenteel niet beschikbaar op deze installatie."
+  },
+  "connection": {
+    "reconnecting": {
+      "title": "Opnieuw verbinding maken met Tilecast",
+      "description": "Tilecast wordt opnieuw gestart of is tijdelijk niet bereikbaar. Deze pagina wordt bijgewerkt zodra de verbinding is hersteld. Schermen blijven afspelen."
+    },
+    "failed": "Systeminformatie is niet beschikbaar",
+    "unavailable": {
+      "title": "System management is op dit moment niet beschikbaar",
+      "description": "Tilecast draait, maar Studio kan Tilecast Supervisor op de host niet bereiken. Status, reparaties en installatie-instellingen worden weer beschikbaar zodra de verbinding is hersteld. Voer sudo tilecast-admin status uit op de host als dit aanhoudt."
+    },
+    "rejected": {
+      "title": "De Supervisor heeft deze Server niet geaccepteerd",
+      "description": "Tilecast draait, maar Supervisor heeft de referentie van deze server geweigerd. Voer sudo tilecast-admin repair uit op de host om de verbinding te herstellen."
+    },
+    "incompatible": {
+      "title": "Toezichthouder heeft een update nodig",
+      "description": "Tilecast Supervisor op deze host gebruikt een ander beheerprotocol dan deze versie van Tilecast. Tilecast blijft werken. Werk Supervisor en Tilecast samen bij om de installatie vanuit Studio te beheren."
+    },
+    "state": {
+      "connected": "Verbonden",
+      "unavailable": "Ontoegankelijk",
+      "incompatible": "Een update nodig"
+    }
+  },
+  "health": {
+    "healthy": {
+      "title": "Tilecast werkt normaal",
+      "managed": "Elke service is op en de Supervisor meldt geen problemen.",
+      "container": "De server, de database en de media opslag werken."
+    },
+    "attention": {
+      "title": "Tilecast heeft aandacht nodig",
+      "managed": "Tilecast is in werking. Bekijk de items hieronder wanneer u kunt.",
+      "container": "Tilecast is in werking. Bekijk de items hieronder wanneer u kunt."
+    },
+    "critical": {
+      "title": "Tilecast heeft een probleem",
+      "managed": "Deel Tilecast werkt niet. Diagnoses en reparaties verklaren wat er gebeurd is en wat te doen.",
+      "container": "Deel Tilecast werkt niet. Bekijk de database en media opslag van deze installatie."
+    },
+    "unknown": {
+      "title": "De installatiestatus is niet beschikbaar",
+      "managed": "Tilecast is in werking, maar de Supervisor heeft de toestand van de installatie niet gemeld.",
+      "container": "Tilecast loopt, maar de status kan niet worden gelezen."
+    }
+  },
+  "overview": {
+    "maintenanceTitle": "Onderhoud in vooruitgang",
+    "maintenanceHint": "Schermen blijven afspelen. Studio kan kort de verbinding verliezen als Tilecast opnieuw wordt gestart.",
+    "issuesTitle_one": "{{count}} item vereist aandacht",
+    "issuesTitle_other": "{{count}} items vereisen aandacht",
+    "reviewIssues": "Beoordeling",
+    "installationTitle": "Installatie",
+    "servicesTitle": "diensten",
+    "servicesHint": "De delen van Tilecast die moeten worden uitgevoerd voor Studio en scherm om te werken.",
+    "storageTitle": "Opslag",
+    "openStorage": "Details"
+  },
+  "method": {
+    "managed": "Tilecast Managed",
+    "managedHint": "De Tilecast Supervisor loopt, controleert en herstelt deze installatie op zijn hostcomputer.",
+    "container": "Tilecast Container",
+    "containerHint": "U loopt Tilecast met uw eigen containerinstelling en beheert de configuratie ervan."
+  },
+  "facts": {
+    "method": "Installatiemethode",
+    "version": "Tilecast versie",
+    "channel": "Releasekanaal",
+    "verification": "Releaseverificatie",
+    "supervisorVersion": "Toezicht versie",
+    "uptime": "Rennen voor"
+  },
+  "release": {
+    "verified": "Geverifieerd",
+    "unverified": "Niet geverifieerd",
+    "notApplicable": "Gestuurd door u",
+    "unknown": "Onbekend",
+    "verifiedAt": "De ondertekende release metadata en de afbeeldingbevestiging werden gecontroleerd op {{date}}.",
+    "notApplicableHint": "Tilecast Container draait de afbeelding die je hebt gekozen. check its signature when you pull it.",
+    "unverifiedHint": "Deze installatie gebruikt ontwikkelimages die niet zijn gecontroleerd aan de hand van ondertekende releasemetadata.",
+    "channels": {
+      "stable": "Stabiel",
+      "beta": "Bèta",
+      "development": "Ontwikkeling"
+    }
+  },
+  "services": {
+    "server": "Tilecast Server",
+    "database": "Database",
+    "media": "Mediaverwerking",
+    "supervisor": "Tilecast Supervisor",
+    "states": {
+      "running": "Actief",
+      "ready": "Klaar",
+      "unavailable": "Niet beschikbaar"
+    }
+  },
+  "issues": {
+    "title": "Problemen",
+    "hint": "Problemen die de Supervisor heeft gevonden op deze hostcomputer, met wat ze betekenen en wat je kunt doen.",
+    "loading": "Check voor problemen...",
+    "unavailable": "Niet beschikbaar terwijl de toezichthouder niet kan worden bereikt.",
+    "noneTitle": "Geen problemen",
+    "noneDescription": "De Supervisor controleerde de diensten, opslag en vrijlating van deze installatie.",
+    "since": "Sinds {{date}}",
+    "why": "Waarom het belangrijk is",
+    "availability": "Tilecast",
+    "whatToDo": "Wat te doen",
+    "unknownImpact": "De Supervisor meldde een probleem dat deze versie van Studio niet beschrijft.",
+    "unknownAction": "Voer sudo tilecast-admin doctor uit op de host voor meer informatie.",
+    "impact": {
+      "running": "Keeps rijden",
+      "degraded": "Kan niet volledig werken",
+      "down": "Niet beschikbaar"
+    },
+    "deploymentMissing": {
+      "title": "De installatie is niet ingesteld",
+      "impact": "De Supervisor heeft geen configuratie om met Tilecast te werken.",
+      "action": "Voer het installatieprogramma van Tilecast Managed opnieuw uit op de host. Bestaande gegevens blijven behouden."
+    },
+    "secretsUnavailable": {
+      "title": "Een beschermde installatiebestand ontbreekt",
+      "impact": "Tilecast kan niet opnieuw starten zonder de database wachtwoord en de andere beschermde bestanden.",
+      "action": "Herstel de bestanden in /etc/tilecast/secrets vanuit uw herstelkopie. Tilecast vervangt ze nooit automatisch."
+    },
+    "runtimeUnavailable": {
+      "title": "De containerruntime reageert niet",
+      "impact": "Supervisor kan Tilecast pas controleren of repareren zodra de containerruntime reageert.",
+      "action": "Controleer de Docker-service op de host, bijvoorbeeld met sudo systemctl status docker."
+    },
+    "runtimeUnsupported": {
+      "title": "De containerruntime is verouderd",
+      "impact": "Reparaties en updates werken mogelijk niet met deze versie.",
+      "action": "Update Docker op de host-computer naar versie 25 of later."
+    },
+    "serviceMissing": {
+      "title": "{{service}} is niet geïnstalleerd",
+      "impact": "Een deel van Tilecast ontbreekt op de hostcomputer.",
+      "action": "Begin een reparatie. het herstelt de service en behoudt uw gegevens."
+    },
+    "serviceStopped": {
+      "title": "{{service}} is gestopt",
+      "impact": "Studio en scherm kunnen geen updates ontvangen terwijl het wordt gestopt.",
+      "action": "Begin een reparatie om het opnieuw te starten."
+    },
+    "serviceRestarting": {
+      "title": "{{service}} blijft herstarten",
+      "impact": "Het begint en stopt dan weer, dus Tilecast kan soms niet beschikbaar zijn.",
+      "action": "Bekijk de log hieronder en begin vervolgens een reparatie.Als het voortgaat, draai sudo tilecast-admin doctor on de hostcomputer uit."
+    },
+    "serviceUnhealthy": {
+      "title": "{{service}} antwoordt niet correct",
+      "impact": "Het loopt, maar gaat niet door zijn gezondheidscontrole.",
+      "action": "Herstart de service. Start een reparatie als dit niet helpt."
+    },
+    "serverNotReady": {
+      "title": "Tilecast Server is niet klaar",
+      "impact": "Screens kunnen geen nieuwe inhoud ontvangen totdat de Server klaar is.",
+      "action": "Herstart de server.Als dat niet helpt, begin een reparatie."
+    },
+    "projectConflict": {
+      "title": "Nog een installatie Tilecast is op deze hostcomputer",
+      "impact": "Containers die de Supervisor niet beheert, gebruiken de naam Tilecast, dus het verandert niets.",
+      "action": "Verwijder de andere installatie of verplaats het naar Tilecast Managed wanneer adoptie beschikbaar is."
+    },
+    "lowDisk": {
+      "title": "De opslag loopt laag",
+      "impact": "Er is slechts {{free}} vrij. Uploads, back-ups en updates hebben ruimte nodig.",
+      "action": "Verwijder oude backups of ongebruikte media, of voeg opslag toe aan de hostcomputer."
+    },
+    "jobInterrupted": {
+      "title": "Een onderhoudsoperatie is onderbroken",
+      "impact": "De Supervisor stopte voordat het klaar was, bijvoorbeeld tijdens een herstart van de hostcomputer.",
+      "action": "Begin een reparatie om te voltooien door de installatie naar de configuratie te brengen."
+    },
+    "releaseUnverified": {
+      "title": "Deze installatie gebruikt niet-geverifieerde images",
+      "impact": "Tilecast werkt, maar de afbeeldingen werden niet gecontroleerd tegen ondertekend release metadata.",
+      "action": "Gebruik dit alleen voor ontwikkeling. Installeren van een gepubliceerde versie voor een gecontroleerde installatie."
+    },
+    "linkMissing": {
+      "title": "Studio heeft de verbinding met Supervisor verloren",
+      "impact": "Tilecast loopt, maar Studio kan geen live status weergeven of reparaties starten.",
+      "action": "Controleer Supervisor op de host. Studio maakt automatisch opnieuw verbinding zodra Supervisor bereikbaar is."
+    },
+    "stateUnreadable": {
+      "title": "De inspecteur kan zijn records niet lezen.",
+      "impact": "Tilecast blijft werken, maar reparaties en de operationele geschiedenis zijn niet beschikbaar.",
+      "action": "Voer sudo tilecast-admin doctor on de hostcomputer uit."
+    }
+  },
+  "repairs": {
+    "title": "Reparatie",
+    "hint": "Veilige operaties die Tilecast terugbrengen naar een werkende toestand.",
+    "restartServer": "Tilecast Server herstarten",
+    "restartDatabase": "Database herstarten",
+    "hostOnly": "Stop Tilecast is alleen beschikbaar op de hostcomputer, omdat een stop Tilecast niet opnieuw kan worden gestart van Studio:",
+    "repair": {
+      "action": "Installatie repareren",
+      "confirmTitle": "Deze installatie repareren?",
+      "confirmBody": "De Supervisor controleert elke service tegen de installatieconfiguratie en herstelt wat anders is. Tilecast kan opnieuw starten, en Studio kan een minuut afsluiten."
+    },
+    "restart": {
+      "action": "Opnieuw opstarten",
+      "confirmTitle": "{{service}} herstarten?",
+      "confirmBody": "Studio en scherm verliezen de verbinding tot een minuut. scherm blijft spelen wat ze hebben."
+    },
+    "targets": {
+      "server": "Tilecast Server",
+      "postgres": "de database",
+      "all": "Tilecast"
+    }
+  },
+  "jobs": {
+    "historyTitle": "Onderhoudsgeschiedenis",
+    "historyHint": "Operaties van de Supervisor, van Studio en van de hostcomputer.",
+    "loading": "Bewerking laden…",
+    "loadingHistory": "Onderhoudsgeschiedenis laden…",
+    "none": "Geen onderhoudsoperaties nog.",
+    "reconnecting": "Tilecast wordt opnieuw gestart. Opnieuw verbinden…",
+    "stepsLabel": "Voltooide stappen",
+    "requestedBy": "Verzocht door",
+    "started": "Gestart",
+    "finished": "Afgerond",
+    "technicalDetails": "Technische details",
+    "interruptedHint": "De Supervisor stopte voordat deze operatie is voltooid. start een reparatie om het te voltooien.",
+    "failedHint": "Bekijk de problemen op deze pagina voordat je het opnieuw probeert.",
+    "kinds": {
+      "reconcile": "Reparatie",
+      "start": "Services starten",
+      "stop": "Stop met diensten",
+      "restart": "Opnieuw opstarten",
+      "setup-code": "Nieuwe setup code",
+      "email-settings": "E-mail instellingen wijzigen",
+      "server-credential": "Serverreferentie vernieuwen",
+      "other": "Onderhoud"
+    },
+    "requester": {
+      "studioUser": "{{name}} in Studio",
+      "studio": "Tilecast Studio",
+      "supervisor": "Tilecast, automatisch",
+      "local": "Een administrator op de hostcomputer"
+    },
+    "status": {
+      "queued": "Wachten",
+      "running": "In uitvoering",
+      "succeeded": "Klaar",
+      "failed": "Mislukt",
+      "interrupted": "onderbroken"
+    },
+    "phases": {
+      "waiting": "Wacht op het begin...",
+      "prepare": "Voorbereidingen voor de verandering...",
+      "render": "Voorbereiding van de configuratie...",
+      "apply": "Begin met de diensten...",
+      "verify": "Wacht op Tilecast om te beantwoorden...",
+      "rollback": "Herstel van de eerdere instellingen...",
+      "start": "Beginnen…",
+      "stop": "Stoppen…",
+      "restart": "Herstart...",
+      "setup-code": "Het opslaan van de setup code...",
+      "server-credential": "De vervanging van de credential..."
+    },
+    "checkpoints": {
+      "rendered": "Configuratie voorbereid",
+      "services-up": "Diensten begonnen",
+      "verified": "Tilecast beantwoord",
+      "committed": "Bewaard als de werkende configuratie",
+      "secret-stored": "Beschermde bestanden opgeslagen",
+      "generation-stored": "Nieuwe configuratie opgeslagen",
+      "rolled-back": "Vorige installaties hersteld",
+      "rollback-failed": "Vorige installaties kunnen niet hersteld worden",
+      "setup-code-stored": "Setup code opgeslagen",
+      "start-done": "Diensten begonnen",
+      "stop-done": "Diensten gestopt",
+      "restart-done": "Diensten herstart"
+    },
+    "errors": {
+      "apply_failed": "De diensten zijn niet gestart.",
+      "verify_failed": "Tilecast werd niet op tijd klaar.",
+      "change_rolled_back": "Tilecast werd niet klaar met de nieuwe instellingen, dus de vorige instellingen werden hersteld.",
+      "rollback_failed": "De wijziging mislukt en de vorige instellingen konden niet worden hersteld.",
+      "interrupted": "De inspecteur stopte voordat deze operatie is voltooid.",
+      "docker_unavailable": "De container runtime reageerde niet.",
+      "project_conflict": "Een andere installatie op deze hostcomputer gebruikt de naam Tilecast.",
+      "render_failed": "De configuratie kon niet voorbereid worden.",
+      "secret_write_failed": "Een beschermde bestand kan niet worden opgeslagen.",
+      "revision_conflict": "De configuratie veranderde terwijl deze operatie wachtte.",
+      "state_unavailable": "De inspecteur kon de operatie niet opnemen.",
+      "other": "De operatie mislukt."
+    }
+  },
+  "logs": {
+    "title": "Service logs",
+    "hint": "De nieuwste output van een Tilecast service, versneld en met credentials verwijderd.",
+    "show": "Getoon logs",
+    "service": "dienst",
+    "lines": "Lijn",
+    "copy": "Kopieer",
+    "copied": "Log kopieerd",
+    "copyFailed": "De log kan niet worden gekopieerd",
+    "loading": "Het laden van de log...",
+    "outputLabel": "Log van {{service}}",
+    "empty": "Geen uitkomst.",
+    "truncated": "De log is langer dan Studio shows. Run sudo tilecast-admin logs on de hostcomputer voor al het.",
+    "redactedHint": "Passworden, tokens en verbindingslijnen worden verwijderd voordat de log Studio bereikt."
+  },
+  "diagnostics": {
+    "title": "Diagnostische controles",
+    "hint": "Voer elke controle van de Supervisor opnieuw uit.",
+    "run": "Rennen checks",
+    "running": "De koerschecks...",
+    "currentTitle": "De huidige operatie",
+    "containerTitle": "Diagnose gastheer",
+    "containerHint": "Deze installatie gebruikt Tilecast Container, dus Studio heeft geen toegang tot de hostcomputer. Gebruik uw containertools om de diensten en logs te controleren.",
+    "applicationTitle": "Applicatie onderhoud",
+    "applicationHint": "Controleer en schoonmaken binnen Tilecast zelf. Ze werken hetzelfde op elke installatiemethode.",
+    "results": {
+      "pass": "doorlopen",
+      "warn": "aandacht nodig",
+      "fail": "mislukt",
+      "skip": "verplaatst"
+    },
+    "checks": {
+      "state": "Toezichthouder records",
+      "deployment": "Installatie configuratie",
+      "release": "Releaseer verificatie",
+      "secrets": "Beschermde bestanden",
+      "systemd": "Hosting diensten",
+      "runtime": "Containers runtime",
+      "services": "Tilecast dienstverlening",
+      "readiness": "Tilecast Server bereidheid",
+      "link": "Studio verbinding",
+      "diskState": "Toezichthouder opslag",
+      "diskRuntime": "Container opslag",
+      "serviceServer": "Tilecast Server",
+      "serviceDatabase": "Database",
+      "runtimeUnit": "Docker dienstverlening",
+      "supervisorUnit": "Toezichthoudersdienst",
+      "other": "Kijk naar {{id}}"
+    }
+  },
+  "network": {
+    "addressTitle": "Adres",
+    "addressHint": "Waar browsers en schermen Tilecast bereiken.",
+    "address": "Tilecast adres",
+    "https": "HTTPS",
+    "httpsOn": "Aan",
+    "httpsOff": "Uit",
+    "httpsOffHint": "Gebruik HTTPS wanneer Tilecast buiten een betrouwbare lokale netwerk bereikbaar is.",
+    "listening": "Gepubliceerd op",
+    "listeningHint": "De host computeradressen en porten waar Tilecast verbindingen accepteert.",
+    "settingsTitle": "Netwerkinstellingen",
+    "managedReadOnly": "Deze instellingen zijn gekozen bij de installatie van Tilecast. Wijzigen vanuit Studio is nog niet mogelijk.",
+    "containerReadOnly": "Uw containerconfiguratie stelt deze op. Studio verandert ze niet."
+  },
+  "updates": {
+    "installedTitle": "geïnstalleerde release",
+    "installedHint": "De versie van Tilecast Server op deze installatie.",
+    "build": "gebouwd",
+    "howTitle": "Installeer updates",
+    "managedHow": "Een nieuwere Tilecast-release installeren vanuit Studio is nog niet mogelijk. Zodra dit kan, verifieert Supervisor de release, maakt een back-up en herstelt die als de update mislukt.",
+    "containerHow": "Update deze installatie op de manier waarop u het hebt geïnstalleerd, bijvoorbeeld door een nieuwere afbeelding van de release die u wilt trekken en uw containers opnieuw te starten.",
+    "playersTitle": "Player-updates",
+    "playersHint": "Updates voor de Tilecast Player op uw scherm worden afzonderlijk beheerd.",
+    "openPlayerUpdates": "Player-updates"
+  },
+  "storage": {
+    "spaceTitle": "Ruimte",
+    "spaceHint": "Gratis ruimte waar Tilecast zijn gegevens bewaart.",
+    "dataFilesystem": "Tilecast gegevens",
+    "hostFilesystem": "Host container opslag",
+    "hostHint": "De hostcomputeropslag wordt gedeeld met alles op de hostcomputer. Het kan dezelfde ruimte houden als Tilecast gegevens.",
+    "usedOfTotal": "{{used}} van {{total}} gebruikt ({{percent}})",
+    "freeAmount": "{{free}} gratis",
+    "freeSpace": "Vrije ruimte",
+    "freeOfTotal": "{{free}} vrij van {{total}}",
+    "lowHint": "De ruimte loopt laag.",
+    "lowTitle": "De opslag loopt laag",
+    "lowDescription": "Uploads en back-ups stoppen wanneer de vrije ruimte onder de reserve van Tilecast komt. Maak ruimte vrij met de onderstaande acties.",
+    "categoriesTitle": "Wat gebruikt de ruimte",
+    "measuredAt": "gemeten {{date}}.Totalen tellen de bestanden in elke map.",
+    "notMeasured": "Niet gemeten",
+    "incomplete": "gedeeltelijk gemeten: de map is te groot om snel te tellen.",
+    "databaseHint": "Inhoud, accounts, geschiedenis en snapshots.",
+    "filesCount_one": "{{count}} bestand",
+    "filesCount_other": "{{count}} bestanden",
+    "categories": {
+      "media": "Mediabibliotheek",
+      "backups": "Back-ups",
+      "updates": "Player update bestanden",
+      "packages": "Uitbreidingspakketten",
+      "database": "Database"
+    },
+    "recoveryTitle": "Vrije ruimte",
+    "recoveryHint": "Tilecast verwijdert nooit zelf bestanden om ruimte vrij te maken.",
+    "recovery": {
+      "backups": "beheer backups",
+      "media": "Media bekijken",
+      "updates": "Player-updatebestanden beheren"
+    },
+    "settingsTitle": "Opslaginstellingen"
+  },
+  "performance": {
+    "tilecastTitle": "Tilecast",
+    "tilecastHint": "Wat Tilecast Server over zichzelf meten.",
+    "serverMemory": "Server geheugen in gebruik",
+    "serverMemoryHint": "{{reserved}} wordt gereserveerd door het serverproces.",
+    "databaseConnections": "Database verbindingen",
+    "connectionsInUse": "{{inUse}} in gebruik van {{maximum}}",
+    "mediaProcessing": "Mediaverwerking",
+    "mediaJobs": "{{running}} actief, {{queued}} in de wachtrij",
+    "mediaWorkers_one": "{{count}} werkproces verwerkt media tegelijk.",
+    "mediaWorkers_other": "{{count}} werkprocessen verwerken media tegelijk.",
+    "connectedScreens": "Verbonden schermen",
+    "pendingCommands": "Wachtende schermopdrachten",
+    "containersTitle": "Tilecast dienstverlening",
+    "containersHint": "Metingen van de containerruntime per Tilecast-service over de afgelopen seconde.",
+    "containerUse": "{{memory}} geheugen, {{cpu}} CPU",
+    "notMeasured": "Niet gemeten",
+    "memoryLimit": "Het kan maximaal {{limit}} worden gebruikt.",
+    "hostTitle": "Gehele host",
+    "hostHint": "De capaciteit van de host computer, gedeeld met alles wat er op draait.",
+    "hostCpus": "verwerkingsmiddelen",
+    "hostMemory": "geheugen",
+    "settingsTitle": "Prestatiesinstellingen",
+    "settingsHint": "Tilecast leest dit wanneer het begint."
+  },
+  "configuration": {
+    "secretStored": "Veilig opgeslagen",
+    "secretMissing": "Niet ingesteld",
+    "notSet": "Niet ingesteld",
+    "on": "Aan",
+    "off": "Uit",
+    "owners": {
+      "editable": "Beheerd door Tilecast. U kunt dit op deze pagina wijzigen.",
+      "installation": "Deze instelling wordt beheerd door uw installatieconfiguratie.",
+      "external": "Deze instelling wordt beheerd door uw installatieconfiguratie.",
+      "externalDefault": "In uw installatieconfiguratie ingesteld op de ingebouwde standaardwaarde.",
+      "default": "Gebouwd in default."
+    },
+    "keys": {
+      "TILECAST_PUBLIC_URL": "Publieke adres",
+      "TILECAST_HTTP_ADDR": "luisteren adres",
+      "TILECAST_COOKIE_SECURE": "Veilige sign-in cookies",
+      "TILECAST_MDNS_ENABLED": "Lokale netwerk ontdekking",
+      "TILECAST_WEBAUTHN_RP_ID": "Paskey domein",
+      "TILECAST_WEBAUTHN_ORIGINS": "Paskey adressen",
+      "TILECAST_SMTP_HOST": "Mail server",
+      "TILECAST_SMTP_PORT": "De mail server port",
+      "TILECAST_SMTP_USERNAME": "Mail gebruikersnaam",
+      "TILECAST_SMTP_TLS": "Mail verbinding beveiliging",
+      "TILECAST_SMTP_ALLOW_INSECURE": "Certificaatcontrole overslaan",
+      "TILECAST_SMTP_ALLOW_PLAINTEXT_AUTH": "Aanmelden zonder versleuteling",
+      "TILECAST_SMTP_PASSWORD": "Mail wachtwoord",
+      "TILECAST_MEDIA_ROOT": "Media mappen",
+      "TILECAST_BACKUP_ROOT": "Backup mappen",
+      "TILECAST_UPDATE_ROOT": "Map met Player-updates",
+      "TILECAST_PACKAGES_ROOT": "Extensie pakket folder",
+      "TILECAST_MAX_UPLOAD_BYTES": "Grootste upload",
+      "TILECAST_MEDIA_RESERVED_FREE_BYTES": "Ruimte vrij voor de media",
+      "TILECAST_BACKUP_RESERVED_FREE_BYTES": "Ruimte vrij voor backups",
+      "TILECAST_KEEP_ORIGINALS": "Oorspronkelijke upload houden",
+      "TILECAST_UPDATE_RETENTION_DAYS": "Bewaartermijn Player-updatebestanden (dagen)",
+      "TILECAST_MEDIA_WORKERS": "Media verwerking werknemers",
+      "TILECAST_VIDEO_MAX_WIDTH": "Grootste video breedte",
+      "TILECAST_VIDEO_MAX_HEIGHT": "De grootste videohoogte",
+      "TILECAST_VIDEO_MAX_FRAME_RATE": "Hoogste video frame tarief",
+      "TILECAST_ENV": "Milieu",
+      "TILECAST_LOG_LEVEL": "Log details",
+      "TILECAST_SESSION_TTL": "Sign-in sessie lengte",
+      "TILECAST_FONT_CATALOG_ENABLED": "Schrijf catalogus",
+      "TILECAST_MOSAIC_DISABLED": "Gebruik rapportage uitgeschakeld",
+      "TILECAST_DATABASE_URL": "Database verbinding",
+      "TILECAST_PRESENTATION_NETWORK_KEY": "Presentatie netwerk sleutel",
+      "TILECAST_SUPERVISOR_TOKEN": "Supervisor-referentie"
+    }
+  },
+  "email": {
+    "relayTitle": "Mail server",
+    "managedHint": "Tilecast verstuurt e-mailmeldingen via deze server. Het wachtwoord wordt in een beschermd bestand op de host opgeslagen en nooit meer getoond.",
+    "containerHint": "Uw containerconfiguratie stelt de mailserver op. Studio toont het en verandert het niet.",
+    "loading": "E-mail instellingen opladen...",
+    "enabled": "Stuur e-mail",
+    "host": "Mail server",
+    "hostHint": "Een host computernaam of IP address, zonder een port.",
+    "port": "De haven",
+    "security": "Connectie beveiliging",
+    "tls": {
+      "starttls": "STARTTLS (meestal port 587)",
+      "implicit": "TLS (meestal port 465)",
+      "none": "Geen"
+    },
+    "tlsHint": {
+      "starttls": "Aanbevolen. de verbinding wordt gecodeerd nadat het wordt geopend.",
+      "implicit": "De verbinding is vanaf het begin versleuteld.",
+      "none": "Gebruik alleen voor een mailserver binnen uw eigen netwerk."
+    },
+    "username": "Gebruikersnaam",
+    "password": "Wachtwoord",
+    "passwordHint": "Laat het leeg als de mailserver geen sign-in nodig heeft.",
+    "passwordStoredPlaceholder": "opgeslagen",
+    "passwordStoredHint": "Er is al een wachtwoord opgeslagen. Voer een nieuw wachtwoord in om het te vervangen.",
+    "clearPassword": "Verwijder het opgeslagen wachtwoord",
+    "allowInsecure": "Certificaatcontrole overslaan",
+    "allowInsecureHint": "De verbinding is versleuteld, maar Tilecast verifieert de identiteit van de mailserver niet. Gebruik dit alleen op een vertrouwd netwerk.",
+    "allowPlaintextAuth": "Aanmelden zonder versleuteling toestaan",
+    "allowPlaintextAuthHint": "Het wachtwoord wordt onversleuteld verzonden. Gebruik dit alleen op een netwerk dat u beheert.",
+    "apply": "Toepassen",
+    "applying": "Toepassen…",
+    "applyHint": "Tilecast wordt opnieuw gestart om de nieuwe instellingen toe te passen. Schermen blijven afspelen.",
+    "testTitle": "Testen",
+    "sendTest": "Stuur een test e-mail",
+    "sendingTest": "Verzenden…",
+    "testHint": "Stuur een bericht naar je eigen adres.",
+    "testSent": "Een test e-mail is naar {{address}} gestuurd.",
+    "rulesTitle": "Notificeeringsregels",
+    "rulesHint": "Kies wat Tilecast meldt, hoe vaak en aan wie.",
+    "openNotifications": "Meldingen",
+    "validation": {
+      "host": "Voer een host-computernaam of een IP address in zonder een port of schema.",
+      "port": "Ga naar een haven van 1 tot 65535.",
+      "username": "Gebruik maximaal 256 tekens.",
+      "password": "Gebruik een lijn van maximaal 1024 tekens.",
+      "usernameNeeded": "Een wachtwoord heeft een gebruikersnaam nodig."
+    }
+  },
+  "onboarding": {
+    "eyebrow": "te beginnen",
+    "title": "Sluit de installatie op Tilecast",
+    "progress": "Stap {{current}} van {{total}}",
+    "skip": "eindigen later",
+    "continue": "Ga door",
+    "back": "Terug",
+    "steps": {
+      "check": "Systeemcontrole",
+      "screen": "Eerste scherm",
+      "finish": "Klaar"
+    },
+    "check": {
+      "title": "Controleer dat Tilecast klaar is",
+      "description": "Deze checks komen van Tilecast en de Supervisor op uw host computer.",
+      "rerun": "Controleer opnieuw",
+      "server": "Tilecast Server",
+      "database": "Database",
+      "media": "Media opslag en verwerking",
+      "supervisor": "Tilecast Supervisor",
+      "release": "Releaseer verificatie",
+      "address": "Adres",
+      "pass": "Klaar",
+      "fail": "Niet klaar",
+      "pending": "Controleren…",
+      "skip": "Niet gecontroleerd",
+      "addressValue": "Screens en browsers gebruiken {{address}}.",
+      "problems": "Tilecast heeft een probleem gevonden dat aandacht vereist. U kunt doorgaan en het later bekijken bij <link>Diagnose en reparaties</link>."
+    },
+    "screen": {
+      "title": "Voeg uw eerste scherm toe",
+      "description": "Installeer Tilecast Player op een tv of kleine computer en voer de weergegeven code in. U kunt dit ook later doen via Schermen.",
+      "skip": "Voorlopig overslaan",
+      "added": "Screen toegevoegd",
+      "addedDescription": "{{name}} is gekoppeld. Wijs nu inhoud toe om weer te geven."
+    },
+    "finish": {
+      "title": "Tilecast is klaar",
+      "description": "Uw installatie is ingesteld. Upload nu media, maak een afspeellijst en wijs deze toe aan een scherm.",
+      "open": "Open Tilecast Studio",
+      "settings": "systeeminstellingen",
+      "settingsHint": "Status, opslag, e-mail en reparaties staan onder Instellingen → Systeem."
+    },
+    "card": {
+      "title": "Sluit de installatie op Tilecast",
+      "description": "Controleer de installatie en voeg uw eerste scherm toe.",
+      "continue": "Ga verder installeren",
+      "dismiss": "Dismissies"
+    },
+    "saveFailed": "De installatieprocedure kon niet worden gered.",
+    "timezoneSaveFailed": "De geselecteerde tijdzone kon niet worden opgeslagen. Probeer het opnieuw of wijzig deze later in de algemene instellingen."
+  }
+}

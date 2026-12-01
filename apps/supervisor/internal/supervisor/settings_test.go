@@ -1,6 +1,7 @@
 package supervisor_test
 
 import (
+	"encoding/json"
 	"errors"
 	"testing"
 
@@ -144,5 +145,112 @@ func TestRotateServerCredential(t *testing.T) {
 	projects := fixture.Engine.Projects
 	if label := projects[len(projects)-1].Services["server"].Labels[deployment.ServerSecretsLabel]; label == firstLabel {
 		t.Fatal("the Server would not be recreated with the new credential")
+	}
+}
+
+// A crash can occur after the new password is durable but before the
+// desired generation or its readiness checkpoint is committed.
+func TestEmailRecoveryRestoresPasswordAfterCrash(t *testing.T) {
+	for _, stage := range []string{"secret-only", "desired-unverified", "committed"} {
+		t.Run(stage, func(t *testing.T) {
+			fixture := supervisortest.New(t)
+			job, err := fixture.Supervisor.UpdateEmail(supervisor.Local("test"), emailChange(t, fixture, "old.example.org", supervisor.PasswordReplace, "old password"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if done := fixture.WaitJob(t, job.ID); done.Status != state.JobSucceeded {
+				t.Fatalf("initial change = %+v", done)
+			}
+			old, err := fixture.Store.Desired()
+			if err != nil {
+				t.Fatal(err)
+			}
+			// This is the protected record that UpdateEmail writes before
+			// changing either the password or the generation.
+			recovery, err := json.Marshal(map[string]any{"generation": old.Number, "password": []byte("old password"), "hadPassword": true})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := fixture.Secrets.Put(secrets.SMTPRollback, recovery); err != nil {
+				t.Fatal(err)
+			}
+			if err := fixture.Secrets.Replace(secrets.SMTPPassword, []byte("new password")); err != nil {
+				t.Fatal(err)
+			}
+			if stage != "secret-only" {
+				next := old.Desired
+				email := *next.Email
+				email.Host = "new.example.org"
+				next.Email = &email
+				generation, err := fixture.Store.PutDesiredAt(old.Number, next, "interrupted test change")
+				if err != nil {
+					t.Fatal(err)
+				}
+				if stage == "committed" {
+					if err := fixture.Store.MarkApplied(generation.Number, true); err != nil {
+						t.Fatal(err)
+					}
+				}
+			}
+			rolledBack, err := fixture.Supervisor.RecoverEmailChange()
+			if err != nil || rolledBack != (stage != "committed") {
+				t.Fatalf("recovery = %v, %v", rolledBack, err)
+			}
+			wantPassword, wantHost := "old password", "old.example.org"
+			if stage == "committed" {
+				wantPassword, wantHost = "new password", "new.example.org"
+			}
+			password, err := fixture.Secrets.Read(secrets.SMTPPassword)
+			if err != nil || string(password) != wantPassword {
+				t.Fatal("recovery did not preserve the matching password")
+			}
+			view, err := fixture.Supervisor.Email()
+			if err != nil || view.Email == nil || view.Email.Host != wantHost {
+				t.Fatalf("recovered view = %+v, %v", view, err)
+			}
+			if fixture.Secrets.Exists(secrets.SMTPRollback) {
+				t.Fatal("the recovery record was not removed")
+			}
+			if again, err := fixture.Supervisor.RecoverEmailChange(); again || err != nil {
+				t.Fatalf("repeated recovery = %v, %v", again, err)
+			}
+		})
+	}
+}
+
+func TestFailedCredentialRotationRestoresPreviousToken(t *testing.T) {
+	fixture := supervisortest.New(t)
+	initial, err := fixture.Supervisor.Reconcile(supervisor.Local("test"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result := fixture.WaitJob(t, initial.ID); result.Status != state.JobSucceeded {
+		t.Fatalf("initial: %+v", result)
+	}
+	old, err := fixture.Secrets.Read(secrets.ServerCredential)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fixture.Engine.ApplyHook = func(_ *types.Project) error {
+		current, err := fixture.Secrets.Read(secrets.ServerCredential)
+		if err != nil {
+			return err
+		}
+		if string(current) != string(old) {
+			return errors.New("new server failed to start")
+		}
+		return nil
+	}
+	job, err := fixture.Supervisor.RotateServerCredential(supervisor.Local("test"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	result := fixture.WaitJob(t, job.ID)
+	if result.Status != state.JobFailed || result.Error == nil || result.Error.Code != "change_rolled_back" {
+		t.Fatalf("rotation: %+v", result)
+	}
+	current, err := fixture.Secrets.Read(secrets.ServerCredential)
+	if err != nil || string(current) != string(old) {
+		t.Fatal("previous credential was not restored")
 	}
 }

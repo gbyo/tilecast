@@ -35,7 +35,13 @@ export function SystemNetwork() {
         description={t("network.addressHint")}
       >
         {!publicUrl ? (
-          <FactListSkeleton rows={2} />
+          status.isPending || configuration.isPending ? (
+            <FactListSkeleton rows={2} />
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {t("connection.failed")}
+            </p>
+          )
         ) : (
           <FactList
             facts={[

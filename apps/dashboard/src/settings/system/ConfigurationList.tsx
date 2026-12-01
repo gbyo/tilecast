@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import type { ConfigurationSetting } from "../../api/domains/installation";
+import { useCapabilities } from "../../auth/capabilities";
 import { installationQueries } from "../../data/installation";
 import { apiErrorMessage, useFormatLocale } from "../../i18n";
 import { formatBytes } from "../../lib/formatBytes";
@@ -61,6 +62,8 @@ export function ConfigurationList({
   const { t } = useTranslation("system");
   const locale = useFormatLocale();
   const query = useQuery(installationQueries.configuration());
+  const { isOwner } = useCapabilities();
+  const status = useQuery(installationQueries.status());
   if (query.error)
     return (
       <Alert variant="destructive">
@@ -88,7 +91,12 @@ export function ConfigurationList({
   };
 
   const owner = (setting: ConfigurationSetting): string => {
-    if (setting.editableThrough === "email")
+    if (
+      setting.editableThrough === "email" &&
+      isOwner &&
+      !status.error &&
+      status.data?.connection?.state === "connected"
+    )
       return t("configuration.owners.editable");
     if (setting.owner === "installation")
       return t("configuration.owners.installation");

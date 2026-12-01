@@ -2,7 +2,8 @@
   "common": {
     "ownerOnly": "Only an Owner can do this.",
     "refresh": "Refresh",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "unavailable": "Not available on this installation right now."
   },
   "connection": {
     "reconnecting": {
@@ -187,7 +188,7 @@
     "linkMissing": {
       "title": "Studio lost its connection to the Supervisor",
       "impact": "Tilecast is running, but Studio cannot show live status or start repairs.",
-      "action": "Restart Tilecast Server to connect it again."
+      "action": "Check the Supervisor on the host. Studio reconnects automatically when it is reachable."
     },
     "stateUnreadable": {
       "title": "The Supervisor cannot read its records",
@@ -230,7 +231,7 @@
     "finished": "Finished",
     "technicalDetails": "Technical details",
     "interruptedHint": "The Supervisor stopped before this operation finished. Start a repair to finish it.",
-    "failedHint": "Nothing else changed. Review the issues on this page, then try again.",
+    "failedHint": "Review the issues on this page before trying again.",
     "kinds": {
       "reconcile": "Repair",
       "start": "Start services",
@@ -456,7 +457,7 @@
       "TILECAST_SMTP_PORT": "Mail server port",
       "TILECAST_SMTP_USERNAME": "Mail username",
       "TILECAST_SMTP_TLS": "Mail connection security",
-      "TILECAST_SMTP_ALLOW_INSECURE": "Trust a private certificate",
+      "TILECAST_SMTP_ALLOW_INSECURE": "Skip certificate verification",
       "TILECAST_SMTP_ALLOW_PLAINTEXT_AUTH": "Sign in without encryption",
       "TILECAST_SMTP_PASSWORD": "Mail password",
       "TILECAST_MEDIA_ROOT": "Media folder",
@@ -508,8 +509,8 @@
     "passwordStoredPlaceholder": "Stored",
     "passwordStoredHint": "A password is stored. Enter a new one to replace it.",
     "clearPassword": "Remove the stored password",
-    "allowInsecure": "Trust a private certificate",
-    "allowInsecureHint": "For a mail server with a certificate from your own authority. The connection stays encrypted.",
+    "allowInsecure": "Skip certificate verification",
+    "allowInsecureHint": "The connection is encrypted, but Tilecast does not verify the mail server’s identity. Use only on a network you trust.",
     "allowPlaintextAuth": "Allow sign-in without encryption",
     "allowPlaintextAuthHint": "Sends the password unencrypted. Use only on a network you control.",
     "apply": "Apply",
@@ -580,6 +581,7 @@
       "continue": "Continue setup",
       "dismiss": "Dismiss"
     },
-    "saveFailed": "The setup progress could not be saved."
+    "saveFailed": "The setup progress could not be saved.",
+    "timezoneSaveFailed": "The selected timezone could not be saved. Try again or change it later in General settings."
   }
 }

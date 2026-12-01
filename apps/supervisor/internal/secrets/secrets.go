@@ -31,6 +31,8 @@ const (
 	// SMTPPassword is the mail relay password that an Owner entered in
 	// Studio. It exists only when one is configured.
 	SMTPPassword = "smtp_password"
+	// SMTPRollback is a root-only recovery record. Never mount it into a container.
+	SMTPRollback = "smtp_rollback"
 )
 
 // maxSecretBytes caps a secret file. Every Managed secret is a short token.
@@ -52,7 +54,6 @@ var (
 // so a symbolic link inside the directory cannot redirect a read or a write
 // to a path outside it.
 type Store struct {
-	dir  string
 	root *os.Root
 }
 
@@ -77,7 +78,7 @@ func Open(dir string) (*Store, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open secret directory: %w", err)
 	}
-	return &Store{dir: dir, root: root}, nil
+	return &Store{root: root}, nil
 }
 
 // Create makes the secret directory with mode 0700 when it is absent, then
@@ -101,12 +102,7 @@ func (s *Store) Ensure(name string, randomBytes int) (bool, error) {
 		return false, err
 	}
 	if _, err := s.Read(name); err == nil {
-		// An earlier writer can have linked the secret and then failed to
-		// sync the directory. Sync again before the caller relies on it.
-		if err := syncDir(s.dir); err != nil {
-			return false, fmt.Errorf("sync secret directory: %w", err)
-		}
-		return false, nil
+		return false, s.syncDir()
 	} else if !errors.Is(err, ErrNotFound) {
 		return false, err
 	}
@@ -117,18 +113,7 @@ func (s *Store) Ensure(name string, randomBytes int) (bool, error) {
 	if err != nil {
 		return false, fmt.Errorf("generate secret %s: %w", name, err)
 	}
-	if err := s.writeNew(name, value); err != nil {
-		if errors.Is(err, fs.ErrExist) {
-			// Another process created it first. Keep theirs, after the
-			// directory entry is durable.
-			if err := syncDir(s.dir); err != nil {
-				return false, fmt.Errorf("sync secret directory: %w", err)
-			}
-			return false, nil
-		}
-		return false, err
-	}
-	return true, nil
+	return s.writeNew(name, value)
 }
 
 // NewToken returns randomBytes of cryptographic randomness as lowercase
@@ -186,7 +171,11 @@ func (s *Store) Put(name string, value []byte) error {
 	if len(value) == 0 || len(value) > maxSecretBytes {
 		return fmt.Errorf("secret %s: invalid length %d", name, len(value))
 	}
-	return s.writeNew(name, value)
+	created, err := s.writeNew(name, value)
+	if err == nil && !created {
+		return fs.ErrExist
+	}
+	return err
 }
 
 // replaceable lists the secrets that may be replaced. Replacing a database
@@ -195,7 +184,7 @@ func (s *Store) Put(name string, value []byte) error {
 var replaceable = map[string]bool{SetupCode: true, ServerCredential: true, SMTPPassword: true}
 
 // removable lists the optional secrets that may be deleted.
-var removable = map[string]bool{SMTPPassword: true}
+var removable = map[string]bool{SMTPPassword: true, SMTPRollback: true}
 
 // Replace atomically replaces a replaceable secret. A crash leaves either
 // the old or the new content, never a partial file.
@@ -212,22 +201,22 @@ func (s *Store) Replace(name string, value []byte) error {
 	if info, err := s.root.Lstat(name); err == nil && !info.Mode().IsRegular() {
 		return fmt.Errorf("%w: %s", ErrUnsafeFile, name)
 	}
-	temp, file, err := s.createTemp(name)
+	temp := "." + name + "." + rand.Text() + ".replace"
+	file, err := s.root.OpenFile(temp, os.O_WRONLY|os.O_CREATE|os.O_EXCL|syscall.O_NOFOLLOW, 0o600)
 	if err != nil {
 		return err
 	}
+	defer s.root.Remove(temp)
 	_, writeErr := file.Write(value)
 	syncErr := file.Sync()
 	closeErr := file.Close()
 	if err := errors.Join(writeErr, syncErr, closeErr); err != nil {
-		_ = s.root.Remove(temp)
 		return fmt.Errorf("write secret %s: %w", name, err)
 	}
 	if err := s.root.Rename(temp, name); err != nil {
-		_ = s.root.Remove(temp)
 		return fmt.Errorf("replace secret %s: %w", name, err)
 	}
-	return syncDir(s.dir)
+	return s.syncDir()
 }
 
 // Exists reports whether the secret exists. It does not validate the file.
@@ -239,42 +228,41 @@ func (s *Store) Exists(name string) bool {
 	return err == nil
 }
 
-func (s *Store) writeNew(name string, value []byte) error {
-	temp, file, err := s.createTemp(name)
+func (s *Store) writeNew(name string, value []byte) (bool, error) {
+	// Each writer owns its temporary name until publication or cleanup.
+	temp := "." + name + "." + rand.Text() + ".new"
+	file, err := s.root.OpenFile(temp, os.O_WRONLY|os.O_CREATE|os.O_EXCL|syscall.O_NOFOLLOW, 0o600)
 	if err != nil {
-		return err
+		return false, fmt.Errorf("create secret %s: %w", name, err)
 	}
+	defer s.root.Remove(temp)
 	_, writeErr := file.Write(value)
 	syncErr := file.Sync()
 	closeErr := file.Close()
 	if err := errors.Join(writeErr, syncErr, closeErr); err != nil {
-		_ = s.root.Remove(temp)
-		return fmt.Errorf("write secret %s: %w", name, err)
+		return false, fmt.Errorf("write secret %s: %w", name, err)
 	}
 	// Link refuses to replace an existing name, so two writers cannot both win.
 	if err := s.root.Link(temp, name); err != nil {
-		_ = s.root.Remove(temp)
-		return err
+		if !errors.Is(err, fs.ErrExist) {
+			return false, fmt.Errorf("publish secret %s: %w", name, err)
+		}
+		// Another writer won the final name. Validate its complete file.
+		if _, err := s.Read(name); err != nil {
+			return false, err
+		}
+		if err := s.root.Remove(temp); err != nil {
+			return false, fmt.Errorf("clean up secret %s: %w", name, err)
+		}
+		return false, s.syncDir()
 	}
 	if err := s.root.Remove(temp); err != nil {
-		return fmt.Errorf("finish secret %s: %w", name, err)
+		return false, fmt.Errorf("finish secret %s: %w", name, err)
 	}
-	return syncDir(s.dir)
-}
-
-// createTemp creates a private temporary file with a name of its own, so
-// two writers never share, remove, or link each other's file.
-func (s *Store) createTemp(name string) (string, *os.File, error) {
-	suffix := make([]byte, 8)
-	if _, err := rand.Read(suffix); err != nil {
-		return "", nil, fmt.Errorf("create secret %s: %w", name, err)
+	if err := s.syncDir(); err != nil {
+		return false, err
 	}
-	temp := "." + name + "." + hex.EncodeToString(suffix) + ".tmp"
-	file, err := s.root.OpenFile(temp, os.O_WRONLY|os.O_CREATE|os.O_EXCL|syscall.O_NOFOLLOW, 0o600)
-	if err != nil {
-		return "", nil, fmt.Errorf("create secret %s: %w", name, err)
-	}
-	return temp, file, nil
+	return true, nil
 }
 
 // Remove deletes a removable secret. Only optional secrets that an
@@ -289,21 +277,21 @@ func (s *Store) Remove(name string) error {
 	}
 	if err := s.root.Remove(name); err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
-			return nil
+			return s.syncDir()
 		}
 		return fmt.Errorf("remove secret %s: %w", name, err)
 	}
-	return syncDir(s.dir)
+	return s.syncDir()
 }
 
-func syncDir(dir string) error {
-	handle, err := os.Open(dir)
+func (s *Store) syncDir() error {
+	handle, err := s.root.Open(".")
 	if err != nil {
-		return err
+		return fmt.Errorf("open secret directory for sync: %w", err)
 	}
 	defer handle.Close()
-	if err := handle.Sync(); err != nil && !errors.Is(err, syscall.EINVAL) {
-		return err
+	if err := handle.Sync(); err != nil {
+		return fmt.Errorf("sync secret directory: %w", err)
 	}
 	return nil
 }

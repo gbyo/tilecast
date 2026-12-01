@@ -242,7 +242,8 @@ paths:
             (setup_code_invalid), or expired (setup_code_expired).
         "409": { description: Setup was already completed }
         "422": { description: Validation failed }
-        "429": { description: Too many incorrect setup codes (setup_code_locked) }
+        "429":
+          { description: Too many incorrect setup codes (setup_code_locked) }
   /api/v1/auth/setup/code:
     post:
       operationId: verifySetupCode
@@ -263,10 +264,17 @@ paths:
                 setupCode: { type: string, maxLength: 64 }
       responses:
         "204": { description: The code is correct and not expired }
-        "403": { description: "Code missing (setup_code_required), incorrect (setup_code_invalid), or expired (setup_code_expired)" }
-        "404": { description: This installation does not use a setup code (setup_code_not_used) }
+        "403":
+          {
+            description: "Code missing (setup_code_required), incorrect (setup_code_invalid), or expired (setup_code_expired)",
+          }
+        "404":
+          {
+            description: This installation does not use a setup code (setup_code_not_used),
+          }
         "409": { description: Setup was already completed (setup_complete) }
-        "429": { description: Too many incorrect setup codes (setup_code_locked) }
+        "429":
+          { description: Too many incorrect setup codes (setup_code_locked) }
   /api/v1/auth/login:
     post:
       operationId: login
@@ -9623,6 +9631,7 @@ paths:
   /api/v1/system/installation:
     get:
       operationId: systemInstallation
+      security: [{ sessionCookie: [] }]
       description: >-
         Requires system.manage and a Tilecast Studio browser session; API
         grants are refused. Reports the installation method (Tilecast
@@ -9641,10 +9650,14 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/InstallationStatus" }
         "401": { description: Dashboard authentication required }
-        "403": { description: system.manage or a Studio session is required (studio_session_required) }
+        "403":
+          {
+            description: system.manage or a Studio session is required (studio_session_required),
+          }
   /api/v1/system/storage:
     get:
       operationId: systemStorage
+      security: [{ sessionCookie: [] }]
       description: >-
         Requires system.manage and a Studio session. Free and total space of
         the file systems that hold Tilecast data, the host container storage
@@ -9667,6 +9680,7 @@ paths:
   /api/v1/system/resources:
     get:
       operationId: systemResources
+      security: [{ sessionCookie: [] }]
       description: >-
         Requires system.manage and a Studio session. Resource use measured
         by the Server process itself, the database pool, queued work, and,
@@ -9684,9 +9698,11 @@ paths:
                   data: { $ref: "#/components/schemas/ResourceReport" }
         "401": { description: Dashboard authentication required }
         "403": { description: system.manage or a Studio session is required }
+        "503": { description: Resource measurements are unavailable }
   /api/v1/system/configuration:
     get:
       operationId: systemConfiguration
+      security: [{ sessionCookie: [] }]
       description: >-
         Requires system.manage and a Studio session. The deployment settings
         that System settings explains, each with its owner: the Managed
@@ -9708,6 +9724,7 @@ paths:
   /api/v1/system/managed/diagnostics:
     get:
       operationId: managedDiagnostics
+      security: [{ sessionCookie: [] }]
       description: >-
         Requires system.manage and a Studio session on Tilecast Managed.
         Runs every Supervisor diagnostic check.
@@ -9723,11 +9740,16 @@ paths:
                   data: { $ref: "#/components/schemas/ManagedDiagnostics" }
         "401": { description: Dashboard authentication required }
         "403": { description: system.manage or a Studio session is required }
-        "409": { description: Not a Tilecast Managed installation (not_managed) }
-        "503": { description: Supervisor unreachable (supervisor_unavailable) or incompatible (supervisor_incompatible) }
+        "409":
+          { description: Not a Tilecast Managed installation (not_managed) }
+        "503":
+          {
+            description: Supervisor unreachable (supervisor_unavailable) or incompatible (supervisor_incompatible),
+          }
   /api/v1/system/managed/jobs:
     get:
       operationId: listManagedJobs
+      security: [{ sessionCookie: [] }]
       description: >-
         Requires system.manage and a Studio session on Tilecast Managed.
         Recent Supervisor maintenance jobs, newest first.
@@ -9756,11 +9778,13 @@ paths:
         "400": { description: Invalid limit }
         "401": { description: Dashboard authentication required }
         "403": { description: system.manage or a Studio session is required }
-        "409": { description: Not a Tilecast Managed installation (not_managed) }
+        "409":
+          { description: Not a Tilecast Managed installation (not_managed) }
         "503": { description: Supervisor unreachable or incompatible }
   /api/v1/system/managed/jobs/{id}:
     get:
       operationId: getManagedJob
+      security: [{ sessionCookie: [] }]
       description: >-
         Requires system.manage and a Studio session on Tilecast Managed. One
         maintenance job with its phase, checkpoints, and progress events.
@@ -9782,11 +9806,13 @@ paths:
         "401": { description: Dashboard authentication required }
         "403": { description: system.manage or a Studio session is required }
         "404": { description: Job not found (job_not_found) }
-        "409": { description: Not a Tilecast Managed installation (not_managed) }
+        "409":
+          { description: Not a Tilecast Managed installation (not_managed) }
         "503": { description: Supervisor unreachable or incompatible }
   /api/v1/system/managed/logs:
     get:
       operationId: managedLogs
+      security: [{ sessionCookie: [] }]
       description: >-
         Owner only, with system.manage and a Studio session. The most recent
         output of one Tilecast service. The Supervisor bounds the output to
@@ -9812,12 +9838,22 @@ paths:
                   data: { $ref: "#/components/schemas/ManagedLogs" }
         "400": { description: Invalid service or tail }
         "401": { description: Dashboard authentication required }
-        "403": { description: "Owner, system.manage, and a Studio session are required (owner_required)" }
-        "409": { description: Not a Tilecast Managed installation (not_managed) }
+        "403":
+          {
+            description: "Owner, system.manage, and a Studio session are required (owner_required)",
+          }
+        "409":
+          { description: Not a Tilecast Managed installation (not_managed) }
         "503": { description: Supervisor unreachable or incompatible }
   /api/v1/system/managed/repair:
     post:
       operationId: repairManagedInstallation
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema: { type: string }
       description: >-
         Owner only, with system.manage, a Studio session, and CSRF. Starts a
         Supervisor reconcile that brings the installation back to its
@@ -9839,14 +9875,27 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/ManagedJob" }
         "401": { description: Dashboard authentication required }
-        "403": { description: "Owner, system.manage, a Studio session, and CSRF are required" }
-        "409": { description: Another maintenance job is running (maintenance_in_progress) or not Managed }
+        "403":
+          {
+            description: "Owner, system.manage, a Studio session, and CSRF are required",
+          }
+        "409":
+          {
+            description: Another maintenance job is running (maintenance_in_progress) or not Managed,
+          }
         "422": { description: Confirmation missing (confirmation_required) }
-        "429": { description: The operation ran recently (maintenance_rate_limited) }
+        "429":
+          { description: The operation ran recently (maintenance_rate_limited) }
         "503": { description: Supervisor unreachable or incompatible }
   /api/v1/system/managed/restart:
     post:
       operationId: restartManagedServices
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema: { type: string }
       description: >-
         Owner only, with system.manage, a Studio session, and CSRF. Restarts
         the Tilecast Server, its database, or both. Stopping Tilecast is not
@@ -9867,14 +9916,22 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/ManagedJob" }
         "401": { description: Dashboard authentication required }
-        "403": { description: "Owner, system.manage, a Studio session, and CSRF are required" }
-        "409": { description: Another maintenance job is running (maintenance_in_progress) or not Managed }
+        "403":
+          {
+            description: "Owner, system.manage, a Studio session, and CSRF are required",
+          }
+        "409":
+          {
+            description: Another maintenance job is running (maintenance_in_progress) or not Managed,
+          }
         "422": { description: Invalid service or confirmation missing }
-        "429": { description: The operation ran recently (maintenance_rate_limited) }
+        "429":
+          { description: The operation ran recently (maintenance_rate_limited) }
         "503": { description: Supervisor unreachable or incompatible }
   /api/v1/system/managed/email:
     get:
       operationId: getManagedEmail
+      security: [{ sessionCookie: [] }]
       description: >-
         Requires system.manage and a Studio session on Tilecast Managed. The
         mail relay that the Supervisor provides to the Server. The password
@@ -9891,10 +9948,17 @@ paths:
                   data: { $ref: "#/components/schemas/ManagedEmailView" }
         "401": { description: Dashboard authentication required }
         "403": { description: system.manage or a Studio session is required }
-        "409": { description: Not a Tilecast Managed installation (not_managed) }
+        "409":
+          { description: Not a Tilecast Managed installation (not_managed) }
         "503": { description: Supervisor unreachable or incompatible }
     put:
       operationId: updateManagedEmail
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema: { type: string }
       description: >-
         Owner only, with system.manage, a Studio session, and CSRF. Changes
         the mail relay in a Supervisor job that stores the password as a
@@ -9918,10 +9982,17 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/ManagedJob" }
         "401": { description: Dashboard authentication required }
-        "403": { description: "Owner, system.manage, a Studio session, and CSRF are required" }
-        "409": { description: "The configuration changed (configuration_changed), maintenance is running, or not Managed" }
+        "403":
+          {
+            description: "Owner, system.manage, a Studio session, and CSRF are required",
+          }
+        "409":
+          {
+            description: "The configuration changed (configuration_changed), maintenance is running, or not Managed",
+          }
         "422": { description: Invalid settings (invalid_setting) }
-        "429": { description: The operation ran recently (maintenance_rate_limited) }
+        "429":
+          { description: The operation ran recently (maintenance_rate_limited) }
         "503": { description: Supervisor unreachable or incompatible }
   /api/v1/system/mosaic:
     get:
@@ -12785,7 +12856,19 @@ components:
     InstallationStatus:
       type: object
       additionalProperties: false
-      required: [method, health, server, release, operations, issues, services, checks, checkedAt, maintenance]
+      required:
+        [
+          method,
+          health,
+          server,
+          release,
+          operations,
+          issues,
+          services,
+          checks,
+          checkedAt,
+          maintenance,
+        ]
       properties:
         method: { type: string, enum: [managed, container] }
         health:
@@ -12807,8 +12890,13 @@ components:
           additionalProperties: false
           required: [state, checkedAt]
           properties:
-            state: { type: string, enum: [connected, unavailable, incompatible] }
-            reason: { type: string, enum: [unreachable, credential_rejected, protocol, not_checked] }
+            state:
+              { type: string, enum: [connected, unavailable, incompatible] }
+            reason:
+              {
+                type: string,
+                enum: [unreachable, credential_rejected, protocol, not_checked],
+              }
             checkedAt: { type: string, format: date-time }
             lastContactAt: { type: string, format: date-time }
         supervisor:
@@ -12822,7 +12910,11 @@ components:
           additionalProperties: false
           required: [verification, channel, version]
           properties:
-            verification: { type: string, enum: [verified, unverified, not_applicable, unknown] }
+            verification:
+              {
+                type: string,
+                enum: [verified, unverified, not_applicable, unknown],
+              }
             channel: { type: string }
             version: { type: string }
             commit: { type: string }
@@ -12831,7 +12923,20 @@ components:
         operations:
           type: array
           description: Supervisor operations that the negotiated protocol offers Studio.
-          items: { type: string, enum: [diagnostics, jobs, logs, repair, restart, email-settings, resources] }
+          items:
+            {
+              type: string,
+              enum:
+                [
+                  diagnostics,
+                  jobs,
+                  logs,
+                  repair,
+                  restart,
+                  email-settings,
+                  resources,
+                ],
+            }
         runningJob: { $ref: "#/components/schemas/ManagedJob" }
         issues:
           type: array
@@ -12880,9 +12985,17 @@ components:
       additionalProperties: false
       required: [key, severity, title, since]
       properties:
-        key: { type: string, description: "Stable issue key, for example server-not-ready or low-disk-disk-docker." }
+        key:
+          {
+            type: string,
+            description: "Stable issue key, for example server-not-ready or low-disk-disk-docker.",
+          }
         severity: { type: string, enum: [critical, warning, info] }
-        title: { type: string, description: English title; Studio explains known keys in the reader's language. }
+        title:
+          {
+            type: string,
+            description: English title; Studio explains known keys in the reader's language.,
+          }
         since: { type: string, format: date-time }
         repairs:
           type: array
@@ -12905,8 +13018,16 @@ components:
       required: [id, kind, status, requester, progress, createdAt]
       properties:
         id: { type: string, format: uuid }
-        kind: { type: string, description: "reconcile, start, stop, restart, setup-code, email-settings, or server-credential" }
-        status: { type: string, enum: [queued, running, succeeded, failed, interrupted] }
+        kind:
+          {
+            type: string,
+            description: "reconcile, start, stop, restart, setup-code, email-settings, or server-credential",
+          }
+        status:
+          {
+            type: string,
+            enum: [queued, running, succeeded, failed, interrupted],
+          }
         requester:
           type: string
           enum: [studio, local-administrator, supervisor]
@@ -13016,7 +13137,12 @@ components:
       additionalProperties: false
       required: [revision, email]
       properties:
-        revision: { type: integer, minimum: 0, description: The deployment generation the settings were read from. }
+        revision:
+          {
+            type: integer,
+            minimum: 0,
+            description: The deployment generation the settings were read from.,
+          }
         email:
           oneOf:
             - $ref: "#/components/schemas/ManagedEmailSettings"
@@ -13027,7 +13153,11 @@ components:
       required: [revision, enabled, passwordAction]
       properties:
         revision: { type: integer, minimum: 0 }
-        enabled: { type: boolean, description: False turns email off and removes the stored password. }
+        enabled:
+          {
+            type: boolean,
+            description: False turns email off and removes the stored password.,
+          }
         host: { type: string, maxLength: 253 }
         port: { type: integer, minimum: 1, maximum: 65535 }
         username: { type: string, maxLength: 256 }
@@ -13068,8 +13198,13 @@ components:
             additionalProperties: false
             required: [id, status, bytes, files]
             properties:
-              id: { type: string, enum: [media, backups, updates, packages, database] }
-              status: { type: string, enum: [measured, incomplete, unavailable] }
+              id:
+                {
+                  type: string,
+                  enum: [media, backups, updates, packages, database],
+                }
+              status:
+                { type: string, enum: [measured, incomplete, unavailable] }
               bytes: { type: integer, minimum: 0 }
               files: { type: integer, minimum: 0 }
         measuredAt: { type: string, format: date-time }
@@ -13105,7 +13240,14 @@ components:
         work:
           type: object
           additionalProperties: false
-          required: [mediaWorkers, mediaJobsQueued, mediaJobsRunning, connectedScreens, pendingCommands]
+          required:
+            [
+              mediaWorkers,
+              mediaJobsQueued,
+              mediaJobsRunning,
+              connectedScreens,
+              pendingCommands,
+            ]
           properties:
             mediaWorkers: { type: integer }
             mediaJobsQueued: { type: integer }
@@ -13140,10 +13282,24 @@ components:
           items:
             type: object
             additionalProperties: false
-            required: [key, section, owner, secret, configured, matchesDefault, restartRequired]
+            required:
+              [
+                key,
+                section,
+                owner,
+                secret,
+                configured,
+                matchesDefault,
+                restartRequired,
+              ]
             properties:
               key: { type: string }
-              section: { type: string, enum: [network, email, storage, performance, general, security] }
+              section:
+                {
+                  type: string,
+                  enum:
+                    [network, email, storage, performance, general, security],
+                }
               owner: { type: string, enum: [installation, external, default] }
               secret: { type: boolean }
               value: { type: string }

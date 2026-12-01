@@ -76,6 +76,7 @@ export function sortIssues(issues: ManagedIssue[]): ManagedIssue[] {
   const rank = { critical: 0, warning: 1, info: 2 } as const;
   return [...issues].sort(
     (a, b) =>
-      rank[a.severity] - rank[b.severity] || a.since.localeCompare(b.since),
+      rank[a.severity] - rank[b.severity] ||
+      Date.parse(a.since) - Date.parse(b.since),
   );
 }

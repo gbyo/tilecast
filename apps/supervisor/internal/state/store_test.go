@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/tilecast/tilecast/apps/supervisor/internal/deployment"
 	bolt "go.etcd.io/bbolt"
@@ -196,19 +197,23 @@ func TestStateFileIsExclusive(t *testing.T) {
 func TestIssuesKeepFirstDetection(t *testing.T) {
 	store := open(t, filepath.Join(t.TempDir(), "supervisor.db"))
 	defer store.Close()
+	now := time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC)
+	store.now = func() time.Time { return now }
 	first, err := store.RecordIssue("docker-unavailable")
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, _ := store.RecordIssue("docker-unavailable")
-	if !first.Equal(second) {
+	now = now.Add(time.Minute)
+	second, err := store.RecordIssue("docker-unavailable")
+	if err != nil || !first.Equal(second) {
 		t.Fatal("detection time moved")
 	}
 	if err := store.ClearIssues(nil); err != nil {
 		t.Fatal(err)
 	}
-	third, _ := store.RecordIssue("docker-unavailable")
-	if third.Equal(first) && third.Before(first) {
+	now = now.Add(time.Minute)
+	third, err := store.RecordIssue("docker-unavailable")
+	if err != nil || third.Equal(first) || !third.Equal(now) {
 		t.Fatal("cleared issue kept its time")
 	}
 }

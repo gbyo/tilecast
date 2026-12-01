@@ -255,6 +255,21 @@ need a Docker Engine and a Server image built from the same commit. The package
 test also needs a `tilecast-supervisor` package for the Engine architecture
 and privileged containers. See [Tilecast Managed](tilecast-managed.md#tests).
 
+Phase 3 also requires the restricted Unix socket integration tests. They
+check peer uid, token rotation, protocol negotiation, and the read-only
+mount from a real Server container. The Server integration tests use
+`TEST_DATABASE_URL` and cover Studio session authorization, CSRF, Owner
+operations, disconnected and incompatible Supervisor states, and setup
+code checks. Supervisor settings tests cover SMTP rollback and recovery
+from an interrupted change. Studio Vitest covers System and guided setup.
+Run locale parity, type checking, lint, OpenAPI compatibility, generated
+contracts, and docs checks for changes to these interfaces.
+
+A build container without Docker, systemd, or Unix socket permissions
+cannot qualify the host lifecycle. Run the real package and Docker tests
+on a Linux host, then qualify the supported VM distributions and reboot
+paths before release.
+
 Studio produces a terminal summary, JSON summary, LCOV data, and HTML. Server and CLI jobs produce Go profiles. Each CI job writes a summary to the Actions job summary and uploads the coverage files.
 
 Each server integration-test package creates a temporary PostgreSQL database from `TEST_DATABASE_URL` and drops it after the package exits, including after a test failure. The database role needs permission to create and drop databases. Existing advisory locks still serialize tests inside the same package database; separate packages no longer share fixture tables or locks. The CI command uses normal Go package parallelism. Reproduce the server race job with `TEST_DATABASE_URL` set and `go test -race ./...` from `apps/server`.

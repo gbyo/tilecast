@@ -141,6 +141,7 @@ key and recovery implications.
 ## Authentication
 
 - `GET /api/v1/auth/status` — returns `setupRequired`, `setupCodeRequired` (only while setup is required on an installation with a setup code), `authenticated`, `passkeysAvailable`, `passkeysUnavailableReason`, and, for a valid session, the user, CSRF token, `authMethod`, and `mfaEnrollmentRequired`.
+- `POST /api/v1/auth/setup/code` — checks the setup code without consuming it or creating an account. It shares the setup code and authentication rate limits. Container installations return `setup_code_not_used`.
 - `POST /api/v1/auth/setup` — creates the single organization and first owner. Available exactly once. When `TILECAST_SETUP_CODE_FILE` is set (Tilecast Managed), the body must carry `setupCode`; a missing, wrong, or expired code answers `403` (`setup_code_required`, `setup_code_invalid`, `setup_code_expired`), and ten wrong codes in 15 minutes answer `429 setup_code_locked`.
 - `POST /api/v1/auth/login` — verifies a password. Creates a session, or returns a multi-factor challenge.
 - `POST /api/v1/auth/logout` — revokes the current session. Requires the session cookie and `X-CSRF-Token` header.
@@ -547,3 +548,34 @@ Notification volume is derived from incidents, not from events: each incident no
 `GET /api/v1/provider-catalog` returns the legacy compatibility catalog. `GET /api/v1/content-definitions` returns the authoritative release definitions. `POST /api/v1/widgets/compile-preview` compiles an authorized draft into the same resolved declarative presentation document used by v13 manifests.
 
 Player heartbeats may include `presentationSchemaVersions`, `nativePresentationCapabilities`, `webRuntimeVersion`, and `webBundleLimitBytes`. The server uses these bounded fields for v13 negotiation; they never authorize arbitrary executable features.
+
+## Installation management
+
+These routes are Studio-session only and require `system.manage`. They are
+not integration, plugin, MCP, or Player APIs.
+
+- `GET /api/v1/system/installation` reports Container or Managed, health,
+  local checks, release verification, and supported host operations. A
+  disconnected or incompatible Supervisor is still Managed.
+- `GET /api/v1/system/storage`, `/api/v1/system/resources`, and
+  `/api/v1/system/configuration` report measured storage and resources,
+  and deployment setting ownership. They never return secrets.
+- `GET /api/v1/system/managed/diagnostics`, `/api/v1/system/managed/jobs`,
+  and `/api/v1/system/managed/jobs/{id}` report Supervisor checks and
+  durable job history.
+- `GET /api/v1/system/managed/email` returns the mail relay configuration
+  and revision, with only a password-present flag.
+- `GET /api/v1/system/managed/logs` requires an Owner. The log output is
+  bounded and redacted.
+- `POST /api/v1/system/managed/repair` and
+  `POST /api/v1/system/managed/restart` require an Owner, CSRF, and explicit
+  confirmation. Restart accepts only Server, PostgreSQL, or both.
+- `PUT /api/v1/system/managed/email` requires an Owner and CSRF. It accepts
+  a revision and password action, and returns a job. The password is never
+  returned or recorded in audit rows.
+
+Mutation responses use HTTP 202. Host operations on Container return
+`409 not_managed`; a disconnected or incompatible Supervisor returns
+HTTP 503. A busy job or stale revision returns HTTP 409. Rate limits return
+HTTP 429. Use the job status endpoint to recover progress after reload or
+Server restart. The exact payloads are in the [OpenAPI contract](openapi.yaml).

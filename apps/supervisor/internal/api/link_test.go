@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"strings"
 	"testing"
@@ -368,5 +369,48 @@ func TestRedactLog(t *testing.T) {
 	}
 	if !strings.Contains(output, "ordinary line with 42 numbers") {
 		t.Fatalf("output lost an ordinary line:\n%s", output)
+	}
+}
+
+func TestLinkHandlerChecksPeerAndCurrentCredentialForEveryRequest(t *testing.T) {
+	fixture := supervisortest.New(t)
+	token := strings.Repeat("a", 64)
+	if err := fixture.Secrets.Put(secrets.ServerCredential, []byte(token)); err != nil {
+		t.Fatal(err)
+	}
+	credential := func() ([]byte, error) { return fixture.Secrets.Read(secrets.ServerCredential) }
+	link := NewLinkServer(fixture.Supervisor, credential, []int{ServerUID}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	handler := link.Handler()
+	request := func(uid int, value string) int {
+		req := httptest.NewRequest(http.MethodPost, "/v1/handshake", strings.NewReader(`{"protocols":[1],"serverVersion":"test"}`))
+		req.Header.Set("Authorization", "Bearer "+value)
+		req.Header.Set("Content-Type", "application/json")
+		req = req.WithContext(context.WithValue(req.Context(), contextKey{}, peerResult{peer: Peer{UID: uid}}))
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, req)
+		return response.Code
+	}
+	for _, tc := range []struct {
+		uid        int
+		credential string
+		want       int
+	}{
+		{0, token, http.StatusForbidden},
+		{ServerUID, "invalid", http.StatusUnauthorized},
+		{ServerUID, token, http.StatusOK},
+	} {
+		if got := request(tc.uid, tc.credential); got != tc.want {
+			t.Fatalf("uid %d: status %d, want %d", tc.uid, got, tc.want)
+		}
+	}
+	newToken := strings.Repeat("b", 64)
+	if err := fixture.Secrets.Replace(secrets.ServerCredential, []byte(newToken)); err != nil {
+		t.Fatal(err)
+	}
+	if got := request(ServerUID, token); got != http.StatusUnauthorized {
+		t.Fatalf("old credential accepted: %d", got)
+	}
+	if got := request(ServerUID, newToken); got != http.StatusOK {
+		t.Fatalf("new credential refused: %d", got)
 	}
 }

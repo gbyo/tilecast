@@ -80,12 +80,26 @@ const SetupCodeLabel = "org.tilecast.setup-code-issued"
 // directory is used only for relative paths that Compose resolves; the
 // template has none that reach the host file system.
 func Render(ctx context.Context, desired DesiredState, secrets Secrets, policy Policy, workingDir string) (*types.Project, error) {
+	return render(ctx, desired, &secrets, policy, workingDir)
+}
+
+// RenderLifecycle renders the same restricted project without loading secret
+// values. Only operations on existing containers may use this model.
+func RenderLifecycle(ctx context.Context, desired DesiredState, policy Policy, workingDir string) (*types.Project, error) {
+	return render(ctx, desired, nil, policy, workingDir)
+}
+
+func render(ctx context.Context, desired DesiredState, secrets *Secrets, policy Policy, workingDir string) (*types.Project, error) {
 	if err := desired.Validate(); err != nil {
 		return nil, err
 	}
-	setupCode, err := secrets.validate()
-	if err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrInvalid, err)
+	var setupCode setupcode.Document
+	if secrets != nil {
+		var err error
+		setupCode, err = secrets.validate()
+		if err != nil {
+			return nil, fmt.Errorf("%w: %v", ErrInvalid, err)
+		}
 	}
 	environment := types.Mapping{
 		"TILECAST_PROJECT":        desired.ProjectName,
@@ -129,8 +143,10 @@ func Render(ctx context.Context, desired DesiredState, secrets Secrets, policy P
 	if desired.Platform != "" {
 		server.Platform = desired.Platform
 	}
-	server.Labels = server.Labels.Add(SetupCodeLabel, setupCode.IssuedAt.UTC().Format(time.RFC3339Nano))
-	server.Labels = server.Labels.Add(ServerSecretsLabel, serverSecretsFingerprint(secrets))
+	if secrets != nil {
+		server.Labels = server.Labels.Add(SetupCodeLabel, setupCode.IssuedAt.UTC().Format(time.RFC3339Nano))
+		server.Labels = server.Labels.Add(ServerSecretsLabel, serverSecretsFingerprint(*secrets))
+	}
 	if policy.ServerSocketDir != "" {
 		// The one bind mount of the project: the fixed Server socket
 		// directory, read-only. Its path comes from the Supervisor build
@@ -143,7 +159,7 @@ func Render(ctx context.Context, desired DesiredState, secrets Secrets, policy P
 			Bind:     &types.ServiceVolumeBind{CreateHostPath: true},
 		})
 	}
-	if err := applyEmail(&server, project, desired.Email, secrets.SMTPPassword); err != nil {
+	if err := applyEmail(&server, project, desired.Email, secrets); err != nil {
 		return nil, err
 	}
 	project.Services[ServiceServer] = server
@@ -153,25 +169,28 @@ func Render(ctx context.Context, desired DesiredState, secrets Secrets, policy P
 		project.Services[ServicePostgres] = postgres
 	}
 
-	databaseURL := (&url.URL{
-		Scheme:   "postgres",
-		User:     url.UserPassword("tilecast", secrets.PostgresPassword),
-		Host:     "postgres:5432",
-		Path:     "/tilecast",
-		RawQuery: "sslmode=disable",
-	}).String()
 	// Compose copies environment-sourced secrets into the container and
 	// applies the uid, gid, and mode of the reference. Compose 5.8 also
 	// bind-mounts content-sourced secrets, so content is not used.
-	project.Environment = types.Mapping{
-		secretVariables["postgres_password"]:        secrets.PostgresPassword,
-		secretVariables["database_url"]:             databaseURL,
-		secretVariables["presentation_network_key"]: secrets.PresentationNetworkKey,
-		secretVariables["setup_code"]:               string(secrets.SetupCode),
-		secretVariables["supervisor_token"]:         secrets.ServerCredential,
-	}
-	if desired.Email != nil && desired.Email.PasswordSet {
-		project.Environment[secretVariables["smtp_password"]] = secrets.SMTPPassword
+	project.Environment = types.Mapping{}
+	if secrets != nil {
+		databaseURL := (&url.URL{
+			Scheme:   "postgres",
+			User:     url.UserPassword("tilecast", secrets.PostgresPassword),
+			Host:     "postgres:5432",
+			Path:     "/tilecast",
+			RawQuery: "sslmode=disable",
+		}).String()
+		project.Environment = types.Mapping{
+			secretVariables["postgres_password"]:        secrets.PostgresPassword,
+			secretVariables["database_url"]:             databaseURL,
+			secretVariables["presentation_network_key"]: secrets.PresentationNetworkKey,
+			secretVariables["setup_code"]:               string(secrets.SetupCode),
+			secretVariables["supervisor_token"]:         secrets.ServerCredential,
+		}
+		if desired.Email != nil && desired.Email.PasswordSet {
+			project.Environment[secretVariables["smtp_password"]] = secrets.SMTPPassword
+		}
 	}
 
 	// The Compose SDK loader labels every service with its project and
@@ -188,7 +207,7 @@ func Render(ctx context.Context, desired DesiredState, secrets Secrets, policy P
 		project.Services[name] = service
 	}
 
-	if err := CheckProject(project, desired, policy); err != nil {
+	if err := checkProject(project, desired, policy, secrets != nil); err != nil {
 		return nil, err
 	}
 	return project, nil
@@ -207,9 +226,9 @@ var secretVariables = map[string]string{
 // applyEmail sets the mail relay variables of the Server as typed values,
 // never through interpolation, and keeps the mail password secret only
 // when one is in use.
-func applyEmail(server *types.ServiceConfig, project *types.Project, email *EmailSettings, password string) error {
+func applyEmail(server *types.ServiceConfig, project *types.Project, email *EmailSettings, secrets *Secrets) error {
 	usePassword := email != nil && email.PasswordSet
-	if usePassword && password == "" {
+	if usePassword && secrets != nil && secrets.SMTPPassword == "" {
 		return fmt.Errorf("%w: the mail password secret is missing", ErrInvalid)
 	}
 	if !usePassword {

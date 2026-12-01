@@ -646,7 +646,8 @@
       "content": "Conteúdo e reprodução",
       "players": "Gerenciamento Player",
       "operations": "Operações",
-      "tools": "Ferramentas do sistema"
+      "tools": "Ferramentas do sistema",
+      "system": "Sistema"
     },
     "items": {
       "general": "Geral",
@@ -675,7 +676,13 @@
       "import-export": "Importar e exportar",
       "dependency-graph": "Explorador de Dependências",
       "preferences": "Preferências",
-      "roles": "Funções"
+      "roles": "Funções",
+      "system-network": "Rede",
+      "system-updates": "Atualizações",
+      "system-storage": "Armazenamento",
+      "system-performance": "Performance",
+      "system-email": "e-mail",
+      "system-diagnostics": "Diagnóstico e reparação"
     },
     "sections": {
       "general": {
@@ -785,6 +792,30 @@
       "roles": {
         "title": "Funções",
         "description": "Decida o que as pessoas podem fazer. Use as funções integradas ou crie as suas próprias e atribua-as na página Usuários."
+      },
+      "system-network": {
+        "title": "Rede",
+        "description": "Como navegadores e ecrãs alcançam esta instalação."
+      },
+      "system-updates": {
+        "title": "Atualizações",
+        "description": "O lançamento instalado Tilecast e como ele é verificado."
+      },
+      "system-storage": {
+        "title": "Armazenamento",
+        "description": "Espaço livre e o que o usa."
+      },
+      "system-performance": {
+        "title": "Performance",
+        "description": "Utilização de recursos do Tilecast e do computador hospedeiro."
+      },
+      "system-email": {
+        "title": "e-mail",
+        "description": "O servidor de correio que envia notificações."
+      },
+      "system-diagnostics": {
+        "title": "Diagnóstico e reparação",
+        "description": "Problemas, reparações, logs e história de manutenção."
       }
     }
   },
@@ -1954,7 +1985,8 @@
       "categoriesHint": "Selecione nenhum para receber todas as categorias.",
       "adding": "Adicionando…",
       "add": "Adicionar webhook"
-    }
+    },
+    "smtpSetupManaged": "Configurar o servidor de correio em <link>System → Email</link>."
   },
   "operations": {
     "system": {

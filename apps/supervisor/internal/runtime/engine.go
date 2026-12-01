@@ -31,8 +31,8 @@ import (
 // API 1.44 is Docker Engine 25.0.
 const MinimumAPIVersion = "1.44"
 
-// PullTimeout bounds the image download of one apply.
-var PullTimeout = 20 * time.Minute
+// PullTimeout bounds an image download independently of readiness.
+const PullTimeout = 20 * time.Minute
 
 // ErrNotManaged answers a request for a resource the Supervisor does not own.
 var ErrNotManaged = errors.New("resource is not part of the managed project")
@@ -131,21 +131,13 @@ func (e *Engine) Apply(ctx context.Context, project *types.Project, progress Pro
 	if err != nil {
 		return err
 	}
-	// The pull has its own deadline, so a stalled registry cannot hold the
-	// maintenance slot until the health wait ends. The images are pinned
-	// to digests and the template sets pull_policy missing, so an image
-	// that is already present is never downloaded again and a host without
-	// registry access can still recreate a container.
-	pullCtx, cancelPull := context.WithTimeout(ctx, PullTimeout)
-	err = service.Pull(pullCtx, project, api.PullOptions{})
-	pullErr := pullCtx.Err()
-	cancelPull()
-	if err != nil {
+	// Pull has its own deadline; the health wait below receives the full
+	// timeout independently. The project's missing-image policy allows
+	// cached digest-pinned images to be used when the registry is offline.
+	if err := pullWithDeadline(ctx, PullTimeout, func(pullCtx context.Context) error {
+		return service.Pull(pullCtx, project, api.PullOptions{})
+	}); err != nil {
 		return fmt.Errorf("pull images: %w", err)
-	}
-	// The SDK can return nil from an interrupted pull.
-	if pullErr != nil {
-		return fmt.Errorf("pull images: %w", pullErr)
 	}
 	return service.Up(ctx, project, api.UpOptions{
 		Create: api.CreateOptions{
@@ -157,6 +149,15 @@ func (e *Engine) Apply(ctx context.Context, project *types.Project, progress Pro
 		},
 		Start: api.StartOptions{Project: project, Wait: true, WaitTimeout: timeout},
 	})
+}
+
+func pullWithDeadline(ctx context.Context, timeout time.Duration, pull func(context.Context) error) error {
+	pullCtx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	err := pull(pullCtx)
+	// Compose can return nil when an interrupted pull ends. Never start
+	// containers based on an incomplete pull.
+	return errors.Join(err, pullCtx.Err())
 }
 
 // Start starts stopped services of the project.
@@ -178,11 +179,41 @@ func (e *Engine) Stop(ctx context.Context, project *types.Project, services []st
 	if _, err := scope(project, services); err != nil {
 		return err
 	}
-	service, err := e.compose(progress)
+	// Select and check ownership from the same snapshot, then stop by ID.
+	// Compose's project-wide stop can select a newly arrived foreign
+	// container after the Supervisor's separate ownership check.
+	filters := make(client.Filters).Add("label", api.ProjectLabel+"="+project.Name)
+	list, err := e.api.ContainerList(ctx, client.ContainerListOptions{All: true, Filters: filters})
 	if err != nil {
-		return err
+		return fmt.Errorf("list project containers: %w", err)
 	}
-	return service.Stop(ctx, project.Name, api.StopOptions{Project: project, Services: services})
+	for _, summary := range list.Items {
+		if summary.Labels[deployment.ManagedLabel] != "true" {
+			return fmt.Errorf("%w: container %s claims project %q", ErrNotManaged, summary.ID, project.Name)
+		}
+	}
+	// Stop the dependent Server before PostgreSQL, matching the Compose
+	// dependency order. Never operate on an unknown service.
+	for _, name := range []string{deployment.ServiceServer, deployment.ServicePostgres} {
+		if len(services) > 0 && !slices.Contains(services, name) {
+			continue
+		}
+		for _, summary := range list.Items {
+			if summary.Labels[api.ServiceLabel] != name {
+				continue
+			}
+			if progress != nil {
+				progress.Resource(summary.ID, "", "Stopping "+name, "", "Working", 0)
+			}
+			if _, err := e.api.ContainerStop(ctx, summary.ID, client.ContainerStopOptions{}); err != nil && !cerrdefs.IsNotFound(err) {
+				return fmt.Errorf("stop %s: %w", name, err)
+			}
+			if progress != nil {
+				progress.Resource(summary.ID, "", "Stopped "+name, "", "Done", 100)
+			}
+		}
+	}
+	return nil
 }
 
 // Restart restarts services of the project.

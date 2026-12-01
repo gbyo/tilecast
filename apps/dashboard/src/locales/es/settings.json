@@ -646,7 +646,8 @@
       "content": "Contenido y reproducción",
       "players": "Gestión de reproductores",
       "operations": "Operaciones",
-      "tools": "Herramientas del sistema"
+      "tools": "Herramientas del sistema",
+      "system": "Sistema"
     },
     "items": {
       "general": "General",
@@ -675,7 +676,13 @@
       "import-export": "Importar y exportar",
       "dependency-graph": "Explorador de dependencias",
       "preferences": "Preferencias",
-      "roles": "Roles"
+      "roles": "Roles",
+      "system-network": "Red",
+      "system-updates": "Actualizaciones",
+      "system-storage": "Almacenamiento",
+      "system-performance": "El rendimiento",
+      "system-email": "e-mail",
+      "system-diagnostics": "Diagnóstico y reparación"
     },
     "sections": {
       "general": {
@@ -785,6 +792,30 @@
       "roles": {
         "title": "Roles",
         "description": "Decide qué puede hacer cada persona. Usa los roles integrados o crea los tuyos y asígnalos en la página Usuarios."
+      },
+      "system-network": {
+        "title": "Red",
+        "description": "Cómo los navegadores y las pantallas alcanzan esta instalación."
+      },
+      "system-updates": {
+        "title": "Actualizaciones",
+        "description": "El lanzamiento instalado Tilecast y cómo se verifica."
+      },
+      "system-storage": {
+        "title": "Almacenamiento",
+        "description": "El espacio libre y lo que lo utiliza."
+      },
+      "system-performance": {
+        "title": "El rendimiento",
+        "description": "Utilización de recursos de Tilecast y el ordenador anfitrión."
+      },
+      "system-email": {
+        "title": "e-mail",
+        "description": "El servidor de correo que envía notificaciones."
+      },
+      "system-diagnostics": {
+        "title": "Diagnóstico y reparación",
+        "description": "Problemas, reparaciones, logs y historia de mantenimiento."
       }
     }
   },
@@ -1954,7 +1985,8 @@
       "categoriesHint": "No selecciones ninguna para recibir todas las categorías.",
       "adding": "Añadiendo…",
       "add": "Añadir webhook"
-    }
+    },
+    "smtpSetupManaged": "Configure el servidor de correo electrónico en <link>System → Email</link>."
   },
   "operations": {
     "system": {

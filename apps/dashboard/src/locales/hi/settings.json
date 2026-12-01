@@ -646,7 +646,8 @@
       "content": "सामग्री और प्लेबैक",
       "players": "Player प्रबंधन",
       "operations": "संचालन",
-      "tools": "सिस्टम उपकरण"
+      "tools": "सिस्टम उपकरण",
+      "system": "सिस्टम"
     },
     "items": {
       "general": "सामान्य",
@@ -675,7 +676,13 @@
       "import-export": "आयात और निर्यात",
       "dependency-graph": "निर्भरता एक्सप्लोरर",
       "preferences": "प्राथमिकताएँ",
-      "roles": "भूमिकाएँ"
+      "roles": "भूमिकाएँ",
+      "system-network": "नेटवर्क",
+      "system-updates": "अद्यतन",
+      "system-storage": "भंडारण",
+      "system-performance": "प्रदर्शन",
+      "system-email": "ईमेल",
+      "system-diagnostics": "निदान और मरम्मत"
     },
     "sections": {
       "general": {
@@ -785,6 +792,30 @@
       "roles": {
         "title": "भूमिकाएँ",
         "description": "तय करें कि लोग क्या कर सकते हैं. अंतर्निहित भूमिकाओं का उपयोग करें या अपनी स्वयं की भूमिकाएँ बनाएँ, फिर उन्हें उपयोगकर्ता पृष्ठ पर निर्दिष्ट करें।"
+      },
+      "system-network": {
+        "title": "नेटवर्क",
+        "description": "कैसे ब्राउज़र और स्क्रीन इस स्थापना तक पहुंचते हैं।"
+      },
+      "system-updates": {
+        "title": "अद्यतन",
+        "description": "स्थापित Tilecast रिलीज और यह कैसे सत्यापित किया जाता है।"
+      },
+      "system-storage": {
+        "title": "भंडारण",
+        "description": "मुक्त स्थान और इसका क्या उपयोग है।"
+      },
+      "system-performance": {
+        "title": "प्रदर्शन",
+        "description": "संसाधन का उपयोग Tilecast और होस्ट कंप्यूटर।"
+      },
+      "system-email": {
+        "title": "ईमेल",
+        "description": "मेल सर्वर जो सूचनाएं भेजता है।"
+      },
+      "system-diagnostics": {
+        "title": "निदान और मरम्मत",
+        "description": "समस्याएं, मरम्मत, लॉग और रखरखाव इतिहास।"
       }
     }
   },
@@ -1937,7 +1968,8 @@
       "categoriesHint": "प्रत्येक श्रेणी प्राप्त करने के लिए कोई नहीं चुनें।",
       "adding": "जोड़ा जा रहा है...",
       "add": "वेबहुक जोड़ें"
-    }
+    },
+    "smtpSetupManaged": "मेल सर्वर को <link>System → Email</link> में सेट करें।"
   },
   "operations": {
     "system": {

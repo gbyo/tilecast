@@ -2,6 +2,7 @@ package managed
 
 import (
 	"errors"
+	"fmt"
 	"net/netip"
 	"regexp"
 	"strings"
@@ -74,7 +75,10 @@ func validateEmailHost(host string) error {
 	if host == "" || len(host) > maxEmailHost {
 		return errors.New("enter the host name of the mail server")
 	}
-	if _, err := netip.ParseAddr(host); err == nil {
+	if addr, err := netip.ParseAddr(host); err == nil {
+		if addr.Zone() != "" {
+			return fmt.Errorf("email.host must not include an IPv6 zone")
+		}
 		return nil
 	}
 	for _, label := range strings.Split(strings.TrimSuffix(host, "."), ".") {

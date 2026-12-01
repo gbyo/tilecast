@@ -13,6 +13,7 @@ import { useCapabilities } from "../../auth/capabilities";
 import {
   installationKeys,
   installationQueries,
+  isReconnecting,
   jobFinished,
 } from "../../data/installation";
 import { apiErrorMessage } from "../../i18n";
@@ -52,27 +53,36 @@ function makeEmailSchema(t: TFunction<"system">, passwordStored: boolean) {
     .object({
       enabled: z.boolean(),
       host: z.string().trim(),
-      port: z.coerce
-        .number<string | number>()
-        .int()
-        .min(1, t("email.validation.port"))
-        .max(65535, t("email.validation.port")),
+      port: z.union([z.string(), z.number()]),
       tls: z.enum(["starttls", "implicit", "none"]),
-      username: z.string().trim().max(256, t("email.validation.username")),
-      password: z.string().max(1024, t("email.validation.password")),
+      username: z.string().trim(),
+      password: z.string(),
       clearPassword: z.boolean(),
       allowInsecure: z.boolean(),
       allowPlaintextAuth: z.boolean(),
     })
     .superRefine((value, context) => {
       if (!value.enabled) return;
+      const port = Number(value.port);
+      if (!Number.isInteger(port) || port < 1 || port > 65535)
+        context.addIssue({
+          code: "custom",
+          path: ["port"],
+          message: t("email.validation.port"),
+        });
+      if (value.username.length > 256)
+        context.addIssue({
+          code: "custom",
+          path: ["username"],
+          message: t("email.validation.username"),
+        });
       if (!hostPattern.test(value.host))
         context.addIssue({
           code: "custom",
           path: ["host"],
           message: t("email.validation.host"),
         });
-      if (/[\r\n]/.test(value.password))
+      if (value.password.length > 1024 || /[\r\n]/.test(value.password))
         context.addIssue({
           code: "custom",
           path: ["password"],
@@ -109,9 +119,11 @@ function defaults(view: ManagedEmailView): EmailForm {
 function ManagedEmailForm({
   view,
   editable,
+  maintenance,
 }: {
   view: ManagedEmailView;
   editable: boolean;
+  maintenance: boolean;
 }) {
   const { t } = useTranslation("system");
   const client = useQueryClient();
@@ -132,14 +144,27 @@ function ManagedEmailForm({
   const finished = jobFinished(job.data);
   useEffect(() => {
     // A finished change becomes the new baseline and revision.
-    if (finished && job.data?.kind === "email-settings")
+    if (finished && job.data?.kind === "email-settings") {
       void client.invalidateQueries({ queryKey: installationKeys.email });
+      void client.invalidateQueries({
+        queryKey: installationKeys.configuration,
+      });
+      void client.invalidateQueries({ queryKey: ["notification-status"] });
+    }
   }, [finished, job.data?.kind, client]);
   useEffect(() => form.reset(defaults(view)), [view, form]);
 
   const enabled = form.watch("enabled");
   const tls = form.watch("tls");
   const submit = form.handleSubmit((values) => {
+    if (!values.enabled) {
+      operation.run({
+        revision: view.revision,
+        enabled: false,
+        passwordAction: "clear",
+      });
+      return;
+    }
     const passwordAction =
       values.password !== ""
         ? "replace"
@@ -148,7 +173,7 @@ function ManagedEmailForm({
           : "keep";
     operation.run({
       revision: view.revision,
-      enabled: values.enabled,
+      enabled: true,
       host: values.host.trim(),
       port: Number(values.port),
       tls: values.tls,
@@ -161,8 +186,11 @@ function ManagedEmailForm({
   });
   const errors = form.formState.errors;
   const busy =
+    maintenance ||
     operation.pending ||
-    (operation.jobId !== undefined && job.data !== undefined && !finished);
+    (operation.jobId !== undefined &&
+      !finished &&
+      (!job.error || isReconnecting(job.error)));
 
   return (
     <form
@@ -175,7 +203,7 @@ function ManagedEmailForm({
           <Switch
             id="email-enabled"
             checked={enabled}
-            disabled={!editable}
+            disabled={!editable || busy}
             onCheckedChange={(checked) =>
               form.setValue("enabled", checked, { shouldDirty: true })
             }
@@ -191,7 +219,7 @@ function ManagedEmailForm({
                   id="email-host"
                   autoComplete="off"
                   spellCheck={false}
-                  disabled={!editable}
+                  disabled={!editable || busy}
                   aria-invalid={errors.host ? true : undefined}
                   {...form.register("host")}
                 />
@@ -203,7 +231,7 @@ function ManagedEmailForm({
                 <Input
                   id="email-port"
                   inputMode="numeric"
-                  disabled={!editable}
+                  disabled={!editable || busy}
                   aria-invalid={errors.port ? true : undefined}
                   {...form.register("port")}
                 />
@@ -214,7 +242,7 @@ function ManagedEmailForm({
               <FieldLabel htmlFor="email-tls">{t("email.security")}</FieldLabel>
               <NativeSelect
                 id="email-tls"
-                disabled={!editable}
+                disabled={!editable || busy}
                 {...form.register("tls")}
               >
                 <NativeSelectOption value="starttls">
@@ -237,7 +265,7 @@ function ManagedEmailForm({
                 <Input
                   id="email-username"
                   autoComplete="off"
-                  disabled={!editable}
+                  disabled={!editable || busy}
                   aria-invalid={errors.username ? true : undefined}
                   {...form.register("username")}
                 />
@@ -251,7 +279,7 @@ function ManagedEmailForm({
                   id="email-password"
                   type="password"
                   autoComplete="new-password"
-                  disabled={!editable}
+                  disabled={!editable || busy}
                   placeholder={
                     passwordStored
                       ? t("email.passwordStoredPlaceholder")
@@ -273,7 +301,7 @@ function ManagedEmailForm({
                 <Switch
                   id="email-clear-password"
                   checked={form.watch("clearPassword")}
-                  disabled={!editable}
+                  disabled={!editable || busy}
                   onCheckedChange={(checked) =>
                     form.setValue("clearPassword", checked, {
                       shouldDirty: true,
@@ -290,7 +318,7 @@ function ManagedEmailForm({
                 <Switch
                   id="email-plaintext"
                   checked={form.watch("allowPlaintextAuth")}
-                  disabled={!editable}
+                  disabled={!editable || busy}
                   onCheckedChange={(checked) =>
                     form.setValue("allowPlaintextAuth", checked, {
                       shouldDirty: true,
@@ -311,7 +339,7 @@ function ManagedEmailForm({
                 <Switch
                   id="email-insecure"
                   checked={form.watch("allowInsecure")}
-                  disabled={!editable}
+                  disabled={!editable || busy}
                   onCheckedChange={(checked) =>
                     form.setValue("allowInsecure", checked, {
                       shouldDirty: true,
@@ -350,7 +378,7 @@ function ManagedEmailForm({
       ) : (
         <OwnerOnly />
       )}
-      {operation.jobId && job.data?.kind === "email-settings" ? (
+      {operation.jobId && (!job.data || job.data.kind === "email-settings") ? (
         <div className="rounded-xl bg-muted/40 p-4">
           <WatchedJob id={operation.jobId} />
         </div>
@@ -364,14 +392,26 @@ function TestEmail() {
   const auth = useAuth();
   const [sentTo, setSentTo] = useState<string>();
   const status = useQuery({
-    queryKey: ["notifications-status"],
+    queryKey: ["notification-status"],
     queryFn: api.notificationStatus,
   });
   const send = useMutation({
     mutationFn: () => api.sendTestNotification(auth.status?.csrfToken ?? ""),
     onSuccess: (result) => setSentTo(result.sentTo),
   });
-  if (!status.data?.emailConfigured) return null;
+  if (status.error)
+    return (
+      <Alert variant="destructive">
+        <AlertDescription>{apiErrorMessage(status.error)}</AlertDescription>
+      </Alert>
+    );
+  if (status.isPending) return <Loading label={t("email.loading")} />;
+  if (!status.data?.emailConfigured)
+    return (
+      <p className="text-sm text-muted-foreground">
+        {t("configuration.notSet")}
+      </p>
+    );
   return (
     <div className="grid gap-2">
       <div className="flex flex-wrap items-center gap-3">
@@ -379,7 +419,10 @@ function TestEmail() {
           type="button"
           variant="secondary"
           disabled={send.isPending}
-          onClick={() => send.mutate()}
+          onClick={() => {
+            setSentTo(undefined);
+            send.mutate();
+          }}
         >
           <Send aria-hidden="true" />
           {send.isPending ? t("email.sendingTest") : t("email.sendTest")}
@@ -411,7 +454,10 @@ export function SystemEmail() {
   const { isOwner } = useCapabilities();
   const status = useInstallationStatus();
   const managed = status.data?.method === "managed";
-  const supported = status.data?.operations.includes("email-settings") ?? false;
+  const supported =
+    !status.error &&
+    status.data?.connection?.state === "connected" &&
+    status.data.operations.includes("email-settings");
   const email = useQuery({
     ...installationQueries.email(),
     enabled: managed && supported,
@@ -426,21 +472,34 @@ export function SystemEmail() {
         }
       >
         {!status.data ? (
-          <FactListSkeleton rows={3} />
+          status.isPending ? (
+            <FactListSkeleton rows={3} />
+          ) : null
         ) : managed && supported ? (
-          email.data ? (
-            <ManagedEmailForm view={email.data} editable={isOwner} />
-          ) : email.error ? (
+          email.error ? (
             <Alert variant="destructive">
               <AlertDescription>
                 {apiErrorMessage(email.error)}
               </AlertDescription>
             </Alert>
+          ) : email.data ? (
+            <ManagedEmailForm
+              view={email.data}
+              editable={isOwner}
+              maintenance={status.data?.maintenance ?? false}
+            />
           ) : (
             <Loading label={t("email.loading")} />
           )
         ) : (
-          <ConfigurationList section="email" />
+          <>
+            {managed ? (
+              <p className="text-sm text-muted-foreground">
+                {t("common.unavailable")}
+              </p>
+            ) : null}
+            <ConfigurationList section="email" />
+          </>
         )}
       </SystemSection>
       <SystemSection title={t("email.testTitle")}>

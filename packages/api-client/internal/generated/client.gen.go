@@ -644,46 +644,46 @@ func (e CampaignReleaseStatus) Valid() bool {
 
 // Defines values for CapabilityDefinitionGroup.
 const (
-	Activity       CapabilityDefinitionGroup = "activity"
-	Administration CapabilityDefinitionGroup = "administration"
-	Campaigns      CapabilityDefinitionGroup = "campaigns"
-	DataSources    CapabilityDefinitionGroup = "dataSources"
-	Layouts        CapabilityDefinitionGroup = "layouts"
-	Media          CapabilityDefinitionGroup = "media"
-	Playlists      CapabilityDefinitionGroup = "playlists"
-	Plugins        CapabilityDefinitionGroup = "plugins"
-	Review         CapabilityDefinitionGroup = "review"
-	Schedules      CapabilityDefinitionGroup = "schedules"
-	Screens        CapabilityDefinitionGroup = "screens"
-	Widgets        CapabilityDefinitionGroup = "widgets"
+	CapabilityDefinitionGroupActivity       CapabilityDefinitionGroup = "activity"
+	CapabilityDefinitionGroupAdministration CapabilityDefinitionGroup = "administration"
+	CapabilityDefinitionGroupCampaigns      CapabilityDefinitionGroup = "campaigns"
+	CapabilityDefinitionGroupDataSources    CapabilityDefinitionGroup = "dataSources"
+	CapabilityDefinitionGroupLayouts        CapabilityDefinitionGroup = "layouts"
+	CapabilityDefinitionGroupMedia          CapabilityDefinitionGroup = "media"
+	CapabilityDefinitionGroupPlaylists      CapabilityDefinitionGroup = "playlists"
+	CapabilityDefinitionGroupPlugins        CapabilityDefinitionGroup = "plugins"
+	CapabilityDefinitionGroupReview         CapabilityDefinitionGroup = "review"
+	CapabilityDefinitionGroupSchedules      CapabilityDefinitionGroup = "schedules"
+	CapabilityDefinitionGroupScreens        CapabilityDefinitionGroup = "screens"
+	CapabilityDefinitionGroupWidgets        CapabilityDefinitionGroup = "widgets"
 )
 
 // Valid indicates whether the value is a known member of the CapabilityDefinitionGroup enum.
 func (e CapabilityDefinitionGroup) Valid() bool {
 	switch e {
-	case Activity:
+	case CapabilityDefinitionGroupActivity:
 		return true
-	case Administration:
+	case CapabilityDefinitionGroupAdministration:
 		return true
-	case Campaigns:
+	case CapabilityDefinitionGroupCampaigns:
 		return true
-	case DataSources:
+	case CapabilityDefinitionGroupDataSources:
 		return true
-	case Layouts:
+	case CapabilityDefinitionGroupLayouts:
 		return true
-	case Media:
+	case CapabilityDefinitionGroupMedia:
 		return true
-	case Playlists:
+	case CapabilityDefinitionGroupPlaylists:
 		return true
-	case Plugins:
+	case CapabilityDefinitionGroupPlugins:
 		return true
-	case Review:
+	case CapabilityDefinitionGroupReview:
 		return true
-	case Schedules:
+	case CapabilityDefinitionGroupSchedules:
 		return true
-	case Screens:
+	case CapabilityDefinitionGroupScreens:
 		return true
-	case Widgets:
+	case CapabilityDefinitionGroupWidgets:
 		return true
 	default:
 		return false
@@ -831,6 +831,90 @@ func (e ComplianceReportDimension) Valid() bool {
 	case ComplianceReportDimensionSchedule:
 		return true
 	case ComplianceReportDimensionScreen:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConfigurationReportMethod.
+const (
+	ConfigurationReportMethodContainer ConfigurationReportMethod = "container"
+	ConfigurationReportMethodManaged   ConfigurationReportMethod = "managed"
+)
+
+// Valid indicates whether the value is a known member of the ConfigurationReportMethod enum.
+func (e ConfigurationReportMethod) Valid() bool {
+	switch e {
+	case ConfigurationReportMethodContainer:
+		return true
+	case ConfigurationReportMethodManaged:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConfigurationReportSettingsEditableThrough.
+const (
+	ConfigurationReportSettingsEditableThroughEmail ConfigurationReportSettingsEditableThrough = "email"
+)
+
+// Valid indicates whether the value is a known member of the ConfigurationReportSettingsEditableThrough enum.
+func (e ConfigurationReportSettingsEditableThrough) Valid() bool {
+	switch e {
+	case ConfigurationReportSettingsEditableThroughEmail:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConfigurationReportSettingsOwner.
+const (
+	ConfigurationReportSettingsOwnerDefault      ConfigurationReportSettingsOwner = "default"
+	ConfigurationReportSettingsOwnerExternal     ConfigurationReportSettingsOwner = "external"
+	ConfigurationReportSettingsOwnerInstallation ConfigurationReportSettingsOwner = "installation"
+)
+
+// Valid indicates whether the value is a known member of the ConfigurationReportSettingsOwner enum.
+func (e ConfigurationReportSettingsOwner) Valid() bool {
+	switch e {
+	case ConfigurationReportSettingsOwnerDefault:
+		return true
+	case ConfigurationReportSettingsOwnerExternal:
+		return true
+	case ConfigurationReportSettingsOwnerInstallation:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConfigurationReportSettingsSection.
+const (
+	ConfigurationReportSettingsSectionEmail       ConfigurationReportSettingsSection = "email"
+	ConfigurationReportSettingsSectionGeneral     ConfigurationReportSettingsSection = "general"
+	ConfigurationReportSettingsSectionNetwork     ConfigurationReportSettingsSection = "network"
+	ConfigurationReportSettingsSectionPerformance ConfigurationReportSettingsSection = "performance"
+	ConfigurationReportSettingsSectionSecurity    ConfigurationReportSettingsSection = "security"
+	ConfigurationReportSettingsSectionStorage     ConfigurationReportSettingsSection = "storage"
+)
+
+// Valid indicates whether the value is a known member of the ConfigurationReportSettingsSection enum.
+func (e ConfigurationReportSettingsSection) Valid() bool {
+	switch e {
+	case ConfigurationReportSettingsSectionEmail:
+		return true
+	case ConfigurationReportSettingsSectionGeneral:
+		return true
+	case ConfigurationReportSettingsSectionNetwork:
+		return true
+	case ConfigurationReportSettingsSectionPerformance:
+		return true
+	case ConfigurationReportSettingsSectionSecurity:
+		return true
+	case ConfigurationReportSettingsSectionStorage:
 		return true
 	default:
 		return false
@@ -1770,6 +1854,192 @@ func (e InstallableLinuxPlayerReleasePlatform) Valid() bool {
 	}
 }
 
+// Defines values for InstallationStatusChecksId.
+const (
+	InstallationStatusChecksIdDatabase InstallationStatusChecksId = "database"
+	InstallationStatusChecksIdMedia    InstallationStatusChecksId = "media"
+	InstallationStatusChecksIdServer   InstallationStatusChecksId = "server"
+)
+
+// Valid indicates whether the value is a known member of the InstallationStatusChecksId enum.
+func (e InstallationStatusChecksId) Valid() bool {
+	switch e {
+	case InstallationStatusChecksIdDatabase:
+		return true
+	case InstallationStatusChecksIdMedia:
+		return true
+	case InstallationStatusChecksIdServer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InstallationStatusChecksStatus.
+const (
+	InstallationStatusChecksStatusFail InstallationStatusChecksStatus = "fail"
+	InstallationStatusChecksStatusPass InstallationStatusChecksStatus = "pass"
+	InstallationStatusChecksStatusSkip InstallationStatusChecksStatus = "skip"
+)
+
+// Valid indicates whether the value is a known member of the InstallationStatusChecksStatus enum.
+func (e InstallationStatusChecksStatus) Valid() bool {
+	switch e {
+	case InstallationStatusChecksStatusFail:
+		return true
+	case InstallationStatusChecksStatusPass:
+		return true
+	case InstallationStatusChecksStatusSkip:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InstallationStatusConnectionReason.
+const (
+	CredentialRejected InstallationStatusConnectionReason = "credential_rejected"
+	NotChecked         InstallationStatusConnectionReason = "not_checked"
+	Protocol           InstallationStatusConnectionReason = "protocol"
+	Unreachable        InstallationStatusConnectionReason = "unreachable"
+)
+
+// Valid indicates whether the value is a known member of the InstallationStatusConnectionReason enum.
+func (e InstallationStatusConnectionReason) Valid() bool {
+	switch e {
+	case CredentialRejected:
+		return true
+	case NotChecked:
+		return true
+	case Protocol:
+		return true
+	case Unreachable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InstallationStatusConnectionState.
+const (
+	InstallationStatusConnectionStateConnected    InstallationStatusConnectionState = "connected"
+	InstallationStatusConnectionStateIncompatible InstallationStatusConnectionState = "incompatible"
+	InstallationStatusConnectionStateUnavailable  InstallationStatusConnectionState = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the InstallationStatusConnectionState enum.
+func (e InstallationStatusConnectionState) Valid() bool {
+	switch e {
+	case InstallationStatusConnectionStateConnected:
+		return true
+	case InstallationStatusConnectionStateIncompatible:
+		return true
+	case InstallationStatusConnectionStateUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InstallationStatusHealth.
+const (
+	InstallationStatusHealthAttention InstallationStatusHealth = "attention"
+	InstallationStatusHealthCritical  InstallationStatusHealth = "critical"
+	InstallationStatusHealthHealthy   InstallationStatusHealth = "healthy"
+	InstallationStatusHealthUnknown   InstallationStatusHealth = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the InstallationStatusHealth enum.
+func (e InstallationStatusHealth) Valid() bool {
+	switch e {
+	case InstallationStatusHealthAttention:
+		return true
+	case InstallationStatusHealthCritical:
+		return true
+	case InstallationStatusHealthHealthy:
+		return true
+	case InstallationStatusHealthUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InstallationStatusMethod.
+const (
+	InstallationStatusMethodContainer InstallationStatusMethod = "container"
+	InstallationStatusMethodManaged   InstallationStatusMethod = "managed"
+)
+
+// Valid indicates whether the value is a known member of the InstallationStatusMethod enum.
+func (e InstallationStatusMethod) Valid() bool {
+	switch e {
+	case InstallationStatusMethodContainer:
+		return true
+	case InstallationStatusMethodManaged:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InstallationStatusOperations.
+const (
+	InstallationStatusOperationsDiagnostics   InstallationStatusOperations = "diagnostics"
+	InstallationStatusOperationsEmailSettings InstallationStatusOperations = "email-settings"
+	InstallationStatusOperationsJobs          InstallationStatusOperations = "jobs"
+	InstallationStatusOperationsLogs          InstallationStatusOperations = "logs"
+	InstallationStatusOperationsRepair        InstallationStatusOperations = "repair"
+	InstallationStatusOperationsResources     InstallationStatusOperations = "resources"
+	InstallationStatusOperationsRestart       InstallationStatusOperations = "restart"
+)
+
+// Valid indicates whether the value is a known member of the InstallationStatusOperations enum.
+func (e InstallationStatusOperations) Valid() bool {
+	switch e {
+	case InstallationStatusOperationsDiagnostics:
+		return true
+	case InstallationStatusOperationsEmailSettings:
+		return true
+	case InstallationStatusOperationsJobs:
+		return true
+	case InstallationStatusOperationsLogs:
+		return true
+	case InstallationStatusOperationsRepair:
+		return true
+	case InstallationStatusOperationsResources:
+		return true
+	case InstallationStatusOperationsRestart:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InstallationStatusReleaseVerification.
+const (
+	InstallationStatusReleaseVerificationNotApplicable InstallationStatusReleaseVerification = "not_applicable"
+	InstallationStatusReleaseVerificationUnknown       InstallationStatusReleaseVerification = "unknown"
+	InstallationStatusReleaseVerificationUnverified    InstallationStatusReleaseVerification = "unverified"
+	InstallationStatusReleaseVerificationVerified      InstallationStatusReleaseVerification = "verified"
+)
+
+// Valid indicates whether the value is a known member of the InstallationStatusReleaseVerification enum.
+func (e InstallationStatusReleaseVerification) Valid() bool {
+	switch e {
+	case InstallationStatusReleaseVerificationNotApplicable:
+		return true
+	case InstallationStatusReleaseVerificationUnknown:
+		return true
+	case InstallationStatusReleaseVerificationUnverified:
+		return true
+	case InstallationStatusReleaseVerificationVerified:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for IntegrationScope.
 const (
 	ActivityRead    IntegrationScope = "activity:read"
@@ -2253,6 +2523,219 @@ func (e MaintenanceResultStatus) Valid() bool {
 	}
 }
 
+// Defines values for ManagedDiagnosticsChecksStatus.
+const (
+	ManagedDiagnosticsChecksStatusFail ManagedDiagnosticsChecksStatus = "fail"
+	ManagedDiagnosticsChecksStatusPass ManagedDiagnosticsChecksStatus = "pass"
+	ManagedDiagnosticsChecksStatusSkip ManagedDiagnosticsChecksStatus = "skip"
+	ManagedDiagnosticsChecksStatusWarn ManagedDiagnosticsChecksStatus = "warn"
+)
+
+// Valid indicates whether the value is a known member of the ManagedDiagnosticsChecksStatus enum.
+func (e ManagedDiagnosticsChecksStatus) Valid() bool {
+	switch e {
+	case ManagedDiagnosticsChecksStatusFail:
+		return true
+	case ManagedDiagnosticsChecksStatusPass:
+		return true
+	case ManagedDiagnosticsChecksStatusSkip:
+		return true
+	case ManagedDiagnosticsChecksStatusWarn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedEmailSettingsTls.
+const (
+	ManagedEmailSettingsTlsImplicit ManagedEmailSettingsTls = "implicit"
+	ManagedEmailSettingsTlsNone     ManagedEmailSettingsTls = "none"
+	ManagedEmailSettingsTlsStarttls ManagedEmailSettingsTls = "starttls"
+)
+
+// Valid indicates whether the value is a known member of the ManagedEmailSettingsTls enum.
+func (e ManagedEmailSettingsTls) Valid() bool {
+	switch e {
+	case ManagedEmailSettingsTlsImplicit:
+		return true
+	case ManagedEmailSettingsTlsNone:
+		return true
+	case ManagedEmailSettingsTlsStarttls:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedEmailUpdatePasswordAction.
+const (
+	Clear   ManagedEmailUpdatePasswordAction = "clear"
+	Keep    ManagedEmailUpdatePasswordAction = "keep"
+	Replace ManagedEmailUpdatePasswordAction = "replace"
+)
+
+// Valid indicates whether the value is a known member of the ManagedEmailUpdatePasswordAction enum.
+func (e ManagedEmailUpdatePasswordAction) Valid() bool {
+	switch e {
+	case Clear:
+		return true
+	case Keep:
+		return true
+	case Replace:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedEmailUpdateTls.
+const (
+	ManagedEmailUpdateTlsImplicit ManagedEmailUpdateTls = "implicit"
+	ManagedEmailUpdateTlsNone     ManagedEmailUpdateTls = "none"
+	ManagedEmailUpdateTlsStarttls ManagedEmailUpdateTls = "starttls"
+)
+
+// Valid indicates whether the value is a known member of the ManagedEmailUpdateTls enum.
+func (e ManagedEmailUpdateTls) Valid() bool {
+	switch e {
+	case ManagedEmailUpdateTlsImplicit:
+		return true
+	case ManagedEmailUpdateTlsNone:
+		return true
+	case ManagedEmailUpdateTlsStarttls:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedIssueRepairs.
+const (
+	ManagedIssueRepairsRepair  ManagedIssueRepairs = "repair"
+	ManagedIssueRepairsRestart ManagedIssueRepairs = "restart"
+)
+
+// Valid indicates whether the value is a known member of the ManagedIssueRepairs enum.
+func (e ManagedIssueRepairs) Valid() bool {
+	switch e {
+	case ManagedIssueRepairsRepair:
+		return true
+	case ManagedIssueRepairsRestart:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedIssueSeverity.
+const (
+	ManagedIssueSeverityCritical ManagedIssueSeverity = "critical"
+	ManagedIssueSeverityInfo     ManagedIssueSeverity = "info"
+	ManagedIssueSeverityWarning  ManagedIssueSeverity = "warning"
+)
+
+// Valid indicates whether the value is a known member of the ManagedIssueSeverity enum.
+func (e ManagedIssueSeverity) Valid() bool {
+	switch e {
+	case ManagedIssueSeverityCritical:
+		return true
+	case ManagedIssueSeverityInfo:
+		return true
+	case ManagedIssueSeverityWarning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedJobRequester.
+const (
+	LocalAdministrator ManagedJobRequester = "local-administrator"
+	Studio             ManagedJobRequester = "studio"
+	Supervisor         ManagedJobRequester = "supervisor"
+)
+
+// Valid indicates whether the value is a known member of the ManagedJobRequester enum.
+func (e ManagedJobRequester) Valid() bool {
+	switch e {
+	case LocalAdministrator:
+		return true
+	case Studio:
+		return true
+	case Supervisor:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedJobStatus.
+const (
+	ManagedJobStatusFailed      ManagedJobStatus = "failed"
+	ManagedJobStatusInterrupted ManagedJobStatus = "interrupted"
+	ManagedJobStatusQueued      ManagedJobStatus = "queued"
+	ManagedJobStatusRunning     ManagedJobStatus = "running"
+	ManagedJobStatusSucceeded   ManagedJobStatus = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the ManagedJobStatus enum.
+func (e ManagedJobStatus) Valid() bool {
+	switch e {
+	case ManagedJobStatusFailed:
+		return true
+	case ManagedJobStatusInterrupted:
+		return true
+	case ManagedJobStatusQueued:
+		return true
+	case ManagedJobStatusRunning:
+		return true
+	case ManagedJobStatusSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedLogsService.
+const (
+	ManagedLogsServicePostgres ManagedLogsService = "postgres"
+	ManagedLogsServiceServer   ManagedLogsService = "server"
+)
+
+// Valid indicates whether the value is a known member of the ManagedLogsService enum.
+func (e ManagedLogsService) Valid() bool {
+	switch e {
+	case ManagedLogsServicePostgres:
+		return true
+	case ManagedLogsServiceServer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedRestartRequestService.
+const (
+	ManagedRestartRequestServiceAll      ManagedRestartRequestService = "all"
+	ManagedRestartRequestServicePostgres ManagedRestartRequestService = "postgres"
+	ManagedRestartRequestServiceServer   ManagedRestartRequestService = "server"
+)
+
+// Valid indicates whether the value is a known member of the ManagedRestartRequestService enum.
+func (e ManagedRestartRequestService) Valid() bool {
+	switch e {
+	case ManagedRestartRequestServiceAll:
+		return true
+	case ManagedRestartRequestServicePostgres:
+		return true
+	case ManagedRestartRequestServiceServer:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ManifestExternalPluginRuntimeSurfaces.
 const (
 	ManifestExternalPluginRuntimeSurfacesCornerBottomLeft  ManifestExternalPluginRuntimeSurfaces = "corner.bottom-left"
@@ -2585,16 +3068,16 @@ func (e NotificationCategory) Valid() bool {
 
 // Defines values for NotificationDeliveryChannel.
 const (
-	Email   NotificationDeliveryChannel = "email"
-	Webhook NotificationDeliveryChannel = "webhook"
+	NotificationDeliveryChannelEmail   NotificationDeliveryChannel = "email"
+	NotificationDeliveryChannelWebhook NotificationDeliveryChannel = "webhook"
 )
 
 // Valid indicates whether the value is a known member of the NotificationDeliveryChannel enum.
 func (e NotificationDeliveryChannel) Valid() bool {
 	switch e {
-	case Email:
+	case NotificationDeliveryChannelEmail:
 		return true
-	case Webhook:
+	case NotificationDeliveryChannelWebhook:
 		return true
 	default:
 		return false
@@ -4527,6 +5010,24 @@ func (e QueuedPlayerCommandState) Valid() bool {
 	}
 }
 
+// Defines values for ResourceReportMethod.
+const (
+	ResourceReportMethodContainer ResourceReportMethod = "container"
+	ResourceReportMethodManaged   ResourceReportMethod = "managed"
+)
+
+// Valid indicates whether the value is a known member of the ResourceReportMethod enum.
+func (e ResourceReportMethod) Valid() bool {
+	switch e {
+	case ResourceReportMethodContainer:
+		return true
+	case ResourceReportMethodManaged:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RetryUpdateQueuedState.
 const (
 	RetryUpdateQueuedStatePending RetryUpdateQueuedState = "pending"
@@ -5142,6 +5643,72 @@ func (e SpanStatusDisplayMode) Valid() bool {
 	case SpanStatusDisplayModeMirror:
 		return true
 	case SpanStatusDisplayModeSpan:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StorageReportCategoriesId.
+const (
+	StorageReportCategoriesIdBackups  StorageReportCategoriesId = "backups"
+	StorageReportCategoriesIdDatabase StorageReportCategoriesId = "database"
+	StorageReportCategoriesIdMedia    StorageReportCategoriesId = "media"
+	StorageReportCategoriesIdPackages StorageReportCategoriesId = "packages"
+	StorageReportCategoriesIdUpdates  StorageReportCategoriesId = "updates"
+)
+
+// Valid indicates whether the value is a known member of the StorageReportCategoriesId enum.
+func (e StorageReportCategoriesId) Valid() bool {
+	switch e {
+	case StorageReportCategoriesIdBackups:
+		return true
+	case StorageReportCategoriesIdDatabase:
+		return true
+	case StorageReportCategoriesIdMedia:
+		return true
+	case StorageReportCategoriesIdPackages:
+		return true
+	case StorageReportCategoriesIdUpdates:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StorageReportCategoriesStatus.
+const (
+	StorageReportCategoriesStatusIncomplete  StorageReportCategoriesStatus = "incomplete"
+	StorageReportCategoriesStatusMeasured    StorageReportCategoriesStatus = "measured"
+	StorageReportCategoriesStatusUnavailable StorageReportCategoriesStatus = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the StorageReportCategoriesStatus enum.
+func (e StorageReportCategoriesStatus) Valid() bool {
+	switch e {
+	case StorageReportCategoriesStatusIncomplete:
+		return true
+	case StorageReportCategoriesStatusMeasured:
+		return true
+	case StorageReportCategoriesStatusUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StorageReportFilesystemsId.
+const (
+	Data StorageReportFilesystemsId = "data"
+	Host StorageReportFilesystemsId = "host"
+)
+
+// Valid indicates whether the value is a known member of the StorageReportFilesystemsId enum.
+func (e StorageReportFilesystemsId) Valid() bool {
+	switch e {
+	case Data:
+		return true
+	case Host:
 		return true
 	default:
 		return false
@@ -6606,6 +7173,24 @@ func (e RunSystemMaintenanceParamsAction) Valid() bool {
 	}
 }
 
+// Defines values for ManagedLogsParamsService.
+const (
+	ManagedLogsParamsServicePostgres ManagedLogsParamsService = "postgres"
+	ManagedLogsParamsServiceServer   ManagedLogsParamsService = "server"
+)
+
+// Valid indicates whether the value is a known member of the ManagedLogsParamsService enum.
+func (e ManagedLogsParamsService) Valid() bool {
+	switch e {
+	case ManagedLogsParamsServicePostgres:
+		return true
+	case ManagedLogsParamsServiceServer:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CreateTakeoverJSONBodyClass.
 const (
 	CreateTakeoverJSONBodyClassEmergency CreateTakeoverJSONBodyClass = "emergency"
@@ -6916,8 +7501,11 @@ type AuthStatus struct {
 	MfaEnrollmentRequired     *bool         `json:"mfaEnrollmentRequired,omitempty"`
 	PasskeysAvailable         bool          `json:"passkeysAvailable"`
 	PasskeysUnavailableReason *string       `json:"passkeysUnavailableReason,omitempty"`
-	SetupRequired             bool          `json:"setupRequired"`
-	User                      *User         `json:"user,omitempty"`
+
+	// SetupCodeRequired Present and true while setup is required on an installation that gates first-run setup with a one-time setup code.
+	SetupCodeRequired *bool `json:"setupCodeRequired,omitempty"`
+	SetupRequired     bool  `json:"setupRequired"`
+	User              *User `json:"user,omitempty"`
 }
 
 // AuthStatusAuthMethod The factor that completed the session sign-in, or pat or oauth when the caller authenticated with a bearer grant.
@@ -7612,6 +8200,35 @@ type ComplianceReport struct {
 
 // ComplianceReportDimension defines model for ComplianceReport.Dimension.
 type ComplianceReportDimension string
+
+// ConfigurationReport defines model for ConfigurationReport.
+type ConfigurationReport struct {
+	Method   ConfigurationReportMethod `json:"method"`
+	Settings []struct {
+		Configured      bool                                        `json:"configured"`
+		Default         *string                                     `json:"default,omitempty"`
+		EditableThrough *ConfigurationReportSettingsEditableThrough `json:"editableThrough,omitempty"`
+		Key             string                                      `json:"key"`
+		MatchesDefault  bool                                        `json:"matchesDefault"`
+		Owner           ConfigurationReportSettingsOwner            `json:"owner"`
+		RestartRequired bool                                        `json:"restartRequired"`
+		Secret          bool                                        `json:"secret"`
+		Section         ConfigurationReportSettingsSection          `json:"section"`
+		Value           *string                                     `json:"value,omitempty"`
+	} `json:"settings"`
+}
+
+// ConfigurationReportMethod defines model for ConfigurationReport.Method.
+type ConfigurationReportMethod string
+
+// ConfigurationReportSettingsEditableThrough defines model for ConfigurationReport.Settings.EditableThrough.
+type ConfigurationReportSettingsEditableThrough string
+
+// ConfigurationReportSettingsOwner defines model for ConfigurationReport.Settings.Owner.
+type ConfigurationReportSettingsOwner string
+
+// ConfigurationReportSettingsSection defines model for ConfigurationReport.Settings.Section.
+type ConfigurationReportSettingsSection string
 
 // ContentAccessInput defines model for ContentAccessInput.
 type ContentAccessInput struct {
@@ -8919,6 +9536,75 @@ type InstallationIdentity struct {
 	Product          string             `json:"product"`
 }
 
+// InstallationStatus defines model for InstallationStatus.
+type InstallationStatus struct {
+	CheckedAt time.Time `json:"checkedAt"`
+	Checks    []struct {
+		Id     InstallationStatusChecksId     `json:"id"`
+		Status InstallationStatusChecksStatus `json:"status"`
+	} `json:"checks"`
+	Connection *struct {
+		CheckedAt     time.Time                           `json:"checkedAt"`
+		LastContactAt *time.Time                          `json:"lastContactAt,omitempty"`
+		Reason        *InstallationStatusConnectionReason `json:"reason,omitempty"`
+		State         InstallationStatusConnectionState   `json:"state"`
+	} `json:"connection,omitempty"`
+	Deployment *ManagedDeployment `json:"deployment,omitempty"`
+
+	// Health Unknown when the Supervisor of a Managed installation is unreachable.
+	Health      InstallationStatusHealth `json:"health"`
+	Issues      []ManagedIssue           `json:"issues"`
+	Maintenance bool                     `json:"maintenance"`
+	Method      InstallationStatusMethod `json:"method"`
+
+	// Operations Supervisor operations that the negotiated protocol offers Studio.
+	Operations []InstallationStatusOperations `json:"operations"`
+	Release    struct {
+		Channel      string                                `json:"channel"`
+		Commit       *string                               `json:"commit,omitempty"`
+		Verification InstallationStatusReleaseVerification `json:"verification"`
+		VerifiedAt   *time.Time                            `json:"verifiedAt,omitempty"`
+		Version      string                                `json:"version"`
+	} `json:"release"`
+	RunningJob *ManagedJob `json:"runningJob,omitempty"`
+	Server     struct {
+		BuildDate     string `json:"buildDate"`
+		Channel       string `json:"channel"`
+		Commit        string `json:"commit"`
+		UptimeSeconds int    `json:"uptimeSeconds"`
+		Version       string `json:"version"`
+	} `json:"server"`
+	Services   []ManagedService `json:"services"`
+	Supervisor *struct {
+		Protocol *int    `json:"protocol,omitempty"`
+		Version  *string `json:"version,omitempty"`
+	} `json:"supervisor,omitempty"`
+}
+
+// InstallationStatusChecksId defines model for InstallationStatus.Checks.Id.
+type InstallationStatusChecksId string
+
+// InstallationStatusChecksStatus defines model for InstallationStatus.Checks.Status.
+type InstallationStatusChecksStatus string
+
+// InstallationStatusConnectionReason defines model for InstallationStatus.Connection.Reason.
+type InstallationStatusConnectionReason string
+
+// InstallationStatusConnectionState defines model for InstallationStatus.Connection.State.
+type InstallationStatusConnectionState string
+
+// InstallationStatusHealth Unknown when the Supervisor of a Managed installation is unreachable.
+type InstallationStatusHealth string
+
+// InstallationStatusMethod defines model for InstallationStatus.Method.
+type InstallationStatusMethod string
+
+// InstallationStatusOperations defines model for InstallationStatus.Operations.
+type InstallationStatusOperations string
+
+// InstallationStatusReleaseVerification defines model for InstallationStatus.Release.Verification.
+type InstallationStatusReleaseVerification string
+
 // InstalledPackage One installed extension package with its contributions and, for custom packages, the repository binding.
 type InstalledPackage struct {
 	ActivatedAt time.Time `json:"activatedAt"`
@@ -9350,6 +10036,182 @@ type MaintenanceResult struct {
 
 // MaintenanceResultStatus defines model for MaintenanceResult.Status.
 type MaintenanceResultStatus string
+
+// ManagedConfirmRequest defines model for ManagedConfirmRequest.
+type ManagedConfirmRequest struct {
+	Confirm bool `json:"confirm"`
+}
+
+// ManagedDeployment defines model for ManagedDeployment.
+type ManagedDeployment struct {
+	Bindings []struct {
+		Address string `json:"address"`
+		Port    int    `json:"port"`
+	} `json:"bindings"`
+	Channel     string `json:"channel"`
+	Generations struct {
+		Applied   int `json:"applied"`
+		Desired   int `json:"desired"`
+		KnownGood int `json:"knownGood"`
+	} `json:"generations"`
+	PublicUrl     string `json:"publicUrl"`
+	ServerVersion string `json:"serverVersion"`
+}
+
+// ManagedDiagnostics defines model for ManagedDiagnostics.
+type ManagedDiagnostics struct {
+	Checks []struct {
+		Id     string                         `json:"id"`
+		Status ManagedDiagnosticsChecksStatus `json:"status"`
+	} `json:"checks"`
+	Issues []ManagedIssue `json:"issues"`
+}
+
+// ManagedDiagnosticsChecksStatus defines model for ManagedDiagnostics.Checks.Status.
+type ManagedDiagnosticsChecksStatus string
+
+// ManagedEmailSettings defines model for ManagedEmailSettings.
+type ManagedEmailSettings struct {
+	AllowInsecure      *bool                   `json:"allowInsecure,omitempty"`
+	AllowPlaintextAuth *bool                   `json:"allowPlaintextAuth,omitempty"`
+	Host               string                  `json:"host"`
+	PasswordSet        *bool                   `json:"passwordSet,omitempty"`
+	Port               int                     `json:"port"`
+	Tls                ManagedEmailSettingsTls `json:"tls"`
+	Username           *string                 `json:"username,omitempty"`
+}
+
+// ManagedEmailSettingsTls defines model for ManagedEmailSettings.Tls.
+type ManagedEmailSettingsTls string
+
+// ManagedEmailUpdate defines model for ManagedEmailUpdate.
+type ManagedEmailUpdate struct {
+	AllowInsecure      *bool `json:"allowInsecure,omitempty"`
+	AllowPlaintextAuth *bool `json:"allowPlaintextAuth,omitempty"`
+
+	// Enabled False turns email off and removes the stored password.
+	Enabled bool    `json:"enabled"`
+	Host    *string `json:"host,omitempty"`
+
+	// Password Accepted only with passwordAction replace. Never returned.
+	Password       *string                          `json:"password,omitempty"`
+	PasswordAction ManagedEmailUpdatePasswordAction `json:"passwordAction"`
+	Port           *int                             `json:"port,omitempty"`
+	Revision       int                              `json:"revision"`
+	Tls            *ManagedEmailUpdateTls           `json:"tls,omitempty"`
+	Username       *string                          `json:"username,omitempty"`
+}
+
+// ManagedEmailUpdatePasswordAction defines model for ManagedEmailUpdate.PasswordAction.
+type ManagedEmailUpdatePasswordAction string
+
+// ManagedEmailUpdateTls defines model for ManagedEmailUpdate.Tls.
+type ManagedEmailUpdateTls string
+
+// ManagedEmailView defines model for ManagedEmailView.
+type ManagedEmailView struct {
+	Email *ManagedEmailSettings `json:"email"`
+
+	// Revision The deployment generation the settings were read from.
+	Revision int `json:"revision"`
+}
+
+// ManagedIssue defines model for ManagedIssue.
+type ManagedIssue struct {
+	FreeBytes *int `json:"freeBytes,omitempty"`
+
+	// Key Stable issue key, for example server-not-ready or low-disk-disk-docker.
+	Key      string                 `json:"key"`
+	Repairs  *[]ManagedIssueRepairs `json:"repairs,omitempty"`
+	Service  *string                `json:"service,omitempty"`
+	Severity ManagedIssueSeverity   `json:"severity"`
+	Since    time.Time              `json:"since"`
+
+	// Title English title; Studio explains known keys in the reader's language.
+	Title string `json:"title"`
+}
+
+// ManagedIssueRepairs defines model for ManagedIssue.Repairs.
+type ManagedIssueRepairs string
+
+// ManagedIssueSeverity defines model for ManagedIssue.Severity.
+type ManagedIssueSeverity string
+
+// ManagedJob defines model for ManagedJob.
+type ManagedJob struct {
+	// Actor The Studio user the Server requested the job for. The Server asserts it; the Supervisor did not authenticate it.
+	Actor *struct {
+		AssertedBy string  `json:"assertedBy"`
+		Id         string  `json:"id"`
+		Kind       string  `json:"kind"`
+		Name       *string `json:"name,omitempty"`
+	} `json:"actor,omitempty"`
+	Checkpoints *[]struct {
+		At   time.Time `json:"at"`
+		Name string    `json:"name"`
+	} `json:"checkpoints,omitempty"`
+	CreatedAt time.Time `json:"createdAt"`
+	Error     *struct {
+		Code    string `json:"code"`
+		Message string `json:"message"`
+	} `json:"error,omitempty"`
+	FinishedAt *time.Time         `json:"finishedAt,omitempty"`
+	Id         openapi_types.UUID `json:"id"`
+
+	// Kind reconcile, start, stop, restart, setup-code, email-settings, or server-credential
+	Kind  string  `json:"kind"`
+	Phase *string `json:"phase,omitempty"`
+
+	// Progress Coarse step progress set by the job phases, not a measured percentage.
+	Progress int `json:"progress"`
+
+	// Requester Who the Supervisor authenticated. A local account is never identified further.
+	Requester ManagedJobRequester `json:"requester"`
+	Resources *[]struct {
+		Details *string `json:"details,omitempty"`
+		Id      string  `json:"id"`
+		Parent  *string `json:"parent,omitempty"`
+		Percent int     `json:"percent"`
+		State   string  `json:"state"`
+		Text    string  `json:"text"`
+	} `json:"resources,omitempty"`
+	StartedAt *time.Time       `json:"startedAt,omitempty"`
+	Status    ManagedJobStatus `json:"status"`
+}
+
+// ManagedJobRequester Who the Supervisor authenticated. A local account is never identified further.
+type ManagedJobRequester string
+
+// ManagedJobStatus defines model for ManagedJob.Status.
+type ManagedJobStatus string
+
+// ManagedLogs defines model for ManagedLogs.
+type ManagedLogs struct {
+	Lines     []string           `json:"lines"`
+	Service   ManagedLogsService `json:"service"`
+	Truncated bool               `json:"truncated"`
+}
+
+// ManagedLogsService defines model for ManagedLogs.Service.
+type ManagedLogsService string
+
+// ManagedRestartRequest defines model for ManagedRestartRequest.
+type ManagedRestartRequest struct {
+	Confirm bool                         `json:"confirm"`
+	Service ManagedRestartRequestService `json:"service"`
+}
+
+// ManagedRestartRequestService defines model for ManagedRestartRequest.Service.
+type ManagedRestartRequestService string
+
+// ManagedService defines model for ManagedService.
+type ManagedService struct {
+	Health    *string    `json:"health,omitempty"`
+	Restarts  int        `json:"restarts"`
+	Service   string     `json:"service"`
+	StartedAt *time.Time `json:"startedAt,omitempty"`
+	State     string     `json:"state"`
+}
 
 // ManagedUser defines model for ManagedUser.
 type ManagedUser struct {
@@ -11462,6 +12324,44 @@ type RecoveryCodes struct {
 	Codes []string `json:"codes"`
 }
 
+// ResourceReport defines model for ResourceReport.
+type ResourceReport struct {
+	Containers *[]struct {
+		CpuPercent       *float32 `json:"cpuPercent,omitempty"`
+		MemoryBytes      int      `json:"memoryBytes"`
+		MemoryLimitBytes *int     `json:"memoryLimitBytes,omitempty"`
+		Service          string   `json:"service"`
+	} `json:"containers,omitempty"`
+	Database struct {
+		Connections int `json:"connections"`
+		Idle        int `json:"idle"`
+		InUse       int `json:"inUse"`
+		Maximum     int `json:"maximum"`
+	} `json:"database"`
+	Host *struct {
+		Cpus        *int `json:"cpus,omitempty"`
+		MemoryBytes *int `json:"memoryBytes,omitempty"`
+	} `json:"host,omitempty"`
+	Method  ResourceReportMethod `json:"method"`
+	Process struct {
+		Cpus          int `json:"cpus"`
+		Goroutines    int `json:"goroutines"`
+		HeapBytes     int `json:"heapBytes"`
+		ReservedBytes int `json:"reservedBytes"`
+		UptimeSeconds int `json:"uptimeSeconds"`
+	} `json:"process"`
+	Work struct {
+		ConnectedScreens int `json:"connectedScreens"`
+		MediaJobsQueued  int `json:"mediaJobsQueued"`
+		MediaJobsRunning int `json:"mediaJobsRunning"`
+		MediaWorkers     int `json:"mediaWorkers"`
+		PendingCommands  int `json:"pendingCommands"`
+	} `json:"work"`
+}
+
+// ResourceReportMethod defines model for ResourceReport.Method.
+type ResourceReportMethod string
+
 // RetryUpdateQueued defines model for RetryUpdateQueued.
 type RetryUpdateQueued struct {
 	State RetryUpdateQueuedState `json:"state"`
@@ -12227,7 +13127,10 @@ type SetupRequest struct {
 	OrganizationName string `json:"organizationName"`
 	OwnerName        string `json:"ownerName"`
 	Password         string `json:"password"`
-	Username         string `json:"username"`
+
+	// SetupCode The one-time setup code that the Tilecast Managed installer printed. Required when AuthStatus.setupCodeRequired is true.
+	SetupCode *string `json:"setupCode,omitempty"`
+	Username  string  `json:"username"`
 }
 
 // SnapshotUsage defines model for SnapshotUsage.
@@ -12308,6 +13211,36 @@ type SpanStatus struct {
 
 // SpanStatusDisplayMode defines model for SpanStatus.DisplayMode.
 type SpanStatusDisplayMode string
+
+// StorageReport defines model for StorageReport.
+type StorageReport struct {
+	Categories []struct {
+		Bytes  int                           `json:"bytes"`
+		Files  int                           `json:"files"`
+		Id     StorageReportCategoriesId     `json:"id"`
+		Status StorageReportCategoriesStatus `json:"status"`
+	} `json:"categories"`
+	Filesystems []struct {
+		FreeBytes int       `json:"freeBytes"`
+		Holds     *[]string `json:"holds,omitempty"`
+
+		// Id data is the file system of Tilecast data as the Server sees it; host is the container storage of the host, measured by the Supervisor.
+		Id         StorageReportFilesystemsId `json:"id"`
+		TotalBytes int                        `json:"totalBytes"`
+	} `json:"filesystems"`
+	Low           bool           `json:"low"`
+	MeasuredAt    time.Time      `json:"measuredAt"`
+	ReservedBytes map[string]int `json:"reservedBytes"`
+}
+
+// StorageReportCategoriesId defines model for StorageReport.Categories.Id.
+type StorageReportCategoriesId string
+
+// StorageReportCategoriesStatus defines model for StorageReport.Categories.Status.
+type StorageReportCategoriesStatus string
+
+// StorageReportFilesystemsId data is the file system of Tilecast data as the Server sees it; host is the container storage of the host, measured by the Supervisor.
+type StorageReportFilesystemsId string
 
 // StructuredInspection defines model for StructuredInspection.
 type StructuredInspection struct {
@@ -13523,6 +14456,11 @@ type LogoutParams struct {
 // PasskeyLoginParams defines parameters for PasskeyLogin.
 type PasskeyLoginParams struct {
 	XMFAChallenge string `json:"X-MFA-Challenge"`
+}
+
+// VerifySetupCodeJSONBody defines parameters for VerifySetupCode.
+type VerifySetupCodeJSONBody struct {
+	SetupCode string `json:"setupCode"`
 }
 
 // ListCampaignsParams defines parameters for ListCampaigns.
@@ -14884,6 +15822,35 @@ type VerifyBackupParams struct {
 // RunSystemMaintenanceParamsAction defines parameters for RunSystemMaintenance.
 type RunSystemMaintenanceParamsAction string
 
+// UpdateManagedEmailParams defines parameters for UpdateManagedEmail.
+type UpdateManagedEmailParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// ListManagedJobsParams defines parameters for ListManagedJobs.
+type ListManagedJobsParams struct {
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ManagedLogsParams defines parameters for ManagedLogs.
+type ManagedLogsParams struct {
+	Service ManagedLogsParamsService `form:"service" json:"service"`
+	Tail    *int                     `form:"tail,omitempty" json:"tail,omitempty"`
+}
+
+// ManagedLogsParamsService defines parameters for ManagedLogs.
+type ManagedLogsParamsService string
+
+// RepairManagedInstallationParams defines parameters for RepairManagedInstallation.
+type RepairManagedInstallationParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// RestartManagedServicesParams defines parameters for RestartManagedServices.
+type RestartManagedServicesParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
 // PreviewMosaicReportParams defines parameters for PreviewMosaicReport.
 type PreviewMosaicReportParams struct {
 	// Categories Comma-separated categories (installation, reliability, features).
@@ -15090,6 +16057,9 @@ type PasskeyLoginJSONRequestBody = WebAuthnAssertion
 
 // InitialSetupJSONRequestBody defines body for InitialSetup for application/json ContentType.
 type InitialSetupJSONRequestBody = SetupRequest
+
+// VerifySetupCodeJSONRequestBody defines body for VerifySetupCode for application/json ContentType.
+type VerifySetupCodeJSONRequestBody VerifySetupCodeJSONBody
 
 // CreateCampaignJSONRequestBody defines body for CreateCampaign for application/json ContentType.
 type CreateCampaignJSONRequestBody = CampaignDetailsRequest
@@ -15456,6 +16426,15 @@ type ResetSettingsJSONRequestBody ResetSettingsJSONBody
 
 // RestoreBackupJSONRequestBody defines body for RestoreBackup for application/json ContentType.
 type RestoreBackupJSONRequestBody RestoreBackupJSONBody
+
+// UpdateManagedEmailJSONRequestBody defines body for UpdateManagedEmail for application/json ContentType.
+type UpdateManagedEmailJSONRequestBody = ManagedEmailUpdate
+
+// RepairManagedInstallationJSONRequestBody defines body for RepairManagedInstallation for application/json ContentType.
+type RepairManagedInstallationJSONRequestBody = ManagedConfirmRequest
+
+// RestartManagedServicesJSONRequestBody defines body for RestartManagedServices for application/json ContentType.
+type RestartManagedServicesJSONRequestBody = ManagedRestartRequest
 
 // PutMosaicPreferencesJSONRequestBody defines body for PutMosaicPreferences for application/json ContentType.
 type PutMosaicPreferencesJSONRequestBody = MosaicPreferencesRequest
@@ -16838,6 +17817,18 @@ type ClientInterface interface {
 	//
 	// Public. Create the organization and initial Owner account during first-run setup.
 	InitialSetup(ctx context.Context, body InitialSetupJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// VerifySetupCodeWithBody performs a POST /api/v1/auth/setup/code (the `VerifySetupCode` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Public and rate-limited. Checks the one-time setup code of a Tilecast Managed installation before Studio asks for the Owner account. The check counts toward the same lockout as setup and does not consume the code.
+	VerifySetupCodeWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// VerifySetupCode performs a POST /api/v1/auth/setup/code (the `VerifySetupCode` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Public and rate-limited. Checks the one-time setup code of a Tilecast Managed installation before Studio asks for the Owner account. The check counts toward the same lockout as setup and does not consume the code.
+	VerifySetupCode(ctx context.Context, body VerifySetupCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// AuthStatus performs a GET /api/v1/auth/status (the `AuthStatus` operationId) request.
 	//
@@ -19522,6 +20513,11 @@ type ClientInterface interface {
 	// Verify a system backup. Requires an Owner with the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
 	VerifyBackup(ctx context.Context, id ResourceID, params *VerifyBackupParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// SystemConfiguration performs a GET /api/v1/system/configuration (the `SystemConfiguration` operationId) request.
+	//
+	// Requires system.manage and a Studio session. The deployment settings that System settings explains, each with its owner: the Managed installation, the host administrator's configuration (Tilecast Container), or the built-in default. Secret values are never returned.
+	SystemConfiguration(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetSystemHealth performs a GET /api/v1/system/health (the `GetSystemHealth` operationId) request.
 	//
 	// Read system health. Requires an Owner or Administrator with the read scope.
@@ -19532,12 +20528,78 @@ type ClientInterface interface {
 	// Public. Safe installation identity for pairing and discovery: product, API version, installation ID, organization name, and whether pairing is enabled. Never includes secrets. Players read this before sending any stored credential.
 	InstallationIdentity(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// SystemInstallation performs a GET /api/v1/system/installation (the `SystemInstallation` operationId) request.
+	//
+	// Requires system.manage and a Tilecast Studio browser session; API grants are refused. Reports the installation method (Tilecast Managed or Tilecast Container), the Supervisor connection, release verification, overall health, issues, managed services, and the running maintenance job. A Managed installation whose Supervisor is unreachable stays method managed with connection state unavailable.
+	SystemInstallation(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// RunSystemMaintenance Run a fixed safe maintenance action
 	//
 	// Requires an authenticated dashboard user.
 	//
 	// Corresponds with POST /api/v1/system/maintenance/{action} (the `RunSystemMaintenance` operationId).
 	RunSystemMaintenance(ctx context.Context, action RunSystemMaintenanceParamsAction, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ManagedDiagnostics performs a GET /api/v1/system/managed/diagnostics (the `ManagedDiagnostics` operationId) request.
+	//
+	// Requires system.manage and a Studio session on Tilecast Managed. Runs every Supervisor diagnostic check.
+	ManagedDiagnostics(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetManagedEmail performs a GET /api/v1/system/managed/email (the `GetManagedEmail` operationId) request.
+	//
+	// Requires system.manage and a Studio session on Tilecast Managed. The mail relay that the Supervisor provides to the Server. The password is never returned; passwordSet reports whether one is stored.
+	GetManagedEmail(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateManagedEmailWithBody performs a PUT /api/v1/system/managed/email (the `UpdateManagedEmail` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Changes the mail relay in a Supervisor job that stores the password as a host secret file, writes a new deployment generation, restarts the Server, and waits for readiness. A change after which the Server does not become ready is rolled back. The revision must be the one that was read.
+	UpdateManagedEmailWithBody(ctx context.Context, params *UpdateManagedEmailParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateManagedEmail performs a PUT /api/v1/system/managed/email (the `UpdateManagedEmail` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Changes the mail relay in a Supervisor job that stores the password as a host secret file, writes a new deployment generation, restarts the Server, and waits for readiness. A change after which the Server does not become ready is rolled back. The revision must be the one that was read.
+	UpdateManagedEmail(ctx context.Context, params *UpdateManagedEmailParams, body UpdateManagedEmailJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListManagedJobs performs a GET /api/v1/system/managed/jobs (the `ListManagedJobs` operationId) request.
+	//
+	// Requires system.manage and a Studio session on Tilecast Managed. Recent Supervisor maintenance jobs, newest first.
+	ListManagedJobs(ctx context.Context, params *ListManagedJobsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetManagedJob performs a GET /api/v1/system/managed/jobs/{id} (the `GetManagedJob` operationId) request.
+	//
+	// Requires system.manage and a Studio session on Tilecast Managed. One maintenance job with its phase, checkpoints, and progress events.
+	GetManagedJob(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ManagedLogs performs a GET /api/v1/system/managed/logs (the `ManagedLogs` operationId) request.
+	//
+	// Owner only, with system.manage and a Studio session. The most recent output of one Tilecast service. The Supervisor bounds the output to 1,000 lines and 512 KiB and removes credentials it recognizes.
+	ManagedLogs(ctx context.Context, params *ManagedLogsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RepairManagedInstallationWithBody performs a POST /api/v1/system/managed/repair (the `RepairManagedInstallation` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Starts a Supervisor reconcile that brings the installation back to its desired configuration. The Supervisor runs one maintenance job at a time and applies its own cooldown.
+	RepairManagedInstallationWithBody(ctx context.Context, params *RepairManagedInstallationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RepairManagedInstallation performs a POST /api/v1/system/managed/repair (the `RepairManagedInstallation` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Starts a Supervisor reconcile that brings the installation back to its desired configuration. The Supervisor runs one maintenance job at a time and applies its own cooldown.
+	RepairManagedInstallation(ctx context.Context, params *RepairManagedInstallationParams, body RepairManagedInstallationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RestartManagedServicesWithBody performs a POST /api/v1/system/managed/restart (the `RestartManagedServices` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Restarts the Tilecast Server, its database, or both. Stopping Tilecast is not available in Studio; use tilecast-admin on the host.
+	RestartManagedServicesWithBody(ctx context.Context, params *RestartManagedServicesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RestartManagedServices performs a POST /api/v1/system/managed/restart (the `RestartManagedServices` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Restarts the Tilecast Server, its database, or both. Stopping Tilecast is not available in Studio; use tilecast-admin on the host.
+	RestartManagedServices(ctx context.Context, params *RestartManagedServicesParams, body RestartManagedServicesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetMediaDiagnostics performs a GET /api/v1/system/media-diagnostics (the `GetMediaDiagnostics` operationId) request.
 	//
@@ -19597,6 +20659,11 @@ type ClientInterface interface {
 	// Corresponds with POST /api/v1/system/mosaic/report (the `SendMosaicReport` operationId).
 	SendMosaicReport(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// SystemResources performs a GET /api/v1/system/resources (the `SystemResources` operationId) request.
+	//
+	// Requires system.manage and a Studio session. Resource use measured by the Server process itself, the database pool, queued work, and, on Tilecast Managed, the container runtime's measurement of each Tilecast container and the host capacity.
+	SystemResources(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ExportSettings Export non-secret settings
 	//
 	// Requires an authenticated dashboard user.
@@ -19649,6 +20716,11 @@ type ClientInterface interface {
 	//
 	// Requires the Owner or Administrator role and an enrolled dashboard session. Secret-free system diagnostics: migration version, database, connectivity, and queue depths.
 	SystemStatus(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SystemStorage performs a GET /api/v1/system/storage (the `SystemStorage` operationId) request.
+	//
+	// Requires system.manage and a Studio session. Free and total space of the file systems that hold Tilecast data, the host container storage on Tilecast Managed, and measured use of the media, backup, update, and package directories and the database. Directory totals are measured by walking each directory at most once every five minutes; a walk that reaches its time or file limit reports incomplete.
+	SystemStorage(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListTakeovers List Takeovers
 	//
@@ -20967,6 +22039,38 @@ func (c *Client) InitialSetupWithBody(ctx context.Context, contentType string, b
 // Public. Create the organization and initial Owner account during first-run setup.
 func (c *Client) InitialSetup(ctx context.Context, body InitialSetupJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewInitialSetupRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// VerifySetupCodeWithBody performs a POST /api/v1/auth/setup/code (the `VerifySetupCode` operationId) request,
+// with any type of body and a specified content type.
+//
+// Public and rate-limited. Checks the one-time setup code of a Tilecast Managed installation before Studio asks for the Owner account. The check counts toward the same lockout as setup and does not consume the code.
+func (c *Client) VerifySetupCodeWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewVerifySetupCodeRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// VerifySetupCode performs a POST /api/v1/auth/setup/code (the `VerifySetupCode` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Public and rate-limited. Checks the one-time setup code of a Tilecast Managed installation before Studio asks for the Owner account. The check counts toward the same lockout as setup and does not consume the code.
+func (c *Client) VerifySetupCode(ctx context.Context, body VerifySetupCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewVerifySetupCodeRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -28290,6 +29394,21 @@ func (c *Client) VerifyBackup(ctx context.Context, id ResourceID, params *Verify
 	return c.Client.Do(req)
 }
 
+// SystemConfiguration performs a GET /api/v1/system/configuration (the `SystemConfiguration` operationId) request.
+//
+// Requires system.manage and a Studio session. The deployment settings that System settings explains, each with its owner: the Managed installation, the host administrator's configuration (Tilecast Container), or the built-in default. Secret values are never returned.
+func (c *Client) SystemConfiguration(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSystemConfigurationRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // GetSystemHealth performs a GET /api/v1/system/health (the `GetSystemHealth` operationId) request.
 //
 // Read system health. Requires an Owner or Administrator with the read scope.
@@ -28320,6 +29439,21 @@ func (c *Client) InstallationIdentity(ctx context.Context, reqEditors ...Request
 	return c.Client.Do(req)
 }
 
+// SystemInstallation performs a GET /api/v1/system/installation (the `SystemInstallation` operationId) request.
+//
+// Requires system.manage and a Tilecast Studio browser session; API grants are refused. Reports the installation method (Tilecast Managed or Tilecast Container), the Supervisor connection, release verification, overall health, issues, managed services, and the running maintenance job. A Managed installation whose Supervisor is unreachable stays method managed with connection state unavailable.
+func (c *Client) SystemInstallation(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSystemInstallationRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // RunSystemMaintenance Run a fixed safe maintenance action
 //
 // Requires an authenticated dashboard user.
@@ -28327,6 +29461,177 @@ func (c *Client) InstallationIdentity(ctx context.Context, reqEditors ...Request
 // Corresponds with POST /api/v1/system/maintenance/{action} (the `RunSystemMaintenance` operationId).
 func (c *Client) RunSystemMaintenance(ctx context.Context, action RunSystemMaintenanceParamsAction, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewRunSystemMaintenanceRequest(c.Server, action)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ManagedDiagnostics performs a GET /api/v1/system/managed/diagnostics (the `ManagedDiagnostics` operationId) request.
+//
+// Requires system.manage and a Studio session on Tilecast Managed. Runs every Supervisor diagnostic check.
+func (c *Client) ManagedDiagnostics(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewManagedDiagnosticsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetManagedEmail performs a GET /api/v1/system/managed/email (the `GetManagedEmail` operationId) request.
+//
+// Requires system.manage and a Studio session on Tilecast Managed. The mail relay that the Supervisor provides to the Server. The password is never returned; passwordSet reports whether one is stored.
+func (c *Client) GetManagedEmail(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetManagedEmailRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateManagedEmailWithBody performs a PUT /api/v1/system/managed/email (the `UpdateManagedEmail` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Changes the mail relay in a Supervisor job that stores the password as a host secret file, writes a new deployment generation, restarts the Server, and waits for readiness. A change after which the Server does not become ready is rolled back. The revision must be the one that was read.
+func (c *Client) UpdateManagedEmailWithBody(ctx context.Context, params *UpdateManagedEmailParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateManagedEmailRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateManagedEmail performs a PUT /api/v1/system/managed/email (the `UpdateManagedEmail` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Changes the mail relay in a Supervisor job that stores the password as a host secret file, writes a new deployment generation, restarts the Server, and waits for readiness. A change after which the Server does not become ready is rolled back. The revision must be the one that was read.
+func (c *Client) UpdateManagedEmail(ctx context.Context, params *UpdateManagedEmailParams, body UpdateManagedEmailJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateManagedEmailRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListManagedJobs performs a GET /api/v1/system/managed/jobs (the `ListManagedJobs` operationId) request.
+//
+// Requires system.manage and a Studio session on Tilecast Managed. Recent Supervisor maintenance jobs, newest first.
+func (c *Client) ListManagedJobs(ctx context.Context, params *ListManagedJobsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListManagedJobsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetManagedJob performs a GET /api/v1/system/managed/jobs/{id} (the `GetManagedJob` operationId) request.
+//
+// Requires system.manage and a Studio session on Tilecast Managed. One maintenance job with its phase, checkpoints, and progress events.
+func (c *Client) GetManagedJob(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetManagedJobRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ManagedLogs performs a GET /api/v1/system/managed/logs (the `ManagedLogs` operationId) request.
+//
+// Owner only, with system.manage and a Studio session. The most recent output of one Tilecast service. The Supervisor bounds the output to 1,000 lines and 512 KiB and removes credentials it recognizes.
+func (c *Client) ManagedLogs(ctx context.Context, params *ManagedLogsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewManagedLogsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RepairManagedInstallationWithBody performs a POST /api/v1/system/managed/repair (the `RepairManagedInstallation` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Starts a Supervisor reconcile that brings the installation back to its desired configuration. The Supervisor runs one maintenance job at a time and applies its own cooldown.
+func (c *Client) RepairManagedInstallationWithBody(ctx context.Context, params *RepairManagedInstallationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRepairManagedInstallationRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RepairManagedInstallation performs a POST /api/v1/system/managed/repair (the `RepairManagedInstallation` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Starts a Supervisor reconcile that brings the installation back to its desired configuration. The Supervisor runs one maintenance job at a time and applies its own cooldown.
+func (c *Client) RepairManagedInstallation(ctx context.Context, params *RepairManagedInstallationParams, body RepairManagedInstallationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRepairManagedInstallationRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RestartManagedServicesWithBody performs a POST /api/v1/system/managed/restart (the `RestartManagedServices` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Restarts the Tilecast Server, its database, or both. Stopping Tilecast is not available in Studio; use tilecast-admin on the host.
+func (c *Client) RestartManagedServicesWithBody(ctx context.Context, params *RestartManagedServicesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRestartManagedServicesRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RestartManagedServices performs a POST /api/v1/system/managed/restart (the `RestartManagedServices` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Restarts the Tilecast Server, its database, or both. Stopping Tilecast is not available in Studio; use tilecast-admin on the host.
+func (c *Client) RestartManagedServices(ctx context.Context, params *RestartManagedServicesParams, body RestartManagedServicesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRestartManagedServicesRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -28475,6 +29780,21 @@ func (c *Client) SendMosaicReport(ctx context.Context, reqEditors ...RequestEdit
 	return c.Client.Do(req)
 }
 
+// SystemResources performs a GET /api/v1/system/resources (the `SystemResources` operationId) request.
+//
+// Requires system.manage and a Studio session. Resource use measured by the Server process itself, the database pool, queued work, and, on Tilecast Managed, the container runtime's measurement of each Tilecast container and the host capacity.
+func (c *Client) SystemResources(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSystemResourcesRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ExportSettings Export non-secret settings
 //
 // Requires an authenticated dashboard user.
@@ -28588,6 +29908,21 @@ func (c *Client) GetSnapshotUsage(ctx context.Context, reqEditors ...RequestEdit
 // Requires the Owner or Administrator role and an enrolled dashboard session. Secret-free system diagnostics: migration version, database, connectivity, and queue depths.
 func (c *Client) SystemStatus(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSystemStatusRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SystemStorage performs a GET /api/v1/system/storage (the `SystemStorage` operationId) request.
+//
+// Requires system.manage and a Studio session. Free and total space of the file systems that hold Tilecast data, the host container storage on Tilecast Managed, and measured use of the media, backup, update, and package directories and the database. Directory totals are measured by walking each directory at most once every five minutes; a walk that reaches its time or file limit reports incomplete.
+func (c *Client) SystemStorage(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSystemStorageRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -32707,6 +34042,46 @@ func NewInitialSetupRequestWithBody(server string, contentType string, body io.R
 	}
 
 	operationPath := fmt.Sprintf("/api/v1/auth/setup")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewVerifySetupCodeRequest calls the generic VerifySetupCode builder with application/json body
+func NewVerifySetupCodeRequest(server string, body VerifySetupCodeJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewVerifySetupCodeRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewVerifySetupCodeRequestWithBody constructs an http.Request for the VerifySetupCode method, with any body, and a specified content type
+func NewVerifySetupCodeRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/auth/setup/code")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -48272,6 +49647,33 @@ func NewVerifyBackupRequest(server string, id ResourceID, params *VerifyBackupPa
 	return req, nil
 }
 
+// NewSystemConfigurationRequest constructs an http.Request for the SystemConfiguration method
+func NewSystemConfigurationRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/configuration")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewGetSystemHealthRequest constructs an http.Request for the GetSystemHealth method
 func NewGetSystemHealthRequest(server string) (*http.Request, error) {
 	var err error
@@ -48326,6 +49728,33 @@ func NewInstallationIdentityRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewSystemInstallationRequest constructs an http.Request for the SystemInstallation method
+func NewSystemInstallationRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/installation")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewRunSystemMaintenanceRequest constructs an http.Request for the RunSystemMaintenance method
 func NewRunSystemMaintenanceRequest(server string, action RunSystemMaintenanceParamsAction) (*http.Request, error) {
 	var err error
@@ -48355,6 +49784,369 @@ func NewRunSystemMaintenanceRequest(server string, action RunSystemMaintenancePa
 	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewManagedDiagnosticsRequest constructs an http.Request for the ManagedDiagnostics method
+func NewManagedDiagnosticsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/diagnostics")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetManagedEmailRequest constructs an http.Request for the GetManagedEmail method
+func NewGetManagedEmailRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/email")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdateManagedEmailRequest calls the generic UpdateManagedEmail builder with application/json body
+func NewUpdateManagedEmailRequest(server string, params *UpdateManagedEmailParams, body UpdateManagedEmailJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateManagedEmailRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewUpdateManagedEmailRequestWithBody constructs an http.Request for the UpdateManagedEmail method, with any body, and a specified content type
+func NewUpdateManagedEmailRequestWithBody(server string, params *UpdateManagedEmailParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/email")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewListManagedJobsRequest constructs an http.Request for the ListManagedJobs method
+func NewListManagedJobsRequest(server string, params *ListManagedJobsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/jobs")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetManagedJobRequest constructs an http.Request for the GetManagedJob method
+func NewGetManagedJobRequest(server string, id openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/jobs/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewManagedLogsRequest constructs an http.Request for the ManagedLogs method
+func NewManagedLogsRequest(server string, params *ManagedLogsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/logs")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "service", params.Service, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.Tail != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "tail", *params.Tail, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewRepairManagedInstallationRequest calls the generic RepairManagedInstallation builder with application/json body
+func NewRepairManagedInstallationRequest(server string, params *RepairManagedInstallationParams, body RepairManagedInstallationJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewRepairManagedInstallationRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewRepairManagedInstallationRequestWithBody constructs an http.Request for the RepairManagedInstallation method, with any body, and a specified content type
+func NewRepairManagedInstallationRequestWithBody(server string, params *RepairManagedInstallationParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/repair")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewRestartManagedServicesRequest calls the generic RestartManagedServices builder with application/json body
+func NewRestartManagedServicesRequest(server string, params *RestartManagedServicesParams, body RestartManagedServicesJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewRestartManagedServicesRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewRestartManagedServicesRequestWithBody constructs an http.Request for the RestartManagedServices method, with any body, and a specified content type
+func NewRestartManagedServicesRequestWithBody(server string, params *RestartManagedServicesParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/restart")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
 	}
 
 	return req, nil
@@ -48589,6 +50381,33 @@ func NewSendMosaicReportRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewSystemResourcesRequest constructs an http.Request for the SystemResources method
+func NewSystemResourcesRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/resources")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewExportSettingsRequest constructs an http.Request for the ExportSettings method
 func NewExportSettingsRequest(server string) (*http.Request, error) {
 	var err error
@@ -48733,6 +50552,33 @@ func NewSystemStatusRequest(server string) (*http.Request, error) {
 	}
 
 	operationPath := fmt.Sprintf("/api/v1/system/status")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSystemStorageRequest constructs an http.Request for the SystemStorage method
+func NewSystemStorageRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/storage")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -50746,6 +52592,20 @@ type ClientWithResponsesInterface interface {
 	//
 	// Public. Create the organization and initial Owner account during first-run setup.
 	InitialSetupWithResponse(ctx context.Context, body InitialSetupJSONRequestBody, reqEditors ...RequestEditorFn) (*InitialSetupResponse, error)
+
+	// VerifySetupCodeWithBodyWithResponse performs a POST /api/v1/auth/setup/code (the `VerifySetupCode` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Public and rate-limited. Checks the one-time setup code of a Tilecast Managed installation before Studio asks for the Owner account. The check counts toward the same lockout as setup and does not consume the code.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	VerifySetupCodeWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*VerifySetupCodeResponse, error)
+
+	// VerifySetupCodeWithResponse performs a POST /api/v1/auth/setup/code (the `VerifySetupCode` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Public and rate-limited. Checks the one-time setup code of a Tilecast Managed installation before Studio asks for the Owner account. The check counts toward the same lockout as setup and does not consume the code.
+	VerifySetupCodeWithResponse(ctx context.Context, body VerifySetupCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*VerifySetupCodeResponse, error)
 
 	// AuthStatusWithResponse performs a GET /api/v1/auth/status (the `AuthStatus` operationId) request.
 	//
@@ -54088,6 +55948,13 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	VerifyBackupWithResponse(ctx context.Context, id ResourceID, params *VerifyBackupParams, reqEditors ...RequestEditorFn) (*VerifyBackupResponse, error)
 
+	// SystemConfigurationWithResponse performs a GET /api/v1/system/configuration (the `SystemConfiguration` operationId) request.
+	//
+	// Requires system.manage and a Studio session. The deployment settings that System settings explains, each with its owner: the Managed installation, the host administrator's configuration (Tilecast Container), or the built-in default. Secret values are never returned.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	SystemConfigurationWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SystemConfigurationResponse, error)
+
 	// GetSystemHealthWithResponse performs a GET /api/v1/system/health (the `GetSystemHealth` operationId) request.
 	//
 	// Read system health. Requires an Owner or Administrator with the read scope.
@@ -54102,6 +55969,13 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	InstallationIdentityWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*InstallationIdentityResponse, error)
 
+	// SystemInstallationWithResponse performs a GET /api/v1/system/installation (the `SystemInstallation` operationId) request.
+	//
+	// Requires system.manage and a Tilecast Studio browser session; API grants are refused. Reports the installation method (Tilecast Managed or Tilecast Container), the Supervisor connection, release verification, overall health, issues, managed services, and the running maintenance job. A Managed installation whose Supervisor is unreachable stays method managed with connection state unavailable.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	SystemInstallationWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SystemInstallationResponse, error)
+
 	// RunSystemMaintenanceWithResponse Run a fixed safe maintenance action
 	//
 	// Requires an authenticated dashboard user.
@@ -54110,6 +55984,83 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /api/v1/system/maintenance/{action} (the `RunSystemMaintenance` operationId).
 	RunSystemMaintenanceWithResponse(ctx context.Context, action RunSystemMaintenanceParamsAction, reqEditors ...RequestEditorFn) (*RunSystemMaintenanceResponse, error)
+
+	// ManagedDiagnosticsWithResponse performs a GET /api/v1/system/managed/diagnostics (the `ManagedDiagnostics` operationId) request.
+	//
+	// Requires system.manage and a Studio session on Tilecast Managed. Runs every Supervisor diagnostic check.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ManagedDiagnosticsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ManagedDiagnosticsResponse, error)
+
+	// GetManagedEmailWithResponse performs a GET /api/v1/system/managed/email (the `GetManagedEmail` operationId) request.
+	//
+	// Requires system.manage and a Studio session on Tilecast Managed. The mail relay that the Supervisor provides to the Server. The password is never returned; passwordSet reports whether one is stored.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetManagedEmailWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetManagedEmailResponse, error)
+
+	// UpdateManagedEmailWithBodyWithResponse performs a PUT /api/v1/system/managed/email (the `UpdateManagedEmail` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Changes the mail relay in a Supervisor job that stores the password as a host secret file, writes a new deployment generation, restarts the Server, and waits for readiness. A change after which the Server does not become ready is rolled back. The revision must be the one that was read.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	UpdateManagedEmailWithBodyWithResponse(ctx context.Context, params *UpdateManagedEmailParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateManagedEmailResponse, error)
+
+	// UpdateManagedEmailWithResponse performs a PUT /api/v1/system/managed/email (the `UpdateManagedEmail` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Changes the mail relay in a Supervisor job that stores the password as a host secret file, writes a new deployment generation, restarts the Server, and waits for readiness. A change after which the Server does not become ready is rolled back. The revision must be the one that was read.
+	UpdateManagedEmailWithResponse(ctx context.Context, params *UpdateManagedEmailParams, body UpdateManagedEmailJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateManagedEmailResponse, error)
+
+	// ListManagedJobsWithResponse performs a GET /api/v1/system/managed/jobs (the `ListManagedJobs` operationId) request.
+	//
+	// Requires system.manage and a Studio session on Tilecast Managed. Recent Supervisor maintenance jobs, newest first.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListManagedJobsWithResponse(ctx context.Context, params *ListManagedJobsParams, reqEditors ...RequestEditorFn) (*ListManagedJobsResponse, error)
+
+	// GetManagedJobWithResponse performs a GET /api/v1/system/managed/jobs/{id} (the `GetManagedJob` operationId) request.
+	//
+	// Requires system.manage and a Studio session on Tilecast Managed. One maintenance job with its phase, checkpoints, and progress events.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetManagedJobWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetManagedJobResponse, error)
+
+	// ManagedLogsWithResponse performs a GET /api/v1/system/managed/logs (the `ManagedLogs` operationId) request.
+	//
+	// Owner only, with system.manage and a Studio session. The most recent output of one Tilecast service. The Supervisor bounds the output to 1,000 lines and 512 KiB and removes credentials it recognizes.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ManagedLogsWithResponse(ctx context.Context, params *ManagedLogsParams, reqEditors ...RequestEditorFn) (*ManagedLogsResponse, error)
+
+	// RepairManagedInstallationWithBodyWithResponse performs a POST /api/v1/system/managed/repair (the `RepairManagedInstallation` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Starts a Supervisor reconcile that brings the installation back to its desired configuration. The Supervisor runs one maintenance job at a time and applies its own cooldown.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	RepairManagedInstallationWithBodyWithResponse(ctx context.Context, params *RepairManagedInstallationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RepairManagedInstallationResponse, error)
+
+	// RepairManagedInstallationWithResponse performs a POST /api/v1/system/managed/repair (the `RepairManagedInstallation` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Starts a Supervisor reconcile that brings the installation back to its desired configuration. The Supervisor runs one maintenance job at a time and applies its own cooldown.
+	RepairManagedInstallationWithResponse(ctx context.Context, params *RepairManagedInstallationParams, body RepairManagedInstallationJSONRequestBody, reqEditors ...RequestEditorFn) (*RepairManagedInstallationResponse, error)
+
+	// RestartManagedServicesWithBodyWithResponse performs a POST /api/v1/system/managed/restart (the `RestartManagedServices` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Restarts the Tilecast Server, its database, or both. Stopping Tilecast is not available in Studio; use tilecast-admin on the host.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	RestartManagedServicesWithBodyWithResponse(ctx context.Context, params *RestartManagedServicesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RestartManagedServicesResponse, error)
+
+	// RestartManagedServicesWithResponse performs a POST /api/v1/system/managed/restart (the `RestartManagedServices` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Restarts the Tilecast Server, its database, or both. Stopping Tilecast is not available in Studio; use tilecast-admin on the host.
+	RestartManagedServicesWithResponse(ctx context.Context, params *RestartManagedServicesParams, body RestartManagedServicesJSONRequestBody, reqEditors ...RequestEditorFn) (*RestartManagedServicesResponse, error)
 
 	// GetMediaDiagnosticsWithResponse performs a GET /api/v1/system/media-diagnostics (the `GetMediaDiagnostics` operationId) request.
 	//
@@ -54181,6 +56132,13 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /api/v1/system/mosaic/report (the `SendMosaicReport` operationId).
 	SendMosaicReportWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SendMosaicReportResponse, error)
 
+	// SystemResourcesWithResponse performs a GET /api/v1/system/resources (the `SystemResources` operationId) request.
+	//
+	// Requires system.manage and a Studio session. Resource use measured by the Server process itself, the database pool, queued work, and, on Tilecast Managed, the container runtime's measurement of each Tilecast container and the host capacity.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	SystemResourcesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SystemResourcesResponse, error)
+
 	// ExportSettingsWithResponse Export non-secret settings
 	//
 	// Requires an authenticated dashboard user.
@@ -54239,6 +56197,13 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	SystemStatusWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SystemStatusResponse, error)
+
+	// SystemStorageWithResponse performs a GET /api/v1/system/storage (the `SystemStorage` operationId) request.
+	//
+	// Requires system.manage and a Studio session. Free and total space of the file systems that hold Tilecast data, the host container storage on Tilecast Managed, and measured use of the media, backup, update, and package directories and the database. Directory totals are measured by walking each directory at most once every five minutes; a walk that reaches its time or file limit reports incomplete.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	SystemStorageWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SystemStorageResponse, error)
 
 	// ListTakeoversWithResponse List Takeovers
 	//
@@ -56749,6 +58714,40 @@ func (r InitialSetupResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r InitialSetupResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type VerifySetupCodeResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r VerifySetupCodeResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r VerifySetupCodeResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r VerifySetupCodeResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r VerifySetupCodeResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -71326,6 +73325,51 @@ func (r VerifyBackupResponse) ContentType() string {
 	return ""
 }
 
+type SystemConfigurationResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data ConfigurationReport `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SystemConfigurationResponse) GetJSON200() *struct {
+	Data ConfigurationReport `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r SystemConfigurationResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SystemConfigurationResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SystemConfigurationResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SystemConfigurationResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetSystemHealthResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -71416,6 +73460,51 @@ func (r InstallationIdentityResponse) ContentType() string {
 	return ""
 }
 
+type SystemInstallationResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data InstallationStatus `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SystemInstallationResponse) GetJSON200() *struct {
+	Data InstallationStatus `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r SystemInstallationResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SystemInstallationResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SystemInstallationResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SystemInstallationResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type RunSystemMaintenanceResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -71455,6 +73544,370 @@ func (r RunSystemMaintenanceResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r RunSystemMaintenanceResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ManagedDiagnosticsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data ManagedDiagnostics `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ManagedDiagnosticsResponse) GetJSON200() *struct {
+	Data ManagedDiagnostics `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ManagedDiagnosticsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ManagedDiagnosticsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ManagedDiagnosticsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ManagedDiagnosticsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetManagedEmailResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data ManagedEmailView `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetManagedEmailResponse) GetJSON200() *struct {
+	Data ManagedEmailView `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetManagedEmailResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetManagedEmailResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetManagedEmailResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetManagedEmailResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UpdateManagedEmailResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *struct {
+		Data ManagedJob `json:"data"`
+	}
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r UpdateManagedEmailResponse) GetJSON202() *struct {
+	Data ManagedJob `json:"data"`
+} {
+	return r.JSON202
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdateManagedEmailResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateManagedEmailResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateManagedEmailResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdateManagedEmailResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListManagedJobsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Items []ManagedJob `json:"items"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListManagedJobsResponse) GetJSON200() *struct {
+	Data struct {
+		Items []ManagedJob `json:"items"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ListManagedJobsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListManagedJobsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListManagedJobsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListManagedJobsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetManagedJobResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data ManagedJob `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetManagedJobResponse) GetJSON200() *struct {
+	Data ManagedJob `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetManagedJobResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetManagedJobResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetManagedJobResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetManagedJobResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ManagedLogsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data ManagedLogs `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ManagedLogsResponse) GetJSON200() *struct {
+	Data ManagedLogs `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ManagedLogsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ManagedLogsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ManagedLogsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ManagedLogsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RepairManagedInstallationResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *struct {
+		Data ManagedJob `json:"data"`
+	}
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r RepairManagedInstallationResponse) GetJSON202() *struct {
+	Data ManagedJob `json:"data"`
+} {
+	return r.JSON202
+}
+
+// GetBody returns the raw response body bytes
+func (r RepairManagedInstallationResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RepairManagedInstallationResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RepairManagedInstallationResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RepairManagedInstallationResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RestartManagedServicesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *struct {
+		Data ManagedJob `json:"data"`
+	}
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r RestartManagedServicesResponse) GetJSON202() *struct {
+	Data ManagedJob `json:"data"`
+} {
+	return r.JSON202
+}
+
+// GetBody returns the raw response body bytes
+func (r RestartManagedServicesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RestartManagedServicesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RestartManagedServicesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RestartManagedServicesResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -71780,6 +74233,51 @@ func (r SendMosaicReportResponse) ContentType() string {
 	return ""
 }
 
+type SystemResourcesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data ResourceReport `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SystemResourcesResponse) GetJSON200() *struct {
+	Data ResourceReport `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r SystemResourcesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SystemResourcesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SystemResourcesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SystemResourcesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ExportSettingsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -72001,6 +74499,51 @@ func (r SystemStatusResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r SystemStatusResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SystemStorageResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data StorageReport `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SystemStorageResponse) GetJSON200() *struct {
+	Data StorageReport `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r SystemStorageResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SystemStorageResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SystemStorageResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SystemStorageResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -74363,6 +76906,32 @@ func (c *ClientWithResponses) InitialSetupWithResponse(ctx context.Context, body
 		return nil, err
 	}
 	return ParseInitialSetupResponse(rsp)
+}
+
+// VerifySetupCodeWithBodyWithResponse performs a POST /api/v1/auth/setup/code (the `VerifySetupCode` operationId) request,
+// with any type of body and a specified content type.
+//
+// Public and rate-limited. Checks the one-time setup code of a Tilecast Managed installation before Studio asks for the Owner account. The check counts toward the same lockout as setup and does not consume the code.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) VerifySetupCodeWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*VerifySetupCodeResponse, error) {
+	rsp, err := c.VerifySetupCodeWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseVerifySetupCodeResponse(rsp)
+}
+
+// VerifySetupCodeWithResponse performs a POST /api/v1/auth/setup/code (the `VerifySetupCode` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Public and rate-limited. Checks the one-time setup code of a Tilecast Managed installation before Studio asks for the Owner account. The check counts toward the same lockout as setup and does not consume the code.
+func (c *ClientWithResponses) VerifySetupCodeWithResponse(ctx context.Context, body VerifySetupCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*VerifySetupCodeResponse, error) {
+	rsp, err := c.VerifySetupCode(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseVerifySetupCodeResponse(rsp)
 }
 
 // AuthStatusWithResponse performs a GET /api/v1/auth/status (the `AuthStatus` operationId) request.
@@ -80484,6 +83053,19 @@ func (c *ClientWithResponses) VerifyBackupWithResponse(ctx context.Context, id R
 	return ParseVerifyBackupResponse(rsp)
 }
 
+// SystemConfigurationWithResponse performs a GET /api/v1/system/configuration (the `SystemConfiguration` operationId) request.
+//
+// Requires system.manage and a Studio session. The deployment settings that System settings explains, each with its owner: the Managed installation, the host administrator's configuration (Tilecast Container), or the built-in default. Secret values are never returned.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) SystemConfigurationWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SystemConfigurationResponse, error) {
+	rsp, err := c.SystemConfiguration(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSystemConfigurationResponse(rsp)
+}
+
 // GetSystemHealthWithResponse performs a GET /api/v1/system/health (the `GetSystemHealth` operationId) request.
 //
 // Read system health. Requires an Owner or Administrator with the read scope.
@@ -80510,6 +83092,19 @@ func (c *ClientWithResponses) InstallationIdentityWithResponse(ctx context.Conte
 	return ParseInstallationIdentityResponse(rsp)
 }
 
+// SystemInstallationWithResponse performs a GET /api/v1/system/installation (the `SystemInstallation` operationId) request.
+//
+// Requires system.manage and a Tilecast Studio browser session; API grants are refused. Reports the installation method (Tilecast Managed or Tilecast Container), the Supervisor connection, release verification, overall health, issues, managed services, and the running maintenance job. A Managed installation whose Supervisor is unreachable stays method managed with connection state unavailable.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) SystemInstallationWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SystemInstallationResponse, error) {
+	rsp, err := c.SystemInstallation(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSystemInstallationResponse(rsp)
+}
+
 // RunSystemMaintenanceWithResponse Run a fixed safe maintenance action
 //
 // Requires an authenticated dashboard user.
@@ -80523,6 +83118,149 @@ func (c *ClientWithResponses) RunSystemMaintenanceWithResponse(ctx context.Conte
 		return nil, err
 	}
 	return ParseRunSystemMaintenanceResponse(rsp)
+}
+
+// ManagedDiagnosticsWithResponse performs a GET /api/v1/system/managed/diagnostics (the `ManagedDiagnostics` operationId) request.
+//
+// Requires system.manage and a Studio session on Tilecast Managed. Runs every Supervisor diagnostic check.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ManagedDiagnosticsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ManagedDiagnosticsResponse, error) {
+	rsp, err := c.ManagedDiagnostics(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseManagedDiagnosticsResponse(rsp)
+}
+
+// GetManagedEmailWithResponse performs a GET /api/v1/system/managed/email (the `GetManagedEmail` operationId) request.
+//
+// Requires system.manage and a Studio session on Tilecast Managed. The mail relay that the Supervisor provides to the Server. The password is never returned; passwordSet reports whether one is stored.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetManagedEmailWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetManagedEmailResponse, error) {
+	rsp, err := c.GetManagedEmail(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetManagedEmailResponse(rsp)
+}
+
+// UpdateManagedEmailWithBodyWithResponse performs a PUT /api/v1/system/managed/email (the `UpdateManagedEmail` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Changes the mail relay in a Supervisor job that stores the password as a host secret file, writes a new deployment generation, restarts the Server, and waits for readiness. A change after which the Server does not become ready is rolled back. The revision must be the one that was read.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) UpdateManagedEmailWithBodyWithResponse(ctx context.Context, params *UpdateManagedEmailParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateManagedEmailResponse, error) {
+	rsp, err := c.UpdateManagedEmailWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateManagedEmailResponse(rsp)
+}
+
+// UpdateManagedEmailWithResponse performs a PUT /api/v1/system/managed/email (the `UpdateManagedEmail` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Changes the mail relay in a Supervisor job that stores the password as a host secret file, writes a new deployment generation, restarts the Server, and waits for readiness. A change after which the Server does not become ready is rolled back. The revision must be the one that was read.
+func (c *ClientWithResponses) UpdateManagedEmailWithResponse(ctx context.Context, params *UpdateManagedEmailParams, body UpdateManagedEmailJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateManagedEmailResponse, error) {
+	rsp, err := c.UpdateManagedEmail(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateManagedEmailResponse(rsp)
+}
+
+// ListManagedJobsWithResponse performs a GET /api/v1/system/managed/jobs (the `ListManagedJobs` operationId) request.
+//
+// Requires system.manage and a Studio session on Tilecast Managed. Recent Supervisor maintenance jobs, newest first.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListManagedJobsWithResponse(ctx context.Context, params *ListManagedJobsParams, reqEditors ...RequestEditorFn) (*ListManagedJobsResponse, error) {
+	rsp, err := c.ListManagedJobs(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListManagedJobsResponse(rsp)
+}
+
+// GetManagedJobWithResponse performs a GET /api/v1/system/managed/jobs/{id} (the `GetManagedJob` operationId) request.
+//
+// Requires system.manage and a Studio session on Tilecast Managed. One maintenance job with its phase, checkpoints, and progress events.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetManagedJobWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetManagedJobResponse, error) {
+	rsp, err := c.GetManagedJob(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetManagedJobResponse(rsp)
+}
+
+// ManagedLogsWithResponse performs a GET /api/v1/system/managed/logs (the `ManagedLogs` operationId) request.
+//
+// Owner only, with system.manage and a Studio session. The most recent output of one Tilecast service. The Supervisor bounds the output to 1,000 lines and 512 KiB and removes credentials it recognizes.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ManagedLogsWithResponse(ctx context.Context, params *ManagedLogsParams, reqEditors ...RequestEditorFn) (*ManagedLogsResponse, error) {
+	rsp, err := c.ManagedLogs(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseManagedLogsResponse(rsp)
+}
+
+// RepairManagedInstallationWithBodyWithResponse performs a POST /api/v1/system/managed/repair (the `RepairManagedInstallation` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Starts a Supervisor reconcile that brings the installation back to its desired configuration. The Supervisor runs one maintenance job at a time and applies its own cooldown.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) RepairManagedInstallationWithBodyWithResponse(ctx context.Context, params *RepairManagedInstallationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RepairManagedInstallationResponse, error) {
+	rsp, err := c.RepairManagedInstallationWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRepairManagedInstallationResponse(rsp)
+}
+
+// RepairManagedInstallationWithResponse performs a POST /api/v1/system/managed/repair (the `RepairManagedInstallation` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Starts a Supervisor reconcile that brings the installation back to its desired configuration. The Supervisor runs one maintenance job at a time and applies its own cooldown.
+func (c *ClientWithResponses) RepairManagedInstallationWithResponse(ctx context.Context, params *RepairManagedInstallationParams, body RepairManagedInstallationJSONRequestBody, reqEditors ...RequestEditorFn) (*RepairManagedInstallationResponse, error) {
+	rsp, err := c.RepairManagedInstallation(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRepairManagedInstallationResponse(rsp)
+}
+
+// RestartManagedServicesWithBodyWithResponse performs a POST /api/v1/system/managed/restart (the `RestartManagedServices` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Restarts the Tilecast Server, its database, or both. Stopping Tilecast is not available in Studio; use tilecast-admin on the host.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) RestartManagedServicesWithBodyWithResponse(ctx context.Context, params *RestartManagedServicesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RestartManagedServicesResponse, error) {
+	rsp, err := c.RestartManagedServicesWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRestartManagedServicesResponse(rsp)
+}
+
+// RestartManagedServicesWithResponse performs a POST /api/v1/system/managed/restart (the `RestartManagedServices` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Restarts the Tilecast Server, its database, or both. Stopping Tilecast is not available in Studio; use tilecast-admin on the host.
+func (c *ClientWithResponses) RestartManagedServicesWithResponse(ctx context.Context, params *RestartManagedServicesParams, body RestartManagedServicesJSONRequestBody, reqEditors ...RequestEditorFn) (*RestartManagedServicesResponse, error) {
+	rsp, err := c.RestartManagedServices(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRestartManagedServicesResponse(rsp)
 }
 
 // GetMediaDiagnosticsWithResponse performs a GET /api/v1/system/media-diagnostics (the `GetMediaDiagnostics` operationId) request.
@@ -80643,6 +83381,19 @@ func (c *ClientWithResponses) SendMosaicReportWithResponse(ctx context.Context, 
 	return ParseSendMosaicReportResponse(rsp)
 }
 
+// SystemResourcesWithResponse performs a GET /api/v1/system/resources (the `SystemResources` operationId) request.
+//
+// Requires system.manage and a Studio session. Resource use measured by the Server process itself, the database pool, queued work, and, on Tilecast Managed, the container runtime's measurement of each Tilecast container and the host capacity.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) SystemResourcesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SystemResourcesResponse, error) {
+	rsp, err := c.SystemResources(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSystemResourcesResponse(rsp)
+}
+
 // ExportSettingsWithResponse Export non-secret settings
 //
 // Requires an authenticated dashboard user.
@@ -80742,6 +83493,19 @@ func (c *ClientWithResponses) SystemStatusWithResponse(ctx context.Context, reqE
 		return nil, err
 	}
 	return ParseSystemStatusResponse(rsp)
+}
+
+// SystemStorageWithResponse performs a GET /api/v1/system/storage (the `SystemStorage` operationId) request.
+//
+// Requires system.manage and a Studio session. Free and total space of the file systems that hold Tilecast data, the host container storage on Tilecast Managed, and measured use of the media, backup, update, and package directories and the database. Directory totals are measured by walking each directory at most once every five minutes; a walk that reaches its time or file limit reports incomplete.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) SystemStorageWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SystemStorageResponse, error) {
+	rsp, err := c.SystemStorage(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSystemStorageResponse(rsp)
 }
 
 // ListTakeoversWithResponse List Takeovers
@@ -82822,12 +85586,34 @@ func ParseInitialSetupResponse(rsp *http.Response) (*InitialSetupResponse, error
 		}
 		response.JSON201 = &dest
 
+	case rsp.StatusCode == 403:
+		break // No content-type
+
 	case rsp.StatusCode == 409:
 		break // No content-type
 
 	case rsp.StatusCode == 422:
 		break // No content-type
 
+	case rsp.StatusCode == 429:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseVerifySetupCodeResponse parses an HTTP response from a VerifySetupCodeWithResponse call
+func ParseVerifySetupCodeResponse(rsp *http.Response) (*VerifySetupCodeResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &VerifySetupCodeResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
 	}
 
 	return response, nil
@@ -92818,6 +95604,40 @@ func ParseVerifyBackupResponse(rsp *http.Response) (*VerifyBackupResponse, error
 	return response, nil
 }
 
+// ParseSystemConfigurationResponse parses an HTTP response from a SystemConfigurationWithResponse call
+func ParseSystemConfigurationResponse(rsp *http.Response) (*SystemConfigurationResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SystemConfigurationResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data ConfigurationReport `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
 // ParseGetSystemHealthResponse parses an HTTP response from a GetSystemHealthWithResponse call
 func ParseGetSystemHealthResponse(rsp *http.Response) (*GetSystemHealthResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -92880,6 +95700,40 @@ func ParseInstallationIdentityResponse(rsp *http.Response) (*InstallationIdentit
 	return response, nil
 }
 
+// ParseSystemInstallationResponse parses an HTTP response from a SystemInstallationWithResponse call
+func ParseSystemInstallationResponse(rsp *http.Response) (*SystemInstallationResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SystemInstallationResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data InstallationStatus `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
 // ParseRunSystemMaintenanceResponse parses an HTTP response from a RunSystemMaintenanceWithResponse call
 func ParseRunSystemMaintenanceResponse(rsp *http.Response) (*RunSystemMaintenanceResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -92904,6 +95758,355 @@ func ParseRunSystemMaintenanceResponse(rsp *http.Response) (*RunSystemMaintenanc
 		response.JSON202 = &dest
 
 	case rsp.StatusCode == 422:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseManagedDiagnosticsResponse parses an HTTP response from a ManagedDiagnosticsWithResponse call
+func ParseManagedDiagnosticsResponse(rsp *http.Response) (*ManagedDiagnosticsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ManagedDiagnosticsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data ManagedDiagnostics `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseGetManagedEmailResponse parses an HTTP response from a GetManagedEmailWithResponse call
+func ParseGetManagedEmailResponse(rsp *http.Response) (*GetManagedEmailResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetManagedEmailResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data ManagedEmailView `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdateManagedEmailResponse parses an HTTP response from a UpdateManagedEmailWithResponse call
+func ParseUpdateManagedEmailResponse(rsp *http.Response) (*UpdateManagedEmailResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateManagedEmailResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest struct {
+			Data ManagedJob `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	case rsp.StatusCode == 429:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseListManagedJobsResponse parses an HTTP response from a ListManagedJobsWithResponse call
+func ParseListManagedJobsResponse(rsp *http.Response) (*ListManagedJobsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListManagedJobsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Items []ManagedJob `json:"items"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseGetManagedJobResponse parses an HTTP response from a GetManagedJobWithResponse call
+func ParseGetManagedJobResponse(rsp *http.Response) (*GetManagedJobResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetManagedJobResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data ManagedJob `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseManagedLogsResponse parses an HTTP response from a ManagedLogsWithResponse call
+func ParseManagedLogsResponse(rsp *http.Response) (*ManagedLogsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ManagedLogsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data ManagedLogs `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseRepairManagedInstallationResponse parses an HTTP response from a RepairManagedInstallationWithResponse call
+func ParseRepairManagedInstallationResponse(rsp *http.Response) (*RepairManagedInstallationResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RepairManagedInstallationResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest struct {
+			Data ManagedJob `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	case rsp.StatusCode == 429:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseRestartManagedServicesResponse parses an HTTP response from a RestartManagedServicesWithResponse call
+func ParseRestartManagedServicesResponse(rsp *http.Response) (*RestartManagedServicesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RestartManagedServicesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest struct {
+			Data ManagedJob `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	case rsp.StatusCode == 429:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
 		break // No content-type
 
 	}
@@ -93172,6 +96375,40 @@ func ParseSendMosaicReportResponse(rsp *http.Response) (*SendMosaicReportRespons
 	return response, nil
 }
 
+// ParseSystemResourcesResponse parses an HTTP response from a SystemResourcesWithResponse call
+func ParseSystemResourcesResponse(rsp *http.Response) (*SystemResourcesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SystemResourcesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data ResourceReport `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
 // ParseExportSettingsResponse parses an HTTP response from a ExportSettingsWithResponse call
 func ParseExportSettingsResponse(rsp *http.Response) (*ExportSettingsResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -93314,6 +96551,40 @@ func ParseSystemStatusResponse(rsp *http.Response) (*SystemStatusResponse, error
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest struct {
 			Data SystemStatus `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseSystemStorageResponse parses an HTTP response from a SystemStorageWithResponse call
+func ParseSystemStorageResponse(rsp *http.Response) (*SystemStorageResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SystemStorageResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data StorageReport `json:"data"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err

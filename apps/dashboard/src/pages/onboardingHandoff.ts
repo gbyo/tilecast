@@ -1,15 +1,31 @@
-// The organization timezone chosen during Managed setup, handed from the
-// setup flow to the guided onboarding in the same page. It lives only in
-// memory: the setup request has no timezone field, so the onboarding
-// stores it through the organization settings once the Owner is signed in.
+// Only the non-secret organization timezone crosses the setup/onboarding
+// boundary. Keep it until the authenticated settings write succeeds.
+const KEY = "tilecast.onboarding.timezone";
 let pendingTimezone: string | undefined;
 
 export function setPendingOrganizationTimezone(timezone: string) {
   pendingTimezone = timezone;
+  try {
+    sessionStorage.setItem(KEY, timezone);
+  } catch {
+    // Fall back to the in-memory handoff.
+  }
 }
 
-export function takePendingOrganizationTimezone(): string | undefined {
-  const value = pendingTimezone;
+export function pendingOrganizationTimezone(): string | undefined {
+  try {
+    return sessionStorage.getItem(KEY) ?? pendingTimezone;
+  } catch {
+    return pendingTimezone;
+  }
+}
+
+export function clearPendingOrganizationTimezone(timezone: string) {
+  if (pendingOrganizationTimezone() !== timezone) return;
   pendingTimezone = undefined;
-  return value;
+  try {
+    sessionStorage.removeItem(KEY);
+  } catch {
+    // Nothing persisted.
+  }
 }

@@ -508,10 +508,19 @@ func (s *server) recordManagedOperation(r *http.Request, action string, job mana
 	}
 }
 
-func (s *server) systemConfiguration(w http.ResponseWriter, _ *http.Request) {
-	var editable []string
+func (s *server) systemConfiguration(w http.ResponseWriter, r *http.Request) {
+	var managedNames, editable []string
+	// Configuration and status are fetched concurrently by Studio. Negotiate
+	// the link before classifying ownership rather than caching a provisional
+	// inventory while the first status request is still in flight.
+	if s.managedLink.Managed() && s.managedLink.Snapshot().Handshake == nil {
+		_, _ = s.managedLink.Status(r.Context())
+	}
 	if snapshot := s.managedLink.Snapshot(); s.managedLink.Managed() && snapshot.Handshake != nil {
-		editable = snapshot.Handshake.EditableSettings
+		managedNames = snapshot.Handshake.ManagedSettings
+		if snapshot.State == managed.LinkConnected && slices.Contains(snapshot.Handshake.Operations, "email-settings") {
+			editable = snapshot.Handshake.EditableSettings
+		}
 	}
 	method := installationContainer
 	if s.managedLink.Managed() {
@@ -519,7 +528,7 @@ func (s *server) systemConfiguration(w http.ResponseWriter, _ *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"data": map[string]any{
 		"method":   method,
-		"settings": managed.Describe(s.deploymentInventory, s.managedLink.Managed(), editable),
+		"settings": managed.Describe(s.deploymentInventory, s.managedLink.Managed(), managedNames, editable),
 	}})
 }
 
@@ -571,9 +580,17 @@ func (s *server) systemResources(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	_ = s.db.QueryRow(r.Context(), `SELECT count(*) FILTER (WHERE status='queued'), count(*) FILTER (WHERE status='running') FROM media_jobs`).Scan(&work.MediaJobsQueued, &work.MediaJobsRunning)
-	_ = s.db.QueryRow(r.Context(), `SELECT count(*) FROM screens WHERE last_heartbeat_at>now()-interval '2 minutes'`).Scan(&work.ConnectedScreens)
-	_ = s.db.QueryRow(r.Context(), `SELECT count(*) FROM player_commands WHERE state IN('pending','delivered','acknowledged','running')`).Scan(&work.PendingCommands)
+	if err := s.db.QueryRow(r.Context(), `SELECT count(*) FILTER (WHERE status='queued'), count(*) FILTER (WHERE status='running') FROM media_jobs`).Scan(&work.MediaJobsQueued, &work.MediaJobsRunning); err != nil {
+		writeError(w, http.StatusServiceUnavailable, "database_unavailable", "Resource measurements are unavailable.")
+		return
+	}
+	if s.devices != nil {
+		work.ConnectedScreens = s.devices.ConnectedCount()
+	}
+	if err := s.db.QueryRow(r.Context(), `SELECT count(*) FROM player_commands WHERE state IN('pending','delivered','acknowledged','running')`).Scan(&work.PendingCommands); err != nil {
+		writeError(w, http.StatusServiceUnavailable, "database_unavailable", "Resource measurements are unavailable.")
+		return
+	}
 
 	result := map[string]any{"process": process, "database": pool, "work": work, "method": installationContainer}
 	if s.managedLink.Managed() {

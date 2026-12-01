@@ -120,13 +120,18 @@ func run(parent context.Context, options *globalOptions) error {
 	service := supervisor.New(store, secretStore, engine, manager, logger, supervisor.Paths{
 		StateDir: options.stateDir, SecretsDir: options.secretsDir(), RuntimeDir: filepath.Dir(options.socket),
 	})
-
-	// Jobs that a crash interrupted are marked before any socket accepts a
-	// request, so a job this process starts is never marked by mistake.
-	service.RecoverJobs()
+	if _, err := service.RecoverEmailChange(); err != nil {
+		return fmt.Errorf("recover email configuration: %w", err)
+	}
+	if err := service.InterruptUnfinished(); err != nil {
+		return err
+	}
 
 	serverSocketDir := ""
 	if options.serverSocket != "" {
+		if filepath.Base(options.serverSocket) != "server.sock" {
+			return fmt.Errorf("server socket must be named server.sock: %q", options.serverSocket)
+		}
 		serverSocketDir = filepath.Dir(options.serverSocket)
 	}
 	if err := deployment.CheckServerSocketDir(serverSocketDir, options.socket); err != nil {
@@ -156,21 +161,33 @@ func run(parent context.Context, options *globalOptions) error {
 	go host.Watchdog(ctx, logger, store.Ping)
 	host.Ready("Accepting management requests")
 	logger.Info("Supervisor started", "version", supervisor.Version, "socket", options.socket, "serverSocket", options.serverSocket, "socketActivated", activated)
-	go service.Converge(ctx)
+	recoveryDone := make(chan struct{})
+	go func() {
+		defer close(recoveryDone)
+		service.Recover(ctx)
+	}()
 
+	var apiErr error
+	remaining := len(listeners)
 	select {
 	case <-ctx.Done():
-	case err := <-serveErr:
-		if err != nil {
-			logger.Error("management API stopped", "error", err)
-			stop()
-			host.Stopping()
-			manager.Wait()
-			return err
+	case apiErr = <-serveErr:
+		remaining--
+		if apiErr != nil {
+			logger.Error("management API stopped", "error", apiErr)
 		}
 	}
+	stop()
 	host.Stopping()
 	logger.Info("Supervisor stopping")
+	// Stop request handling and background reconciliation before waiting for
+	// jobs, so neither can add a worker after the wait begins.
+	for range remaining {
+		if err := <-serveErr; apiErr == nil {
+			apiErr = err
+		}
+	}
+	<-recoveryDone
 	waited := make(chan struct{})
 	go func() { manager.Wait(); close(waited) }()
 	select {
@@ -178,5 +195,5 @@ func run(parent context.Context, options *globalOptions) error {
 	case <-time.After(30 * time.Second):
 		logger.Warn("a job did not stop within 30 seconds; it will be marked interrupted at the next start")
 	}
-	return nil
+	return apiErr
 }

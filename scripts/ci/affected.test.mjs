@@ -100,6 +100,7 @@ test("Studio selects the real stack without Edge or Android", () => {
     "container",
     "dashboard",
     "e2e",
+    "supervisor",
   ]);
 });
 test("iOS host selects only its own validation", () => {
@@ -158,6 +159,16 @@ test("CLI and MCP select their module without a server image", () => {
     ),
   );
 });
+test("Server image inputs select Supervisor integration", () => {
+  for (const path of [
+    "apps/server/internal/config/config.go",
+    "deploy/docker/Dockerfile",
+  ]) {
+    const result = affected([path]);
+    assert.equal(result.container, true, path);
+    assert.equal(result.supervisor, true, path);
+  }
+});
 test("installer runs Rust and migration without Studio", () => {
   assert.deepEqual(selected(["apps/edge/packaging/tilecastd.service"]), [
     "edge_migration",
@@ -203,6 +214,7 @@ test("the Presentation Model selects Studio and production runtime consumers", (
       "edge_wpe",
       "linux",
       "runtime",
+      "supervisor",
       "windows",
     ],
   );
@@ -216,6 +228,7 @@ test("the Presentation Model selects Studio and production runtime consumers", (
     "edge_wpe",
     "linux",
     "runtime",
+    "supervisor",
     "windows",
   ]);
 });
@@ -239,6 +252,7 @@ test("plugin surfaces follow their consumers", () => {
     "dashboard",
     "e2e",
     "plugins",
+    "supervisor",
   ]);
   assert.equal(
     affected(["plugins/weather/runtime/render.ts"]).edge_conformance,
@@ -401,7 +415,7 @@ test("ordinary server business logic and dashboard HTTP do not select players", 
     "apps/server/internal/auth/passwords.go",
     "apps/server/internal/scheduling/service.go",
   ])
-    assert.deepEqual(selected([path]), ["container", "e2e", "server"], path);
+    assert.deepEqual(selected([path]), ["container", "e2e", "server", "supervisor"], path);
 });
 test("device APIs and manifest/config producers select player consumers", () => {
   for (const path of [
@@ -545,11 +559,13 @@ test("shared schema contracts distinguish players from ordinary API consumers", 
     "docs",
     "e2e",
     "server",
+    "supervisor",
   ]);
   assert.deepEqual(selected(["packages/api-schema/generated/openapi.d.ts"]), [
     "container",
     "dashboard",
     "e2e",
+    "supervisor",
   ]);
   for (const path of [
     "packages/api-schema/README.md",

@@ -41,6 +41,18 @@
     "setup_code_required": "Introduce el código de configuración que mostró el instalador.",
     "setup_code_invalid": "El código de configuración no es correcto.",
     "setup_code_expired": "El código de configuración ha caducado. Ejecuta tilecast-admin setup-code en el servidor para emitir uno nuevo.",
-    "setup_code_locked": "Demasiados códigos de configuración incorrectos. Espera 15 minutos o ejecuta tilecast-admin setup-code en el servidor para emitir uno nuevo."
+    "setup_code_locked": "Demasiados códigos de configuración incorrectos. Espera 15 minutos o ejecuta tilecast-admin setup-code en el servidor para emitir uno nuevo.",
+    "studio_session_required": "La gestión del sistema sólo está disponible en Tilecast Studio.",
+    "owner_required": "Sólo un propietario puede administrar la instalación.",
+    "not_managed": "Esta instalación no es Tilecast Managed.",
+    "supervisor_unavailable": "No se puede conectar con Tilecast Supervisor. Tilecast sigue funcionando; la administración del sistema volverá cuando se restablezca la conexión.",
+    "supervisor_incompatible": "El Tilecast Supervisor en este ordenador alojador necesita una actualización antes de que Studio pueda gestionar la instalación.",
+    "maintenance_in_progress": "Otra operación de mantenimiento está en marcha. agardar para que se termine.",
+    "maintenance_rate_limited": "Esta operación se ha realizado recientemente. Vuelve a intentarlo en unos instantes.",
+    "configuration_changed": "La configuración de la instalación cambió. recargarlo y intentarlo de nuevo.",
+    "confirmation_required": "Confirmando que la operación continúa.",
+    "container_runtime_unavailable": "El entorno de ejecución de contenedores del equipo anfitrión no ha respondido.",
+    "supervisor_error": "El Tilecast Supervisor no pudo completar la solicitud.",
+    "setup_code_not_used": "Esta instalación no utiliza un código de configuración."
   }
 }

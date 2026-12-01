@@ -2,6 +2,7 @@ package managed
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/tilecast/tilecast/apps/server/internal/config"
 )
@@ -51,10 +52,10 @@ type Setting struct {
 // deployment; editable lists the settings the Supervisor lets Studio
 // change, from the handshake, or nil when the Supervisor is unreachable.
 //
-// In a Managed installation every configured value comes from the
-// Supervisor: its Compose template is closed, so a host administrator
-// cannot add an override beside it.
-func Describe(variables []config.Variable, managed bool, editable []string) []Setting {
+// The handshake lists variables owned by the Supervisor. Any other
+// environment value is external and read-only. Without a handshake,
+// conservatively treat configured Managed values as installation-owned.
+func Describe(variables []config.Variable, managed bool, managedNames, editable []string) []Setting {
 	settings := make([]Setting, 0, len(variables))
 	for _, variable := range variables {
 		setting := Setting{
@@ -66,8 +67,11 @@ func Describe(variables []config.Variable, managed bool, editable []string) []Se
 			setting.Value, setting.Default = &value, &fallback
 			setting.MatchesDefault = variable.Set && value == fallback
 		}
+		owned := slices.ContainsFunc(managedNames, func(name string) bool {
+			return strings.TrimSuffix(name, "_FILE") == variable.Name
+		})
 		switch {
-		case managed && (variable.Set || slices.Contains(editable, variable.Name)):
+		case managed && (owned || (managedNames == nil && variable.Set) || slices.Contains(editable, variable.Name)):
 			setting.Owner = OwnerInstallation
 		case variable.Set:
 			setting.Owner = OwnerExternal

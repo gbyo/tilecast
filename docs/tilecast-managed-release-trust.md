@@ -43,6 +43,7 @@ The release inventory:
 | `schemaVersion`                    | `1`.                                                                                                             |
 | `version`, `channel`               | The coordinated release. A beta version is never a stable release.                                               |
 | `commit`                           | The full release commit.                                                                                         |
+| `serverCommit`                     | The full originating Server build commit. For an inherited image this is the source release's commit.            |
 | `server.image`                     | `ghcr.io/gbyo/tilecast-server@sha256:...`.                                                                       |
 | `server.platforms`                 | The platforms that the digest provides.                                                                          |
 | `services.postgres`                | The PostgreSQL image digest and its platforms, from `deploy/managed/release.json`.                               |
@@ -54,6 +55,8 @@ The release inventory:
 The Supervisor decodes every document strictly. It refuses unknown fields,
 trailing data, and a document larger than 256 KiB. The package digest is
 authenticated by the TUF targets role, so it is not an unsigned checksum.
+The Server, PostgreSQL image, and Supervisor package must share at least one
+supported platform before a release can be published in a channel.
 
 `scripts/release/managed_inventory.py` writes these targets from a published
 release. `scripts/release/testdata/managed/` holds a fixture that the Python
@@ -162,8 +165,9 @@ The Supervisor policy (`release.ServerImagePolicy`):
 The bundle must cover the exact digest, chain to the Sigstore public-good
 Fulcio, and have a transparency log entry and an observer timestamp. The
 Sigstore trust root comes from Sigstore's own TUF repository and is cached
-in `/var/lib/tilecast/release/sigstore`. If the certificate names a source
-commit, it must be the commit of the inventory. Development images from
+in `/var/lib/tilecast/release/sigstore`. The certificate must name the
+signed inventory's `serverCommit`, including for an inherited Server image.
+Development images from
 `server-image.yml` do not match the policy.
 
 ORAS reads at most 32 referrers and 1 MiB for each bundle, and uses the

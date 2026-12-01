@@ -1,6 +1,10 @@
 package config
 
-import "os"
+import (
+	"fmt"
+	"os"
+	"time"
+)
 
 // Variable is one deployment setting that System settings explains. It
 // records where the value came from, never a secret value.
@@ -99,3 +103,55 @@ func takeInventory(lookup func(string) (string, bool)) []Variable {
 
 // processInventory reads the process environment.
 func processInventory() []Variable { return takeInventory(os.LookupEnv) }
+
+// effectiveInventory describes the values Load actually validated and will use.
+func effectiveInventory(cfg Config) []Variable {
+	variables := processInventory()
+	effective := map[string]any{
+		"TILECAST_PUBLIC_URL":                 cfg.PublicURL,
+		"TILECAST_HTTP_ADDR":                  cfg.HTTPAddr,
+		"TILECAST_COOKIE_SECURE":              cfg.CookieSecure,
+		"TILECAST_MDNS_ENABLED":               cfg.MDNSEnabled,
+		"TILECAST_WEBAUTHN_RP_ID":             cfg.WebAuthn.RPID,
+		"TILECAST_WEBAUTHN_ORIGINS":           cfg.WebAuthn.Origins,
+		"TILECAST_SMTP_HOST":                  cfg.Notifications.SMTPHost,
+		"TILECAST_SMTP_PORT":                  cfg.Notifications.SMTPPort,
+		"TILECAST_SMTP_USERNAME":              cfg.Notifications.SMTPUsername,
+		"TILECAST_SMTP_TLS":                   cfg.Notifications.SMTPTLS,
+		"TILECAST_SMTP_ALLOW_INSECURE":        cfg.Notifications.SMTPAllowInsecure,
+		"TILECAST_SMTP_ALLOW_PLAINTEXT_AUTH":  cfg.Notifications.SMTPAllowPlaintextAuth,
+		"TILECAST_MEDIA_ROOT":                 cfg.Media.Root,
+		"TILECAST_BACKUP_ROOT":                cfg.Backup.Root,
+		"TILECAST_UPDATE_ROOT":                cfg.Updates.Root,
+		"TILECAST_PACKAGES_ROOT":              cfg.Packages.Root,
+		"TILECAST_MAX_UPLOAD_BYTES":           cfg.Media.MaxUploadBytes,
+		"TILECAST_MEDIA_RESERVED_FREE_BYTES":  cfg.Media.ReservedFreeBytes,
+		"TILECAST_BACKUP_RESERVED_FREE_BYTES": cfg.Backup.ReservedFreeBytes,
+		"TILECAST_KEEP_ORIGINALS":             cfg.Media.KeepOriginals,
+		"TILECAST_UPDATE_RETENTION_DAYS":      cfg.Updates.RetentionDays,
+		"TILECAST_MEDIA_WORKERS":              cfg.Media.Workers,
+		"TILECAST_VIDEO_MAX_WIDTH":            cfg.Media.VideoMaxWidth,
+		"TILECAST_VIDEO_MAX_HEIGHT":           cfg.Media.VideoMaxHeight,
+		"TILECAST_VIDEO_MAX_FRAME_RATE":       cfg.Media.VideoMaxFrameRate,
+		"TILECAST_ENV":                        cfg.Environment,
+		"TILECAST_LOG_LEVEL":                  cfg.LogLevel,
+		"TILECAST_SESSION_TTL":                cfg.SessionTTL,
+		"TILECAST_FONT_CATALOG_ENABLED":       cfg.FontCatalogEnabled,
+		"TILECAST_MOSAIC_DISABLED":            cfg.Mosaic.Disabled,
+	}
+	for i := range variables {
+		v := &variables[i]
+		if v.Secret {
+			continue
+		}
+		if value, ok := effective[v.Name]; ok {
+			v.Value = fmt.Sprint(value)
+		}
+		if v.Name == "TILECAST_SESSION_TTL" {
+			if duration, err := time.ParseDuration(v.Default); err == nil {
+				v.Default = duration.String()
+			}
+		}
+	}
+	return variables
+}

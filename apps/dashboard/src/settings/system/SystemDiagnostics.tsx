@@ -13,6 +13,7 @@ import { useConfirm } from "../../components/ConfirmDialog";
 import {
   installationKeys,
   installationQueries,
+  isReconnecting,
   jobFinished,
 } from "../../data/installation";
 import { apiErrorMessage, useFormatLocale } from "../../i18n";
@@ -70,11 +71,13 @@ type Repair = "repair" | "restart";
 function IssueRow({
   issue,
   canRepair,
+  operations,
   busy,
   onRepair,
 }: {
   issue: ManagedIssue;
   canRepair: boolean;
+  operations: readonly string[];
   busy: boolean;
   onRepair: (repair: Repair, issue: ManagedIssue) => void;
 }) {
@@ -132,7 +135,7 @@ function IssueRow({
                 key={repair}
                 variant="secondary"
                 size="sm"
-                disabled={busy}
+                disabled={busy || !operations.includes(repair)}
                 onClick={() => onRepair(repair, issue)}
               >
                 <Wrench aria-hidden="true" />
@@ -405,26 +408,31 @@ export function SystemDiagnostics() {
   const { confirm, dialog } = useConfirm();
   const data = status.data;
   const managed = data?.method === "managed";
-  const connected = data?.connection?.state === "connected";
-  const repair = useMaintenanceOperation((_: undefined, csrf: string) =>
-    api.repairInstallation(csrf),
+  const connected = !status.error && data?.connection?.state === "connected";
+  const supported = (name: string) =>
+    connected &&
+    Boolean(data?.operations.some((operation) => operation === name));
+  const operation = useMaintenanceOperation(
+    (
+      input:
+        { kind: "repair" } | { kind: "restart"; service: ManagedRestartTarget },
+      csrf: string,
+    ) =>
+      input.kind === "repair"
+        ? api.repairInstallation(csrf)
+        : api.restartServices(input.service, csrf),
   );
-  const restart = useMaintenanceOperation(
-    (service: ManagedRestartTarget, csrf: string) =>
-      api.restartServices(service, csrf),
-  );
-  const watched = repair.jobId ?? restart.jobId;
+  const watched = operation.jobId;
   const watchedQuery = useQuery({
     ...installationQueries.job(watched ?? ""),
     enabled: watched !== undefined,
   });
   const busy =
-    repair.pending ||
-    restart.pending ||
+    operation.pending ||
     (data?.maintenance ?? false) ||
     (watched !== undefined &&
-      watchedQuery.data !== undefined &&
-      !jobFinished(watchedQuery.data));
+      !jobFinished(watchedQuery.data) &&
+      (!watchedQuery.error || isReconnecting(watchedQuery.error)));
   const issues = sortIssues(data?.issues ?? []);
 
   const startRepair = async (kind: Repair, issue?: ManagedIssue) => {
@@ -448,8 +456,8 @@ export function SystemDiagnostics() {
       action: t(`repairs.${kind}.action`),
     });
     if (!ok) return;
-    if (kind === "repair") repair.run(undefined);
-    else restart.run(service);
+    if (kind === "repair") operation.run({ kind });
+    else operation.run({ kind, service });
   };
 
   const restartTarget = async (service: ManagedRestartTarget) => {
@@ -460,7 +468,7 @@ export function SystemDiagnostics() {
       body: t("repairs.restart.confirmBody"),
       action: t("repairs.restart.action"),
     });
-    if (ok) restart.run(service);
+    if (ok) operation.run({ kind: "restart", service });
   };
 
   return (
@@ -473,14 +481,13 @@ export function SystemDiagnostics() {
             <SystemSection title={t("diagnostics.currentTitle")}>
               <div className="grid gap-3 rounded-xl bg-muted/40 p-4">
                 <WatchedJob id={watched} />
-                {watchedQuery.data && jobFinished(watchedQuery.data) ? (
+                {(watchedQuery.data && jobFinished(watchedQuery.data)) ||
+                (watchedQuery.error && !isReconnecting(watchedQuery.error)) ? (
                   <Button
                     variant="ghost"
                     size="sm"
                     className="w-fit"
-                    onClick={() =>
-                      repair.jobId ? repair.dismiss() : restart.dismiss()
-                    }
+                    onClick={operation.dismiss}
                   >
                     {t("common.dismiss")}
                   </Button>
@@ -488,10 +495,10 @@ export function SystemDiagnostics() {
               </div>
             </SystemSection>
           ) : null}
-          {repair.error || restart.error ? (
+          {operation.error ? (
             <Alert variant="destructive">
               <AlertDescription>
-                {apiErrorMessage(repair.error ?? restart.error)}
+                {apiErrorMessage(operation.error)}
               </AlertDescription>
             </Alert>
           ) : null}
@@ -523,8 +530,9 @@ export function SystemDiagnostics() {
                   <IssueRow
                     key={issue.key}
                     issue={issue}
-                    canRepair={isOwner && connected}
-                    busy={busy}
+                    canRepair={isOwner}
+                    operations={data.operations}
+                    busy={busy || !connected}
                     onRepair={(kind, target) => void startRepair(kind, target)}
                   />
                 ))}
@@ -539,21 +547,21 @@ export function SystemDiagnostics() {
               <div className="flex flex-wrap gap-2">
                 <Button
                   variant="secondary"
-                  disabled={busy || !connected}
+                  disabled={busy || !supported("repair")}
                   onClick={() => void startRepair("repair")}
                 >
                   {t("repairs.repair.action")}
                 </Button>
                 <Button
                   variant="secondary"
-                  disabled={busy || !connected}
+                  disabled={busy || !supported("restart")}
                   onClick={() => void restartTarget("server")}
                 >
                   {t("repairs.restartServer")}
                 </Button>
                 <Button
                   variant="secondary"
-                  disabled={busy || !connected}
+                  disabled={busy || !supported("restart")}
                   onClick={() => void restartTarget("postgres")}
                 >
                   {t("repairs.restartDatabase")}
@@ -563,6 +571,9 @@ export function SystemDiagnostics() {
               <OwnerOnly />
             )}
             <div className="grid gap-2 text-sm text-muted-foreground">
+              {isOwner && (!supported("repair") || !supported("restart")) ? (
+                <p>{t("common.unavailable")}</p>
+              ) : null}
               <p>{t("repairs.hostOnly")}</p>
               <HostCommand command="sudo tilecast-admin stop" />
             </div>
@@ -571,26 +582,32 @@ export function SystemDiagnostics() {
             title={t("jobs.historyTitle")}
             description={t("jobs.historyHint")}
           >
-            <JobHistory active={busy} />
+            {supported("jobs") ? (
+              <JobHistory active={busy} />
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                {t("common.unavailable")}
+              </p>
+            )}
           </SystemSection>
           <SystemSection
             title={t("diagnostics.title")}
             description={t("diagnostics.hint")}
           >
-            {connected ? (
+            {supported("diagnostics") ? (
               <Checks />
             ) : (
               <p className="text-sm text-muted-foreground">
-                {t("issues.unavailable")}
+                {t("common.unavailable")}
               </p>
             )}
           </SystemSection>
           <SystemSection title={t("logs.title")} description={t("logs.hint")}>
-            {isOwner && connected ? (
+            {isOwner && supported("logs") ? (
               <Logs />
             ) : isOwner ? (
               <p className="text-sm text-muted-foreground">
-                {t("issues.unavailable")}
+                {t("common.unavailable")}
               </p>
             ) : (
               <OwnerOnly />

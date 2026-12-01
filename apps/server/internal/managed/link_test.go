@@ -113,7 +113,7 @@ func TestDescribeOwnership(t *testing.T) {
 		return out
 	}
 
-	container := byKey(managed.Describe(variables, false, nil))
+	container := byKey(managed.Describe(variables, false, nil, nil))
 	if s := container["TILECAST_PUBLIC_URL"]; s.Owner != managed.OwnerExternal || s.MatchesDefault || s.EditableThrough != "" {
 		t.Fatalf("container public URL = %+v", s)
 	}
@@ -127,18 +127,24 @@ func TestDescribeOwnership(t *testing.T) {
 		t.Fatalf("a secret exposed a value: %+v", s)
 	}
 
-	managedSettings := byKey(managed.Describe(variables, true, editable))
+	managedSettings := byKey(managed.Describe(variables, true, []string{"TILECAST_PUBLIC_URL", "TILECAST_DATABASE_URL_FILE"}, editable))
 	if s := managedSettings["TILECAST_PUBLIC_URL"]; s.Owner != managed.OwnerInstallation || s.EditableThrough != "" {
 		t.Fatalf("managed public URL = %+v", s)
 	}
 	if s := managedSettings["TILECAST_SMTP_HOST"]; s.Owner != managed.OwnerInstallation || s.EditableThrough != "email" {
 		t.Fatalf("managed mail host = %+v", s)
 	}
+	if s := managedSettings["TILECAST_MEDIA_WORKERS"]; s.Owner != managed.OwnerExternal || s.EditableThrough != "" {
+		t.Fatalf("external override = %+v", s)
+	}
+	if s := managedSettings["TILECAST_DATABASE_URL"]; s.Owner != managed.OwnerInstallation || s.Value != nil {
+		t.Fatalf("managed file secret = %+v", s)
+	}
 	if s := managedSettings["TILECAST_LOG_LEVEL"]; s.Owner != managed.OwnerDefault {
 		t.Fatalf("managed log level = %+v", s)
 	}
 	// Without a handshake nothing is editable.
-	if s := byKey(managed.Describe(variables, true, nil))["TILECAST_SMTP_HOST"]; s.EditableThrough != "" {
+	if s := byKey(managed.Describe(variables, true, nil, nil))["TILECAST_SMTP_HOST"]; s.EditableThrough != "" {
 		t.Fatalf("mail host editable without a Supervisor: %+v", s)
 	}
 }

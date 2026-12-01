@@ -121,6 +121,10 @@ var postgresEnvironment = []string{"POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PAS
 // did not intend. The check runs on the loaded model, after interpolation,
 // so a value that changes the meaning of the template cannot pass.
 func CheckProject(project *types.Project, desired DesiredState, policy Policy) error {
+	return checkProject(project, desired, policy, true)
+}
+
+func checkProject(project *types.Project, desired DesiredState, policy Policy, requireSecretValues bool) error {
 	var problems []string
 	add := func(format string, args ...any) { problems = append(problems, fmt.Sprintf(format, args...)) }
 
@@ -165,7 +169,7 @@ func CheckProject(project *types.Project, desired DesiredState, policy Policy) e
 		if secret.File != "" || secret.Content != "" || secret.Environment != variable || bool(secret.External) || secret.Driver != "" || secret.TemplateDriver != "" {
 			add("secret %s must come from its in-memory variable only", name)
 		}
-		if variable != "" && project.Environment[variable] == "" {
+		if requireSecretValues && variable != "" && project.Environment[variable] == "" {
 			add("secret %s has no value", name)
 		}
 	}
@@ -194,6 +198,9 @@ func checkService(name string, service types.ServiceConfig, image, repository st
 	}
 	if service.Build != nil {
 		add("%s must not build an image", name)
+	}
+	if service.PullPolicy != "missing" {
+		add("%s pull policy must be missing", name)
 	}
 	if service.Privileged || len(service.CapAdd) > 0 || len(service.Devices) > 0 || len(service.DeviceCgroupRules) > 0 {
 		add("%s must not request privileges or devices", name)

@@ -41,6 +41,18 @@
     "setup_code_required": "इंस्टॉलर द्वारा दिखाया गया सेटअप कोड दर्ज करें।",
     "setup_code_invalid": "सेटअप कोड सही नहीं है।",
     "setup_code_expired": "सेटअप कोड की अवधि समाप्त हो गई है। नया कोड जारी करने के लिए सर्वर पर tilecast-admin setup-code चलाएँ।",
-    "setup_code_locked": "बहुत अधिक गलत सेटअप कोड। 15 मिनट प्रतीक्षा करें, या नया कोड जारी करने के लिए सर्वर पर tilecast-admin setup-code चलाएँ।"
+    "setup_code_locked": "बहुत अधिक गलत सेटअप कोड। 15 मिनट प्रतीक्षा करें, या नया कोड जारी करने के लिए सर्वर पर tilecast-admin setup-code चलाएँ।",
+    "studio_session_required": "सिस्टम प्रबंधन केवल Tilecast Studio में उपलब्ध है।",
+    "owner_required": "केवल एक मालिक स्थापना का प्रबंधन कर सकता है।",
+    "not_managed": "यह स्थापना Tilecast Managed नहीं है।",
+    "supervisor_unavailable": "Tilecast Supervisor से संपर्क नहीं हो पा रहा है। Tilecast चलता रहेगा; कनेक्शन लौटने पर सिस्टम प्रबंधन उपलब्ध होगा।",
+    "supervisor_incompatible": "इस होस्ट कंप्यूटर पर Tilecast Supervisor को स्टूडियो स्थापना का प्रबंधन करने से पहले एक अद्यतन की आवश्यकता होती है।",
+    "maintenance_in_progress": "एक और प्रबंधन कार्य चल रहा है. इसे समाप्त करने के लिए इंतजार करें.",
+    "maintenance_rate_limited": "यह कार्रवाई हाल ही में की गई थी। कुछ देर बाद फिर प्रयास करें।",
+    "configuration_changed": "इंस्टॉलेशन कॉन्फ़िगरेशन बदल गया. इसे फिर से लोड करें और फिर से कोशिश करें.",
+    "confirmation_required": "ऑपरेशन जारी रखने की पुष्टि करें।",
+    "container_runtime_unavailable": "होस्ट पर कंटेनर रनटाइम ने जवाब नहीं दिया।",
+    "supervisor_error": "Tilecast Supervisor अनुरोध पूरा नहीं कर सका।",
+    "setup_code_not_used": "यह स्थापना एक सेटअप कोड का उपयोग नहीं करती है।"
   }
 }

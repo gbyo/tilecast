@@ -7,7 +7,8 @@ import {
   isReconnecting,
   jobFinished,
 } from "../../data/installation";
-import { useFormatLocale } from "../../i18n";
+import { apiErrorMessage, useFormatLocale } from "../../i18n";
+import { Alert, AlertDescription } from "../../components/ui/alert";
 import { formatDateTime } from "../../lib/dateTime";
 import {
   Collapsible,
@@ -233,6 +234,12 @@ export function WatchedJob({ id }: { id: string }) {
   const { t } = useTranslation("system");
   const query = useQuery(installationQueries.job(id));
   const reconnecting = isReconnecting(query.error);
+  if (query.error && !reconnecting)
+    return (
+      <Alert variant="destructive">
+        <AlertDescription>{apiErrorMessage(query.error)}</AlertDescription>
+      </Alert>
+    );
   if (!query.data)
     return (
       <p
