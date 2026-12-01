@@ -386,7 +386,10 @@ semantics is `apps/player-linux/src/core/render-progress.ts`.
 The recovery supervisor does not reset on every accepted evidence event. Core
 resets it when an event is a sign of life and the current item is not overdue
 on evidence it owes. Absence of new pixels is not absence of healthy playback.
-Generic renderer liveness must not hide evidence that is still owed.
+Generic renderer liveness must not hide evidence that is still owed. Item starts
+and transitions do not reset the no-render budget; repeated failures must
+recover even while the playlist advances. An explicit empty Widget skip may
+sustain health without proving activation.
 
 | Content           | Owes                                     | May stay unchanged            |
 | ----------------- | ---------------------------------------- | ----------------------------- |
