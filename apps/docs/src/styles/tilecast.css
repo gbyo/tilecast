@@ -41,13 +41,6 @@
   --sl-color-hairline-light: var(--tc-border-default);
   --sl-color-hairline-shade: var(--tc-bg-canvas);
   --sl-color-backdrop-overlay: var(--tc-overlay-scrim);
-
-  /* A flatter heading scale than Starlight's, closer to Studio's density. */
-  --sl-text-h1: var(--sl-text-4xl);
-  --sl-text-h2: var(--sl-text-2xl);
-  --sl-text-h3: var(--sl-text-xl);
-  --sl-text-h4: var(--sl-text-lg);
-  --sl-text-h5: var(--sl-text-base);
 }
 
 :root[data-theme="light"] {
@@ -432,7 +425,6 @@ header:has(> .home-header) {
 .sidebar-content .large {
   font-size: var(--sl-text-sm);
   font-weight: 600;
-  letter-spacing: -0.01em;
 }
 
 .sidebar-content a {
@@ -467,17 +459,7 @@ site-search dialog {
   background: var(--tc-site-surface);
 }
 
-/* Long-form documentation: clean type, readable links and restrained surfaces. */
-html[data-has-sidebar] h1 {
-  letter-spacing: -0.035em;
-  line-height: 1.15;
-}
-
-.sl-markdown-content :is(h2, h3, h4):not(:where(.not-content *)) {
-  letter-spacing: -0.02em;
-  line-height: 1.3;
-}
-
+/* Long-form documentation: keep Starlight typography and refine surfaces. */
 .sl-markdown-content a:not(:where(.not-content *)):not([class]) {
   text-underline-offset: 0.2em;
   text-decoration-thickness: 1px;
@@ -566,11 +548,6 @@ html[data-has-sidebar] h1 {
   border-color: var(--tc-site-accent);
   background-color: var(--tc-site-subtle);
   color: var(--tc-site-link);
-}
-
-html:has(.home-hero-cta) .sl-markdown-content h2 {
-  font-size: clamp(1.5rem, 3vw, 2rem);
-  letter-spacing: -0.035em;
 }
 
 html:has(.home-hero-cta) .sl-link-card {

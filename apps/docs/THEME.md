@@ -16,6 +16,8 @@ framework.
 - Use the existing shared status colors for warnings and errors. Do not
   repurpose the blue accent to communicate a status.
 - Keep Geist typography, the existing wordmark, and real product captures.
+- Use Starlight's native heading sizes, tracking, line heights, and spacing
+  rather than compressing the type for Studio-like density.
 
 The `--tc-site-*` variables are website-only. Do not modify shared Studio
 tokens to change a public-page color. Keep new custom components compatible
