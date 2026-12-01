@@ -912,7 +912,10 @@
       "playing_many": "{{count}} jogando",
       "preparing_many": "{{count}} se preparando",
       "failed_many": "{{count}} falhou",
-      "targeted_many": "{{count}} direcionado"
+      "targeted_many": "{{count}} direcionado",
+      "suspended_one": "{{count}} aguardando",
+      "suspended_other": "{{count}} aguardando",
+      "suspended_many": "{{count}} aguardando"
     },
     "end": "Fim da aquisição",
     "endTitle": "Encerrar aquisição de {{name}}?",
@@ -966,7 +969,27 @@
     "groupMemberCount_many": "Telas {{count}}",
     "summarySelected_many": "Telas {{count}} selecionadas",
     "summaryGroups_many": "e {{count}} Grupos de exibição selecionados",
-    "summaryOffline_many": "· As telas selecionadas do {{count}} não estão online"
+    "summaryOffline_many": "· As telas selecionadas do {{count}} não estão online",
+    "class": {
+      "life_safety": "Proteção à vida",
+      "emergency": "Emergência",
+      "operator": "Rotina",
+      "automation": "Automática"
+    },
+    "classLabel": "Prioridade",
+    "classOperatorHint": "Para avisos e eventos. Aguarda o fim de uma aquisição de emergência ativa.",
+    "classEmergencyHint": "Para alertas de segurança urgentes. Tem prioridade sobre as aquisições de rotina e exige um motivo para o encerramento antecipado.",
+    "strongerActiveTitle_one": "{{count}} aquisição de prioridade superior está ativa",
+    "strongerActiveTitle_other": "{{count}} aquisições de prioridade superior estão ativas",
+    "strongerActiveTitle_many": "{{count}} aquisições de prioridade superior estão ativas",
+    "strongerActiveBody": "Nas telas que abrange, esta aquisição aguarda e começa quando a de prioridade superior termina.",
+    "confirmBodyEmergency": "Esta aquisição de emergência tem prioridade sobre as aquisições de rotina nas telas e grupos selecionados. Somente o encerramento explícito com um motivo a interrompe antes do vencimento.",
+    "endBodyEmergency": "Esta é uma aquisição de emergência. A reprodução agendada ou alternativa será retomada. É necessário um motivo para o registro de cancelamento.",
+    "reasonLabelRequired": "Motivo do cancelamento (obrigatório)",
+    "endError": "Não foi possível encerrar a aquisição",
+    "startedSuspended_one": "A aquisição começou. Aguarda em {{count}} tela o fim de uma aquisição de prioridade superior.",
+    "startedSuspended_other": "A aquisição começou. Aguarda em {{count}} telas o fim de uma aquisição de prioridade superior.",
+    "startedSuspended_many": "A aquisição começou. Aguarda em {{count}} telas o fim de uma aquisição de prioridade superior."
   },
   "detail": {
     "loading": "Carregando tela…",
@@ -1284,7 +1307,16 @@
     "mapPositionPlaceCenter": "Coloque no centro do mapa",
     "mapPositionAriaLabel": "Escolha a posição da tela no mapa",
     "mapPositionHint": "Clique no mapa ou arraste o marcador para definir uma posição exata na tela.",
-    "sectionPlayback": "Reprodução"
+    "sectionPlayback": "Reprodução",
+    "airplayBetaTitle": "AirPlay",
+    "betaBadge": "Beta",
+    "airplayBetaBody": "Receba AirPlay de um iPhone, iPad ou Mac nesta tela Tilecast Edge.",
+    "airplayBetaHint": "O suporte beta pode ser menos confiável em alguns equipamentos. AirPlay em uma única tela; os Grupos de exibição continuam indisponíveis.",
+    "airplayBetaToggle": "Ativar AirPlay beta",
+    "airplayBetaEnabled": "AirPlay beta ativado.",
+    "airplayBetaDisabled": "AirPlay beta desativado.",
+    "airplayBetaSaveError": "Não foi possível salvar a configuração do AirPlay beta.",
+    "airplayBetaUnsavedPolicy": "Salve ou descarte as outras alterações nas configurações do Player antes de alterar o AirPlay."
   },
   "preview": {
     "snapshotsTitle": "Histórico de instantâneos",

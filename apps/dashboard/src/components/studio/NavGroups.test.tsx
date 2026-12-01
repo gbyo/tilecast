@@ -125,6 +125,18 @@ describe("static sidebar groups", () => {
     expect(footer?.querySelectorAll("a[href]")).toHaveLength(0);
     expect(footer?.className).not.toContain("border-t");
   });
+
+  it("keeps the account avatar and its border circular", () => {
+    renderNav();
+    const account = screen.getByRole("button", { name: /Open account menu/ });
+    expect(account.querySelector('[data-slot="avatar"]')).toHaveClass(
+      "rounded-full",
+      "after:rounded-full",
+    );
+    expect(account.querySelector('[data-slot="avatar-fallback"]')).toHaveClass(
+      "rounded-full",
+    );
+  });
 });
 
 describe("plugin-contributed Approvals entry", () => {

@@ -3,11 +3,18 @@
 This record compares the legacy Electron Linux Player (`apps/player-linux`)
 with Tilecast Edge (`apps/edge`, `crates/player-*`, shared
 `packages/player-runtime`). It drives the production readiness work. It
-records code evidence, not documentation claims. Each row uses one status:
+records code evidence, not documentation claims. Edge is now
+[production-qualified for the direct-display reference profile](tilecast-edge-qualification.md#production-qualification-2026-11-30)
+based on physical field evidence and the maintainer's confirmation of
+sustained school production use (2026-11-30). The rows below track
+individual capabilities and remaining controlled tests, not whether
+the entire Player is in preview. Each row uses one status:
 
 - Implemented and verified: the code exists and tests prove it.
 - Needs physical qualification: the code exists and software tests pass.
-  Physical hardware must still confirm it.
+  Physical hardware must still confirm the specific scenario.
+- Field-validated: observed on production hardware;
+  controlled variants and other hardware remain to be qualified.
 - Partially implemented: the code covers part of the area.
 - Known defect: the code has a concrete fault. The record names the fix.
 - Intentionally unsupported: an accepted decision excludes it from Edge 1.
@@ -137,12 +144,12 @@ records code evidence, not documentation claims. Each row uses one status:
 
 ## 12. Systemd startup, shutdown and reboot
 
-| Item                             | Status                       | Evidence and action                                                                          |
-| -------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------- |
-| Boot supervision without desktop | Needs physical qualification | System units with `check-config` pre-start. Action: qualify cold boot on reference hardware. |
-| `restart_player_process`         | Implemented and verified     | Renderer holds its last frame across the daemon restart. No action.                          |
-| OS reboot and shutdown commands  | Intentionally unsupported    | Neither Player implements them. The server catalog has no such commands. No action.          |
-| Graceful shutdown                | Implemented and verified     | Task drain, CAS flush, clean-shutdown record, WAL checkpoint. Exceeds legacy. No action.     |
+| Item                             | Status                    | Evidence and action                                                                                       |
+| -------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Boot supervision without desktop | Field-validated           | October school screen recovered after reboot; cold boot and other reference hardware remain to be tested. |
+| `restart_player_process`         | Implemented and verified  | Renderer holds its last frame across the daemon restart. No action.                                       |
+| OS reboot and shutdown commands  | Intentionally unsupported | Neither Player implements them. The server catalog has no such commands. No action.                       |
+| Graceful shutdown                | Implemented and verified  | Task drain, CAS flush, clean-shutdown record, WAL checkpoint. Exceeds legacy. No action.                  |
 
 ## 13. Signed releases, updates and rollback
 
@@ -156,20 +163,20 @@ records code evidence, not documentation claims. Each row uses one status:
 
 ## 14. Legacy migration and import
 
-| Item                                    | Status                       | Evidence and action                                                                                                                  |
-| --------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Cutover state machine and rollback      | Implemented and verified     | 29 crash points, exactly-one-player recovery, legacy files untouched. No action.                                                     |
-| Compatibility pre-check                 | Implemented and verified     | Offline read-only check against the installed profile. No action.                                                                    |
-| Identity, credential and command import | Implemented and verified     | Identity gate precedes credential storage. Executed keys union safely. No action.                                                    |
-| Manifest and media import               | Implemented and verified     | Cache-identity match, verified file import, migration pins. No action.                                                               |
-| Deliberately unmigrated state           | Intentionally unsupported    | Pairing sessions, updater stage, AirPlay session state, radio state and website storage stay behind. No action.                      |
-| Physical kiosk migration                | Needs physical qualification | DRM probe gate and boot recovery are proven in fakes and systemd tests only. Action: qualify migrate and rollback on kiosk hardware. |
+| Item                                    | Status                    | Evidence and action                                                                                                                        |
+| --------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Cutover state machine and rollback      | Implemented and verified  | 29 crash points, exactly-one-player recovery, legacy files untouched. No action.                                                           |
+| Compatibility pre-check                 | Implemented and verified  | Offline read-only check against the installed profile. No action.                                                                          |
+| Identity, credential and command import | Implemented and verified  | Identity gate precedes credential storage. Executed keys union safely. No action.                                                          |
+| Manifest and media import               | Implemented and verified  | Cache-identity match, verified file import, migration pins. No action.                                                                     |
+| Deliberately unmigrated state           | Intentionally unsupported | Pairing sessions, updater stage, AirPlay session state, radio state and website storage stay behind. No action.                            |
+| Physical kiosk migration                | Field-validated           | October school screen successfully imported its legacy state; stock signed-artifact migration and induced settlement rollback remain open. |
 
 ## 15. Linux hardware and display integration
 
 | Item                           | Status                       | Evidence and action                                                                                                                                                        |
 | ------------------------------ | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| DRM and KMS output             | Needs physical qualification | DRM is the default platform. Action: qualify output, hotplug and rotation on reference hardware.                                                                           |
+| DRM and KMS output             | Field-validated              | October school screen ran Intel i915 DRM/KMS over HDMI at 1080p60; hotplug, rotation and other graphics/outputs remain open.                                               |
 | GPU and video decode           | Needs physical qualification | WPE with GStreamer, pinned WebKit per release. Action: qualify codecs and decode performance.                                                                              |
 | Audio routing                  | Partially implemented        | DDC volume control exists. ALSA access for the main renderer is the section 5 defect. No PipeWire code exists in `tilecastd`. Action: fix the group, then qualify routing. |
 | Presentation Network and Wi-Fi | Implemented and verified     | Same root helper and protocol as legacy, tested with a fake `nmcli`. Wi-Fi hardware still needs M11 qualification.                                                         |
@@ -197,8 +204,9 @@ records code evidence, not documentation claims. Each row uses one status:
 
 ## Physical qualification backlog
 
-No physical qualification has run yet. The backlog needs reference hardware
-for: DRM output and hotplug, video codecs and decode load, WPE snapshot
+Beyond the field-validated Intel i915 direct-display profile, the backlog
+needs reference hardware for: DRM hotplug and other outputs, video codecs
+and decode load, WPE snapshot
 fidelity, remote-web GPU frames and real-site playback, real YouTube
 playback, CEC and DDC against reference displays, logind idle inhibition on
 a VT kiosk, Presentation Network on supported Wi-Fi adapters, multi-device

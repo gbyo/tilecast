@@ -1,0 +1,50 @@
+---
+title: Use a Fire TV for digital signage
+description: Check whether your Amazon Fire TV or Fire TV Stick supports the Tilecast Android APK, install it, and test playback and restart behavior.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+A Fire TV device that runs Android-based Fire OS and allows APK installation can be a candidate for a Tilecast Player. Install the same signed APK as Android TV, then pair the device with your Tilecast Server.
+
+## Before you start
+
+Check the operating system and model of your Fire TV. Tilecast publishes an Android APK, not a separate app for other Fire TV operating systems. It needs a device that can install and run Android APKs. Do not assume that every Fire TV model supports this.
+
+You also need:
+
+- a TV with a compatible input, if you use a separate Fire TV device;
+- the device's remote and power supply;
+- network access to your Tilecast Server;
+- a supported method for transferring and installing an APK on the device.
+
+If your Fire TV can't install the APK, use another supported Player connected to the TV. See [Choose a digital signage player](../choose-a-signage-player/).
+
+## Install and pair
+
+<Steps>
+
+1. [Install Tilecast Server](../../installation/) if you don't already have one.
+2. Follow [Install Tilecast Player on Android TV](../../players/install-android/) to download the signed APK from a Stable Tilecast release. Use your device's supported installation method. The install-permission menus vary by Fire OS version.
+3. Open **Tilecast Player** on the device. If discovery doesn't find your server, select **Enter server address** and enter its address.
+4. [Pair the display](../../players/pair-a-display/) in Studio and assign a Playlist or published Layout.
+5. Check playback with the screen and network you plan to use.
+
+</Steps>
+
+## Check Fire OS behavior
+
+Fire OS does not show Tilecast's optional Accessibility Control setting in its normal menu. Check the screen’s **Reliability** tab in Studio to see the permissions it reports. Do not count on the Player being able to return to playback when another app opens. Also, installing a Player update may require local confirmation, depending on the Android version and installer.
+
+Test these cases on the exact device before using it at an unattended site:
+
+- Return to playback after opening the Fire TV home screen.
+- Restart the device and check whether it resumes Tilecast playback or needs the remote.
+- Check whether the TV and Fire TV device go to sleep during your planned operating hours.
+- Install a signed Player update and check whether someone needs to approve it on the device.
+
+## Next steps
+
+- [Start digital signage automatically](../automatic-startup/).
+- [Check Android reliability and kiosk features](../../players/reliability-kiosk/).
+- [Update a Player](../../players/update-a-player/).

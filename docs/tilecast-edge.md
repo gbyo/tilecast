@@ -311,11 +311,13 @@ Local files (the legacy import and development fixtures) use the same verified c
 
 The origin source keeps the Electron player's resume rules: `Range` with `If-Range` set to the server's strong validator; a `200` answer to a range request restarts from zero; `401`, `403`, `404` and `410` end that source; other failures are transient and keep the partial. Download paths come from the manifest and must be plain `/api/v1/player/` paths without a query, fragment or dot segment.
 
+A partial that already contains the expected number of bytes is verified and committed locally before opening any source, including after a crash or a transport failure at the end of a download. If verification fails, the partial is discarded and any remaining source starts from zero. This avoids requesting a range at the end of an object without weakening size or digest verification.
+
 Sources implement one trait, `edge_cas::BlobSource`, and the `Fetcher` tries them in order. A source never decides integrity; the store does. This is the extension seam for a later source such as a release-artifact store. Edge 1 carries no peer source.
 
 ### 9.3 Pins, limits and eviction
 
-Pins have a reason and a holder: the active and pending presentation, prefetch, updates, renderer releases, migration and manual. Timed pins expire. The store keeps a byte limit and a reserved free-space floor; eviction removes unpinned objects, least recently used first, cheaper domains (media) before update and renderer artifacts.
+Pins have a reason and a holder: the active and pending presentation, prefetch, updates, renderer releases, migration and manual. Timed pins expire. The store keeps a byte limit and a reserved free-space floor. Under pressure, eviction removes idle unprotected partials first, then unpinned objects, least recently used first, cheaper domains (media) before update and renderer artifacts. A cache-clear command also removes idle unprotected partials. The store uses actual partial-file sizes for capacity checks, including after cancellation. The manifest worker holds a lease for all its required downloads until durable pending pins are committed.
 
 ### 9.4 Scrubbing
 
@@ -550,7 +552,7 @@ Telemetry and Activity events use a bounded outbox in SQLite (at most 500 rows, 
 
 Edge 1 ships as a sequence of reviewable milestones. Each one keeps the tree releasable.
 
-M1 to M10 are software-complete and merged into `main` (2026-09-26). The M11 remote-web implementation merged in gbyo/tilecast#699 on 2026-09-27; M11 physical qualification remains outstanding. M12 has not started. [`tilecast-edge-next.md`](tilecast-edge-next.md) §3 records the state of each milestone.
+M1 to M10 are software-complete and merged into `main` (2026-09-26). The M11 remote-web implementation merged in gbyo/tilecast#699 on 2026-09-27; M11 includes ongoing physical qualification of additional hardware and features. On 2026-11-30 the maintainer approved the field-proven direct-display reference profile for production, and M12 rollout is underway. The [qualification ledger](tilecast-edge-qualification.md) defines the current support scope; [`tilecast-edge-next.md`](tilecast-edge-next.md) §3 preserves the historical milestone checkpoint.
 
 | Milestone                      | Scope                                                                                                                                                                                                                                                                                                                                           | Exit criteria                                                                                                                                                  |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |

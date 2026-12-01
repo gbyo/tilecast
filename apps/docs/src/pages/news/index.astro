@@ -1,0 +1,69 @@
+---
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { formatNewsDate, getNewsPosts, newsDescription, newsPath } from "../../news";
+
+const posts = await getNewsPosts();
+---
+
+<StarlightPage frontmatter={{ title: "News", description: newsDescription, tableOfContents: false, prev: false, next: false }}>
+  <div class="news-intro">
+    <p>{newsDescription}</p>
+    <a href="/rss.xml">Subscribe via RSS</a>
+  </div>
+  <ul class="news-list" role="list">
+    {posts.map(({ id, data }) => (
+      <li>
+        <time datetime={data.publishedAt.toISOString()}>{formatNewsDate(data.publishedAt)}</time>
+        <h2><a href={newsPath(id)}>{data.title}</a></h2>
+        <p>{data.description}</p>
+      </li>
+    ))}
+  </ul>
+  <p>For every version and its download links, see <a href="/reference/releases/">Releases and downloads</a>.</p>
+</StarlightPage>
+
+<style>
+  .news-intro {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    flex-wrap: wrap;
+  }
+  .news-intro > * {
+    margin: 0;
+  }
+  .news-intro a {
+    white-space: nowrap;
+    font-size: var(--sl-text-sm);
+  }
+  .news-list {
+    list-style: none;
+    padding: 0;
+    margin-block: 2rem;
+  }
+  .news-list li {
+    padding-block: 1.5rem;
+    border-block-start: 1px solid var(--sl-color-hairline);
+  }
+  .news-list li:last-child {
+    border-block-end: 1px solid var(--sl-color-hairline);
+  }
+  .news-list time {
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+  }
+  .news-list h2 {
+    margin-block: 0.5rem;
+  }
+  .news-list h2 a {
+    color: var(--sl-color-white);
+    text-decoration: none;
+  }
+  .news-list h2 a:hover {
+    text-decoration: underline;
+  }
+  .news-list p {
+    margin: 0;
+  }
+</style>
