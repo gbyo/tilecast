@@ -588,8 +588,8 @@ func TestPlayerSetupOptionsAndPinnedDownload(t *testing.T) {
 		}
 		var payload struct {
 			Data struct {
-				ServerURL string `json:"serverUrl"`
-				Releases []updates.SetupRelease `json:"releases"`
+				ServerURL string                 `json:"serverUrl"`
+				Releases  []updates.SetupRelease `json:"releases"`
 			} `json:"data"`
 		}
 		if err := json.Unmarshal(options.Body.Bytes(), &payload); err != nil {

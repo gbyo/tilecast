@@ -224,7 +224,7 @@
     "windowLabel": "Uptime window",
     "loading": "Loading fleet health",
     "loadFailed": "Uptime could not be loaded",
-    "emptyState": "No screens to measure. <pairLink>Pair a screen</pairLink> to start recording state.",
+    "emptyState": "No screens to measure. <pairLink>Add a screen</pairLink> to start recording state.",
     "noStateTitle": "No player state recorded yet",
     "noStateHint": "Uptime appears once paired players report connection and playback state for this window.",
     "upNow": "Up · {{window}}",

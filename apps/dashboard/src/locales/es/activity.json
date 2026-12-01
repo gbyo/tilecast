@@ -224,7 +224,7 @@
     "windowLabel": "Ventana de medición",
     "loading": "Cargando la salud de la flota",
     "loadFailed": "No se pudo cargar el tiempo de actividad",
-    "emptyState": "Sin pantallas para medir. <pairLink>Vincula una pantalla</pairLink> para empezar a registrar el estado.",
+    "emptyState": "Sin pantallas para medir. <pairLink>Añade una pantalla</pairLink> para empezar a registrar el estado.",
     "noStateTitle": "Aún no hay estado del reproductor registrado",
     "noStateHint": "La actividad aparece cuando los reproductores vinculados informan su conexión y reproducción en esta ventana.",
     "upNow": "Activos · {{window}}",

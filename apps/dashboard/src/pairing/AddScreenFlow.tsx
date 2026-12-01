@@ -35,6 +35,7 @@ import { RadioGroup, RadioGroupItem } from "../components/ui/radio-group";
 import { Progress } from "../components/ui/progress";
 import { Spinner } from "../components/ui/spinner";
 import { copyText } from "../lib/clipboard";
+import { EdgeInstallInstructions } from "../screens/EdgeInstallGuidance";
 import { BrowserPlayerSetup } from "../screens/browser/BrowserPlayerControls";
 import { PairScreenFlow } from "./PairScreenFlow";
 
@@ -45,10 +46,9 @@ const devices = [
   { id: "browser", icon: Globe },
 ] as const;
 type Device = (typeof devices)[number]["id"];
-type NativeDevice = Exclude<Device, "browser">;
+type NativeDevice = Exclude<Device, "browser" | "edge">;
 type Stage = "device" | "install" | "pair" | "browser";
 const guides: Record<NativeDevice, string> = {
-  edge: "https://tilecast.org/edge/install/",
   android: "https://tilecast.org/players/install-android/",
   windows: "https://tilecast.org/players/install-windows/",
 };
@@ -125,12 +125,6 @@ function NativeInstall({
           {t(`setup.install.${device}.description`)}
         </p>
       </div>
-      {device === "edge" && (
-        <Alert>
-          <AlertTitle>{t("setup.edgeNoticeTitle")}</AlertTitle>
-          <AlertDescription>{t("setup.edgeNotice")}</AlertDescription>
-        </Alert>
-      )}
       <ol className="grid gap-4">
         <li className="grid gap-2">
           <h3 className="text-sm font-medium">1. {t("setup.download")}</h3>
@@ -236,49 +230,185 @@ function NativeInstall({
           <p className="text-sm text-muted-foreground">{t("setup.codeHint")}</p>
         </li>
       </ol>
-      {device === "edge" && (
-        <Accordion>
-          <AccordionItem value="legacy">
-            <AccordionTrigger>{t("setup.otherLinux")}</AccordionTrigger>
-            <AccordionContent className="space-y-3">
-              <p className="text-sm text-muted-foreground">
-                {t("setup.legacyDescription")}
-              </p>
-              {base && (
-                <CopyValue
-                  value={`curl -fsSL '${base}/install.sh' | sudo bash`}
-                  label={t("setup.copyLegacy")}
-                />
-              )}
-              <a
-                href="https://tilecast.org/players/install-linux/"
-                target="_blank"
-                rel="noreferrer"
-                className={buttonVariants({ variant: "outline" })}
-              >
-                {t("setup.legacyGuide")} <ExternalLink aria-hidden="true" />
-              </a>
-              <a
-                href="https://tilecast.org/edge/migrate/"
-                target="_blank"
-                rel="noreferrer"
-                className={buttonVariants({ variant: "link" })}
-              >
-                {t("setup.migrateGuide")} <ExternalLink aria-hidden="true" />
-              </a>
-            </AccordionContent>
-          </AccordionItem>
-        </Accordion>
-      )}
+      <InstallActions onBack={onBack} onPair={onPair} />
+    </div>
+  );
+}
+
+function InstallActions({
+  onBack,
+  onPair,
+}: {
+  onBack: () => void;
+  onPair: () => void;
+}) {
+  const { t } = useTranslation("screens");
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
+      <Button variant="ghost" onClick={onBack}>
+        <ArrowLeft aria-hidden="true" /> {t("setup.back")}
+      </Button>
+      <Button onClick={onPair}>
+        {t("setup.haveCode")} <ArrowRight aria-hidden="true" />
+      </Button>
+    </div>
+  );
+}
+
+/** Edge is the dedicated-display path. Legacy is a deliberate compatibility
+ * choice, not another equally prominent Linux card or automatic fallback. */
+function EdgeSetup({
+  onBack,
+  onPair,
+}: {
+  onBack: () => void;
+  onPair: () => void;
+}) {
+  const { t } = useTranslation("screens");
+  return (
+    <div className="space-y-5">
+      <div className="space-y-1">
+        <StageTitle>{t("setup.install.edge.title")}</StageTitle>
+        <p className="text-sm text-muted-foreground">
+          {t("setup.install.edge.description")}
+        </p>
+      </div>
+      <Alert>
+        <AlertTitle>{t("setup.edgeNoticeTitle")}</AlertTitle>
+        <AlertDescription>{t("setup.edgeNotice")}</AlertDescription>
+      </Alert>
+      <EdgeInstallInstructions standalone />
+      <Accordion>
+        <AccordionItem value="legacy">
+          <AccordionTrigger>{t("setup.otherLinux")}</AccordionTrigger>
+          <AccordionContent className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              {t("setup.legacyDescription")}
+            </p>
+            <a
+              href="https://tilecast.org/players/install-linux/"
+              target="_blank"
+              rel="noreferrer"
+              className={buttonVariants({
+                variant: "outline",
+                className: "w-fit",
+              })}
+            >
+              {t("setup.legacyGuide")} <ExternalLink aria-hidden="true" />
+            </a>
+            <a
+              href="https://tilecast.org/edge/migrate/"
+              target="_blank"
+              rel="noreferrer"
+              className={buttonVariants({
+                variant: "link",
+                className: "w-fit",
+              })}
+            >
+              {t("setup.migrateGuide")} <ExternalLink aria-hidden="true" />
+            </a>
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
+      <InstallActions onBack={onBack} onPair={onPair} />
+    </div>
+  );
+}
+
+function SetupProgress({ stage, device }: { stage: Stage; device?: Device }) {
+  const { t } = useTranslation("screens");
+  if (stage === "pair" && !device) return null;
+  const step = stage === "device" ? 1 : stage === "pair" ? 3 : 2;
+  const total = device === "browser" ? 2 : 3;
+  const title = {
+    device: "setup.deviceStep",
+    install: "setup.installStep",
+    pair: "pair.title",
+    browser: "browser.add",
+  } as const;
+  return (
+    <div className="space-y-2">
+      <div className="flex justify-between gap-2 text-xs text-muted-foreground">
+        <span>{t("setup.stage", { step, total })}</span>
+        <span>{t(title[stage])}</span>
+      </div>
+      <Progress
+        value={((step - 1) / total) * 100}
+        aria-label={t("setup.stage", { step, total })}
+      />
+    </div>
+  );
+}
+
+function DeviceSelection({
+  device,
+  onSelect,
+  onContinue,
+  onPair,
+}: {
+  device?: Device;
+  onSelect: (device: Device) => void;
+  onContinue: () => void;
+  onPair: () => void;
+}) {
+  const { t } = useTranslation("screens");
+  return (
+    <>
+      <div className="space-y-1">
+        <StageTitle>{t("setup.chooseTitle")}</StageTitle>
+        <p className="text-sm text-muted-foreground">
+          {t("setup.chooseDescription")}
+        </p>
+      </div>
+      <RadioGroup
+        aria-label={t("setup.chooseTitle")}
+        value={device ?? ""}
+        onValueChange={(next) => {
+          if (devices.some((option) => option.id === next))
+            onSelect(next as Device);
+        }}
+      >
+        <FieldGroup className="gap-2">
+          {devices.map(({ id, icon: Icon }) => (
+            <FieldLabel key={id} htmlFor={`setup-device-${id}`}>
+              <Field orientation="horizontal" className="items-center gap-3">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border bg-background">
+                  <Icon
+                    className="size-5 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                </div>
+                <FieldContent className="min-w-0">
+                  <FieldTitle className="w-full flex-wrap">
+                    {t(`setup.devices.${id}.name`)}
+                    {id === "edge" && (
+                      <Badge variant="secondary">
+                        {t("setup.recommended")}
+                      </Badge>
+                    )}
+                    {id === "browser" && (
+                      <Badge variant="outline">{t("setup.experimental")}</Badge>
+                    )}
+                  </FieldTitle>
+                  <FieldDescription>
+                    {t(`setup.devices.${id}.description`)}
+                  </FieldDescription>
+                </FieldContent>
+                <RadioGroupItem id={`setup-device-${id}`} value={id} />
+              </Field>
+            </FieldLabel>
+          ))}
+        </FieldGroup>
+      </RadioGroup>
       <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
-        <Button variant="ghost" onClick={onBack}>
-          <ArrowLeft aria-hidden="true" /> {t("setup.back")}
+        <Button variant="ghost" onClick={onPair}>
+          {t("setup.haveCode")}
         </Button>
-        <Button onClick={onPair}>
-          {t("setup.haveCode")} <ArrowRight aria-hidden="true" />
+        <Button disabled={!device} onClick={onContinue}>
+          {t("setup.continue")} <ArrowRight aria-hidden="true" />
         </Button>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -302,127 +432,60 @@ export function AddScreenFlow({
         onOpenScreen={onOpenScreen}
       />
     );
-  const progress = stage === "device" ? 1 : stage === "pair" ? 3 : 2;
-  const total = device === "browser" ? 2 : 3;
-  return (
-    <div className="space-y-5">
-      {(stage === "device" || device !== undefined) && (
-        <div className="space-y-2">
-          <div className="flex justify-between text-xs text-muted-foreground">
-            <span>{t("setup.stage", { step: progress, total })}</span>
-            <span>
-              {t(
-                stage === "device"
-                  ? "setup.deviceStep"
-                  : stage === "pair"
-                    ? "pair.title"
-                    : stage === "browser"
-                      ? "browser.add"
-                      : "setup.installStep",
-              )}
-            </span>
-          </div>
-          <Progress
-            value={((progress - 1) / total) * 100}
-            aria-label={t("setup.stage", { step: progress, total })}
-          />
-        </div>
-      )}
-      {stage === "device" && (
-        <>
-          <div className="space-y-1">
-            <StageTitle>{t("setup.chooseTitle")}</StageTitle>
-            <p className="text-sm text-muted-foreground">
-              {t("setup.chooseDescription")}
-            </p>
-          </div>
-          <RadioGroup
-            aria-label={t("setup.chooseTitle")}
-            value={device ?? ""}
-            onValueChange={(next) => {
-              if (devices.some((option) => option.id === next))
-                setDevice(next as Device);
-            }}
-          >
-            <FieldGroup className="gap-2">
-              {devices.map(({ id, icon: Icon }) => (
-                <FieldLabel key={id} htmlFor={`setup-device-${id}`}>
-                  <Field
-                    orientation="horizontal"
-                    className="items-center gap-3"
-                  >
-                    <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border bg-background">
-                      <Icon
-                        className="size-5 text-muted-foreground"
-                        aria-hidden="true"
-                      />
-                    </div>
-                    <FieldContent className="min-w-0">
-                      <FieldTitle className="w-full flex-wrap">
-                        {t(`setup.devices.${id}.name`)}
-                        {id === "browser" && (
-                          <Badge variant="outline">
-                            {t("setup.experimental")}
-                          </Badge>
-                        )}
-                      </FieldTitle>
-                      <FieldDescription>
-                        {t(`setup.devices.${id}.description`)}
-                      </FieldDescription>
-                    </FieldContent>
-                    <RadioGroupItem id={`setup-device-${id}`} value={id} />
-                  </Field>
-                </FieldLabel>
-              ))}
-            </FieldGroup>
-          </RadioGroup>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
-            <Button variant="ghost" onClick={() => setStage("pair")}>
-              {t("setup.haveCode")}
-            </Button>
-            <Button
-              disabled={!device}
-              onClick={() =>
-                setStage(device === "browser" ? "browser" : "install")
-              }
-            >
-              {t("setup.continue")} <ArrowRight aria-hidden="true" />
-            </Button>
-          </div>
-        </>
-      )}
-      {stage === "install" && device && device !== "browser" && (
-        <NativeInstall
-          key={device}
+  const back = () => setStage("device");
+  const pair = () => setStage("pair");
+  const installActions = { onBack: back, onPair: pair };
+  let content: React.ReactNode;
+  switch (stage) {
+    case "device":
+      content = (
+        <DeviceSelection
           device={device}
-          onBack={() => setStage("device")}
-          onPair={() => setStage("pair")}
+          onSelect={setDevice}
+          onContinue={() =>
+            setStage(device === "browser" ? "browser" : "install")
+          }
+          onPair={() => {
+            setDevice(undefined);
+            pair();
+          }}
         />
-      )}
-      {stage === "pair" && (
-        <>
-          <PairScreenFlow
-            canManage={canManage}
-            onClose={onClose}
-            onOpenScreen={onOpenScreen}
-            onBack={() =>
-              setStage(device && device !== "browser" ? "install" : "device")
-            }
-          />
-        </>
-      )}
-      {stage === "browser" && (
+      );
+      break;
+    case "install":
+      content =
+        device === "edge" ? (
+          <EdgeSetup {...installActions} />
+        ) : device === "android" || device === "windows" ? (
+          <NativeInstall key={device} device={device} {...installActions} />
+        ) : null;
+      break;
+    case "pair":
+      content = (
+        <PairScreenFlow
+          canManage={canManage}
+          onClose={onClose}
+          onOpenScreen={onOpenScreen}
+          onBack={() => setStage(device ? "install" : "device")}
+        />
+      );
+      break;
+    case "browser":
+      content = (
         <>
           <StageTitle>{t("setup.devices.browser.name")}</StageTitle>
-          <BrowserPlayerSetup
-            onOpenScreen={onOpenScreen}
-            onBack={() => setStage("device")}
-          />
+          <BrowserPlayerSetup onOpenScreen={onOpenScreen} onBack={back} />
           <Button variant="ghost" onClick={onClose}>
             {t("common:actions.close")}
           </Button>
         </>
-      )}
+      );
+      break;
+  }
+  return (
+    <div className="space-y-5">
+      <SetupProgress stage={stage} device={device} />
+      {content}
     </div>
   );
 }

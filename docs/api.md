@@ -93,8 +93,8 @@ It does not direct the signage player to GitHub or any other source-code host.
 
 These authenticated, read-only endpoints are rate-limited and require the `screen.pair` capability and read scope.
 
-- `GET /api/v1/install/options` — canonical server URL and the latest available cached, verified Stable Android, Windows and Edge releases per family and architecture (requires `screen.pair`).
-- `GET /api/v1/install/native/{id}` — download an exact cached, verified Stable native release by ID (requires `screen.pair`; no public access).
+- `GET /api/v1/install/options` — canonical server URL and the latest available cached, verified Stable Android and Windows releases per family and architecture (requires `screen.pair`).
+- `GET /api/v1/install/native/{id}` — download an exact cached, verified Stable Android or Windows release by ID (requires `screen.pair`; no public access).
 
 ## Presentation Networks
 

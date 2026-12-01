@@ -19,6 +19,7 @@
 //! version directory is never overwritten and never changed.
 
 use std::collections::BTreeSet;
+use std::fs::File;
 use std::io::{Read, Write as _};
 use std::os::unix::fs::{DirBuilderExt as _, OpenOptionsExt as _, PermissionsExt as _};
 use std::path::{Component, Path, PathBuf};
@@ -111,6 +112,30 @@ pub fn install_with_key(
 ) -> Result<(InstallOutcome, VerifiedRelease), ReleaseError> {
     let previous = current_version(layout);
     let (staged, release) = stage_from_dir(source, layout, key)?;
+    activate_install(layout, key, previous, staged, release)
+}
+
+/// Install an already downloaded archive with the same verified staging and
+/// activation used by an unpacked installation. The open file must be private
+/// to the caller for the duration of both verification and extraction.
+pub fn install_archive(
+    archive: &mut File,
+    envelope: &crate::envelope::VerifiedEnvelope,
+    layout: &Layout,
+    key: &[u8; 32],
+) -> Result<(InstallOutcome, VerifiedRelease), ReleaseError> {
+    let previous = current_version(layout);
+    let (staged, release) = crate::archive::stage_from_archive(archive, envelope, layout, key)?;
+    activate_install(layout, key, previous, staged, release)
+}
+
+fn activate_install(
+    layout: &Layout,
+    key: &[u8; 32],
+    previous: Option<String>,
+    staged: StageOutcome,
+    release: VerifiedRelease,
+) -> Result<(InstallOutcome, VerifiedRelease), ReleaseError> {
     activate(layout, staged.version(), key)?;
     let outcome = match staged {
         StageOutcome::Staged { version } => InstallOutcome::Installed { version, previous },

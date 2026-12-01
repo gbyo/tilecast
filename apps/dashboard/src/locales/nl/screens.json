@@ -1,4 +1,27 @@
 {
+  "edgeInstall": {
+    "installTitle": "Een Linux Player installeren",
+    "migrationTitle": "Overstappen op Tilecast Edge",
+    "requirements": "Tilecast Edge wordt aanbevolen voor speciale Linux-schermen. Gebruik een compatibele Debian 13-computer met DRM/KMS-uitvoer. Houd de AppImage Player als je een desktopsessie of AirPlay voor schermgroepen nodig hebt.",
+    "reported": "Gemelde Player: {{player}} · Linux · {{hardware}} · {{architecture}}",
+    "compatibilityUnknown": "De hardwarecompatibiliteit is onbekend. Voer vóór de migratie de controle van het installatieprogramma op deze computer uit.",
+    "unsupportedArchitecture": "Er is geen Edge-release voor de gemelde architectuur.",
+    "loading": "Stabiele releases in de cache controleren…",
+    "error": "De Edge-releases konden niet worden gecontroleerd.",
+    "available": "Stabiele releases in de cache: {{releases}}",
+    "noRelease": "Er staat geen stabiele Edge-release voor deze selectie in de cache.",
+    "releaseLibrary": "De Edge-releasebibliotheek openen",
+    "askAdministrator": "Vraag een beheerder met toegang tot Player-releases om een stabiele Edge-release in de cache te plaatsen.",
+    "runInstall": "Voer dit uit op de schermcomputer. Het installatieprogramma detecteert de architectuur.",
+    "runMigration": "Voer dit uit op de schermcomputer of via SSH. De migratie behoudt de koppeling, toewijzingen en geschiedenis.",
+    "inspectHttp": "Vergelijk bij lokale HTTP het gedownloade script met een vertrouwde kopie voordat je de tweede opdracht uitvoert.",
+    "copyCommand": "Opdracht kopiëren",
+    "command": "Opdracht",
+    "settlement": "Het scherm kan tijdens de controle opnieuw verbinding maken. Controleer lokaal de migratiestatus om de acceptatie te bevestigen.",
+    "pairNext": "Gebruik na het opstarten van Edge de code op het instellingenscherm om de koppeling hier af te ronden.",
+    "invalidUrl": "Stel de openbare URL van Tilecast Server in op een bereikbaar HTTP- of HTTPS-adres voordat je een opdracht kopieert.",
+    "guide": "De Edge-handleiding openen"
+  },
   "browser": {
     "add": "Browser Player toevoegen",
     "createBody": "Verbind een browserscherm met deze Tilecast-server.",
@@ -1638,7 +1661,7 @@
     "installStep": "Installeren en verbinden",
     "devices": {
       "edge": {
-        "name": "Linux",
+        "name": "Tilecast Edge",
         "description": "Tilecast Edge voor speciale signagecomputers."
       },
       "android": {
@@ -1673,7 +1696,7 @@
       }
     },
     "edgeNoticeTitle": "Alleen voor speciale schermen",
-    "edgeNotice": "Edge neemt het scherm over van de desktopsessie. Controleer de compatibiliteit. Gebruik voor een bestaande Linux Legacy-speler de migratiehandleiding.",
+    "edgeNotice": "Gebruik een compatibele Debian 13-computer met DRM/KMS-uitvoer. Edge neemt het scherm over; gebruik de migratiehandleiding voor een bestaande Legacy-installatie.",
     "download": "Speler downloaden",
     "architecture": "Apparaatarchitectuur",
     "loadingDownloads": "Beschikbare downloads controleren…",
@@ -1688,10 +1711,10 @@
     "connectDescription": "Open Tilecast Player. Als de server niet wordt gevonden, voer dan het onderstaande adres in.",
     "copyServer": "Serveradres kopiëren",
     "codeHint": "Ga door wanneer het scherm een koppelcode toont.",
-    "otherLinux": "Andere Linux-opties",
-    "legacyDescription": "Linux Legacy (Electron) blijft beschikbaar voor compatibiliteit. Het installatieprogramma vereist beheerdersrechten.",
+    "otherLinux": "Desktop-Linux of Legacy (geavanceerd)",
+    "legacyDescription": "Gebruik Linux Legacy (Electron) alleen als je een desktopsessie of AirPlay voor een schermgroep nodig hebt. De desktopmodus van Edge is niet beschikbaar in deze installatie.",
     "copyLegacy": "Legacy-installatieopdracht kopiëren",
-    "legacyGuide": "Linux Legacy-handleiding",
+    "legacyGuide": "Doorgaan met Linux Legacy",
     "migrateGuide": "Bestaande speler migreren",
     "haveCode": "Ik heb een koppelcode",
     "continue": "Doorgaan",
@@ -1700,6 +1723,7 @@
     "copied": "Gekopieerd naar klembord",
     "copyFailed": "Kopiëren mislukt. Selecteer en kopieer de tekst handmatig.",
     "manageDownloads": "Downloads beheren",
-    "connectNoAddress": "Open Tilecast Player en zoek je server, of probeer het serveradres opnieuw te laden."
+    "connectNoAddress": "Open Tilecast Player en zoek je server, of probeer het serveradres opnieuw te laden.",
+    "recommended": "Aanbevolen"
   }
 }

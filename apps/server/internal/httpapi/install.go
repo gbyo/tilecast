@@ -300,8 +300,6 @@ func (s *server) playerSetupArtifact(w http.ResponseWriter, r *http.Request) {
 	switch release.Family {
 	case updates.FamilyWindows:
 		name = "tilecast-player-windows-" + release.Architecture + ".msix"
-	case updates.FamilyEdge:
-		name = "tilecast-edge-" + release.Architecture + ".tar.zst"
 	}
 	w.Header().Set("Content-Type", "application/octet-stream")
 	w.Header().Set("Cache-Control", "private, no-store")

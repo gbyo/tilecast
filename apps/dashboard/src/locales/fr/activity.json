@@ -224,7 +224,7 @@
     "windowLabel": "Fenêtre de disponibilité",
     "loading": "Chargement de la santé de la flotte",
     "loadFailed": "La disponibilité n'a pas pu être chargée",
-    "emptyState": "Pas d'écrans à mesurer. <pairLink>Associez un écran</pairLink> pour démarrer l'état d'enregistrement.",
+    "emptyState": "Pas d'écrans à mesurer. <pairLink>Ajoutez un écran</pairLink> pour démarrer l'état d'enregistrement.",
     "noStateTitle": "Aucun état du joueur enregistré pour le moment",
     "noStateHint": "La disponibilité apparaît une fois que les joueurs couplés signalent l’état de connexion et de lecture pour cette fenêtre.",
     "upNow": "Haut · {{window}}",

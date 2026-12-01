@@ -24,9 +24,38 @@ Tilecast never migrates a screen on its own. Updating Tilecast Server doesn't mo
 - Check [content compatibility](../compatibility/) and recent [Activity](../../operations/activity/) for the screen.
 - Make sure Tilecast Server is reachable from the computer. The migration checks the server's identity before it keeps the Player credential.
 - Take a current [server backup](../../administration/backups/).
-- Install the signed Edge release with `tilecast-edge-migrate install`, as in steps 1 and 2 of [Install Tilecast Edge](../install/#install-and-start-edge).
+- Ask a Studio administrator to cache a verified Stable Edge release for the computer's architecture under **Settings → Player Updates**.
 
-## Migrate a screen
+## Migrate from your Tilecast Server
+
+In Studio, open the AppImage screen's **Manage → Device** section and expand
+**Upgrade to Tilecast Edge**. Check the reported Player and hardware, then
+copy the migration command when a suitable release is available.
+
+Run the installer on the display computer or in an SSH session to it.
+Use the HTTPS address of a Tilecast Server you trust to provide a root script.
+
+```sh
+curl --proto '=https' -fsS https://tilecast.example.org/install-edge.sh | sudo bash -s -- --migrate
+```
+
+If the installer finds several Legacy accounts, or you used a custom
+installation, add `--kiosk NAME`. For unattended migration, also add
+`--non-interactive --take-display`. The installer asks before changing
+packages or taking over the display. You can [download and inspect the
+script](../install/#install-from-your-tilecast-server) before running it.
+
+Wait for the migrator to report that it accepted the migration. If SSH
+disconnects after cutover starts, see the result with
+`sudo /opt/tilecast-edge/current/bin/tilecast-edge-migrate status`.
+The screen can reconnect to Studio during settlement, before the migration
+is accepted.
+
+## Migrate from release files
+
+For an older signed release or a Server without the release cache, follow
+steps 1 and 2 of [Install from release files](../install/#install-from-release-files)
+before starting migration.
 
 <Steps>
 

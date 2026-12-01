@@ -286,9 +286,9 @@ function FleetBulkWorkspace({ csrf }: { csrf: string }) {
                       variant: "secondary",
                       size: "sm",
                     })}
-                    to="/screens/pair"
+                    to="/screens/add"
                   >
-                    {t("page.pairScreen")}
+                    {t("setup.title")}
                   </Link>
                 </EmptyContent>
               </Empty>

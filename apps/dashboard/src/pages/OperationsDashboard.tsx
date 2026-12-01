@@ -76,6 +76,37 @@ function lastDay() {
   };
 }
 
+function EmptyFleet({ canPair }: { canPair: boolean }) {
+  const { t } = useTranslation(["activity", "screens"]);
+  const openPairScreen = useNativePairScreen();
+  return (
+    <Empty className="min-h-0 rounded-xl border border-dashed bg-card px-6 py-8">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <MonitorCheck aria-hidden="true" />
+        </EmptyMedia>
+        <EmptyTitle>{t("operations.emptyTitle")}</EmptyTitle>
+        <EmptyDescription>{t("operations.emptyDescription")}</EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        {canPair ? (
+          <Link
+            className={buttonVariants({ variant: "default" })}
+            to="/screens/add"
+            onClick={(event) =>
+              void openPairScreen(event, ["add-screen"], "/screens/add")
+            }
+          >
+            {t("screens:setup.title")}
+          </Link>
+        ) : (
+          <p className="text-muted-foreground">{t("operations.pairHint")}</p>
+        )}
+      </EmptyContent>
+    </Empty>
+  );
+}
+
 /**
  * The operational home. Live state comes first (is the fleet up, what is
  * wrong, what is on air, what is next), then a short measured summary of the
@@ -180,7 +211,6 @@ export function OperationsDashboard() {
   const emptyInstallation =
     !screens.isLoading && !screens.isError && allScreens.length === 0;
 
-  const openPairScreen = useNativePairScreen();
   // Only the account created at installation has an organization-wide first
   // run. Restricted operators still get the scoped, guided Add screen action.
   const firstRun = useFirstRunGuide(
@@ -228,40 +258,7 @@ export function OperationsDashboard() {
             />
           )}
           {emptyInstallation
-            ? !firstRun.visible && (
-                <Empty className="min-h-0 rounded-xl border border-dashed bg-card px-6 py-8">
-                  <EmptyHeader>
-                    <EmptyMedia variant="icon">
-                      <MonitorCheck aria-hidden="true" />
-                    </EmptyMedia>
-                    <EmptyTitle>{t("operations.emptyTitle")}</EmptyTitle>
-                    <EmptyDescription>
-                      {t("operations.emptyDescription")}
-                    </EmptyDescription>
-                  </EmptyHeader>
-                  <EmptyContent>
-                    {canPair ? (
-                      <Link
-                        className={buttonVariants({ variant: "default" })}
-                        to="/screens/add"
-                        onClick={(event) =>
-                          void openPairScreen(
-                            event,
-                            ["add-screen"],
-                            "/screens/add",
-                          )
-                        }
-                      >
-                        {t("screens:setup.title")}
-                      </Link>
-                    ) : (
-                      <p className="text-muted-foreground">
-                        {t("operations.pairHint")}
-                      </p>
-                    )}
-                  </EmptyContent>
-                </Empty>
-              )
+            ? !firstRun.visible && <EmptyFleet canPair={canPair} />
             : !screens.isError && (
                 <FleetStatus
                   summary={summary}

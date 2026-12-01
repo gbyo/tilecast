@@ -54,6 +54,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/install-edge.sh": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Public. Download the Tilecast Edge bootstrap with this installation's Server URL. */
+    get: operations["installEdgeScript"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/install/tilecast-player.service": {
     parameters: {
       query?: never;
@@ -93,7 +110,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description Read the canonical Server URL and stable, verified cached native Player releases. Requires screen.pair. */
+    /** @description Read the canonical Server URL and stable, verified cached Android and Windows Player releases. Requires screen.pair. Edge uses its signed provisioning endpoints. */
     get: operations["playerSetupOptions"];
     put?: never;
     post?: never;
@@ -110,7 +127,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description Download the selected stable, verified cached native Player artifact. Requires screen.pair. */
+    /** @description Download the selected stable, verified cached Android APK or Windows MSIX. Requires screen.pair. */
     get: operations["playerSetupArtifact"];
     put?: never;
     post?: never;
@@ -152,6 +169,63 @@ export interface paths {
     options?: never;
     /** @description Public. Inspect the verified Linux player AppImage without downloading it. */
     head: operations["headInstallableLinuxPlayerArtifact"];
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/install/edge": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Public. Read the configured Server URL and cached Stable Edge releases for installation. */
+    get: operations["edgeInstallAvailability"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/install/edge/latest/{architecture}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        architecture: "x86_64" | "aarch64";
+      };
+      cookie?: never;
+    };
+    /** @description Public. Select the latest cached, verified Stable Edge release for this architecture. */
+    get: operations["installableEdgeRelease"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/install/edge/releases/{releaseId}/{asset}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        releaseId: string;
+        asset: "envelope" | "signature" | "archive";
+      };
+      cookie?: never;
+    };
+    /** @description Public. Download an asset of one cached, verified Stable Edge release. The envelope is returned as the exact signed bytes. The archive accepts byte ranges. */
+    get: operations["installableEdgeAsset"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    /** @description Public. Inspect an asset from the selected release. */
+    head: operations["headInstallableEdgeAsset"];
     patch?: never;
     trace?: never;
   };
@@ -9081,6 +9155,15 @@ export interface components {
       login?: string;
       retryAfterSeconds?: number;
     };
+    InstallableEdgeRelease: {
+      /** Format: uuid */
+      releaseId: string;
+      /** @enum {string} */
+      architecture: "x86_64" | "aarch64";
+      versionName: string;
+      /** Format: int64 */
+      versionCode: number;
+    };
     InstallableLinuxPlayerRelease: {
       /** @enum {string} */
       platform: "linux";
@@ -12605,6 +12688,33 @@ export interface operations {
       };
     };
   };
+  installEdgeScript: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Edge shell installer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/x-shellscript": string;
+        };
+      };
+      /** @description Installation rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   installLinuxPlayerService: {
     parameters: {
       query?: never;
@@ -12680,7 +12790,7 @@ export interface operations {
                 /** Format: uuid */
                 id: string;
                 /** @enum {string} */
-                playerFamily: "android" | "edge" | "windows";
+                playerFamily: "android" | "windows";
                 architecture: string;
                 versionName: string;
                 sizeBytes: number;
@@ -12823,6 +12933,172 @@ export interface operations {
       };
       /** @description No installable Linux Player release is cached */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  edgeInstallAvailability: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Installation address and architecture availability */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              /** Format: uri */
+              serverUrl: string;
+              releases: components["schemas"]["InstallableEdgeRelease"][];
+            };
+          };
+        };
+      };
+      /** @description Installation rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  installableEdgeRelease: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        architecture: "x86_64" | "aarch64";
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Release identity for the asset requests */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["InstallableEdgeRelease"];
+          };
+        };
+      };
+      /** @description Unsupported Edge architecture */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No verified Stable Edge release is cached */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Installation rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  installableEdgeAsset: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        releaseId: string;
+        asset: "envelope" | "signature" | "archive";
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Signed envelope, its Base64 Ed25519 signature, or its archive */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": string;
+          "text/plain": string;
+          "application/zstd": string;
+        };
+      };
+      /** @description Requested byte range */
+      206: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The selected release ID or asset is unavailable */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Byte range is not satisfiable */
+      416: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Installation rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  headInstallableEdgeAsset: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        releaseId: string;
+        asset: "envelope" | "signature" | "archive";
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Verified release asset metadata */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The selected release ID or asset is unavailable */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Installation rate limit exceeded */
+      429: {
         headers: {
           [name: string]: unknown;
         };

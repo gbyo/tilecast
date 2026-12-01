@@ -697,7 +697,7 @@
     "windowLabel": "运行时间窗口",
     "loading": "正在加载设备群健康状态",
     "loadFailed": "无法加载运行时间",
-    "emptyState": "没有可测量的屏幕。<pairLink>配对屏幕</pairLink>以开始记录状态。",
+    "emptyState": "没有可测量的屏幕。<pairLink>添加屏幕</pairLink>以开始记录状态。",
     "noStateTitle": "尚未记录播放器状态",
     "noStateHint": "已配对播放器报告此窗口内的连接和播放状态后，将显示运行时间。",
     "upNow": "正常 · {{window}}",

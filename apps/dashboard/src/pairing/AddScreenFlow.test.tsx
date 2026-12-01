@@ -32,14 +32,6 @@ function renderFlow(canManage = true) {
     serverUrl: "https://signage.example.org",
     releases: [
       {
-        id: edgeID,
-        playerFamily: "edge",
-        architecture: "x86_64",
-        versionName: "1.0.0",
-        sizeBytes: 10,
-        sha256: "hash",
-      },
-      {
         id: windowsID,
         playerFamily: "windows",
         architecture: "x86_64",
@@ -57,6 +49,17 @@ function renderFlow(canManage = true) {
       },
     ],
   });
+  const edge = vi.spyOn(api, "edgeInstallAvailability").mockResolvedValue({
+    serverUrl: "https://signage.example.org",
+    releases: [
+      {
+        releaseId: edgeID,
+        architecture: "x86_64",
+        versionName: "1.0.0",
+        versionCode: 1000099,
+      },
+    ],
+  });
   vi.spyOn(api, "locations").mockResolvedValue({ items: [], total: 0 });
   render(
     <QueryClientProvider client={client}>
@@ -69,13 +72,19 @@ function renderFlow(canManage = true) {
       </MemoryRouter>
     </QueryClientProvider>,
   );
-  return { user: userEvent.setup(), options };
+  return { user: userEvent.setup(), options, edge };
 }
 
 describe("guided Add screen", () => {
   it("offers device choices and keeps existing code entry one click away", async () => {
-    const { user, options } = renderFlow();
+    const { user, options, edge } = renderFlow();
     expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+    expect(
+      screen.getByRole("radio", { name: /Tilecast Edge.*Recommended/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("radio", { name: /Desktop|Legacy/ }),
+    ).not.toBeInTheDocument();
     await user.click(
       screen.getByRole("button", { name: "I have a pairing code" }),
     );
@@ -83,6 +92,7 @@ describe("guided Add screen", () => {
       screen.getByRole("textbox", { name: "Pairing code" }),
     ).toBeInTheDocument();
     expect(options).not.toHaveBeenCalled();
+    expect(edge).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Back" }));
     expect(
       screen.getByRole("heading", { name: "Choose your player device" }),
@@ -111,24 +121,55 @@ describe("guided Add screen", () => {
       screen.getByRole("textbox", { name: "Pairing code" }),
     ).toBeInTheDocument();
   });
-  it("keeps Edge instructions honest and Legacy in the alternatives", async () => {
-    const { user } = renderFlow();
-    await user.click(screen.getByRole("radio", { name: /^Linux/ }));
+  it("uses the signed Edge bootstrap and hides desktop/Legacy until explicitly expanded", async () => {
+    const { user, options, edge } = renderFlow();
+    await user.click(screen.getByRole("radio", { name: /Tilecast Edge/ }));
     await user.click(screen.getByRole("button", { name: "Continue" }));
     expect(
       await screen.findByText("Dedicated display only"),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Download" })).toHaveAttribute(
-      "href",
-      `/api/v1/install/native/${edgeID}`,
-    );
-    expect(screen.queryByText(/curl -fsSL/)).not.toBeInTheDocument();
+    expect(
+      await screen.findByText(/install-edge\.sh.*sudo bash/),
+    ).toBeVisible();
+    expect(edge).toHaveBeenCalledTimes(1);
+    expect(options).not.toHaveBeenCalled();
+    expect(
+      screen.queryByRole("link", { name: "Download" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Continue with Linux Legacy" }),
+    ).not.toBeInTheDocument();
     await user.click(
-      screen.getByRole("button", { name: "Other Linux options" }),
+      screen.getByRole("button", {
+        name: "Desktop or Legacy Linux (advanced)",
+      }),
     );
-    expect(await screen.findByText(/curl -fsSL/)).toHaveTextContent(
-      "https://signage.example.org/install.sh",
-    );
+    expect(
+      await screen.findByRole("link", { name: "Continue with Linux Legacy" }),
+    ).toHaveAttribute("href", "https://tilecast.org/players/install-linux/");
+    expect(
+      screen.getByText(/Desktop-session support in Edge is not available/),
+    ).toBeVisible();
+    expect(screen.queryByText(/curl.*\/install\.sh/)).not.toBeInTheDocument();
+  });
+  it("does not offer an Edge command when no signed stable release is cached", async () => {
+    const { user, edge } = renderFlow();
+    edge.mockResolvedValue({
+      serverUrl: "https://signage.example.org",
+      releases: [],
+    });
+    await user.click(screen.getByRole("radio", { name: /Tilecast Edge/ }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(
+      await screen.findByText(/There is no cached Stable Edge release/),
+    ).toBeVisible();
+    expect(screen.queryByText(/install-edge\.sh/)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Open the Edge release library" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "I have a pairing code" }),
+    ).toBeEnabled();
   });
   it("explains a missing cached package without inventing a download", async () => {
     const { user } = renderFlow();
@@ -159,7 +200,7 @@ describe("guided Add screen", () => {
   it("does not expose installation controls without pairing access", () => {
     const { options } = renderFlow(false);
     expect(
-      screen.queryByRole("radio", { name: /Linux/ }),
+      screen.queryByRole("radio", { name: /Tilecast Edge/ }),
     ).not.toBeInTheDocument();
     expect(options).not.toHaveBeenCalled();
   });

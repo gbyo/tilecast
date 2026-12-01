@@ -224,7 +224,7 @@
     "windowLabel": "Uptime-venster",
     "loading": "Vlootstatus laden",
     "loadFailed": "Uptime kan niet worden geladen",
-    "emptyState": "Geen schermen om te meten. <pairLink>Koppel een scherm</pairLink> om de opnamestatus te starten.",
+    "emptyState": "Geen schermen om te meten. <pairLink>Voeg een scherm toe</pairLink> om de opnamestatus te starten.",
     "noStateTitle": "Er is nog geen spelerstatus geregistreerd",
     "noStateHint": "Uptime verschijnt zodra gekoppelde spelers de verbindings- en afspeelstatus voor dit venster rapporteren.",
     "upNow": "Omhoog · {{window}}",

@@ -224,7 +224,7 @@
     "windowLabel": "Janela de tempo de atividade",
     "loading": "Carregando a integridade da frota",
     "loadFailed": "Não foi possível carregar o tempo de atividade",
-    "emptyState": "Não há telas para medir. <pairLink>Emparelhar uma tela</pairLink> para iniciar o estado de gravação.",
+    "emptyState": "Não há telas para medir. <pairLink>Adicionar uma tela</pairLink> para iniciar o estado de gravação.",
     "noStateTitle": "Nenhum estado do jogador registrado ainda",
     "noStateHint": "O tempo de atividade aparece quando os jogadores emparelhados relatam o estado da conexão e da reprodução nesta janela.",
     "upNow": "Acima · {{window}}",

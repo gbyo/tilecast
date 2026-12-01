@@ -56,6 +56,17 @@ paths:
           content:
             text/x-shellscript:
               schema: { type: string }
+  /install-edge.sh:
+    get:
+      operationId: installEdgeScript
+      description: Public. Download the Tilecast Edge bootstrap with this installation's Server URL.
+      responses:
+        "200":
+          description: Edge shell installer
+          content:
+            text/x-shellscript:
+              schema: { type: string }
+        "429": { description: Installation rate limit exceeded }
   /install/tilecast-player.service:
     get:
       operationId: installLinuxPlayerService
@@ -87,7 +98,7 @@ paths:
   /api/v1/install/options:
     get:
       operationId: playerSetupOptions
-      description: Read the canonical Server URL and stable, verified cached native Player releases. Requires screen.pair.
+      description: Read the canonical Server URL and stable, verified cached Android and Windows Player releases. Requires screen.pair. Edge uses its signed provisioning endpoints.
       responses:
         "200":
           description: Player setup options
@@ -118,7 +129,7 @@ paths:
                           properties:
                             id: { type: string, format: uuid }
                             playerFamily:
-                              { type: string, enum: [android, edge, windows] }
+                              { type: string, enum: [android, windows] }
                             architecture: { type: string }
                             versionName: { type: string }
                             sizeBytes: { type: integer }
@@ -128,7 +139,7 @@ paths:
   /api/v1/install/native/{id}:
     get:
       operationId: playerSetupArtifact
-      description: Download the selected stable, verified cached native Player artifact. Requires screen.pair.
+      description: Download the selected stable, verified cached Android APK or Windows MSIX. Requires screen.pair.
       parameters:
         - name: id
           in: path
@@ -181,6 +192,89 @@ paths:
       responses:
         "200": { description: Verified Linux Player AppImage metadata }
         "404": { description: No installable Linux Player release is cached }
+  /api/v1/install/edge:
+    get:
+      operationId: edgeInstallAvailability
+      description: Public. Read the configured Server URL and cached Stable Edge releases for installation.
+      responses:
+        "200":
+          description: Installation address and architecture availability
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [serverUrl, releases]
+                    properties:
+                      serverUrl: { type: string, format: uri }
+                      releases:
+                        type: array
+                        items:
+                          {
+                            $ref: "#/components/schemas/InstallableEdgeRelease",
+                          }
+        "429": { description: Installation rate limit exceeded }
+  /api/v1/install/edge/latest/{architecture}:
+    parameters:
+      - name: architecture
+        in: path
+        required: true
+        schema: { type: string, enum: [x86_64, aarch64] }
+    get:
+      operationId: installableEdgeRelease
+      description: Public. Select the latest cached, verified Stable Edge release for this architecture.
+      responses:
+        "200":
+          description: Release identity for the asset requests
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/InstallableEdgeRelease" }
+        "400": { description: Unsupported Edge architecture }
+        "404": { description: No verified Stable Edge release is cached }
+        "429": { description: Installation rate limit exceeded }
+  /api/v1/install/edge/releases/{releaseId}/{asset}:
+    parameters:
+      - name: releaseId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - name: asset
+        in: path
+        required: true
+        schema: { type: string, enum: [envelope, signature, archive] }
+    get:
+      operationId: installableEdgeAsset
+      description: >-
+        Public. Download an asset of one cached, verified Stable Edge release.
+        The envelope is returned as the exact signed bytes. The archive accepts byte ranges.
+      responses:
+        "200":
+          description: Signed envelope, its Base64 Ed25519 signature, or its archive
+          content:
+            application/json:
+              schema: { type: string, format: binary }
+            text/plain:
+              schema: { type: string }
+            application/zstd:
+              schema: { type: string, format: binary }
+        "206": { description: Requested byte range }
+        "404": { description: The selected release ID or asset is unavailable }
+        "416": { description: Byte range is not satisfiable }
+        "429": { description: Installation rate limit exceeded }
+    head:
+      operationId: headInstallableEdgeAsset
+      description: Public. Inspect an asset from the selected release.
+      responses:
+        "200": { description: Verified release asset metadata }
+        "404": { description: The selected release ID or asset is unavailable }
+        "429": { description: Installation rate limit exceeded }
   /api/v1/install/airplay/uxplay:
     get:
       operationId: installableUxPlayArtifact
@@ -14284,6 +14378,15 @@ components:
         status: { type: string, enum: [pending, connected, denied, expired] }
         login: { type: string }
         retryAfterSeconds: { type: integer, minimum: 0 }
+    InstallableEdgeRelease:
+      type: object
+      additionalProperties: false
+      required: [releaseId, architecture, versionName, versionCode]
+      properties:
+        releaseId: { type: string, format: uuid }
+        architecture: { type: string, enum: [x86_64, aarch64] }
+        versionName: { type: string }
+        versionCode: { type: integer, format: int64, minimum: 1 }
     InstallableLinuxPlayerRelease:
       type: object
       additionalProperties: false

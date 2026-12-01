@@ -917,7 +917,7 @@ type SetupRelease struct {
 }
 
 const setupReleaseFilter = `channel='stable' AND verification_status='verified' AND cache_status='cached'
-    AND (player_family='android' OR (player_family IN ('edge','windows') AND architecture IN ('x86_64','aarch64')))`
+    AND (player_family='android' OR (player_family = 'windows' AND architecture IN ('x86_64','aarch64')))`
 
 func (s *Service) SetupReleases(ctx context.Context) ([]SetupRelease, error) {
 	rows, err := s.db.Query(ctx, `SELECT id,player_family,architecture,version_name,apk_size,apk_sha256 FROM player_releases

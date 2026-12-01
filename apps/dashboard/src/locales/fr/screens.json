@@ -1,4 +1,27 @@
 {
+  "edgeInstall": {
+    "installTitle": "Installer un Player Linux",
+    "migrationTitle": "Passer à Tilecast Edge",
+    "requirements": "Tilecast Edge est recommandé pour les écrans Linux dédiés. Utilisez un ordinateur compatible sous Debian 13 avec une sortie DRM/KMS. Gardez le Player AppImage si vous avez besoin d’une session de bureau ou d’AirPlay pour les groupes d’écrans.",
+    "reported": "Player signalé : {{player}} · Linux · {{hardware}} · {{architecture}}",
+    "compatibilityUnknown": "La compatibilité du matériel est inconnue. Exécutez la vérification préalable sur cet ordinateur avant la migration.",
+    "unsupportedArchitecture": "Aucune version d’Edge n’est prévue pour l’architecture signalée.",
+    "loading": "Vérification des versions stables en cache…",
+    "error": "Impossible de vérifier les versions d’Edge.",
+    "available": "Versions stables en cache : {{releases}}",
+    "noRelease": "Aucune version stable d’Edge en cache pour cette sélection.",
+    "releaseLibrary": "Ouvrir la bibliothèque des versions d’Edge",
+    "askAdministrator": "Demandez à un administrateur disposant de l’accès aux versions Player de mettre une version stable d’Edge en cache.",
+    "runInstall": "Exécutez cette commande sur l’ordinateur de l’écran. Le programme détecte son architecture.",
+    "runMigration": "Exécutez cette commande sur l’ordinateur de l’écran ou via SSH. La migration conserve l’association de l’écran, ses affectations et son historique.",
+    "inspectHttp": "En HTTP local, comparez le script téléchargé à une copie de confiance avant d’exécuter la deuxième commande.",
+    "copyCommand": "Copier la commande",
+    "command": "Commande",
+    "settlement": "L’écran peut se reconnecter pendant la vérification. Consultez l’état de la migration sur l’ordinateur pour confirmer son acceptation.",
+    "pairNext": "Une fois Edge démarré, utilisez le code de l’écran de configuration pour terminer l’association ici.",
+    "invalidUrl": "Définissez l’URL publique de Tilecast Server sur une origine HTTP ou HTTPS accessible avant de copier une commande.",
+    "guide": "Ouvrir le guide Edge"
+  },
   "browser": {
     "add": "Ajouter un navigateur Player",
     "createBody": "Connectez un écran de navigateur à ce serveur Tilecast.",
@@ -1675,7 +1698,7 @@
     "installStep": "Installer et connecter",
     "devices": {
       "edge": {
-        "name": "Linux",
+        "name": "Tilecast Edge",
         "description": "Tilecast Edge pour les ordinateurs d’affichage dédiés."
       },
       "android": {
@@ -1710,7 +1733,7 @@
       }
     },
     "edgeNoticeTitle": "Écran dédié uniquement",
-    "edgeNotice": "Edge prend le contrôle de l’écran à la place de la session de bureau. Vérifiez la compatibilité. Pour un lecteur Linux Legacy existant, utilisez le guide de migration.",
+    "edgeNotice": "Utilisez un ordinateur compatible avec Debian 13 et une sortie DRM/KMS. Edge prend le contrôle de l’écran ; consultez le guide de migration pour une installation Legacy existante.",
     "download": "Télécharger le lecteur",
     "architecture": "Architecture de l’appareil",
     "loadingDownloads": "Recherche des téléchargements…",
@@ -1725,10 +1748,10 @@
     "connectDescription": "Ouvrez Tilecast Player. S’il ne découvre pas le serveur, saisissez l’adresse ci-dessous.",
     "copyServer": "Copier l’adresse du serveur",
     "codeHint": "Continuez lorsque l’écran affiche un code d’association.",
-    "otherLinux": "Autres options Linux",
-    "legacyDescription": "Linux Legacy (Electron) reste disponible pour la compatibilité. Son installateur nécessite des droits administrateur.",
+    "otherLinux": "Linux de bureau ou Legacy (avancé)",
+    "legacyDescription": "Utilisez Linux Legacy (Electron) uniquement si vous devez conserver une session de bureau ou utiliser AirPlay pour un groupe d’écrans. Le mode bureau d’Edge n’est pas disponible dans cette configuration.",
     "copyLegacy": "Copier la commande d’installation Legacy",
-    "legacyGuide": "Guide Linux Legacy",
+    "legacyGuide": "Continuer avec Linux Legacy",
     "migrateGuide": "Migrer un lecteur existant",
     "haveCode": "J’ai un code d’association",
     "continue": "Continuer",
@@ -1737,6 +1760,7 @@
     "copied": "Copié dans le presse-papiers",
     "copyFailed": "Impossible de copier. Sélectionnez et copiez le texte manuellement.",
     "manageDownloads": "Gérer les téléchargements",
-    "connectNoAddress": "Ouvrez Tilecast Player et recherchez votre serveur, ou réessayez de charger son adresse."
+    "connectNoAddress": "Ouvrez Tilecast Player et recherchez votre serveur, ou réessayez de charger son adresse.",
+    "recommended": "Recommandé"
   }
 }

@@ -1,4 +1,27 @@
 {
+  "edgeInstall": {
+    "installTitle": "Install a Linux Player",
+    "migrationTitle": "Upgrade to Tilecast Edge",
+    "requirements": "Tilecast Edge is recommended for dedicated Linux signs. Use a compatible Debian 13 computer with DRM/KMS output. Keep the AppImage Player if you need the desktop session or Display Group AirPlay.",
+    "reported": "Reported Player: {{player}} · Linux · {{hardware}} · {{architecture}}",
+    "compatibilityUnknown": "Hardware compatibility is unknown. Run the installer’s preliminary check on this computer before migrating.",
+    "unsupportedArchitecture": "No Edge release is built for the reported architecture.",
+    "loading": "Checking cached Stable releases…",
+    "error": "Could not check Edge releases.",
+    "available": "Cached Stable releases: {{releases}}",
+    "noRelease": "There is no cached Stable Edge release for this selection.",
+    "releaseLibrary": "Open the Edge release library",
+    "askAdministrator": "Ask an administrator with Player release access to cache a Stable Edge release.",
+    "runInstall": "Run this on the display computer. The installer detects its architecture.",
+    "runMigration": "Run this locally on the display computer or over SSH. The migrator keeps the screen’s pairing, assignments, and history.",
+    "inspectHttp": "For local HTTP, review the downloaded script against a trusted copy before running the second command.",
+    "copyCommand": "Copy command",
+    "command": "Command",
+    "settlement": "The screen can reconnect during settlement. Check the local migrator status for acceptance.",
+    "pairNext": "After Edge starts, use the code on the setup screen to finish pairing here.",
+    "invalidUrl": "Set Tilecast Server’s public URL to a reachable HTTP or HTTPS origin before copying a command.",
+    "guide": "Open the Edge guide"
+  },
   "browser": {
     "add": "Add Browser Player",
     "createBody": "Connect a browser display to this Tilecast server.",
@@ -1638,7 +1661,7 @@
     "installStep": "Install and connect",
     "devices": {
       "edge": {
-        "name": "Linux",
+        "name": "Tilecast Edge",
         "description": "Tilecast Edge for dedicated signage computers."
       },
       "android": {
@@ -1673,7 +1696,7 @@
       }
     },
     "edgeNoticeTitle": "Dedicated display only",
-    "edgeNotice": "Edge takes over the display from the desktop session. Check compatibility first. For an existing Linux Legacy Player, use the migration guide instead.",
+    "edgeNotice": "Use a compatible Debian 13 computer with DRM/KMS output. Edge takes over the display; use the migration guide for an existing Legacy installation.",
     "download": "Download the player",
     "architecture": "Device architecture",
     "loadingDownloads": "Checking available downloads…",
@@ -1688,10 +1711,10 @@
     "connectDescription": "Open Tilecast Player. If it does not discover your server, enter the server address below.",
     "copyServer": "Copy server address",
     "codeHint": "Continue when the display shows a pairing code.",
-    "otherLinux": "Other Linux options",
-    "legacyDescription": "Linux Legacy (Electron) is available for compatibility. Its existing installer requires administrator access.",
+    "otherLinux": "Desktop or Legacy Linux (advanced)",
+    "legacyDescription": "Use Linux Legacy (Electron) only when you must keep a desktop session or need Display Group AirPlay. Desktop-session support in Edge is not available in this setup.",
     "copyLegacy": "Copy Legacy install command",
-    "legacyGuide": "Linux Legacy guide",
+    "legacyGuide": "Continue with Linux Legacy",
     "migrateGuide": "Migrate an existing player",
     "haveCode": "I have a pairing code",
     "continue": "Continue",
@@ -1700,6 +1723,7 @@
     "copied": "Copied to clipboard",
     "copyFailed": "Could not copy. Select and copy the text manually.",
     "manageDownloads": "Manage player downloads",
-    "connectNoAddress": "Open Tilecast Player and discover your server, or retry loading the server address above."
+    "connectNoAddress": "Open Tilecast Player and discover your server, or retry loading the server address above.",
+    "recommended": "Recommended"
   }
 }

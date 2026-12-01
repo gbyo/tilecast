@@ -1,4 +1,27 @@
 {
+  "edgeInstall": {
+    "installTitle": "Linux Player इंस्टॉल करें",
+    "migrationTitle": "Tilecast Edge पर अपग्रेड करें",
+    "requirements": "समर्पित Linux साइनेज के लिए Tilecast Edge की सिफ़ारिश की जाती है। DRM/KMS आउटपुट वाला संगत Debian 13 कंप्यूटर इस्तेमाल करें। डेस्कटॉप सत्र या डिस्प्ले समूह AirPlay के लिए AppImage Player रखें।",
+    "reported": "रिपोर्ट किया गया Player: {{player}} · Linux · {{hardware}} · {{architecture}}",
+    "compatibilityUnknown": "हार्डवेयर संगतता अज्ञात है। माइग्रेशन से पहले इस कंप्यूटर पर इंस्टॉलर की प्रारंभिक जाँच चलाएँ।",
+    "unsupportedArchitecture": "रिपोर्ट किए गए आर्किटेक्चर के लिए Edge रिलीज़ उपलब्ध नहीं है।",
+    "loading": "कैश की गई स्थिर रिलीज़ की जाँच हो रही है…",
+    "error": "Edge रिलीज़ की जाँच नहीं हो सकी।",
+    "available": "कैश की गई स्थिर रिलीज़: {{releases}}",
+    "noRelease": "इस चयन के लिए कोई स्थिर Edge रिलीज़ कैश में नहीं है।",
+    "releaseLibrary": "Edge रिलीज़ लाइब्रेरी खोलें",
+    "askAdministrator": "Player रिलीज़ की अनुमति वाले एडमिन से स्थिर Edge रिलीज़ कैश करने को कहें।",
+    "runInstall": "इसे डिस्प्ले कंप्यूटर पर चलाएँ। इंस्टॉलर उसका आर्किटेक्चर पहचान लेगा।",
+    "runMigration": "इसे डिस्प्ले कंप्यूटर पर या SSH से चलाएँ। माइग्रेशन स्क्रीन की पेयरिंग, असाइनमेंट और इतिहास बनाए रखता है।",
+    "inspectHttp": "स्थानीय HTTP पर दूसरी कमांड चलाने से पहले डाउनलोड की गई स्क्रिप्ट को विश्वसनीय प्रति से मिलाएँ।",
+    "copyCommand": "कमांड कॉपी करें",
+    "command": "कमांड",
+    "settlement": "सत्यापन के दौरान स्क्रीन दोबारा कनेक्ट हो सकती है। स्वीकृति के लिए स्थानीय माइग्रेशन स्थिति देखें।",
+    "pairNext": "Edge शुरू होने पर सेटअप स्क्रीन पर दिए गए कोड से यहाँ पेयरिंग पूरी करें।",
+    "invalidUrl": "कमांड कॉपी करने से पहले Tilecast Server के सार्वजनिक URL को पहुँच योग्य HTTP या HTTPS पते पर सेट करें।",
+    "guide": "Edge गाइड खोलें"
+  },
   "browser": {
     "add": "ब्राउज़र Player जोड़ें",
     "createBody": "ब्राउज़र डिस्प्ले को इस Tilecast सर्वर से कनेक्ट करें।",
@@ -1638,7 +1661,7 @@
     "installStep": "इंस्टॉल और कनेक्ट करें",
     "devices": {
       "edge": {
-        "name": "Linux",
+        "name": "Tilecast Edge",
         "description": "समर्पित साइनेज कंप्यूटरों के लिए Tilecast Edge।"
       },
       "android": {
@@ -1673,7 +1696,7 @@
       }
     },
     "edgeNoticeTitle": "केवल समर्पित डिस्प्ले",
-    "edgeNotice": "Edge डेस्कटॉप सत्र से डिस्प्ले का नियंत्रण लेता है। पहले संगतता जांचें। मौजूदा Linux Legacy के लिए माइग्रेशन गाइड देखें।",
+    "edgeNotice": "DRM/KMS आउटपुट वाला संगत Debian 13 कंप्यूटर उपयोग करें। Edge डिस्प्ले का नियंत्रण लेता है; मौजूदा Legacy इंस्टॉलेशन के लिए माइग्रेशन गाइड देखें।",
     "download": "प्लेयर डाउनलोड करें",
     "architecture": "डिवाइस आर्किटेक्चर",
     "loadingDownloads": "उपलब्ध डाउनलोड जांच रहे हैं…",
@@ -1688,10 +1711,10 @@
     "connectDescription": "Tilecast Player खोलें। सर्वर न मिले तो नीचे दिया पता दर्ज करें।",
     "copyServer": "सर्वर पता कॉपी करें",
     "codeHint": "डिस्प्ले पर पेयरिंग कोड दिखने पर आगे बढ़ें।",
-    "otherLinux": "अन्य Linux विकल्प",
-    "legacyDescription": "Linux Legacy (Electron) संगतता के लिए उपलब्ध है। इंस्टॉलर को व्यवस्थापक अधिकार चाहिए।",
+    "otherLinux": "डेस्कटॉप या Legacy Linux (उन्नत)",
+    "legacyDescription": "Linux Legacy (Electron) का उपयोग केवल तब करें जब आपको डेस्कटॉप सत्र या डिस्प्ले समूह के लिए AirPlay चाहिए। इस सेटअप में Edge का डेस्कटॉप मोड उपलब्ध नहीं है।",
     "copyLegacy": "Legacy इंस्टॉल कमांड कॉपी करें",
-    "legacyGuide": "Linux Legacy गाइड",
+    "legacyGuide": "Linux Legacy के साथ जारी रखें",
     "migrateGuide": "मौजूदा प्लेयर माइग्रेट करें",
     "haveCode": "मेरे पास पेयरिंग कोड है",
     "continue": "आगे बढ़ें",
@@ -1700,6 +1723,7 @@
     "copied": "क्लिपबोर्ड पर कॉपी किया गया",
     "copyFailed": "कॉपी नहीं हो सका। टेक्स्ट चुनकर मैन्युअल रूप से कॉपी करें।",
     "manageDownloads": "प्लेयर डाउनलोड प्रबंधित करें",
-    "connectNoAddress": "Tilecast Player खोलें और सर्वर खोजें, या ऊपर सर्वर पता फिर लोड करें।"
+    "connectNoAddress": "Tilecast Player खोलें और सर्वर खोजें, या ऊपर सर्वर पता फिर लोड करें।",
+    "recommended": "अनुशंसित"
   }
 }

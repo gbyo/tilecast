@@ -1,4 +1,27 @@
 {
+  "edgeInstall": {
+    "installTitle": "Instalar um Player para Linux",
+    "migrationTitle": "Migrar para o Tilecast Edge",
+    "requirements": "O Tilecast Edge é recomendado para telas dedicadas com Linux. Use um computador compatível com Debian 13 e saída DRM/KMS. Mantenha o Player AppImage se precisar de uma sessão de desktop ou de AirPlay em grupos de telas.",
+    "reported": "Player informado: {{player}} · Linux · {{hardware}} · {{architecture}}",
+    "compatibilityUnknown": "A compatibilidade do hardware é desconhecida. Execute a verificação preliminar do instalador neste computador antes da migração.",
+    "unsupportedArchitecture": "Não há uma versão do Edge para a arquitetura informada.",
+    "loading": "Verificando versões estáveis no cache…",
+    "error": "Não foi possível verificar as versões do Edge.",
+    "available": "Versões estáveis no cache: {{releases}}",
+    "noRelease": "Não há uma versão estável do Edge no cache para esta seleção.",
+    "releaseLibrary": "Abrir a biblioteca de versões do Edge",
+    "askAdministrator": "Peça a um administrador com acesso às versões do Player para armazenar uma versão estável do Edge no cache.",
+    "runInstall": "Execute no computador da tela. O instalador detecta a arquitetura.",
+    "runMigration": "Execute no computador da tela ou por SSH. A migração preserva o pareamento, as atribuições e o histórico.",
+    "inspectHttp": "Em HTTP local, compare o script baixado a uma cópia confiável antes de executar o segundo comando.",
+    "copyCommand": "Copiar comando",
+    "command": "Comando",
+    "settlement": "A tela pode se reconectar durante a verificação. Consulte o status local da migração para confirmar que ela foi aceita.",
+    "pairNext": "Depois de iniciar o Edge, use o código da tela de configuração para concluir o pareamento aqui.",
+    "invalidUrl": "Defina a URL pública do Tilecast Server como uma origem HTTP ou HTTPS acessível antes de copiar um comando.",
+    "guide": "Abrir o guia do Edge"
+  },
   "browser": {
     "add": "Adicionar navegador Player",
     "createBody": "Conecte uma tela de navegador a este servidor Tilecast.",
@@ -1675,7 +1698,7 @@
     "installStep": "Instalar e conectar",
     "devices": {
       "edge": {
-        "name": "Linux",
+        "name": "Tilecast Edge",
         "description": "Tilecast Edge para computadores dedicados à sinalização."
       },
       "android": {
@@ -1710,7 +1733,7 @@
       }
     },
     "edgeNoticeTitle": "Somente tela dedicada",
-    "edgeNotice": "O Edge assume o controle da tela da sessão de desktop. Verifique a compatibilidade. Para um Linux Legacy existente, use o guia de migração.",
+    "edgeNotice": "Use um computador compatível com Debian 13 e saída DRM/KMS. O Edge assume o controlo do ecrã; para uma instalação Legacy existente, use o guia de migração.",
     "download": "Baixar o player",
     "architecture": "Arquitetura do dispositivo",
     "loadingDownloads": "Verificando downloads disponíveis…",
@@ -1725,10 +1748,10 @@
     "connectDescription": "Abra o Tilecast Player. Se não encontrar o servidor, insira o endereço abaixo.",
     "copyServer": "Copiar endereço do servidor",
     "codeHint": "Continue quando a tela exibir um código de pareamento.",
-    "otherLinux": "Outras opções Linux",
-    "legacyDescription": "Linux Legacy (Electron) está disponível para compatibilidade. O instalador exige acesso de administrador.",
+    "otherLinux": "Linux de ambiente de trabalho ou Legacy (avançado)",
+    "legacyDescription": "Use Linux Legacy (Electron) apenas se precisar de manter uma sessão de ambiente de trabalho ou AirPlay de grupo de ecrãs. O modo de ambiente de trabalho do Edge não está disponível nesta configuração.",
     "copyLegacy": "Copiar comando de instalação Legacy",
-    "legacyGuide": "Guia Linux Legacy",
+    "legacyGuide": "Continuar com Linux Legacy",
     "migrateGuide": "Migrar um player existente",
     "haveCode": "Tenho um código de pareamento",
     "continue": "Continuar",
@@ -1737,6 +1760,7 @@
     "copied": "Copiado para a área de transferência",
     "copyFailed": "Não foi possível copiar. Selecione e copie o texto manualmente.",
     "manageDownloads": "Gerenciar downloads",
-    "connectNoAddress": "Abra o Tilecast Player e localize seu servidor ou tente carregar o endereço novamente."
+    "connectNoAddress": "Abra o Tilecast Player e localize seu servidor ou tente carregar o endereço novamente.",
+    "recommended": "Recomendado"
   }
 }
