@@ -50,6 +50,7 @@ export class LayoutSurface implements MediaSurface {
   private active = false;
   private readonly widgetMounts: WidgetExecution[] = [];
   private disposed = false;
+  private declared = false;
   private readonly declarations: { id: string; rotating: boolean }[] = [];
 
   constructor(
@@ -98,20 +99,28 @@ export class LayoutSurface implements MediaSurface {
   }
 
   prepare(): Promise<void> {
+    // The stage emits layout-shown as soon as prepare resolves. The native
+    // host must know every required zone before it can accept that evidence.
+    this.declareZones();
     return Promise.resolve();
   }
 
-  activate(): Promise<void> {
-    if (this.disposed || this.active) return Promise.resolve();
-    applyAutoFit(this.element);
-    this.active = true;
-    // Tell the host what each mounted zone owes before it can go silent.
+  private declareZones(): void {
+    if (this.declared || this.disposed) return;
+    this.declared = true;
     for (const zone of this.declarations) {
       this.env.sink.evidence(
         zone.rotating ? "layout-zone-rotating" : "layout-zone-declared",
         zone.id,
       );
     }
+  }
+
+  activate(): Promise<void> {
+    if (this.disposed || this.active) return Promise.resolve();
+    applyAutoFit(this.element);
+    this.active = true;
+    this.declareZones();
     for (const zone of this.playlistLifecycles) zone.activate();
     for (const surface of this.nested) void surface.activate();
     return Promise.resolve();
