@@ -119,8 +119,8 @@ func TestManagedLifecycleOnDocker(t *testing.T) {
 			t.Fatalf("pointers = %+v", pointers)
 		}
 		status := h.supervisor.Status(ctx)
-		if len(status.Issues) != 0 {
-			t.Fatalf("issues after install = %+v", status.Issues)
+		if issues := unexpectedIssues(status.Issues); len(issues) != 0 {
+			t.Fatalf("issues after install = %+v", issues)
 		}
 		for _, service := range status.Services {
 			if service.State != "running" || service.Health != "healthy" {
@@ -329,12 +329,18 @@ func waitReady(t *testing.T, ctx context.Context, h *harness) {
 	deadline := time.Now().Add(3 * time.Minute)
 	for time.Now().Before(deadline) {
 		status := h.supervisor.Status(ctx)
-		if len(status.Issues) == 0 {
+		if len(unexpectedIssues(status.Issues)) == 0 {
 			return
 		}
 		time.Sleep(2 * time.Second)
 	}
-	t.Fatalf("deployment did not recover: %+v", h.supervisor.Status(ctx).Issues)
+	t.Fatalf("deployment did not recover: %+v", unexpectedIssues(h.supervisor.Status(ctx).Issues))
+}
+
+// unexpectedIssues drops release-unverified: the test runs a Server image
+// built from the branch, which no signed release lists.
+func unexpectedIssues(issues []supervisor.Issue) []supervisor.Issue {
+	return slices.DeleteFunc(slices.Clone(issues), func(issue supervisor.Issue) bool { return issue.Key == "release-unverified" })
 }
 
 func pushToRegistry(t *testing.T, ctx context.Context, docker *client.Client, source, repository string) string {
