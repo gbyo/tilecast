@@ -1,0 +1,22 @@
+---
+title: Can you use a Raspberry Pi for digital signage?
+description: Evaluate Raspberry Pi and other ARM64 single-board computers for Tilecast Edge, including graphics, operating system and playback requirements.
+---
+
+A Raspberry Pi can be a candidate for a dedicated digital signage device, but ARM64 architecture alone does not establish compatibility with Tilecast Edge. Check the exact board, operating system, graphics stack and release requirements before buying hardware.
+
+## Check the release requirements
+
+Tilecast Edge runs as a Linux system service without a desktop session. Check the [Edge requirements](../../edge/requirements/) for the supported graphics and display configuration. An aarch64 release does not qualify every ARM64 device.
+
+Before a deployment, verify:
+
+- The operating system and architecture match the release.
+- DRM/KMS can drive the intended HDMI display at its required resolution.
+- The renderer and codecs support your actual content.
+- Storage, cooling and power are suitable for unattended playback.
+- Playback resumes after a reboot, network interruption and update.
+
+If the board is not qualified, test it as an evaluation device rather than relying on it in production. A compatible mini PC or an existing Android TV device may be a better choice.
+
+See [choose a digital signage player](../choose-a-signage-player/) and [Edge installation](../../edge/install/) for the next steps.

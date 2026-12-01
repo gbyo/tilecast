@@ -1,0 +1,80 @@
+---
+title: Tilecast features
+description: Create, schedule and publish digital signage, manage a fleet of displays and extend Tilecast on your own server.
+template: splash
+editUrl: false
+lastUpdated: false
+prev: false
+next: false
+tableOfContents: false
+---
+
+import { CardGrid, LinkCard, LinkButton } from "@astrojs/starlight/components";
+import ProductFooter from "../../components/ProductFooter.astro";
+
+Tilecast is an open-source, self-hosted digital signage platform. Run one server, manage content in Studio, and connect your displays with Tilecast Player.
+
+## Create and publish content
+
+<CardGrid>
+  <LinkCard
+    title="Layouts"
+    description="Arrange media, websites and widgets in a presentation."
+    href="../layouts/"
+  />
+  <LinkCard
+    title="Playlists"
+    description="Sequence content for a display or a group of displays."
+    href="../playlists/"
+  />
+  <LinkCard
+    title="Schedules"
+    description="Choose when presentations play."
+    href="../schedules/"
+  />
+  <LinkCard
+    title="Widgets and data"
+    description="Add presentation elements backed by data sources."
+    href="../studio/widgets-and-data/"
+  />
+</CardGrid>
+
+## Manage displays
+
+<CardGrid>
+  <LinkCard
+    title="Screen groups and walls"
+    description="Organize displays and assign content across your fleet."
+    href="../screens/groups-and-walls/"
+  />
+  <LinkCard
+    title="Fleet health"
+    description="Inspect screen status and recent activity."
+    href="../operations/activity/"
+  />
+  <LinkCard
+    title="Playback and reliability"
+    description="Understand cached playback, startup and platform limits."
+    href="../players/reliability-power-accessibility/"
+  />
+  <LinkCard
+    title="Users and access"
+    description="Give staff the capabilities and content access they need."
+    href="../administration/users-and-roles/"
+  />
+</CardGrid>
+
+## Run it on your infrastructure
+
+Tilecast Server uses Docker Compose and PostgreSQL. There is no required Tilecast cloud account or per-display subscription. You provide the server, storage, network and maintenance.
+
+- [Choose a Player](../guides/choose-a-signage-player/) for Android TV, Linux or Windows.
+- [Plan local or remote access](../setup/).
+- [Back up your installation](../administration/backups/).
+- [Extend Tilecast](../integrations/) with APIs, the CLI and plugins.
+
+<LinkButton href="../getting-started/" icon="right-arrow">
+  Get started
+</LinkButton>
+
+<ProductFooter />

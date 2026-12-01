@@ -292,7 +292,12 @@
     "zoomPresets": "Predefinições de zoom",
     "menuDeleteCount_many": "Excluir camadas {{count}}",
     "previewUnavailable_many": "Os itens referenciados em {{count}} não estão disponíveis.",
-    "zoneBadge_many": "Itens {{count}} · loop independente"
+    "zoneBadge_many": "Itens {{count}} · loop independente",
+    "toastPublishFailed": "O layout não foi publicado.",
+    "toastSubmitFailed": "O layout não foi enviado para revisão.",
+    "toastRenameFailed": "O layout não foi renomeado.",
+    "toastRestoreFailed": "A revisão do layout não foi restaurada.",
+    "menuDistribute": "Distribuir"
   },
   "spanWall": {
     "canvasWidth": "Largura da tela",

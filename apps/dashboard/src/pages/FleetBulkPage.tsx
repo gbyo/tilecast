@@ -807,11 +807,7 @@ function PreviewSection({
           >
             {t("common:actions.cancel")}
           </Button>
-          <Button
-            type="button"
-            disabled={cannotApply}
-            onClick={onApply}
-          >
+          <Button type="button" disabled={cannotApply} onClick={onApply}>
             {applying
               ? t("bulk.applying")
               : t("bulk.applyAction", { count: preview.changeCount })}

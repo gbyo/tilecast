@@ -1,7 +1,9 @@
 {
   "media": {
     "action": {
-      "deletePermanently": "स्थायी रूप से हटाएँ"
+      "deletePermanently": "स्थायी रूप से हटाएँ",
+      "editDetails": "विवरण संपादित करें",
+      "organize": "व्यवस्थित करें…"
     },
     "archiveDialog": {
       "description": "संग्रहीत आइटम तब तक उपलब्ध रहते हैं जब तक आप उन्हें पुनर्स्थापित नहीं करते या स्थायी रूप से हटा नहीं देते।",
@@ -918,7 +920,8 @@
         "listEntry": "{{label}} {{index}}",
         "removeEntry": "{{label}} {{index}} हटाएं",
         "addEntry": "प्रविष्टि जोड़ें",
-        "noEntries": "कोई नहीं"
+        "noEntries": "कोई नहीं",
+        "tilecastFont": "Tilecast फ़ॉन्ट"
       },
       "data": {
         "none": "कोई डेटा कनेक्ट नहीं है",
@@ -1264,7 +1267,16 @@
       "selection": "चयन",
       "titleCreate": "मैनुअल टेबल डेटा स्रोत बनाएं",
       "titleEdit": "मैनुअल टेबल डेटा स्रोत संपादित करें",
-      "typeForColumn": "{{label}} के लिए टाइप करें"
+      "typeForColumn": "{{label}} के लिए टाइप करें",
+      "entryMode": "प्रविष्टि मोड",
+      "simpleList": "सरल सूची",
+      "simpleListUnavailable": "सरल सूची केवल ठीक एक टेक्स्ट कॉलम वाली तालिका में उपलब्ध है जिसकी किसी सेल में कई पंक्तियाँ न हों।",
+      "tableMode": "तालिका",
+      "textListCount": "प्रविष्टियाँ: {{count}}/200",
+      "textListHint": "प्रति पंक्ति एक प्रविष्टि लिखें या चिपकाएँ। खाली पंक्तियाँ अनदेखी की जाती हैं; क्रम बना रहता है।",
+      "textListLabel": "टेक्स्ट प्रविष्टियाँ",
+      "textListTooLong": "सूची की प्रत्येक प्रविष्टि अधिकतम 500 वर्णों की होनी चाहिए।",
+      "textListTooMany": "एक सूची में अधिकतम 200 गैर-खाली पंक्तियाँ हो सकती हैं।"
     },
     "options": {
       "agenda": "एजेंडा",
