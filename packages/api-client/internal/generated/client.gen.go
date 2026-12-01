@@ -96404,6 +96404,9 @@ func ParseSystemResourcesResponse(rsp *http.Response) (*SystemResourcesResponse,
 	case rsp.StatusCode == 403:
 		break // No content-type
 
+	case rsp.StatusCode == 503:
+		break // No content-type
+
 	}
 
 	return response, nil

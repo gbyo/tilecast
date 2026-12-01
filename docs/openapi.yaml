@@ -9204,6 +9204,7 @@ paths:
                   data: { $ref: "#/components/schemas/ResourceReport" }
         "401": { description: Dashboard authentication required }
         "403": { description: system.manage or a Studio session is required }
+        "503": { description: Resource measurements are unavailable }
   /api/v1/system/configuration:
     get:
       operationId: systemConfiguration

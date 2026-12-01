@@ -248,7 +248,9 @@ describe("guided first-install setup", () => {
     ]);
     // A code that stopped working returns to the code step with the reason.
     expect(
-      await screen.findByText("The setup code has expired."),
+      await screen.findByText(
+        "The setup code has expired. Run tilecast-admin setup-code on the server to issue a new one.",
+      ),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "Secure your installation" }),

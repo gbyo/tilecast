@@ -28578,6 +28578,13 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description Resource measurements are unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
   systemConfiguration: {
