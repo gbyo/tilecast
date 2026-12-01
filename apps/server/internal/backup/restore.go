@@ -389,8 +389,12 @@ func loadDatabaseContents(ctx context.Context, opts ApplyOptions, manifest Manif
 }
 
 func manifestHasPlayerUpdateArtifacts(manifest Manifest) bool {
-	component, ok := manifest.Component(ComponentPlayerUpdates)
-	return ok && component.FileCount > 0
+	for _, file := range manifest.Files {
+		if strings.HasPrefix(file.Path, updatesPrefix) {
+			return true
+		}
+	}
+	return false
 }
 
 func resetRestoredPlayerUpdateCache(ctx context.Context, conn *pgx.Conn) error {
