@@ -19,9 +19,24 @@ const (
 	testPostgresImage = "docker.io/library/postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73"
 )
 
+const (
+	testProxyImage  = "docker.io/library/caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0"
+	testTunnelImage = "docker.io/cloudflare/cloudflared:2026.11.2@sha256:55c7e3e8d89d5e8d20b75a82f3602cbf98e06db406e73e282073cfdc5a9a3af6"
+)
+
+// testDesired is a schema 2 state: loopback recovery and one private
+// local address, no remote access.
 func testDesired() DesiredState {
+	legacy := testLegacyDesired()
+	legacy.Images.Proxy = testProxyImage
+	legacy.Images.Tunnel = testTunnelImage
+	return legacy.WithNetwork(LegacyNetwork(legacy))
+}
+
+// testLegacyDesired is a schema 1 state as Phases 1 to 3 wrote it.
+func testLegacyDesired() DesiredState {
 	return DesiredState{
-		SchemaVersion: SchemaVersion,
+		SchemaVersion: 1,
 		ProjectName:   "tilecast",
 		Channel:       ChannelStable,
 		ServerVersion: "0.27.0",
@@ -137,16 +152,22 @@ func TestDesiredStateValidation(t *testing.T) {
 		"duplicate binding": func(d *DesiredState) {
 			d.Bindings = []Binding{{Address: "127.0.0.1", Port: 8080}, {Address: "127.0.0.1", Port: 8080}}
 		},
-		"URL with path":          func(d *DesiredState) { d.PublicURL = "https://example.com/tilecast" },
-		"URL with credentials":   func(d *DesiredState) { d.PublicURL = "https://user:pw@example.com" },
-		"URL with interpolation": func(d *DesiredState) { d.PublicURL = "https://${HOST}" },
-		"ftp URL":                func(d *DesiredState) { d.PublicURL = "ftp://example.com" },
-		"project name traversal": func(d *DesiredState) { d.ProjectName = "../tilecast" },
-		"beta on stable":         func(d *DesiredState) { d.ServerVersion = "0.27.0-beta.2" },
-		"tag as version":         func(d *DesiredState) { d.ServerVersion = "latest" },
-		"unknown channel":        func(d *DesiredState) { d.Channel = "development" },
-		"unknown platform":       func(d *DesiredState) { d.Platform = "windows/amd64" },
-		"schema version":         func(d *DesiredState) { d.SchemaVersion = 2 },
+		"URL with path":              func(d *DesiredState) { d.PublicURL = "https://example.com/tilecast" },
+		"URL with credentials":       func(d *DesiredState) { d.PublicURL = "https://user:pw@example.com" },
+		"URL with interpolation":     func(d *DesiredState) { d.PublicURL = "https://${HOST}" },
+		"ftp URL":                    func(d *DesiredState) { d.PublicURL = "ftp://example.com" },
+		"project name traversal":     func(d *DesiredState) { d.ProjectName = "../tilecast" },
+		"beta on stable":             func(d *DesiredState) { d.ServerVersion = "0.27.0-beta.2" },
+		"tag as version":             func(d *DesiredState) { d.ServerVersion = "latest" },
+		"unknown channel":            func(d *DesiredState) { d.Channel = "development" },
+		"unknown platform":           func(d *DesiredState) { d.Platform = "windows/amd64" },
+		"schema version":             func(d *DesiredState) { d.SchemaVersion = 3 },
+		"schema 0":                   func(d *DesiredState) { d.SchemaVersion = 0 },
+		"schema 2 without network":   func(d *DesiredState) { d.Network = nil },
+		"URL disagrees with network": func(d *DesiredState) { d.PublicURL = "http://192.168.1.11:8080" },
+		"bindings disagree with network": func(d *DesiredState) {
+			d.Bindings = append(d.Bindings, Binding{Address: "192.168.1.11", Port: 8080})
+		},
 	}
 	for name, mutate := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -164,7 +185,7 @@ func TestDesiredStateValidation(t *testing.T) {
 
 func TestCookieSecureFollowsValidatedURLScheme(t *testing.T) {
 	for _, raw := range []string{"HTTPS://example.com", "Https://example.com", "https://example.com"} {
-		desired := testDesired()
+		desired := testLegacyDesired()
 		desired.PublicURL = raw
 		if err := desired.Validate(); err != nil {
 			t.Fatal(err)

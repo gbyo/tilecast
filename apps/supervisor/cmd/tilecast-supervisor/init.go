@@ -9,6 +9,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -36,6 +37,8 @@ type initOptions struct {
 	allowUnverified bool
 	serverImage     string
 	postgresImage   string
+	proxyImage      string
+	tunnelImage     string
 
 	// A release repository other than the one compiled in, for testing a
 	// release before it is published. The root is the trust anchor.
@@ -74,10 +77,12 @@ The installer calls it.`,
 	flags.BoolVar(&options.allowUnverified, "allow-unverified-images", false, "development only: use --server-image and --postgres-image without release verification")
 	flags.StringVar(&options.serverImage, "server-image", "", "development only: Server image pinned to a digest")
 	flags.StringVar(&options.postgresImage, "postgres-image", "", "development only: PostgreSQL image pinned to a digest")
+	flags.StringVar(&options.proxyImage, "proxy-image", "", "development only: Caddy image pinned to a digest")
+	flags.StringVar(&options.tunnelImage, "tunnel-image", "", "development only: cloudflared image pinned to a digest")
 	flags.StringVar(&options.trustRoot, "trust-root", "", "TUF root.json of a release repository other than the built-in one")
 	flags.StringVar(&options.trustMetadataURL, "trust-metadata-url", "", "TUF metadata URL that goes with --trust-root")
 	flags.StringVar(&options.trustTargetsURL, "trust-targets-url", "", "TUF targets URL that goes with --trust-root")
-	for _, name := range []string{"allow-unverified-images", "server-image", "postgres-image", "trust-root", "trust-metadata-url", "trust-targets-url"} {
+	for _, name := range []string{"allow-unverified-images", "server-image", "postgres-image", "proxy-image", "tunnel-image", "trust-root", "trust-metadata-url", "trust-targets-url"} {
 		_ = flags.MarkHidden(name)
 	}
 	return command
@@ -133,11 +138,11 @@ func initialize(cmd *cobra.Command, global *globalOptions, options *initOptions)
 			return errors.New("--allow-unverified-images needs --server-image, --postgres-image, and --version")
 		}
 		desired.ServerVersion = options.version
-		desired.Images = deployment.Images{Server: options.serverImage, Postgres: options.postgresImage}
+		desired.Images = deployment.Images{Server: options.serverImage, Postgres: options.postgresImage, Proxy: options.proxyImage, Tunnel: options.tunnelImage}
 		fmt.Fprintln(cmd.ErrOrStderr(), "warning: these images are not verified against the signed release metadata. Use this only for development.")
 	} else {
-		if options.serverImage != "" || options.postgresImage != "" {
-			return errors.New("--server-image and --postgres-image need --allow-unverified-images; a normal installation resolves its images from the signed release metadata")
+		if options.serverImage != "" || options.postgresImage != "" || options.proxyImage != "" || options.tunnelImage != "" {
+			return errors.New("--server-image, --postgres-image, --proxy-image, and --tunnel-image need --allow-unverified-images; a normal installation resolves its images from the signed release metadata")
 		}
 		inventory, provenance, err := resolveRelease(cmd.Context(), global, options, platform)
 		if err != nil {
@@ -145,6 +150,12 @@ func initialize(cmd *cobra.Command, global *globalOptions, options *initOptions)
 		}
 		desired.ServerVersion = inventory.Version
 		desired.Images = deployment.Images{Server: inventory.Server.Image, Postgres: inventory.Services.Postgres.Image}
+		if proxy := inventory.Services.Proxy; proxy != nil && slices.Contains(proxy.Platforms, platform) {
+			desired.Images.Proxy = proxy.Image
+		}
+		if tunnel := inventory.Services.Tunnel; tunnel != nil && slices.Contains(tunnel.Platforms, platform) {
+			desired.Images.Tunnel = tunnel.Image
+		}
 		desired.Release = deployment.ReleaseRecord{
 			Verified:     true,
 			Commit:       inventory.Commit,
@@ -154,6 +165,10 @@ func initialize(cmd *cobra.Command, global *globalOptions, options *initOptions)
 		fmt.Fprintf(out, "Verified Tilecast %s (%s) from the signed release metadata.\n", inventory.Version, inventory.Channel)
 		fmt.Fprintf(out, "Verified the Server image attestation from %s.\n", provenance.Signer)
 	}
+	// New installations use the typed network settings. The installer
+	// chooses only loopback and private addresses, so the settings derived
+	// from its bindings are valid.
+	desired = desired.WithNetwork(deployment.LegacyNetwork(desired))
 	if err := desired.Validate(); err != nil {
 		return err
 	}
@@ -271,7 +286,7 @@ func resolveRelease(ctx context.Context, global *globalOptions, options *initOpt
 	if err != nil {
 		return release.Inventory{}, release.Provenance{}, err
 	}
-	if inventory.Compatibility.DeploymentSchema != deployment.SchemaVersion {
+	if schema := inventory.Compatibility.DeploymentSchema; schema < deployment.MinSchemaVersion || schema > deployment.SchemaVersion {
 		return release.Inventory{}, release.Provenance{}, fmt.Errorf("Tilecast %s needs deployment schema %d; this Supervisor provides %d. Install the Supervisor of that release", inventory.Version, inventory.Compatibility.DeploymentSchema, deployment.SchemaVersion)
 	}
 	if inventory.Compatibility.SupervisorProtocol > state.ProtocolVersion {

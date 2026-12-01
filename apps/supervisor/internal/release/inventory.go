@@ -72,9 +72,15 @@ type Image struct {
 }
 
 // Services are the managed service images other than the Server. The set
-// is closed and matches the deployment policy.
+// is closed and matches the deployment policy. Proxy (Caddy) and Tunnel
+// (cloudflared) are approved third-party images: the signed inventory pins
+// their digests, and they run only when the network settings use them.
+// Inventories without them stay valid; such a release offers neither
+// managed HTTPS nor Cloudflare Tunnel.
 type Services struct {
-	Postgres Image `json:"postgres"`
+	Postgres Image  `json:"postgres"`
+	Proxy    *Image `json:"proxy,omitempty"`
+	Tunnel   *Image `json:"tunnel,omitempty"`
 }
 
 // Supervisor lists the native packages of the release.
@@ -193,6 +199,20 @@ func (i Inventory) Validate() error {
 	}
 	validateImage(i.Server, "server", add)
 	validateImage(i.Services.Postgres, "services.postgres", add)
+	repositories := deployment.DefaultPolicy().Repositories
+	for _, optional := range []struct {
+		image   *Image
+		where   string
+		service string
+	}{{i.Services.Proxy, "services.proxy", deployment.ServiceProxy}, {i.Services.Tunnel, "services.tunnel", deployment.ServiceTunnel}} {
+		if optional.image == nil {
+			continue
+		}
+		validateImage(*optional.image, optional.where, add)
+		if deployment.Repository(optional.image.Image) != repositories[optional.service] {
+			add("%s.image must come from %s", optional.where, repositories[optional.service])
+		}
+	}
 	platforms := map[string]bool{}
 	for n, pkg := range i.Supervisor.Packages {
 		where := fmt.Sprintf("supervisor.packages[%d]", n)

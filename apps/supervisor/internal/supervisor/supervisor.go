@@ -11,14 +11,19 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net/netip"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
 	"github.com/compose-spec/compose-go/v2/types"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/deployment"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/discovery"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/jobs"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/netinfo"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/proxy"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/runtime"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/secrets"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/state"
@@ -57,6 +62,7 @@ type Engine interface {
 	Services(ctx context.Context, projectName string) ([]runtime.ServiceStatus, error)
 	Logs(ctx context.Context, projectName, service string, options runtime.LogOptions, w io.Writer) error
 	ProjectContainers(ctx context.Context, projectName string) (managed, foreign []string, err error)
+	PublishedPorts(ctx context.Context, managedProject string) ([]netip.AddrPort, error)
 	Usage(ctx context.Context, projectName string) ([]runtime.ServiceUsage, error)
 }
 
@@ -85,6 +91,20 @@ type Supervisor struct {
 	// serverContact is the Unix time of the last request that the Server
 	// authenticated on the Server socket.
 	serverContact atomic.Int64
+
+	// Networking.
+	advertiser        *discovery.Advertiser
+	prober            Prober
+	inspectInterfaces func() (netinfo.Report, error)
+	proxyIssuer       proxy.Issuer
+	confirmWindow     time.Duration
+	routeWait         time.Duration
+	routeRetry        time.Duration
+	networkMu         sync.Mutex
+	waiters           map[string]chan decision
+	resume            *transactionRecord
+	certCache         *CertificateStatus
+	identityCache     discoveryIdentity
 }
 
 // New returns a Supervisor.
@@ -92,7 +112,10 @@ func New(store *state.Store, secretStore *secrets.Store, engine Engine, manager 
 	return &Supervisor{
 		store: store, secrets: secretStore, engine: engine, jobs: manager, logger: logger, paths: paths,
 		probe: httpReadiness, setup: httpSetupState, policy: deployment.DefaultPolicy(), ApplyTimeout: 5 * time.Minute,
-		started: time.Now(),
+		started:    time.Now(),
+		advertiser: discovery.NewAdvertiser(discovery.DialAvahi, logger.With("component", "discovery")),
+		prober:     &hostProber{}, inspectInterfaces: netinfo.Inspect, proxyIssuer: proxy.IssuerPublic,
+		confirmWindow: DefaultConfirmationWindow, routeWait: 3 * time.Minute, routeRetry: 5 * time.Second,
 	}
 }
 
@@ -135,12 +158,17 @@ func (s *Supervisor) project(ctx context.Context, generation state.Generation) (
 			return nil, err
 		}
 	}
+	tunnelToken, err := s.tunnelTokenValue(generation.Desired)
+	if err != nil {
+		return nil, err
+	}
 	return deployment.Render(ctx, generation.Desired, deployment.Secrets{
 		PostgresPassword:       strings.TrimSpace(string(password)),
 		PresentationNetworkKey: strings.TrimSpace(string(key)),
 		SetupCode:              setupCode,
 		ServerCredential:       strings.TrimSpace(string(credential)),
 		SMTPPassword:           string(smtpPassword),
+		TunnelToken:            tunnelToken,
 	}, s.policy, s.paths.StateDir)
 }
 
@@ -158,6 +186,9 @@ func (s *Supervisor) Reconcile(origin Origin) (state.Job, error) {
 		if err := s.RecoverSettings(); err != nil {
 			return err
 		}
+		if err := s.pendingNetworkChange(); err != nil {
+			return err
+		}
 		// The recovery may have restored a different desired generation.
 		current, err := s.store.Desired()
 		if err != nil {
@@ -171,6 +202,12 @@ func (s *Supervisor) Reconcile(origin Origin) (state.Job, error) {
 }
 
 func (s *Supervisor) reconcile(ctx context.Context, report *jobs.Reporter, generation state.Generation) error {
+	return s.reconcileWith(ctx, report, generation, true)
+}
+
+// reconcileWith applies a generation and verifies readiness. A network
+// candidate is not marked known-good until its change commits.
+func (s *Supervisor) reconcileWith(ctx context.Context, report *jobs.Reporter, generation state.Generation, knownGood bool) error {
 	report.Phase("render", 5)
 	project, err := s.project(ctx, generation)
 	if err != nil {
@@ -191,6 +228,10 @@ func (s *Supervisor) reconcile(ctx context.Context, report *jobs.Reporter, gener
 	if err := report.Checkpoint(CheckpointPulledUp); err != nil {
 		return err
 	}
+	if err := s.loadProxy(ctx, generation.Desired); err != nil {
+		_ = s.store.MarkApplied(generation.Number, false)
+		return &jobs.CodedError{Code: "proxy_config_failed", Message: "The HTTPS proxy did not accept its configuration", Err: err}
+	}
 
 	report.Phase("verify", 90)
 	if err := s.verify(ctx, generation.Desired); err != nil {
@@ -200,9 +241,13 @@ func (s *Supervisor) reconcile(ctx context.Context, report *jobs.Reporter, gener
 	if err := report.Checkpoint(CheckpointVerified); err != nil {
 		return err
 	}
-	if err := s.store.MarkApplied(generation.Number, true); err != nil {
+	if err := s.store.MarkApplied(generation.Number, knownGood); err != nil {
 		return err
 	}
+	if !knownGood {
+		return nil
+	}
+	s.refreshDiscovery(context.WithoutCancel(ctx))
 	return report.Checkpoint(CheckpointCommitted)
 }
 
@@ -351,7 +396,12 @@ func (s *Supervisor) Recover(ctx context.Context) {
 		backoff = min(backoff*2, 5*time.Minute)
 	}
 	for ctx.Err() == nil {
-		_, err := s.Reconcile(Local(RequesterSupervisor))
+		// A change that waits for confirmation continues in its own job,
+		// which applies the candidate generation first.
+		resumed, err := s.resumeNetwork()
+		if !resumed {
+			_, err = s.Reconcile(Local(RequesterSupervisor))
+		}
 		if err == nil {
 			return
 		}

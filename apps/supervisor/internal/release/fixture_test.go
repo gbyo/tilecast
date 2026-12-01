@@ -49,6 +49,8 @@ func TestManagedReleaseInputsMatchTheSupervisor(t *testing.T) {
 		SupervisorProtocol int `json:"supervisorProtocol"`
 		Services           struct {
 			Postgres Image `json:"postgres"`
+			Proxy    Image `json:"proxy"`
+			Tunnel   Image `json:"tunnel"`
 		} `json:"services"`
 	}
 	if err := json.Unmarshal(data, &managed); err != nil {
@@ -60,7 +62,19 @@ func TestManagedReleaseInputsMatchTheSupervisor(t *testing.T) {
 	if err := deployment.PinnedReference(managed.Services.Postgres.Image); err != nil {
 		t.Fatal(err)
 	}
-	if deployment.Repository(managed.Services.Postgres.Image) != deployment.DefaultPolicy().Repositories[deployment.ServicePostgres] {
-		t.Fatal("the PostgreSQL image is outside the deployment policy")
+	for service, image := range map[string]Image{
+		deployment.ServicePostgres: managed.Services.Postgres,
+		deployment.ServiceProxy:    managed.Services.Proxy,
+		deployment.ServiceTunnel:   managed.Services.Tunnel,
+	} {
+		if err := deployment.PinnedReference(image.Image); err != nil {
+			t.Fatalf("%s: %v", service, err)
+		}
+		if deployment.Repository(image.Image) != deployment.DefaultPolicy().Repositories[service] {
+			t.Fatalf("the %s image is outside the deployment policy", service)
+		}
+		if len(image.Platforms) != 2 {
+			t.Fatalf("the %s image must cover both Managed platforms", service)
+		}
 	}
 }

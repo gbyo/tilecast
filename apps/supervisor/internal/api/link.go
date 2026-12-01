@@ -49,14 +49,23 @@ const (
 var LinkOperations = []string{
 	"status", "diagnostics", "jobs", "resources", "logs",
 	"repair", "restart", "email-settings",
+	"network", "network-interfaces", "network-plan", "network-change", "network-confirm", "network-cancel",
 }
 
-// cooldowns separate two disruptive requests of one kind.
+// cooldowns separate two requests of one kind.
 var cooldowns = map[string]time.Duration{
 	"repair":         30 * time.Second,
 	"restart":        60 * time.Second,
 	"email-settings": 10 * time.Second,
+	"network-change": 30 * time.Second,
+	// A plan resolves DNS and reads host listeners, but changes nothing.
+	"network-plan":   2 * time.Second,
+	"network-cancel": 5 * time.Second,
 }
+
+// hourly lists the operations that share the hourly limit: the ones that
+// can interrupt the installation.
+var hourly = map[string]bool{"repair": true, "restart": true, "email-settings": true, "network-change": true}
 
 // CredentialSource returns the current Server credential. The Supervisor
 // reads the secret file on each request, so a rotated credential takes
@@ -101,6 +110,12 @@ func (s *LinkServer) Handler() http.Handler {
 	mux.HandleFunc("POST /v1/restart", s.versioned(s.restart))
 	mux.HandleFunc("GET /v1/settings/email", s.versioned(s.getEmail))
 	mux.HandleFunc("PUT /v1/settings/email", s.versioned(s.putEmail))
+	mux.HandleFunc("GET /v1/network", s.versioned(s.getNetwork))
+	mux.HandleFunc("GET /v1/network/interfaces", s.versioned(s.networkInterfaces))
+	mux.HandleFunc("POST /v1/network/plan", s.versioned(s.planNetwork))
+	mux.HandleFunc("POST /v1/network/changes", s.versioned(s.changeNetwork))
+	mux.HandleFunc("POST /v1/network/transaction/confirm", s.versioned(s.confirmNetwork))
+	mux.HandleFunc("POST /v1/network/transaction/cancel", s.versioned(s.cancelNetwork))
 	// Everything else, including every management socket operation, does
 	// not exist here.
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
@@ -565,11 +580,13 @@ func (l *limiter) take(operation string) time.Duration {
 		}
 	}
 	l.recent = kept
-	if len(l.recent) >= linkHourlyLimit {
+	if hourly[operation] && len(l.recent) >= linkHourlyLimit {
 		return l.recent[0].Add(time.Hour).Sub(now)
 	}
 	l.last[operation] = now
-	l.recent = append(l.recent, now)
+	if hourly[operation] {
+		l.recent = append(l.recent, now)
+	}
 	return 0
 }
 
@@ -578,7 +595,7 @@ func (l *limiter) refund(operation string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	delete(l.last, operation)
-	if len(l.recent) > 0 {
+	if hourly[operation] && len(l.recent) > 0 {
 		l.recent = l.recent[:len(l.recent)-1]
 	}
 }

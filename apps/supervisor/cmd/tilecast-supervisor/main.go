@@ -127,6 +127,11 @@ func run(parent context.Context, options *globalOptions) error {
 		// Keep the local management socket available for repair.
 		logger.Error("recover uncommitted settings", "error", err)
 	}
+	// A network change that waits for confirmation resumes after startup;
+	// any other uncommitted change is restored before requests arrive.
+	if err := service.RecoverNetwork(); err != nil {
+		logger.Error("recover uncommitted network change", "error", err)
+	}
 
 	serverSocketDir := ""
 	if options.serverSocket != "" {
@@ -167,6 +172,7 @@ func run(parent context.Context, options *globalOptions) error {
 		defer close(recoveryDone)
 		service.Recover(ctx)
 	}()
+	go service.RunDiscovery(ctx)
 
 	var apiErr error
 	remaining := len(listeners)

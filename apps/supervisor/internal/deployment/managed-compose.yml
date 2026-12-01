@@ -110,6 +110,65 @@ services:
       retries: 5
       start_period: 10s
 
+  # The managed HTTPS proxy. It exists only when the network settings
+  # choose managed HTTPS; otherwise the Supervisor removes it from the
+  # project. Caddy obtains and renews the certificate (CertMagic) and keeps
+  # it in caddy_data. It starts with its last saved configuration; the
+  # Supervisor loads each new configuration through the admin socket, which
+  # is in a host directory that only this container and root can reach.
+  proxy:
+    image: ${TILECAST_PROXY_IMAGE}
+    pull_policy: missing
+    restart: unless-stopped
+    command: ["caddy", "run", "--resume"]
+    environment:
+      CADDY_ADMIN: unix//run/caddy-admin/admin.sock
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - proxy
+      - proxy_public
+    depends_on:
+      server:
+        condition: service_started
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    labels:
+      org.tilecast.managed: "true"
+
+  # The Cloudflare Tunnel connector. It exists only when the network
+  # settings choose Cloudflare Tunnel. The connector token reaches it only
+  # as a secret file. It shares a network with the Server and nothing else
+  # in the project, and it publishes no port.
+  tunnel:
+    image: ${TILECAST_TUNNEL_IMAGE}
+    pull_policy: missing
+    restart: unless-stopped
+    # Metrics stay on the loopback interface of the container.
+    command: ["tunnel", "--no-autoupdate", "--metrics", "127.0.0.1:20241", "run", "--token-file", "/run/secrets/tunnel_token"]
+    secrets:
+      # The official image runs as nonroot (uid and gid 65532).
+      - source: tunnel_token
+        target: tunnel_token
+        uid: "65532"
+        gid: "65532"
+        mode: 0400
+    networks:
+      - tunnel
+      - tunnel_egress
+    depends_on:
+      server:
+        condition: service_started
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    labels:
+      org.tilecast.managed: "true"
+
 networks:
   # PostgreSQL has no route outside the project.
   backend:
@@ -120,11 +179,34 @@ networks:
   egress:
     labels:
       org.tilecast.managed: "true"
+  # The Server and the managed proxy. No route outside the project.
+  proxy:
+    internal: true
+    labels:
+      org.tilecast.managed: "true"
+  # The published ports of the managed proxy and its route to the
+  # certificate authority.
+  proxy_public:
+    labels:
+      org.tilecast.managed: "true"
+  # The Server and the tunnel connector. No route outside the project.
+  tunnel:
+    internal: true
+    labels:
+      org.tilecast.managed: "true"
+  # The route of the tunnel connector to the Cloudflare edge.
+  tunnel_egress:
+    labels:
+      org.tilecast.managed: "true"
 
 volumes:
   # Names match Tilecast Container so that adoption keeps existing data.
   postgres_data:
   tilecast_data:
+  # Certificates and ACME account of the managed proxy. They are kept when
+  # managed HTTPS is turned off, so turning it on again reuses them.
+  caddy_data:
+  caddy_config:
 
 secrets:
   # Each value lives only in the in-memory project environment, which Compose
@@ -144,3 +226,6 @@ secrets:
     environment: TILECAST_SECRET_SUPERVISOR_TOKEN
   smtp_password:
     environment: TILECAST_SECRET_SMTP_PASSWORD
+  # The Cloudflare Tunnel connector token.
+  tunnel_token:
+    environment: TILECAST_SECRET_TUNNEL_TOKEN

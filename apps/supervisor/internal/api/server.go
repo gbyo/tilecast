@@ -17,8 +17,10 @@ import (
 	"net"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
+	"github.com/tilecast/tilecast/apps/supervisor/internal/deployment"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/jobs"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/runtime"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/state"
@@ -116,6 +118,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /v1/server-credential", s.rotateServerCredential)
 	mux.HandleFunc("POST /v1/services/{action}", s.serviceAction)
 	mux.HandleFunc("GET /v1/logs", s.logs)
+	mux.HandleFunc("GET /v1/network", s.network)
+	mux.HandleFunc("GET /v1/network/interfaces", s.networkInterfaces)
+	mux.HandleFunc("POST /v1/network/cancel", s.cancelNetwork)
+	mux.HandleFunc("POST /v1/network/reset", s.resetNetwork)
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, "not_found", "The management operation does not exist.")
 	})
@@ -268,6 +274,65 @@ func (s *Server) serviceAction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	job, err := s.supervisor.ServiceAction(action, supervisor.Local(requesterOf(r)), body.Services)
+	s.writeJob(w, job, err)
+}
+
+func (s *Server) network(w http.ResponseWriter, r *http.Request) {
+	view, err := s.supervisor.Network(r.Context())
+	if err != nil {
+		s.writeJob(w, state.Job{}, err)
+		return
+	}
+	writeData(w, http.StatusOK, view)
+}
+
+func (s *Server) networkInterfaces(w http.ResponseWriter, _ *http.Request) {
+	report, err := s.supervisor.Interfaces()
+	if err != nil {
+		s.internalError(w, err)
+		return
+	}
+	writeData(w, http.StatusOK, report)
+}
+
+// cancelNetwork restores the previous settings of a change that waits for
+// confirmation.
+func (s *Server) cancelNetwork(w http.ResponseWriter, r *http.Request) {
+	var body emptyRequest
+	if !decode(w, r, &body) {
+		return
+	}
+	switch err := s.supervisor.CancelNetwork(""); {
+	case err == nil:
+		writeData(w, http.StatusOK, map[string]bool{"cancelled": true})
+	case errors.Is(err, supervisor.ErrNoNetworkChange):
+		writeError(w, http.StatusNotFound, "network_change_not_found", "No network change is waiting.")
+	case errors.Is(err, supervisor.ErrNotReady):
+		writeError(w, http.StatusConflict, "network_change_not_ready", "The network change is still being applied or needs recovery. Run tilecast-admin network reset.")
+	default:
+		s.internalError(w, err)
+	}
+}
+
+// ResetRequest selects the local address that a network reset keeps.
+// Empty keeps the current local address.
+type ResetRequest struct {
+	Address string `json:"address,omitempty"`
+	Port    int    `json:"port,omitempty"`
+}
+
+// resetNetwork turns off remote access. It is the recovery path that works
+// without Studio.
+func (s *Server) resetNetwork(w http.ResponseWriter, r *http.Request) {
+	var body ResetRequest
+	if !decode(w, r, &body) {
+		return
+	}
+	job, err := s.supervisor.ResetNetwork(supervisor.Local(requesterOf(r)), body.Address, body.Port)
+	if errors.Is(err, deployment.ErrInvalid) {
+		writeError(w, http.StatusUnprocessableEntity, "invalid_setting", strings.TrimPrefix(err.Error(), deployment.ErrInvalid.Error()+": "))
+		return
+	}
 	s.writeJob(w, job, err)
 }
 

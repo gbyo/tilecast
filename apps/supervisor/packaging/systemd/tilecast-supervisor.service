@@ -56,7 +56,9 @@ ProtectHostname=yes
 ProtectProc=invisible
 # ProcSubset=pid is not set: Compose reads /proc/cpuinfo to select the
 # arm64 image variant.
-RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+# AF_NETLINK reads interfaces and addresses for network setup. Changing
+# them needs CAP_NET_ADMIN, which the empty bounding set excludes.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
 RestrictNamespaces=yes
 RestrictRealtime=yes
 RestrictSUIDSGID=yes

@@ -29,6 +29,9 @@ depends:
   - ca-certificates
 recommends:
   - docker-ce | docker.io
+  # Local network discovery uses the Avahi daemon of the host. Without it,
+  # Players connect with an address an administrator types.
+  - avahi-daemon
 
 contents:
   - src: ./bin/tilecast-supervisor

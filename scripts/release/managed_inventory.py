@@ -93,6 +93,24 @@ def build(release, managed, packages_dir, server_platforms, channels):
     if not set(server_platforms).intersection(postgres["platforms"], (p["platform"] for p in packages)):
         raise InventoryError("the Server, PostgreSQL and Supervisor package must share at least one platform")
 
+    # Caddy and cloudflared are approved third-party images. The signed
+    # inventory pins their digests; Tilecast does not attest them.
+    services = {"postgres": postgres}
+    approved = {"proxy": "docker.io/library/caddy:", "tunnel": "docker.io/cloudflare/cloudflared:"}
+    for name, prefix in approved.items():
+        image = managed["services"].get(name)
+        if image is None:
+            continue
+        reference = image.get("image", "")
+        if not reference.startswith(prefix) or "@sha256:" not in reference or not DIGEST.fullmatch(reference.split("@", 1)[1]):
+            raise InventoryError(f"the {name} image must be {prefix}<tag>@sha256:<digest>")
+        if not set(image.get("platforms", [])) <= set(PLATFORMS):
+            raise InventoryError(f"the {name} image lists a platform Managed does not support")
+        services[name] = image
+    unknown = set(managed["services"]) - {"postgres", *approved}
+    if unknown:
+        raise InventoryError(f"deploy/managed/release.json names unknown services {sorted(unknown)}")
+
     inventory = {
         "schemaVersion": 1,
         "version": version,
@@ -100,7 +118,7 @@ def build(release, managed, packages_dir, server_platforms, channels):
         "commit": release["commit"],
         "serverCommit": server_commit,
         "server": {"image": f"{server['image']}@{server['digest']}", "platforms": sorted(server_platforms)},
-        "services": {"postgres": postgres},
+        "services": services,
         "supervisor": {"packages": packages},
         "compatibility": {
             "deploymentSchema": managed["deploymentSchema"],

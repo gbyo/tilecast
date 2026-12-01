@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/netip"
 	"slices"
 	"strings"
 	"time"
@@ -391,6 +392,34 @@ func (e *Engine) Logs(ctx context.Context, projectName, service string, options 
 
 // ManagedContainerIDs lists every container that claims the project name,
 // with or without the managed label. Adoption and isolation checks use it.
+// PublishedPorts lists the host TCP ports that running containers publish,
+// except those of the managed project. A network change refuses a port
+// another container publishes, even when the Docker userland proxy is off
+// and no host process listens on it.
+func (e *Engine) PublishedPorts(ctx context.Context, managedProject string) ([]netip.AddrPort, error) {
+	list, err := e.api.ContainerList(ctx, client.ContainerListOptions{})
+	if err != nil {
+		return nil, fmt.Errorf("list containers: %w", err)
+	}
+	var ports []netip.AddrPort
+	for _, summary := range list.Items {
+		if summary.Labels[api.ProjectLabel] == managedProject && summary.Labels[deployment.ManagedLabel] == "true" {
+			continue
+		}
+		for _, port := range summary.Ports {
+			if port.PublicPort == 0 || port.Type != "tcp" {
+				continue
+			}
+			address := port.IP
+			if !address.IsValid() {
+				address = netip.IPv4Unspecified()
+			}
+			ports = append(ports, netip.AddrPortFrom(address.Unmap(), port.PublicPort))
+		}
+	}
+	return ports, nil
+}
+
 func (e *Engine) ProjectContainers(ctx context.Context, projectName string) (managed, foreign []string, err error) {
 	filters := make(client.Filters).Add("label", api.ProjectLabel+"="+projectName)
 	list, err := e.api.ContainerList(ctx, client.ContainerListOptions{All: true, Filters: filters})
