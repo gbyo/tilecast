@@ -643,7 +643,7 @@ it("crossfades to the live published Layout without a thumbnail and advances to 
   ).toBe(image);
   expect(timeout).not.toHaveBeenCalledWith(expect.any(Function), 23_456);
 
-  await act(() => resolveLayout({ ...first, hasUnpublishedChanges: true }));
+  act(() => resolveLayout({ ...first, hasUnpublishedChanges: true }));
   const firstText = await screen.findByText("Published Christmas countdown");
   expect(firstText).toBeVisible();
   expect(screen.queryByText("Unpublished edit")).not.toBeInTheDocument();
