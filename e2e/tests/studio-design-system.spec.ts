@@ -262,12 +262,12 @@ test.describe("narrow touch viewports", () => {
     const titleBox = await title.boundingBox();
     const closeBox = await close.boundingBox();
     expect(titleBox!.x + titleBox!.width).toBeLessThanOrEqual(closeBox!.x);
-    const announcement = dialog.getByRole("button", { name: /Announcement/ });
+    const announcement = dialog.getByRole("radio", { name: /Announcement/ });
     await announcement.scrollIntoViewIfNeeded();
     expect(
-      await announcement.evaluate(
-        (card) => card.scrollWidth <= card.clientWidth,
-      ),
+      await announcement
+        .locator("xpath=ancestor::label")
+        .evaluate((card) => card.scrollWidth <= card.clientWidth),
     ).toBe(true);
     await announcement.click();
     const create = dialog.getByRole("button", {
