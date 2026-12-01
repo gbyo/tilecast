@@ -303,7 +303,7 @@ async fn tick<H: OfflineActivationHost>(
                             host.promoted();
                             return Some(time.local_ms.saturating_add(50));
                         }
-                        let deadline = state.trial_deadline_ms(stored.digest).unwrap_or(time.local_ms);
+                        let deadline = state.trial_deadline_ms(stored.digest, time.local_ms).unwrap_or(time.local_ms);
                         if time.local_ms >= deadline {
                             held_until = state
                                 .record_failure(
@@ -395,7 +395,14 @@ async fn tick<H: OfflineActivationHost>(
             let playing = current
                 .as_ref()
                 .is_some_and(|current| current.source == ActivationSource::ServerManifest && current.playing);
-            let grace_at = stored.stored_at.unix_millis().saturating_add(activation_grace_ms(&stored.document));
+            // A durable timestamp in the future indicates a backward clock
+            // correction. Do not keep the old content until that date.
+            let stored_at = stored.stored_at.unix_millis();
+            let grace_at = if stored_at > time.local_ms {
+                time.local_ms
+            } else {
+                stored_at.saturating_add(activation_grace_ms(&stored.document))
+            };
             if should_activate_pending(playing, takeover, item_boundary, time.local_ms, grace_at) {
                 if state.pin(PinReason::PendingPresentation, &candidate).await.is_err() {
                     held_until = retry_at;
@@ -1013,7 +1020,7 @@ mod tests {
         assert_eq!(fresh.showing(), Some(pending));
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn failed_promotion_rolls_back_at_trial_deadline() {
         let rig = rig().await;
         let host = Host::new();
@@ -1028,8 +1035,8 @@ mod tests {
         std::fs::remove_file(rig.store.verified_path(&hash).await.unwrap().unwrap()).unwrap();
         tick(&mut state, &host, false).await;
         assert_eq!(host.showing(), Some(pending), "retry before deadline");
-        rig.clock
-            .set(Timestamp::from_unix_millis(rig.clock.now().unix_millis() + ACTIVATION_TRIAL_TIMEOUT_MS).unwrap());
+        rig.clock.set(Timestamp::from_unix_millis(rig.clock.now().unix_millis() - 86_400_000).unwrap());
+        tokio::time::advance(Duration::from_millis(ACTIVATION_TRIAL_TIMEOUT_MS as u64)).await;
         tick(&mut state, &host, false).await;
         assert_eq!(host.showing(), Some(committed));
         let trial = state.load().await.unwrap().trial.unwrap();
@@ -1114,7 +1121,7 @@ mod tests {
         assert!(local.pending.is_none() && local.trial.is_none());
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn a_trial_that_never_proves_itself_fails_at_its_deadline_and_a_restart_does_not_retry_it_at_once() {
         let rig = rig().await;
         let host = Host::new();
@@ -1126,8 +1133,8 @@ mod tests {
         host.evidence.store(false, Ordering::Relaxed);
         tick(&mut state, &host, true).await;
         assert_eq!(host.showing(), Some(replacement));
-        rig.clock
-            .set(Timestamp::from_unix_millis(rig.clock.now().unix_millis() + ACTIVATION_TRIAL_TIMEOUT_MS).unwrap());
+        rig.clock.set(Timestamp::from_unix_millis(rig.clock.now().unix_millis() - 86_400_000).unwrap());
+        tokio::time::advance(Duration::from_millis(ACTIVATION_TRIAL_TIMEOUT_MS as u64)).await;
         tick(&mut state, &host, false).await;
         assert_eq!(host.showing(), Some(committed));
         // A process restart keeps the hold: it neither forgets the failure

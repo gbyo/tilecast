@@ -155,7 +155,8 @@ the 30-minute session limit, and the identity check before pairing starts.
 Each host draws the session state and supplies the relay address.
 The shared macOS and Linux gates and all selected Edge jobs passed.
 Core now owns binding-scoped offline manifest reads, stale pending retirement,
-active-hours and disabled gates, pending grace and trial deadlines, evidence
+active-hours and disabled gates, pending grace and trial deadlines (a future persisted pending timestamp
+   after a backward clock correction expires the grace), evidence
 requirements for promotion, and verified pin lifetime. Core tests check that
 acceptance alone cannot promote a manifest, a changed target cannot become
 active, and a changed binding resets trial state. Core drives offline activation
@@ -180,7 +181,8 @@ the binding and the pending digest.
 2. Core promotes the manifest only when the current renderer accepted exactly
    that activation and reported content evidence for it.
 3. A trial fails if the renderer refuses the whole activation, no accepted
-   content evidence arrives in 30 seconds, or promotion fails at the trial
+   content evidence arrives in 30 seconds of monotonic elapsed time (independent
+   of wall-clock corrections), or promotion fails at the trial
    deadline (reason `promotion_failed`). A host also fails a trial when it
    cannot issue the activation. A pending manifest with unavailable content
    or unsupported requirements does not block the committed presentation.
