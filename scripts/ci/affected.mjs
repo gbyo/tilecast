@@ -375,6 +375,10 @@ const rules = [
   // The Managed layout test reads the Container Compose file so that adoption
   // keeps the same volumes and mount points.
   [/^deploy\/docker\/compose\.yml$/, ["supervisor"]],
+  // The Managed installer and release inputs are tested by the Supervisor
+  // package test, and the Supervisor reads the release tooling fixture.
+  [/^deploy\/managed\//, ["supervisor"]],
+  [/^scripts\/release\/(managed_inventory\.py|testdata\/managed\/)/, ["supervisor"]],
   [/^deploy\/docker\//, ["container", "e2e"]],
   [/^\.dockerignore$/, ["container", "e2e"]],
   [/^\.(prettierignore|prettierrc(?:\.[^/]+)?)$/, ["dashboard", "docs"]],

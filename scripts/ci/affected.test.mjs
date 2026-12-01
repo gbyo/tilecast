@@ -151,6 +151,12 @@ test("CLI and MCP select their module without a server image", () => {
   assert.deepEqual(selected(["apps/supervisor/internal/api/server.go"]), [
     "supervisor",
   ]);
+  assert.deepEqual(selected(["deploy/managed/install.sh"]), ["supervisor"]);
+  assert.ok(
+    selected(["scripts/release/testdata/managed/channels/beta.json"]).includes(
+      "supervisor",
+    ),
+  );
 });
 test("installer runs Rust and migration without Studio", () => {
   assert.deepEqual(selected(["apps/edge/packaging/tilecastd.service"]), [

@@ -177,15 +177,67 @@ Apache-2.0 SDKs.
 | Cockpit                                          | Read-only systemd and journald presentation through D-Bus; clear service health.                                                                                                            | A general host administration console.                                                                                                                                         |
 | YunoHost                                         | Package qualification for install, upgrade, backup, restore, and removal as acceptance criteria.                                                                                            | A full server distribution.                                                                                                                                                    |
 
+### Release trust (Phase 2)
+
+The Supervisor installs a release only when two independent checks pass.
+[`tilecast-managed-release-trust.md`](../tilecast-managed-release-trust.md)
+is the contract.
+
+- **TUF (go-tuf v2 updater)** authenticates channel documents and one
+  inventory for each release. The inventory pins the Server image digest,
+  the PostgreSQL digest, and the digest of each `tilecast-supervisor`
+  package. Root and targets keys are offline hardware keys; snapshot and
+  timestamp keys are online in a cloud KMS. The repository is static and
+  managed with tuf-on-ci. Rejected: signing the inventory with Sigstore
+  alone (no freshness, rollback, or key rotation guarantees), an unsigned
+  `SHA256SUMS` (no publisher authenticity), and a Tilecast release service
+  (a control plane the project must not run).
+- **Sigstore (sigstore-go, ORAS Go)** authenticates the Server image: the
+  build provenance attestation from `server-release.yml` on `main`, stored
+  as an OCI referrer. The Server's extension verifier
+  (`apps/server/internal/extensions/trust`) is the pattern, but its policy
+  accepts any workflow of a repository and it reads bundles from package
+  layouts, so the Supervisor has its own small verifier on the same
+  library and trust root. Rejected: extracting a shared module for about 60
+  lines of policy around sigstore-go.
+- Both modules use the versions the Server already resolves (sigstore-go
+  v1.4.1, go-tuf v2.4.2, oras-go v2.7.0), so the workspace keeps one
+  version of each.
+
+### First-run setup code (Phase 2)
+
+The Supervisor generates a one-time code on the host and stores only its
+hash; the Server reads the hash as a secret file and checks it in the
+existing setup transaction. Rejected: a code in the database issued
+through `docker exec` (a command channel into the container), a code in a
+URL (logs and history), and printing the code to the Server log. Compose
+does not compare secret content, so a new code changes a label and the
+Server container is recreated.
+
+### Distribution (Phase 2)
+
+- nFPM builds the Debian package declaratively; cyclonedx-gomod writes its
+  SBOM. Both are release-time tools, pinned and run with `go install`.
+- The package owns only binaries, units, and sysusers and tmpfiles files.
+  Removal stops Tilecast and deletes nothing. Self-updates (Phase 5) use
+  the same package through dpkg.
+- An APT repository is not needed: the installer pins the package of its
+  release, and the TUF inventory authenticates later packages. Rejected
+  for now: an APT repository with its own signing key, which would be a
+  second trust root.
+- The installer trusts its HTTPS origin, as every `curl | bash` installer
+  does. Each release publishes the stamped installer with a Sigstore
+  attestation for download-and-inspect installations.
+
 ## Phases
 
-1. **Foundation (this change).** ADR and threat model, the Supervisor module,
+1. **Foundation (done).** ADR and threat model, the Supervisor module,
    Compose SDK and compose-go, the Moby adapter, systemd integration, bbolt
    state, `tilecast-admin`, systemd units, Server `_FILE` secrets, and real
    Docker integration tests.
-2. **Distribution.** nFPM Debian packages, the bootstrap script, TUF
-   metadata, Sigstore verification of Server images, and the first-run
-   bootstrap credential.
+2. **Distribution (this change).** nFPM Debian packages, the bootstrap
+   script, TUF metadata, Sigstore verification of Server images, and the
+   first-run bootstrap credential.
 3. **Studio.** Server-to-Supervisor credential and socket, onboarding, System
    settings, real progress, and configuration ownership.
 4. **Networking.** Avahi discovery, Caddy, Cloudflare Tunnel, existing proxies,
@@ -202,10 +254,21 @@ Apache-2.0 SDKs.
 - The Server image is published for `linux/amd64` only. Managed must not
   advertise arm64 until the release builds and verifies an arm64 Server
   image.
-- Release Server images carry BuildKit provenance and an SBOM. They do not
-  carry a Sigstore signature or attestation. Phase 2 must add one (for
-  example `actions/attest-build-provenance` with `push-to-registry`) before
-  Managed can verify a Server image.
+- Release Server images carry BuildKit provenance and an SBOM. From this
+  change on, `server-release.yml` also pushes a Sigstore build provenance
+  attestation. No published image has one yet, so no published release
+  verifies until the next coordinated release.
+- The TUF repository, its keys, and its host name do not exist. The root
+  key ceremony is a maintainer decision and must happen before any host
+  can install a verified release.
+- `supervisor-release.yml` builds and attests the packages and the
+  installer, but `release.yml` does not call it and the release contract
+  does not list them. Adding a package kind to `release_assemble.py` and
+  the reuse rules belongs to release readiness (Phase 7).
+- Qualification so far is the package test on a systemd host container
+  (Debian 13, arm64 under colima and amd64 in CI). Ubuntu, Debian 12, real
+  VMs, reboots of a real kernel, and multiple network interfaces are not
+  qualified.
 - Managed requires a Server release that reads `*_FILE` secrets and declares
   uid 100. The release inventory must state this minimum version, and
   adoption of an older installation must update the Server first.

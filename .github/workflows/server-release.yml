@@ -69,6 +69,13 @@ jobs:
   build:
     if: inputs.stage == 'build'
     runs-on: ubuntu-latest
+    # Sigstore build provenance for the image. Tilecast Managed installs a
+    # Server image only when this attestation verifies.
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
     outputs:
       digest: ${{ steps.verify.outputs.digest }}
     steps:
@@ -183,6 +190,18 @@ jobs:
           fi
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
           echo "Versioned image verified at $digest."
+
+      # Tilecast Managed verifies this attestation (sigstore-go, through the
+      # OCI referrers of the digest) before it installs the image: the
+      # certificate must name this workflow on main, called by release.yml.
+      # A resumed run attests again; an image can carry several valid
+      # attestations of the same digest.
+      - name: Attest the published image
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          subject-digest: ${{ steps.verify.outputs.digest }}
+          push-to-registry: true
 
   promote:
     if: inputs.stage == 'promote'

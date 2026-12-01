@@ -5,29 +5,38 @@ on one Linux host. This document is the engineering contract of the
 Supervisor. The decision record is
 [`adr/tilecast-managed.md`](adr/tilecast-managed.md). The threat model is
 [`tilecast-managed-threat-model.md`](tilecast-managed-threat-model.md).
+Release verification is in
+[`tilecast-managed-release-trust.md`](tilecast-managed-release-trust.md).
 
-Status: Phase 1. The Supervisor, its state, its management protocol, and
-`tilecast-admin` exist. There is no installer package, release verification,
-Studio integration, or update operation yet. Do not describe Managed as an
-available installation method until Phase 2 ships and qualifies.
+Status: Phase 2. The Supervisor, its state, its management protocol,
+`tilecast-admin`, the Debian package, the bootstrap installer, release
+verification with TUF and Sigstore, and the first-run setup code exist.
+There is no TUF repository yet, so no host can install a verified release.
+There is no Studio integration or update operation yet. Do not describe
+Managed as an available installation method until the TUF repository
+exists and the packages qualify on virtual machines.
 
 ## Components
 
-| Component                    | Source                                    | Installed path                 |
-| ---------------------------- | ----------------------------------------- | ------------------------------ |
-| Supervisor                   | `apps/supervisor/cmd/tilecast-supervisor` | `/usr/bin/tilecast-supervisor` |
-| Local administration command | `apps/supervisor/cmd/tilecast-admin`      | `/usr/bin/tilecast-admin`      |
-| systemd units                | `apps/supervisor/packaging/systemd/`      | `/usr/lib/systemd/system/`     |
+| Component                    | Source                                    | Installed path                                 |
+| ---------------------------- | ----------------------------------------- | ---------------------------------------------- |
+| Supervisor                   | `apps/supervisor/cmd/tilecast-supervisor` | `/usr/bin/tilecast-supervisor`                 |
+| Local administration command | `apps/supervisor/cmd/tilecast-admin`      | `/usr/bin/tilecast-admin`                      |
+| systemd units                | `apps/supervisor/packaging/systemd/`      | `/usr/lib/systemd/system/`                     |
+| sysusers and tmpfiles        | `apps/supervisor/packaging/`              | `/usr/lib/{sysusers,tmpfiles}.d/tilecast.conf` |
+| Debian package               | `apps/supervisor/packaging/nfpm.yaml`     | `tilecast-supervisor`                          |
+| Bootstrap installer          | `deploy/managed/install.sh`               | Not installed                                  |
 
 ## Host paths
 
-| Path                              | Owner and mode              | Content                              |
-| --------------------------------- | --------------------------- | ------------------------------------ |
-| `/etc/tilecast/`                  | root, 0755                  | Configuration.                       |
-| `/etc/tilecast/secrets/`          | root, 0700                  | One file for each secret, mode 0600. |
-| `/var/lib/tilecast/supervisor.db` | root, 0600                  | bbolt state file. No secrets.        |
-| `/var/lib/tilecast/docker/`       | root, 0700                  | Private Docker client configuration. |
-| `/run/tilecast/supervisor.sock`   | root:`tilecast-admin`, 0660 | Management socket.                   |
+| Path                              | Owner and mode              | Content                                                  |
+| --------------------------------- | --------------------------- | -------------------------------------------------------- |
+| `/etc/tilecast/`                  | root, 0755                  | Configuration.                                           |
+| `/etc/tilecast/secrets/`          | root, 0700                  | One file for each secret, mode 0600.                     |
+| `/var/lib/tilecast/supervisor.db` | root, 0600                  | bbolt state file. No secrets.                            |
+| `/var/lib/tilecast/docker/`       | root, 0700                  | Private Docker client configuration.                     |
+| `/var/lib/tilecast/release/`      | root, 0700                  | Verified TUF metadata and the Sigstore trust root cache. |
+| `/run/tilecast/supervisor.sock`   | root:`tilecast-admin`, 0660 | Management socket.                                       |
 
 Tilecast data stays in the Docker volumes `tilecast_postgres_data` and
 `tilecast_tilecast_data`, the same volumes that Tilecast Container uses.
@@ -53,6 +62,7 @@ generation. It tracks three generation pointers:
 | `platform`                         | Empty, `linux/amd64`, or `linux/arm64`.                                                                                            |
 | `publicUrl`                        | An HTTP or HTTPS origin without credentials, path, query, or fragment. It sets `TILECAST_PUBLIC_URL` and `TILECAST_COOKIE_SECURE`. |
 | `bindings`                         | One to eight host IP addresses and ports for the Server. An unspecified address (`0.0.0.0`, `::`) is refused.                      |
+| `release`                          | `verified`, `commit`, `serverSigner`, `verifiedAt`. A verified generation came from the signed release metadata.                   |
 
 The Supervisor renders the Compose project from
 `apps/supervisor/internal/deployment/managed-compose.yml`, which is compiled
@@ -67,6 +77,7 @@ The Server receives its secrets as files:
 | ---------------------------------------- | --------------------------------------- |
 | `TILECAST_DATABASE_URL_FILE`             | `/run/secrets/database_url`             |
 | `TILECAST_PRESENTATION_NETWORK_KEY_FILE` | `/run/secrets/presentation_network_key` |
+| `TILECAST_SETUP_CODE_FILE`               | `/run/secrets/setup_code`               |
 
 PostgreSQL receives `POSTGRES_PASSWORD_FILE`. Each file has mode 0400 and the
 uid of the consuming process: 100 for the Server and 70 for PostgreSQL.
@@ -96,16 +107,17 @@ The protocol is HTTP with JSON bodies on the management socket. Responses use
 the Server envelope: `{"data": ...}` or `{"error": {"code", "message"}}`.
 Every response carries `Tilecast-Supervisor-Protocol: 1`.
 
-| Operation                                   | Request                                             | Result                                                                           |
-| ------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `GET /v1/status`                            | —                                                   | Supervisor, installation, deployment, Engine, services, running job, and issues. |
-| `GET /v1/doctor`                            | —                                                   | Diagnostic checks and issues.                                                    |
-| `GET /v1/issues`                            | —                                                   | Open issues.                                                                     |
-| `GET /v1/jobs?limit=N`                      | `N` from 1 to 200                                   | Recent jobs, newest first.                                                       |
-| `GET /v1/jobs/{id}`                         | —                                                   | One job.                                                                         |
-| `POST /v1/reconcile`                        | `{}`                                                | `202` and the new job.                                                           |
-| `POST /v1/services/{start,stop,restart}`    | `{"services": ["server"]}`; empty selects all       | `202` and the new job.                                                           |
-| `GET /v1/logs?service=S&tail=N&follow=true` | `S` is `server` or `postgres`; `N` from 1 to 10,000 | Plain text output.                                                               |
+| Operation                                   | Request                                             | Result                                                                             |
+| ------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `GET /v1/status`                            | —                                                   | Supervisor, installation, deployment, Engine, services, running job, and issues.   |
+| `GET /v1/doctor`                            | —                                                   | Diagnostic checks and issues.                                                      |
+| `GET /v1/issues`                            | —                                                   | Open issues.                                                                       |
+| `GET /v1/jobs?limit=N`                      | `N` from 1 to 200                                   | Recent jobs, newest first.                                                         |
+| `GET /v1/jobs/{id}`                         | —                                                   | One job.                                                                           |
+| `POST /v1/reconcile`                        | `{}`                                                | `202` and the new job.                                                             |
+| `POST /v1/services/{start,stop,restart}`    | `{"services": ["server"]}`; empty selects all       | `202` and the new job.                                                             |
+| `GET /v1/logs?service=S&tail=N&follow=true` | `S` is `server` or `postgres`; `N` from 1 to 10,000 | Plain text output.                                                                 |
+| `POST /v1/setup-code`                       | `{}`                                                | `202`, the new `code`, `expiresAt`, and the job. `409 setup_complete` after setup. |
 
 The Supervisor refuses unknown fields, a body larger than 16 KiB, a media
 type other than `application/json`, and more than 16 concurrent requests.
@@ -131,6 +143,96 @@ the first detection time in the state file until the issue clears.
 | `project-conflict`                                                                      | A container without the managed label uses the project name. |
 | `low-disk-*`                                                                            | Less than 5 GiB (warning) or 1 GiB (critical) is free.       |
 | `job-interrupted`                                                                       | The most recent job was interrupted.                         |
+| `release-unverified`                                                                    | The deployment uses development images (warning).            |
+
+## First-run setup code
+
+A fresh installation does not let the first visitor become its Owner.
+
+1. `tilecast-supervisor init` generates a code of 12 Crockford base32
+   symbols (60 bits) with `crypto/rand`, for example `K7QM-4RTX-9WZC`, and
+   prints it once. The installer shows it again at the end.
+2. The secret `setup_code` holds only
+   `{"version": 1, "sha256", "issuedAt", "expiresAt"}`. The hash is SHA-256
+   of `tilecast-setup-code-v1:` and the code without separators in upper
+   case. The code is valid for 24 hours.
+3. The Server reads the document from `TILECAST_SETUP_CODE_FILE`. A missing
+   or malformed file stops the Server, so setup never falls back to open.
+4. `POST /api/v1/auth/setup` needs `setupCode`. The Server compares the
+   hash in constant time before it hashes the password. Ten wrong codes in
+   15 minutes close setup for the rest of the window. The login rate limit
+   also applies. The setup transaction (advisory lock, then the user count)
+   makes the code single use.
+5. `GET /api/v1/auth/status` reports `setupCodeRequired: true` while setup
+   is required. Studio then asks for the code first and never shows it on
+   the review step.
+6. `tilecast-admin setup-code` replaces the code in a maintenance job and
+   recreates the Server through the `org.tilecast.setup-code-issued`
+   label, because Compose does not compare secret content. It refuses when
+   the Server reports that setup is complete.
+
+The plaintext code is never written to the state file, a job, the journal,
+or a URL. Tilecast Container does not set the file and keeps the open
+first-run setup.
+
+## Debian package
+
+`apps/supervisor/packaging/build-deb.sh VERSION ARCH OUTDIR` builds static
+binaries (`CGO_ENABLED=0`, `-trimpath`), Bash completion for
+`tilecast-admin`, the package with nFPM, and a CycloneDX SBOM with
+cyclonedx-gomod. Both tools are pinned. A beta version becomes the Debian
+version `X.Y.Z~beta.N`, which sorts before `X.Y.Z`.
+
+| Maintainer script | Action                                                                                                                                                                                                                                                  |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `postinst`        | Creates the `tilecast-admin` group (sysusers) and the host directories (tmpfiles), reloads systemd, and enables the units. It restarts the Supervisor only when the installation is initialized. It never creates secrets or a deployment.              |
+| `prerm remove`    | Stops the Tilecast services through `tilecast-admin stop`, and waits up to three minutes for a running job. Then it stops the socket, the Supervisor, and disables both. Nothing manages Tilecast after removal, so it does not keep running unmanaged. |
+| `prerm upgrade`   | Does nothing. The new `postinst` restarts the Supervisor, which reconciles.                                                                                                                                                                             |
+| `postrm purge`    | Removes only `/var/lib/tilecast/release`, which the Supervisor downloads again. It keeps `/etc/tilecast`, `supervisor.db`, and the Docker volumes, because the database and media cannot be read without them.                                          |
+
+The package owns only the binaries, the units, and the sysusers and
+tmpfiles files. The Supervisor owns `/etc/tilecast` and
+`/var/lib/tilecast`. Supervisor self-upgrades (Phase 5) install the same
+package with dpkg, so there is one owner for each file.
+
+Dependencies: `systemd`, `ca-certificates`. Recommends: `docker-ce` or
+`docker.io`.
+
+## Bootstrap installer
+
+`deploy/managed/install.sh` is a small Bash script. The release workflow
+writes the version and the SHA-256 of each package into it. It:
+
+1. Requires root, systemd, Debian 12 or 13 or Ubuntu 22.04 or 24.04, and
+   amd64 or arm64.
+2. Requires 2 GB of memory, 10 GB free in `/var/lib`, and access to
+   `ghcr.io` and `github.com`.
+3. Uses an existing Docker Engine with API 1.44 or later. A Docker that
+   does not answer or is older stops the installer; it is never replaced.
+   A missing Docker is installed from download.docker.com only after
+   consent (a prompt, or `--install-docker`). The repository key must have
+   Docker's published fingerprint. No account joins the `docker` group.
+4. Stops when Compose project `tilecast` or the volume
+   `tilecast_postgres_data` exists without Managed state (Tilecast
+   Container). Adoption is Phase 6.
+5. Publishes Tilecast on `127.0.0.1` and on the private IPv4 address of
+   the default route (RFC 1918 or 100.64.0.0/10). A public address is never
+   chosen; the installer prints an SSH tunnel command instead. It stops
+   when a chosen port is in use.
+6. Downloads the package of the release and checks the pinned SHA-256
+   before `apt-get install`.
+7. Runs `tilecast-supervisor init`, which verifies the release and creates
+   the secrets and the setup code, then starts the units and runs
+   `tilecast-admin repair` until the Server is ready.
+8. Prints the address and the setup code.
+
+Running it again resumes: it keeps the deployment and the secrets, and
+issues a new setup code only while setup is incomplete. It changes no
+firewall rule, network interface, proxy, or other Docker project.
+
+The installer is not yet served at `https://tilecast.org/install.sh`, which
+is the Tilecast Container installer. That change belongs to release
+readiness (Phase 7).
 
 ## systemd
 
@@ -154,6 +256,7 @@ stdout and progress to stderr. `--json` renders data as JSON.
 | `start`, `stop`, `restart [service...]` | Service actions. `stop` and `restart` ask for confirmation and require `--yes` without a terminal. |
 | `repair`                                | Reconcile the desired generation and wait for readiness.                                           |
 | `jobs [id]`                             | Job history or one job.                                                                            |
+| `setup-code`                            | Issue a new first-run setup code. Asks for confirmation; requires `--yes` without a terminal.      |
 
 Exit codes: `0` success, `1` failure, `2` usage or missing confirmation, `3`
 Supervisor unreachable, `4` another operation in progress, `5` job failed,
@@ -180,6 +283,23 @@ With colima, also set
 `DOCKER_HOST=unix://$HOME/.colima/default/docker.sock` and
 `TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock`.
 
-The integration test does not qualify the host installer, systemd in a real
-boot, reboot recovery, or the native package. Those need disposable Linux
-VMs (Phase 7).
+The package test installs the real package with the real installer on a
+Debian 13 host that boots systemd in a privileged container. The host has
+no Docker at the start, so the installer installs Docker CE. A local
+registry answers as `ghcr.io` with a test certificate authority, so the
+Supervisor keeps its built-in policy:
+
+```sh
+apps/supervisor/packaging/build-deb.sh 0.28.0 arm64 /tmp/deb   # the Engine architecture
+cd apps/supervisor
+TILECAST_SUPERVISOR_PACKAGE=1 TILECAST_IT_DEB=/tmp/deb/tilecast-supervisor_0.28.0_arm64.deb \
+  TILECAST_IT_SERVER_IMAGE=tilecast/server:managed-it \
+  go test -count=1 -timeout 45m -run TestPackage -v ./internal/integration/
+```
+
+It covers a fresh host, host layout and permissions, secrets absent from
+container environments and the journal, setup with and without the code,
+a rerun of the installer, a container restart, removal and purge without
+data loss, reinstallation, and refusal of an unsupported host. It is
+not VM qualification: a real kernel boot, real network interfaces, cloud
+images, and Ubuntu are still Phase 7.
