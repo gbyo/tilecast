@@ -67,7 +67,7 @@ const size = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MiB`;
       <p><a href={platform.guide}>Installation guide</a>{platform.more.map(({ label, href }) => <> · <a href={href}>{label}</a></>)}</p>
     </Card>
   ))}
-  <Card title="Browser Player" icon="information">
+  <Card title="Browser Player">
     <p>Included with Tilecast Server. No separate download. Experimental, with fewer device-management features than native Players.</p>
     <LinkButton href="/players/install-browser/" variant="secondary" icon="right-arrow">Browser setup</LinkButton>
   </Card>
@@ -78,7 +78,7 @@ const size = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MiB`;
   {release.assets.checksums && <p><a href={release.assets.checksums.url}>Download SHA256SUMS</a></p>}
   <ul>
     {Object.entries(release.assets).filter(([key, asset]) => key !== "checksums" && asset?.sha256).map(([, asset]) => (
-      <li><strong>{asset.name}</strong> <code class="checksum">{asset.sha256}</code></li>
+      <li><strong>{asset?.name}</strong> <code class="checksum">{asset?.sha256}</code></li>
     ))}
   </ul>
   <p><a href="/reference/releases/#check-a-download">How to verify a download</a></p>
