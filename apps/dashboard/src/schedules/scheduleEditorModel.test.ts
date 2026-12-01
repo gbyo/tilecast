@@ -187,7 +187,11 @@ describe("Schedule draft", () => {
 
   it("removes only location targets when switching to Display Control", () => {
     const base = complete();
-    const location = { type: "location" as const, id: "loc-1", name: "Library" };
+    const location = {
+      type: "location" as const,
+      id: "loc-1",
+      name: "Library",
+    };
     const mode = withPresentationMode(
       { ...base, targets: [...base.targets, location] },
       "display_control",
