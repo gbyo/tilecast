@@ -27,16 +27,27 @@ export function MosaicCategoryFields({
   value: MosaicCategories;
   onChange: (next: MosaicCategories) => void;
   disabled?: boolean;
-  appearance?: "plain" | "cards";
+  appearance?: "plain" | "grouped";
 }) {
   const { t } = useTranslation("settings");
   const idPrefix = useId();
   return (
-    <FieldSet>
-      <FieldLegend variant="label" className="sr-only">
+    <FieldSet
+      className={appearance === "grouped" ? "min-w-0 gap-2" : undefined}
+    >
+      <FieldLegend
+        variant="label"
+        className={appearance === "plain" ? "sr-only" : undefined}
+      >
         {t("mosaic.categories.legend")}
       </FieldLegend>
-      <FieldGroup className={appearance === "cards" ? "gap-2" : "gap-3"}>
+      <FieldGroup
+        className={
+          appearance === "grouped"
+            ? "gap-0 divide-y divide-border rounded-lg border border-border"
+            : "gap-3"
+        }
+      >
         {categoryOrder.map((category) => {
           const id = `${idPrefix}-${category}`;
           const dependent = category !== "installation";
@@ -47,21 +58,12 @@ export function MosaicCategoryFields({
               orientation="horizontal"
               className={cn(
                 "items-start gap-3",
-                appearance === "cards" &&
-                  "rounded-lg border border-border p-3 transition-colors motion-reduce:transition-none",
-                appearance === "cards" &&
-                  value[category] &&
-                  "border-violet-200/80 bg-violet-50/50 dark:border-violet-900/70 dark:bg-violet-950/20",
+                appearance === "grouped" && "px-3 py-3",
               )}
               data-disabled={disabled || blocked ? "true" : undefined}
             >
               <Checkbox
                 id={id}
-                className={
-                  appearance === "cards"
-                    ? "size-5 data-checked:border-violet-700 data-checked:bg-violet-700 data-checked:text-white dark:data-checked:border-violet-500 dark:data-checked:bg-violet-600"
-                    : undefined
-                }
                 checked={value[category]}
                 disabled={disabled || blocked}
                 onCheckedChange={(checked) =>
@@ -69,12 +71,12 @@ export function MosaicCategoryFields({
                 }
                 aria-describedby={`${id}-description`}
               />
-              <FieldContent>
+              <FieldContent className="min-w-0">
                 <FieldLabel
                   htmlFor={id}
                   className={cn(
                     "font-medium",
-                    appearance === "cards" &&
+                    appearance === "grouped" &&
                       !disabled &&
                       !blocked &&
                       "cursor-pointer",

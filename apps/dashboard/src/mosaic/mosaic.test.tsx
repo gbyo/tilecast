@@ -168,6 +168,10 @@ describe("Mosaic consent prompt", () => {
     const dialog = await screen.findByRole("dialog", {
       name: "Help improve Tilecast",
     });
+    const fields = within(dialog).getByRole("group", {
+      name: "Information to share",
+    });
+    expect(within(fields).getAllByRole("checkbox")).toHaveLength(3);
     for (const name of [
       "Installation statistics",
       "Reliability and performance",
