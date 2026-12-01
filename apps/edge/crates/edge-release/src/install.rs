@@ -27,8 +27,7 @@ use std::path::{Component, Path, PathBuf};
 use sha2::{Digest as _, Sha256};
 
 use crate::desktop::{
-    CONFIG_NAME, CONNECTOR_UNIT, DesktopProfile, PROBE_SOCKET, PROBE_UNIT, RENDERER_UNIT, SOCKET_OWNER_DROP_INS,
-    SOCKET_UNIT,
+    CONNECTOR_UNIT, DesktopProfile, PROBE_SOCKET, PROBE_UNIT, RENDERER_UNIT, SOCKET_OWNER_DROP_INS, SOCKET_UNIT,
 };
 use crate::manifest::{
     DESKTOP_UNITS, DESKTOP_UNITS_DIR, KEY_OVERRIDE_FILE, MANIFEST_NAME, MAX_FILES, REQUIRED_UNITS, REQUIRED_USER_UNITS,
@@ -66,7 +65,7 @@ impl Layout {
             modules_load_dir: PathBuf::from("/usr/lib/modules-load.d"),
             user_unit_dir: PathBuf::from("/etc/systemd/user"),
             key_override: PathBuf::from(KEY_OVERRIDE_FILE),
-            desktop_config: Path::new("/etc/tilecast-edge").join(CONFIG_NAME),
+            desktop_config: PathBuf::from(edge_platform::paths::DESKTOP_PROFILE_FILE),
         }
     }
 
@@ -800,6 +799,7 @@ pub fn free_bytes(path: &Path) -> std::io::Result<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::desktop::CONFIG_NAME;
     use crate::testing::{Signer, layout, rehash, write_desktop_units};
 
     #[test]

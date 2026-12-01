@@ -218,6 +218,10 @@ It does not count as a renderer crash or a software update failure by itself.
   health and diagnostics, with no inference of visible playback from
   window focus, frame scheduling, or a screenshot. Playback evidence
   still follows the [Activity event contract](activity-event-contract.md).
+  Edge reads the presence of the root-owned desktop profile at startup.
+  Runtime progress drives local playback health and recovery. Until Edge
+  has qualified compositor feedback, desktop mode withholds playback
+  Activity, heartbeat playback claims, and settlement evidence.
 - **Preview and Watch Live.** Continue to capture Edge's own presentation.
   Mark capture unavailable when session loss makes the renderer
   unavailable. A capture cannot prove that another person saw the window.

@@ -219,19 +219,21 @@ fn iso(ms: i64) -> Option<String> {
 /// committed and pending manifest versions, and what the renderer is actually
 /// showing and why.
 pub async fn build_heartbeat(context: &DaemonContext) -> serde_json::Value {
-    let (renderer, current, current_item, remote_web_available, recovery, native_services) = {
+    let (renderer, current, current_item, can_report_playback, remote_web_available, recovery, native_services) = {
         let presentation = context.presentation.lock().await;
         let (remote_web, connected, restarting) = presentation.remote_web();
         (
             presentation.status(),
             presentation.current().cloned(),
             presentation.current_item(),
+            presentation.can_report_playback(),
             connected && !restarting && remote_web.is_some_and(|status| status.available),
             presentation.recovery_report(),
             presentation.native_plugin_capabilities(),
         )
     };
-    let healthy = renderer.state.as_str() == "healthy"
+    let healthy = can_report_playback
+        && renderer.state.as_str() == "healthy"
         && current
             .as_ref()
             .is_some_and(|active| active.source == crate::presentation::ActivationSource::ServerManifest)
@@ -336,7 +338,8 @@ pub async fn build_heartbeat(context: &DaemonContext) -> serde_json::Value {
             if let Some(next) = identity.next_transition_ms.and_then(iso) {
                 heartbeat["nextTransitionAt"] = serde_json::json!(next);
             }
-            if let Some((item, _)) = current_item.as_ref()
+            if can_report_playback
+                && let Some((item, _)) = current_item.as_ref()
                 && let Some(item) = heartbeat_item_id(item)
             {
                 // The item's start time is not a heartbeat field: the server's

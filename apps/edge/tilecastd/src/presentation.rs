@@ -192,6 +192,8 @@ pub struct PresentationEngine {
     last_restart: Option<(ShortToken, Timestamp)>,
     /// Proof-of-play signals for the activity task.
     activity: Option<crate::activity::Handle>,
+    /// A desktop session can render while the compositor hides its surface.
+    requires_compositor_evidence: bool,
     /// Corrected-minus-local wall offset handed to the runtime for
     /// time-dependent projection (countdowns, date-selected records).
     clock_offset_ms: i64,
@@ -249,6 +251,7 @@ impl PresentationEngine {
             restart_count: 0,
             last_restart: None,
             activity: None,
+            requires_compositor_evidence: false,
             clock_offset_ms: 0,
             loopback_port: None,
             // Edge provides no native plugin services yet, so a contribution
@@ -272,6 +275,16 @@ impl PresentationEngine {
 
     pub fn set_clock_offset(&mut self, offset_ms: i64) {
         self.clock_offset_ms = offset_ms;
+    }
+
+    /// Set from the local installation profile before the daemon runs any
+    /// activation. Runtime progress still drives local playback and recovery.
+    pub(crate) fn require_compositor_evidence(&mut self) {
+        self.requires_compositor_evidence = true;
+    }
+
+    pub(crate) fn can_report_playback(&self) -> bool {
+        !self.requires_compositor_evidence
     }
 
     pub fn set_loopback_port(&mut self, port: u16) {
@@ -364,8 +377,9 @@ impl PresentationEngine {
             state = activation.document.state_name(),
             content = activation.content.len()
         );
-        if let Some(presented) =
-            crate::activity::presented(activation.source, activation.identity.as_ref(), &activation.document)
+        if self.can_report_playback()
+            && let Some(presented) =
+                crate::activity::presented(activation.source, activation.identity.as_ref(), &activation.document)
         {
             self.signal(crate::activity::Signal::Presented(presented));
         }
@@ -559,7 +573,9 @@ impl PresentationEngine {
             zone_id: report.zone_id.clone(),
         };
         let decision = self.native.progress(connection, &semantic, now);
-        if let Some(kind) = decision.activity_signal {
+        if self.can_report_playback()
+            && let Some(kind) = decision.activity_signal
+        {
             self.signal(crate::activity::Signal::Renderer {
                 kind,
                 item_id: report.item_id.as_ref().map(|id| id.as_str().to_owned()),
@@ -835,7 +851,7 @@ impl PresentationEngine {
             manifest_sha256: current.manifest(),
             target_manifest_sha256: None,
             accepted: self.current_is_accepted(),
-            evidence: self.current_has_activation_evidence(),
+            evidence: self.can_report_playback() && self.current_has_activation_evidence(),
         })
     }
 
@@ -1138,6 +1154,80 @@ mod tests {
             ManualClock::new(Timestamp::from_unix_millis(1_000).expect("test clock")),
             1_000,
         )
+    }
+
+    #[test]
+    fn desktop_runtime_progress_keeps_health_without_claiming_output_playback() {
+        let manifest = edge_protocol::Sha256Digest::parse(&"a".repeat(64)).unwrap();
+        let item_id = SafeText::new("image-1").unwrap();
+        for desktop in [false, true] {
+            let mut engine = engine();
+            if desktop {
+                engine.require_compositor_evidence();
+            }
+            let (activity, mut signals) = crate::activity::Handle::channel();
+            engine.set_activity(activity);
+            let connection = uuid::Uuid::new_v4();
+            engine.native.connected(connection, policy_time(1_000));
+            let document = serde_json::from_value(serde_json::json!({
+                "state": "playing",
+                "generation": 1,
+                "takeover": false,
+                "items": [{
+                    "id": "image-1", "kind": "image", "src": format!("tcmedia://sha256/{manifest}"),
+                    "durationMs": 10000, "fitMode": "contain", "audioEnabled": false, "volume": 1.0
+                }]
+            }))
+            .unwrap();
+            let reference = engine
+                .activate_server_presentation(
+                    PlaybackIdentity {
+                        manifest,
+                        manifest_version: 1,
+                        selection_source: "direct",
+                        playlist_id: None,
+                        layout_id: None,
+                        schedule_id: None,
+                        takeover_id: None,
+                        next_transition_ms: None,
+                    },
+                    document,
+                    vec![ContentRef {
+                        sha256: manifest,
+                        size_bytes: 100,
+                        mime_type: SafeText::new("image/png").unwrap(),
+                    }],
+                    vec![],
+                    ServerExtras::default(),
+                    1_000,
+                )
+                .unwrap();
+            engine.native.accepted(connection, semantic_ref(reference));
+            for kind in [EvidenceKind::ItemStarted, EvidenceKind::ImageShown] {
+                engine.progress_for(
+                    connection,
+                    &RendererProgress { activation: reference, kind, item_id: Some(item_id.clone()), zone_id: None },
+                    policy_time(1_010),
+                );
+            }
+
+            assert!(engine.current_has_meaningful_progress());
+            assert!(engine.current_has_activation_evidence());
+            let status = engine.presentation_status().unwrap();
+            assert!(status.accepted);
+            assert_eq!(status.evidence, !desktop);
+            if !desktop {
+                assert!(matches!(
+                    signals.try_recv().unwrap(),
+                    crate::activity::Signal::Presented(crate::activity::Presented::Playing { .. })
+                ));
+                assert!(matches!(
+                    signals.try_recv().unwrap(),
+                    crate::activity::Signal::Renderer { kind: crate::activity::RendererSignal::ItemStarted, .. }
+                ));
+            }
+            assert!(matches!(signals.try_recv(), Err(tokio::sync::mpsc::error::TryRecvError::Empty)));
+        }
     }
 
     #[test]
