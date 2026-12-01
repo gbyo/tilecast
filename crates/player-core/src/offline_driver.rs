@@ -295,6 +295,7 @@ async fn tick<H: OfflineActivationHost>(
                 match decision {
                     TrialDecision::Failed(failure) => {
                         held_until = state.record_failure(&binding, stored.digest, failure, time.local_ms).await;
+                        held_until = held_until.or(retry_at);
                         break 'pending;
                     }
                     TrialDecision::Promote => {
@@ -302,7 +303,20 @@ async fn tick<H: OfflineActivationHost>(
                             host.promoted();
                             return Some(time.local_ms.saturating_add(50));
                         }
-                        return retry_at;
+                        let deadline = state.trial_deadline_ms(stored.digest).unwrap_or(time.local_ms);
+                        if time.local_ms >= deadline {
+                            held_until = state
+                                .record_failure(
+                                    &binding,
+                                    stored.digest,
+                                    crate::TrialFailure::PromotionFailed,
+                                    time.local_ms,
+                                )
+                                .await
+                                .or(retry_at);
+                            break 'pending;
+                        }
+                        return earliest(Some(deadline), retry_at);
                     }
                     TrialDecision::AwaitEvidence { deadline_ms } => {
                         let next = show(state, host, &candidate, Some(current), &configuration, time).await;
@@ -334,7 +348,8 @@ async fn tick<H: OfflineActivationHost>(
                 );
             }
             if !host.supports(&resolved.requirements).await {
-                return retry_at;
+                held_until = retry_at;
+                break 'pending;
             }
             if let Some(active) = active_candidate.as_ref()
                 && let Some(current) = current.as_ref()
@@ -348,7 +363,8 @@ async fn tick<H: OfflineActivationHost>(
                 && plugin_only
             {
                 if state.pin(PinReason::ActivePresentation, &candidate).await.is_err() {
-                    return retry_at;
+                    held_until = retry_at;
+                    break 'pending;
                 }
                 // Recheck the durable target after resource verification.
                 if !state
@@ -381,13 +397,15 @@ async fn tick<H: OfflineActivationHost>(
                 .is_some_and(|current| current.source == ActivationSource::ServerManifest && current.playing);
             let grace_at = stored.stored_at.unix_millis().saturating_add(activation_grace_ms(&stored.document));
             if should_activate_pending(playing, takeover, item_boundary, time.local_ms, grace_at) {
-                if state.verify_content(&candidate).await.is_err() {
-                    return retry_at;
+                if state.pin(PinReason::PendingPresentation, &candidate).await.is_err() {
+                    held_until = retry_at;
+                    break 'pending;
                 }
                 // Durable before visible: a trial that takes the process down
                 // is known as interrupted after the restart.
                 if !state.start_trial(&binding, stored.digest, time.local_ms).await {
-                    return retry_at;
+                    held_until = retry_at;
+                    break 'pending;
                 }
                 match host.activate(&candidate, resolved.projection, time).await {
                     Ok(reference) => {
@@ -931,6 +949,91 @@ mod tests {
             assert_eq!(state.load().await.unwrap().active.unwrap().digest, digest);
             digest
         }
+    }
+
+    async fn stage_media_replacement(rig: &Rig) -> (Sha256Digest, Sha256Digest) {
+        let bytes = b"pending video";
+        let hash = Sha256Digest::of(bytes);
+        let path = rig._dir.path().join("source");
+        std::fs::write(&path, bytes).unwrap();
+        rig.store
+            .import_file(
+                &path,
+                hash,
+                bytes.len() as u64,
+                player_cas::IngestMeta {
+                    domain: player_state::repo::cas::Domain::Media,
+                    content_type: Some("video/mp4".into()),
+                    source: player_state::repo::cas::SourceKind::Local,
+                },
+            )
+            .await
+            .unwrap();
+        let mut next = manifest_document(&rig.binding, 2, "replacement");
+        let asset = uuid::Uuid::from_u128(100);
+        let variant = uuid::Uuid::from_u128(101);
+        next["assets"] = json!([{"assetId":asset,"variantId":variant,"sha256":hash.to_hex(),"fileSize":bytes.len(),"mimeType":"video/mp4","downloadPath":format!("/api/v1/player/assets/{asset}/variants/{variant}")}]);
+        next["playlist"]["items"] = json!([{"id":uuid::Uuid::from_u128(102),"assetId":asset,"variantId":variant,"assetType":"video","deliveryPolicy":"download"}]);
+        let pending = stage_pending(&rig.db, &rig.binding, next, rig.clock.now()).await;
+        (pending, hash)
+    }
+
+    #[tokio::test]
+    async fn broken_pending_media_does_not_block_committed_playlist_on_restart() {
+        let rig = rig().await;
+        let host = Host::new();
+        host.supported.store(true, Ordering::Relaxed);
+        let mut state = rig.coordinator();
+        let committed = rig.committed(&host, &mut state, 1).await;
+        let (pending, hash) = stage_media_replacement(&rig).await;
+        std::fs::remove_file(rig.store.verified_path(&hash).await.unwrap().unwrap()).unwrap();
+        drop(state);
+        let mut restarted = rig.coordinator();
+        let fresh = Host::new();
+        fresh.supported.store(true, Ordering::Relaxed);
+        assert!(tick(&mut restarted, &fresh, false).await.is_some());
+        assert_eq!(fresh.showing(), Some(committed));
+        assert_eq!(restarted.load().await.unwrap().pending.unwrap().digest, pending);
+        // The same target can activate once repaired, without a new publish.
+        let bytes = b"pending video";
+        rig.store
+            .import_file(
+                &rig._dir.path().join("source"),
+                hash,
+                bytes.len() as u64,
+                player_cas::IngestMeta {
+                    domain: player_state::repo::cas::Domain::Media,
+                    content_type: None,
+                    source: player_state::repo::cas::SourceKind::Local,
+                },
+            )
+            .await
+            .unwrap();
+        tick(&mut restarted, &fresh, true).await;
+        assert_eq!(fresh.showing(), Some(pending));
+    }
+
+    #[tokio::test]
+    async fn failed_promotion_rolls_back_at_trial_deadline() {
+        let rig = rig().await;
+        let host = Host::new();
+        host.supported.store(true, Ordering::Relaxed);
+        let mut state = rig.coordinator();
+        let committed = rig.committed(&host, &mut state, 1).await;
+        let (pending, hash) = stage_media_replacement(&rig).await;
+        host.evidence.store(false, Ordering::Relaxed);
+        tick(&mut state, &host, true).await;
+        assert_eq!(host.showing(), Some(pending));
+        host.evidence.store(true, Ordering::Relaxed);
+        std::fs::remove_file(rig.store.verified_path(&hash).await.unwrap().unwrap()).unwrap();
+        tick(&mut state, &host, false).await;
+        assert_eq!(host.showing(), Some(pending), "retry before deadline");
+        rig.clock
+            .set(Timestamp::from_unix_millis(rig.clock.now().unix_millis() + ACTIVATION_TRIAL_TIMEOUT_MS).unwrap());
+        tick(&mut state, &host, false).await;
+        assert_eq!(host.showing(), Some(committed));
+        let trial = state.load().await.unwrap().trial.unwrap();
+        assert_eq!(trial.reason.as_deref(), Some("promotion_failed"));
     }
 
     /// AirPlay Present outranks the committed selection and holds a pending

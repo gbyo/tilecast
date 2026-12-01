@@ -315,7 +315,7 @@ Sources implement one trait, `edge_cas::BlobSource`, and the `Fetcher` tries the
 
 ### 9.3 Pins, limits and eviction
 
-Pins have a reason and a holder: the active and pending presentation, prefetch, updates, renderer releases, migration and manual. Timed pins expire. The store keeps a byte limit and a reserved free-space floor; eviction removes unpinned objects, least recently used first, cheaper domains (media) before update and renderer artifacts.
+Pins have a reason and a holder: the active and pending presentation, prefetch, updates, renderer releases, migration and manual. Timed pins expire. The store keeps a byte limit and a reserved free-space floor. Under pressure, eviction removes idle unprotected partials first, then unpinned objects, least recently used first, cheaper domains (media) before update and renderer artifacts. A cache-clear command also removes idle unprotected partials. The store uses actual partial-file sizes for capacity checks, including after cancellation. The manifest worker holds a lease for all its required downloads until durable pending pins are committed.
 
 ### 9.4 Scrubbing
 
