@@ -32,6 +32,7 @@ const (
 	JobStart     = "start"
 	JobStop      = "stop"
 	JobRestart   = "restart"
+	JobSetupCode = "setup-code"
 )
 
 // Checkpoints recorded by a reconcile job.
@@ -73,6 +74,7 @@ type Supervisor struct {
 	logger  *slog.Logger
 	paths   Paths
 	probe   ReadinessProbe
+	setup   SetupStateProbe
 	policy  deployment.Policy
 	// ApplyTimeout bounds how long a reconcile waits for healthy services.
 	ApplyTimeout time.Duration
@@ -82,7 +84,7 @@ type Supervisor struct {
 func New(store *state.Store, secretStore *secrets.Store, engine Engine, manager *jobs.Manager, logger *slog.Logger, paths Paths) *Supervisor {
 	return &Supervisor{
 		store: store, secrets: secretStore, engine: engine, jobs: manager, logger: logger, paths: paths,
-		probe: httpReadiness, policy: deployment.DefaultPolicy(), ApplyTimeout: 5 * time.Minute,
+		probe: httpReadiness, setup: httpSetupState, policy: deployment.DefaultPolicy(), ApplyTimeout: 5 * time.Minute,
 	}
 }
 
@@ -103,9 +105,14 @@ func (s *Supervisor) project(ctx context.Context, generation state.Generation) (
 	if err != nil {
 		return nil, err
 	}
+	setupCode, err := s.secrets.Read(secrets.SetupCode)
+	if err != nil {
+		return nil, err
+	}
 	return deployment.Render(ctx, generation.Desired, deployment.Secrets{
 		PostgresPassword:       strings.TrimSpace(string(password)),
 		PresentationNetworkKey: strings.TrimSpace(string(key)),
+		SetupCode:              setupCode,
 	}, s.policy, s.paths.StateDir)
 }
 

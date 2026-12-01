@@ -123,3 +123,29 @@ func TestLogsAndJobs(t *testing.T) {
 		t.Fatalf("jobs: code %d, %s", code, stdout)
 	}
 }
+
+func TestSetupCodeCommand(t *testing.T) {
+	fixture, socket := serve(t)
+	code, _, stderr := run("setup-code", "--socket", socket)
+	if code != ExitUsage || !strings.Contains(stderr, "--yes") {
+		t.Fatalf("without confirmation: code = %d, stderr = %q", code, stderr)
+	}
+	code, stdout, stderr := run("setup-code", "--yes", "--socket", socket)
+	if code != ExitOK || !strings.Contains(stdout, "Setup code: ") || !strings.Contains(stdout, "Expires:") {
+		t.Fatalf("code = %d, stdout = %q, stderr = %q", code, stdout, stderr)
+	}
+	printed := strings.TrimSpace(strings.SplitN(strings.SplitN(stdout, "Setup code: ", 2)[1], "\n", 2)[0])
+	if len(printed) != 14 || printed == fixture.SetupCode {
+		t.Fatalf("printed code %q", printed)
+	}
+	code, stdout, _ = run("setup-code", "--yes", "--json", "--socket", socket)
+	var issued supervisor.IssuedSetupCode
+	if code != ExitOK || json.Unmarshal([]byte(stdout), &issued) != nil || issued.Code == "" || issued.Code == printed {
+		t.Fatalf("json: code = %d, stdout = %q", code, stdout)
+	}
+	fixture.Supervisor.SetSetupStateProbe(func(context.Context, string) (bool, error) { return false, nil })
+	code, _, stderr = run("setup-code", "--yes", "--socket", socket)
+	if code != ExitFailure || !strings.Contains(stderr, "already complete") {
+		t.Fatalf("after setup: code = %d, stderr = %q", code, stderr)
+	}
+}

@@ -91,6 +91,13 @@ func (c *Client) Reconcile(ctx context.Context) (state.Job, error) {
 	return job, err
 }
 
+// IssueSetupCode replaces the setup code and returns the new code.
+func (c *Client) IssueSetupCode(ctx context.Context) (supervisor.IssuedSetupCode, error) {
+	var issued supervisor.IssuedSetupCode
+	err := c.do(ctx, http.MethodPost, "/v1/setup-code", struct{}{}, &issued)
+	return issued, err
+}
+
 // ServiceAction starts a start, stop, or restart job.
 func (c *Client) ServiceAction(ctx context.Context, action string, services []string) (state.Job, error) {
 	var job state.Job

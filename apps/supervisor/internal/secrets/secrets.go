@@ -21,6 +21,10 @@ import (
 const (
 	PostgresPassword       = "postgres_password"
 	PresentationNetworkKey = "presentation_network_key"
+	// SetupCode is the hash document of the one-time setup code. It is the
+	// only secret that the Supervisor replaces, and only on an explicit
+	// request from a local administrator.
+	SetupCode = "setup_code"
 )
 
 // maxSecretBytes caps a secret file. Every Managed secret is a short token.
@@ -147,6 +151,57 @@ func (s *Store) Read(name string) ([]byte, error) {
 		return nil, fmt.Errorf("%w: %s is empty", ErrUnsafeFile, name)
 	}
 	return value, nil
+}
+
+// Put creates a secret with value. It fails with fs.ErrExist when the
+// secret exists.
+func (s *Store) Put(name string, value []byte) error {
+	if err := validName(name); err != nil {
+		return err
+	}
+	if len(value) == 0 || len(value) > maxSecretBytes {
+		return fmt.Errorf("secret %s: invalid length %d", name, len(value))
+	}
+	return s.writeNew(name, value)
+}
+
+// replaceable lists the secrets that may be replaced. Replacing a database
+// password or a data encryption key would make existing data unreadable.
+var replaceable = map[string]bool{SetupCode: true}
+
+// Replace atomically replaces a replaceable secret. A crash leaves either
+// the old or the new content, never a partial file.
+func (s *Store) Replace(name string, value []byte) error {
+	if err := validName(name); err != nil {
+		return err
+	}
+	if !replaceable[name] {
+		return fmt.Errorf("secret %s is never replaced", name)
+	}
+	if len(value) == 0 || len(value) > maxSecretBytes {
+		return fmt.Errorf("secret %s: invalid length %d", name, len(value))
+	}
+	if info, err := s.root.Lstat(name); err == nil && !info.Mode().IsRegular() {
+		return fmt.Errorf("%w: %s", ErrUnsafeFile, name)
+	}
+	temp := "." + name + ".replace"
+	_ = s.root.Remove(temp)
+	file, err := s.root.OpenFile(temp, os.O_WRONLY|os.O_CREATE|os.O_EXCL|syscall.O_NOFOLLOW, 0o600)
+	if err != nil {
+		return fmt.Errorf("create secret %s: %w", name, err)
+	}
+	_, writeErr := file.Write(value)
+	syncErr := file.Sync()
+	closeErr := file.Close()
+	if err := errors.Join(writeErr, syncErr, closeErr); err != nil {
+		_ = s.root.Remove(temp)
+		return fmt.Errorf("write secret %s: %w", name, err)
+	}
+	if err := s.root.Rename(temp, name); err != nil {
+		_ = s.root.Remove(temp)
+		return fmt.Errorf("replace secret %s: %w", name, err)
+	}
+	return syncDir(s.dir)
 }
 
 // Exists reports whether the secret exists. It does not validate the file.

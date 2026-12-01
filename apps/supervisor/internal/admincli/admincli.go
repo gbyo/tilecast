@@ -121,7 +121,7 @@ To manage content and screens remotely, use the tilecast CLI or Studio.`,
 		serviceCommand(opts, supervisor.JobStart, "Start the managed services", false),
 		serviceCommand(opts, supervisor.JobStop, "Stop the managed services (signage stops updating; Players keep offline playback)", true),
 		serviceCommand(opts, supervisor.JobRestart, "Restart the managed services", true),
-		repairCommand(opts), jobsCommand(opts),
+		repairCommand(opts), jobsCommand(opts), setupCodeCommand(opts),
 	)
 	return root
 }
@@ -404,26 +404,9 @@ func (o *options) follow(cmd *cobra.Command, job state.Job, noWait bool) error {
 	if noWait {
 		return o.print(cmd, job, func(w io.Writer) { fmt.Fprintf(w, "Started job %s.\n", job.ID) })
 	}
-	o.progress(cmd, "Job %s started (%s).", job.ID, job.Kind)
-	lastPhase := ""
-	for !job.Finished() {
-		select {
-		case <-cmd.Context().Done():
-			o.progress(cmd, "Stopped waiting. The job continues; check it with: tilecast-admin jobs %s", job.ID)
-			return &exitError{code: ExitFailure, err: cmd.Context().Err()}
-		case <-time.After(750 * time.Millisecond):
-		}
-		ctx, cancel := o.context(cmd.Context())
-		next, err := o.client().Job(ctx, job.ID)
-		cancel()
-		if err != nil {
-			return err
-		}
-		job = next
-		if job.Phase != lastPhase && job.Phase != "" {
-			o.progress(cmd, "  %s (%d%%)", job.Phase, job.Progress)
-			lastPhase = job.Phase
-		}
+	job, err := o.wait(cmd, job)
+	if err != nil {
+		return err
 	}
 	if err := o.print(cmd, job, func(w io.Writer) {
 		if job.Status == state.JobSucceeded {
@@ -440,6 +423,75 @@ func (o *options) follow(cmd *cobra.Command, job state.Job, noWait bool) error {
 		return &exitError{code: ExitJobFailed, err: fmt.Errorf("job %s %s: %s", job.ID, job.Status, message)}
 	}
 	return nil
+}
+
+// wait polls a job until it finishes and reports phase changes.
+func (o *options) wait(cmd *cobra.Command, job state.Job) (state.Job, error) {
+	o.progress(cmd, "Job %s started (%s).", job.ID, job.Kind)
+	lastPhase := ""
+	for !job.Finished() {
+		select {
+		case <-cmd.Context().Done():
+			o.progress(cmd, "Stopped waiting. The job continues; check it with: tilecast-admin jobs %s", job.ID)
+			return job, &exitError{code: ExitFailure, err: cmd.Context().Err()}
+		case <-time.After(750 * time.Millisecond):
+		}
+		ctx, cancel := o.context(cmd.Context())
+		next, err := o.client().Job(ctx, job.ID)
+		cancel()
+		if err != nil {
+			return job, err
+		}
+		job = next
+		if job.Phase != lastPhase && job.Phase != "" {
+			o.progress(cmd, "  %s (%d%%)", job.Phase, job.Progress)
+			lastPhase = job.Phase
+		}
+	}
+	return job, nil
+}
+
+func setupCodeCommand(opts *options) *cobra.Command {
+	command := &cobra.Command{
+		Use:   "setup-code",
+		Short: "Issue a new one-time code for first-run setup",
+		Long: `setup-code issues a new one-time setup code and restarts Tilecast Server so
+that it accepts the new code. Every earlier code stops working. The code is
+valid for 24 hours and only until the first Owner account exists.
+
+The code is printed once. Tilecast does not store it.`,
+		Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			if err := opts.confirm(cmd, "This replaces the current setup code and restarts Tilecast Server."); err != nil {
+				return err
+			}
+			ctx, cancel := opts.context(cmd.Context())
+			issued, err := opts.client().IssueSetupCode(ctx)
+			cancel()
+			if err != nil {
+				return err
+			}
+			job, err := opts.wait(cmd, issued.Job)
+			if err != nil {
+				return err
+			}
+			issued.Job = job
+			if job.Status != state.JobSucceeded {
+				message := string(job.Status)
+				if job.Error != nil {
+					message = job.Error.Message
+				}
+				return &exitError{code: ExitJobFailed, err: fmt.Errorf("job %s %s: %s. The new code is not active", job.ID, job.Status, message)}
+			}
+			return opts.print(cmd, issued, func(w io.Writer) {
+				fmt.Fprintf(w, "Setup code: %s\n", issued.Code)
+				fmt.Fprintf(w, "Expires:    %s\n", issued.ExpiresAt.Local().Format("2006-01-02 15:04 MST"))
+				fmt.Fprintln(w, "Open Tilecast Studio and enter this code to create the first Owner account.")
+			})
+		},
+	}
+	command.Flags().BoolVarP(&opts.yes, "yes", "y", false, "do not ask for confirmation")
+	return command
 }
 
 func (o *options) confirm(cmd *cobra.Command, prompt string) error {

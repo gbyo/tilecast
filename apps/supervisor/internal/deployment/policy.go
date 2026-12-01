@@ -39,7 +39,7 @@ var serviceVolumes = map[string]map[string]string{
 }
 
 var serviceSecrets = map[string][]string{
-	ServiceServer:   {"database_url", "presentation_network_key"},
+	ServiceServer:   {"database_url", "presentation_network_key", "setup_code"},
 	ServicePostgres: {"postgres_password"},
 }
 
@@ -50,7 +50,7 @@ var serviceNetworks = map[string][]string{
 
 var serverEnvironment = []string{
 	"TILECAST_ENV", "TILECAST_HTTP_ADDR", "TILECAST_DATABASE_URL_FILE",
-	"TILECAST_PRESENTATION_NETWORK_KEY_FILE", "TILECAST_PUBLIC_URL",
+	"TILECAST_PRESENTATION_NETWORK_KEY_FILE", "TILECAST_SETUP_CODE_FILE", "TILECAST_PUBLIC_URL",
 	"TILECAST_COOKIE_SECURE", "TILECAST_MDNS_ENABLED", "TILECAST_MEDIA_ROOT",
 	"TILECAST_UPDATE_ROOT", "TILECAST_BACKUP_ROOT",
 }
@@ -95,7 +95,7 @@ func CheckProject(project *types.Project, desired DesiredState, policy Policy) e
 	if len(project.Configs) > 0 {
 		add("configs are not allowed")
 	}
-	if names := slices.Sorted(maps.Keys(project.Secrets)); !slices.Equal(names, []string{"database_url", "postgres_password", "presentation_network_key"}) {
+	if names := slices.Sorted(maps.Keys(project.Secrets)); !slices.Equal(names, []string{"database_url", "postgres_password", "presentation_network_key", "setup_code"}) {
 		add("secrets %v are not the managed set", names)
 	}
 	for name, secret := range project.Secrets {
