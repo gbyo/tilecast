@@ -67,6 +67,54 @@ const links = [
 }
 
 <script>
+  const wordmark = document.querySelector<HTMLAnchorElement>(".home-wordmark");
+  if (wordmark) {
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    const hoverCapable = matchMedia("(any-hover: hover)");
+    let hovered = false;
+    const isActive = () =>
+      (hovered && hoverCapable.matches) || wordmark.matches(":focus-visible");
+
+    const startIfActive = () => {
+      if (isActive() && !reducedMotion.matches) {
+        wordmark.classList.add("is-casting");
+      }
+    };
+
+    wordmark.addEventListener("pointerenter", (event) => {
+      if (event.pointerType === "touch") return;
+      hovered = true;
+      startIfActive();
+    });
+    const clearHover = () => {
+      hovered = false;
+    };
+    wordmark.addEventListener("pointerleave", clearHover);
+    wordmark.addEventListener("pointercancel", clearHover);
+    wordmark.addEventListener("focus", startIfActive);
+    wordmark.addEventListener("keydown", startIfActive);
+
+    // Keep running until all three paths return to their resting geometry.
+    // Re-entering during that cycle simply keeps the current animation going.
+    wordmark.addEventListener("animationend", (event) => {
+      if (event.animationName !== "tc-wordmark-screen") return;
+      wordmark.classList.remove("is-casting");
+      // A finite cycle has already settled, even if this event is delayed.
+      // Flush the class removal so another cycle can start without a cut.
+      if (event.target instanceof Element) {
+        void getComputedStyle(event.target).animationName;
+      }
+      startIfActive();
+    });
+
+    reducedMotion.addEventListener("change", () => {
+      if (reducedMotion.matches) wordmark.classList.remove("is-casting");
+      else startIfActive();
+    });
+    hoverCapable.addEventListener("change", startIfActive);
+    startIfActive();
+  }
+
   const menu = document.querySelector<HTMLElement>("#tilecast-home-menu");
   const menuButton = document.querySelector<HTMLButtonElement>(".home-menu-button");
   menu?.addEventListener("toggle", () => {
