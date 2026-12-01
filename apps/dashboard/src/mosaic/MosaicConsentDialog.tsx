@@ -97,24 +97,24 @@ export function MosaicConsentDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[calc(100dvh-2rem)] max-w-lg flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] max-w-lg flex-col gap-0 overflow-hidden p-0">
         <div className="min-h-0 overflow-y-auto overscroll-contain">
-          <DialogHeader className="relative isolate gap-3 overflow-hidden border-b border-violet-200/50 bg-linear-to-br from-violet-100/80 via-purple-50/60 to-popover p-5 pe-14 sm:p-6 sm:pe-14 dark:border-violet-900/50 dark:from-violet-950/70 dark:via-violet-950/25">
-            <div className="flex items-center gap-2.5">
-              <MosaicMark className="size-10" />
-              <span className="text-sm font-semibold tracking-tight text-violet-800 dark:text-violet-300">
+          <DialogHeader className="gap-2 bg-linear-to-b from-violet-100/60 to-popover px-5 pt-5 pb-2 sm:px-6 sm:pt-6 dark:from-violet-950/40">
+            <div className="flex items-center gap-2 pe-10">
+              <MosaicMark className="size-8" />
+              <span className="text-sm font-medium text-violet-800 dark:text-violet-300">
                 {t("mosaic.title")}
               </span>
             </div>
-            <DialogTitle className="text-2xl leading-tight font-semibold tracking-tight text-foreground">
+            <DialogTitle className="text-xl leading-snug font-semibold">
               {t("mosaic.dialog.title")}
             </DialogTitle>
-            <DialogDescription className="max-w-prose leading-relaxed">
+            <DialogDescription className="leading-normal">
               {t("mosaic.dialog.description")}
             </DialogDescription>
           </DialogHeader>
 
-          <div className="grid gap-4 p-5 sm:p-6">
+          <div className="grid gap-4 px-5 pt-2 pb-5 sm:px-6 sm:pb-6">
             {status.consent === "pending" ? (
               <p className="text-sm leading-relaxed text-muted-foreground">
                 {t("mosaic.pending.body")}
@@ -124,25 +124,22 @@ export function MosaicConsentDialog({
               value={categories}
               onChange={setCategories}
               disabled={save.isPending}
-              appearance="cards"
+              appearance="grouped"
             />
-            <div className="flex items-start gap-2.5 text-sm leading-relaxed text-muted-foreground">
-              <ShieldCheckIcon
-                aria-hidden="true"
-                className="mt-0.5 size-4 shrink-0 text-violet-700 dark:text-violet-300"
-              />
-              <p>
+            <Alert role="note" className="bg-muted/30">
+              <ShieldCheckIcon aria-hidden="true" />
+              <AlertDescription className="text-start">
                 {t("mosaic.dialog.privacy")}{" "}
                 <a
                   href={status.documentation}
                   target="_blank"
                   rel="noreferrer noopener"
-                  className="rounded-sm font-medium text-foreground underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  className="rounded-sm font-medium text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                   {t("mosaic.privacyLink")}
                 </a>
-              </p>
-            </div>
+              </AlertDescription>
+            </Alert>
             <MosaicReportPreview categories={categories} />
             {save.error && !conflict ? (
               <Alert variant="destructive">
@@ -156,10 +153,10 @@ export function MosaicConsentDialog({
           </div>
         </div>
         {/* Keep both choices visible while the report preview scrolls. */}
-        <DialogFooter className="mx-0 mb-0 shrink-0 flex-col gap-2 bg-popover p-4 sm:flex-row sm:px-6">
+        <DialogFooter className="mx-0 mb-0 shrink-0 flex-col sm:flex-row sm:px-6">
           <Button
             variant="outline"
-            className="min-h-11 flex-1 whitespace-normal"
+            className="h-auto min-h-10 flex-1 py-2 whitespace-normal"
             disabled={save.isPending}
             onClick={() => save.mutate("decline")}
           >
@@ -169,7 +166,7 @@ export function MosaicConsentDialog({
             {t("mosaic.dialog.decline")}
           </Button>
           <Button
-            className="min-h-11 flex-1 border-violet-700 bg-violet-700 whitespace-normal text-white hover:bg-violet-800 dark:border-violet-600 dark:bg-violet-600 dark:hover:bg-violet-700"
+            className="h-auto min-h-10 flex-1 py-2 whitespace-normal"
             disabled={save.isPending}
             onClick={() => save.mutate("share")}
           >
