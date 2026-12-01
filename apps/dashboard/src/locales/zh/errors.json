@@ -53,6 +53,16 @@
     "confirmation_required": "请确认操作后继续。",
     "container_runtime_unavailable": "主机上的容器运行时未响应。",
     "supervisor_error": "Tilecast Supervisor 无法完成请求。",
-    "setup_code_not_used": "此安装实例不使用设置代码。"
+    "setup_code_not_used": "此安装实例不使用设置代码。",
+    "network_change_pending": "有一个网络更改正在等待确认。请先确认或取消它。",
+    "network_change_not_found": "没有等待中的网络更改。",
+    "network_change_not_ready": "网络更改仍在应用中。请稍后重试。",
+    "confirmation_origin": "请在新地址的 Studio 中确认更改。",
+    "mode_unavailable": "此版本不包含该远程访问方式所需的服务。",
+    "interfaces_unavailable": "无法读取主机接口。",
+    "owner_recovery_required": "您的通行密钥在新地址上将无法使用，且您没有其他第二验证因素。请先添加身份验证器应用或创建恢复码。",
+    "passkeys_acknowledgement_required": "为当前地址创建的通行密钥在新地址上将无法使用。请确认后继续。",
+    "local_player_url_unavailable": "此安装没有供播放器使用的本地地址。",
+    "preflight_failed": "检查发现了问题。请查看后重试。"
   }
 }

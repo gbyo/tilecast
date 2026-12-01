@@ -239,7 +239,10 @@
       "setup-code": "新设置代码",
       "email-settings": "电子邮件设置变更",
       "server-credential": "Server 凭据轮换",
-      "other": "维护"
+      "other": "维护",
+      "network-change": "网络更改",
+      "network-confirm": "网络更改（已恢复）",
+      "network-reset": "网络重置"
     },
     "requester": {
       "studioUser": "Studio 中的 {{name}}",
@@ -265,7 +268,10 @@
       "stop": "正在停止…",
       "restart": "重新启动...",
       "setup-code": "正在保存设置代码…",
-      "server-credential": "正在替换凭据…"
+      "server-credential": "正在替换凭据…",
+      "preflight": "正在检查主机…",
+      "verify-routes": "正在检查每个地址…",
+      "awaiting-confirmation": "正在等待从新地址确认…"
     },
     "checkpoints": {
       "rendered": "配置已准备",
@@ -279,7 +285,12 @@
       "setup-code-stored": "设置代码已保存",
       "start-done": "服务已启动",
       "stop-done": "服务已停止",
-      "restart-done": "服务已重启"
+      "restart-done": "服务已重启",
+      "network-prepared": "已保存恢复点",
+      "network-applied": "已保存新的网络设置",
+      "network-verified": "地址已响应",
+      "network-confirmed": "已从新地址确认",
+      "network-rolled-back": "已恢复之前的网络设置"
     },
     "errors": {
       "apply_failed": "服务未能启动。",
@@ -293,7 +304,14 @@
       "secret_write_failed": "无法保存受保护的文件。",
       "revision_conflict": "此操作等待期间配置已更改。",
       "state_unavailable": "Supervisor 无法记录操作。",
-      "other": "操作失败。"
+      "other": "操作失败。",
+      "preflight_failed": "在做任何更改之前，检查发现了问题。",
+      "confirmation_expired": "没有人及时确认新地址，因此已恢复之前的设置。",
+      "cancelled": "更改已取消，因此已恢复之前的设置。",
+      "proxy_config_failed": "HTTPS 代理未接受其配置。",
+      "network_change_pending": "有一个网络更改正在等待确认。",
+      "invalid_setting": "设置无效。",
+      "commit_failed": "更改已生效，但无法记录。请在主机上检查网络状态。"
     }
   },
   "logs": {
@@ -354,11 +372,237 @@
     "httpsOn": "开",
     "httpsOff": "关闭",
     "httpsOffHint": "当 Tilecast 可从可信局域网之外访问时，请使用 HTTPS。",
-    "listening": "对外发布地址",
-    "listeningHint": "Tilecast 接受连接的主机地址和端口。",
     "settingsTitle": "网络设置",
-    "managedReadOnly": "这些设置在安装 Tilecast 时选定，暂不支持在 Studio 中修改。",
-    "containerReadOnly": "这些设置由容器配置决定，Studio 不会修改。"
+    "containerReadOnly": "这些设置由容器配置决定，Studio 不会修改。",
+    "overviewTitle": "访问",
+    "overviewHint": "员工如何打开 Studio，屏幕如何连接。",
+    "change": "更改设置",
+    "managedSettings": "Supervisor 根据上方的网络设置设定这些值。",
+    "studioAddress": "Studio 地址",
+    "studioLocalHint": "员工在局域网中通过此地址打开 Studio。",
+    "studioRemoteHint": "员工可在任何地方通过此地址打开 Studio。登录、通行密钥和链接都使用此地址。",
+    "remoteAccess": "远程访问",
+    "legacy": "由早期版本保存。保存更改后会以当前格式存储。",
+    "modes": {
+      "none": "关闭：仅限局域网",
+      "managed-https": "托管 HTTPS",
+      "cloudflare-tunnel": "Cloudflare Tunnel",
+      "external-proxy": "您的反向代理"
+    },
+    "playerKinds": {
+      "local": "本网络中的屏幕",
+      "remote": "其他地点的屏幕"
+    },
+    "playerHints": {
+      "local": "直接连接。断网时仍可正常工作。",
+      "remote": "通过公共 HTTPS 地址连接。"
+    },
+    "certificate": {
+      "valid": "有效期至 {{date}}",
+      "expiring": "将于 {{date}} 过期",
+      "invalid": "证书不受信任",
+      "unreachable": "无法访问"
+    },
+    "httpsLocal": "局域网中不使用",
+    "discovery": "发现",
+    "discoveryStates": {
+      "disabled": "关闭",
+      "starting": "正在启动",
+      "advertising": "开启",
+      "advertisingAs": "开启，名称为“{{name}}”",
+      "unavailable": "不可用",
+      "failed": "失败",
+      "not-advertised": "未广播"
+    },
+    "discoveryFallback": "输入地址后，屏幕仍可连接。",
+    "recovery": "恢复地址",
+    "recoveryHint": "仅在主机本身上可用，例如通过 SSH 隧道。当所有其他地址都无法使用时使用。",
+    "lastResult": {
+      "rolledBack": "上一次网络更改已撤销",
+      "rejected": "上一次网络更改未应用",
+      "codes": {
+        "confirmation_expired": "没有人及时从新地址确认，因此已恢复之前的设置。",
+        "cancelled": "更改已取消，因此已恢复之前的设置。",
+        "interrupted": "主机在更改期间重启，因此已恢复之前的设置。",
+        "preflight_failed": "在做任何更改之前，检查发现了问题。",
+        "other": "已恢复之前的设置。"
+      }
+    },
+    "connectTitle": "连接屏幕",
+    "connectHint": "在 Tilecast Player 中输入此地址，或使用命令安装 Linux 播放器。",
+    "connectKinds": {
+      "local": "本网络",
+      "remote": "其他地点"
+    },
+    "connectDescriptions": {
+      "local": "用于本地点的屏幕。它们直接访问 Tilecast，断网期间仍会继续更新。",
+      "remote": "用于其他地点的屏幕。它们通过公共 HTTPS 地址连接。"
+    },
+    "connectAddress": "服务器地址",
+    "connectLinux": "Linux 播放器",
+    "copy": "复制{{label}}",
+    "copied": "已复制",
+    "copyFailed": "无法复制。请选中文本后复制。",
+    "pending": {
+      "applyingTitle": "正在应用网络更改",
+      "applying": "Tilecast 正在应用并检查新设置。Studio 可能会重新连接。",
+      "waitingTitle": "确认新地址",
+      "confirmHere": "您已通过 {{origin}} 打开 Studio。请确认此地址可用以保留更改。",
+      "confirmThere": "在 {{origin}} 打开 Studio，登录后在那里确认更改。在此之前，当前地址仍然可用。",
+      "deadline": "剩余时间：{{minutes}}:{{seconds}}。若未确认，将恢复之前的设置。",
+      "confirm": "保留此地址",
+      "open": "打开新地址",
+      "cancel": "取消并恢复",
+      "recovery": "如果所有地址都无法使用，请在主机上运行 sudo tilecast-admin network cancel，或通过 SSH 隧道打开 {{url}}。"
+    },
+    "checks": {
+      "address_present": "{{value}} 是此主机的地址",
+      "address_missing": "此地址不在主机上。请选择当前地址。",
+      "address_dynamic": "该地址由 DHCP 分配，可能会变化。请在路由器中为此主机保留该地址。",
+      "interface_down": "接口 {{value}} 未连接。",
+      "interface_internal": "该地址属于内部接口 {{value}}。",
+      "interfaces_unreadable": "无法读取主机接口。",
+      "discovery_interface": "在 {{value}} 上广播发现信息",
+      "discovery_interface_missing": "发现接口 {{value}} 无法广播。",
+      "port_free": "{{value}} 空闲",
+      "port_in_use": "其他程序正在使用 {{value}}。Tilecast 不会停止或替换它。请选择其他地址或端口，或将该服务用作反向代理。",
+      "ports_unknown": "无法列出其他容器的端口。",
+      "dns_resolved": "该名称解析为 {{value}}",
+      "dns_unresolved": "该名称尚无法解析。请先创建 DNS 记录；新记录可能需要几分钟才会生效。",
+      "dns_local": "该名称解析为 {{value}}，证书颁发机构无法访问该地址。",
+      "route_ok": "{{value}} 以此安装的身份响应",
+      "tls_invalid": "该地址尚未提供受信任的证书。",
+      "timeout": "该地址未及时响应。",
+      "unreachable": "无法访问该地址。",
+      "unsafe_target": "该名称解析到检查不会访问的地址。",
+      "cloudflare_access": "Cloudflare Access 要求登录。屏幕无法登录；请为 Tilecast 添加绕过策略。",
+      "cloudflare_challenge": "Cloudflare 显示质询页面。屏幕无法通过；请为此主机名关闭质询。",
+      "cloudflare_blocked": "Cloudflare 阻止了请求。请检查此主机名的 WAF、机器人和 Access 规则。",
+      "tunnel_no_route": "Cloudflare 没有此主机名的已连接隧道。请检查令牌和已发布的应用程序路由。",
+      "tunnel_bad_origin": "隧道路由没有指向 Tilecast。请将其服务设置为 http://server:8080。",
+      "redirected": "该地址进行了重定向而不是直接响应。请将其直接指向 Tilecast。",
+      "http_status": "该地址返回了错误，而不是 Tilecast。",
+      "not_tilecast": "该地址有响应，但不是 Tilecast。",
+      "identity_mismatch": "该地址指向另一个 Tilecast 安装。"
+    },
+    "setups": {
+      "simplest": "最简单",
+      "unavailable": "此版本不包含该方式。",
+      "local": {
+        "title": "仅限局域网",
+        "description": "Studio 和屏幕使用本网络中的地址。互联网上无法访问任何内容。"
+      },
+      "mixed": {
+        "title": "本地屏幕，远程 Studio",
+        "description": "员工可在任何地方打开 Studio。本地点的屏幕通过局域网连接，断网时仍可正常工作。"
+      },
+      "cloudflare-tunnel": {
+        "title": "Cloudflare Tunnel",
+        "description": "使用免费的 Cloudflare 隧道。无需在路由器上开放端口。需要您的 Cloudflare 账户中有一个域名。"
+      },
+      "managed-https": {
+        "title": "使用您的域名启用 HTTPS",
+        "description": "Tilecast 为您的域名获取并续订证书。需要将端口 80 和 443 转发到此主机。"
+      },
+      "external-proxy": {
+        "title": "您的反向代理",
+        "description": "您已在使用 Caddy、nginx、Traefik、Apache 或其他代理。Tilecast 为其提供上游地址并检查结果。"
+      }
+    },
+    "validation": {
+      "localAddress": "请选择此主机的地址。",
+      "port": "请输入 1 到 65535 之间的端口。",
+      "hostnameFormat": "只能使用字母、数字、连字符和点。",
+      "hostname": {
+        "required": "请输入公共主机名。",
+        "format": "请使用字母、数字、连字符和点，例如 signage.example.org。",
+        "notPublic": "请输入完整的公共名称，例如 signage.example.org。"
+      },
+      "proxyAddresses": "请至少选择一个地址。",
+      "email": "请输入电子邮件地址，或留空。",
+      "tokenRequired": "请粘贴隧道令牌。",
+      "tokenFormat": "这看起来不像隧道令牌。请复制 --token 后面的长值。"
+    },
+    "wizard": {
+      "loadingInterfaces": "正在读取主机地址…",
+      "step": "第 {{current}} 步，共 {{total}} 步",
+      "chooseTitle": "应如何访问 Tilecast？",
+      "detailsTitle": "详细信息",
+      "reviewTitle": "检查并应用",
+      "check": "检查",
+      "checking": "正在检查地址、端口和 DNS…",
+      "checkAgain": "重新检查",
+      "apply": "应用",
+      "mixedMode": "Studio 的远程访问方式",
+      "mixedHint": "其他地点的屏幕也可以使用此公共地址。",
+      "noAddresses": "没有可用地址",
+      "addressOption": "{{address}}（{{interface}}）",
+      "vpn": "VPN",
+      "localLegend": "局域网",
+      "localHint": "Studio 和屏幕使用此地址。",
+      "localMixedHint": "本地点的屏幕使用此地址。该地址必须保持不变，请在路由器中保留它。",
+      "localAddress": "地址",
+      "dhcpHint": "此地址由 DHCP 分配。请在路由器中为此主机保留该地址，以便屏幕始终能找到 Tilecast。",
+      "vpnHint": "这是 VPN 地址。只有 VPN 中的设备可以使用。",
+      "port": "端口",
+      "localHostname": "本地名称（可选）",
+      "localHostnameHint": "本地 DNS 解析到此地址的名称。留空则使用地址。",
+      "discovery": "让屏幕发现 Tilecast",
+      "discoveryHint": "本网络中的屏幕无需输入地址即可列出 Tilecast。",
+      "remoteLegend": "远程访问",
+      "hostname": "公共主机名",
+      "hostnameHint": {
+        "managed-https": "您所控制域名中的名称，其 DNS 记录指向您所在地点的公网地址。",
+        "cloudflare-tunnel": "已添加到 Cloudflare 的域名中的名称。Cloudflare 会为路由创建 DNS 记录。",
+        "external-proxy": "您的代理用于提供 Tilecast 的名称。"
+      },
+      "proxyAddresses": "监听地址",
+      "proxyAddressesHint": "Tilecast 仅在这些地址上发布端口 80 和 443。",
+      "acmeEmail": "联系电子邮件（可选）",
+      "acmeEmailHint": "证书颁发机构可能会就证书问题发送邮件到此地址。",
+      "httpsGuideTitle": "应用之前",
+      "httpsGuide": {
+        "dns": "为 {{hostname}} 创建 DNS 记录，指向您所在地点的公网 IP 地址。",
+        "ports": "在路由器中将 TCP 端口 80 和 443 转发到 {{address}}。",
+        "issue": "然后 Tilecast 会申请证书，可能需要一分钟。"
+      },
+      "tunnelGuideTitle": "在 Cloudflare 中设置隧道",
+      "tunnelGuide": {
+        "create": "在 Cloudflare 控制台中依次打开 Zero Trust、Networks、Tunnels，然后创建一个 Cloudflared 隧道。",
+        "token": "选择 Docker 作为环境，从命令中复制令牌，即 --token 后面的长值。",
+        "route": "为 <code>{{hostname}}</code> 添加已发布的应用程序路由，服务设置为 <code>http://server:8080</code>。",
+        "policies": "不要在此主机名前设置 Cloudflare Access 或机器人质询：屏幕无法通过。"
+      },
+      "token": "隧道令牌",
+      "tokenHint": "Tilecast 将其保存在主机上的受保护文件中，并且不会再次显示。",
+      "tokenStoredPlaceholder": "已保存。粘贴新令牌以替换。",
+      "tokenStoredHint": "留空则保留已保存的令牌。",
+      "proxyLocation": "您的代理在哪里运行？",
+      "proxyOnHost": "在此主机上",
+      "proxyElsewhere": "在本网络中的另一台计算机上",
+      "upstreamAddress": "代理连接的地址",
+      "publicPort": "公共 HTTPS 端口",
+      "proxyGuideTitle": "配置您的代理",
+      "proxyGuide": {
+        "upstream": "将公共主机名转发到此上游地址：",
+        "requirements": "保留 Host 标头，转发 WebSocket 升级，允许大文件上传，并使用受信任的证书。示例："
+      },
+      "upstream": "上游地址",
+      "proxyKinds": {
+        "caddy": "Caddy",
+        "nginx": "nginx",
+        "traefik": "Traefik",
+        "apache": "Apache"
+      },
+      "moves": "{{from}} → {{to}}",
+      "notReady": "请解决上述问题，然后重新检查。",
+      "confirmationTitle": "您需要确认新地址",
+      "confirmation": "更改后，请在 {{origin}} 打开 Studio 并确认。如果 10 分钟内未确认，Tilecast 将恢复当前设置。",
+      "passkeysBlockedTitle": "请先添加其他登录方式",
+      "passkeysBlocked": "您的通行密钥在新地址上将无法使用，且您的账户没有身份验证器应用或恢复码。请在账户设置中添加一种后再返回。",
+      "passkeysAcknowledge": "我了解需要重新添加通行密钥",
+      "passkeys_other": "有 {{count}} 个账户使用通行密钥。通行密钥与地址绑定，因此在新地址上将无法使用。这些用户需使用密码和另一个验证因素登录，然后添加新的通行密钥。"
+    }
   },
   "updates": {
     "installedTitle": "已安装的版本",
@@ -539,7 +783,8 @@
     "steps": {
       "check": "系统检查",
       "screen": "第一屏幕",
-      "finish": "完成"
+      "finish": "完成",
+      "network": "网络"
     },
     "check": {
       "title": "检查 Tilecast 是否就绪",
@@ -579,6 +824,14 @@
       "dismiss": "关闭"
     },
     "saveFailed": "无法保存设置进度。",
-    "timezoneSaveFailed": "无法保存所选时区。请重试，或稍后在常规设置中更改。"
+    "timezoneSaveFailed": "无法保存所选时区。请重试，或稍后在常规设置中更改。",
+    "network": {
+      "title": "选择访问 Tilecast 的方式",
+      "description": "仅限局域网的访问现已可用。如果员工需要在本地点以外使用 Studio，请添加远程访问。",
+      "loading": "正在读取网络设置…",
+      "choices": "您可以稍后在“设置 > 系统 > 网络”中更改。",
+      "remote": "设置远程访问",
+      "keep": "继续"
+    }
   }
 }

@@ -53,6 +53,16 @@
     "confirmation_required": "Confirma la operación para continuar.",
     "container_runtime_unavailable": "El entorno de ejecución de contenedores del host no respondió.",
     "supervisor_error": "Tilecast Supervisor no pudo completar la solicitud.",
-    "setup_code_not_used": "Esta instalación no utiliza un código de configuración."
+    "setup_code_not_used": "Esta instalación no utiliza un código de configuración.",
+    "network_change_pending": "Hay un cambio de red esperando confirmación. Confírmalo o cancélalo primero.",
+    "network_change_not_found": "No hay ningún cambio de red en espera.",
+    "network_change_not_ready": "El cambio de red aún se está aplicando. Inténtalo de nuevo en un momento.",
+    "confirmation_origin": "Confirma el cambio desde Studio en la nueva dirección.",
+    "mode_unavailable": "Esta versión no incluye el servicio de ese método de acceso remoto.",
+    "interfaces_unavailable": "No se pudieron leer las interfaces del equipo.",
+    "owner_recovery_required": "Tus claves de acceso dejan de funcionar en la nueva dirección y no tienes otro segundo factor. Añade antes una aplicación de autenticación o crea códigos de recuperación.",
+    "passkeys_acknowledgement_required": "Las claves de acceso creadas para la dirección actual dejan de funcionar en la nueva. Confírmalo para continuar.",
+    "local_player_url_unavailable": "Esta instalación no tiene una dirección local para los reproductores.",
+    "preflight_failed": "Las comprobaciones encontraron un problema. Revísalas e inténtalo de nuevo."
   }
 }

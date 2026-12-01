@@ -74,8 +74,32 @@ func validInstallBaseURL(value string) bool {
 	return err == nil && (parsed.Scheme == "http" || parsed.Scheme == "https") && parsed.Host != "" && parsed.User == nil && parsed.RawQuery == "" && parsed.Fragment == ""
 }
 
+// installTarget selects the address an installer writes. ?network=local
+// selects the configured local Player address of an installation where
+// staff use a public origin and Players stay on the local network. The
+// choice is between two configured values; the request Host never
+// decides it.
+func (s *server) installTarget(w http.ResponseWriter, r *http.Request) (string, bool) {
+	switch r.URL.Query().Get("network") {
+	case "", "public":
+		return s.serverBaseURL(r), true
+	case "local":
+		if s.localPlayerURL == "" || !validInstallBaseURL(s.localPlayerURL) {
+			writeError(w, http.StatusNotFound, "local_player_url_unavailable", "This installation has no local Player address. Use the installer without network=local.")
+			return "", false
+		}
+		return s.localPlayerURL, true
+	default:
+		writeError(w, http.StatusBadRequest, "invalid_request", "network must be local or public.")
+		return "", false
+	}
+}
+
 func (s *server) requireInstallBaseURL(w http.ResponseWriter, r *http.Request) (string, bool) {
-	base := s.serverBaseURL(r)
+	base, ok := s.installTarget(w, r)
+	if !ok {
+		return "", false
+	}
 	if base != "" {
 		return base, true
 	}
@@ -108,9 +132,13 @@ func (s *server) airplayInstallScript(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, r, err)
 		return
 	}
+	base, ok := s.installTarget(w, r)
+	if !ok {
+		return
+	}
 	w.Header().Set("Content-Type", "text/x-shellscript; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
-	base := strings.ReplaceAll(s.serverBaseURL(r), `"`, "")
+	base = strings.ReplaceAll(base, `"`, "")
 	_, _ = w.Write([]byte(strings.ReplaceAll(string(raw), installServerURLToken, base)))
 }
 

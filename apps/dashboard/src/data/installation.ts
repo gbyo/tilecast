@@ -5,6 +5,8 @@ import {
   getInstallation,
   getManagedDiagnostics,
   getManagedEmail,
+  getManagedInterfaces,
+  getManagedNetwork,
   getManagedJob,
   getManagedLogs,
   getResources,
@@ -26,6 +28,8 @@ export const installationKeys = {
   logs: (service: string, tail: number) =>
     ["installation", "logs", service, tail] as const,
   email: ["installation", "email"] as const,
+  network: ["installation", "network"] as const,
+  interfaces: ["installation", "network", "interfaces"] as const,
 };
 
 /** Job states after which nothing changes. */
@@ -154,6 +158,27 @@ export const installationQueries = {
       queryKey: installationKeys.email,
       queryFn: ({ signal }) => getManagedEmail({ signal }),
       retry: retryable,
+    }),
+  network: () =>
+    queryOptions({
+      queryKey: installationKeys.network,
+      queryFn: ({ signal }) => getManagedNetwork({ signal }),
+      retry: retryable,
+      // A change in progress moves quickly; the configuration otherwise
+      // changes only through Studio or the host.
+      refetchInterval: (query) =>
+        isReconnecting(query.state.error)
+          ? 3_000
+          : query.state.data?.transaction
+            ? 2_000
+            : 60_000,
+    }),
+  interfaces: () =>
+    queryOptions({
+      queryKey: installationKeys.interfaces,
+      queryFn: ({ signal }) => getManagedInterfaces({ signal }),
+      staleTime: 30_000,
+      retry: false,
     }),
 };
 

@@ -240,7 +240,10 @@
       "setup-code": "Nieuwe setup code",
       "email-settings": "E-mail instellingen wijzigen",
       "server-credential": "Serverreferentie vernieuwen",
-      "other": "Onderhoud"
+      "other": "Onderhoud",
+      "network-change": "Netwerkwijziging",
+      "network-confirm": "Netwerkwijziging (hervat)",
+      "network-reset": "Netwerk opnieuw instellen"
     },
     "requester": {
       "studioUser": "{{name}} in Studio",
@@ -266,7 +269,10 @@
       "stop": "Stoppen…",
       "restart": "Herstart...",
       "setup-code": "Installatiecode wordt opgeslagen…",
-      "server-credential": "Verificatiegegevens worden vervangen…"
+      "server-credential": "Verificatiegegevens worden vervangen…",
+      "preflight": "Host wordt gecontroleerd…",
+      "verify-routes": "Elk adres wordt gecontroleerd…",
+      "awaiting-confirmation": "Wachten op bevestiging vanaf het nieuwe adres…"
     },
     "checkpoints": {
       "rendered": "Configuratie voorbereid",
@@ -280,7 +286,12 @@
       "setup-code-stored": "Installatiecode opgeslagen",
       "start-done": "Services gestart",
       "stop-done": "Services gestopt",
-      "restart-done": "Services opnieuw gestart"
+      "restart-done": "Services opnieuw gestart",
+      "network-prepared": "Herstelpunt opgeslagen",
+      "network-applied": "Nieuwe netwerkinstellingen opgeslagen",
+      "network-verified": "Adressen hebben geantwoord",
+      "network-confirmed": "Bevestigd vanaf het nieuwe adres",
+      "network-rolled-back": "Vorige netwerkinstellingen hersteld"
     },
     "errors": {
       "apply_failed": "De services zijn niet gestart.",
@@ -294,7 +305,14 @@
       "secret_write_failed": "Een beveiligd bestand kon niet worden opgeslagen.",
       "revision_conflict": "De configuratie is gewijzigd terwijl deze bewerking in de wachtrij stond.",
       "state_unavailable": "Supervisor kon de bewerking niet vastleggen.",
-      "other": "De bewerking is mislukt."
+      "other": "De bewerking is mislukt.",
+      "preflight_failed": "Een controle vond een probleem voordat er iets veranderde.",
+      "confirmation_expired": "Niemand heeft het nieuwe adres op tijd bevestigd, dus de vorige instellingen zijn hersteld.",
+      "cancelled": "De wijziging is geannuleerd, dus de vorige instellingen zijn hersteld.",
+      "proxy_config_failed": "De HTTPS-proxy heeft de configuratie niet geaccepteerd.",
+      "network_change_pending": "Een netwerkwijziging wacht op bevestiging.",
+      "invalid_setting": "De instellingen zijn niet geldig.",
+      "commit_failed": "De wijziging werkt, maar kon niet worden vastgelegd. Controleer de netwerkstatus op de host."
     }
   },
   "logs": {
@@ -355,11 +373,238 @@
     "httpsOn": "Aan",
     "httpsOff": "Uit",
     "httpsOffHint": "Gebruik HTTPS wanneer Tilecast buiten een vertrouwd lokaal netwerk bereikbaar is.",
-    "listening": "Gepubliceerd op",
-    "listeningHint": "De hostadressen en poorten waarop Tilecast verbindingen accepteert.",
     "settingsTitle": "Netwerkinstellingen",
-    "managedReadOnly": "Deze instellingen zijn gekozen bij de installatie van Tilecast. Wijzigen vanuit Studio is nog niet mogelijk.",
-    "containerReadOnly": "Deze instellingen worden bepaald door uw containerconfiguratie. Studio wijzigt ze niet."
+    "containerReadOnly": "Deze instellingen worden bepaald door uw containerconfiguratie. Studio wijzigt ze niet.",
+    "overviewTitle": "Toegang",
+    "overviewHint": "Hoe medewerkers Studio openen en hoe schermen verbinding maken.",
+    "change": "Instelling wijzigen",
+    "managedSettings": "De Supervisor stelt deze in op basis van de netwerkinstelling hierboven.",
+    "studioAddress": "Studio-adres",
+    "studioLocalHint": "Medewerkers openen Studio hier op het lokale netwerk.",
+    "studioRemoteHint": "Medewerkers openen Studio hier vanaf elke plek. Aanmelden, toegangssleutels en links gebruiken dit adres.",
+    "remoteAccess": "Externe toegang",
+    "legacy": "Opgeslagen door een eerdere versie. Bij het opslaan van een wijziging wordt het in de huidige indeling bewaard.",
+    "modes": {
+      "none": "Uit: alleen lokaal netwerk",
+      "managed-https": "Beheerde HTTPS",
+      "cloudflare-tunnel": "Cloudflare Tunnel",
+      "external-proxy": "Uw reverse proxy"
+    },
+    "playerKinds": {
+      "local": "Schermen in dit netwerk",
+      "remote": "Schermen elders"
+    },
+    "playerHints": {
+      "local": "Maken direct verbinding. Blijven werken als internet uitvalt.",
+      "remote": "Maken verbinding via het openbare HTTPS-adres."
+    },
+    "certificate": {
+      "valid": "Geldig tot {{date}}",
+      "expiring": "Verloopt op {{date}}",
+      "invalid": "Certificaat niet vertrouwd",
+      "unreachable": "Niet bereikbaar"
+    },
+    "httpsLocal": "Niet gebruikt op het lokale netwerk",
+    "discovery": "Detectie",
+    "discoveryStates": {
+      "disabled": "Uit",
+      "starting": "Wordt gestart",
+      "advertising": "Aan",
+      "advertisingAs": "Aan, als ‘{{name}}’",
+      "unavailable": "Niet beschikbaar",
+      "failed": "Mislukt",
+      "not-advertised": "Niet aangekondigd"
+    },
+    "discoveryFallback": "Schermen kunnen nog steeds verbinden als u het adres invoert.",
+    "recovery": "Hersteladres",
+    "recoveryHint": "Werkt alleen op de host zelf, bijvoorbeeld via een SSH-tunnel, als alle andere adressen falen.",
+    "lastResult": {
+      "rolledBack": "De laatste netwerkwijziging is ongedaan gemaakt",
+      "rejected": "De laatste netwerkwijziging is niet toegepast",
+      "codes": {
+        "confirmation_expired": "Niemand heeft de wijziging op tijd bevestigd vanaf het nieuwe adres, dus de vorige instellingen zijn hersteld.",
+        "cancelled": "De wijziging is geannuleerd, dus de vorige instellingen zijn hersteld.",
+        "interrupted": "De host is tijdens de wijziging opnieuw gestart, dus de vorige instellingen zijn hersteld.",
+        "preflight_failed": "Een controle vond een probleem voordat er iets veranderde.",
+        "other": "De vorige instellingen zijn hersteld."
+      }
+    },
+    "connectTitle": "Schermen verbinden",
+    "connectHint": "Voer dit adres in Tilecast Player in, of installeer de Linux-player met de opdracht.",
+    "connectKinds": {
+      "local": "In dit netwerk",
+      "remote": "Elders"
+    },
+    "connectDescriptions": {
+      "local": "Voor schermen op deze locatie. Ze bereiken Tilecast direct en blijven bijwerken tijdens een internetstoring.",
+      "remote": "Voor schermen op andere locaties. Ze maken verbinding via het openbare HTTPS-adres."
+    },
+    "connectAddress": "Serveradres",
+    "connectLinux": "Linux-player",
+    "copy": "{{label}} kopiëren",
+    "copied": "Gekopieerd",
+    "copyFailed": "Kopiëren is mislukt. Selecteer de tekst en kopieer die.",
+    "pending": {
+      "applyingTitle": "Netwerkwijziging wordt toegepast",
+      "applying": "Tilecast past de nieuwe instellingen toe en controleert ze. Studio kan opnieuw verbinding maken.",
+      "waitingTitle": "Bevestig het nieuwe adres",
+      "confirmHere": "U hebt Studio bereikt op {{origin}}. Bevestig dat dit adres werkt om de wijziging te behouden.",
+      "confirmThere": "Open Studio op {{origin}}, meld u aan en bevestig de wijziging daar. Uw huidige adres blijft tot dan werken.",
+      "deadline": "Resterende tijd: {{minutes}}:{{seconds}}. Zonder bevestiging komen de vorige instellingen terug.",
+      "confirm": "Dit adres behouden",
+      "open": "Nieuw adres openen",
+      "cancel": "Annuleren en herstellen",
+      "recovery": "Als geen enkel adres werkt, voert u sudo tilecast-admin network cancel uit op de host, of opent u {{url}} via een SSH-tunnel."
+    },
+    "checks": {
+      "address_present": "{{value}} is een adres van deze host",
+      "address_missing": "Dit adres staat niet op de host. Kies een actueel adres.",
+      "address_dynamic": "Het adres komt van DHCP en kan veranderen. Reserveer het voor deze host in uw router.",
+      "interface_down": "De interface {{value}} is niet verbonden.",
+      "interface_internal": "Het adres hoort bij {{value}}, een interne interface.",
+      "interfaces_unreadable": "De interfaces van de host konden niet worden gelezen.",
+      "discovery_interface": "Detectie wordt aangekondigd op {{value}}",
+      "discovery_interface_missing": "De detectie-interface {{value}} kan niet aankondigen.",
+      "port_free": "{{value}} is vrij",
+      "port_in_use": "Een ander programma gebruikt {{value}}. Tilecast stopt of vervangt het niet. Kies een ander adres of een andere poort, of gebruik die dienst als reverse proxy.",
+      "ports_unknown": "De poorten van andere containers konden niet worden opgevraagd.",
+      "dns_resolved": "De naam verwijst naar {{value}}",
+      "dns_unresolved": "De naam verwijst nog nergens naar. Maak eerst het DNS-record; een nieuw record kan een paar minuten nodig hebben.",
+      "dns_local": "De naam verwijst naar {{value}}, dat een certificaatautoriteit niet kan bereiken.",
+      "route_ok": "{{value}} antwoordt als deze installatie",
+      "tls_invalid": "Het adres toont nog geen vertrouwd certificaat.",
+      "timeout": "Het adres antwoordde niet op tijd.",
+      "unreachable": "Het adres was niet bereikbaar.",
+      "unsafe_target": "De naam verwijst naar een adres waarmee een controle geen contact maakt.",
+      "cloudflare_access": "Cloudflare Access vraagt om aan te melden. Schermen kunnen zich niet aanmelden; voeg een bypass-beleid voor Tilecast toe.",
+      "cloudflare_challenge": "Cloudflare toont een uitdagingspagina. Schermen komen daar niet langs; schakel die uit voor deze hostnaam.",
+      "cloudflare_blocked": "Cloudflare blokkeert de verzoeken. Controleer de WAF-, bot- en Access-regels voor deze hostnaam.",
+      "tunnel_no_route": "Cloudflare heeft geen verbonden tunnel voor deze hostnaam. Controleer het token en de gepubliceerde toepassingsroute.",
+      "tunnel_bad_origin": "De tunnelroute leidt niet naar Tilecast. Stel de dienst in op http://server:8080.",
+      "redirected": "Het adres stuurt door in plaats van te antwoorden. Laat het direct naar Tilecast wijzen.",
+      "http_status": "Het adres antwoordde met een fout in plaats van Tilecast.",
+      "not_tilecast": "Het adres antwoordde, maar niet als Tilecast.",
+      "identity_mismatch": "Het adres leidt naar een andere Tilecast-installatie."
+    },
+    "setups": {
+      "simplest": "Het eenvoudigst",
+      "unavailable": "Deze versie bevat dit niet.",
+      "local": {
+        "title": "Alleen lokaal netwerk",
+        "description": "Studio en schermen gebruiken een adres in dit netwerk. Niets is bereikbaar vanaf internet."
+      },
+      "mixed": {
+        "title": "Lokale schermen, Studio op afstand",
+        "description": "Medewerkers openen Studio vanaf elke plek. Schermen op deze locatie verbinden via het lokale netwerk en blijven werken tijdens een internetstoring."
+      },
+      "cloudflare-tunnel": {
+        "title": "Cloudflare Tunnel",
+        "description": "Gebruik een gratis Cloudflare-tunnel. Geen open poorten in de router. Vereist een domein in uw Cloudflare-account."
+      },
+      "managed-https": {
+        "title": "HTTPS met uw domein",
+        "description": "Tilecast vraagt een certificaat voor uw domein aan en vernieuwt het. Vereist dat poorten 80 en 443 naar deze host worden doorgestuurd."
+      },
+      "external-proxy": {
+        "title": "Uw reverse proxy",
+        "description": "U gebruikt al Caddy, nginx, Traefik, Apache of een andere proxy. Tilecast geeft die een doel en controleert het resultaat."
+      }
+    },
+    "validation": {
+      "localAddress": "Kies een adres van deze host.",
+      "port": "Voer een poort tussen 1 en 65535 in.",
+      "hostnameFormat": "Gebruik alleen letters, cijfers, koppeltekens en punten.",
+      "hostname": {
+        "required": "Voer de openbare hostnaam in.",
+        "format": "Gebruik letters, cijfers, koppeltekens en punten, bijvoorbeeld signage.example.org.",
+        "notPublic": "Voer een volledige openbare naam in, zoals signage.example.org."
+      },
+      "proxyAddresses": "Kies ten minste één adres.",
+      "email": "Voer een e-mailadres in of laat het leeg.",
+      "tokenRequired": "Plak het tunneltoken.",
+      "tokenFormat": "Dit lijkt geen tunneltoken. Kopieer de lange waarde na --token."
+    },
+    "wizard": {
+      "loadingInterfaces": "Adressen van de host worden gelezen…",
+      "step": "Stap {{current}} van {{total}}",
+      "chooseTitle": "Hoe moet Tilecast bereikbaar zijn?",
+      "detailsTitle": "Details",
+      "reviewTitle": "Controleren en toepassen",
+      "check": "Controleren",
+      "checking": "Adressen, poorten en DNS worden gecontroleerd…",
+      "checkAgain": "Opnieuw controleren",
+      "apply": "Toepassen",
+      "mixedMode": "Externe toegang voor Studio",
+      "mixedHint": "Schermen op andere locaties kunnen dit openbare adres ook gebruiken.",
+      "noAddresses": "Geen bruikbaar adres",
+      "addressOption": "{{address}} ({{interface}})",
+      "vpn": "VPN",
+      "localLegend": "Lokaal netwerk",
+      "localHint": "Studio en schermen gebruiken dit adres.",
+      "localMixedHint": "Schermen op deze locatie gebruiken dit adres. Het moet hetzelfde blijven, dus reserveer het in uw router.",
+      "localAddress": "Adres",
+      "dhcpHint": "Dit adres komt van DHCP. Reserveer het voor deze host in uw router, zodat schermen Tilecast blijven vinden.",
+      "vpnHint": "Dit is een VPN-adres. Alleen apparaten in de VPN kunnen het gebruiken.",
+      "port": "Poort",
+      "localHostname": "Lokale naam (optioneel)",
+      "localHostnameHint": "Een naam die uw lokale DNS naar dit adres laat verwijzen. Laat leeg om het adres te gebruiken.",
+      "discovery": "Schermen Tilecast laten vinden",
+      "discoveryHint": "Schermen in dit netwerk tonen Tilecast zonder dat u een adres invoert.",
+      "remoteLegend": "Externe toegang",
+      "hostname": "Openbare hostnaam",
+      "hostnameHint": {
+        "managed-https": "Een naam in een domein dat u beheert, met een DNS-record dat naar het openbare adres van uw locatie wijst.",
+        "cloudflare-tunnel": "Een naam in een domein dat u aan Cloudflare hebt toegevoegd. Cloudflare maakt het DNS-record voor de route.",
+        "external-proxy": "De naam waaronder uw proxy Tilecast aanbiedt."
+      },
+      "proxyAddresses": "Luisteren op",
+      "proxyAddressesHint": "Tilecast publiceert poorten 80 en 443 alleen op deze adressen.",
+      "acmeEmail": "Contact-e-mail (optioneel)",
+      "acmeEmailHint": "De certificaatautoriteit kan hierheen schrijven over problemen met uw certificaat.",
+      "httpsGuideTitle": "Voordat u toepast",
+      "httpsGuide": {
+        "dns": "Maak een DNS-record voor {{hostname}} dat naar het openbare IP-adres van uw locatie wijst.",
+        "ports": "Stuur in uw router TCP-poorten 80 en 443 door naar {{address}}.",
+        "issue": "Daarna vraagt Tilecast een certificaat aan. Dat kan een minuut duren."
+      },
+      "tunnelGuideTitle": "De tunnel instellen in Cloudflare",
+      "tunnelGuide": {
+        "create": "Open in het Cloudflare-dashboard Zero Trust, dan Networks en dan Tunnels, en maak een Cloudflared-tunnel.",
+        "token": "Kies Docker als omgeving en kopieer het token uit de opdracht: de lange waarde na --token.",
+        "route": "Voeg een gepubliceerde toepassingsroute toe voor <code>{{hostname}}</code> met de dienst <code>http://server:8080</code>.",
+        "policies": "Zet geen Cloudflare Access of botuitdagingen voor deze hostnaam: schermen komen daar niet langs."
+      },
+      "token": "Tunneltoken",
+      "tokenHint": "Tilecast bewaart het in een beveiligd bestand op de host en toont het nooit meer.",
+      "tokenStoredPlaceholder": "Opgeslagen. Plak een nieuw token om het te vervangen.",
+      "tokenStoredHint": "Laat leeg om het opgeslagen token te behouden.",
+      "proxyLocation": "Waar draait uw proxy?",
+      "proxyOnHost": "Op deze host",
+      "proxyElsewhere": "Op een andere computer in dit netwerk",
+      "upstreamAddress": "Adres waarmee uw proxy verbindt",
+      "publicPort": "Openbare HTTPS-poort",
+      "proxyGuideTitle": "Uw proxy configureren",
+      "proxyGuide": {
+        "upstream": "Stuur de openbare hostnaam door naar dit doel:",
+        "requirements": "Behoud de Host-header, stuur WebSocket-upgrades door, sta grote uploads toe en gebruik een vertrouwd certificaat. Voorbeelden:"
+      },
+      "upstream": "Doel",
+      "proxyKinds": {
+        "caddy": "Caddy",
+        "nginx": "nginx",
+        "traefik": "Traefik",
+        "apache": "Apache"
+      },
+      "moves": "{{from}} → {{to}}",
+      "notReady": "Los de problemen hierboven op en controleer opnieuw.",
+      "confirmationTitle": "U bevestigt het nieuwe adres",
+      "confirmation": "Open na de wijziging Studio op {{origin}} en bevestig. Zonder bevestiging binnen 10 minuten herstelt Tilecast de huidige instellingen.",
+      "passkeysBlockedTitle": "Voeg eerst een andere aanmeldmethode toe",
+      "passkeysBlocked": "Uw toegangssleutels werken niet meer op het nieuwe adres, en uw account heeft geen authenticator-app of herstelcodes. Voeg die toe in uw accountinstellingen en kom dan terug.",
+      "passkeysAcknowledge": "Ik begrijp dat toegangssleutels opnieuw moeten worden toegevoegd",
+      "passkeys_one": "Eén account gebruikt toegangssleutels. Toegangssleutels horen bij een adres, dus ze werken niet meer op het nieuwe. Die persoon meldt zich aan met wachtwoord en een andere factor en voegt daarna een nieuwe toegangssleutel toe.",
+      "passkeys_other": "{{count}} accounts gebruiken toegangssleutels. Toegangssleutels horen bij een adres, dus ze werken niet meer op het nieuwe. Deze mensen melden zich aan met wachtwoord en een andere factor en voegen daarna nieuwe toegangssleutels toe."
+    }
   },
   "updates": {
     "installedTitle": "Geïnstalleerde release",
@@ -542,7 +787,8 @@
     "steps": {
       "check": "Systeemcontrole",
       "screen": "Eerste scherm",
-      "finish": "Klaar"
+      "finish": "Klaar",
+      "network": "Netwerk"
     },
     "check": {
       "title": "Controleer of Tilecast gereed is",
@@ -582,6 +828,14 @@
       "dismiss": "Sluiten"
     },
     "saveFailed": "Installatievoortgang kon niet worden opgeslagen.",
-    "timezoneSaveFailed": "De geselecteerde tijdzone kon niet worden opgeslagen. Probeer het opnieuw of wijzig deze later in de algemene instellingen."
+    "timezoneSaveFailed": "De geselecteerde tijdzone kon niet worden opgeslagen. Probeer het opnieuw of wijzig deze later in de algemene instellingen.",
+    "network": {
+      "title": "Kies hoe Tilecast bereikbaar is",
+      "description": "Alleen lokaal netwerk werkt nu al. Voeg externe toegang toe als medewerkers Studio buiten deze locatie nodig hebben.",
+      "loading": "Netwerkinstelling wordt gelezen…",
+      "choices": "U kunt dit later wijzigen in Instellingen, Systeem, Netwerk.",
+      "remote": "Externe toegang instellen",
+      "keep": "Doorgaan"
+    }
   }
 }

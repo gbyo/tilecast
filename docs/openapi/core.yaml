@@ -9994,6 +9994,211 @@ paths:
         "429":
           { description: The operation ran recently (maintenance_rate_limited) }
         "503": { description: Supervisor unreachable or incompatible }
+  /api/v1/system/managed/network:
+    get:
+      operationId: getManagedNetwork
+      security: [{ sessionCookie: [] }]
+      description: >-
+        Requires system.manage and a Studio session on Tilecast Managed. How
+        staff and Players reach the installation: the Studio origin, the
+        Player origins, remote access, discovery, the certificate measured at
+        the Studio origin, and a network change that waits for confirmation.
+        Never returns a tunnel token.
+      responses:
+        "200":
+          description: Network configuration and health
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/ManagedNetworkView" }
+        "401": { description: Dashboard authentication required }
+        "403": { description: system.manage or a Studio session is required }
+        "409":
+          { description: Not a Tilecast Managed installation (not_managed) }
+        "503": { description: Supervisor unreachable or incompatible }
+  /api/v1/system/managed/network/interfaces:
+    get:
+      operationId: getManagedNetworkInterfaces
+      security: [{ sessionCookie: [] }]
+      description: >-
+        Owner only, with system.manage and a Studio session. The host
+        interfaces and addresses, which of them can serve plain HTTP on the
+        local network, and the recommended local address. Container bridges,
+        loopback, and other internal interfaces are marked excluded; VPN
+        interfaces need an explicit choice.
+      responses:
+        "200":
+          description: Host interfaces
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/ManagedInterfaceReport" }
+        "401": { description: Dashboard authentication required }
+        "403": { description: "Owner, system.manage, or a Studio session is required" }
+        "409":
+          { description: Not a Tilecast Managed installation (not_managed) }
+        "503": { description: Supervisor unreachable or the interfaces could not be read }
+  /api/v1/system/managed/network/plan:
+    post:
+      operationId: planManagedNetwork
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema: { type: string }
+      description: >-
+        Owner only, with system.manage, a Studio session, and CSRF. Validates
+        proposed network settings and runs the host checks (addresses,
+        interfaces, free ports, DNS) without changing anything. Also reports
+        what the new Studio origin does to passkeys.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ManagedNetworkRequest" }
+      responses:
+        "200":
+          description: Validated proposal
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [plan, passkeys]
+                    properties:
+                      plan: { $ref: "#/components/schemas/ManagedNetworkPlan" }
+                      passkeys: { $ref: "#/components/schemas/ManagedPasskeyImpact" }
+        "401": { description: Dashboard authentication required }
+        "403": { description: "Owner, system.manage, a Studio session, and CSRF are required" }
+        "409": { description: "The configuration changed (configuration_changed), a change is pending (network_change_pending), or not Managed" }
+        "422": { description: "Invalid settings (invalid_setting) or the mode is not in this release (mode_unavailable)" }
+        "429": { description: The operation ran recently (maintenance_rate_limited) }
+        "503": { description: Supervisor unreachable or incompatible }
+  /api/v1/system/managed/network/changes:
+    post:
+      operationId: changeManagedNetwork
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema: { type: string }
+      description: >-
+        Owner only, with system.manage, a Studio session, CSRF, and confirm.
+        Starts a network change in a Supervisor job. The job keeps a recovery
+        record, applies the new configuration, verifies the real routes and
+        the installation identity, and waits for confirmation from the new
+        Studio origin when the address moves. It restores the previous
+        configuration on any failure or when confirmation does not arrive in
+        time. A change that disables the passkeys of the acting Owner without
+        another second factor is refused (owner_recovery_required).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ManagedNetworkRequest" }
+      responses:
+        "202":
+          description: Change job accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/ManagedJob" }
+        "401": { description: Dashboard authentication required }
+        "403": { description: "Owner, system.manage, a Studio session, and CSRF are required" }
+        "409": { description: "The configuration changed, maintenance is running, a change is pending, the Owner has no fallback second factor (owner_recovery_required), or not Managed" }
+        "422": { description: "Invalid settings, confirmation_required, or passkeys_acknowledgement_required" }
+        "429": { description: The operation ran recently (maintenance_rate_limited) }
+        "503": { description: Supervisor unreachable or incompatible }
+  /api/v1/system/managed/network/transaction/confirm:
+    post:
+      operationId: confirmManagedNetwork
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema: { type: string }
+      description: >-
+        Owner only, with system.manage, a Studio session, and CSRF. Commits a
+        network change that waits for confirmation. The browser Origin of the
+        request must be the new Studio origin; Host and forwarded headers are
+        not used.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ManagedNetworkTransactionRequest" }
+      responses:
+        "200":
+          description: The change is confirmed and commits
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [id]
+                    properties:
+                      id: { type: string }
+        "401": { description: Dashboard authentication required }
+        "403": { description: "Owner, CSRF, or the new Studio origin is required (confirmation_origin)" }
+        "404": { description: No change waits (network_change_not_found) }
+        "409": { description: The change is still being applied (network_change_not_ready) }
+        "503": { description: Supervisor unreachable or incompatible }
+  /api/v1/system/managed/network/transaction/cancel:
+    post:
+      operationId: cancelManagedNetwork
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema: { type: string }
+      description: >-
+        Owner only, with system.manage, a Studio session, and CSRF. Restores
+        the previous network configuration of a change that waits for
+        confirmation.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ManagedNetworkTransactionRequest" }
+      responses:
+        "200":
+          description: The change is being undone
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [id]
+                    properties:
+                      id: { type: string }
+        "401": { description: Dashboard authentication required }
+        "403": { description: "Owner, system.manage, a Studio session, and CSRF are required" }
+        "404": { description: No change waits (network_change_not_found) }
+        "409": { description: The change is still being applied (network_change_not_ready) }
+        "503": { description: Supervisor unreachable or incompatible }
   /api/v1/system/mosaic:
     get:
       operationId: getMosaic
@@ -13170,6 +13375,235 @@ components:
           maxLength: 1024
           writeOnly: true
           description: Accepted only with passwordAction replace. Never returned.
+    ManagedNetwork:
+      type: object
+      additionalProperties: false
+      required: [recoveryPort, local, remote, discovery]
+      properties:
+        recoveryPort:
+          type: integer
+          minimum: 1
+          maximum: 65535
+          description: Loopback port that is always published for readiness checks and SSH-tunnel recovery.
+        local:
+          type: object
+          additionalProperties: false
+          required: [enabled]
+          properties:
+            enabled: { type: boolean }
+            address:
+              type: string
+              description: A private, unique local, or shared host address. Plain HTTP is never published on a public address.
+            port: { type: integer, minimum: 1, maximum: 65535 }
+            hostname: { type: string, maxLength: 253 }
+        remote:
+          type: object
+          additionalProperties: false
+          required: [mode]
+          properties:
+            mode: { type: string, enum: [none, managed-https, cloudflare-tunnel, external-proxy] }
+            hostname: { type: string, maxLength: 253 }
+            port: { type: integer, minimum: 1, maximum: 65535 }
+            proxyAddresses:
+              type: array
+              maxItems: 4
+              items: { type: string }
+            acmeEmail: { type: string, maxLength: 254 }
+            upstreamAddress: { type: string }
+            tunnelId: { type: string, readOnly: true }
+            tokenSet: { type: boolean, readOnly: true }
+        discovery:
+          type: object
+          additionalProperties: false
+          required: [enabled]
+          properties:
+            enabled: { type: boolean }
+            interface: { type: string, maxLength: 15 }
+    ManagedPlayerOrigin:
+      type: object
+      additionalProperties: false
+      required: [kind, url]
+      properties:
+        kind: { type: string, enum: [local, remote] }
+        url: { type: string }
+    ManagedNetworkCheck:
+      type: object
+      additionalProperties: false
+      required: [id, status, code]
+      properties:
+        id: { type: string }
+        status: { type: string, enum: [pass, warn, fail] }
+        code: { type: string, description: Stable code for Studio messages. }
+        detail: { type: string }
+        value: { type: string }
+    ManagedNetworkTransaction:
+      type: object
+      additionalProperties: false
+      required: [id, jobId, phase, previousGeneration, previousOrigin, candidateOrigin, requiresConfirmation, checks, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        jobId: { type: string }
+        phase: { type: string, enum: [applying, verifying, awaiting-confirmation, committed, rolled-back, rollback-failed, rejected] }
+        previousGeneration: { type: integer, minimum: 0 }
+        candidateGeneration: { type: integer, minimum: 0 }
+        previousOrigin: { type: string }
+        candidateOrigin: { type: string }
+        requiresConfirmation: { type: boolean }
+        deadline: { type: string, format: date-time }
+        checks:
+          type: array
+          items: { $ref: "#/components/schemas/ManagedNetworkCheck" }
+        code: { type: string }
+        message: { type: string }
+        actor:
+          type: object
+          properties:
+            kind: { type: string }
+            id: { type: string }
+            name: { type: string }
+            assertedBy: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ManagedNetworkView:
+      type: object
+      additionalProperties: false
+      required: [revision, schemaVersion, legacy, network, tlsMode, studioOrigin, playerOrigins, recoveryUrl, available, discovery]
+      properties:
+        revision: { type: integer, minimum: 0 }
+        schemaVersion: { type: integer, minimum: 1 }
+        legacy:
+          type: boolean
+          description: The settings were derived from a generation written before typed network settings.
+        network: { $ref: "#/components/schemas/ManagedNetwork" }
+        tlsMode: { type: string, enum: [none, managed, cloudflare, external] }
+        studioOrigin: { type: string }
+        playerOrigins:
+          type: array
+          items: { $ref: "#/components/schemas/ManagedPlayerOrigin" }
+        recoveryUrl: { type: string }
+        upstream: { type: string }
+        available:
+          type: object
+          additionalProperties: false
+          required: [managedHttps, cloudflareTunnel]
+          properties:
+            managedHttps: { type: boolean }
+            cloudflareTunnel: { type: boolean }
+        discovery:
+          type: object
+          additionalProperties: false
+          required: [state, since]
+          properties:
+            state: { type: string, enum: [disabled, starting, advertising, unavailable, failed, not-advertised] }
+            name: { type: string }
+            interface: { type: string }
+            baseUrl: { type: string }
+            detail: { type: string }
+            renamed: { type: boolean }
+            since: { type: string, format: date-time }
+        certificate:
+          type: object
+          additionalProperties: false
+          required: [hostname, state, checkedAt]
+          properties:
+            hostname: { type: string }
+            state: { type: string, enum: [valid, expiring, invalid, unreachable] }
+            notAfter: { type: string, format: date-time }
+            issuer: { type: string }
+            detail: { type: string }
+            checkedAt: { type: string, format: date-time }
+        transaction: { $ref: "#/components/schemas/ManagedNetworkTransaction" }
+        lastResult: { $ref: "#/components/schemas/ManagedNetworkTransaction" }
+    ManagedNetworkPlan:
+      type: object
+      additionalProperties: false
+      required: [revision, network, studioOrigin, previousOrigin, playerOrigins, requiresConfirmation, checks, ready]
+      properties:
+        revision: { type: integer, minimum: 0 }
+        network: { $ref: "#/components/schemas/ManagedNetwork" }
+        studioOrigin: { type: string }
+        previousOrigin: { type: string }
+        playerOrigins:
+          type: array
+          items: { $ref: "#/components/schemas/ManagedPlayerOrigin" }
+        requiresConfirmation: { type: boolean }
+        checks:
+          type: array
+          items: { $ref: "#/components/schemas/ManagedNetworkCheck" }
+        ready: { type: boolean }
+    ManagedPasskeyImpact:
+      type: object
+      additionalProperties: false
+      required: [changes, affectedUsers, ownerHasFallback, blocked]
+      properties:
+        changes: { type: boolean }
+        currentRpId: { type: string }
+        nextRpId: { type: string }
+        affectedUsers: { type: integer, minimum: 0 }
+        ownerHasFallback: { type: boolean }
+        blocked: { type: boolean }
+    ManagedNetworkRequest:
+      type: object
+      additionalProperties: false
+      required: [revision, network, tokenAction]
+      properties:
+        revision: { type: integer, minimum: 0 }
+        network: { $ref: "#/components/schemas/ManagedNetwork" }
+        tokenAction: { type: string, enum: [keep, replace, remove] }
+        token:
+          type: string
+          maxLength: 4096
+          writeOnly: true
+          description: Cloudflare Tunnel connector token, accepted only with tokenAction replace. Never returned.
+        acknowledgePasskeys: { type: boolean }
+        confirm: { type: boolean }
+    ManagedNetworkTransactionRequest:
+      type: object
+      additionalProperties: false
+      required: [id]
+      properties:
+        id: { type: string, maxLength: 64 }
+    ManagedInterfaceReport:
+      type: object
+      additionalProperties: false
+      required: [interfaces]
+      properties:
+        interfaces:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, kind, up, defaultRoute, addresses, excluded, requiresExplicit]
+            properties:
+              name: { type: string }
+              kind: { type: string, enum: [loopback, ethernet, wireless, container, vpn, virtual] }
+              up: { type: boolean }
+              defaultRoute: { type: boolean }
+              excluded: { type: boolean }
+              requiresExplicit: { type: boolean }
+              addresses:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [address, prefix, family, scope, dynamic, dynamicKnown, usable]
+                  properties:
+                    address: { type: string }
+                    prefix: { type: integer }
+                    family: { type: string, enum: [ipv4, ipv6] }
+                    scope: { type: string, enum: [loopback, private, shared, unique-local, link-local, public] }
+                    dynamic: { type: boolean }
+                    dynamicKnown: { type: boolean }
+                    usable: { type: boolean }
+                    reason: { type: string, enum: [internal, disconnected, link-local, public] }
+        recommendation:
+          type: object
+          additionalProperties: false
+          required: [interface, address, dynamic]
+          properties:
+            interface: { type: string }
+            address: { type: string }
+            dynamic: { type: boolean }
     StorageReport:
       type: object
       additionalProperties: false

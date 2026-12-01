@@ -16,6 +16,7 @@ import {
   CollapsibleTrigger,
 } from "../../components/ui/collapsible";
 import { Spinner } from "../../components/ui/spinner";
+import { KNOWN_CHECK_CODES } from "./network/NetworkChecks";
 import { StatusText, type Tone } from "./shared";
 
 const statusTone: Record<ManagedJob["status"], Tone> = {
@@ -34,6 +35,9 @@ const knownKinds = [
   "setup-code",
   "email-settings",
   "server-credential",
+  "network-change",
+  "network-confirm",
+  "network-reset",
 ] as const;
 
 const knownCheckpoints = [
@@ -49,6 +53,11 @@ const knownCheckpoints = [
   "start-done",
   "stop-done",
   "restart-done",
+  "network-prepared",
+  "network-applied",
+  "network-verified",
+  "network-confirmed",
+  "network-rolled-back",
 ] as const;
 
 const knownPhases = [
@@ -62,6 +71,9 @@ const knownPhases = [
   "restart",
   "setup-code",
   "server-credential",
+  "preflight",
+  "verify-routes",
+  "awaiting-confirmation",
 ] as const;
 
 const knownErrors = [
@@ -76,6 +88,13 @@ const knownErrors = [
   "secret_write_failed",
   "revision_conflict",
   "state_unavailable",
+  "preflight_failed",
+  "confirmation_expired",
+  "cancelled",
+  "proxy_config_failed",
+  "network_change_pending",
+  "invalid_setting",
+  "commit_failed",
 ] as const;
 
 function known<T extends string>(
@@ -128,6 +147,7 @@ export function MaintenanceJobView({
   const finished = jobFinished(job);
   const phase = known(knownPhases, job.phase);
   const errorCode = known(knownErrors, job.error?.code);
+  const routeCode = known(KNOWN_CHECK_CODES, job.error?.code);
   return (
     <div className="grid gap-3" aria-live="polite">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -177,7 +197,11 @@ export function MaintenanceJobView({
       {job.error ? (
         <div className="grid gap-1 rounded-lg bg-[var(--tc-status-danger-bg)] px-3 py-2 text-sm">
           <p className="font-medium text-[var(--tc-status-danger)]">
-            {errorCode ? t(`jobs.errors.${errorCode}`) : t("jobs.errors.other")}
+            {errorCode
+              ? t(`jobs.errors.${errorCode}`)
+              : routeCode
+                ? t(`network.checks.${routeCode}`, { value: "" })
+                : t("jobs.errors.other")}
           </p>
           <p className="text-muted-foreground">
             {job.status === "interrupted"

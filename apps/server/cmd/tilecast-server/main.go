@@ -461,6 +461,8 @@ func serve() {
 	handler := httpapi.New(httpapi.Dependencies{
 		Auth:                 authService,
 		PublicURL:            cfg.PublicURL,
+		LocalPlayerURL:       cfg.LocalPlayerURL,
+		WebAuthn:             cfg.WebAuthn,
 		Devices:              deviceService,
 		Media:                mediaService,
 		Fonts:                fontService,

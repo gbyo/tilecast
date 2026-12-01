@@ -1898,22 +1898,22 @@ func (e InstallationStatusChecksStatus) Valid() bool {
 
 // Defines values for InstallationStatusConnectionReason.
 const (
-	CredentialRejected InstallationStatusConnectionReason = "credential_rejected"
-	NotChecked         InstallationStatusConnectionReason = "not_checked"
-	Protocol           InstallationStatusConnectionReason = "protocol"
-	Unreachable        InstallationStatusConnectionReason = "unreachable"
+	InstallationStatusConnectionReasonCredentialRejected InstallationStatusConnectionReason = "credential_rejected"
+	InstallationStatusConnectionReasonNotChecked         InstallationStatusConnectionReason = "not_checked"
+	InstallationStatusConnectionReasonProtocol           InstallationStatusConnectionReason = "protocol"
+	InstallationStatusConnectionReasonUnreachable        InstallationStatusConnectionReason = "unreachable"
 )
 
 // Valid indicates whether the value is a known member of the InstallationStatusConnectionReason enum.
 func (e InstallationStatusConnectionReason) Valid() bool {
 	switch e {
-	case CredentialRejected:
+	case InstallationStatusConnectionReasonCredentialRejected:
 		return true
-	case NotChecked:
+	case InstallationStatusConnectionReasonNotChecked:
 		return true
-	case Protocol:
+	case InstallationStatusConnectionReasonProtocol:
 		return true
-	case Unreachable:
+	case InstallationStatusConnectionReasonUnreachable:
 		return true
 	default:
 		return false
@@ -2570,19 +2570,19 @@ func (e ManagedEmailSettingsTls) Valid() bool {
 
 // Defines values for ManagedEmailUpdatePasswordAction.
 const (
-	Clear   ManagedEmailUpdatePasswordAction = "clear"
-	Keep    ManagedEmailUpdatePasswordAction = "keep"
-	Replace ManagedEmailUpdatePasswordAction = "replace"
+	ManagedEmailUpdatePasswordActionClear   ManagedEmailUpdatePasswordAction = "clear"
+	ManagedEmailUpdatePasswordActionKeep    ManagedEmailUpdatePasswordAction = "keep"
+	ManagedEmailUpdatePasswordActionReplace ManagedEmailUpdatePasswordAction = "replace"
 )
 
 // Valid indicates whether the value is a known member of the ManagedEmailUpdatePasswordAction enum.
 func (e ManagedEmailUpdatePasswordAction) Valid() bool {
 	switch e {
-	case Clear:
+	case ManagedEmailUpdatePasswordActionClear:
 		return true
-	case Keep:
+	case ManagedEmailUpdatePasswordActionKeep:
 		return true
-	case Replace:
+	case ManagedEmailUpdatePasswordActionReplace:
 		return true
 	default:
 		return false
@@ -2604,6 +2604,108 @@ func (e ManagedEmailUpdateTls) Valid() bool {
 	case ManagedEmailUpdateTlsNone:
 		return true
 	case ManagedEmailUpdateTlsStarttls:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedInterfaceReportInterfacesAddressesFamily.
+const (
+	Ipv4 ManagedInterfaceReportInterfacesAddressesFamily = "ipv4"
+	Ipv6 ManagedInterfaceReportInterfacesAddressesFamily = "ipv6"
+)
+
+// Valid indicates whether the value is a known member of the ManagedInterfaceReportInterfacesAddressesFamily enum.
+func (e ManagedInterfaceReportInterfacesAddressesFamily) Valid() bool {
+	switch e {
+	case Ipv4:
+		return true
+	case Ipv6:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedInterfaceReportInterfacesAddressesReason.
+const (
+	ManagedInterfaceReportInterfacesAddressesReasonDisconnected ManagedInterfaceReportInterfacesAddressesReason = "disconnected"
+	ManagedInterfaceReportInterfacesAddressesReasonInternal     ManagedInterfaceReportInterfacesAddressesReason = "internal"
+	ManagedInterfaceReportInterfacesAddressesReasonLinkLocal    ManagedInterfaceReportInterfacesAddressesReason = "link-local"
+	ManagedInterfaceReportInterfacesAddressesReasonPublic       ManagedInterfaceReportInterfacesAddressesReason = "public"
+)
+
+// Valid indicates whether the value is a known member of the ManagedInterfaceReportInterfacesAddressesReason enum.
+func (e ManagedInterfaceReportInterfacesAddressesReason) Valid() bool {
+	switch e {
+	case ManagedInterfaceReportInterfacesAddressesReasonDisconnected:
+		return true
+	case ManagedInterfaceReportInterfacesAddressesReasonInternal:
+		return true
+	case ManagedInterfaceReportInterfacesAddressesReasonLinkLocal:
+		return true
+	case ManagedInterfaceReportInterfacesAddressesReasonPublic:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedInterfaceReportInterfacesAddressesScope.
+const (
+	ManagedInterfaceReportInterfacesAddressesScopeLinkLocal   ManagedInterfaceReportInterfacesAddressesScope = "link-local"
+	ManagedInterfaceReportInterfacesAddressesScopeLoopback    ManagedInterfaceReportInterfacesAddressesScope = "loopback"
+	ManagedInterfaceReportInterfacesAddressesScopePrivate     ManagedInterfaceReportInterfacesAddressesScope = "private"
+	ManagedInterfaceReportInterfacesAddressesScopePublic      ManagedInterfaceReportInterfacesAddressesScope = "public"
+	ManagedInterfaceReportInterfacesAddressesScopeShared      ManagedInterfaceReportInterfacesAddressesScope = "shared"
+	ManagedInterfaceReportInterfacesAddressesScopeUniqueLocal ManagedInterfaceReportInterfacesAddressesScope = "unique-local"
+)
+
+// Valid indicates whether the value is a known member of the ManagedInterfaceReportInterfacesAddressesScope enum.
+func (e ManagedInterfaceReportInterfacesAddressesScope) Valid() bool {
+	switch e {
+	case ManagedInterfaceReportInterfacesAddressesScopeLinkLocal:
+		return true
+	case ManagedInterfaceReportInterfacesAddressesScopeLoopback:
+		return true
+	case ManagedInterfaceReportInterfacesAddressesScopePrivate:
+		return true
+	case ManagedInterfaceReportInterfacesAddressesScopePublic:
+		return true
+	case ManagedInterfaceReportInterfacesAddressesScopeShared:
+		return true
+	case ManagedInterfaceReportInterfacesAddressesScopeUniqueLocal:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedInterfaceReportInterfacesKind.
+const (
+	ManagedInterfaceReportInterfacesKindContainer ManagedInterfaceReportInterfacesKind = "container"
+	ManagedInterfaceReportInterfacesKindEthernet  ManagedInterfaceReportInterfacesKind = "ethernet"
+	ManagedInterfaceReportInterfacesKindLoopback  ManagedInterfaceReportInterfacesKind = "loopback"
+	ManagedInterfaceReportInterfacesKindVirtual   ManagedInterfaceReportInterfacesKind = "virtual"
+	ManagedInterfaceReportInterfacesKindVpn       ManagedInterfaceReportInterfacesKind = "vpn"
+	ManagedInterfaceReportInterfacesKindWireless  ManagedInterfaceReportInterfacesKind = "wireless"
+)
+
+// Valid indicates whether the value is a known member of the ManagedInterfaceReportInterfacesKind enum.
+func (e ManagedInterfaceReportInterfacesKind) Valid() bool {
+	switch e {
+	case ManagedInterfaceReportInterfacesKindContainer:
+		return true
+	case ManagedInterfaceReportInterfacesKindEthernet:
+		return true
+	case ManagedInterfaceReportInterfacesKindLoopback:
+		return true
+	case ManagedInterfaceReportInterfacesKindVirtual:
+		return true
+	case ManagedInterfaceReportInterfacesKindVpn:
+		return true
+	case ManagedInterfaceReportInterfacesKindWireless:
 		return true
 	default:
 		return false
@@ -2709,6 +2811,201 @@ func (e ManagedLogsService) Valid() bool {
 	case ManagedLogsServicePostgres:
 		return true
 	case ManagedLogsServiceServer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedNetworkRemoteMode.
+const (
+	ManagedNetworkRemoteModeCloudflareTunnel ManagedNetworkRemoteMode = "cloudflare-tunnel"
+	ManagedNetworkRemoteModeExternalProxy    ManagedNetworkRemoteMode = "external-proxy"
+	ManagedNetworkRemoteModeManagedHttps     ManagedNetworkRemoteMode = "managed-https"
+	ManagedNetworkRemoteModeNone             ManagedNetworkRemoteMode = "none"
+)
+
+// Valid indicates whether the value is a known member of the ManagedNetworkRemoteMode enum.
+func (e ManagedNetworkRemoteMode) Valid() bool {
+	switch e {
+	case ManagedNetworkRemoteModeCloudflareTunnel:
+		return true
+	case ManagedNetworkRemoteModeExternalProxy:
+		return true
+	case ManagedNetworkRemoteModeManagedHttps:
+		return true
+	case ManagedNetworkRemoteModeNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedNetworkCheckStatus.
+const (
+	ManagedNetworkCheckStatusFail ManagedNetworkCheckStatus = "fail"
+	ManagedNetworkCheckStatusPass ManagedNetworkCheckStatus = "pass"
+	ManagedNetworkCheckStatusWarn ManagedNetworkCheckStatus = "warn"
+)
+
+// Valid indicates whether the value is a known member of the ManagedNetworkCheckStatus enum.
+func (e ManagedNetworkCheckStatus) Valid() bool {
+	switch e {
+	case ManagedNetworkCheckStatusFail:
+		return true
+	case ManagedNetworkCheckStatusPass:
+		return true
+	case ManagedNetworkCheckStatusWarn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedNetworkRequestTokenAction.
+const (
+	ManagedNetworkRequestTokenActionKeep    ManagedNetworkRequestTokenAction = "keep"
+	ManagedNetworkRequestTokenActionRemove  ManagedNetworkRequestTokenAction = "remove"
+	ManagedNetworkRequestTokenActionReplace ManagedNetworkRequestTokenAction = "replace"
+)
+
+// Valid indicates whether the value is a known member of the ManagedNetworkRequestTokenAction enum.
+func (e ManagedNetworkRequestTokenAction) Valid() bool {
+	switch e {
+	case ManagedNetworkRequestTokenActionKeep:
+		return true
+	case ManagedNetworkRequestTokenActionRemove:
+		return true
+	case ManagedNetworkRequestTokenActionReplace:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedNetworkTransactionPhase.
+const (
+	ManagedNetworkTransactionPhaseApplying             ManagedNetworkTransactionPhase = "applying"
+	ManagedNetworkTransactionPhaseAwaitingConfirmation ManagedNetworkTransactionPhase = "awaiting-confirmation"
+	ManagedNetworkTransactionPhaseCommitted            ManagedNetworkTransactionPhase = "committed"
+	ManagedNetworkTransactionPhaseRejected             ManagedNetworkTransactionPhase = "rejected"
+	ManagedNetworkTransactionPhaseRollbackFailed       ManagedNetworkTransactionPhase = "rollback-failed"
+	ManagedNetworkTransactionPhaseRolledBack           ManagedNetworkTransactionPhase = "rolled-back"
+	ManagedNetworkTransactionPhaseVerifying            ManagedNetworkTransactionPhase = "verifying"
+)
+
+// Valid indicates whether the value is a known member of the ManagedNetworkTransactionPhase enum.
+func (e ManagedNetworkTransactionPhase) Valid() bool {
+	switch e {
+	case ManagedNetworkTransactionPhaseApplying:
+		return true
+	case ManagedNetworkTransactionPhaseAwaitingConfirmation:
+		return true
+	case ManagedNetworkTransactionPhaseCommitted:
+		return true
+	case ManagedNetworkTransactionPhaseRejected:
+		return true
+	case ManagedNetworkTransactionPhaseRollbackFailed:
+		return true
+	case ManagedNetworkTransactionPhaseRolledBack:
+		return true
+	case ManagedNetworkTransactionPhaseVerifying:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedNetworkViewCertificateState.
+const (
+	ManagedNetworkViewCertificateStateExpiring    ManagedNetworkViewCertificateState = "expiring"
+	ManagedNetworkViewCertificateStateInvalid     ManagedNetworkViewCertificateState = "invalid"
+	ManagedNetworkViewCertificateStateUnreachable ManagedNetworkViewCertificateState = "unreachable"
+	ManagedNetworkViewCertificateStateValid       ManagedNetworkViewCertificateState = "valid"
+)
+
+// Valid indicates whether the value is a known member of the ManagedNetworkViewCertificateState enum.
+func (e ManagedNetworkViewCertificateState) Valid() bool {
+	switch e {
+	case ManagedNetworkViewCertificateStateExpiring:
+		return true
+	case ManagedNetworkViewCertificateStateInvalid:
+		return true
+	case ManagedNetworkViewCertificateStateUnreachable:
+		return true
+	case ManagedNetworkViewCertificateStateValid:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedNetworkViewDiscoveryState.
+const (
+	ManagedNetworkViewDiscoveryStateAdvertising   ManagedNetworkViewDiscoveryState = "advertising"
+	ManagedNetworkViewDiscoveryStateDisabled      ManagedNetworkViewDiscoveryState = "disabled"
+	ManagedNetworkViewDiscoveryStateFailed        ManagedNetworkViewDiscoveryState = "failed"
+	ManagedNetworkViewDiscoveryStateNotAdvertised ManagedNetworkViewDiscoveryState = "not-advertised"
+	ManagedNetworkViewDiscoveryStateStarting      ManagedNetworkViewDiscoveryState = "starting"
+	ManagedNetworkViewDiscoveryStateUnavailable   ManagedNetworkViewDiscoveryState = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the ManagedNetworkViewDiscoveryState enum.
+func (e ManagedNetworkViewDiscoveryState) Valid() bool {
+	switch e {
+	case ManagedNetworkViewDiscoveryStateAdvertising:
+		return true
+	case ManagedNetworkViewDiscoveryStateDisabled:
+		return true
+	case ManagedNetworkViewDiscoveryStateFailed:
+		return true
+	case ManagedNetworkViewDiscoveryStateNotAdvertised:
+		return true
+	case ManagedNetworkViewDiscoveryStateStarting:
+		return true
+	case ManagedNetworkViewDiscoveryStateUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedNetworkViewTlsMode.
+const (
+	ManagedNetworkViewTlsModeCloudflare ManagedNetworkViewTlsMode = "cloudflare"
+	ManagedNetworkViewTlsModeExternal   ManagedNetworkViewTlsMode = "external"
+	ManagedNetworkViewTlsModeManaged    ManagedNetworkViewTlsMode = "managed"
+	ManagedNetworkViewTlsModeNone       ManagedNetworkViewTlsMode = "none"
+)
+
+// Valid indicates whether the value is a known member of the ManagedNetworkViewTlsMode enum.
+func (e ManagedNetworkViewTlsMode) Valid() bool {
+	switch e {
+	case ManagedNetworkViewTlsModeCloudflare:
+		return true
+	case ManagedNetworkViewTlsModeExternal:
+		return true
+	case ManagedNetworkViewTlsModeManaged:
+		return true
+	case ManagedNetworkViewTlsModeNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedPlayerOriginKind.
+const (
+	Local  ManagedPlayerOriginKind = "local"
+	Remote ManagedPlayerOriginKind = "remote"
+)
+
+// Valid indicates whether the value is a known member of the ManagedPlayerOriginKind enum.
+func (e ManagedPlayerOriginKind) Valid() bool {
+	switch e {
+	case Local:
+		return true
+	case Remote:
 		return true
 	default:
 		return false
@@ -10116,6 +10413,45 @@ type ManagedEmailView struct {
 	Revision int `json:"revision"`
 }
 
+// ManagedInterfaceReport defines model for ManagedInterfaceReport.
+type ManagedInterfaceReport struct {
+	Interfaces []struct {
+		Addresses []struct {
+			Address      string                                           `json:"address"`
+			Dynamic      bool                                             `json:"dynamic"`
+			DynamicKnown bool                                             `json:"dynamicKnown"`
+			Family       ManagedInterfaceReportInterfacesAddressesFamily  `json:"family"`
+			Prefix       int                                              `json:"prefix"`
+			Reason       *ManagedInterfaceReportInterfacesAddressesReason `json:"reason,omitempty"`
+			Scope        ManagedInterfaceReportInterfacesAddressesScope   `json:"scope"`
+			Usable       bool                                             `json:"usable"`
+		} `json:"addresses"`
+		DefaultRoute     bool                                 `json:"defaultRoute"`
+		Excluded         bool                                 `json:"excluded"`
+		Kind             ManagedInterfaceReportInterfacesKind `json:"kind"`
+		Name             string                               `json:"name"`
+		RequiresExplicit bool                                 `json:"requiresExplicit"`
+		Up               bool                                 `json:"up"`
+	} `json:"interfaces"`
+	Recommendation *struct {
+		Address   string `json:"address"`
+		Dynamic   bool   `json:"dynamic"`
+		Interface string `json:"interface"`
+	} `json:"recommendation,omitempty"`
+}
+
+// ManagedInterfaceReportInterfacesAddressesFamily defines model for ManagedInterfaceReport.Interfaces.Addresses.Family.
+type ManagedInterfaceReportInterfacesAddressesFamily string
+
+// ManagedInterfaceReportInterfacesAddressesReason defines model for ManagedInterfaceReport.Interfaces.Addresses.Reason.
+type ManagedInterfaceReportInterfacesAddressesReason string
+
+// ManagedInterfaceReportInterfacesAddressesScope defines model for ManagedInterfaceReport.Interfaces.Addresses.Scope.
+type ManagedInterfaceReportInterfacesAddressesScope string
+
+// ManagedInterfaceReportInterfacesKind defines model for ManagedInterfaceReport.Interfaces.Kind.
+type ManagedInterfaceReportInterfacesKind string
+
 // ManagedIssue defines model for ManagedIssue.
 type ManagedIssue struct {
 	FreeBytes *int `json:"freeBytes,omitempty"`
@@ -10194,6 +10530,175 @@ type ManagedLogs struct {
 
 // ManagedLogsService defines model for ManagedLogs.Service.
 type ManagedLogsService string
+
+// ManagedNetwork defines model for ManagedNetwork.
+type ManagedNetwork struct {
+	Discovery struct {
+		Enabled   bool    `json:"enabled"`
+		Interface *string `json:"interface,omitempty"`
+	} `json:"discovery"`
+	Local struct {
+		// Address A private, unique local, or shared host address. Plain HTTP is never published on a public address.
+		Address  *string `json:"address,omitempty"`
+		Enabled  bool    `json:"enabled"`
+		Hostname *string `json:"hostname,omitempty"`
+		Port     *int    `json:"port,omitempty"`
+	} `json:"local"`
+
+	// RecoveryPort Loopback port that is always published for readiness checks and SSH-tunnel recovery.
+	RecoveryPort int `json:"recoveryPort"`
+	Remote       struct {
+		AcmeEmail       *string                  `json:"acmeEmail,omitempty"`
+		Hostname        *string                  `json:"hostname,omitempty"`
+		Mode            ManagedNetworkRemoteMode `json:"mode"`
+		Port            *int                     `json:"port,omitempty"`
+		ProxyAddresses  *[]string                `json:"proxyAddresses,omitempty"`
+		TokenSet        *bool                    `json:"tokenSet,omitempty"`
+		TunnelId        *string                  `json:"tunnelId,omitempty"`
+		UpstreamAddress *string                  `json:"upstreamAddress,omitempty"`
+	} `json:"remote"`
+}
+
+// ManagedNetworkRemoteMode defines model for ManagedNetwork.Remote.Mode.
+type ManagedNetworkRemoteMode string
+
+// ManagedNetworkCheck defines model for ManagedNetworkCheck.
+type ManagedNetworkCheck struct {
+	// Code Stable code for Studio messages.
+	Code   string                    `json:"code"`
+	Detail *string                   `json:"detail,omitempty"`
+	Id     string                    `json:"id"`
+	Status ManagedNetworkCheckStatus `json:"status"`
+	Value  *string                   `json:"value,omitempty"`
+}
+
+// ManagedNetworkCheckStatus defines model for ManagedNetworkCheck.Status.
+type ManagedNetworkCheckStatus string
+
+// ManagedNetworkPlan defines model for ManagedNetworkPlan.
+type ManagedNetworkPlan struct {
+	Checks               []ManagedNetworkCheck `json:"checks"`
+	Network              ManagedNetwork        `json:"network"`
+	PlayerOrigins        []ManagedPlayerOrigin `json:"playerOrigins"`
+	PreviousOrigin       string                `json:"previousOrigin"`
+	Ready                bool                  `json:"ready"`
+	RequiresConfirmation bool                  `json:"requiresConfirmation"`
+	Revision             int                   `json:"revision"`
+	StudioOrigin         string                `json:"studioOrigin"`
+}
+
+// ManagedNetworkRequest defines model for ManagedNetworkRequest.
+type ManagedNetworkRequest struct {
+	AcknowledgePasskeys *bool          `json:"acknowledgePasskeys,omitempty"`
+	Confirm             *bool          `json:"confirm,omitempty"`
+	Network             ManagedNetwork `json:"network"`
+	Revision            int            `json:"revision"`
+
+	// Token Cloudflare Tunnel connector token, accepted only with tokenAction replace. Never returned.
+	Token       *string                          `json:"token,omitempty"`
+	TokenAction ManagedNetworkRequestTokenAction `json:"tokenAction"`
+}
+
+// ManagedNetworkRequestTokenAction defines model for ManagedNetworkRequest.TokenAction.
+type ManagedNetworkRequestTokenAction string
+
+// ManagedNetworkTransaction defines model for ManagedNetworkTransaction.
+type ManagedNetworkTransaction struct {
+	Actor *struct {
+		AssertedBy *string `json:"assertedBy,omitempty"`
+		Id         *string `json:"id,omitempty"`
+		Kind       *string `json:"kind,omitempty"`
+		Name       *string `json:"name,omitempty"`
+	} `json:"actor,omitempty"`
+	CandidateGeneration  *int                           `json:"candidateGeneration,omitempty"`
+	CandidateOrigin      string                         `json:"candidateOrigin"`
+	Checks               []ManagedNetworkCheck          `json:"checks"`
+	Code                 *string                        `json:"code,omitempty"`
+	CreatedAt            time.Time                      `json:"createdAt"`
+	Deadline             *time.Time                     `json:"deadline,omitempty"`
+	Id                   string                         `json:"id"`
+	JobId                string                         `json:"jobId"`
+	Message              *string                        `json:"message,omitempty"`
+	Phase                ManagedNetworkTransactionPhase `json:"phase"`
+	PreviousGeneration   int                            `json:"previousGeneration"`
+	PreviousOrigin       string                         `json:"previousOrigin"`
+	RequiresConfirmation bool                           `json:"requiresConfirmation"`
+	UpdatedAt            time.Time                      `json:"updatedAt"`
+}
+
+// ManagedNetworkTransactionPhase defines model for ManagedNetworkTransaction.Phase.
+type ManagedNetworkTransactionPhase string
+
+// ManagedNetworkTransactionRequest defines model for ManagedNetworkTransactionRequest.
+type ManagedNetworkTransactionRequest struct {
+	Id string `json:"id"`
+}
+
+// ManagedNetworkView defines model for ManagedNetworkView.
+type ManagedNetworkView struct {
+	Available struct {
+		CloudflareTunnel bool `json:"cloudflareTunnel"`
+		ManagedHttps     bool `json:"managedHttps"`
+	} `json:"available"`
+	Certificate *struct {
+		CheckedAt time.Time                          `json:"checkedAt"`
+		Detail    *string                            `json:"detail,omitempty"`
+		Hostname  string                             `json:"hostname"`
+		Issuer    *string                            `json:"issuer,omitempty"`
+		NotAfter  *time.Time                         `json:"notAfter,omitempty"`
+		State     ManagedNetworkViewCertificateState `json:"state"`
+	} `json:"certificate,omitempty"`
+	Discovery struct {
+		BaseUrl   *string                          `json:"baseUrl,omitempty"`
+		Detail    *string                          `json:"detail,omitempty"`
+		Interface *string                          `json:"interface,omitempty"`
+		Name      *string                          `json:"name,omitempty"`
+		Renamed   *bool                            `json:"renamed,omitempty"`
+		Since     time.Time                        `json:"since"`
+		State     ManagedNetworkViewDiscoveryState `json:"state"`
+	} `json:"discovery"`
+	LastResult *ManagedNetworkTransaction `json:"lastResult,omitempty"`
+
+	// Legacy The settings were derived from a generation written before typed network settings.
+	Legacy        bool                       `json:"legacy"`
+	Network       ManagedNetwork             `json:"network"`
+	PlayerOrigins []ManagedPlayerOrigin      `json:"playerOrigins"`
+	RecoveryUrl   string                     `json:"recoveryUrl"`
+	Revision      int                        `json:"revision"`
+	SchemaVersion int                        `json:"schemaVersion"`
+	StudioOrigin  string                     `json:"studioOrigin"`
+	TlsMode       ManagedNetworkViewTlsMode  `json:"tlsMode"`
+	Transaction   *ManagedNetworkTransaction `json:"transaction,omitempty"`
+	Upstream      *string                    `json:"upstream,omitempty"`
+}
+
+// ManagedNetworkViewCertificateState defines model for ManagedNetworkView.Certificate.State.
+type ManagedNetworkViewCertificateState string
+
+// ManagedNetworkViewDiscoveryState defines model for ManagedNetworkView.Discovery.State.
+type ManagedNetworkViewDiscoveryState string
+
+// ManagedNetworkViewTlsMode defines model for ManagedNetworkView.TlsMode.
+type ManagedNetworkViewTlsMode string
+
+// ManagedPasskeyImpact defines model for ManagedPasskeyImpact.
+type ManagedPasskeyImpact struct {
+	AffectedUsers    int     `json:"affectedUsers"`
+	Blocked          bool    `json:"blocked"`
+	Changes          bool    `json:"changes"`
+	CurrentRpId      *string `json:"currentRpId,omitempty"`
+	NextRpId         *string `json:"nextRpId,omitempty"`
+	OwnerHasFallback bool    `json:"ownerHasFallback"`
+}
+
+// ManagedPlayerOrigin defines model for ManagedPlayerOrigin.
+type ManagedPlayerOrigin struct {
+	Kind ManagedPlayerOriginKind `json:"kind"`
+	Url  string                  `json:"url"`
+}
+
+// ManagedPlayerOriginKind defines model for ManagedPlayerOrigin.Kind.
+type ManagedPlayerOriginKind string
 
 // ManagedRestartRequest defines model for ManagedRestartRequest.
 type ManagedRestartRequest struct {
@@ -15841,6 +16346,26 @@ type ManagedLogsParams struct {
 // ManagedLogsParamsService defines parameters for ManagedLogs.
 type ManagedLogsParamsService string
 
+// ChangeManagedNetworkParams defines parameters for ChangeManagedNetwork.
+type ChangeManagedNetworkParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// PlanManagedNetworkParams defines parameters for PlanManagedNetwork.
+type PlanManagedNetworkParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// CancelManagedNetworkParams defines parameters for CancelManagedNetwork.
+type CancelManagedNetworkParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// ConfirmManagedNetworkParams defines parameters for ConfirmManagedNetwork.
+type ConfirmManagedNetworkParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
 // RepairManagedInstallationParams defines parameters for RepairManagedInstallation.
 type RepairManagedInstallationParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
@@ -16429,6 +16954,18 @@ type RestoreBackupJSONRequestBody RestoreBackupJSONBody
 
 // UpdateManagedEmailJSONRequestBody defines body for UpdateManagedEmail for application/json ContentType.
 type UpdateManagedEmailJSONRequestBody = ManagedEmailUpdate
+
+// ChangeManagedNetworkJSONRequestBody defines body for ChangeManagedNetwork for application/json ContentType.
+type ChangeManagedNetworkJSONRequestBody = ManagedNetworkRequest
+
+// PlanManagedNetworkJSONRequestBody defines body for PlanManagedNetwork for application/json ContentType.
+type PlanManagedNetworkJSONRequestBody = ManagedNetworkRequest
+
+// CancelManagedNetworkJSONRequestBody defines body for CancelManagedNetwork for application/json ContentType.
+type CancelManagedNetworkJSONRequestBody = ManagedNetworkTransactionRequest
+
+// ConfirmManagedNetworkJSONRequestBody defines body for ConfirmManagedNetwork for application/json ContentType.
+type ConfirmManagedNetworkJSONRequestBody = ManagedNetworkTransactionRequest
 
 // RepairManagedInstallationJSONRequestBody defines body for RepairManagedInstallation for application/json ContentType.
 type RepairManagedInstallationJSONRequestBody = ManagedConfirmRequest
@@ -20576,6 +21113,64 @@ type ClientInterface interface {
 	//
 	// Owner only, with system.manage and a Studio session. The most recent output of one Tilecast service. The Supervisor bounds the output to 1,000 lines and 512 KiB and removes credentials it recognizes.
 	ManagedLogs(ctx context.Context, params *ManagedLogsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetManagedNetwork performs a GET /api/v1/system/managed/network (the `GetManagedNetwork` operationId) request.
+	//
+	// Requires system.manage and a Studio session on Tilecast Managed. How staff and Players reach the installation: the Studio origin, the Player origins, remote access, discovery, the certificate measured at the Studio origin, and a network change that waits for confirmation. Never returns a tunnel token.
+	GetManagedNetwork(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ChangeManagedNetworkWithBody performs a POST /api/v1/system/managed/network/changes (the `ChangeManagedNetwork` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, CSRF, and confirm. Starts a network change in a Supervisor job. The job keeps a recovery record, applies the new configuration, verifies the real routes and the installation identity, and waits for confirmation from the new Studio origin when the address moves. It restores the previous configuration on any failure or when confirmation does not arrive in time. A change that disables the passkeys of the acting Owner without another second factor is refused (owner_recovery_required).
+	ChangeManagedNetworkWithBody(ctx context.Context, params *ChangeManagedNetworkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ChangeManagedNetwork performs a POST /api/v1/system/managed/network/changes (the `ChangeManagedNetwork` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Owner only, with system.manage, a Studio session, CSRF, and confirm. Starts a network change in a Supervisor job. The job keeps a recovery record, applies the new configuration, verifies the real routes and the installation identity, and waits for confirmation from the new Studio origin when the address moves. It restores the previous configuration on any failure or when confirmation does not arrive in time. A change that disables the passkeys of the acting Owner without another second factor is refused (owner_recovery_required).
+	ChangeManagedNetwork(ctx context.Context, params *ChangeManagedNetworkParams, body ChangeManagedNetworkJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetManagedNetworkInterfaces performs a GET /api/v1/system/managed/network/interfaces (the `GetManagedNetworkInterfaces` operationId) request.
+	//
+	// Owner only, with system.manage and a Studio session. The host interfaces and addresses, which of them can serve plain HTTP on the local network, and the recommended local address. Container bridges, loopback, and other internal interfaces are marked excluded; VPN interfaces need an explicit choice.
+	GetManagedNetworkInterfaces(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PlanManagedNetworkWithBody performs a POST /api/v1/system/managed/network/plan (the `PlanManagedNetwork` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Validates proposed network settings and runs the host checks (addresses, interfaces, free ports, DNS) without changing anything. Also reports what the new Studio origin does to passkeys.
+	PlanManagedNetworkWithBody(ctx context.Context, params *PlanManagedNetworkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PlanManagedNetwork performs a POST /api/v1/system/managed/network/plan (the `PlanManagedNetwork` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Validates proposed network settings and runs the host checks (addresses, interfaces, free ports, DNS) without changing anything. Also reports what the new Studio origin does to passkeys.
+	PlanManagedNetwork(ctx context.Context, params *PlanManagedNetworkParams, body PlanManagedNetworkJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CancelManagedNetworkWithBody performs a POST /api/v1/system/managed/network/transaction/cancel (the `CancelManagedNetwork` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Restores the previous network configuration of a change that waits for confirmation.
+	CancelManagedNetworkWithBody(ctx context.Context, params *CancelManagedNetworkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CancelManagedNetwork performs a POST /api/v1/system/managed/network/transaction/cancel (the `CancelManagedNetwork` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Restores the previous network configuration of a change that waits for confirmation.
+	CancelManagedNetwork(ctx context.Context, params *CancelManagedNetworkParams, body CancelManagedNetworkJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ConfirmManagedNetworkWithBody performs a POST /api/v1/system/managed/network/transaction/confirm (the `ConfirmManagedNetwork` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Commits a network change that waits for confirmation. The browser Origin of the request must be the new Studio origin; Host and forwarded headers are not used.
+	ConfirmManagedNetworkWithBody(ctx context.Context, params *ConfirmManagedNetworkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ConfirmManagedNetwork performs a POST /api/v1/system/managed/network/transaction/confirm (the `ConfirmManagedNetwork` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Commits a network change that waits for confirmation. The browser Origin of the request must be the new Studio origin; Host and forwarded headers are not used.
+	ConfirmManagedNetwork(ctx context.Context, params *ConfirmManagedNetworkParams, body ConfirmManagedNetworkJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// RepairManagedInstallationWithBody performs a POST /api/v1/system/managed/repair (the `RepairManagedInstallation` operationId) request,
 	// with any type of body and a specified content type.
@@ -29568,6 +30163,164 @@ func (c *Client) GetManagedJob(ctx context.Context, id openapi_types.UUID, reqEd
 // Owner only, with system.manage and a Studio session. The most recent output of one Tilecast service. The Supervisor bounds the output to 1,000 lines and 512 KiB and removes credentials it recognizes.
 func (c *Client) ManagedLogs(ctx context.Context, params *ManagedLogsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewManagedLogsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetManagedNetwork performs a GET /api/v1/system/managed/network (the `GetManagedNetwork` operationId) request.
+//
+// Requires system.manage and a Studio session on Tilecast Managed. How staff and Players reach the installation: the Studio origin, the Player origins, remote access, discovery, the certificate measured at the Studio origin, and a network change that waits for confirmation. Never returns a tunnel token.
+func (c *Client) GetManagedNetwork(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetManagedNetworkRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ChangeManagedNetworkWithBody performs a POST /api/v1/system/managed/network/changes (the `ChangeManagedNetwork` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, CSRF, and confirm. Starts a network change in a Supervisor job. The job keeps a recovery record, applies the new configuration, verifies the real routes and the installation identity, and waits for confirmation from the new Studio origin when the address moves. It restores the previous configuration on any failure or when confirmation does not arrive in time. A change that disables the passkeys of the acting Owner without another second factor is refused (owner_recovery_required).
+func (c *Client) ChangeManagedNetworkWithBody(ctx context.Context, params *ChangeManagedNetworkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewChangeManagedNetworkRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ChangeManagedNetwork performs a POST /api/v1/system/managed/network/changes (the `ChangeManagedNetwork` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Owner only, with system.manage, a Studio session, CSRF, and confirm. Starts a network change in a Supervisor job. The job keeps a recovery record, applies the new configuration, verifies the real routes and the installation identity, and waits for confirmation from the new Studio origin when the address moves. It restores the previous configuration on any failure or when confirmation does not arrive in time. A change that disables the passkeys of the acting Owner without another second factor is refused (owner_recovery_required).
+func (c *Client) ChangeManagedNetwork(ctx context.Context, params *ChangeManagedNetworkParams, body ChangeManagedNetworkJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewChangeManagedNetworkRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetManagedNetworkInterfaces performs a GET /api/v1/system/managed/network/interfaces (the `GetManagedNetworkInterfaces` operationId) request.
+//
+// Owner only, with system.manage and a Studio session. The host interfaces and addresses, which of them can serve plain HTTP on the local network, and the recommended local address. Container bridges, loopback, and other internal interfaces are marked excluded; VPN interfaces need an explicit choice.
+func (c *Client) GetManagedNetworkInterfaces(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetManagedNetworkInterfacesRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PlanManagedNetworkWithBody performs a POST /api/v1/system/managed/network/plan (the `PlanManagedNetwork` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Validates proposed network settings and runs the host checks (addresses, interfaces, free ports, DNS) without changing anything. Also reports what the new Studio origin does to passkeys.
+func (c *Client) PlanManagedNetworkWithBody(ctx context.Context, params *PlanManagedNetworkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPlanManagedNetworkRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PlanManagedNetwork performs a POST /api/v1/system/managed/network/plan (the `PlanManagedNetwork` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Validates proposed network settings and runs the host checks (addresses, interfaces, free ports, DNS) without changing anything. Also reports what the new Studio origin does to passkeys.
+func (c *Client) PlanManagedNetwork(ctx context.Context, params *PlanManagedNetworkParams, body PlanManagedNetworkJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPlanManagedNetworkRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CancelManagedNetworkWithBody performs a POST /api/v1/system/managed/network/transaction/cancel (the `CancelManagedNetwork` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Restores the previous network configuration of a change that waits for confirmation.
+func (c *Client) CancelManagedNetworkWithBody(ctx context.Context, params *CancelManagedNetworkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCancelManagedNetworkRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CancelManagedNetwork performs a POST /api/v1/system/managed/network/transaction/cancel (the `CancelManagedNetwork` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Restores the previous network configuration of a change that waits for confirmation.
+func (c *Client) CancelManagedNetwork(ctx context.Context, params *CancelManagedNetworkParams, body CancelManagedNetworkJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCancelManagedNetworkRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ConfirmManagedNetworkWithBody performs a POST /api/v1/system/managed/network/transaction/confirm (the `ConfirmManagedNetwork` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Commits a network change that waits for confirmation. The browser Origin of the request must be the new Studio origin; Host and forwarded headers are not used.
+func (c *Client) ConfirmManagedNetworkWithBody(ctx context.Context, params *ConfirmManagedNetworkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewConfirmManagedNetworkRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ConfirmManagedNetwork performs a POST /api/v1/system/managed/network/transaction/confirm (the `ConfirmManagedNetwork` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Commits a network change that waits for confirmation. The browser Origin of the request must be the new Studio origin; Host and forwarded headers are not used.
+func (c *Client) ConfirmManagedNetwork(ctx context.Context, params *ConfirmManagedNetworkParams, body ConfirmManagedNetworkJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewConfirmManagedNetworkRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -50046,6 +50799,272 @@ func NewManagedLogsRequest(server string, params *ManagedLogsParams) (*http.Requ
 	return req, nil
 }
 
+// NewGetManagedNetworkRequest constructs an http.Request for the GetManagedNetwork method
+func NewGetManagedNetworkRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/network")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewChangeManagedNetworkRequest calls the generic ChangeManagedNetwork builder with application/json body
+func NewChangeManagedNetworkRequest(server string, params *ChangeManagedNetworkParams, body ChangeManagedNetworkJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewChangeManagedNetworkRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewChangeManagedNetworkRequestWithBody constructs an http.Request for the ChangeManagedNetwork method, with any body, and a specified content type
+func NewChangeManagedNetworkRequestWithBody(server string, params *ChangeManagedNetworkParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/network/changes")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewGetManagedNetworkInterfacesRequest constructs an http.Request for the GetManagedNetworkInterfaces method
+func NewGetManagedNetworkInterfacesRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/network/interfaces")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPlanManagedNetworkRequest calls the generic PlanManagedNetwork builder with application/json body
+func NewPlanManagedNetworkRequest(server string, params *PlanManagedNetworkParams, body PlanManagedNetworkJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPlanManagedNetworkRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewPlanManagedNetworkRequestWithBody constructs an http.Request for the PlanManagedNetwork method, with any body, and a specified content type
+func NewPlanManagedNetworkRequestWithBody(server string, params *PlanManagedNetworkParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/network/plan")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewCancelManagedNetworkRequest calls the generic CancelManagedNetwork builder with application/json body
+func NewCancelManagedNetworkRequest(server string, params *CancelManagedNetworkParams, body CancelManagedNetworkJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCancelManagedNetworkRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewCancelManagedNetworkRequestWithBody constructs an http.Request for the CancelManagedNetwork method, with any body, and a specified content type
+func NewCancelManagedNetworkRequestWithBody(server string, params *CancelManagedNetworkParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/network/transaction/cancel")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewConfirmManagedNetworkRequest calls the generic ConfirmManagedNetwork builder with application/json body
+func NewConfirmManagedNetworkRequest(server string, params *ConfirmManagedNetworkParams, body ConfirmManagedNetworkJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewConfirmManagedNetworkRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewConfirmManagedNetworkRequestWithBody constructs an http.Request for the ConfirmManagedNetwork method, with any body, and a specified content type
+func NewConfirmManagedNetworkRequestWithBody(server string, params *ConfirmManagedNetworkParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/network/transaction/confirm")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
 // NewRepairManagedInstallationRequest calls the generic RepairManagedInstallation builder with application/json body
 func NewRepairManagedInstallationRequest(server string, params *RepairManagedInstallationParams, body RepairManagedInstallationJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -56033,6 +57052,76 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	ManagedLogsWithResponse(ctx context.Context, params *ManagedLogsParams, reqEditors ...RequestEditorFn) (*ManagedLogsResponse, error)
+
+	// GetManagedNetworkWithResponse performs a GET /api/v1/system/managed/network (the `GetManagedNetwork` operationId) request.
+	//
+	// Requires system.manage and a Studio session on Tilecast Managed. How staff and Players reach the installation: the Studio origin, the Player origins, remote access, discovery, the certificate measured at the Studio origin, and a network change that waits for confirmation. Never returns a tunnel token.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetManagedNetworkWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetManagedNetworkResponse, error)
+
+	// ChangeManagedNetworkWithBodyWithResponse performs a POST /api/v1/system/managed/network/changes (the `ChangeManagedNetwork` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, CSRF, and confirm. Starts a network change in a Supervisor job. The job keeps a recovery record, applies the new configuration, verifies the real routes and the installation identity, and waits for confirmation from the new Studio origin when the address moves. It restores the previous configuration on any failure or when confirmation does not arrive in time. A change that disables the passkeys of the acting Owner without another second factor is refused (owner_recovery_required).
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ChangeManagedNetworkWithBodyWithResponse(ctx context.Context, params *ChangeManagedNetworkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ChangeManagedNetworkResponse, error)
+
+	// ChangeManagedNetworkWithResponse performs a POST /api/v1/system/managed/network/changes (the `ChangeManagedNetwork` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Owner only, with system.manage, a Studio session, CSRF, and confirm. Starts a network change in a Supervisor job. The job keeps a recovery record, applies the new configuration, verifies the real routes and the installation identity, and waits for confirmation from the new Studio origin when the address moves. It restores the previous configuration on any failure or when confirmation does not arrive in time. A change that disables the passkeys of the acting Owner without another second factor is refused (owner_recovery_required).
+	ChangeManagedNetworkWithResponse(ctx context.Context, params *ChangeManagedNetworkParams, body ChangeManagedNetworkJSONRequestBody, reqEditors ...RequestEditorFn) (*ChangeManagedNetworkResponse, error)
+
+	// GetManagedNetworkInterfacesWithResponse performs a GET /api/v1/system/managed/network/interfaces (the `GetManagedNetworkInterfaces` operationId) request.
+	//
+	// Owner only, with system.manage and a Studio session. The host interfaces and addresses, which of them can serve plain HTTP on the local network, and the recommended local address. Container bridges, loopback, and other internal interfaces are marked excluded; VPN interfaces need an explicit choice.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetManagedNetworkInterfacesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetManagedNetworkInterfacesResponse, error)
+
+	// PlanManagedNetworkWithBodyWithResponse performs a POST /api/v1/system/managed/network/plan (the `PlanManagedNetwork` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Validates proposed network settings and runs the host checks (addresses, interfaces, free ports, DNS) without changing anything. Also reports what the new Studio origin does to passkeys.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	PlanManagedNetworkWithBodyWithResponse(ctx context.Context, params *PlanManagedNetworkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PlanManagedNetworkResponse, error)
+
+	// PlanManagedNetworkWithResponse performs a POST /api/v1/system/managed/network/plan (the `PlanManagedNetwork` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Validates proposed network settings and runs the host checks (addresses, interfaces, free ports, DNS) without changing anything. Also reports what the new Studio origin does to passkeys.
+	PlanManagedNetworkWithResponse(ctx context.Context, params *PlanManagedNetworkParams, body PlanManagedNetworkJSONRequestBody, reqEditors ...RequestEditorFn) (*PlanManagedNetworkResponse, error)
+
+	// CancelManagedNetworkWithBodyWithResponse performs a POST /api/v1/system/managed/network/transaction/cancel (the `CancelManagedNetwork` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Restores the previous network configuration of a change that waits for confirmation.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	CancelManagedNetworkWithBodyWithResponse(ctx context.Context, params *CancelManagedNetworkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CancelManagedNetworkResponse, error)
+
+	// CancelManagedNetworkWithResponse performs a POST /api/v1/system/managed/network/transaction/cancel (the `CancelManagedNetwork` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Restores the previous network configuration of a change that waits for confirmation.
+	CancelManagedNetworkWithResponse(ctx context.Context, params *CancelManagedNetworkParams, body CancelManagedNetworkJSONRequestBody, reqEditors ...RequestEditorFn) (*CancelManagedNetworkResponse, error)
+
+	// ConfirmManagedNetworkWithBodyWithResponse performs a POST /api/v1/system/managed/network/transaction/confirm (the `ConfirmManagedNetwork` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Commits a network change that waits for confirmation. The browser Origin of the request must be the new Studio origin; Host and forwarded headers are not used.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ConfirmManagedNetworkWithBodyWithResponse(ctx context.Context, params *ConfirmManagedNetworkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ConfirmManagedNetworkResponse, error)
+
+	// ConfirmManagedNetworkWithResponse performs a POST /api/v1/system/managed/network/transaction/confirm (the `ConfirmManagedNetwork` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Commits a network change that waits for confirmation. The browser Origin of the request must be the new Studio origin; Host and forwarded headers are not used.
+	ConfirmManagedNetworkWithResponse(ctx context.Context, params *ConfirmManagedNetworkParams, body ConfirmManagedNetworkJSONRequestBody, reqEditors ...RequestEditorFn) (*ConfirmManagedNetworkResponse, error)
 
 	// RepairManagedInstallationWithBodyWithResponse performs a POST /api/v1/system/managed/repair (the `RepairManagedInstallation` operationId) request,
 	// with any type of body and a specified content type.
@@ -73824,6 +74913,290 @@ func (r ManagedLogsResponse) ContentType() string {
 	return ""
 }
 
+type GetManagedNetworkResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data ManagedNetworkView `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetManagedNetworkResponse) GetJSON200() *struct {
+	Data ManagedNetworkView `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetManagedNetworkResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetManagedNetworkResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetManagedNetworkResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetManagedNetworkResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ChangeManagedNetworkResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *struct {
+		Data ManagedJob `json:"data"`
+	}
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r ChangeManagedNetworkResponse) GetJSON202() *struct {
+	Data ManagedJob `json:"data"`
+} {
+	return r.JSON202
+}
+
+// GetBody returns the raw response body bytes
+func (r ChangeManagedNetworkResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ChangeManagedNetworkResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ChangeManagedNetworkResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ChangeManagedNetworkResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetManagedNetworkInterfacesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data ManagedInterfaceReport `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetManagedNetworkInterfacesResponse) GetJSON200() *struct {
+	Data ManagedInterfaceReport `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetManagedNetworkInterfacesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetManagedNetworkInterfacesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetManagedNetworkInterfacesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetManagedNetworkInterfacesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PlanManagedNetworkResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Passkeys ManagedPasskeyImpact `json:"passkeys"`
+			Plan     ManagedNetworkPlan   `json:"plan"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PlanManagedNetworkResponse) GetJSON200() *struct {
+	Data struct {
+		Passkeys ManagedPasskeyImpact `json:"passkeys"`
+		Plan     ManagedNetworkPlan   `json:"plan"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r PlanManagedNetworkResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PlanManagedNetworkResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PlanManagedNetworkResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PlanManagedNetworkResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CancelManagedNetworkResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Id string `json:"id"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CancelManagedNetworkResponse) GetJSON200() *struct {
+	Data struct {
+		Id string `json:"id"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r CancelManagedNetworkResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CancelManagedNetworkResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CancelManagedNetworkResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CancelManagedNetworkResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ConfirmManagedNetworkResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Id string `json:"id"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ConfirmManagedNetworkResponse) GetJSON200() *struct {
+	Data struct {
+		Id string `json:"id"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ConfirmManagedNetworkResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ConfirmManagedNetworkResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ConfirmManagedNetworkResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ConfirmManagedNetworkResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type RepairManagedInstallationResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -83209,6 +84582,136 @@ func (c *ClientWithResponses) ManagedLogsWithResponse(ctx context.Context, param
 		return nil, err
 	}
 	return ParseManagedLogsResponse(rsp)
+}
+
+// GetManagedNetworkWithResponse performs a GET /api/v1/system/managed/network (the `GetManagedNetwork` operationId) request.
+//
+// Requires system.manage and a Studio session on Tilecast Managed. How staff and Players reach the installation: the Studio origin, the Player origins, remote access, discovery, the certificate measured at the Studio origin, and a network change that waits for confirmation. Never returns a tunnel token.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetManagedNetworkWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetManagedNetworkResponse, error) {
+	rsp, err := c.GetManagedNetwork(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetManagedNetworkResponse(rsp)
+}
+
+// ChangeManagedNetworkWithBodyWithResponse performs a POST /api/v1/system/managed/network/changes (the `ChangeManagedNetwork` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, CSRF, and confirm. Starts a network change in a Supervisor job. The job keeps a recovery record, applies the new configuration, verifies the real routes and the installation identity, and waits for confirmation from the new Studio origin when the address moves. It restores the previous configuration on any failure or when confirmation does not arrive in time. A change that disables the passkeys of the acting Owner without another second factor is refused (owner_recovery_required).
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ChangeManagedNetworkWithBodyWithResponse(ctx context.Context, params *ChangeManagedNetworkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ChangeManagedNetworkResponse, error) {
+	rsp, err := c.ChangeManagedNetworkWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseChangeManagedNetworkResponse(rsp)
+}
+
+// ChangeManagedNetworkWithResponse performs a POST /api/v1/system/managed/network/changes (the `ChangeManagedNetwork` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Owner only, with system.manage, a Studio session, CSRF, and confirm. Starts a network change in a Supervisor job. The job keeps a recovery record, applies the new configuration, verifies the real routes and the installation identity, and waits for confirmation from the new Studio origin when the address moves. It restores the previous configuration on any failure or when confirmation does not arrive in time. A change that disables the passkeys of the acting Owner without another second factor is refused (owner_recovery_required).
+func (c *ClientWithResponses) ChangeManagedNetworkWithResponse(ctx context.Context, params *ChangeManagedNetworkParams, body ChangeManagedNetworkJSONRequestBody, reqEditors ...RequestEditorFn) (*ChangeManagedNetworkResponse, error) {
+	rsp, err := c.ChangeManagedNetwork(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseChangeManagedNetworkResponse(rsp)
+}
+
+// GetManagedNetworkInterfacesWithResponse performs a GET /api/v1/system/managed/network/interfaces (the `GetManagedNetworkInterfaces` operationId) request.
+//
+// Owner only, with system.manage and a Studio session. The host interfaces and addresses, which of them can serve plain HTTP on the local network, and the recommended local address. Container bridges, loopback, and other internal interfaces are marked excluded; VPN interfaces need an explicit choice.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetManagedNetworkInterfacesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetManagedNetworkInterfacesResponse, error) {
+	rsp, err := c.GetManagedNetworkInterfaces(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetManagedNetworkInterfacesResponse(rsp)
+}
+
+// PlanManagedNetworkWithBodyWithResponse performs a POST /api/v1/system/managed/network/plan (the `PlanManagedNetwork` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Validates proposed network settings and runs the host checks (addresses, interfaces, free ports, DNS) without changing anything. Also reports what the new Studio origin does to passkeys.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) PlanManagedNetworkWithBodyWithResponse(ctx context.Context, params *PlanManagedNetworkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PlanManagedNetworkResponse, error) {
+	rsp, err := c.PlanManagedNetworkWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePlanManagedNetworkResponse(rsp)
+}
+
+// PlanManagedNetworkWithResponse performs a POST /api/v1/system/managed/network/plan (the `PlanManagedNetwork` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Validates proposed network settings and runs the host checks (addresses, interfaces, free ports, DNS) without changing anything. Also reports what the new Studio origin does to passkeys.
+func (c *ClientWithResponses) PlanManagedNetworkWithResponse(ctx context.Context, params *PlanManagedNetworkParams, body PlanManagedNetworkJSONRequestBody, reqEditors ...RequestEditorFn) (*PlanManagedNetworkResponse, error) {
+	rsp, err := c.PlanManagedNetwork(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePlanManagedNetworkResponse(rsp)
+}
+
+// CancelManagedNetworkWithBodyWithResponse performs a POST /api/v1/system/managed/network/transaction/cancel (the `CancelManagedNetwork` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Restores the previous network configuration of a change that waits for confirmation.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) CancelManagedNetworkWithBodyWithResponse(ctx context.Context, params *CancelManagedNetworkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CancelManagedNetworkResponse, error) {
+	rsp, err := c.CancelManagedNetworkWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCancelManagedNetworkResponse(rsp)
+}
+
+// CancelManagedNetworkWithResponse performs a POST /api/v1/system/managed/network/transaction/cancel (the `CancelManagedNetwork` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Restores the previous network configuration of a change that waits for confirmation.
+func (c *ClientWithResponses) CancelManagedNetworkWithResponse(ctx context.Context, params *CancelManagedNetworkParams, body CancelManagedNetworkJSONRequestBody, reqEditors ...RequestEditorFn) (*CancelManagedNetworkResponse, error) {
+	rsp, err := c.CancelManagedNetwork(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCancelManagedNetworkResponse(rsp)
+}
+
+// ConfirmManagedNetworkWithBodyWithResponse performs a POST /api/v1/system/managed/network/transaction/confirm (the `ConfirmManagedNetwork` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Commits a network change that waits for confirmation. The browser Origin of the request must be the new Studio origin; Host and forwarded headers are not used.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ConfirmManagedNetworkWithBodyWithResponse(ctx context.Context, params *ConfirmManagedNetworkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ConfirmManagedNetworkResponse, error) {
+	rsp, err := c.ConfirmManagedNetworkWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseConfirmManagedNetworkResponse(rsp)
+}
+
+// ConfirmManagedNetworkWithResponse performs a POST /api/v1/system/managed/network/transaction/confirm (the `ConfirmManagedNetwork` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Commits a network change that waits for confirmation. The browser Origin of the request must be the new Studio origin; Host and forwarded headers are not used.
+func (c *ClientWithResponses) ConfirmManagedNetworkWithResponse(ctx context.Context, params *ConfirmManagedNetworkParams, body ConfirmManagedNetworkJSONRequestBody, reqEditors ...RequestEditorFn) (*ConfirmManagedNetworkResponse, error) {
+	rsp, err := c.ConfirmManagedNetwork(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseConfirmManagedNetworkResponse(rsp)
 }
 
 // RepairManagedInstallationWithBodyWithResponse performs a POST /api/v1/system/managed/repair (the `RepairManagedInstallation` operationId) request,
@@ -96009,6 +97512,271 @@ func ParseManagedLogsResponse(rsp *http.Response) (*ManagedLogsResponse, error) 
 		break // No content-type
 
 	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseGetManagedNetworkResponse parses an HTTP response from a GetManagedNetworkWithResponse call
+func ParseGetManagedNetworkResponse(rsp *http.Response) (*GetManagedNetworkResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetManagedNetworkResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data ManagedNetworkView `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseChangeManagedNetworkResponse parses an HTTP response from a ChangeManagedNetworkWithResponse call
+func ParseChangeManagedNetworkResponse(rsp *http.Response) (*ChangeManagedNetworkResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ChangeManagedNetworkResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest struct {
+			Data ManagedJob `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	case rsp.StatusCode == 429:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseGetManagedNetworkInterfacesResponse parses an HTTP response from a GetManagedNetworkInterfacesWithResponse call
+func ParseGetManagedNetworkInterfacesResponse(rsp *http.Response) (*GetManagedNetworkInterfacesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetManagedNetworkInterfacesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data ManagedInterfaceReport `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParsePlanManagedNetworkResponse parses an HTTP response from a PlanManagedNetworkWithResponse call
+func ParsePlanManagedNetworkResponse(rsp *http.Response) (*PlanManagedNetworkResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PlanManagedNetworkResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Passkeys ManagedPasskeyImpact `json:"passkeys"`
+				Plan     ManagedNetworkPlan   `json:"plan"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	case rsp.StatusCode == 429:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseCancelManagedNetworkResponse parses an HTTP response from a CancelManagedNetworkWithResponse call
+func ParseCancelManagedNetworkResponse(rsp *http.Response) (*CancelManagedNetworkResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CancelManagedNetworkResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Id string `json:"id"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseConfirmManagedNetworkResponse parses an HTTP response from a ConfirmManagedNetworkWithResponse call
+func ParseConfirmManagedNetworkResponse(rsp *http.Response) (*ConfirmManagedNetworkResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ConfirmManagedNetworkResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Id string `json:"id"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
 		break // No content-type
 
 	case rsp.StatusCode == 409:

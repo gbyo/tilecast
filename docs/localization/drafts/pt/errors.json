@@ -53,6 +53,16 @@
     "confirmation_required": "Confirme a operação para continuar.",
     "container_runtime_unavailable": "O ambiente de execução de contêineres do host não respondeu.",
     "supervisor_error": "O Tilecast Supervisor não conseguiu concluir a solicitação.",
-    "setup_code_not_used": "Esta instalação não usa um código de configuração."
+    "setup_code_not_used": "Esta instalação não usa um código de configuração.",
+    "network_change_pending": "Uma alteração de rede aguarda confirmação. Confirme-a ou cancele-a primeiro.",
+    "network_change_not_found": "Nenhuma alteração de rede está aguardando.",
+    "network_change_not_ready": "A alteração de rede ainda está sendo aplicada. Tente novamente em instantes.",
+    "confirmation_origin": "Confirme a alteração no Studio pelo novo endereço.",
+    "mode_unavailable": "Esta versão não inclui o serviço desse método de acesso remoto.",
+    "interfaces_unavailable": "Não foi possível ler as interfaces do host.",
+    "owner_recovery_required": "Suas chaves de acesso deixam de funcionar no novo endereço e você não tem outro segundo fator. Adicione primeiro um app autenticador ou crie códigos de recuperação.",
+    "passkeys_acknowledgement_required": "As chaves de acesso criadas para o endereço atual deixam de funcionar no novo. Confirme isso para continuar.",
+    "local_player_url_unavailable": "Esta instalação não tem um endereço local para Players.",
+    "preflight_failed": "As verificações encontraram um problema. Revise-as e tente novamente."
   }
 }

@@ -25,7 +25,7 @@ import {
 } from "./onboardingHandoff";
 import { useOnboardingState } from "./onboardingState";
 
-const STEPS = ["check", "screen", "finish"] as const;
+const STEPS = ["check", "network", "screen", "finish"] as const;
 type Step = (typeof STEPS)[number];
 const STEP_KEY = "tilecast.onboarding.step";
 
@@ -104,7 +104,7 @@ function Onboarding() {
           ) : null}
         </div>
         <nav aria-label={t("onboarding.eyebrow")}>
-          <ol className="grid grid-cols-3 gap-2 text-xs">
+          <ol className="grid grid-cols-4 gap-2 text-xs">
             {STEPS.map((name, position) => (
               <li
                 key={name}
@@ -164,11 +164,17 @@ function Onboarding() {
               </div>
             ) : null}
             {step === "check" ? (
-              <SystemCheck onContinue={() => setStep("screen")} />
+              <SystemCheck onContinue={() => setStep("network")} />
+            ) : null}
+            {step === "network" ? (
+              <NetworkStep
+                onBack={() => setStep("check")}
+                onContinue={() => setStep("screen")}
+              />
             ) : null}
             {step === "screen" ? (
               <FirstScreen
-                onBack={() => setStep("check")}
+                onBack={() => setStep("network")}
                 onContinue={() => setStep("finish")}
               />
             ) : null}
@@ -184,6 +190,68 @@ function Onboarding() {
         </Card>
       </div>
     </main>
+  );
+}
+
+/**
+ * An optional look at how Tilecast is reached. Local network only needs
+ * nothing more; remote access opens the guided network setup.
+ */
+function NetworkStep({
+  onBack,
+  onContinue,
+}: {
+  onBack: () => void;
+  onContinue: () => void;
+}) {
+  const { t } = useTranslation(["system", "common"]);
+  const navigate = useNavigate();
+  const network = useQuery(installationQueries.network());
+  const view = network.data;
+  return (
+    <div className="grid gap-5">
+      {view ? (
+        <dl className="divide-y divide-border rounded-xl bg-muted/40 px-4 text-sm">
+          <div className="grid gap-1 py-3 sm:grid-cols-[10rem_1fr]">
+            <dt className="text-muted-foreground">
+              {t("network.studioAddress")}
+            </dt>
+            <dd className="font-medium break-words">{view.studioOrigin}</dd>
+          </div>
+          <div className="grid gap-1 py-3 sm:grid-cols-[10rem_1fr]">
+            <dt className="text-muted-foreground">
+              {t("network.remoteAccess")}
+            </dt>
+            <dd className="font-medium">
+              {t(`network.modes.${view.network.remote.mode}`)}
+            </dd>
+          </div>
+        </dl>
+      ) : network.isPending ? (
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Spinner aria-hidden="true" />
+          {t("onboarding.network.loading")}
+        </p>
+      ) : null}
+      <p className="text-sm text-muted-foreground">
+        {t("onboarding.network.choices")}
+      </p>
+      <div className="flex flex-wrap justify-between gap-2">
+        <Button variant="outline" onClick={onBack}>
+          {t("common:actions.back")}
+        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            disabled={!view || view.transaction != null}
+            onClick={() => void navigate("/settings/system/network?setup=1")}
+          >
+            {t("onboarding.network.remote")}
+          </Button>
+          <Button onClick={onContinue}>{t("onboarding.network.keep")}</Button>
+        </div>
+      </div>
+    </div>
   );
 }
 

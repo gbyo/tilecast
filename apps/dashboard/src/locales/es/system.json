@@ -241,7 +241,10 @@
       "setup-code": "Nuevo código de configuración",
       "email-settings": "Cambios en la configuración de correo electrónico",
       "server-credential": "Rotación de credenciales del servidor",
-      "other": "Mantenimiento"
+      "other": "Mantenimiento",
+      "network-change": "Cambio de red",
+      "network-confirm": "Cambio de red (reanudado)",
+      "network-reset": "Restablecimiento de red"
     },
     "requester": {
       "studioUser": "{{name}} en Studio",
@@ -267,7 +270,10 @@
       "stop": "Deteniendo…",
       "restart": "Reinicio...",
       "setup-code": "Guardando el código de configuración…",
-      "server-credential": "Sustituyendo la credencial…"
+      "server-credential": "Sustituyendo la credencial…",
+      "preflight": "Comprobando el equipo…",
+      "verify-routes": "Comprobando cada dirección…",
+      "awaiting-confirmation": "Esperando la confirmación desde la nueva dirección…"
     },
     "checkpoints": {
       "rendered": "Configuración preparada",
@@ -281,7 +287,12 @@
       "setup-code-stored": "Código de configuración guardado",
       "start-done": "Servicios iniciados",
       "stop-done": "Servicios detenidos",
-      "restart-done": "Servicios reiniciados"
+      "restart-done": "Servicios reiniciados",
+      "network-prepared": "Punto de recuperación guardado",
+      "network-applied": "Nueva configuración de red guardada",
+      "network-verified": "Las direcciones respondieron",
+      "network-confirmed": "Confirmado desde la nueva dirección",
+      "network-rolled-back": "Configuración de red anterior restaurada"
     },
     "errors": {
       "apply_failed": "Los servicios no se iniciaron.",
@@ -295,7 +306,14 @@
       "secret_write_failed": "No se pudo guardar un archivo protegido.",
       "revision_conflict": "La configuración cambió mientras la operación estaba en espera.",
       "state_unavailable": "Supervisor no pudo registrar la operación.",
-      "other": "La operación falló."
+      "other": "La operación falló.",
+      "preflight_failed": "Una comprobación encontró un problema antes de cambiar nada.",
+      "confirmation_expired": "Nadie confirmó la nueva dirección a tiempo, así que se restauró la configuración anterior.",
+      "cancelled": "Se canceló el cambio, así que se restauró la configuración anterior.",
+      "proxy_config_failed": "El proxy HTTPS no aceptó su configuración.",
+      "network_change_pending": "Hay un cambio de red esperando confirmación.",
+      "invalid_setting": "La configuración no es válida.",
+      "commit_failed": "El cambio funciona, pero no se pudo registrar. Consulta el estado de la red en el equipo."
     }
   },
   "logs": {
@@ -356,11 +374,239 @@
     "httpsOn": "Activado",
     "httpsOff": "Desactivado",
     "httpsOffHint": "Usa HTTPS si Tilecast es accesible desde fuera de una red local de confianza.",
-    "listening": "Publicado en",
-    "listeningHint": "Direcciones y puertos del equipo anfitrión donde Tilecast acepta conexiones.",
     "settingsTitle": "Sitio de Red",
-    "managedReadOnly": "Estos ajustes se eligieron al instalar Tilecast. Aún no se pueden cambiar desde Studio.",
-    "containerReadOnly": "Estos ajustes dependen de la configuración de tus contenedores. Studio no los modifica."
+    "containerReadOnly": "Estos ajustes dependen de la configuración de tus contenedores. Studio no los modifica.",
+    "overviewTitle": "Acceso",
+    "overviewHint": "Cómo abre el personal Studio y cómo se conectan las pantallas.",
+    "change": "Cambiar configuración",
+    "managedSettings": "El Supervisor los establece a partir de la configuración de red anterior.",
+    "studioAddress": "Dirección de Studio",
+    "studioLocalHint": "El personal abre Studio aquí, en la red local.",
+    "studioRemoteHint": "El personal abre Studio aquí desde cualquier lugar. El inicio de sesión, las claves de acceso y los enlaces usan esta dirección.",
+    "remoteAccess": "Acceso remoto",
+    "legacy": "Guardado por una versión anterior. Al guardar un cambio se almacena en el formato actual.",
+    "modes": {
+      "none": "Desactivado: solo red local",
+      "managed-https": "HTTPS gestionado",
+      "cloudflare-tunnel": "Cloudflare Tunnel",
+      "external-proxy": "Tu proxy inverso"
+    },
+    "playerKinds": {
+      "local": "Pantallas en esta red",
+      "remote": "Pantallas en otros lugares"
+    },
+    "playerHints": {
+      "local": "Se conectan directamente. Siguen funcionando cuando no hay Internet.",
+      "remote": "Se conectan a través de la dirección HTTPS pública."
+    },
+    "certificate": {
+      "valid": "Válido hasta {{date}}",
+      "expiring": "Caduca el {{date}}",
+      "invalid": "Certificado no fiable",
+      "unreachable": "No accesible"
+    },
+    "httpsLocal": "No se usa en la red local",
+    "discovery": "Descubrimiento",
+    "discoveryStates": {
+      "disabled": "Desactivado",
+      "starting": "Iniciando",
+      "advertising": "Activado",
+      "advertisingAs": "Activado, como «{{name}}»",
+      "unavailable": "No disponible",
+      "failed": "Error",
+      "not-advertised": "No anunciado"
+    },
+    "discoveryFallback": "Las pantallas pueden conectarse igualmente si escribes la dirección.",
+    "recovery": "Dirección de recuperación",
+    "recoveryHint": "Solo funciona en el propio equipo, por ejemplo mediante un túnel SSH, si fallan todas las demás direcciones.",
+    "lastResult": {
+      "rolledBack": "Se deshizo el último cambio de red",
+      "rejected": "No se aplicó el último cambio de red",
+      "codes": {
+        "confirmation_expired": "Nadie lo confirmó a tiempo desde la nueva dirección, así que se restauró la configuración anterior.",
+        "cancelled": "Se canceló, así que se restauró la configuración anterior.",
+        "interrupted": "El equipo se reinició durante el cambio, así que se restauró la configuración anterior.",
+        "preflight_failed": "Una comprobación encontró un problema antes de cambiar nada.",
+        "other": "Se restauró la configuración anterior."
+      }
+    },
+    "connectTitle": "Conectar pantallas",
+    "connectHint": "Introduce esta dirección en Tilecast Player o instala el reproductor para Linux con el comando.",
+    "connectKinds": {
+      "local": "En esta red",
+      "remote": "En otros lugares"
+    },
+    "connectDescriptions": {
+      "local": "Para pantallas de este centro. Acceden a Tilecast directamente y se siguen actualizando durante un corte de Internet.",
+      "remote": "Para pantallas de otros centros. Se conectan a través de la dirección HTTPS pública."
+    },
+    "connectAddress": "Dirección del servidor",
+    "connectLinux": "Reproductor para Linux",
+    "copy": "Copiar {{label}}",
+    "copied": "Copiado",
+    "copyFailed": "No se pudo copiar. Selecciona el texto y cópialo.",
+    "pending": {
+      "applyingTitle": "Aplicando el cambio de red",
+      "applying": "Tilecast está aplicando y comprobando la nueva configuración. Studio puede volver a conectarse.",
+      "waitingTitle": "Confirma la nueva dirección",
+      "confirmHere": "Has llegado a Studio en {{origin}}. Confirma que esta dirección funciona para conservar el cambio.",
+      "confirmThere": "Abre Studio en {{origin}}, inicia sesión y confirma el cambio allí. Tu dirección actual sigue funcionando hasta entonces.",
+      "deadline": "Tiempo restante: {{minutes}}:{{seconds}}. Sin confirmación, vuelve la configuración anterior.",
+      "confirm": "Conservar esta dirección",
+      "open": "Abrir la nueva dirección",
+      "cancel": "Cancelar y restaurar",
+      "recovery": "Si ninguna dirección funciona, ejecuta sudo tilecast-admin network cancel en el equipo o abre {{url}} mediante un túnel SSH."
+    },
+    "checks": {
+      "address_present": "{{value}} es una dirección de este equipo",
+      "address_missing": "Esta dirección no está en el equipo. Elige una dirección actual.",
+      "address_dynamic": "La dirección se obtuvo por DHCP y puede cambiar. Resérvala para este equipo en tu router.",
+      "interface_down": "La interfaz {{value}} no está conectada.",
+      "interface_internal": "La dirección pertenece a {{value}}, una interfaz interna.",
+      "interfaces_unreadable": "No se pudieron leer las interfaces del equipo.",
+      "discovery_interface": "El descubrimiento se anuncia en {{value}}",
+      "discovery_interface_missing": "La interfaz de descubrimiento {{value}} no puede anunciar.",
+      "port_free": "{{value}} está libre",
+      "port_in_use": "Otro programa usa {{value}}. Tilecast no lo detiene ni lo sustituye. Elige otra dirección u otro puerto, o usa ese servicio como proxy inverso.",
+      "ports_unknown": "No se pudieron listar los puertos de otros contenedores.",
+      "dns_resolved": "El nombre se resuelve a {{value}}",
+      "dns_unresolved": "El nombre aún no se resuelve. Crea primero su registro DNS; un registro nuevo puede tardar unos minutos en aparecer.",
+      "dns_local": "El nombre se resuelve a {{value}}, que una autoridad de certificación no puede alcanzar.",
+      "route_ok": "{{value}} responde como esta instalación",
+      "tls_invalid": "La dirección aún no presenta un certificado de confianza.",
+      "timeout": "La dirección no respondió a tiempo.",
+      "unreachable": "No se pudo acceder a la dirección.",
+      "unsafe_target": "El nombre se resuelve a una dirección con la que una comprobación no contacta.",
+      "cloudflare_access": "Cloudflare Access pide iniciar sesión. Las pantallas no pueden iniciar sesión; añade una política de omisión para Tilecast.",
+      "cloudflare_challenge": "Cloudflare muestra una página de desafío. Las pantallas no pueden superarla; desactívala para este nombre de host.",
+      "cloudflare_blocked": "Cloudflare bloquea las solicitudes. Revisa las reglas de WAF, bots y Access de este nombre de host.",
+      "tunnel_no_route": "Cloudflare no tiene un túnel conectado para este nombre de host. Revisa el token y la ruta de aplicación publicada.",
+      "tunnel_bad_origin": "La ruta del túnel no lleva a Tilecast. Establece su servicio en http://server:8080.",
+      "redirected": "La dirección redirige en lugar de responder. Apúntala directamente a Tilecast.",
+      "http_status": "La dirección respondió con un error en lugar de Tilecast.",
+      "not_tilecast": "La dirección respondió, pero no como Tilecast.",
+      "identity_mismatch": "La dirección lleva a otra instalación de Tilecast."
+    },
+    "setups": {
+      "simplest": "La más sencilla",
+      "unavailable": "Esta versión no lo incluye.",
+      "local": {
+        "title": "Solo red local",
+        "description": "Studio y las pantallas usan una dirección de esta red. Nada es accesible desde Internet."
+      },
+      "mixed": {
+        "title": "Pantallas locales, Studio remoto",
+        "description": "El personal abre Studio desde cualquier lugar. Las pantallas de este centro se conectan por la red local y siguen funcionando durante un corte de Internet."
+      },
+      "cloudflare-tunnel": {
+        "title": "Cloudflare Tunnel",
+        "description": "Usa un túnel gratuito de Cloudflare. Sin abrir puertos en el router. Necesita un dominio en tu cuenta de Cloudflare."
+      },
+      "managed-https": {
+        "title": "HTTPS con tu dominio",
+        "description": "Tilecast obtiene y renueva un certificado para tu dominio. Necesita los puertos 80 y 443 redirigidos a este equipo."
+      },
+      "external-proxy": {
+        "title": "Tu proxy inverso",
+        "description": "Ya usas Caddy, nginx, Traefik, Apache u otro proxy. Tilecast le da un destino y comprueba el resultado."
+      }
+    },
+    "validation": {
+      "localAddress": "Elige una dirección de este equipo.",
+      "port": "Introduce un puerto entre 1 y 65535.",
+      "hostnameFormat": "Usa solo letras, dígitos, guiones y puntos.",
+      "hostname": {
+        "required": "Introduce el nombre de host público.",
+        "format": "Usa letras, dígitos, guiones y puntos, por ejemplo signage.example.org.",
+        "notPublic": "Introduce un nombre público completo, como signage.example.org."
+      },
+      "proxyAddresses": "Elige al menos una dirección.",
+      "email": "Introduce un correo electrónico o déjalo vacío.",
+      "tokenRequired": "Pega el token del túnel.",
+      "tokenFormat": "Esto no parece un token de túnel. Copia el valor largo que sigue a --token."
+    },
+    "wizard": {
+      "loadingInterfaces": "Leyendo las direcciones del equipo…",
+      "step": "Paso {{current}} de {{total}}",
+      "chooseTitle": "¿Cómo se debe acceder a Tilecast?",
+      "detailsTitle": "Detalles",
+      "reviewTitle": "Revisar y aplicar",
+      "check": "Comprobar",
+      "checking": "Comprobando direcciones, puertos y DNS…",
+      "checkAgain": "Comprobar de nuevo",
+      "apply": "Aplicar",
+      "mixedMode": "Acceso remoto a Studio",
+      "mixedHint": "Las pantallas de otros centros también pueden usar esta dirección pública.",
+      "noAddresses": "No hay ninguna dirección utilizable",
+      "addressOption": "{{address}} ({{interface}})",
+      "vpn": "VPN",
+      "localLegend": "Red local",
+      "localHint": "Studio y las pantallas usan esta dirección.",
+      "localMixedHint": "Las pantallas de este centro usan esta dirección. Debe mantenerse igual, así que resérvala en tu router.",
+      "localAddress": "Dirección",
+      "dhcpHint": "Esta dirección se obtuvo por DHCP. Resérvala para este equipo en tu router para que las pantallas sigan encontrando Tilecast.",
+      "vpnHint": "Es una dirección de VPN. Solo los dispositivos de la VPN pueden usarla.",
+      "port": "Puerto",
+      "localHostname": "Nombre local (opcional)",
+      "localHostnameHint": "Un nombre que tu DNS local resuelve a esta dirección. Déjalo vacío para usar la dirección.",
+      "discovery": "Permitir que las pantallas encuentren Tilecast",
+      "discoveryHint": "Las pantallas de esta red muestran Tilecast sin escribir una dirección.",
+      "remoteLegend": "Acceso remoto",
+      "hostname": "Nombre de host público",
+      "hostnameHint": {
+        "managed-https": "Un nombre de un dominio que controlas, con un registro DNS que apunte a la dirección pública de tu centro.",
+        "cloudflare-tunnel": "Un nombre de un dominio que añadiste a Cloudflare. Cloudflare crea su registro DNS para la ruta.",
+        "external-proxy": "El nombre con el que tu proxy sirve Tilecast."
+      },
+      "proxyAddresses": "Escuchar en",
+      "proxyAddressesHint": "Tilecast publica los puertos 80 y 443 solo en estas direcciones.",
+      "acmeEmail": "Correo de contacto (opcional)",
+      "acmeEmailHint": "La autoridad de certificación puede escribir aquí sobre problemas con tu certificado.",
+      "httpsGuideTitle": "Antes de aplicar",
+      "httpsGuide": {
+        "dns": "Crea un registro DNS para {{hostname}} que apunte a la dirección IP pública de tu centro.",
+        "ports": "En tu router, redirige los puertos TCP 80 y 443 a {{address}}.",
+        "issue": "Después Tilecast solicita un certificado. Puede tardar un minuto."
+      },
+      "tunnelGuideTitle": "Configura el túnel en Cloudflare",
+      "tunnelGuide": {
+        "create": "En el panel de Cloudflare, abre Zero Trust, luego Networks y después Tunnels, y crea un túnel Cloudflared.",
+        "token": "Elige Docker como entorno y copia el token del comando: el valor largo que sigue a --token.",
+        "route": "Añade una ruta de aplicación publicada para <code>{{hostname}}</code> con el servicio <code>http://server:8080</code>.",
+        "policies": "No pongas Cloudflare Access ni desafíos de bots delante de este nombre de host: las pantallas no pueden superarlos."
+      },
+      "token": "Token del túnel",
+      "tokenHint": "Tilecast lo guarda en un archivo protegido del equipo y no lo vuelve a mostrar.",
+      "tokenStoredPlaceholder": "Guardado. Pega un token nuevo para sustituirlo.",
+      "tokenStoredHint": "Déjalo vacío para conservar el token guardado.",
+      "proxyLocation": "¿Dónde se ejecuta tu proxy?",
+      "proxyOnHost": "En este equipo",
+      "proxyElsewhere": "En otro equipo de esta red",
+      "upstreamAddress": "Dirección a la que se conecta tu proxy",
+      "publicPort": "Puerto HTTPS público",
+      "proxyGuideTitle": "Configura tu proxy",
+      "proxyGuide": {
+        "upstream": "Redirige el nombre de host público a este destino:",
+        "requirements": "Conserva la cabecera Host, reenvía las actualizaciones a WebSocket, permite subidas grandes y usa un certificado de confianza. Ejemplos:"
+      },
+      "upstream": "Destino",
+      "proxyKinds": {
+        "caddy": "Caddy",
+        "nginx": "nginx",
+        "traefik": "Traefik",
+        "apache": "Apache"
+      },
+      "moves": "{{from}} → {{to}}",
+      "notReady": "Corrige los problemas anteriores y vuelve a comprobar.",
+      "confirmationTitle": "Confirmarás la nueva dirección",
+      "confirmation": "Tras el cambio, abre Studio en {{origin}} y confírmalo. Sin confirmación en 10 minutos, Tilecast restaura la configuración actual.",
+      "passkeysBlockedTitle": "Añade antes otro método de inicio de sesión",
+      "passkeysBlocked": "Tus claves de acceso dejan de funcionar en la nueva dirección y tu cuenta no tiene aplicación de autenticación ni códigos de recuperación. Añade uno en los ajustes de tu cuenta y vuelve.",
+      "passkeysAcknowledge": "Entiendo que hay que volver a añadir las claves de acceso",
+      "passkeys_one": "Una cuenta usa claves de acceso. Las claves de acceso pertenecen a una dirección, así que dejan de funcionar en la nueva. Esa persona inicia sesión con su contraseña y otro factor, y luego añade una clave de acceso nueva.",
+      "passkeys_many": "{{count}} cuentas usan claves de acceso. Las claves de acceso pertenecen a una dirección, así que dejan de funcionar en la nueva. Estas personas inician sesión con su contraseña y otro factor, y luego añaden claves de acceso nuevas.",
+      "passkeys_other": "{{count}} cuentas usan claves de acceso. Las claves de acceso pertenecen a una dirección, así que dejan de funcionar en la nueva. Estas personas inician sesión con su contraseña y otro factor, y luego añaden claves de acceso nuevas."
+    }
   },
   "updates": {
     "installedTitle": "Versión instalada",
@@ -545,7 +791,8 @@
     "steps": {
       "check": "Comprobación del sistema",
       "screen": "Primera pantalla",
-      "finish": "Listo"
+      "finish": "Listo",
+      "network": "Red"
     },
     "check": {
       "title": "Comprueba que Tilecast esté listo",
@@ -585,6 +832,14 @@
       "dismiss": "Descartar"
     },
     "saveFailed": "No se pudo guardar el progreso de la configuración.",
-    "timezoneSaveFailed": "No se pudo guardar la zona horaria seleccionada. Inténtalo de nuevo o cámbiala más adelante en los ajustes generales."
+    "timezoneSaveFailed": "No se pudo guardar la zona horaria seleccionada. Inténtalo de nuevo o cámbiala más adelante en los ajustes generales.",
+    "network": {
+      "title": "Elige cómo se accede a Tilecast",
+      "description": "El acceso solo desde la red local ya funciona. Añade acceso remoto si el personal necesita Studio fuera de este centro.",
+      "loading": "Leyendo la configuración de red…",
+      "choices": "Puedes cambiarlo más tarde en Ajustes, Sistema, Red.",
+      "remote": "Configurar acceso remoto",
+      "keep": "Continuar"
+    }
   }
 }

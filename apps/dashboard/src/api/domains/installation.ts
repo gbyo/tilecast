@@ -23,6 +23,15 @@ export type ResourceReport = Schemas["ResourceReport"];
 export type ConfigurationReport = Schemas["ConfigurationReport"];
 export type ConfigurationSetting = ConfigurationReport["settings"][number];
 export type ManagedRestartTarget = Schemas["ManagedRestartRequest"]["service"];
+export type ManagedNetwork = Schemas["ManagedNetwork"];
+export type ManagedNetworkView = Schemas["ManagedNetworkView"];
+export type ManagedNetworkPlan = Schemas["ManagedNetworkPlan"];
+export type ManagedNetworkCheck = Schemas["ManagedNetworkCheck"];
+export type ManagedNetworkTransaction = Schemas["ManagedNetworkTransaction"];
+export type ManagedNetworkRequest = Schemas["ManagedNetworkRequest"];
+export type ManagedPasskeyImpact = Schemas["ManagedPasskeyImpact"];
+export type ManagedInterfaceReport = Schemas["ManagedInterfaceReport"];
+export type RemoteMode = ManagedNetwork["remote"]["mode"];
 
 export function getInstallation(options?: {
   signal?: AbortSignal;
@@ -114,6 +123,64 @@ export function updateManagedEmail(
   csrfToken: string,
 ): Promise<ManagedJob> {
   return apiPut("/api/v1/system/managed/email", { body: input, csrfToken });
+}
+
+export function getManagedNetwork(options?: {
+  signal?: AbortSignal;
+}): Promise<ManagedNetworkView> {
+  return apiGet("/api/v1/system/managed/network", options);
+}
+
+export function getManagedInterfaces(options?: {
+  signal?: AbortSignal;
+}): Promise<ManagedInterfaceReport> {
+  return apiGet("/api/v1/system/managed/network/interfaces", options);
+}
+
+/** Validates proposed settings and runs the host checks. Changes nothing. */
+export function planManagedNetwork(
+  input: ManagedNetworkRequest,
+  csrfToken: string,
+): Promise<{ plan: ManagedNetworkPlan; passkeys: ManagedPasskeyImpact }> {
+  return apiPost("/api/v1/system/managed/network/plan", {
+    body: input,
+    csrfToken,
+  });
+}
+
+/** Starts a network change. The token is sent once and never returned. */
+export function changeManagedNetwork(
+  input: ManagedNetworkRequest,
+  csrfToken: string,
+): Promise<ManagedJob> {
+  return apiPost("/api/v1/system/managed/network/changes", {
+    body: { ...input, confirm: true },
+    csrfToken,
+  });
+}
+
+/**
+ * Confirms a pending change. The browser sends the Origin of this page,
+ * which must be the new Studio address.
+ */
+export async function confirmManagedNetwork(
+  id: string,
+  csrfToken: string,
+): Promise<void> {
+  await apiPost("/api/v1/system/managed/network/transaction/confirm", {
+    body: { id },
+    csrfToken,
+  });
+}
+
+export async function cancelManagedNetwork(
+  id: string,
+  csrfToken: string,
+): Promise<void> {
+  await apiPost("/api/v1/system/managed/network/transaction/cancel", {
+    body: { id },
+    csrfToken,
+  });
 }
 
 /** Checks the one-time setup code without using it. */
