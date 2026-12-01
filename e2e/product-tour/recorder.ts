@@ -64,7 +64,7 @@ const recorderInit = `(function () {\n${recorderSource}\n}).call(window);
     collectFonts: true,
     slimDOMOptions: "all",
     maskInputOptions: { password: true },
-    sampling: { mousemove: 16, scroll: 50, input: "last", media: 800 },
+    sampling: { mousemove: 16, scroll: 16, input: "last", media: 800 },
   });
 })();`;
 
@@ -177,7 +177,52 @@ export async function stopRecording(page: Page): Promise<unknown[]> {
     });
   if (chapter[0]?.type !== 4 || chapter[1]?.type !== 2)
     throw new Error("The chapter does not start with a full snapshot.");
-  return paceEntrances([chapter[0], chapter[1], ...fonts, ...chapter.slice(2)]);
+  return smoothScrolls(
+    paceEntrances([chapter[0], chapter[1], ...fonts, ...chapter.slice(2)]),
+  );
+}
+
+type ScrollEvent = RecordedEvent & {
+  data: { source?: number; id?: number; x: number; y: number };
+};
+
+/**
+ * The page reports scrolling once per rendered frame, which in the recording
+ * browser is about every 33 ms. Between two samples of the same scroll that
+ * are close in time, a sample is added halfway, so the replay, which sets
+ * each recorded position exactly, moves on every display frame.
+ */
+export function smoothScrolls<T extends RecordedEvent>(events: T[]): T[] {
+  const scroll = (event: RecordedEvent): event is ScrollEvent & T =>
+    event.type === 3 && event.data.source === 3;
+  const result: T[] = [];
+  const last = new Map<number, ScrollEvent>();
+  for (const event of events) {
+    if (scroll(event) && event.data.id !== undefined) {
+      const previous = last.get(event.data.id);
+      const gap = previous ? event.timestamp - previous.timestamp : 0;
+      if (previous && gap > 20 && gap <= 60) {
+        const midpoint = {
+          ...event,
+          timestamp: previous.timestamp + gap / 2,
+          data: {
+            ...event.data,
+            x: Math.round((previous.data.x + event.data.x) / 2),
+            y: Math.round((previous.data.y + event.data.y) / 2),
+          },
+        };
+        // Only the new sample moves into time order; rrweb's own events
+        // keep the order they were recorded in.
+        let index = result.length;
+        while (index > 0 && result[index - 1].timestamp > midpoint.timestamp)
+          index--;
+        result.splice(index, 0, midpoint);
+      }
+      last.set(event.data.id, event);
+    }
+    result.push(event);
+  }
+  return result;
 }
 
 type MutationEvent = RecordedEvent & {
