@@ -37,6 +37,10 @@
     "font_unsupported": "The file is not a supported font. Upload a TTF or OTF file.",
     "font_invalid": "That selection is not available for this font family.",
     "font_catalog_disabled": "The Google Fonts catalog is turned off on this server. Upload font files instead.",
-    "font_catalog_unavailable": "Tilecast could not reach the Google Fonts catalog. Check the server's internet access, or upload font files instead."
+    "font_catalog_unavailable": "Tilecast could not reach the Google Fonts catalog. Check the server's internet access, or upload font files instead.",
+    "setup_code_required": "Enter the setup code that the installer printed.",
+    "setup_code_invalid": "The setup code is not correct.",
+    "setup_code_expired": "The setup code has expired. Run tilecast-admin setup-code on the server to issue a new one.",
+    "setup_code_locked": "Too many incorrect setup codes. Wait 15 minutes, or run tilecast-admin setup-code on the server to issue a new one."
   }
 }

@@ -347,6 +347,9 @@ func (s *server) authStatus(w http.ResponseWriter, r *http.Request) {
 		"passkeysAvailable":         passkeysAvailable,
 		"passkeysUnavailableReason": passkeyReason,
 	}
+	if required && s.auth.SetupCodeRequired() {
+		result["setupCodeRequired"] = true
+	}
 	if s.demo != nil {
 		result["demoMode"] = true
 	}
@@ -410,6 +413,7 @@ type setupRequest struct {
 	OwnerName        string `json:"ownerName"`
 	Username         string `json:"username"`
 	Password         string `json:"password"`
+	SetupCode        string `json:"setupCode,omitempty"`
 }
 
 func (s *server) setup(w http.ResponseWriter, r *http.Request) {
@@ -423,7 +427,22 @@ func (s *server) setup(w http.ResponseWriter, r *http.Request) {
 		OwnerName:        body.OwnerName,
 		Username:         body.Username,
 		Password:         body.Password,
+		SetupCode:        body.SetupCode,
 	})
+	switch {
+	case errors.Is(err, auth.ErrSetupCodeRequired):
+		writeError(w, http.StatusForbidden, "setup_code_required", err.Error())
+		return
+	case errors.Is(err, auth.ErrSetupCodeInvalid):
+		writeError(w, http.StatusForbidden, "setup_code_invalid", err.Error())
+		return
+	case errors.Is(err, auth.ErrSetupCodeExpired):
+		writeError(w, http.StatusForbidden, "setup_code_expired", err.Error())
+		return
+	case errors.Is(err, auth.ErrSetupCodeLocked):
+		writeError(w, http.StatusTooManyRequests, "setup_code_locked", err.Error())
+		return
+	}
 	if errors.Is(err, auth.ErrSetupComplete) {
 		writeError(w, http.StatusConflict, "setup_complete", err.Error())
 		return

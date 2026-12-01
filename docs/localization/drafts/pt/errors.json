@@ -37,6 +37,10 @@
     "font_unsupported": "O arquivo não é uma fonte compatível. Envie um arquivo TTF ou OTF.",
     "font_invalid": "Essa seleção não está disponível para esta família de fontes.",
     "font_catalog_disabled": "O catálogo Google Fonts está desativado neste servidor. Envie arquivos de fonte.",
-    "font_catalog_unavailable": "O Tilecast não conseguiu acessar o catálogo Google Fonts. Verifique o acesso do servidor à internet ou envie arquivos de fonte."
+    "font_catalog_unavailable": "O Tilecast não conseguiu acessar o catálogo Google Fonts. Verifique o acesso do servidor à internet ou envie arquivos de fonte.",
+    "setup_code_required": "Introduza o código de configuração que o instalador mostrou.",
+    "setup_code_invalid": "O código de configuração não está correto.",
+    "setup_code_expired": "O código de configuração expirou. Execute tilecast-admin setup-code no servidor para emitir um novo.",
+    "setup_code_locked": "Demasiados códigos de configuração incorretos. Aguarde 15 minutos ou execute tilecast-admin setup-code no servidor para emitir um novo."
   }
 }

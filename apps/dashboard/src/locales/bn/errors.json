@@ -37,6 +37,10 @@
     "font_unsupported": "ফাইলটি সমর্থিত ফন্ট নয়। একটি TTF বা OTF ফাইল আপলোড করুন।",
     "font_invalid": "এই ফন্ট পরিবারের জন্য নির্বাচনটি উপলব্ধ নয়।",
     "font_catalog_disabled": "এই সার্ভারে Google Fonts ক্যাটালগ বন্ধ আছে। পরিবর্তে ফন্ট ফাইল আপলোড করুন।",
-    "font_catalog_unavailable": "Tilecast Google Fonts ক্যাটালগে পৌঁছাতে পারেনি। সার্ভারের ইন্টারনেট সংযোগ পরীক্ষা করুন অথবা ফন্ট ফাইল আপলোড করুন।"
+    "font_catalog_unavailable": "Tilecast Google Fonts ক্যাটালগে পৌঁছাতে পারেনি। সার্ভারের ইন্টারনেট সংযোগ পরীক্ষা করুন অথবা ফন্ট ফাইল আপলোড করুন।",
+    "setup_code_required": "ইনস্টলার যে সেটআপ কোড দেখিয়েছে তা লিখুন।",
+    "setup_code_invalid": "সেটআপ কোডটি সঠিক নয়।",
+    "setup_code_expired": "সেটআপ কোডের মেয়াদ শেষ হয়েছে। নতুন কোড পেতে সার্ভারে tilecast-admin setup-code চালান।",
+    "setup_code_locked": "অনেকবার ভুল সেটআপ কোড দেওয়া হয়েছে। ১৫ মিনিট অপেক্ষা করুন, অথবা নতুন কোড পেতে সার্ভারে tilecast-admin setup-code চালান।"
   }
 }

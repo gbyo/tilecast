@@ -111,6 +111,13 @@ func serve() {
 	}
 
 	authService := auth.NewService(db, cfg.SessionTTL)
+	if cfg.SetupCodeFile != "" {
+		setupCode, err := auth.LoadSetupCode(cfg.SetupCodeFile)
+		if err != nil {
+			fail("setup code configuration failed", err)
+		}
+		authService.RequireSetupCode(setupCode)
+	}
 	webAuthnConfig, passkeyUnavailable := auth.ResolveWebAuthnConfig("Tilecast", cfg.PublicURL, cfg.WebAuthn.RPID, cfg.WebAuthn.Origins)
 	if err = authService.ConfigurePasskeys(webAuthnConfig, passkeyUnavailable); err != nil {
 		fail("passkey configuration failed", err)

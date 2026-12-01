@@ -37,6 +37,10 @@
     "font_unsupported": "Het bestand is geen ondersteund lettertype. Upload een TTF- of OTF-bestand.",
     "font_invalid": "Deze selectie is niet beschikbaar voor deze lettertypefamilie.",
     "font_catalog_disabled": "De Google Fonts-catalogus is uitgeschakeld op deze server. Upload in plaats daarvan lettertypebestanden.",
-    "font_catalog_unavailable": "Tilecast kon de Google Fonts-catalogus niet bereiken. Controleer de internettoegang van de server of upload lettertypebestanden."
+    "font_catalog_unavailable": "Tilecast kon de Google Fonts-catalogus niet bereiken. Controleer de internettoegang van de server of upload lettertypebestanden.",
+    "setup_code_required": "Voer de installatiecode in die het installatieprogramma heeft getoond.",
+    "setup_code_invalid": "De installatiecode is onjuist.",
+    "setup_code_expired": "De installatiecode is verlopen. Voer tilecast-admin setup-code uit op de server om een nieuwe code aan te maken.",
+    "setup_code_locked": "Te veel onjuiste installatiecodes. Wacht 15 minuten of voer tilecast-admin setup-code uit op de server om een nieuwe code aan te maken."
   }
 }
