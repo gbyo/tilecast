@@ -20,10 +20,10 @@ const (
 // Scenario is a named dataset. Scenarios compose the builder's primitives, so
 // a new one is a new function rather than a new seeding mechanism.
 type Scenario struct {
-	Name        string
-	Description string
+	Name         string
+	Description  string
 	organization string
-	seed        func(*builder) error
+	seed         func(*builder) error
 	// screens lists the seeded screens, so a restart without a reset can
 	// enroll the simulated players again.
 	screens func() []ScreenSpec

@@ -55,32 +55,4 @@ test("advisor does not load analytics or send answers in query strings", async (
   expect(new URL(page.url()).search).toBe("");
 });
 
-test("product tour supports manual and keyboard navigation", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
-  const tour = page.locator("[data-tour]");
-  const tabs = tour.getByRole("tab");
-  await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true");
-  await expect(tour.getByRole("button", { name: "Play product tour" })).toBeVisible();
-  await tabs.nth(1).click();
-  await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
-  await expect(tour.getByRole("tabpanel")).toHaveCount(1);
-  await expect(tour.getByRole("tabpanel")).toContainText("Arrange media");
-  await tabs.nth(1).focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(tabs.nth(2)).toBeFocused();
-  await expect(tabs.nth(2)).toHaveAttribute("aria-selected", "true");
-  await expect(tour.getByRole("tabpanel")).toContainText("Choose what plays");
-  await page.keyboard.press("End");
-  await expect(tabs.nth(3)).toHaveAttribute("aria-selected", "true");
-  await expect(tour.getByRole("tabpanel")).toContainText("connected screens");
-});
-
-test("product tour has a pause control", async ({ page }) => {
-  await page.goto("/");
-  const tour = page.locator("[data-tour]");
-  await tour.getByRole("button", { name: "Pause product tour" }).click();
-  await expect(tour.getByRole("button", { name: "Play product tour" })).toBeVisible();
-  await tour.getByRole("button", { name: "Play product tour" }).click();
-  await expect(tour.getByRole("button", { name: "Pause product tour" })).toBeVisible();
-});
+// The product tour's behavior is covered in product-tour.spec.ts.

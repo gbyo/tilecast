@@ -138,11 +138,22 @@ The demo Compose file publishes the server on `127.0.0.1` only. Its PostgreSQL s
 
 ## Presentation showcase
 
-The `ninety-six` scenario is a fictional Wildcat campus inspired by the project’s school deployments. It uses healthy simulated screens, assigned content, sample school announcements, a published layout, and Eastern time schedules. Use it for product presentations without replacing the deliberately unhealthy `kitchen-sink` regression fixtures.
+The `ninety-six` scenario is a fictional school district inspired by Ninety Six, South Carolina. It is for product demonstrations, screenshots, and the homepage tour. The `kitchen-sink` and `basic` scenarios stay the regression fixtures, and the browser suites name the scenario that they reset.
 
 ```sh
-make demo
+TILECAST_DEMO_SCENARIO=ninety-six make demo
 make demo-reset SCENARIO=ninety-six
 ```
 
-To start directly in the showcase, run `TILECAST_DEMO_SCENARIO=ninety-six make demo`. This remains a disposable installation, not a production school system. The existing simulator limitations (including unsupported live capture) still apply.
+The scenario contains:
+
+- Nine Tilecast Edge screens in three locations. Each screen reports the qualified Edge reference profile: x86-64, Debian 13, 1080p, Edge 1.4.0, and the capabilities that `tilecastd` reports. `edge_test.go` compares these values with the Edge sources. Portrait and 4K output are not seeded, because Edge rotation and other resolutions are not qualified.
+- Designed signage and photographs from `apps/server/internal/demo/showcase/`. `source/slides.html` holds the designs, `source/render.mjs` renders them, and `source/CREDITS.md` gives the license of each photograph.
+- Two Display Groups, seven published playlists, three published Layouts that use library fonts, five schedules and one published campaign in `America/New_York` with dates relative to the seed date, the Countdown Bar plugin, and three more editor accounts.
+- Thirty days of healthy state history.
+
+The showcase players have a simulated renderer. Each player selects content with the server playback plan and reports the current item in its status. It records proof of play through the Activity endpoint, and at the first connection it reports the previous 24 hours. It composes preview captures and Watch Live frames (`mjpeg-540p10`) from the manifest media. Each frame has a small "Demo simulation" label. The kitchen-sink players do not render, and they still report `capture_unsupported`.
+
+Expected playback windows are recorded only from live heartbeats, so the Overview compliance figures start empty after a reset.
+
+`e2e/product-tour/README.md` describes how the homepage tour is recorded from this scenario.
