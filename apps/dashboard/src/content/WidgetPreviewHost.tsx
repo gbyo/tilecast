@@ -91,6 +91,7 @@ export function WidgetPreviewHost({
   fit = "shrink",
   scale,
   sandbox,
+  transparentBackdrop = false,
 }: {
   /** Compiled component config; form edits update it in place. */
   component: WidgetComponentRef;
@@ -118,6 +119,8 @@ export function WidgetPreviewHost({
    * mount trusted through the Studio registry.
    */
   sandbox?: SandboxPreview;
+  /** Let the enclosing Layout show through instead of painting black. */
+  transparentBackdrop?: boolean;
 }) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -235,6 +238,7 @@ export function WidgetPreviewHost({
   // to the displayed zone and scales both ways, so a Layout shown above 100%
   // zoom still fills its placement.
   const appliedScale = scale ?? previewScale;
+  const background = transparentBackdrop ? "transparent" : "#000";
   return (
     <div
       ref={viewportRef}
@@ -247,7 +251,7 @@ export function WidgetPreviewHost({
               height: `${frame.height * scale}px`,
               overflow: "hidden",
               position: "relative",
-              background: "#000",
+              background,
             }
           : fit === "fill"
             ? {
@@ -255,7 +259,7 @@ export function WidgetPreviewHost({
                 aspectRatio: `${frame.width} / ${frame.height}`,
                 overflow: "hidden",
                 position: "relative",
-                background: "#000",
+                background,
               }
             : {
                 width: `${frame.width}px`,
@@ -263,7 +267,7 @@ export function WidgetPreviewHost({
                 aspectRatio: `${frame.width} / ${frame.height}`,
                 overflow: "hidden",
                 position: "relative",
-                background: "#000",
+                background,
               }
       }
     >

@@ -1,0 +1,142 @@
+---
+title: Guides
+description: Practical digital signage guides for choosing hardware, planning reliable deployments, and building displays for specific locations and tasks.
+---
+
+import { CardGrid, LinkCard } from "@astrojs/starlight/components";
+
+Use these guides to choose hardware, plan a Tilecast installation, and build displays for particular locations and tasks. If you already have a server and a display, start with [Getting started](../getting-started/).
+
+## Choose software and devices
+
+<CardGrid>
+  <LinkCard
+    title="Choose digital signage software"
+    description="Compare free and open-source options, cloud and self-hosted deployments, and alternatives to Yodeck, Xibo, ScreenCloud, OptiSigns and more."
+    href="choosing-signage-software/"
+  />
+  <LinkCard
+    title="Digital signage device compatibility"
+    description="Check Android TV, Windows, Linux, mini PCs, Samsung and LG TVs, and ChromeOS before choosing a Player."
+    href="device-compatibility/"
+  />
+</CardGrid>
+
+## Hardware
+
+<CardGrid>
+  <LinkCard
+    title="Turn a TV into a digital sign"
+    description="Use a TV or monitor you already own, with or without a built-in Player."
+    href="tv-digital-signage/"
+  />
+  <LinkCard
+    title="Choose a digital signage player"
+    description="Compare Android TV devices, mini PCs, and Linux computers for your screens."
+    href="choose-a-signage-player/"
+  />
+  <LinkCard
+    title="Use an old PC for digital signage"
+    description="Check a spare computer, choose Windows or Linux, and prepare it for unattended playback."
+    href="repurpose-a-pc/"
+  />
+  <LinkCard
+    title="Use a Fire TV for digital signage"
+    description="Check whether your Fire TV can install the Android Player and recover after a restart."
+    href="fire-tv-signage/"
+  />
+</CardGrid>
+
+## Setup and reliability
+
+<CardGrid>
+  <LinkCard
+    title="Set up digital signage without Internet access"
+    description="Run Tilecast locally and test what happens when the Internet or server goes offline."
+    href="offline-signage/"
+  />
+  <LinkCard
+    title="Start digital signage automatically"
+    description="Prepare a screen to resume playback after a reboot or power cut."
+    href="automatic-startup/"
+  />
+  <LinkCard
+    title="Set up digital signage across multiple locations"
+    description="Connect remote screens to one server, organize them by site, and test a rollout."
+    href="multi-site-signage/"
+  />
+</CardGrid>
+
+## Deployment guides
+
+<CardGrid>
+  <LinkCard
+    title="Digital signage for schools"
+    description="Plan content, network access, permissions, and a staged rollout across school displays."
+    href="school-digital-signage/"
+  />
+  <LinkCard
+    title="Can you use a Raspberry Pi for digital signage?"
+    description="Check the board, graphics stack and release requirements before choosing a Pi."
+    href="raspberry-pi-signage/"
+  />
+  <LinkCard
+    title="Plan self-hosted digital signage"
+    description="Understand server ownership, operating costs, local access and backups."
+    href="self-hosted-digital-signage/"
+  />
+</CardGrid>
+
+## Use cases and screen projects
+
+<CardGrid>
+  <LinkCard
+    title="Digital signage by location"
+    description="Plan signage for libraries, offices, churches, restaurants, shops, clinics, hotels, public buildings and other venues."
+    href="use-cases/"
+  />
+  <LinkCard
+    title="Digital signage projects"
+    description="Build school announcement boards, menus, TV dashboards, calendar displays and portrait signs, or replace a USB slideshow."
+    href="screen-projects/"
+  />
+</CardGrid>
+
+## Plan and operate
+
+<CardGrid>
+  <LinkCard
+    title="Plan and operate digital signage"
+    description="Estimate costs, bandwidth and storage, prepare media, and test, migrate and monitor your fleet."
+    href="deployment-planning/"
+  />
+</CardGrid>
+
+## Install Tilecast
+
+These are the installation guides for Tilecast Server and each Player. Use them once you have chosen your hardware.
+
+<CardGrid>
+  <LinkCard
+    title="Install a self-hosted server with Docker"
+    description="Install Tilecast Server with Docker Compose and create your first account."
+    href="../installation/"
+  />
+  <LinkCard
+    title="Install on Android TV or Google TV"
+    description="Install the signed APK and pair a display."
+    href="../players/install-android/"
+  />
+  <LinkCard
+    title="Install on Windows"
+    description="Install the signed MSIX on a Windows PC."
+    href="../players/install-windows/"
+  />
+  <LinkCard
+    title="Install on Linux"
+    description="Check the requirements for Tilecast Edge and install the Linux system service."
+    href="../edge/"
+  />
+</CardGrid>
+
+If you need help choosing where to run the server or how to reach it, use the [Setup Advisor](../setup/).

@@ -44,6 +44,7 @@ export function PlaylistWidgetPreview({
   frame = PLAYLIST_WIDGET_FRAME,
   previewDate,
   onEnded,
+  transparentBackdrop,
 }: {
   item: PlaylistItem;
   active: boolean;
@@ -55,6 +56,8 @@ export function PlaylistWidgetPreview({
   frame?: { width: number; height: number };
   previewDate?: string;
   onEnded?: () => void;
+  /** Embedded Layout playlists use the Layout behind transparent Widgets. */
+  transparentBackdrop?: boolean;
 }) {
   const { t } = useTranslation("playlists");
   const widgetQuery = useQuery({
@@ -155,6 +158,7 @@ export function PlaylistWidgetPreview({
           height={frame.height}
           previewDate={previewDate}
           fit="fill"
+          transparentBackdrop={transparentBackdrop}
           onState={(state) => {
             // Ready and intentional-empty both display; only an explicit
             // failure is an item error. Skipping empties is playback-engine

@@ -169,22 +169,42 @@ impl ManifestCoordinator {
                 // verify it again; the stage is unchanged, and activation pins
                 // and shows the manifest once it is whole.
                 let prepared = candidate.prepare_content(store, plan).await?;
-                let reason =
-                    if stage == Stage::Active { PinReason::ActivePresentation } else { PinReason::PendingPresentation };
-                store
-                    .replace_pins(reason, &crate::manifest_pin_holder(&candidate.digest), prepared.verified)
+                let digest = candidate.digest;
+                let binding = binding.clone();
+                let now = self.dependencies.clock.now();
+                let repaired = db
+                    .run(move |c| {
+                        let _lease = prepared.lease;
+                        for stage in [Stage::Active, Stage::Pending] {
+                            if manifests::get_for(c, stage, &binding)?.is_some_and(|stored| stored.digest == digest) {
+                                let reason = if stage == Stage::Active {
+                                    PinReason::ActivePresentation
+                                } else {
+                                    PinReason::PendingPresentation
+                                };
+                                player_state::repo::cas::replace_pins(
+                                    c,
+                                    reason,
+                                    &crate::manifest_pin_holder(&digest),
+                                    &prepared.verified,
+                                    now,
+                                )?;
+                                return Ok(true);
+                            }
+                        }
+                        Ok(false)
+                    })
                     .await
-                    .map_err(crate::ManifestPreparationError::from)?;
+                    .map_err(|_| crate::ManifestPreparationError::State)?;
+                if !repaired {
+                    return Ok(ManifestPrepared::Superseded);
+                }
                 tracing::info!(component = "manifest", event = "repaired", manifest = %candidate.digest.short());
                 return Ok(ManifestPrepared::Repaired);
             }
         }
         let prepared = candidate.prepare_content(store, plan).await?;
         let holder = crate::manifest_pin_holder(&candidate.digest);
-        store
-            .replace_pins(PinReason::PendingPresentation, &holder, prepared.verified)
-            .await
-            .map_err(crate::ManifestPreparationError::from)?;
         let stored = StoredManifest {
             binding,
             digest: candidate.digest,
@@ -193,11 +213,15 @@ impl ManifestCoordinator {
             stored_at: self.dependencies.clock.now(),
         };
         let accepted = db
-            .run(move |c| manifests::put_pending_for_target(c, &stored))
+            .run(move |c| {
+                // The closure owns the lease even if the worker is cancelled
+                // while the blocking database operation is in flight.
+                let _lease = prepared.lease;
+                manifests::put_pending_for_target_pinned(c, &stored, &holder, &prepared.verified)
+            })
             .await
             .map_err(|_| crate::ManifestPreparationError::State)?;
         if !accepted {
-            let _ = store.replace_pins(PinReason::PendingPresentation, &holder, Vec::new()).await;
             tracing::info!(component = "manifest", event = "preparation_superseded", manifest = %candidate.digest.short());
             return Ok(ManifestPrepared::Superseded);
         }
@@ -230,29 +254,7 @@ mod tests {
         }
     }
 
-    #[derive(Debug, Default)]
-    struct TestOpener;
-    impl player_cas::SecureOpener for TestOpener {
-        fn open_regular(&self, path: &std::path::Path, max_bytes: u64) -> std::io::Result<player_cas::RegularOpen> {
-            use player_cas::RegularOpen;
-            let metadata = match std::fs::symlink_metadata(path) {
-                Ok(metadata) => metadata,
-                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                    return Ok(RegularOpen::Missing);
-                }
-                Err(error) => return Err(error),
-            };
-            if metadata.file_type().is_symlink() {
-                return Ok(RegularOpen::Refused);
-            }
-            let file = std::fs::File::open(path)?;
-            let metadata = file.metadata()?;
-            if !metadata.is_file() || metadata.len() > max_bytes {
-                return Ok(RegularOpen::Refused);
-            }
-            Ok(RegularOpen::Opened(file, metadata.len()))
-        }
-    }
+    use player_cas::open::TestOpener;
 
     struct Sources {
         path: std::path::PathBuf,
@@ -360,6 +362,43 @@ mod tests {
                 .await
                 .unwrap()
         );
+    }
+
+    #[tokio::test]
+    async fn sweep_preserves_atomically_committed_pending_pins() {
+        let (dir, core, binding) = fixture();
+        let store = content_store(&dir, &core).await;
+        let offline = crate::OfflineActivationCoordinator::new(core.dependencies.clone(), Some(store.clone()));
+        let bytes = b"widget frame fixture";
+        let path = dir.path().join("source");
+        std::fs::write(&path, bytes).unwrap();
+        let sources = Sources { path, supersede: None };
+        let target = core
+            .reconcile_with(&Api::modified(with_frame(&binding, 1, bytes), "one"), &binding)
+            .await
+            .unwrap()
+            .unwrap();
+        let candidate = NativeManifest::parse(target.document.clone(), binding.screen_id, target.digest).unwrap();
+        assert!(
+            core.dependencies
+                .state
+                .run({
+                    let binding = binding.clone();
+                    move |c| manifests::get_for(c, Stage::Pending, &binding)
+                })
+                .await
+                .unwrap()
+                .is_none()
+        );
+        assert_eq!(
+            core.prepare_target(&store, &sources, &target, &candidate).await.unwrap(),
+            ManifestPrepared::Pending
+        );
+        // An activation tick may have observed no pending manifest before
+        // preparation. Sweep now reads the current durable stages itself.
+        offline.sweep_pins(&binding, None).await;
+        assert_eq!(store.evict(u64::MAX).await.unwrap(), 0);
+        assert!(candidate.verify_content(&store).await.is_ok());
     }
 
     #[tokio::test]

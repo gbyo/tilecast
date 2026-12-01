@@ -1,0 +1,2020 @@
+<!doctype html>
+<!--
+  Source designs for the Ninety Six showcase media. render.mjs captures each
+  <section class="slide"> to a JPEG next to this directory. The content is a
+  fictional sample installation: no real students, staff, scores, or dates.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Ninety Six showcase media</title>
+    <style>
+      @font-face {
+        font-family: "Oswald";
+        src: url("fonts/Oswald-Variable.ttf") format("truetype");
+        font-weight: 200 700;
+      }
+      @font-face {
+        font-family: "Fraunces";
+        src: url("fonts/Fraunces-Variable.ttf") format("truetype");
+        font-weight: 100 900;
+      }
+      @font-face {
+        font-family: "Fraunces";
+        src: url("fonts/Fraunces-Italic-Variable.ttf") format("truetype");
+        font-weight: 100 900;
+        font-style: italic;
+      }
+      @font-face {
+        font-family: "Geist";
+        src: url("fonts/Geist-Variable.woff2") format("woff2");
+        font-weight: 100 900;
+      }
+
+      :root {
+        --maroon: #6b1d33;
+        --maroon-deep: #3d0d1c;
+        --maroon-ink: #2a0a14;
+        --gold: #e3b448;
+        --gold-soft: #f2d78f;
+        --cream: #f7f0e3;
+        --paper: #fbf7ef;
+        --ink: #22141a;
+        --pine: #1f4a3c;
+        --slate: #1d2b40;
+        --ember: #e0672f;
+        --sky: #a9d2e3;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        background: #555;
+      }
+      body {
+        font-family: "Geist", sans-serif;
+        color: var(--ink);
+        -webkit-font-smoothing: antialiased;
+        text-rendering: geometricPrecision;
+      }
+      .slide {
+        position: relative;
+        overflow: hidden;
+        width: 1920px;
+        height: 1080px;
+        margin: 40px;
+        background: var(--cream);
+      }
+      .slide.portrait {
+        width: 1080px;
+        height: 1920px;
+      }
+      .slide.photo {
+        width: 1920px;
+        height: 1280px;
+      }
+      .fill {
+        position: absolute;
+        inset: 0;
+      }
+      .cover {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .eyebrow {
+        font-family: "Geist";
+        font-weight: 700;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        font-size: 26px;
+      }
+      .display {
+        font-family: "Oswald";
+        font-weight: 700;
+        text-transform: uppercase;
+        line-height: 0.86;
+        letter-spacing: -0.01em;
+      }
+      .serif {
+        font-family: "Fraunces";
+        font-variation-settings:
+          "SOFT" 50,
+          "WONK" 0;
+      }
+      .serif-italic {
+        font-family: "Fraunces";
+        font-style: italic;
+        font-variation-settings:
+          "SOFT" 100,
+          "WONK" 1;
+      }
+      .rule {
+        height: 6px;
+        width: 120px;
+        background: var(--gold);
+      }
+      .mark {
+        display: inline-flex;
+        align-items: center;
+        gap: 18px;
+        font-family: "Oswald";
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        font-size: 24px;
+      }
+      .mark b {
+        display: grid;
+        place-items: center;
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        background: var(--gold);
+        color: var(--maroon-deep);
+        font-size: 30px;
+        letter-spacing: 0;
+        font-weight: 700;
+      }
+      .stripes {
+        background: repeating-linear-gradient(
+          135deg,
+          transparent 0 22px,
+          rgba(255, 255, 255, 0.06) 22px 44px
+        );
+      }
+      .grain::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.18;
+        mix-blend-mode: overlay;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.55'/></svg>");
+      }
+
+      /* Wildcat Daily: the morning masthead. */
+      #wildcat-daily {
+        background: var(--paper);
+        display: grid;
+        grid-template-columns: 1120px 1fr;
+      }
+      #wildcat-daily .copy {
+        padding: 88px 0 0 120px;
+      }
+      #wildcat-daily .masthead {
+        display: flex;
+        align-items: baseline;
+        gap: 28px;
+        border-bottom: 3px solid var(--ink);
+        padding-bottom: 26px;
+        width: 900px;
+      }
+      #wildcat-daily .masthead h1 {
+        white-space: nowrap;
+        font-size: 132px;
+        line-height: 0.9;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        color: var(--maroon);
+      }
+      #wildcat-daily .masthead span {
+        font-size: 28px;
+        color: #6d5a55;
+        white-space: nowrap;
+        margin-left: auto;
+      }
+      #wildcat-daily .lede {
+        margin: 44px 0 44px;
+        font-size: 58px;
+        line-height: 1.05;
+        font-weight: 500;
+        letter-spacing: -0.015em;
+        width: 900px;
+      }
+      #wildcat-daily ol {
+        list-style: none;
+        display: grid;
+        gap: 28px;
+        width: 900px;
+      }
+      #wildcat-daily li {
+        display: grid;
+        grid-template-columns: 80px 1fr;
+        align-items: start;
+        border-top: 1px solid #d9cfc1;
+        padding-top: 22px;
+      }
+      #wildcat-daily li i {
+        font-family: "Oswald";
+        font-style: normal;
+        font-weight: 600;
+        font-size: 40px;
+        color: var(--gold);
+        line-height: 1;
+        -webkit-text-stroke: 1px #b88a24;
+      }
+      #wildcat-daily li strong {
+        display: block;
+        font-size: 36px;
+        font-weight: 650;
+        letter-spacing: -0.01em;
+      }
+      #wildcat-daily li span {
+        display: block;
+        font-size: 27px;
+        color: #5f4f4b;
+        margin-top: 6px;
+      }
+      #wildcat-daily .art {
+        position: relative;
+        background: var(--maroon);
+      }
+      #wildcat-daily .art img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: 56% 50%;
+        filter: saturate(0.9) contrast(1.05);
+      }
+      #wildcat-daily .art::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          180deg,
+          rgba(61, 13, 28, 0) 45%,
+          rgba(61, 13, 28, 0.85) 100%
+        );
+      }
+      #wildcat-daily .art .tag {
+        position: absolute;
+        left: 64px;
+        bottom: 64px;
+        z-index: 1;
+        color: var(--cream);
+      }
+      #wildcat-daily .art .tag .display {
+        font-size: 120px;
+        color: var(--gold);
+      }
+      #wildcat-daily .art .tag p {
+        font-size: 30px;
+        margin-top: 14px;
+        opacity: 0.92;
+      }
+
+      /* Friday Night Lights. */
+      #friday-night-lights {
+        background: #07070b;
+        color: var(--cream);
+      }
+      #friday-night-lights img {
+        object-position: 60% 40%;
+        filter: saturate(1.1) brightness(0.95);
+      }
+      #friday-night-lights .shade {
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(
+            90deg,
+            rgba(10, 6, 10, 0.92) 0%,
+            rgba(10, 6, 10, 0.78) 38%,
+            rgba(10, 6, 10, 0.05) 72%
+          ),
+          linear-gradient(
+            0deg,
+            rgba(61, 13, 28, 0.85) 0%,
+            rgba(61, 13, 28, 0) 40%
+          );
+      }
+      #friday-night-lights .copy {
+        position: absolute;
+        left: 120px;
+        top: 110px;
+        width: 1050px;
+      }
+      #friday-night-lights h1 {
+        font-size: 214px;
+        margin-top: 34px;
+      }
+      #friday-night-lights h1 em {
+        font-style: normal;
+        color: var(--gold);
+        display: block;
+      }
+      #friday-night-lights .versus {
+        margin-top: 42px;
+        display: flex;
+        align-items: center;
+        gap: 30px;
+        font-family: "Oswald";
+        font-weight: 500;
+        font-size: 54px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      #friday-night-lights .versus span {
+        color: var(--gold);
+        font-size: 34px;
+        letter-spacing: 0.2em;
+      }
+      #friday-night-lights .facts {
+        position: absolute;
+        left: 120px;
+        right: 120px;
+        bottom: 90px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        border-top: 2px solid rgba(227, 180, 72, 0.7);
+      }
+      #friday-night-lights .facts div {
+        padding-top: 26px;
+      }
+      #friday-night-lights .facts small {
+        display: block;
+        font-size: 22px;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--gold-soft);
+        font-weight: 700;
+      }
+      #friday-night-lights .facts strong {
+        display: block;
+        margin-top: 10px;
+        font-size: 44px;
+        font-weight: 600;
+      }
+
+      /* Today's lunch. */
+      #lunch-today {
+        background: var(--cream);
+      }
+      #lunch-today .copy {
+        position: absolute;
+        left: 120px;
+        top: 100px;
+        width: 820px;
+      }
+      #lunch-today h1 {
+        font-size: 132px;
+        font-weight: 600;
+        letter-spacing: -0.025em;
+        line-height: 0.92;
+        color: var(--pine);
+        margin-top: 26px;
+      }
+      #lunch-today h1 em {
+        color: var(--ember);
+      }
+      #lunch-today .menu {
+        margin-top: 56px;
+        display: grid;
+        gap: 0;
+      }
+      #lunch-today .menu div {
+        display: grid;
+        grid-template-columns: 210px 1fr;
+        padding: 22px 0;
+        border-top: 2px solid rgba(31, 74, 60, 0.18);
+        align-items: baseline;
+      }
+      #lunch-today .menu small {
+        font-size: 22px;
+        letter-spacing: 0.2em;
+        font-weight: 700;
+        color: var(--pine);
+        text-transform: uppercase;
+      }
+      #lunch-today .menu strong {
+        font-size: 40px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+      #lunch-today .menu span {
+        display: block;
+        font-size: 26px;
+        color: #6b5d50;
+        margin-top: 4px;
+        font-weight: 450;
+      }
+      #lunch-today .plate {
+        position: absolute;
+        right: -40px;
+        top: 40px;
+        width: 1080px;
+        height: 1000px;
+      }
+      #lunch-today .plate::before {
+        content: "";
+        position: absolute;
+        left: 110px;
+        top: 110px;
+        width: 860px;
+        height: 860px;
+        border-radius: 50%;
+        background: #efe2c9;
+      }
+      #lunch-today .plate img {
+        position: absolute;
+        left: 0;
+        top: 140px;
+        width: 1080px;
+        mix-blend-mode: multiply;
+      }
+      #lunch-today .badge {
+        position: absolute;
+        right: 120px;
+        bottom: 96px;
+        background: var(--pine);
+        color: var(--cream);
+        padding: 22px 30px;
+        border-radius: 999px;
+        font-size: 26px;
+        font-weight: 600;
+      }
+
+      /* Taco Tuesday. */
+      #taco-tuesday {
+        background: #f4c430;
+      }
+      #taco-tuesday img {
+        position: absolute;
+        right: 0;
+        top: 0;
+        width: 1180px;
+        height: 1080px;
+        object-fit: cover;
+        object-position: 40% 50%;
+        clip-path: polygon(14% 0, 100% 0, 100% 100%, 0 100%);
+      }
+      #taco-tuesday .copy {
+        position: absolute;
+        left: 110px;
+        top: 110px;
+        width: 760px;
+        color: var(--maroon-ink);
+      }
+      #taco-tuesday h1 {
+        font-size: 188px;
+        margin-top: 18px;
+        color: var(--maroon);
+      }
+      #taco-tuesday h1 span {
+        display: block;
+        color: var(--ink);
+        -webkit-text-stroke: 4px var(--ink);
+        color: transparent;
+      }
+      #taco-tuesday p {
+        margin-top: 40px;
+        font-size: 40px;
+        line-height: 1.25;
+        font-weight: 550;
+        letter-spacing: -0.01em;
+      }
+      #taco-tuesday ul {
+        list-style: none;
+        margin-top: 44px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        width: 700px;
+      }
+      #taco-tuesday li {
+        padding: 14px 26px;
+        border: 3px solid var(--maroon-ink);
+        border-radius: 999px;
+        font-size: 26px;
+        font-weight: 650;
+      }
+
+      /* Pizza Friday. */
+      #pizza-friday {
+        background: var(--maroon);
+        color: var(--cream);
+      }
+      #pizza-friday .disc {
+        position: absolute;
+        left: 960px;
+        top: 90px;
+        width: 900px;
+        height: 900px;
+        border-radius: 50%;
+        background: var(--cream);
+      }
+      #pizza-friday .disc img {
+        position: absolute;
+        left: -70px;
+        top: 30px;
+        width: 1040px;
+        mix-blend-mode: multiply;
+        transform: rotate(-8deg);
+      }
+      #pizza-friday .copy {
+        position: absolute;
+        left: 120px;
+        top: 120px;
+        width: 800px;
+      }
+      #pizza-friday h1 {
+        font-size: 150px;
+        font-weight: 600;
+        letter-spacing: -0.03em;
+        line-height: 0.9;
+        margin-top: 28px;
+      }
+      #pizza-friday h1 em {
+        color: var(--gold);
+      }
+      #pizza-friday p {
+        margin-top: 44px;
+        font-size: 38px;
+        line-height: 1.3;
+        width: 700px;
+        opacity: 0.92;
+      }
+      #pizza-friday .pairs {
+        position: absolute;
+        left: 120px;
+        bottom: 110px;
+        display: flex;
+        gap: 46px;
+      }
+      #pizza-friday .pairs div {
+        border-left: 4px solid var(--gold);
+        padding-left: 22px;
+      }
+      #pizza-friday .pairs small {
+        display: block;
+        font-size: 20px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--gold-soft);
+        font-weight: 700;
+      }
+      #pizza-friday .pairs strong {
+        display: block;
+        font-size: 34px;
+        margin-top: 6px;
+        font-weight: 600;
+      }
+
+      /* Fresh fruit. */
+      #fresh-picks img {
+        object-position: 50% 62%;
+      }
+      #fresh-picks .panel {
+        position: absolute;
+        left: 100px;
+        top: 100px;
+        bottom: 100px;
+        width: 820px;
+        background: rgba(251, 247, 239, 0.94);
+        border-radius: 36px;
+        padding: 80px 76px;
+        display: flex;
+        flex-direction: column;
+      }
+      #fresh-picks h1 {
+        font-size: 118px;
+        font-weight: 600;
+        letter-spacing: -0.03em;
+        line-height: 0.94;
+        color: #a3182e;
+        margin-top: 26px;
+      }
+      #fresh-picks p {
+        margin-top: 34px;
+        font-size: 36px;
+        line-height: 1.35;
+        color: #4b3a35;
+      }
+      #fresh-picks .foot {
+        margin-top: auto;
+        display: flex;
+        gap: 18px;
+        flex-wrap: wrap;
+      }
+      #fresh-picks .foot span {
+        background: #a3182e;
+        color: white;
+        border-radius: 999px;
+        padding: 14px 24px;
+        font-size: 24px;
+        font-weight: 650;
+      }
+
+      /* Library. */
+      #library-reads {
+        background: var(--slate);
+        color: var(--cream);
+      }
+      #library-reads img {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 980px;
+        height: 1080px;
+        object-fit: cover;
+        object-position: 8% 30%;
+        filter: blur(1.5px) saturate(1.05);
+        transform: scale(1.03);
+      }
+      #library-reads .copy {
+        position: absolute;
+        left: 1080px;
+        top: 110px;
+        width: 720px;
+      }
+      #library-reads h1 {
+        font-size: 112px;
+        font-weight: 500;
+        line-height: 0.98;
+        letter-spacing: -0.02em;
+        margin-top: 28px;
+      }
+      #library-reads h1 em {
+        color: var(--gold);
+      }
+      #library-reads p {
+        margin-top: 36px;
+        font-size: 34px;
+        line-height: 1.38;
+        color: #d6dbe4;
+      }
+      #library-reads dl {
+        position: absolute;
+        left: 1080px;
+        bottom: 100px;
+        width: 720px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0 40px;
+      }
+      #library-reads dt {
+        font-size: 20px;
+        letter-spacing: 0.2em;
+        color: var(--gold-soft);
+        font-weight: 700;
+        text-transform: uppercase;
+        border-top: 2px solid rgba(255, 255, 255, 0.25);
+        padding-top: 18px;
+      }
+      #library-reads dd {
+        font-size: 34px;
+        font-weight: 600;
+        margin: 8px 0 30px;
+      }
+      #library-reads .spine {
+        position: absolute;
+        left: 980px;
+        top: 0;
+        bottom: 0;
+        width: 14px;
+        background: var(--gold);
+      }
+
+      /* Winter concert. */
+      #band-concert {
+        background: var(--paper);
+      }
+      #band-concert .wash {
+        position: absolute;
+        right: -200px;
+        top: -260px;
+        width: 1300px;
+        height: 1300px;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          #f3dfa8 0%,
+          rgba(243, 223, 168, 0) 70%
+        );
+      }
+      #band-concert img {
+        position: absolute;
+        left: 700px;
+        top: 150px;
+        width: 1250px;
+        mix-blend-mode: multiply;
+        transform: rotate(-12deg);
+      }
+      #band-concert .copy {
+        position: absolute;
+        left: 120px;
+        top: 110px;
+        width: 900px;
+      }
+      #band-concert h1 {
+        font-size: 170px;
+        line-height: 0.88;
+        letter-spacing: -0.03em;
+        color: var(--maroon);
+        margin-top: 30px;
+        font-weight: 500;
+      }
+      #band-concert h1 em {
+        display: block;
+        font-size: 128px;
+        color: var(--ink);
+      }
+      #band-concert .when {
+        position: absolute;
+        left: 120px;
+        bottom: 110px;
+        display: grid;
+        grid-template-columns: auto auto auto;
+        gap: 60px;
+      }
+      #band-concert .when small {
+        display: block;
+        font-size: 22px;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--maroon);
+        font-weight: 700;
+      }
+      #band-concert .when strong {
+        display: block;
+        font-size: 44px;
+        font-weight: 600;
+        margin-top: 8px;
+        letter-spacing: -0.01em;
+      }
+
+      /* Clubs. */
+      #get-involved {
+        background: #fde9e4;
+      }
+      #get-involved img {
+        position: absolute;
+        left: -40px;
+        top: 0;
+        width: 760px;
+        height: 1080px;
+        object-fit: cover;
+        object-position: 0% 50%;
+      }
+      #get-involved .copy {
+        position: absolute;
+        left: 820px;
+        top: 100px;
+        width: 980px;
+      }
+      #get-involved h1 {
+        font-size: 150px;
+        letter-spacing: -0.035em;
+        font-weight: 650;
+        line-height: 0.9;
+        margin-top: 26px;
+        color: #1f2233;
+      }
+      #get-involved h1 em {
+        font-weight: 500;
+        color: #c2412b;
+      }
+      #get-involved .clubs {
+        margin-top: 56px;
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 18px 28px;
+      }
+      #get-involved .clubs div {
+        background: white;
+        border-radius: 22px;
+        padding: 24px 30px;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04);
+      }
+      #get-involved .clubs strong {
+        font-size: 34px;
+        font-weight: 650;
+        letter-spacing: -0.01em;
+      }
+      #get-involved .clubs span {
+        font-size: 22px;
+        color: #6b5d62;
+        font-weight: 550;
+      }
+      #get-involved .clubs i {
+        grid-row: span 2;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+      }
+      #get-involved .cta {
+        margin-top: 42px;
+        font-size: 30px;
+        font-weight: 600;
+        color: #1f2233;
+      }
+
+      /* Community night. */
+      #community-night {
+        color: var(--cream);
+        background: #1d120b;
+      }
+      #community-night img {
+        object-position: 50% 70%;
+      }
+      #community-night .shade {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          180deg,
+          rgba(29, 18, 11, 0.82) 0%,
+          rgba(29, 18, 11, 0.25) 46%,
+          rgba(29, 18, 11, 0.2) 62%,
+          rgba(29, 18, 11, 0.9) 100%
+        );
+      }
+      #community-night .copy {
+        position: absolute;
+        left: 120px;
+        top: 96px;
+        right: 120px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+      }
+      #community-night h1 {
+        font-size: 136px;
+        font-weight: 600;
+        letter-spacing: -0.03em;
+        line-height: 0.92;
+        margin-top: 24px;
+      }
+      #community-night h1 em {
+        color: #f6a35b;
+      }
+      #community-night .stamp {
+        width: 260px;
+        height: 260px;
+        border-radius: 50%;
+        border: 3px solid var(--gold-soft);
+        display: grid;
+        place-items: center;
+        text-align: center;
+        transform: rotate(8deg);
+      }
+      #community-night .stamp div {
+        font-family: "Oswald";
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        font-size: 28px;
+        line-height: 1.15;
+        color: var(--gold-soft);
+      }
+      #community-night .stamp strong {
+        display: block;
+        font-size: 64px;
+        color: var(--cream);
+        letter-spacing: 0.02em;
+      }
+      #community-night .row {
+        position: absolute;
+        left: 120px;
+        right: 120px;
+        bottom: 96px;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 36px;
+      }
+      #community-night .row div {
+        border-top: 3px solid #f6a35b;
+        padding-top: 20px;
+      }
+      #community-night .row strong {
+        display: block;
+        font-size: 38px;
+        font-weight: 650;
+      }
+      #community-night .row span {
+        display: block;
+        margin-top: 6px;
+        font-size: 26px;
+        opacity: 0.86;
+      }
+
+      /* Toys for Tots collection scoreboard. */
+      #toys-for-tots {
+        background: radial-gradient(
+          1200px 800px at 80% 20%,
+          #8b2440 0%,
+          var(--maroon-deep) 60%,
+          #24060f 100%
+        );
+        color: var(--cream);
+      }
+      #toys-for-tots .snow {
+        position: absolute;
+        inset: 0;
+        opacity: 0.55;
+        background-image:
+          radial-gradient(
+            circle,
+            rgba(255, 255, 255, 0.9) 0 2px,
+            transparent 3px
+          ),
+          radial-gradient(
+            circle,
+            rgba(255, 255, 255, 0.6) 0 1.5px,
+            transparent 2.5px
+          );
+        background-size:
+          140px 140px,
+          90px 90px;
+        background-position:
+          10px 30px,
+          60px 70px;
+      }
+      #toys-for-tots .copy {
+        position: absolute;
+        left: 120px;
+        top: 100px;
+        width: 900px;
+      }
+      #toys-for-tots h1 {
+        font-size: 132px;
+        margin-top: 26px;
+      }
+      #toys-for-tots h1 em {
+        font-style: normal;
+        color: var(--gold);
+      }
+      #toys-for-tots .count {
+        margin-top: 54px;
+        display: flex;
+        align-items: flex-end;
+        gap: 28px;
+      }
+      #toys-for-tots .count strong {
+        font-family: "Oswald";
+        font-weight: 700;
+        font-size: 250px;
+        line-height: 0.8;
+        color: white;
+        font-variant-numeric: tabular-nums;
+      }
+      #toys-for-tots .count span {
+        font-size: 40px;
+        line-height: 1.15;
+        padding-bottom: 10px;
+        color: var(--gold-soft);
+        font-weight: 600;
+      }
+      #toys-for-tots .bar {
+        margin-top: 46px;
+        width: 860px;
+        height: 34px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.14);
+        overflow: hidden;
+      }
+      #toys-for-tots .bar i {
+        display: block;
+        height: 100%;
+        width: 74%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, #c99528, var(--gold), #f6dc8c);
+      }
+      #toys-for-tots .goal {
+        margin-top: 18px;
+        width: 860px;
+        display: flex;
+        justify-content: space-between;
+        font-size: 26px;
+        opacity: 0.85;
+        font-weight: 550;
+      }
+      #toys-for-tots .board {
+        position: absolute;
+        right: 120px;
+        top: 120px;
+        width: 640px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 36px;
+        padding: 52px 56px;
+      }
+      #toys-for-tots .board h2 {
+        font-size: 24px;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--gold-soft);
+        font-weight: 700;
+      }
+      #toys-for-tots .board ol {
+        list-style: none;
+        margin-top: 30px;
+        display: grid;
+        gap: 26px;
+      }
+      #toys-for-tots .board li {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        row-gap: 12px;
+        font-size: 32px;
+        font-weight: 600;
+      }
+      #toys-for-tots .board li b {
+        font-family: "Oswald";
+        font-weight: 600;
+        font-size: 34px;
+        font-variant-numeric: tabular-nums;
+      }
+      #toys-for-tots .board li u {
+        grid-column: span 2;
+        height: 12px;
+        border-radius: 99px;
+        background: rgba(255, 255, 255, 0.12);
+        text-decoration: none;
+        overflow: hidden;
+      }
+      #toys-for-tots .board li u::after {
+        content: "";
+        display: block;
+        height: 100%;
+        width: var(--w);
+        background: var(--gold);
+        border-radius: inherit;
+      }
+      #toys-for-tots .board p {
+        margin-top: 36px;
+        font-size: 26px;
+        line-height: 1.4;
+        opacity: 0.86;
+      }
+      #toys-for-tots .gifts {
+        position: absolute;
+        right: 150px;
+        bottom: -6px;
+        width: 300px;
+      }
+      #toys-for-tots .gifts.small {
+        right: 470px;
+        width: 200px;
+      }
+
+      /* Spirit week. */
+      #spirit-week {
+        background: var(--maroon);
+        color: var(--cream);
+      }
+      #spirit-week .bands {
+        position: absolute;
+        right: -180px;
+        top: -200px;
+        width: 900px;
+        height: 1500px;
+        transform: rotate(18deg);
+        background: repeating-linear-gradient(
+          90deg,
+          var(--gold) 0 70px,
+          transparent 70px 140px
+        );
+        opacity: 0.95;
+      }
+      #spirit-week .copy {
+        position: absolute;
+        left: 120px;
+        top: 100px;
+        width: 1100px;
+      }
+      #spirit-week h1 {
+        font-size: 200px;
+        margin-top: 24px;
+      }
+      #spirit-week h1 em {
+        font-style: normal;
+        color: var(--gold);
+      }
+      #spirit-week ol {
+        list-style: none;
+        position: absolute;
+        left: 120px;
+        right: 120px;
+        bottom: 96px;
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 22px;
+      }
+      #spirit-week li {
+        background: var(--cream);
+        color: var(--maroon-ink);
+        border-radius: 26px;
+        padding: 30px 30px 34px;
+        min-height: 250px;
+        display: flex;
+        flex-direction: column;
+      }
+      #spirit-week li small {
+        font-family: "Oswald";
+        font-size: 30px;
+        letter-spacing: 0.12em;
+        color: var(--maroon);
+        font-weight: 600;
+      }
+      #spirit-week li strong {
+        margin-top: auto;
+        font-size: 38px;
+        line-height: 1.05;
+        font-weight: 700;
+        letter-spacing: -0.015em;
+      }
+      #spirit-week li span {
+        margin-top: 10px;
+        font-size: 22px;
+        color: #6b5250;
+        font-weight: 550;
+      }
+      #spirit-week li.final {
+        background: var(--gold);
+      }
+
+      /* Basketball tip-off. */
+      #tip-off {
+        background: #0c3d91;
+        color: white;
+      }
+      #tip-off img {
+        position: absolute;
+        right: -60px;
+        top: -40px;
+        width: 1240px;
+        height: 1160px;
+        object-fit: cover;
+        object-position: 30% 40%;
+      }
+      #tip-off .shade {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          90deg,
+          #0b2c66 0%,
+          #0b2c66 34%,
+          rgba(11, 44, 102, 0) 62%
+        );
+      }
+      #tip-off .copy {
+        position: absolute;
+        left: 120px;
+        top: 110px;
+        width: 900px;
+      }
+      #tip-off h1 {
+        font-size: 260px;
+        margin-top: 24px;
+        letter-spacing: -0.01em;
+      }
+      #tip-off h1 em {
+        font-style: normal;
+        display: block;
+        font-size: 120px;
+        color: var(--gold);
+        letter-spacing: 0.02em;
+      }
+      #tip-off .games {
+        position: absolute;
+        left: 120px;
+        bottom: 100px;
+        display: grid;
+        gap: 18px;
+        width: 760px;
+      }
+      #tip-off .games div {
+        display: grid;
+        grid-template-columns: 220px 1fr;
+        align-items: baseline;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 20px;
+        padding: 22px 30px;
+      }
+      #tip-off .games small {
+        font-family: "Oswald";
+        font-size: 30px;
+        color: var(--gold);
+        letter-spacing: 0.08em;
+      }
+      #tip-off .games strong {
+        font-size: 36px;
+        font-weight: 600;
+      }
+
+      /* Upcoming events. */
+      #this-week {
+        background: var(--paper);
+      }
+      #this-week .head {
+        position: absolute;
+        left: 120px;
+        top: 96px;
+        right: 120px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+      }
+      #this-week h1 {
+        font-size: 136px;
+        letter-spacing: -0.03em;
+        font-weight: 600;
+        line-height: 0.9;
+        margin-top: 22px;
+        color: var(--maroon);
+      }
+      #this-week .head p {
+        font-size: 30px;
+        color: #6b5a55;
+        width: 520px;
+        text-align: right;
+        line-height: 1.35;
+      }
+      #this-week ol {
+        list-style: none;
+        position: absolute;
+        left: 120px;
+        right: 120px;
+        top: 350px;
+        display: grid;
+        gap: 0;
+      }
+      #this-week li {
+        display: grid;
+        grid-template-columns: 210px 1fr 380px;
+        align-items: center;
+        padding: 22px 0;
+        border-top: 2px solid #e2d8c8;
+      }
+      #this-week li:last-child {
+        border-bottom: 2px solid #e2d8c8;
+      }
+      #this-week li .day {
+        font-family: "Oswald";
+        font-size: 52px;
+        font-weight: 600;
+        color: var(--maroon);
+        letter-spacing: 0.04em;
+      }
+      #this-week li strong {
+        display: block;
+        font-size: 44px;
+        font-weight: 650;
+        letter-spacing: -0.015em;
+      }
+      #this-week li span {
+        display: block;
+        font-size: 26px;
+        color: #6b5a55;
+        margin-top: 4px;
+      }
+      #this-week li em {
+        font-style: normal;
+        justify-self: end;
+        font-size: 30px;
+        font-weight: 600;
+        padding: 12px 24px;
+        border-radius: 999px;
+        background: #f0e4cf;
+        color: var(--maroon-ink);
+      }
+
+      /* Science night (middle school). */
+      #science-night {
+        background: #0f2a2a;
+        color: #eaf6f1;
+      }
+      #science-night svg.orbit {
+        position: absolute;
+        right: 60px;
+        top: 50%;
+        transform: translateY(-50%);
+      }
+      #science-night .copy {
+        position: absolute;
+        left: 120px;
+        top: 110px;
+        width: 900px;
+      }
+      #science-night h1 {
+        font-size: 180px;
+        margin-top: 30px;
+      }
+      #science-night h1 em {
+        font-style: normal;
+        color: #7fe0b8;
+      }
+      #science-night p {
+        margin-top: 40px;
+        font-size: 38px;
+        line-height: 1.35;
+        color: #c6ded6;
+        width: 820px;
+      }
+      #science-night .meta {
+        position: absolute;
+        left: 120px;
+        bottom: 100px;
+        display: flex;
+        gap: 22px;
+      }
+      #science-night .meta span {
+        border: 2px solid #7fe0b8;
+        color: #eaf6f1;
+        border-radius: 999px;
+        padding: 16px 28px;
+        font-size: 28px;
+        font-weight: 600;
+      }
+
+      /* Welcome visitors (portrait). */
+      #welcome-visitors {
+        background: var(--paper);
+      }
+      #welcome-visitors .hero {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1080px;
+        height: 980px;
+      }
+      #welcome-visitors .hero img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: 62% 40%;
+      }
+      #welcome-visitors .hero::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          180deg,
+          rgba(61, 13, 28, 0) 40%,
+          rgba(61, 13, 28, 0.92) 100%
+        );
+      }
+      #welcome-visitors .hero .mark {
+        position: absolute;
+        left: 90px;
+        top: 90px;
+        color: var(--cream);
+        z-index: 1;
+      }
+      #welcome-visitors .hero h1 {
+        position: absolute;
+        left: 90px;
+        bottom: 80px;
+        z-index: 1;
+        color: var(--cream);
+        font-size: 150px;
+        line-height: 0.9;
+        font-weight: 600;
+        letter-spacing: -0.03em;
+      }
+      #welcome-visitors .hero h1 em {
+        color: var(--gold);
+      }
+      #welcome-visitors .steps {
+        position: absolute;
+        left: 90px;
+        right: 90px;
+        top: 1060px;
+      }
+      #welcome-visitors .steps h2 {
+        font-size: 26px;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--maroon);
+        font-weight: 700;
+      }
+      #welcome-visitors .steps ol {
+        list-style: none;
+        margin-top: 28px;
+        display: grid;
+        gap: 22px;
+      }
+      #welcome-visitors .steps li {
+        display: grid;
+        grid-template-columns: 90px 1fr;
+        align-items: center;
+        background: white;
+        border-radius: 26px;
+        padding: 28px 32px;
+      }
+      #welcome-visitors .steps li b {
+        display: grid;
+        place-items: center;
+        width: 62px;
+        height: 62px;
+        border-radius: 50%;
+        background: var(--maroon);
+        color: var(--gold);
+        font-family: "Oswald";
+        font-size: 32px;
+      }
+      #welcome-visitors .steps li strong {
+        display: block;
+        font-size: 38px;
+        font-weight: 650;
+        letter-spacing: -0.01em;
+      }
+      #welcome-visitors .steps li span {
+        display: block;
+        font-size: 26px;
+        color: #6b5a55;
+        margin-top: 4px;
+      }
+      #welcome-visitors .foot {
+        position: absolute;
+        left: 90px;
+        right: 90px;
+        bottom: 80px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-top: 2px solid #e2d8c8;
+        padding-top: 34px;
+        font-size: 28px;
+        color: #4b3a35;
+        font-weight: 550;
+      }
+
+      /* Library portrait. */
+      #library-portrait {
+        background: var(--slate);
+        color: var(--cream);
+      }
+      #library-portrait .shelf {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1080px;
+        height: 860px;
+        overflow: hidden;
+      }
+      #library-portrait img {
+        position: absolute;
+        left: -20px;
+        top: -140px;
+        width: 1900px;
+        filter: blur(2px);
+      }
+      #library-portrait .band {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 860px;
+        height: 14px;
+        background: var(--gold);
+      }
+      #library-portrait .copy {
+        position: absolute;
+        left: 90px;
+        right: 90px;
+        top: 960px;
+      }
+      #library-portrait h1 {
+        font-size: 128px;
+        line-height: 0.95;
+        letter-spacing: -0.025em;
+        font-weight: 500;
+        margin-top: 24px;
+      }
+      #library-portrait h1 em {
+        color: var(--gold);
+      }
+      #library-portrait ul {
+        list-style: none;
+        margin-top: 56px;
+        display: grid;
+        gap: 0;
+      }
+      #library-portrait li {
+        display: flex;
+        justify-content: space-between;
+        border-top: 2px solid rgba(255, 255, 255, 0.2);
+        padding: 26px 0;
+        font-size: 36px;
+        font-weight: 550;
+      }
+      #library-portrait li span {
+        color: var(--gold-soft);
+      }
+
+      /* Standalone photography assets. */
+      .slide.photo img {
+        object-fit: cover;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="slide" id="wildcat-daily">
+      <div class="copy">
+        <div class="eyebrow" style="color: var(--maroon); margin-bottom: 18px">
+          Ninety Six High School · Morning edition
+        </div>
+        <div class="masthead"><h1 class="serif-italic">Wildcat Daily</h1></div>
+        <p class="lede">
+          Good morning, Wildcats. Here’s what’s happening around campus today.
+        </p>
+        <ol>
+          <li>
+            <i>01</i>
+            <div>
+              <strong>Yearbook photo retakes are in the library</strong
+              ><span>Stop by during homeroom or either lunch period.</span>
+            </div>
+          </li>
+          <li>
+            <i>02</i>
+            <div>
+              <strong>Wear maroon and gold this Friday</strong
+              ><span
+                >Show your spirit before the home game under the lights.</span
+              >
+            </div>
+          </li>
+          <li>
+            <i>03</i>
+            <div>
+              <strong>Club fair after school in the commons</strong
+              ><span>Thirty clubs, one afternoon. Find something new.</span>
+            </div>
+          </li>
+        </ol>
+      </div>
+      <div class="art">
+        <img src="photos/bobcat.jpg" alt="" />
+        <div class="tag">
+          <div class="display">Go Cats</div>
+          <p>Pride. Grit. Ninety Six.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" id="friday-night-lights">
+      <img class="cover" src="photos/stadium-night.jpg" alt="" />
+      <div class="shade"></div>
+      <div class="copy">
+        <div class="mark"><b>96</b>Wildcat Football</div>
+        <h1 class="display">Friday Night <em>Lights</em></h1>
+        <div class="versus">Wildcats <span>vs</span> Ridgeline Hawks</div>
+      </div>
+      <div class="facts">
+        <div><small>Kickoff</small><strong>7:30 PM</strong></div>
+        <div><small>Where</small><strong>Wildcat Stadium</strong></div>
+        <div><small>Dress code</small><strong>Maroon &amp; gold</strong></div>
+      </div>
+    </section>
+
+    <section class="slide" id="lunch-today">
+      <div class="copy">
+        <div class="eyebrow" style="color: var(--ember)">Cafeteria · Today</div>
+        <h1 class="serif">Lunch is <em>served.</em></h1>
+        <div class="menu">
+          <div>
+            <small>Main</small
+            ><strong
+              >Turkey &amp; Swiss on whole grain<span
+                >Lettuce, tomato, and house mustard</span
+              ></strong
+            >
+          </div>
+          <div>
+            <small>Soup</small><strong>Three-bean vegetable chili</strong>
+          </div>
+          <div>
+            <small>Fresh</small
+            ><strong>Strawberries, melon &amp; pineapple</strong>
+          </div>
+          <div><small>Drink</small><strong>Milk or bottled water</strong></div>
+        </div>
+      </div>
+      <div class="plate"><img src="photos/lunch-tray.jpg" alt="" /></div>
+      <div class="badge">Lunch A 11:05 · Lunch B 11:40 · Lunch C 12:15</div>
+    </section>
+
+    <section class="slide" id="taco-tuesday">
+      <img src="photos/birria-tacos.jpg" alt="" />
+      <div class="copy">
+        <div class="eyebrow">This week on the line</div>
+        <h1 class="display">Taco <span>Tuesday</span></h1>
+        <p>Slow-cooked beef tacos with pickled onion, cilantro, and lime.</p>
+        <ul>
+          <li>Black beans</li>
+          <li>Mexican rice</li>
+          <li>Salsa bar</li>
+          <li>Fresh fruit</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="slide" id="pizza-friday">
+      <div class="disc"><img src="photos/pizza-slice.jpg" alt="" /></div>
+      <div class="copy">
+        <div class="eyebrow" style="color: var(--gold-soft)">
+          Friday favorite
+        </div>
+        <h1 class="serif">Pizza <em>Friday</em> is back.</h1>
+        <p>
+          Whole-grain crust, real mozzarella, and the salad bar is open every
+          day.
+        </p>
+      </div>
+      <div class="pairs">
+        <div><small>Cheese</small><strong>Classic</strong></div>
+        <div><small>Sausage</small><strong>Crumble</strong></div>
+        <div><small>Garden</small><strong>Veggie</strong></div>
+      </div>
+    </section>
+
+    <section class="slide" id="fresh-picks">
+      <img class="cover" src="photos/strawberry-basket.jpg" alt="" />
+      <div class="panel">
+        <div class="eyebrow" style="color: #a3182e">Fresh picks</div>
+        <h1 class="serif">Something sweet on every tray.</h1>
+        <p>
+          Fresh fruit is part of every meal. Grab a second helping at the fruit
+          bar.
+        </p>
+        <div class="foot">
+          <span>Strawberries</span><span>Apples</span><span>Clementines</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" id="library-reads">
+      <img src="photos/library-books.jpg" alt="" />
+      <div class="spine"></div>
+      <div class="copy">
+        <div class="eyebrow" style="color: var(--gold-soft)">Media center</div>
+        <h1 class="serif">Find your next <em>great read.</em></h1>
+        <p>
+          New fiction, graphic novels, and audiobooks just arrived. Ask at the
+          desk for a recommendation.
+        </p>
+      </div>
+      <dl>
+        <div>
+          <dt>Open</dt>
+          <dd>7:30 AM – 4:00 PM</dd>
+        </div>
+        <div>
+          <dt>Quiet study</dt>
+          <dd>Room 104</dd>
+        </div>
+        <div>
+          <dt>Book club</dt>
+          <dd>Wednesdays</dd>
+        </div>
+        <div>
+          <dt>Printing</dt>
+          <dd>Ask the desk</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="slide" id="band-concert">
+      <div class="wash"></div>
+      <img src="photos/trumpet.jpg" alt="" />
+      <div class="copy">
+        <div class="eyebrow" style="color: var(--maroon)">
+          Wildcat Band &amp; Chorus
+        </div>
+        <h1 class="serif">Winter <em class="serif-italic">Concert</em></h1>
+      </div>
+      <div class="when">
+        <div><small>When</small><strong>Thursday · 7:00 PM</strong></div>
+        <div><small>Where</small><strong>School auditorium</strong></div>
+        <div><small>Admission</small><strong>Free for families</strong></div>
+      </div>
+    </section>
+
+    <section class="slide" id="get-involved">
+      <img src="photos/colored-pencils.jpg" alt="" />
+      <div class="copy">
+        <div class="eyebrow" style="color: #c2412b">Student life</div>
+        <h1>Find your <em class="serif-italic">people.</em></h1>
+        <div class="clubs">
+          <div>
+            <strong>Art Club</strong><i style="background: #e05a47"></i
+            ><span>Thursdays · Room 212</span>
+          </div>
+          <div>
+            <strong>Robotics</strong><i style="background: #3a7bd5"></i
+            ><span>Tuesdays · Shop lab</span>
+          </div>
+          <div>
+            <strong>Drama</strong><i style="background: #8e44ad"></i
+            ><span>Mondays · Auditorium</span>
+          </div>
+          <div>
+            <strong>Key Club</strong><i style="background: #e3b448"></i
+            ><span>Wednesdays · Library</span>
+          </div>
+          <div>
+            <strong>Science Olympiad</strong><i style="background: #2f9e74"></i
+            ><span>Fridays · Lab 3</span>
+          </div>
+          <div>
+            <strong>Yearbook</strong><i style="background: #6b1d33"></i
+            ><span>Daily · Room 118</span>
+          </div>
+        </div>
+        <p class="cta">Sign-up sheets are outside the front office.</p>
+      </div>
+    </section>
+
+    <section class="slide" id="community-night">
+      <img class="cover" src="photos/pumpkin-patch.jpg" alt="" />
+      <div class="shade"></div>
+      <div class="copy">
+        <div>
+          <div class="eyebrow" style="color: var(--gold-soft)">
+            Ninety Six community
+          </div>
+          <h1 class="serif">Harvest <em>Family Night</em></h1>
+        </div>
+        <div class="stamp">
+          <div>All ages<strong>Free</strong>Bring a friend</div>
+        </div>
+      </div>
+      <div class="row">
+        <div><strong>Saturday</strong><span>4:00 – 8:00 PM</span></div>
+        <div>
+          <strong>Chili cook-off</strong><span>Hosted by the boosters</span>
+        </div>
+        <div><strong>Hayrides</strong><span>Behind the ag barn</span></div>
+        <div><strong>Live music</strong><span>Wildcat jazz band</span></div>
+      </div>
+    </section>
+
+    <section class="slide" id="toys-for-tots">
+      <div class="snow"></div>
+      <div class="copy">
+        <div class="eyebrow" style="color: var(--gold-soft)">
+          Season of giving
+        </div>
+        <h1 class="display">Toys for Tots <em>Drive</em></h1>
+        <div class="count">
+          <strong>446</strong><span>new toys<br />collected so far</span>
+        </div>
+        <div class="bar"><i></i></div>
+        <div class="goal">
+          <span>Goal: 600 toys</span><span>74% there</span>
+        </div>
+      </div>
+      <div class="board">
+        <h2>Class challenge</h2>
+        <ol>
+          <li>Seniors <b>142</b><u style="--w: 95%"></u></li>
+          <li>Juniors <b>118</b><u style="--w: 79%"></u></li>
+          <li>Sophomores <b>104</b><u style="--w: 70%"></u></li>
+          <li>Freshmen <b>82</b><u style="--w: 55%"></u></li>
+        </ol>
+        <p>
+          Drop new, unwrapped toys in the boxes by the front office and the
+          library.
+        </p>
+      </div>
+      <svg class="gifts" viewBox="0 0 240 260" aria-hidden="true">
+        <rect x="20" y="120" width="200" height="140" rx="10" fill="#e3b448" />
+        <rect x="10" y="96" width="220" height="40" rx="8" fill="#f2d78f" />
+        <rect x="106" y="96" width="28" height="164" fill="#6b1d33" />
+        <path
+          d="M120 96 C 80 40, 40 70, 70 96 Z M120 96 C 160 40, 200 70, 170 96 Z"
+          fill="#6b1d33"
+        />
+      </svg>
+      <svg class="gifts small" viewBox="0 0 240 260" aria-hidden="true">
+        <rect x="20" y="120" width="200" height="140" rx="10" fill="#f7f0e3" />
+        <rect x="10" y="96" width="220" height="40" rx="8" fill="#ffffff" />
+        <rect x="106" y="96" width="28" height="164" fill="#6b1d33" />
+        <path
+          d="M120 96 C 80 40, 40 70, 70 96 Z M120 96 C 160 40, 200 70, 170 96 Z"
+          fill="#6b1d33"
+        />
+      </svg>
+    </section>
+
+    <section class="slide" id="spirit-week">
+      <div class="bands"></div>
+      <div class="copy">
+        <div class="eyebrow" style="color: var(--gold-soft)">Homecoming</div>
+        <h1 class="display">Spirit <em>Week</em></h1>
+      </div>
+      <ol>
+        <li>
+          <small>MON</small><strong>Pajama Day</strong
+          ><span>Comfort counts.</span>
+        </li>
+        <li>
+          <small>TUE</small><strong>Twin Day</strong
+          ><span>Find your match.</span>
+        </li>
+        <li>
+          <small>WED</small><strong>Decades Day</strong
+          ><span>Pick an era.</span>
+        </li>
+        <li>
+          <small>THU</small><strong>Jersey Day</strong
+          ><span>Rep your team.</span>
+        </li>
+        <li class="final">
+          <small>FRI</small><strong>Maroon &amp; Gold</strong
+          ><span>Pep rally at 2:30.</span>
+        </li>
+      </ol>
+    </section>
+
+    <section class="slide" id="tip-off">
+      <img src="photos/basketball-net.jpg" alt="" />
+      <div class="shade"></div>
+      <div class="copy">
+        <div class="mark" style="color: white"><b>96</b>Wildcat Basketball</div>
+        <h1 class="display"><em>Home opener</em>Tip-off</h1>
+      </div>
+      <div class="games">
+        <div><small>5:30 PM</small><strong>Girls varsity</strong></div>
+        <div><small>7:00 PM</small><strong>Boys varsity</strong></div>
+        <div><small>Main gym</small><strong>Students free with ID</strong></div>
+      </div>
+    </section>
+
+    <section class="slide" id="this-week">
+      <div class="head">
+        <div>
+          <div class="eyebrow" style="color: var(--ember)">Around campus</div>
+          <h1 class="serif">This week</h1>
+        </div>
+        <p>Everything happening at Ninety Six. Times are Eastern.</p>
+      </div>
+      <ol>
+        <li>
+          <div class="day">MON</div>
+          <div>
+            <strong>Club fair</strong><span>Commons · after school</span>
+          </div>
+          <em>3:15 PM</em>
+        </li>
+        <li>
+          <div class="day">TUE</div>
+          <div>
+            <strong>Basketball home opener</strong><span>Main gym</span>
+          </div>
+          <em>5:30 PM</em>
+        </li>
+        <li>
+          <div class="day">WED</div>
+          <div>
+            <strong>Parent–teacher conferences</strong
+            ><span>Sign up in the front office</span>
+          </div>
+          <em>4:00 PM</em>
+        </li>
+        <li>
+          <div class="day">THU</div>
+          <div>
+            <strong>Winter concert</strong><span>School auditorium</span>
+          </div>
+          <em>7:00 PM</em>
+        </li>
+        <li>
+          <div class="day">FRI</div>
+          <div>
+            <strong>Wildcat football</strong><span>Wildcat Stadium</span>
+          </div>
+          <em>7:30 PM</em>
+        </li>
+      </ol>
+    </section>
+
+    <section class="slide" id="science-night">
+      <svg
+        class="orbit"
+        width="820"
+        height="820"
+        viewBox="0 0 820 820"
+        aria-hidden="true"
+      >
+        <g fill="none" stroke="#7fe0b8" stroke-width="4" opacity="0.9">
+          <ellipse cx="410" cy="410" rx="370" ry="140" />
+          <ellipse
+            cx="410"
+            cy="410"
+            rx="370"
+            ry="140"
+            transform="rotate(60 410 410)"
+          />
+          <ellipse
+            cx="410"
+            cy="410"
+            rx="370"
+            ry="140"
+            transform="rotate(120 410 410)"
+          />
+        </g>
+        <circle cx="410" cy="410" r="70" fill="#e3b448" />
+        <circle cx="780" cy="410" r="22" fill="#7fe0b8" />
+        <circle cx="225" cy="90" r="22" fill="#f2d78f" />
+        <circle cx="225" cy="730" r="22" fill="#eaf6f1" />
+      </svg>
+      <div class="copy">
+        <div class="eyebrow" style="color: #7fe0b8">
+          Ninety Six Middle School
+        </div>
+        <h1 class="display">Science <em>Night</em></h1>
+        <p>
+          Student projects, hands-on demos, and a planetarium dome in the gym.
+          Bring the whole family.
+        </p>
+      </div>
+      <div class="meta">
+        <span>Thursday · 6:00 PM</span><span>Middle School gym</span
+        ><span>All ages</span>
+      </div>
+    </section>
+
+    <section class="slide portrait" id="welcome-visitors">
+      <div class="hero">
+        <img src="photos/bobcat.jpg" alt="" />
+        <div class="mark"><b>96</b>Ninety Six High School</div>
+        <h1>Welcome, <em>visitors.</em></h1>
+      </div>
+      <div class="steps">
+        <h2>Before you head in</h2>
+        <ol>
+          <li>
+            <b>1</b>
+            <div>
+              <strong>Check in at the front desk</strong
+              ><span>Please have a photo ID ready.</span>
+            </div>
+          </li>
+          <li>
+            <b>2</b>
+            <div>
+              <strong>Wear your visitor badge</strong
+              ><span>Keep it visible while on campus.</span>
+            </div>
+          </li>
+          <li>
+            <b>3</b>
+            <div>
+              <strong>Sign out when you leave</strong
+              ><span>Return your badge to the office.</span>
+            </div>
+          </li>
+        </ol>
+      </div>
+      <div class="foot">
+        <span>Office hours 7:30 AM – 4:00 PM</span><span>Go Wildcats!</span>
+      </div>
+    </section>
+
+    <section class="slide portrait" id="library-portrait">
+      <div class="shelf"><img src="photos/library-books.jpg" alt="" /></div>
+      <div class="band"></div>
+      <div class="copy">
+        <div class="eyebrow" style="color: var(--gold-soft)">Media center</div>
+        <h1 class="serif">Every story starts <em>here.</em></h1>
+        <ul>
+          <li>Open today <span>7:30 – 4:00</span></li>
+          <li>Book club <span>Wednesdays</span></li>
+          <li>Quiet study <span>Room 104</span></li>
+          <li>Laptop help <span>Ask the desk</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="slide photo" id="photo-bobcat">
+      <img class="cover" src="photos/bobcat.jpg" alt="" />
+    </section>
+    <section class="slide photo" id="photo-stadium-night">
+      <img class="cover" src="photos/stadium-night.jpg" alt="" />
+    </section>
+    <section class="slide photo" id="photo-basketball-net">
+      <img class="cover" src="photos/basketball-net.jpg" alt="" />
+    </section>
+    <section class="slide photo" id="photo-pumpkin-patch">
+      <img class="cover" src="photos/pumpkin-patch.jpg" alt="" />
+    </section>
+    <section class="slide photo" id="photo-birria-tacos">
+      <img class="cover" src="photos/birria-tacos.jpg" alt="" />
+    </section>
+    <section class="slide photo" id="photo-colored-pencils">
+      <img class="cover" src="photos/colored-pencils.jpg" alt="" />
+    </section>
+  </body>
+</html>
