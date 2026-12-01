@@ -88,11 +88,13 @@ These are deliberately outside Edge 1. They must not become requirements of Edge
 
 [`tilecast-edge-future.md`](tilecast-edge-future.md) records which of these may return in Edge 1.5 or Edge 2, and under which conditions.
 
+An AirPlay receiver was outside Edge 1 until 2026-11-13. The amendment [`tilecast-edge-airplay.md`](tilecast-edge-airplay.md) adds a single-screen receiver in a separate unprivileged process (§4.5). Group AirPlay stays outside Edge.
+
 ## 4. Processes and privilege
 
 ### 4.1 `tilecastd`
 
-`tilecastd` is the durable player process. It runs as the fixed unprivileged `tilecast` account under the system unit `tilecast-edge.service`. It never runs as root and starts no other processes.
+`tilecastd` is the durable player process. It runs as the fixed unprivileged `tilecast` account under the system unit `tilecast-edge.service`. It never runs as root and starts no other processes. The AirPlay supervisor (§4.5) is the only Edge process that starts a program.
 
 It owns:
 
@@ -124,6 +126,8 @@ Edge 1 adds no general root daemon. Operations that need root keep the existing 
 Display control and input use udev rules and group membership, not root. The udev rule gives HDMI-CEC adapters and the I2C buses of display adapters to the `tilecast-display` group. Only `tilecast-edge.service` joins that group (`SupplementaryGroups=`), and `DevicePolicy=closed` with `DeviceAllow=char-cec rw` and `DeviceAllow=char-i2c rw` limits the daemon to those device classes. The `tilecast` account is not a member, so the renderer and the session bridge do not get the group.
 
 A new root operation needs a written threat-boundary review before it is added.
+
+The AirPlay amendment ([`tilecast-edge-airplay.md`](tilecast-edge-airplay.md)) adds no root operation. It adds an unprivileged, socket-activated receiver unit with its own review, [`tilecast-edge-airplay-threat-review.md`](tilecast-edge-airplay-threat-review.md) (§4.5).
 
 M10 adds one root helper, `tilecast-edge-update`, with a written review in [`tilecast-edge-update-threat-review.md`](tilecast-edge-update-threat-review.md). It has five fixed operations (`stage`, `activate`, `confirm`, `rollback`, `status`) on a socket that only `tilecast-edge.service` may use, no network, no device credential, and no path, unit or command input. §15 describes it.
 
@@ -157,6 +161,18 @@ The bridge:
 The Noise Meter plugin is retired and its native capture path is removed: no microphone opens, no audio level crosses Edge IPC, and the daemon reports no audio capabilities. Legacy `noiseMeter` heartbeat fields are accepted and ignored by the server.
 
 The bridge is optional. A missing user session or bridge never stops playback and never fails a migration. The installer checks only that the units are installed and enabled.
+
+### 4.5 AirPlay supervisor (amendment, 2026-11-13)
+
+The AirPlay amendment ([`tilecast-edge-airplay.md`](tilecast-edge-airplay.md)) adds a fourth Edge process, `tilecast-airplay`. It runs the single-screen AirPlay receiver.
+
+- It runs as the system account `tilecast-airplay` in `tilecast-airplay.service`. The account is in no other group.
+- `tilecast-airplay.socket` starts it when `tilecastd` connects to `/run/tilecast-airplay/control.sock`. It serves only the `tilecast` account in `tilecast-edge.service`, with the same peer check as the update helper.
+- It is the only Edge process that starts a program. It starts only the release's `bin/uxplay`, with a fixed argument vector and no shell.
+- It receives no device credential and no Presentation Network secret. It owns no durable state and has no server connection.
+- UxPlay never draws to the display. It forwards the stream over loopback RTP, and the renderer shows it.
+
+The threat-boundary review is [`tilecast-edge-airplay-threat-review.md`](tilecast-edge-airplay-threat-review.md).
 
 ## 5. Filesystem layout
 
@@ -295,11 +311,13 @@ Local files (the legacy import and development fixtures) use the same verified c
 
 The origin source keeps the Electron player's resume rules: `Range` with `If-Range` set to the server's strong validator; a `200` answer to a range request restarts from zero; `401`, `403`, `404` and `410` end that source; other failures are transient and keep the partial. Download paths come from the manifest and must be plain `/api/v1/player/` paths without a query, fragment or dot segment.
 
+A partial that already contains the expected number of bytes is verified and committed locally before opening any source, including after a crash or a transport failure at the end of a download. If verification fails, the partial is discarded and any remaining source starts from zero. This avoids requesting a range at the end of an object without weakening size or digest verification.
+
 Sources implement one trait, `edge_cas::BlobSource`, and the `Fetcher` tries them in order. A source never decides integrity; the store does. This is the extension seam for a later source such as a release-artifact store. Edge 1 carries no peer source.
 
 ### 9.3 Pins, limits and eviction
 
-Pins have a reason and a holder: the active and pending presentation, prefetch, updates, renderer releases, migration and manual. Timed pins expire. The store keeps a byte limit and a reserved free-space floor; eviction removes unpinned objects, least recently used first, cheaper domains (media) before update and renderer artifacts.
+Pins have a reason and a holder: the active and pending presentation, prefetch, updates, renderer releases, migration and manual. Timed pins expire. The store keeps a byte limit and a reserved free-space floor. Under pressure, eviction removes idle unprotected partials first, then unpinned objects, least recently used first, cheaper domains (media) before update and renderer artifacts. A cache-clear command also removes idle unprotected partials. The store uses actual partial-file sizes for capacity checks, including after cancellation. The manifest worker holds a lease for all its required downloads until durable pending pins are committed.
 
 ### 9.4 Scrubbing
 
@@ -498,7 +516,7 @@ The M10 implementation reuses existing parts and adds only the missing ones:
 
 ### 15.3 Activation, confirmation and rollback
 
-- Activation waits for the deployment's maintenance window, for no takeover, and for a live server link. The helper writes a root transaction record first, arms the guard, stops the remote web helper, then the renderer and then the daemon (WPE WebKit finds its helper processes under `current/lib/wpe`), installs the candidate's units and system files, switches `current` with one `rename(2)`, reloads systemd and starts the daemon, then the web helper, then the renderer. `tilecastd` never replaces its own binaries.
+- Activation waits for the deployment's maintenance window, for no takeover, and for a live server link. Before it asks the helper, `tilecastd` reports `installing`. If the server answers that the deployment is closed, the job becomes `cancelled`, the archive is released, and the helper is not asked. If the server does not answer, the job stays `staged` and the daemon tries again on a later pass. `tilecastd` saves the `activating` job state before it asks the helper to activate. If that save fails, it does not ask, and it tries again on a later pass. The helper writes a root transaction record first, arms the guard, stops the remote web helper, then the renderer and then the daemon (WPE WebKit finds its helper processes under `current/lib/wpe`), installs the candidate's units and system files, switches `current` with one `rename(2)`, reloads systemd and starts the daemon, then the web helper, then the renderer. `tilecastd` never replaces its own binaries.
 - The candidate is provisional. The candidate `tilecastd` asks for confirmation only after 120 s without a break of: a connected server link with fresh contact since it started, a ready renderer that is not in safe mode, and the current presentation accepted with meaningful evidence (and fresh progress for content that plays). The helper checks the running daemon's own status again before it confirms. Only then does the screen report `succeeded`; the server never settles an Edge target from a heartbeat version.
 - The guard runs the previous release's helper, so a candidate that cannot run cannot stop its own rollback. It rolls back a candidate that did not confirm within 600 s, that restarts repeatedly or that systemd gave up on, and, at boot, any candidate that was still provisional when the machine stopped, before the Edge units start. The screen reports `failed` with `installerStatus: "rolled_back"` and the reason.
 - The previous release stays installed through the provisional window. A confirmation keeps the confirmed and the previous release (and anything newer that is staged) and removes older ones.
@@ -534,7 +552,7 @@ Telemetry and Activity events use a bounded outbox in SQLite (at most 500 rows, 
 
 Edge 1 ships as a sequence of reviewable milestones. Each one keeps the tree releasable.
 
-M1 to M10 are software-complete and merged into `main` (2026-09-26). The M11 remote-web implementation merged in gbyo/tilecast#699 on 2026-09-27; M11 physical qualification remains outstanding. M12 has not started. [`tilecast-edge-next.md`](tilecast-edge-next.md) §3 records the state of each milestone.
+M1 to M10 are software-complete and merged into `main` (2026-09-26). The M11 remote-web implementation merged in gbyo/tilecast#699 on 2026-09-27; M11 includes ongoing physical qualification of additional hardware and features. On 2026-11-30 the maintainer approved the field-proven direct-display reference profile for production, and M12 rollout is underway. The [qualification ledger](tilecast-edge-qualification.md) defines the current support scope; [`tilecast-edge-next.md`](tilecast-edge-next.md) §3 preserves the historical milestone checkpoint.
 
 | Milestone                      | Scope                                                                                                                                                                                                                                                                                                                                           | Exit criteria                                                                                                                                                  |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -37,12 +37,15 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/wasm"
 	"github.com/tilecast/tilecast/apps/server/internal/externalplugins"
 	"github.com/tilecast/tilecast/apps/server/internal/fleetops"
+	"github.com/tilecast/tilecast/apps/server/internal/fonts"
 	"github.com/tilecast/tilecast/apps/server/internal/httpapi"
 	"github.com/tilecast/tilecast/apps/server/internal/integrations"
 	"github.com/tilecast/tilecast/apps/server/internal/layouts"
 	"github.com/tilecast/tilecast/apps/server/internal/managedpresentations"
 	"github.com/tilecast/tilecast/apps/server/internal/media"
+	"github.com/tilecast/tilecast/apps/server/internal/mosaic"
 	"github.com/tilecast/tilecast/apps/server/internal/notify"
+	"github.com/tilecast/tilecast/apps/server/internal/playbackplan"
 	"github.com/tilecast/tilecast/apps/server/internal/playlists"
 	"github.com/tilecast/tilecast/apps/server/internal/plugins"
 	"github.com/tilecast/tilecast/apps/server/internal/presentations"
@@ -136,6 +139,7 @@ func serve() {
 		SourceFetch:       media.SourceFetchPolicy{AllowPrivateNetworks: cfg.Sources.AllowPrivateNetworks, Timeout: time.Duration(cfg.Sources.TimeoutSeconds) * time.Second, MaximumBytes: cfg.Sources.MaximumResponseBytes, MaximumRedirects: cfg.Sources.MaximumRedirects, MinimumRefresh: time.Duration(cfg.Sources.MinimumRefreshSeconds) * time.Second, MaximumRefresh: time.Duration(cfg.Sources.MaximumRefreshSeconds) * time.Second},
 		AirQualityBaseURL: cfg.Sources.AirQualityBaseURL,
 	})
+	fontService := fonts.NewService(db, mediaStorage, fonts.NewCatalog(!cfg.FontCatalogEnabled))
 	playlistService := playlists.NewService(db, deviceService)
 	spanService := span.NewService(db, mediaStorage, span.Config{FFmpegPath: cfg.Media.FFmpegPath, FFprobePath: cfg.Media.FFprobePath}, deviceService)
 	playlistService.SetSpanProjector(spanService)
@@ -199,6 +203,7 @@ func serve() {
 	}
 	defer wasmService.Close(ctx) //nolint:errcheck
 	pipelineService.SetWASM(wasmService, wasmStore)
+	defer pipelineService.Close()
 	contributionService := contributions.NewService(db, installService, releaseDefinitions, contentDefinitions,
 		pipelineService.ContentDir, media.RegisteredDataSourceAdapter, media.ValidateContentAdapters,
 		contributions.WithLogger(logger),
@@ -390,6 +395,23 @@ func serve() {
 	notifyWorker.SetGate(backupGuard.BackgroundJobsAllowed)
 	notifyWorker.Start(ctx)
 	defer notifyWorker.Stop()
+	// Mosaic is the opt-in project usage and reliability reporting. It sends
+	// nothing until an administrator confirms a choice, never on development
+	// or demo builds, and never when TILECAST_MOSAIC_DISABLED is set. Its
+	// failures stay inside its own worker.
+	mosaicService := mosaic.NewService(db, mosaic.Config{
+		Disabled: cfg.Mosaic.Disabled, Endpoint: cfg.Mosaic.Endpoint,
+		Release: version.IsRelease(), Demo: cfg.DemoMode(),
+		Version: version.Version, Channel: version.Channel, Started: time.Now(),
+		Settings: settingsService.OrganizationValues,
+		Listed: func(ctx context.Context, packageID string) bool {
+			_, _, err := marketplaceCatalog.ListingFor(ctx, packageID)
+			return err == nil
+		},
+	}, logger)
+	mosaicService.SetGate(backupGuard.BackgroundJobsAllowed)
+	mosaicService.Start(ctx)
+	defer mosaicService.Stop()
 	workerCtx, stopWorkers := context.WithCancel(ctx)
 	workersDone := make(chan struct{})
 	go func() { defer close(workersDone); pluginService.RunWorkers(workerCtx) }()
@@ -416,7 +438,8 @@ func serve() {
 		demoRuntime = startDemo(ctx, cfg, logger, demo.Services{
 			DB: db, Auth: authService, Devices: deviceService, Presence: presence, Media: mediaService,
 			Playlists: playlistService, Layouts: layoutService, Scheduling: schedulingService, Approvals: approvalService,
-			Plugins: pluginService, Campaigns: campaignService, Settings: settingsService,
+			Plugins: pluginService, Campaigns: campaignService, Settings: settingsService, Fonts: fontService,
+			Planner: playbackplan.NewSnapshotCurrent(db, playlistService, schedulingService, presentationService),
 		})
 		defer demoRuntime.Stop()
 	}
@@ -425,6 +448,7 @@ func serve() {
 		PublicURL:            cfg.PublicURL,
 		Devices:              deviceService,
 		Media:                mediaService,
+		Fonts:                fontService,
 		Playlists:            playlistService,
 		Campaigns:            campaignService,
 		Presentations:        presentationService,
@@ -444,6 +468,7 @@ func serve() {
 		Integrations:         integrationService,
 		Approvals:            approvalService,
 		Snapshots:            snapshotService,
+		Mosaic:               mosaicService,
 		Span:                 spanService,
 		PresentationNetworks: presentationNetworkService,
 		DB:                   db,

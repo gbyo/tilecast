@@ -2,6 +2,7 @@ package org.tilecast.player.runtime
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
@@ -362,6 +363,27 @@ class RuntimePresentationBuilderTest {
         assertTrue("playback" in projection)
     }
 
+    @Test fun websiteProjectionCarriesTheEnrolledScreenIdentity() {
+        val url = "https://example.com/panel?id={screen.id}"
+        val widget = ManifestWidget(
+            assetId = "website", name = "Website", provider = "website",
+            presentation = WidgetPresentation(
+                schemaVersion = 1, kind = "web",
+                web = WebSandboxPresentation(mode = "remote", url = url, allowedHosts = listOf("example.com")),
+            ),
+        )
+        val items = listOf(item("site", "website", null, "widget"))
+        for (screenId in listOf("11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222")) {
+            val manifest = manifest(items).copy(screenId = screenId, widgets = listOf(widget))
+            // Raw projection sections need not contain top-level identity;
+            // the typed verified manifest owns the enrolled screen ID.
+            val message = RuntimePresentationBuilder.hostMessage(playing(manifest, items))
+            val projected = message["projection"]!!.jsonObject["manifest"]!!.jsonObject
+            assertEquals(screenId, projected["screenId"]!!.jsonPrimitive.content)
+            assertEquals("https://example.com/panel?id=$screenId", WebsiteUrlVariables.resolve(url, projected["screenId"]!!.jsonPrimitive.content))
+        }
+    }
+
     @Test fun projectionOmittedWithoutReferences() {
         val items = listOf(item(assetType = "image"))
         val manifest = manifest(items)
@@ -388,5 +410,8 @@ class RuntimePresentationBuilderTest {
         assertEquals("ABC123", pairing["code"]!!.jsonPrimitive.content)
         val sleep = RuntimePresentationBuilder.build(RuntimeScreenState.Sleep("black", null, null))
         assertEquals("sleep", sleep["state"]!!.jsonPrimitive.content)
+        assertEquals(true, sleep["wakeAnimation"]!!.jsonPrimitive.boolean)
+        val quiet = RuntimePresentationBuilder.build(RuntimeScreenState.Sleep("black", null, null, wakeAnimation = false))
+        assertEquals(false, quiet["wakeAnimation"]!!.jsonPrimitive.boolean)
     }
 }

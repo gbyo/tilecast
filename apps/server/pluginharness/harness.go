@@ -23,6 +23,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tilecast/tilecast/apps/server/internal/audit"
 	"github.com/tilecast/tilecast/apps/server/internal/auth"
@@ -44,9 +45,11 @@ type Harness struct {
 	OrgID   uuid.UUID
 	OwnerID uuid.UUID
 
-	t       *testing.T
-	id      string
-	service *plugins.Service
+	t         *testing.T
+	id        string
+	service   *plugins.Service
+	takeovers *takeovers.Service
+	playlists *playlists.Service
 }
 
 // Option adjusts how a Harness is built.
@@ -131,12 +134,14 @@ func New(t *testing.T, p plugin.Plugin, opts ...Option) *Harness {
 		t.Fatal(err)
 	}
 	mediaService := media.NewService(pool, storage, media.Config{})
+	h.playlists = playlistService
+	h.takeovers = takeovers.NewService(pool, playlistService, nil, 24*time.Hour)
 	jobsAllowed := true
 	if chosen.backgroundJobs != nil {
 		jobsAllowed = *chosen.backgroundJobs
 	}
 	h.service = plugins.NewService(pool, nil, plugins.WithPlugins(p),
-		plugins.WithTakeovers(takeovers.NewService(pool, playlistService, nil, 24*time.Hour)),
+		plugins.WithTakeovers(h.takeovers),
 		plugins.WithManagedPresentations(managedpresentations.NewService(pool)),
 		plugins.WithBackgroundJobsAllowed(func() bool { return jobsAllowed }),
 		plugins.WithDataSourceInvalidator(playlistService),
@@ -144,6 +149,45 @@ func New(t *testing.T, p plugin.Plugin, opts ...Option) *Harness {
 		plugins.WithPublicURL("https://tilecast.example"))
 	h.Host, _ = h.service.Host(h.id)
 	return h
+}
+
+// OperatorTakeover starts a Takeover the way an operator does in Studio, on
+// the core service with the given class, for one hour. A plugin test uses it
+// to prove how the plugin's own Takeovers rank against an operator's.
+func (h *Harness) OperatorTakeover(class plugin.TakeoverClass, playlistID uuid.UUID, screens ...uuid.UUID) uuid.UUID {
+	h.t.Helper()
+	tx, err := h.Pool.Begin(h.Ctx)
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	defer tx.Rollback(h.Ctx) //nolint:errcheck
+	now := time.Now().UTC()
+	result, _, err := h.takeovers.ActivateInTx(h.Ctx, tx, plugin.TakeoverRequest{
+		Class: class, Name: "Operator takeover", PlaylistID: playlistID,
+		Targets:     plugin.ScreenTargets{ScreenIDs: screens},
+		ActivatedBy: h.OwnerID, ActivatedAt: now, ExpiresAt: now.Add(time.Hour),
+	})
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	if err = tx.Commit(h.Ctx); err != nil {
+		h.t.Fatal(err)
+	}
+	return result.ID
+}
+
+// ShownTakeover is the Takeover the screen's manifest carries now, or
+// uuid.Nil.
+func (h *Harness) ShownTakeover(screenID uuid.UUID) uuid.UUID {
+	h.t.Helper()
+	takeover, err := h.playlists.ActiveTakeoverAt(h.Ctx, screenID, time.Now().UTC())
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	if takeover == nil {
+		return uuid.Nil
+	}
+	return takeover.ID
 }
 
 func (h *Harness) exec(query string, args ...any) {
@@ -199,6 +243,48 @@ func (h *Harness) Manifest(screenID uuid.UUID) []plugin.ManifestEntry {
 		h.t.Fatal(err)
 	}
 	return entries
+}
+
+// PlayerState projects the plugin's Plugin API v2 Player state for one
+// screen through the host, as a Player that hosts Plugin API v2 and every
+// Shared Runtime service receives it.
+func (h *Harness) PlayerState(screenID uuid.UUID) []plugin.PlayerStateEntry {
+	h.t.Helper()
+	reported := map[string]int{plugin.PlayerPluginHostCapability: plugin.PlayerPluginHostVersion}
+	for _, service := range plugin.PlayerServices {
+		if service.Execution == plugin.ServiceRuntime {
+			reported[service.Name] = service.Version
+		}
+	}
+	entries, err := h.service.PlayerStateForScreen(h.Ctx, screenID, reported)
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	return entries
+}
+
+// Font adds an organization font library family and returns its ID. The
+// family has no faces: it is enough for a plugin to record its use.
+func (h *Harness) Font(name string) uuid.UUID {
+	h.t.Helper()
+	id := uuid.New()
+	h.exec(`INSERT INTO font_families(id,organization_id,family,source,created_by) VALUES($1,$2,$3,'upload',$4)`, id, h.OrgID, name, h.OwnerID)
+	return id
+}
+
+// FontUsers lists the labels of the plugin instances that use a family, as
+// the font library shows them when a person tries to remove it.
+func (h *Harness) FontUsers(fontID uuid.UUID) []string {
+	h.t.Helper()
+	rows, err := h.Pool.Query(h.Ctx, `SELECT label FROM font_references WHERE plugin_id=$1 AND font_id=$2 ORDER BY label`, h.id, fontID)
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	labels, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	return labels
 }
 
 // ScreenOption adjusts a screen before it is created.

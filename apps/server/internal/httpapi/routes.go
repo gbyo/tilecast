@@ -153,6 +153,7 @@ func (s *server) routes() chi.Router {
 			dashboard.With(s.requireCapability(auth.CapScreenRead), s.requireCSRF, s.requireScope("write")).Post("/screens/{id}/live-stream/{sessionId}/renew", s.renewLiveStream)
 			dashboard.With(s.requireCapability(auth.CapScreenRead), s.requireCSRF, s.requireScope("write")).Delete("/screens/{id}/live-stream/{sessionId}", s.endLiveStream)
 			dashboard.With(s.requireCapability(auth.CapScreenRead), s.requireScope("read")).Get("/screens/{id}/live-stream/{sessionId}/mjpeg", s.watchLiveStream)
+			dashboard.With(s.requireCapability(auth.CapScreenRead), s.requireScope("read")).Get("/screens/{id}/live-stream/{sessionId}/h264", s.watchLiveStreamH264)
 			dashboard.With(s.requireCapability(auth.CapScreenRead), s.requireScope("read")).Get("/screens/{id}/reliability", s.screenReliability)
 			// AirPlay Present is a temporary, high-priority external
 			// presentation. Only screen managers can start/stop it; read access
@@ -212,6 +213,18 @@ func (s *server) routes() chi.Router {
 			dashboard.With(s.requireCapability(auth.CapScheduleRead), s.requireScope("read")).Get("/schedules", s.listSchedules)
 			dashboard.With(s.requireCapability(auth.CapScheduleRead), s.requireScope("read")).Get("/schedules/{id}", s.getSchedule)
 			dashboard.With(s.requireScope("read")).Get("/settings", s.getSettings)
+			if s.fonts != nil {
+				// Every signed-in person reads the font library so font pickers work;
+				// changing it is organization branding.
+				dashboard.With(s.requireScope("read")).Get("/fonts", s.listFonts)
+				dashboard.With(s.requireScope("read")).Get("/fonts/{id}/faces/{faceId}/file", s.fontFaceFile)
+				dashboard.With(s.requireCapability(auth.CapSettingsManage), s.requireScope("read")).Get("/fonts/catalog", s.searchFontCatalog)
+				dashboard.With(s.requireCapability(auth.CapSettingsManage), s.requireScope("read")).Get("/fonts/catalog/{sourceId}", s.getFontCatalogFamily)
+				dashboard.With(s.requireCapability(auth.CapSettingsManage), s.requireScope("read")).Get("/fonts/catalog/{sourceId}/preview", s.fontCatalogPreview)
+				dashboard.With(s.requireCapability(auth.CapSettingsManage), s.requireCSRF, s.blockDuringBackup, s.requireScope("write")).Post("/fonts/google", s.importGoogleFont)
+				dashboard.With(s.requireCapability(auth.CapSettingsManage), s.requireCSRF, s.blockDuringBackup, s.requireScope("write")).Post("/fonts/uploads", s.uploadFont)
+				dashboard.With(s.requireCapability(auth.CapSettingsManage), s.requireCSRF, s.blockDuringBackup, s.requireScope("write")).Delete("/fonts/{id}", s.deleteFont)
+			}
 			dashboard.With(s.requireCapability(auth.CapUsersManage), s.requireScope("admin")).Get("/users", s.listUsers)
 			dashboard.With(s.requireCapability(auth.CapUsersManage), s.requireCSRF, s.requireScope("admin")).Post("/users", s.createUser)
 			dashboard.With(s.requireCapability(auth.CapUsersManage), s.requireCSRF, s.requireScope("admin")).Patch("/users/{id}", s.updateUser)
@@ -255,6 +268,16 @@ func (s *server) routes() chi.Router {
 				dashboard.With(s.requireCapability(auth.CapSystemBackups), s.requireCSRF, s.requireScope("admin")).Post("/system/backups/{id}/restore", s.restoreBackup)
 				dashboard.With(s.requireCapability(auth.CapSystemBackups), s.requireScope("admin")).Get("/system/backups/{id}/download", s.downloadBackup)
 				dashboard.With(s.requireCapability(auth.CapSystemBackups), s.requireCSRF, s.requireScope("write")).Delete("/system/backups/{id}", s.deleteBackup)
+			}
+			if s.mosaic != nil {
+				// Mosaic is installation-level: one decision for the whole
+				// installation, made by an account that manages the system.
+				dashboard.With(s.requireCapability(auth.CapSystemManage), s.requireScope("read")).Get("/system/mosaic", s.getMosaic)
+				dashboard.With(s.requireCapability(auth.CapSystemManage), s.requireScope("read")).Get("/system/mosaic/preview", s.previewMosaic)
+				dashboard.With(s.requireCapability(auth.CapSystemManage), s.requireCSRF, s.requireScope("admin")).Put("/system/mosaic/preferences", s.putMosaicPreferences)
+				dashboard.With(s.requireCapability(auth.CapSystemManage), s.requireCSRF, s.requireScope("write")).Post("/system/mosaic/prompt", s.claimMosaicPrompt)
+				dashboard.With(s.requireCapability(auth.CapSystemManage), s.operationsRateLimit, s.requireCSRF, s.requireScope("admin")).Post("/system/mosaic/report", s.sendMosaicReport)
+				dashboard.With(s.requireCapability(auth.CapSystemManage), s.operationsRateLimit, s.requireCSRF, s.requireScope("admin")).Post("/system/mosaic/deletion", s.deleteMosaicData)
 			}
 			dashboard.With(s.requireCapability(auth.CapSystemBackups), s.requireScope("admin")).Get("/system/settings/export", s.exportSettings)
 			dashboard.With(s.requireCapability(auth.CapSystemBackups), s.requireCSRF, s.requireScope("admin")).Post("/system/settings/import/preview", s.previewSettingsImport)
@@ -411,6 +434,7 @@ func (s *server) routes() chi.Router {
 			}
 			dashboard.With(s.requireCapability(auth.CapScreenRead), s.requireScope("read")).Get("/screens/{id}/playlist-assignment", s.getPlaylistAssignment)
 			dashboard.With(s.requireCapability(auth.CapScreenRead), s.requireScope("read")).Get("/screens/{id}/playback-plan", s.getPlaybackPlan)
+			dashboard.With(s.requireCapability(auth.CapScreenRead), s.requireScope("read")).Get("/screens/{id}/playback-agenda", s.getPlaybackAgenda)
 			dashboard.With(s.requireCapability(auth.CapScreenAssign), s.requireCSRF, s.requireScope("write")).Put("/screens/{id}/playlist-assignment", s.assignPlaylist)
 			dashboard.With(s.requireCapability(auth.CapScreenAssign), s.requireCSRF, s.requireScope("write")).Delete("/screens/{id}/playlist-assignment", s.unassignPlaylist)
 			dashboard.With(s.requireAnyCapability(auth.CapMediaEdit, auth.CapWidgetEdit), s.requireCSRF, s.requireScope("write")).Patch("/assets/{id}", s.updateAsset)

@@ -1,16 +1,23 @@
-import {
-  Fragment,
-  type ComponentType,
-  type ReactElement,
-  type ReactNode,
-} from "react";
+import { Fragment, useState, type ReactElement, type ReactNode } from "react";
 import { MoreHorizontal } from "lucide-react";
 import { Button } from "../ui/button";
+import {
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerTrigger,
+} from "../ui/drawer";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuShortcut,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
 import {
@@ -20,13 +27,19 @@ import {
   ContextMenuItem,
   ContextMenuLabel,
   ContextMenuSeparator,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
   ContextMenuTrigger,
 } from "../ui/context-menu";
+import {
+  useAnyCoarsePointer,
+  useFineHoverPointer,
+} from "../../hooks/use-media-query";
 import { ActionIcon } from "./actionIcons";
 
 /**
- * One action of a Studio action menu. Define it once: the same list
- * powers the dropdown and the context menu.
+ * Define semantic commands once; each surface presents the applicable set.
  */
 export type StudioAction = {
   /** Stable within one menu. Never derived from the label. */
@@ -36,55 +49,165 @@ export type StudioAction = {
   /** Semantic icon token. Unknown tokens show no icon. */
   icon?: string;
   disabled?: boolean;
+  /** Omit a redundant command from one surface. Permissions belong upstream. */
+  surface?: "dropdown" | "context";
+  /** Hint for an existing keyboard binding; shown only in the dropdown. */
+  shortcut?: string;
   role?: "default" | "destructive";
   onSelect: () => void;
 };
 
-export type StudioActionGroup = {
-  actions: StudioAction[];
+/** Children are commands, so the type permits exactly one submenu level. */
+export type StudioSubmenu = Pick<
+  StudioAction,
+  "id" | "label" | "icon" | "disabled" | "surface"
+> & {
+  items: StudioAction[];
 };
 
-type ItemProps = {
-  variant: "default" | "destructive";
-  disabled?: boolean;
-  onClick: () => void;
-  children: ReactNode;
-};
+export type StudioMenuEntry = StudioAction | StudioSubmenu;
+export type StudioActionGroup = { actions: StudioMenuEntry[] };
+type MenuSurface = "dropdown" | "context";
 
-/** The shared web renderer. Empty groups disappear. */
+/** Filter before rendering separators or deciding whether a trigger is active. */
+export function actionsForSurface(
+  groups: StudioActionGroup[],
+  surface: MenuSurface,
+): StudioActionGroup[] {
+  const applies = (entry: StudioMenuEntry): boolean =>
+    (!entry.surface || entry.surface === surface) &&
+    (surface !== "context" || !entry.disabled);
+  return groups
+    .map(({ actions }) => {
+      const visible: StudioMenuEntry[] = [];
+      for (const entry of actions) {
+        if (!applies(entry)) continue;
+        if ("items" in entry) {
+          const items = entry.items.filter(applies);
+          if (items.length > 0) visible.push({ ...entry, items });
+        } else {
+          visible.push(entry);
+        }
+      }
+      return { actions: visible };
+    })
+    .filter(({ actions }) => actions.length > 0);
+}
+
+/** Base UI owns activation, submenu navigation, dismissal and focus return. */
 function ActionGroups({
   groups,
-  Item,
-  Separator,
+  surface,
 }: {
   groups: StudioActionGroup[];
-  Item: ComponentType<ItemProps>;
-  Separator: ComponentType;
+  surface: MenuSurface;
 }) {
-  const visible = groups.filter((group) => group.actions.length > 0);
+  const Item = surface === "context" ? ContextMenuItem : DropdownMenuItem;
+  const Separator =
+    surface === "context" ? ContextMenuSeparator : DropdownMenuSeparator;
+  const Sub = surface === "context" ? ContextMenuSub : DropdownMenuSub;
+  const SubTrigger =
+    surface === "context" ? ContextMenuSubTrigger : DropdownMenuSubTrigger;
+  const SubContent =
+    surface === "context" ? ContextMenuSubContent : DropdownMenuSubContent;
+  const label = (entry: StudioMenuEntry) => (
+    <>
+      {entry.icon && <ActionIcon token={entry.icon} />}
+      {entry.label}
+    </>
+  );
+  const command = (action: StudioAction) => (
+    <Item
+      key={action.id}
+      variant={action.role === "destructive" ? "destructive" : "default"}
+      disabled={action.disabled}
+      onClick={() => action.onSelect()}
+    >
+      {label(action)}
+      {surface === "dropdown" && action.shortcut && (
+        <DropdownMenuShortcut>{action.shortcut}</DropdownMenuShortcut>
+      )}
+    </Item>
+  );
   return (
     <>
-      {visible.map((group, index) => (
-        <Fragment key={index}>
+      {groups.map((group, index) => (
+        <Fragment key={group.actions.map((entry) => entry.id).join(":")}>
           {index > 0 && <Separator />}
-          {group.actions.map((action) => (
-            <Item
-              key={action.id}
-              variant={
-                action.role === "destructive" ? "destructive" : "default"
-              }
-              disabled={action.disabled}
-              onClick={() => action.onSelect()}
-            >
-              {action.icon === undefined ? null : (
-                <ActionIcon token={action.icon} />
-              )}
-              {action.label}
-            </Item>
-          ))}
+          {group.actions.map((entry) =>
+            "items" in entry ? (
+              <Sub key={entry.id}>
+                <SubTrigger disabled={entry.disabled}>
+                  {label(entry)}
+                </SubTrigger>
+                <SubContent aria-label={entry.label}>
+                  {entry.items.map(command)}
+                </SubContent>
+              </Sub>
+            ) : (
+              command(entry)
+            ),
+          )}
         </Fragment>
       ))}
     </>
+  );
+}
+
+function TouchActionGroups({ groups }: { groups: StudioActionGroup[] }) {
+  const label = (entry: StudioMenuEntry) => (
+    <>
+      {entry.icon && <ActionIcon token={entry.icon} />}
+      {entry.label}
+    </>
+  );
+  const actionButton = (
+    action: StudioAction,
+    disabled = action.disabled ?? false,
+  ) => (
+    <DrawerClose
+      key={action.id}
+      render={
+        <Button
+          type="button"
+          variant={action.role === "destructive" ? "destructive" : "ghost"}
+          className="w-full justify-start"
+          disabled={disabled}
+        />
+      }
+      onClick={() => action.onSelect()}
+    >
+      {label(action)}
+    </DrawerClose>
+  );
+
+  return (
+    <div className="grid min-h-0 gap-2 overflow-y-auto px-4 pb-4">
+      {groups.map((group, index) => (
+        <section
+          key={group.actions.map((entry) => entry.id).join(":")}
+          className={index === 0 ? "grid gap-1" : "grid gap-1 border-t pt-2"}
+        >
+          {group.actions.map((entry) =>
+            "items" in entry ? (
+              <div key={entry.id} className="grid gap-1">
+                <p className="flex min-h-8 items-center gap-2 px-2.5 text-xs font-medium text-muted-foreground">
+                  {label(entry)}
+                </p>
+                {entry.items.map((action) =>
+                  actionButton(
+                    action,
+                    Boolean(entry.disabled || action.disabled),
+                  ),
+                )}
+              </div>
+            ) : (
+              actionButton(entry)
+            ),
+          )}
+        </section>
+      ))}
+    </div>
   );
 }
 
@@ -112,34 +235,49 @@ export function ActionMenuButton({
   /** The trigger glyph. A horizontal ellipsis by default. */
   triggerIcon?: ReactNode;
 }) {
-  const count = actions.reduce((sum, group) => sum + group.actions.length, 0);
+  const visible = actionsForSurface(actions, "dropdown");
+  const touch = useAnyCoarsePointer();
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
-  if (count === 0) return null;
+  if (visible.length === 0) return null;
+
+  const trigger = (
+    <Button variant={variant} size={size} className={triggerClassName} />
+  );
+
+  if (touch) {
+    return (
+      <Drawer open={drawerOpen} onOpenChange={setDrawerOpen} showSwipeHandle>
+        <DrawerTrigger render={trigger} aria-label={label}>
+          {triggerIcon ?? <MoreHorizontal aria-hidden="true" />}
+        </DrawerTrigger>
+        <DrawerContent aria-label={label}>
+          <DrawerHeader>
+            <DrawerTitle>{label}</DrawerTitle>
+          </DrawerHeader>
+          <TouchActionGroups groups={visible} />
+        </DrawerContent>
+      </Drawer>
+    );
+  }
+
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button variant={variant} size={size} className={triggerClassName} />
-        }
-        aria-label={label}
-      >
+      <DropdownMenuTrigger render={trigger} aria-label={label}>
         {triggerIcon ?? <MoreHorizontal aria-hidden="true" />}
       </DropdownMenuTrigger>
       <DropdownMenuContent align={align} aria-label={label}>
-        <ActionGroups
-          groups={actions}
-          Item={DropdownMenuItem}
-          Separator={DropdownMenuSeparator}
-        />
+        <ActionGroups groups={visible} surface="dropdown" />
       </DropdownMenuContent>
     </DropdownMenu>
   );
 }
 
 /**
- * A right-click and long-press menu for a whole row or card. Renders its
- * trigger disabled without actions. Keep the element mounted so entering
- * batch selection does not discard checkbox focus or preview observers.
+ * A pointer context menu for a whole row or card. It is enabled when any
+ * precise hovering input is available, including Apple Pencil or an attached
+ * trackpad, while the visible action button remains the touch path. Keep the trigger
+ * mounted so entering batch selection does not discard focus or observers.
  */
 export function ActionContextMenu({
   label,
@@ -159,11 +297,13 @@ export function ActionContextMenu({
   /** Replaces the trigger element, as the underlying primitive allows. */
   render?: ReactElement;
 }) {
-  const count = actions.reduce((sum, group) => sum + group.actions.length, 0);
+  const visible = actionsForSurface(actions, "context");
+  const count = visible.length;
+  const canHover = useFineHoverPointer();
   return (
-    <ContextMenu disabled={count === 0}>
+    <ContextMenu disabled={count === 0 || !canHover}>
       <ContextMenuTrigger
-        suppressModifiedClick={count > 0}
+        suppressModifiedClick={count > 0 && canHover}
         className={
           className ?? (count === 0 && !render ? "contents" : undefined)
         }
@@ -181,11 +321,7 @@ export function ActionContextMenu({
               <ContextMenuSeparator />
             </>
           ) : null}
-          <ActionGroups
-            groups={actions}
-            Item={ContextMenuItem}
-            Separator={ContextMenuSeparator}
-          />
+          <ActionGroups groups={visible} surface="context" />
         </ContextMenuGroup>
       </ContextMenuContent>
     </ContextMenu>

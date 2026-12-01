@@ -10,25 +10,29 @@ import (
 )
 
 type Config struct {
-	Environment   string
-	HTTPAddr      string
-	DatabaseURL   string
-	PublicURL     string
-	CookieName    string
-	CookieSecure  bool
-	SessionTTL    time.Duration
-	LogLevel      string
-	MDNSEnabled   bool
-	Media         MediaConfig
-	Scheduling    SchedulingConfig
-	Website       WebsiteConfig
-	Sources       SourcesConfig
-	Operations    OperationsConfig
-	Updates       UpdatesConfig
-	Backup        BackupConfig
-	WebAuthn      WebAuthnConfig
-	Notifications NotificationsConfig
-	Demo          DemoConfig
+	Environment  string
+	HTTPAddr     string
+	DatabaseURL  string
+	PublicURL    string
+	CookieName   string
+	CookieSecure bool
+	SessionTTL   time.Duration
+	LogLevel     string
+	MDNSEnabled  bool
+	// FontCatalogEnabled lets administrators browse and copy Google Fonts
+	// families through the Fontsource catalog. Disabled installations make no
+	// catalog requests; uploads still work.
+	FontCatalogEnabled bool
+	Media              MediaConfig
+	Scheduling         SchedulingConfig
+	Website            WebsiteConfig
+	Sources            SourcesConfig
+	Operations         OperationsConfig
+	Updates            UpdatesConfig
+	Backup             BackupConfig
+	WebAuthn           WebAuthnConfig
+	Notifications      NotificationsConfig
+	Demo               DemoConfig
 	// PresentationNetworkKey seals Wi-Fi credentials for Presentation Networks.
 	// Empty is a supported state: the server starts normally and every other
 	// feature works, but creating or provisioning a Presentation Network
@@ -37,6 +41,17 @@ type Config struct {
 	// the schema, a backup, or the configuration export.
 	PresentationNetworkKey string
 	Packages               PackagesConfig
+	Mosaic                 MosaicConfig
+}
+
+// MosaicConfig is the deployment policy for Mosaic, the project usage and
+// reliability reporting. Disabled overrides every stored preference and stops
+// all automatic Mosaic network requests. Endpoint is honored on development
+// builds only, so a test collector can be used without a release build ever
+// reporting anywhere but the production collector.
+type MosaicConfig struct {
+	Disabled bool
+	Endpoint string
 }
 
 // NotificationsConfig carries the SMTP relay. These are environment values
@@ -170,6 +185,11 @@ func Load() (Config, error) {
 		return Config{}, fmt.Errorf("parse TILECAST_MDNS_ENABLED: %w", err)
 	}
 	cfg.MDNSEnabled = mdnsEnabled
+	fontCatalog, err := strconv.ParseBool(get("TILECAST_FONT_CATALOG_ENABLED", "true"))
+	if err != nil {
+		return Config{}, fmt.Errorf("parse TILECAST_FONT_CATALOG_ENABLED: %w", err)
+	}
+	cfg.FontCatalogEnabled = fontCatalog
 	values := []struct {
 		name, fallback string
 		max            int
@@ -232,6 +252,10 @@ func Load() (Config, error) {
 	}
 	cfg.Sources.AirQualityBaseURL = get("TILECAST_AIR_QUALITY_BASE_URL", "https://air-quality-api.open-meteo.com")
 	cfg.PresentationNetworkKey = strings.TrimSpace(os.Getenv("TILECAST_PRESENTATION_NETWORK_KEY"))
+	if cfg.Mosaic.Disabled, err = strconv.ParseBool(get("TILECAST_MOSAIC_DISABLED", "false")); err != nil {
+		return Config{}, fmt.Errorf("parse TILECAST_MOSAIC_DISABLED: %w", err)
+	}
+	cfg.Mosaic.Endpoint = strings.TrimSpace(os.Getenv("TILECAST_MOSAIC_ENDPOINT"))
 	cfg.Notifications.SMTPHost = strings.TrimSpace(get("TILECAST_SMTP_HOST", ""))
 	cfg.Notifications.SMTPUsername = get("TILECAST_SMTP_USERNAME", "")
 	cfg.Notifications.SMTPPassword = os.Getenv("TILECAST_SMTP_PASSWORD")

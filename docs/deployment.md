@@ -6,6 +6,34 @@ Copy `deploy/docker/.env.example` to `deploy/docker/.env`, set a strong PostgreS
 
 Docker bridge networking does not reliably publish multicast DNS on every Linux distribution, so `TILECAST_MDNS_ENABLED` is disabled in the Compose example. Players can always use the server's LAN address manually. Advanced Linux installations may enable mDNS when the container has appropriate host-network multicast access.
 
+## Font catalog
+
+The organization font library can copy families from the Google Fonts catalog. The Server contacts `api.fontsource.org` and `cdn.jsdelivr.net` only when an administrator browses or adds a family. Players and Studio never contact the catalog. To stop all catalog requests, set `TILECAST_FONT_CATALOG_ENABLED=false`. Uploads of TTF and OTF files continue to operate. See [Organization font library](fonts.md).
+
+Mosaic, the Tilecast usage and reliability reporting, is off until an administrator enables it in Studio. When it is on, the Server sends one report a day to `https://mosaic.tilecast.org`. Players never contact Mosaic. To forbid Mosaic on a deployment, set `TILECAST_MOSAIC_DISABLED=true`. This setting overrides the Studio choice and stops every Mosaic network request. Development and demo builds never send reports. See [Mosaic](mosaic.md).
+
+## Installer deployment
+
+The documentation site builds `https://tilecast.org/install.sh` from
+`deploy/docker/install.sh` and embeds the canonical `deploy/docker/compose.yml`.
+It creates a fresh directory (default `~/tilecast`) with `compose.yml` and a
+private `.env`. Run the installer on the server host with a local Docker socket
+and a Docker Compose version that supports `up --wait --wait-timeout`.
+The installer uses the Stable server image, rejects existing Tilecast project
+containers and volumes, and never installs Docker or deletes data. A stopped
+container named `tilecast-install-lock` prevents concurrent installers on the
+same Docker daemon from creating the project. The installer removes this
+container when it exits. It checks for an existing project after address input,
+after lock acquisition, and again before service startup. Run subsequent
+Compose commands from the installation directory.
+
+`TILECAST_BIND_ADDRESS` limits the published HTTP port to a host IP address.
+An empty value preserves the normal Compose behavior. The installer sets
+loopback for local-only or HTTPS proxy deployments, and the selected private
+IPv4 address for direct LAN HTTP deployments. Loopback installer deployments
+require Docker Engine 28.0.0 or later. Earlier versions can expose loopback
+ports to other hosts on the same network segment. See [Docker port publishing](https://docs.docker.com/engine/network/port-publishing/).
+
 ## HTTPS reverse proxy
 
 Set `TILECAST_PUBLIC_URL` to the external URL and `TILECAST_COOKIE_SECURE=true`. Forward HTTP to `server:8080` on a private Docker network. Preserve WebSocket upgrade headers for the existing Player and Studio realtime connections.
@@ -41,7 +69,7 @@ bundled catalog snapshot until the first refresh succeeds. See
 
 ## Server releases
 
-Tilecast Server ships three channels. Stable is the recommended channel for normal self-hosted installs. Beta gives early access to the next Stable release. Development tracks `main` and may change frequently or break. Tilecast as a whole is still pre-1.0, so Stable means stable relative to Development, not a maturity claim. There are no other channels.
+Tilecast Server ships three channels. Stable is the recommended channel for normal self-hosted installs. Beta gives early access to the next Stable release. Development tracks `main` and may change frequently or break. There are no other channels.
 
 Server releases are part of one coordinated Tilecast release. The workflow `.github/workflows/release.yml` publishes the Server image, Tilecast Edge, the Windows Player, and the Android Player from one commit under one version. [`release-process.md`](release-process.md) is the full specification.
 
@@ -53,13 +81,13 @@ An alias always names the same artifact as the version tag that it was promoted 
 
 Development builds from `main` publish `development` and `sha-<commit>` tags through `.github/workflows/server-image.yml`. That workflow never creates a release and never moves `stable`, `latest`, or `beta`.
 
-Normal installs run a published image. `TILECAST_VERSION` in `deploy/docker/.env` is the one place that selects the installed server version. Keep `stable` to follow Stable releases. Set `beta` to test the next Stable release. Pin an explicit version, for example `0.26.0`, for controlled upgrades. Never point production installs at `development` unless the intent is to track `main`. An upgrade is a version change:
+Normal installs run a published image. `TILECAST_VERSION` in the deployment's `.env` is the one place that selects the installed server version. Keep `stable` to follow Stable releases. Set `beta` to test the next Stable release. Pin an explicit version, for example `0.26.0`, for controlled upgrades. Never point production installs at `development` unless the intent is to track `main`. For an upgrade, change to the directory that contains `compose.yml` and `.env` (`~/tilecast` by default for installer deployments, or `deploy/docker` in a repository checkout):
 
 ```sh
 # Take and verify a backup first.
-# Set TILECAST_VERSION in deploy/docker/.env to the desired release.
-docker compose --env-file deploy/docker/.env -f deploy/docker/compose.yml pull
-docker compose --env-file deploy/docker/.env -f deploy/docker/compose.yml up -d
+# Set TILECAST_VERSION in .env to the desired release.
+docker compose pull
+docker compose up -d
 ```
 
 Installations that still use the former Compose file with a `build:` section under `server` must update the deployment files once before the first image-based upgrade; pulling them in the existing checkout is the simplest path. After that one-time transition, production upgrades must not use `git pull`, `git checkout`, or `docker compose up --build`. To build and run the server from source instead, add the development override:

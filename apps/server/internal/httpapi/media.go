@@ -14,6 +14,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"github.com/tilecast/tilecast/apps/server/internal/auth"
 	"github.com/tilecast/tilecast/apps/server/internal/media"
 )
 
@@ -73,7 +74,16 @@ func (s *server) updateWidgetPreviewImage(w http.ResponseWriter, r *http.Request
 		return
 	}
 	user := principal.User
-	if err = s.media.StoreWidgetPreview(r.Context(), id, user.ID, data); err != nil {
+	var renderedUpdatedAt *time.Time
+	if raw := r.URL.Query().Get("renderedUpdatedAt"); raw != "" {
+		parsed, parseErr := time.Parse(time.RFC3339Nano, raw)
+		if parseErr != nil {
+			writeError(w, http.StatusBadRequest, "invalid_request", "renderedUpdatedAt must be an RFC 3339 timestamp.")
+			return
+		}
+		renderedUpdatedAt = &parsed
+	}
+	if err = s.media.StoreWidgetPreview(r.Context(), id, user.ID, data, renderedUpdatedAt); err != nil {
 		s.writeMediaError(w, r, err)
 		return
 	}
@@ -355,6 +365,7 @@ func (s *server) createWidget(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
 		return
 	}
+	body.Provider = strings.ToLower(strings.TrimSpace(body.Provider))
 	if body.Provider == "website" && !s.widgetPrivateHTTPAllowed(r, body.Configuration) {
 		writeError(w, 422, "setting_exceeds_hard_limit", "Private HTTP websites are disabled by runtime settings.")
 		return
@@ -365,6 +376,10 @@ func (s *server) createWidget(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !s.requireWholeLibrary(w, r) {
+		return
+	}
+	if body.Provider == "website" && websiteUsesDataSource(body.Configuration) && !principal.Can(auth.CapDataSourceRead) {
+		writeError(w, http.StatusForbidden, "forbidden", "Reading Data Sources is required to attach one to a Website.")
 		return
 	}
 	user := principal.User
@@ -403,6 +418,10 @@ func (s *server) updateWidget(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "authentication_required", "Authentication is required.")
 		return
 	}
+	if body.Provider == "website" && websiteUsesDataSource(body.Configuration) && !principal.Can(auth.CapDataSourceRead) {
+		writeError(w, http.StatusForbidden, "forbidden", "Reading Data Sources is required to attach one to a Website.")
+		return
+	}
 	user := principal.User
 	asset, err := s.media.UpdateWidget(r.Context(), id, user.ID, body)
 	if err != nil {
@@ -410,6 +429,15 @@ func (s *server) updateWidget(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"data": asset})
+}
+
+// websiteUsesDataSource checks the complete submitted Website configuration for
+// a source attachment. This is checked on every edit, including URL-only edits.
+func websiteUsesDataSource(configuration json.RawMessage) bool {
+	var selected struct {
+		DataSourceID string `json:"dataSourceId"`
+	}
+	return json.Unmarshal(configuration, &selected) == nil && strings.TrimSpace(selected.DataSourceID) != ""
 }
 
 // orgPrivateHTTP reports website.private_http_enabled for the organization,
@@ -951,6 +979,8 @@ func (s *server) writeMediaError(w http.ResponseWriter, r *http.Request, err err
 		writeError(w, http.StatusConflict, "plugin_not_installed", unavailable.Error())
 	case errors.Is(err, media.ErrNotFound), errors.Is(err, media.ErrOutOfScope):
 		writeError(w, http.StatusNotFound, "not_found", "The requested media resource was not found.")
+	case errors.Is(err, media.ErrWidgetPreviewStale):
+		writeError(w, http.StatusConflict, "widget_preview_stale", "The Widget changed after this preview was rendered.")
 	case errors.Is(err, media.ErrTagNotAssignable):
 		writeError(w, http.StatusForbidden, "tag_not_assignable", "One or more tags cannot be applied by your account.")
 	case errors.Is(err, media.ErrScopeRestricted):

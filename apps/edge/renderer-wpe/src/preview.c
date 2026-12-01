@@ -62,6 +62,8 @@ typedef struct {
   guint max_bytes;
   gint64 deadline;
   guint timeout_source;
+  /* Cancels a WebKit snapshot that missed its timeout. */
+  GCancellable *cancellable;
   /* The daemon already has its answer (a timeout); later results are dropped. */
   gboolean answered;
 
@@ -95,6 +97,8 @@ static struct {
   gulong released_handler;
   /* The one buffer the view presented last; a strong reference. */
   WPEBuffer *buffer;
+  /* Presentations so far; see tc_preview_presented_generation(). */
+  guint64 rendered;
   CaptureBackend logged_backend;
   const char *logged_reason;
   char logged_description[96];
@@ -111,6 +115,9 @@ on_buffer_rendered (WPEView *view, WPEBuffer *buffer, gpointer user_data)
 {
   (void) view;
   (void) user_data;
+  /* Every presentation counts, even of a recycled buffer object: Watch Live
+   * reuses its last copy only while this does not change. */
+  presented.rendered++;
   if (presented.buffer == buffer)
     return;
   WPEBuffer *previous = presented.buffer;
@@ -171,6 +178,7 @@ request_free (PreviewRequest *request)
   if (request->timeout_source != 0)
     g_source_remove (request->timeout_source);
   g_clear_pointer (&request->pixels, g_bytes_unref);
+  g_clear_object (&request->cancellable);
   g_free (request->jpeg_base64);
   g_free (request->request_id);
   g_free (request);
@@ -323,12 +331,13 @@ answer (PreviewRequest *request, const char *jpeg_base64, const char *unavailabl
                unavailable_code);
 }
 
-/* The capture is over: the next request may start. */
+/* The capture is over: the next request may start. A request whose snapshot
+ * timed out already gave up the slot, which a later capture may now hold. */
 static void
 finish (PreviewRequest *request)
 {
-  g_assert (in_flight == request);
-  in_flight = NULL;
+  if (in_flight == request)
+    in_flight = NULL;
   request_free (request);
 }
 
@@ -477,6 +486,52 @@ copy_presented_buffer (PreviewRequest *request, char description[96])
   return NULL;
 }
 
+guint64
+tc_preview_presented_generation (TcHost *host)
+{
+  (void) host;
+  return presented.rendered;
+}
+
+/* While the AirPlay relay runs, Watch Live gets black frames of the
+ * presented size, and the presented pixels are never read: mirrored frames
+ * belong to the presenter (docs/tilecast-edge-airplay-threat-review.md §8). */
+static GBytes *
+excluded_frame (TcPixelFormat *format, guint *width, guint *height)
+{
+  if (presented.buffer == NULL)
+    return NULL;
+  int w = wpe_buffer_get_width (presented.buffer), h = wpe_buffer_get_height (presented.buffer);
+  if (w <= 0 || h <= 0 || w > 8192 || h > 8192)
+    return NULL;
+  *format = TC_PIXEL_FORMAT_BGRX;
+  *width = (guint) w;
+  *height = (guint) h;
+  return g_bytes_new_take (g_malloc0 ((gsize) w * (gsize) h * 4), (gsize) w * (gsize) h * 4);
+}
+
+GBytes *
+tc_preview_copy_presented (TcHost *host, TcPixelFormat *format, guint *width, guint *height, gint64 *elapsed_us)
+{
+  if (tc_present_relay_active (host->present)) {
+    if (elapsed_us != NULL)
+      *elapsed_us = 0;
+    return excluded_frame (format, width, height);
+  }
+  PreviewRequest scratch = { 0 };
+  char description[96] = "";
+  gint64 started = g_get_monotonic_time ();
+  const char *reason = copy_presented_buffer (&scratch, description);
+  if (elapsed_us != NULL)
+    *elapsed_us = g_get_monotonic_time () - started;
+  if (reason != NULL)
+    return NULL;
+  *format = scratch.format;
+  *width = scratch.width;
+  *height = scratch.height;
+  return scratch.pixels;
+}
+
 /* --- WebKit snapshot (compatibility fallback) --------------------------- */
 
 static gboolean
@@ -486,6 +541,11 @@ on_snapshot_timeout (gpointer user_data)
   request->timeout_source = 0;
   g_message ("preview: WebKit did not deliver the snapshot within %d ms", TC_PREVIEW_SNAPSHOT_TIMEOUT_MS);
   answer (request, NULL, "snapshot_timeout");
+  /* Free the slot now: WebKit may never call back. The request stays alive
+   * until on_snapshot runs, which the cancellation asks WebKit to do. */
+  if (in_flight == request)
+    in_flight = NULL;
+  g_cancellable_cancel (request->cancellable);
   return G_SOURCE_REMOVE;
 }
 
@@ -548,6 +608,10 @@ tc_preview_capture (TcHost *host, JsonObject *data)
     send_result (host, request_id, NULL, 0, 0, "renderer_not_ready");
     return;
   }
+  if (tc_present_relay_active (host->present)) {
+    send_result (host, request_id, NULL, 0, 0, "external_presentation");
+    return;
+  }
   /* WebKit initializes GStreamer in its web processes, not in this one; the
    * encoder needs it here. Without it gst_parse_launch() crashes. */
   static gsize gst_ready = 0;
@@ -585,7 +649,8 @@ tc_preview_capture (TcHost *host, JsonObject *data)
   }
   report_backend (BACKEND_WEBKIT_SNAPSHOT, reason, NULL);
   g_debug ("preview: snapshot requested");
+  request->cancellable = g_cancellable_new ();
   request->timeout_source = g_timeout_add (TC_PREVIEW_SNAPSHOT_TIMEOUT_MS, on_snapshot_timeout, request);
-  webkit_web_view_get_snapshot (host->view, WEBKIT_SNAPSHOT_REGION_VISIBLE, WEBKIT_SNAPSHOT_OPTIONS_NONE, NULL,
-                                on_snapshot, request);
+  webkit_web_view_get_snapshot (host->view, WEBKIT_SNAPSHOT_REGION_VISIBLE, WEBKIT_SNAPSHOT_OPTIONS_NONE,
+                                request->cancellable, on_snapshot, request);
 }

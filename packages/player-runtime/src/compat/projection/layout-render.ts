@@ -9,7 +9,7 @@
  * a grossly invalid document returns null to retain the active presentation.
  */
 
-import { projectZoneWidget } from "./zone-widget";
+import { projectZoneWidget, UnresolvedWebsiteUrlError } from "./zone-widget";
 import {
   formatValue,
   resolveRegionalFormatting,
@@ -24,8 +24,10 @@ import type {
   LayoutPlacement,
   LayoutPrimitive,
   ManifestDataSource,
+  ManifestLayoutFont,
   ManifestWidget,
 } from "./content-types";
+import { projectLibraryFont, type ProjectedFontFace } from "../font-faces";
 import type {
   Manifest,
   ManifestAsset,
@@ -58,6 +60,36 @@ export interface LayoutRenderContext {
   at: Date;
   playback?: Record<string, unknown>;
   regionalFormat?: RegionalFormatting;
+  /** The Layout's library families by ID (`ManifestLayout.fonts`). */
+  fonts?: ReadonlyMap<string, ManifestLayoutFont>;
+}
+
+/** Index a manifest Layout's library families for `renderLayout`. */
+export function layoutFonts(
+  fonts: readonly ManifestLayoutFont[] | undefined,
+): Map<string, ManifestLayoutFont> {
+  const result = new Map<string, ManifestLayoutFont>();
+  for (const font of fonts ?? []) {
+    if (font && typeof font.id === "string" && Array.isArray(font.faces)) {
+      result.set(font.id.toLowerCase(), font);
+    }
+  }
+  return result;
+}
+
+/** The faces a text primitive needs (see projectLibraryFont). */
+function libraryFontFaces(
+  fontId: string | null | undefined,
+  ctx: LayoutRenderContext,
+): { family: string; faces: ProjectedFontFace[] } | null {
+  if (!fontId) return null;
+  const font = ctx.fonts?.get(fontId.toLowerCase());
+  if (!font) return null;
+  return projectLibraryFont({ ...font, id: fontId }, (assetId, variantId) =>
+    ctx.manifest.assets.some(
+      (a) => a.assetId === assetId && a.variantId === variantId,
+    ),
+  );
 }
 
 function assetVariant(
@@ -364,7 +396,13 @@ function buildZoneItems(
           defaultImageDurationMsForPlayback(playback),
         ),
       );
-      const projected = projectZoneWidget(widget, ctx, placement.height);
+      let projected: ReturnType<typeof projectZoneWidget>;
+      try {
+        projected = projectZoneWidget(widget, ctx, placement.height);
+      } catch (error) {
+        if (error instanceof UnresolvedWebsiteUrlError) continue;
+        throw error;
+      }
       items.push({
         id: item.id,
         durationMs: settings.durationMs,
@@ -444,9 +482,10 @@ function renderPrimitive(
       if (value === null) {
         return null; // hideWhenEmpty with no data
       }
-      const family = FONT_WHITELIST.has(primitive.fontFamily ?? "")
+      const fallback = FONT_WHITELIST.has(primitive.fontFamily ?? "")
         ? primitive.fontFamily
         : "Inter";
+      const library = libraryFontFaces(primitive.fontId, ctx);
       return {
         t: "text",
         value,
@@ -455,7 +494,8 @@ function renderPrimitive(
           background: safeColor(primitive.backgroundColor, "#00000000"),
           fontSize: primitive.fontSize ?? 48,
           fontWeight: primitive.fontWeight ?? 400,
-          fontFamily: family,
+          fontFamily: library ? `${library.family}, ${fallback}` : fallback,
+          ...(library ? { fontFaces: library.faces } : {}),
           align: (primitive.textAlign as "left" | "center" | "right") ?? "left",
           verticalAlign:
             (primitive.verticalAlign as "top" | "center" | "bottom") ??

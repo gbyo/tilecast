@@ -34,11 +34,7 @@ use crate::manifest::OriginSources;
 use crate::manifest_sync::{self, Prepared};
 use edge_protocol::Timestamp;
 use edge_server::AuthenticatedServer;
-use edge_state::repo::{
-    binding,
-    manifests::{self, Binding as ManifestBinding, Stage, Target},
-    playback,
-};
+use edge_state::repo::{manifests::Target, playback};
 #[cfg(test)]
 use player_core::refined_server_offset as refined_offset;
 use std::sync::Arc;
@@ -129,6 +125,9 @@ impl player_core::ServerLinkHost for Host {
     async fn identity_mismatch(&self, expected: &str, actual: &str) {
         crate::mismatch::note_mismatch(&self.0, expected, actual).await;
     }
+    fn credential_rejected(&self) {
+        self.0.pairing_wake.notify_one();
+    }
     async fn heartbeat(&self) -> serde_json::Value {
         // A heartbeat is built after the pass verified the installation, so
         // a recorded mismatch observed here is stale (the server recovered
@@ -168,7 +167,7 @@ pub async fn run(context: Arc<DaemonContext>) {
             sync_request: &context.sync_request,
             sync_done: &context.sync_done,
             live_stream_wake: &context.live_stream_wake,
-            live_frames: &context.live_frames,
+            live_outbox: &context.live_outbox,
             status_due: &context.status_due,
         },
     })
@@ -356,25 +355,12 @@ pub async fn build_heartbeat(context: &DaemonContext) -> serde_json::Value {
         heartbeat["cacheUsedBytes"] = serde_json::json!(usage.used_bytes);
         heartbeat["cacheLimitBytes"] = serde_json::json!(cas.policy().limit_bytes);
     }
-    if let Some(db) = context.db() {
-        if let Ok(state) = db.run(|c| playback::get(c)).await {
-            heartbeat["playbackDisabled"] = serde_json::json!(state.playback_disabled);
-            if let Some(offset) = state.server_clock_offset_ms {
-                heartbeat["deviceClockOffsetSeconds"] = serde_json::json!(offset / 1000);
-            }
-        }
-        if let Ok(Some(bound)) = db.run(|c| binding::get(c)).await
-            && let Some(screen_id) = bound.screen_id
-        {
-            let binding =
-                ManifestBinding { installation_id: bound.installation_id, screen_id, server_url: bound.server_url };
-            for (stage, field) in [(Stage::Active, "activeManifestVersion"), (Stage::Pending, "pendingManifestVersion")]
-            {
-                let stage_binding = binding.clone();
-                if let Ok(Some(stored)) = db.run(move |c| manifests::get_for(c, stage, &stage_binding)).await {
-                    heartbeat[field] = serde_json::json!(stored.version);
-                }
-            }
+    if let Some(db) = context.db()
+        && let Ok(state) = db.run(|c| playback::get(c)).await
+    {
+        heartbeat["playbackDisabled"] = serde_json::json!(state.playback_disabled);
+        if let Some(offset) = state.server_clock_offset_ms {
+            heartbeat["deviceClockOffsetSeconds"] = serde_json::json!(offset / 1000);
         }
     }
     if let Some(revision) = crate::config_sync::accepted_revision(context) {
@@ -387,10 +373,8 @@ pub async fn build_heartbeat(context: &DaemonContext) -> serde_json::Value {
         heartbeat["configurationError"] = serde_json::json!(code);
     }
     let preparation = context.preparation.lock().unwrap_or_else(|e| e.into_inner()).clone();
-    if let Some(reason) =
-        preparation.reason.filter(|_| matches!(preparation.state, "failed" | "incompatible" | "invalid"))
-    {
-        heartbeat["lastSynchronizationError"] = serde_json::json!(reason.chars().take(240).collect::<String>());
+    if let Some(db) = context.db() {
+        player_core::ManifestReport::read(db, &preparation).await.apply(&mut heartbeat);
     }
     context.display.heartbeat(&mut heartbeat);
     let (helper, network) = context.network.status();
@@ -400,6 +384,7 @@ pub async fn build_heartbeat(context: &DaemonContext) -> serde_json::Value {
         crate::presentation_network::wired_interface_up(&sys)
     });
     crate::presentation_network::heartbeat(&mut heartbeat, helper.as_ref(), &network, wired);
+    crate::airplay::heartbeat(context, &mut heartbeat).await;
     heartbeat
 }
 

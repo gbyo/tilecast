@@ -61,6 +61,7 @@ pub fn gate_document(
                 display: ShortToken::new(config.runtime.power.outside_display.as_str()).ok(),
                 text: Some(SafeText::lossy(&config.runtime.power.outside_text)),
                 text_color: Some(SafeText::lossy(config.runtime.branding.text())),
+                wake_animation: Some(config.runtime.power.wake_animation),
             },
             Vec::new(),
         ),
@@ -298,7 +299,7 @@ impl player_core::OfflineActivationHost for Host {
         let engine = self.0.presentation.lock().await;
         player_core::OfflineRendererHealth {
             safe_mode: engine.is_safe_mode(),
-            current_error: engine.current_has_renderer_error(),
+            current_refused: engine.current_refused(),
         }
     }
     async fn set_clock_offset(&self, offset_ms: i64) {
@@ -327,6 +328,17 @@ impl player_core::OfflineActivationHost for Host {
             ActivationSource::StatusSurface,
             now_ms,
         );
+    }
+    async fn external_presentation(&self) -> bool {
+        self.0.airplay.active()
+    }
+    async fn show_external_presentation(&self, time: player_core::ActivationTime) {
+        if let Some(document) = crate::airplay::document(&self.0).await {
+            show_policy(&self.0, document, Vec::new(), time.local_ms).await;
+        }
+    }
+    async fn yield_external_presentation(&self) {
+        self.0.airplay.yield_to_takeover();
     }
     async fn activate(
         &self,

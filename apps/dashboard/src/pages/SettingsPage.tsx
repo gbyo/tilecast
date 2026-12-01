@@ -15,6 +15,7 @@ import { SettingsShell } from "../settings/SettingsShell";
 import { SettingsSection } from "../settings/SettingsSection";
 import { SettingsActionBar } from "../settings/SettingsActionBar";
 import { BrandingAssets } from "../settings/BrandingAssets";
+import { FontLibraryPanel } from "../settings/fonts/FontLibraryPanel";
 import { normalizeSettingValues } from "../settings/settingValues";
 import {
   sectionFromPath,
@@ -40,6 +41,7 @@ import { IntegrationTokensPanel } from "../settings/IntegrationTokensPanel";
 import { LocationsPanel } from "../settings/LocationsPanel";
 import { ActivityRetentionPanel } from "../settings/ActivityRetentionPanel";
 import { PresentationNetworksPanel } from "../settings/PresentationNetworksPanel";
+import { MosaicPanel } from "../mosaic/MosaicPanel";
 
 export { PlayerPolicyEditor } from "../settings/PlayerPolicyEditor";
 export {
@@ -104,6 +106,8 @@ export function SettingsPage() {
   });
   const navigate = useNavigate();
   const { confirm, dialog: confirmDialog } = useConfirm();
+  // The saved document is written to the cache in the call's onSuccess.
+  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
   const saveOrganization = useMutation({
     mutationFn: (values: Record<string, unknown>) =>
       api.updateSettings(revision, values, auth.status?.csrfToken ?? ""),
@@ -223,6 +227,15 @@ export function SettingsPage() {
   );
 }
 
+function SystemSettingsDestination({ canManage }: { canManage: boolean }) {
+  return (
+    <div className="grid gap-4">
+      <SystemPanel canManage={canManage} />
+      {canManage ? <MosaicPanel /> : null}
+    </div>
+  );
+}
+
 function Destination({
   active,
   capabilities,
@@ -258,7 +271,9 @@ function Destination({
       />
     );
   if (active === "system")
-    return <SystemPanel canManage={can("system.manage")} />;
+    return <SystemSettingsDestination canManage={can("system.manage")} />;
+  if (active === "fonts")
+    return <FontLibraryPanel canManage={can("settings.manage")} />;
   if (active === "backups")
     return (
       <>

@@ -34,9 +34,11 @@ function mockDesktop() {
       disconnect() {}
     };
   }
-  window.matchMedia = () => ({
-    matches: true,
-    media: "(min-width: 1024px)",
+  window.matchMedia = (query: string) => ({
+    matches:
+      query === "(min-width: 1024px)" ||
+      query === "(any-hover: hover) and (any-pointer: fine)",
+    media: query,
     onchange: null,
     addListener: () => undefined,
     removeListener: () => undefined,
@@ -140,6 +142,7 @@ describe("FormBuilder field list", () => {
   it("moves a field to the top from the row menu", async () => {
     renderBuilder();
     fireEvent.click(screen.getByRole("button", { name: "Actions for Gamma" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Move" }));
     fireEvent.click(
       await screen.findByRole("menuitem", { name: /Move to top/ }),
     );

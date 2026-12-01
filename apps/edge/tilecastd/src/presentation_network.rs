@@ -374,6 +374,10 @@ struct Inner {
     persisted: NetworkState,
     loaded: bool,
     status: Status,
+    /// The last reconciliation failed for a reason that can pass by itself
+    /// (an unreachable server, a helper that refused the install or was not
+    /// running). A failed connection test is not one: it stays visible.
+    retry_provisioning: bool,
 }
 
 #[derive(Debug)]
@@ -482,6 +486,25 @@ impl PresentationNetwork {
         self.publish(&inner);
     }
 
+    /// Whether the retained assignment failed to provision for a reason that
+    /// can pass without a new configuration.
+    pub async fn provisioning_retry_pending(&self) -> bool {
+        self.inner.lock().await.retry_provisioning
+    }
+
+    /// Reconciles the retained assignment again after a transient failure.
+    /// Does nothing when no such failure is pending, so a failed connection
+    /// test keeps its status.
+    pub async fn retry_provisioning(&self, provisioner: &dyn Provisioner, now: Timestamp) {
+        let mut inner = self.inner.lock().await;
+        if !inner.retry_provisioning {
+            return;
+        }
+        tracing::info!(component = "network", event = "provisioning_retry");
+        self.reconcile_locked(&mut inner, provisioner, now).await;
+        self.publish(&inner);
+    }
+
     pub async fn reconcile(&self, provisioner: &dyn Provisioner, now: Timestamp) -> Status {
         let mut inner = self.inner.lock().await;
         self.reconcile_locked(&mut inner, provisioner, now).await;
@@ -492,16 +515,18 @@ impl PresentationNetwork {
     /// Converges the installed Tilecast profiles on the assignment: deletes
     /// every profile that does not belong, installs a missing or stale one.
     async fn reconcile_locked(&self, inner: &mut Inner, provisioner: &dyn Provisioner, now: Timestamp) {
+        inner.retry_provisioning = false;
         self.load(inner).await;
         let capability = self.helper.status().await;
         inner.capability = Some(capability.clone());
+        let assignment = inner.assignment.clone().flatten();
         if !capability.network_manager_available {
             let code =
                 if capability.helper_state == "missing" { "helper_unavailable" } else { "network_manager_unavailable" };
+            inner.retry_provisioning = assignment.is_some();
             Self::set_status(inner, "unsupported", Some((code, capability.limitation.unwrap_or_default())), now);
             return;
         }
-        let assignment = inner.assignment.clone().flatten();
         for network_id in &player_core::obsolete_network_profiles(assignment.as_ref(), &capability.installed) {
             tracing::info!(component = "network", event = "obsolete_profile_removed", network = network_id.as_str());
             self.helper.delete(network_id).await;
@@ -561,6 +586,7 @@ impl PresentationNetwork {
         let material = match provisioner.provisioning().await {
             Ok(material) => material,
             Err(message) => {
+                inner.retry_provisioning = true;
                 Self::set_status(inner, "failed", Some(("credential_unavailable", message)), now);
                 return;
             }
@@ -577,6 +603,7 @@ impl PresentationNetwork {
                 HelperError::Refused { code, .. } => *code,
                 _ => "profile_install_failed",
             };
+            inner.retry_provisioning = true;
             Self::set_status(inner, "failed", Some((code, error.to_string())), now);
             return;
         }
@@ -690,8 +717,67 @@ impl PresentationNetwork {
         Self::set_status(inner, settled, None, now);
     }
 
+    /// Joins the assigned network for an AirPlay session before UxPlay starts
+    /// (docs/tilecast-edge-airplay.md §8). `network_id` must be this
+    /// player's assignment. A failure carries the helper's stable code, and
+    /// the connection is already torn down.
+    pub async fn join_for_session(
+        &self,
+        network_id: &str,
+        provisioner: &dyn Provisioner,
+        now: impl Fn() -> Timestamp,
+    ) -> Result<(), (&'static str, String)> {
+        let mut inner = self.inner.lock().await;
+        self.load(&mut inner).await;
+        if !inner.assignment.clone().flatten().is_some_and(|a| a.network_id == network_id.to_lowercase()) {
+            self.publish(&inner);
+            return Err((
+                "presentation_network_not_assigned",
+                "This player has not received that Presentation Network assignment yet.".into(),
+            ));
+        }
+        let joined = self.connect_locked(&mut inner, provisioner, &now).await;
+        let result = match joined {
+            Ok(()) if inner.status.state == "connected" => Ok(()),
+            Ok(()) => Err((
+                inner.status.failure_code.unwrap_or("presentation_network_failed"),
+                "Tilecast could not join the Presentation Network.".to_owned(),
+            )),
+            Err(failure) => Err(failure),
+        };
+        if result.is_err() {
+            let outcome = inner.status.clone();
+            self.disconnect_locked(&mut inner, "session_join_failed", now()).await;
+            inner.status.failure_code = outcome.failure_code.or(Some("presentation_network_failed"));
+            inner.status.last_failure_at = outcome.last_failure_at.or(Some(now()));
+        }
+        self.publish(&inner);
+        result
+    }
+
+    /// Leaves the session's network and restores the radio state. Idempotent.
+    pub async fn leave_for_session(&self, reason: &str, now: Timestamp) {
+        let mut inner = self.inner.lock().await;
+        self.disconnect_locked(&mut inner, reason, now).await;
+        self.publish(&inner);
+    }
+
+    /// Whether Ethernet is still this player's default route while a session
+    /// holds the network. A wireless default route, or no usable wired
+    /// address, is `ethernet_default_route_lost`.
+    pub async fn ethernet_is_default_route(&self) -> bool {
+        let capability = self.helper.status().await;
+        let wired = capability.wired_interface_available && valid_ipv4(&capability.wired_ipv4);
+        let route = capability.default_route_interface.clone();
+        let mut inner = self.inner.lock().await;
+        inner.capability = Some(capability);
+        self.publish(&inner);
+        wired && !(!route.is_empty() && is_wireless_interface(&route))
+    }
+
     /// A Tilecast connection that is up at startup is left over from a
-    /// crash: Edge has no AirPlay session that could be using it.
+    /// crash, unless the AirPlay session that resumes after the restart
+    /// still uses it; the caller then does not call this.
     pub async fn cleanup_orphaned(&self, now: Timestamp) {
         let mut inner = self.inner.lock().await;
         self.load(&mut inner).await;

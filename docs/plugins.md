@@ -61,7 +61,7 @@ The graph uses the same stored dependency records and assignment tables as playb
 
 ## Countdown Bar
 
-Countdown Bar was the first built-in plugin. An installation can create multiple instances, each with its own name, message, schedule, lead time, optional completion text and confetti, display mode, height, horizontal padding, text size, background countdown, urgency stages, enabled state, priority, and targets.
+Countdown Bar was the first built-in plugin. It is a [Plugin API v2](plugin-api-v2.md) plugin: a Player that reports `plugin.host@2` receives each instance as `plugin_state`, and every other Player receives the same instance as a `countdown_bar@1` entry. One Shared Runtime implementation draws both. It has two visual contributions on the `scheduled` tier: the bar in `strip.bottom` and the confetti in `overlay`. An installation can create multiple instances, each with its own name, message, schedule, lead time, optional completion text and confetti, display mode, height, horizontal padding, text size, an optional organization font, background countdown, urgency stages, enabled state, priority, and targets.
 
 Weekly instances use an IANA timezone, a wall-clock target time, and one or more days where Sunday is `0` and Saturday is `6`. One-time instances use an absolute RFC 3339 target. A bar is active from its configured lead time until the target. When completion text is configured, it replaces the countdown message and value for one minute after the target; otherwise the bar hides at zero. Optional confetti falls from the top for several seconds when the selected countdown reaches zero, independently of whether completion text keeps the bar visible. Reduced-motion settings suppress the effect where the platform exposes that preference. If active instances overlap, the Player shows the highest priority instance, then the earliest target, then the stable instance ID.
 
@@ -71,6 +71,10 @@ Targets are one of:
 - one or more individual screens;
 - one or more sync groups; or
 - one or more locations.
+
+### Font
+
+An instance can name a family from the [organization font library](fonts.md) in `fontId`. A Player that reports `plugin.host@2` and `player.fonts@1` receives the family with the instance state, downloads its face files as verified offline resources, and draws the bar with it. A Player without these keeps the Player's own face, and so does a Player that cannot load the font. The Plugin API 1 entry never carries `fontId`. Countdown Bar records its use through `Host.Fonts`, so the library refuses to remove a family that an instance uses.
 
 ### Background countdown
 
@@ -100,7 +104,7 @@ The catalog reports the plugin as active when monitoring is on — a monitor swi
 
 A rule answers a matching alert in one of two ways, chosen per rule as `responseMode`.
 
-`takeover` raises an ordinary Takeover through the existing bounded playback-override machinery, so Player behavior is exactly Takeover behavior. It shows either Tilecast's live fullscreen alert or a custom playlist, and normal playback is restored when the alert clears.
+`takeover` raises an ordinary Takeover with the `emergency` class through the existing bounded playback-override machinery, so Player behavior is exactly Takeover behavior. An operator or routine plugin Takeover on the same screen waits behind it and cannot cancel it ([ADR: Takeover priority classes](adr/takeover-priority.md)). It shows either Tilecast's live fullscreen alert or a custom playlist, and normal playback is restored when the alert clears.
 
 `ticker` leaves playback running and delivers the alert as a bar along the bottom of the screen, through the same manifest `plugins` channel and the same `overlay`/`push` geometry as Countdown Bar. It raises no Takeover, owns no managed Data Source, Widget, or playlist, and has nothing to restore: the bar is gone once the screens hold a manifest without it. `tickerDisplayMode`, `tickerHeightPx`, and `tickerSpeed` (`slow`, `medium`, or `fast`) give the bar its shape. A ticker always shows the live alert; asking for a ticker and a custom playlist together is rejected rather than resolved in one direction, because a playlist is fullscreen content by nature.
 
@@ -110,7 +114,7 @@ Its configuration endpoints predate the plugin catalog and are unchanged, under 
 
 ## Player behavior
 
-The manifest's optional `plugins` array can contain `countdown_bar@1` and `alert_ticker@1`. Players cache the timing rules and evaluate them locally while offline. A Player safely ignores an unimplemented or retired entry in an older cached manifest.
+The manifest's optional `plugins` array can contain `countdown_bar@1` and `alert_ticker@1`, and, for a Player that hosts Plugin API v2, Countdown Bar `plugin_state` entries instead of `countdown_bar@1`. Players cache the timing rules and evaluate them locally while offline. A Player safely ignores an unimplemented or retired entry in an older cached manifest.
 
 Emergency Alerts takes the strip ahead of Countdown Bar. An alert ticker expires at its `expiresAt` even when the Player is offline. Plugin presentation uses a separate renderer channel and does not restart the underlying playlist item or proof-of-play session. Overlay mode places a bar over content; push mode insets the content stage while leaving its media mounted.
 
