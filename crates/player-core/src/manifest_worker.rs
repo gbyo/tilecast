@@ -5,6 +5,7 @@ use player_state::repo::manifests::{self, Stage, Target};
 use player_types::Sha256Digest;
 use std::sync::{Arc, Mutex};
 use tokio::task::JoinHandle;
+use tokio::time::{Duration, Instant};
 use tokio_util::sync::CancellationToken;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -42,11 +43,23 @@ pub struct ManifestPreparationCoordinator {
     dependencies: Dependencies,
     status: SharedManifestPreparationStatus,
     worker: Option<(Sha256Digest, JoinHandle<()>)>,
+    frame_retry: Arc<Mutex<Option<FrameRetry>>>,
+}
+
+#[derive(Debug)]
+struct FrameRetry {
+    target: Sha256Digest,
+    failures: u32,
+    not_before: Instant,
+}
+
+fn is_frame_failure(reason: &str) -> bool {
+    matches!(reason, "widget_frame_missing" | "widget_frame_digest_invalid" | "widget_frame_fetch_failed")
 }
 
 impl ManifestPreparationCoordinator {
     pub fn new(dependencies: Dependencies, status: SharedManifestPreparationStatus) -> Self {
-        Self { dependencies, status, worker: None }
+        Self { dependencies, status, worker: None, frame_retry: Arc::default() }
     }
 
     pub fn abort(&mut self) {
@@ -73,6 +86,7 @@ impl ManifestPreparationCoordinator {
     ) {
         let Some(target) = target else {
             self.abort();
+            *self.frame_retry.lock().unwrap_or_else(|error| error.into_inner()) = None;
             return;
         };
         let digest = target.digest;
@@ -103,9 +117,19 @@ impl ManifestPreparationCoordinator {
         if known_final {
             return;
         }
+        {
+            let mut retry = self.frame_retry.lock().unwrap_or_else(|error| error.into_inner());
+            if retry.as_ref().is_some_and(|retry| retry.target != digest) {
+                *retry = None;
+            }
+            if retry.as_ref().is_some_and(|retry| Instant::now() < retry.not_before) {
+                return;
+            }
+        }
         *self.status.lock().unwrap_or_else(|error| error.into_inner()) =
             ManifestPreparationStatus { target: Some(digest), state: "preparing", reason: None };
         let status = self.status.clone();
+        let frame_retry = self.frame_retry.clone();
         let shutdown = shutdown.clone();
         let task = tokio::spawn(async move {
             let result = tokio::select! {
@@ -128,6 +152,17 @@ impl ManifestPreparationCoordinator {
             };
             let mut status = status.lock().unwrap_or_else(|error| error.into_inner());
             if status.target == Some(digest) {
+                let mut retry = frame_retry.lock().unwrap_or_else(|error| error.into_inner());
+                if state == "failed" && reason.as_deref().is_some_and(is_frame_failure) {
+                    let failures = retry
+                        .as_ref()
+                        .filter(|retry| retry.target == digest)
+                        .map_or(1, |retry| retry.failures.saturating_add(1));
+                    let delay = Duration::from_secs((5u64 << failures.saturating_sub(1).min(6)).min(300));
+                    *retry = Some(FrameRetry { target: digest, failures, not_before: Instant::now() + delay });
+                } else {
+                    *retry = None;
+                }
                 *status = ManifestPreparationStatus { target: Some(digest), state, reason };
             }
         });
@@ -271,6 +306,30 @@ mod tests {
         completed(&mut core).await;
         assert_eq!(core.status.lock().unwrap().state, "pending");
         assert!(core.status.lock().unwrap().reason.is_none());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn recovered_widget_frame_retries_same_target_after_backoff() {
+        let (_dir, mut core, host, mut calls) = fixture();
+        let shutdown = CancellationToken::new();
+        let target = target(1);
+        for (reason, delay) in [("widget_frame_missing", 5), ("widget_frame_digest_invalid", 10)] {
+            let reply = host.reply(&target);
+            core.ensure(Some(target.clone()), host.clone(), &shutdown).await;
+            assert_eq!(calls.recv().await, Some(target.digest));
+            reply.send(Err(ManifestWorkerFailure { kind: ManifestFailureKind::Retryable, reason })).unwrap();
+            completed(&mut core).await;
+            core.ensure(Some(target.clone()), host.clone(), &shutdown).await;
+            assert!(calls.try_recv().is_err());
+            assert_eq!(core.status.lock().unwrap().reason.as_deref(), Some(reason));
+            tokio::time::advance(Duration::from_secs(delay)).await;
+        }
+        let reply = host.reply(&target);
+        core.ensure(Some(target.clone()), host.clone(), &shutdown).await;
+        assert_eq!(calls.recv().await, Some(target.digest));
+        reply.send(Ok(ManifestPrepared::Pending)).unwrap();
+        completed(&mut core).await;
+        assert_eq!(core.status.lock().unwrap().state, "pending");
     }
 
     #[tokio::test]

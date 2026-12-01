@@ -16,6 +16,7 @@ import type { Asset, WidgetDefinition } from "../api/types";
 import { toast } from "../components/ui/toast";
 import { WIDGET_PREVIEW_CAPTURE_VERSION } from "../content/widgetPreviewCapture";
 import { WidgetsPage } from "./WidgetsPage";
+import { builtinCapabilities, builtinMyAccess } from "../test/capabilities";
 
 const auth = vi.hoisted(() => ({ role: "administrator" }));
 
@@ -24,6 +25,7 @@ vi.mock("../auth/AuthProvider", () => ({
     status: {
       csrfToken: "csrf-token",
       user: { id: "user-1", role: auth.role },
+      capabilities: builtinCapabilities(auth.role),
     },
   }),
 }));
@@ -37,11 +39,12 @@ vi.mock("../content/WidgetSnapshotBackfill", () => ({
   ),
 }));
 
-const COMPACT_QUERY = "(max-width: 639px)";
+const COMPACT_QUERY = "(max-width: 1023px)";
 
 function stubViewport(compact: boolean) {
+  const phoneQuery = "(max-width: 639px)";
   vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: compact && query === COMPACT_QUERY,
+    matches: compact && [COMPACT_QUERY, phoneQuery].includes(query),
     media: query,
     onchange: null,
     addListener: () => undefined,
@@ -169,6 +172,7 @@ describe("Widgets library", () => {
   beforeEach(() => {
     auth.role = "administrator";
     stubViewport(false);
+    vi.spyOn(api, "myAccess").mockResolvedValue(builtinMyAccess(auth.role));
   });
   afterEach(() => {
     cleanup();
@@ -617,7 +621,7 @@ describe("Widgets library", () => {
         within(menu)
           .getAllByRole("menuitem")
           .map((item) => item.textContent),
-      ).toEqual(["Edit Widget", "Duplicate"]);
+      ).toEqual(["Edit Widget", "Duplicate", "Delete Widget"]);
     });
 
     it("lets viewers open a Widget but not duplicate it", async () => {

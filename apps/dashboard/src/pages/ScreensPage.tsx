@@ -1,12 +1,14 @@
 import {
+  canAssignScreens,
   canManageScreens,
+  canPairScreens,
   screenKeys,
   screenQueries,
   SCREEN_STATUS_REFRESH_MS,
 } from "../data/screens";
 
 import { formatBytes } from "../lib/formatBytes";
-import { settingsQueries } from "../data/settings";
+import { settingsKeys, settingsQueries } from "../data/settings";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -55,6 +57,7 @@ import type {
   ReliabilityStatus,
   Screen,
   ScreenStatus,
+  TakeoverClass,
 } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
 import type { ApprovalForm } from "../pairing/pairingFlow";
@@ -78,6 +81,7 @@ import { ScreenPlaybackCard } from "../screens/detail/ScreenPlaybackCard";
 import { ScreenScheduleCard } from "../screens/detail/ScreenScheduleCard";
 import { PlaybackExplanationPanel } from "../screens/detail/PlaybackExplanationPanel";
 import { ScreenPlaybackDiagnostics } from "../screens/detail/ScreenPlaybackDiagnostics";
+import { PlayerHealthSummary } from "../screens/detail/PlayerHealthSummary";
 import { DashboardSearch } from "../components/DashboardListToolbar";
 import { useCompactLayout } from "../hooks/use-compact-layout";
 import {
@@ -123,6 +127,7 @@ import { PreviewFreshnessRail } from "../components/PreviewFreshnessRail";
 import { useScreenPreviewSession } from "../components/useScreenPreviewSession";
 import { screenRowActionGroups } from "../components/screenActions";
 import {
+  ActionContextMenu,
   ActionMenuButton,
   type StudioActionGroup,
 } from "../components/studio/ActionMenu";
@@ -139,6 +144,7 @@ import { AspectRatio } from "../components/ui/aspect-ratio";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { toast } from "../components/ui/toast";
 import { Badge } from "../components/ui/badge";
+import { RadioGroup, RadioGroupItem } from "../components/ui/radio-group";
 import { Button, buttonVariants } from "../components/ui/button";
 import { ButtonGroup } from "../components/ui/button-group";
 import {
@@ -200,6 +206,7 @@ import {
   SelectValue,
 } from "../components/ui/select";
 import { Skeleton } from "../components/ui/skeleton";
+import { Switch } from "../components/ui/switch";
 import {
   Tabs,
   TabsContent,
@@ -346,6 +353,27 @@ export const formatReportedStatus = (
 const formatReportedCount = (value: unknown, fallback = 0) =>
   typeof value === "number" && Number.isFinite(value) ? value : fallback;
 /**
+ * One-line Player Capability summary: sorted `id@version (provider)`
+ * entries, or the shared not-reported text when the player reports
+ * nothing. Entries are data, so they render verbatim in every locale.
+ */
+export const formatPlayerCapabilities = (
+  value: ReliabilityStatus["playerCapabilities"],
+  t: ScreensT,
+): string => {
+  if (!value || typeof value !== "object") return t("shared.notReported");
+  const entries = Object.entries(value)
+    .filter(
+      (entry): entry is [string, { version: number; provider: string }] =>
+        typeof entry[0] === "string" &&
+        typeof entry[1]?.version === "number" &&
+        typeof entry[1]?.provider === "string",
+    )
+    .map(([id, report]) => `${id}@${report.version} (${report.provider})`)
+    .sort();
+  return entries.length > 0 ? entries.join(", ") : t("shared.notReported");
+};
+/**
  * Whether this screen reports Linux systemd autostart at all. Android players
  * and Linux players older than autostart support both report nothing, and the
  * Linux-specific controls stay hidden for them.
@@ -484,7 +512,8 @@ export function ScreensWorkspacePage() {
   const auth = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const manageable = canManageScreens(auth.status?.user);
+  const pairable = canPairScreens(auth.status);
+  const assignable = canAssignScreens(auth.status);
   const screens = useQuery({
     ...screenQueries.list(),
     refetchInterval: SCREEN_STATUS_REFRESH_MS,
@@ -499,9 +528,9 @@ export function ScreensWorkspacePage() {
     "",
   );
   const [takeoverOpen, setTakeoverOpen] = useState(false);
-  const takeoverCount = useActiveTakeoverCount(manageable && !archive);
+  const takeoverCount = useActiveTakeoverCount(assignable && !archive);
   const takeoverActions: StudioActionGroup[] =
-    manageable && !archive
+    assignable && !archive
       ? [
           {
             actions: [
@@ -531,7 +560,7 @@ export function ScreensWorkspacePage() {
         showStatus={!archive}
         actions={
           <>
-            {manageable && (
+            {pairable && (
               <Link
                 className={buttonVariants({ variant: "default", size: "sm" })}
                 to="/screens/pair"
@@ -542,7 +571,7 @@ export function ScreensWorkspacePage() {
                 <Plus aria-hidden="true" /> {t("page.pairScreen")}
               </Link>
             )}
-            {manageable && !archive && <AddBrowserPlayer />}
+            {pairable && !archive && <AddBrowserPlayer />}
             <ActionMenuButton
               label={t("page.moreActions")}
               actions={takeoverActions}
@@ -551,7 +580,7 @@ export function ScreensWorkspacePage() {
           </>
         }
       />
-      {manageable && !archive && (
+      {assignable && !archive && (
         <TakeoverDialogs
           screens={screens.data?.items ?? []}
           open={takeoverOpen}
@@ -579,7 +608,9 @@ export function ScreensWorkspacePage() {
 
 export function ScreensPage() {
   const auth = useAuth();
-  const manageable = canManageScreens(auth.status?.user);
+  const manageable = canManageScreens(auth.status);
+  const pairable = canPairScreens(auth.status);
+  const assignable = canAssignScreens(auth.status);
   const screens = useQuery({
     ...screenQueries.list(),
     refetchInterval: SCREEN_STATUS_REFRESH_MS,
@@ -587,7 +618,7 @@ export function ScreensPage() {
   const pending = useQuery({
     ...screenQueries.pendingPairings(),
     refetchInterval: SCREEN_STATUS_REFRESH_MS,
-    enabled: manageable,
+    enabled: pairable,
   });
   const locations = useQuery({
     queryKey: ["locations"],
@@ -595,7 +626,7 @@ export function ScreensPage() {
   });
   return (
     <div className="w-full min-w-0 space-y-5">
-      <ActiveTakeoverBanners canManage={manageable} />
+      <ActiveTakeoverBanners canManage={assignable} />
       {screens.isError && (
         <Alert variant="destructive">
           <AlertDescription>{apiErrorMessage(screens.error)}</AlertDescription>
@@ -603,7 +634,7 @@ export function ScreensPage() {
       )}
       <PendingPairings
         requests={pending.data?.items ?? []}
-        canManage={manageable}
+        canManage={pairable}
       />
       <ScreenListContent
         screens={screens.data?.items ?? []}
@@ -628,6 +659,19 @@ const useTakeovers = (enabled = true) =>
     enabled,
   });
 
+/* Mirrors the Server's precedence rule: on a screen the strongest class is
+   shown, and a weaker Takeover waits until it ends. */
+const takeoverClassRank: Record<TakeoverClass, number> = {
+  life_safety: 0,
+  emergency: 1,
+  operator: 2,
+  automation: 3,
+};
+
+/* Ending a public warning is deliberate, so the Server needs a reason. */
+const takeoverNeedsReason = (takeoverClass: TakeoverClass) =>
+  takeoverClassRank[takeoverClass] <= takeoverClassRank.emergency;
+
 function useActiveTakeoverCount(enabled: boolean) {
   const takeovers = useTakeovers(enabled);
   return (takeovers.data?.items ?? []).filter(
@@ -639,7 +683,7 @@ function useActiveTakeoverCount(enabled: boolean) {
    point of view, so it stays a quiet header action until one is actually running.
    While a takeover is active the banner below becomes the loudest thing on the
    page, which is the only time the danger treatment is truthful. */
-function ActiveTakeoverBanners({ canManage }: { canManage: boolean }) {
+export function ActiveTakeoverBanners({ canManage }: { canManage: boolean }) {
   const { t } = useTranslation(["screens", "common"]);
   const formatLocale = useFormatLocale();
   const auth = useAuth();
@@ -648,6 +692,7 @@ function ActiveTakeoverBanners({ canManage }: { canManage: boolean }) {
   const [canceling, setCanceling] = useState<{
     id: string;
     name: string;
+    takeoverClass: TakeoverClass;
   } | null>(null);
   const [cancelReason, setCancelReason] = useState("");
   const cancel = useMutation({
@@ -663,6 +708,9 @@ function ActiveTakeoverBanners({ canManage }: { canManage: boolean }) {
   const active = (takeovers.data?.items ?? []).filter(
     (item) => item.status === "active",
   );
+  const reasonRequired = canceling
+    ? takeoverNeedsReason(canceling.takeoverClass)
+    : false;
   if (active.length === 0) return null;
   return (
     <>
@@ -678,8 +726,11 @@ function ActiveTakeoverBanners({ canManage }: { canManage: boolean }) {
               aria-hidden="true"
             />
             <div className="min-w-0 flex-1 space-y-1">
-              <AlertTitle>
+              <AlertTitle className="flex flex-wrap items-center gap-2">
                 {t("takeover.activeBanner", { name: item.name })}
+                <Badge variant="outline">
+                  {t(`takeover.class.${item.class}`)}
+                </Badge>
               </AlertTitle>
               <AlertDescription>
                 {t("takeover.bannerBody", {
@@ -701,6 +752,13 @@ function ActiveTakeoverBanners({ canManage }: { canManage: boolean }) {
                 <li>
                   {t("takeover.stats.failed", { count: item.failedCount })}
                 </li>
+                {item.suspendedCount > 0 && (
+                  <li>
+                    {t("takeover.stats.suspended", {
+                      count: item.suspendedCount,
+                    })}
+                  </li>
+                )}
                 <li>
                   {t("takeover.stats.targeted", { count: item.affectedCount })}
                 </li>
@@ -713,7 +771,12 @@ function ActiveTakeoverBanners({ canManage }: { canManage: boolean }) {
                 type="button"
                 onClick={() => {
                   setCancelReason("");
-                  setCanceling({ id: item.id, name: item.name });
+                  cancel.reset();
+                  setCanceling({
+                    id: item.id,
+                    name: item.name,
+                    takeoverClass: item.class,
+                  });
                 }}
               >
                 {t("takeover.end")}
@@ -745,22 +808,38 @@ function ActiveTakeoverBanners({ canManage }: { canManage: boolean }) {
               <DialogTitle>
                 {t("takeover.endTitle", { name: canceling?.name ?? "" })}
               </DialogTitle>
-              <DialogDescription>{t("takeover.endBody")}</DialogDescription>
+              <DialogDescription>
+                {reasonRequired
+                  ? t("takeover.endBodyEmergency")
+                  : t("takeover.endBody")}
+              </DialogDescription>
             </DialogHeader>
             <Field className="gap-2">
               <FieldLabel
                 htmlFor="takeover-cancel-reason"
                 className="text-sm font-medium"
               >
-                {t("takeover.reasonLabel")}
+                {reasonRequired
+                  ? t("takeover.reasonLabelRequired")
+                  : t("takeover.reasonLabel")}
               </FieldLabel>
               <Input
                 id="takeover-cancel-reason"
                 value={cancelReason}
                 maxLength={500}
+                required={reasonRequired}
                 onChange={(event) => setCancelReason(event.target.value)}
               />
             </Field>
+            {cancel.error && (
+              <Alert variant="destructive">
+                <CircleAlert aria-hidden="true" />
+                <AlertTitle>{t("takeover.endError")}</AlertTitle>
+                <AlertDescription>
+                  {apiErrorMessage(cancel.error)}
+                </AlertDescription>
+              </Alert>
+            )}
             <DialogFooter>
               <Button
                 variant="outline"
@@ -772,7 +851,11 @@ function ActiveTakeoverBanners({ canManage }: { canManage: boolean }) {
               <Button
                 variant="destructive"
                 type="submit"
-                disabled={!canceling || cancel.isPending}
+                disabled={
+                  !canceling ||
+                  cancel.isPending ||
+                  (reasonRequired && !cancelReason.trim())
+                }
               >
                 {cancel.isPending ? t("takeover.ending") : t("takeover.end")}
               </Button>
@@ -880,7 +963,7 @@ const takeoverExpiryOptions = [
 
 /* Takeover is reached from the page's overflow menu, so its dialogs are
    controlled by the page instead of owning a trigger button. */
-function TakeoverDialogs({
+export function TakeoverDialogs({
   screens,
   open,
   onOpenChange: setOpen,
@@ -900,6 +983,17 @@ function TakeoverDialogs({
   const [screenIds, setScreenIds] = useState<string[]>([]);
   const [groupIds, setGroupIds] = useState<string[]>([]);
   const [minutes, setMinutes] = useState(60);
+  const [takeoverClass, setTakeoverClass] = useState<"operator" | "emergency">(
+    "operator",
+  );
+  const takeovers = useTakeovers(open);
+  /* The Server shows the strongest class on each screen. Warn before an
+     activation that would wait behind a stronger active Takeover. */
+  const strongerActive = (takeovers.data?.items ?? []).filter(
+    (item) =>
+      item.status === "active" &&
+      takeoverClassRank[item.class] < takeoverClassRank[takeoverClass],
+  ).length;
   const playlists = useQuery({
     queryKey: ["playlists", "takeover"],
     queryFn: () => api.playlists(),
@@ -918,6 +1012,7 @@ function TakeoverDialogs({
     mutationFn: (password: string) =>
       api.activateTakeover(
         {
+          class: takeoverClass,
           name,
           description: "",
           playlistId,
@@ -928,8 +1023,17 @@ function TakeoverDialogs({
         },
         auth.status?.csrfToken ?? "",
       ),
-    onSuccess: async () => {
-      toast.add({ title: "Takeover started.", type: "success" });
+    onSuccess: async (result) => {
+      toast.add(
+        result.suspendedCount > 0
+          ? {
+              title: t("takeover.startedSuspended", {
+                count: result.suspendedCount,
+              }),
+              type: "warning",
+            }
+          : { title: t("takeover.started"), type: "success" },
+      );
       setOpen(false);
       setPasswordOpen(false);
       setConfirmationOpen(false);
@@ -938,6 +1042,7 @@ function TakeoverDialogs({
       setPlaylistId("");
       setScreenIds([]);
       setGroupIds([]);
+      setTakeoverClass("operator");
       await queryClient.invalidateQueries({ queryKey: ["takeovers"] });
     },
   });
@@ -966,8 +1071,11 @@ function TakeoverDialogs({
   };
   const beginActivation = (heldForAllScreens: boolean) => {
     // A completed three-second hold already confirms a fleet-wide takeover.
-    if (heldForAllScreens) continueActivation();
-    else setConfirmationOpen(true);
+    // An emergency Takeover is always confirmed, because only an explicit
+    // cancellation with a reason ends it early.
+    if (heldForAllScreens && takeoverClass !== "emergency") {
+      continueActivation();
+    } else setConfirmationOpen(true);
   };
   return (
     <>
@@ -992,6 +1100,60 @@ function TakeoverDialogs({
                 maxLength={180}
               />
             </Field>
+            <fieldset className="grid gap-3">
+              <legend className="text-sm font-medium">
+                {t("takeover.classLabel")}
+              </legend>
+              <RadioGroup
+                value={takeoverClass}
+                onValueChange={(value) =>
+                  setTakeoverClass(
+                    value === "emergency" ? "emergency" : "operator",
+                  )
+                }
+                className="grid gap-3"
+              >
+                <Field orientation="horizontal" className="items-start gap-3">
+                  <RadioGroupItem
+                    value="operator"
+                    id="takeover-class-operator"
+                  />
+                  <div className="grid gap-1">
+                    <FieldLabel htmlFor="takeover-class-operator">
+                      {t("takeover.class.operator")}
+                    </FieldLabel>
+                    <p className="text-sm text-muted-foreground">
+                      {t("takeover.classOperatorHint")}
+                    </p>
+                  </div>
+                </Field>
+                <Field orientation="horizontal" className="items-start gap-3">
+                  <RadioGroupItem
+                    value="emergency"
+                    id="takeover-class-emergency"
+                  />
+                  <div className="grid gap-1">
+                    <FieldLabel htmlFor="takeover-class-emergency">
+                      {t("takeover.class.emergency")}
+                    </FieldLabel>
+                    <p className="text-sm text-muted-foreground">
+                      {t("takeover.classEmergencyHint")}
+                    </p>
+                  </div>
+                </Field>
+              </RadioGroup>
+            </fieldset>
+            {strongerActive > 0 && (
+              <Alert>
+                <TriangleAlert aria-hidden="true" />
+                <AlertTitle>
+                  {t("takeover.strongerActiveTitle", { count: strongerActive })}
+                </AlertTitle>
+                <AlertDescription>
+                  {t("takeover.strongerActiveBody")}
+                </AlertDescription>
+              </Alert>
+            )}
             <Field className="gap-2">
               <FieldLabel
                 htmlFor="takeover-playlist"
@@ -1199,7 +1361,9 @@ function TakeoverDialogs({
           <AlertDialogHeader>
             <AlertDialogTitle>{t("takeover.confirmTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              {t("takeover.confirmBody")}
+              {takeoverClass === "emergency"
+                ? t("takeover.confirmBodyEmergency")
+                : t("takeover.confirmBody")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -1627,25 +1791,55 @@ export function ScreenListContent({
   };
   const changeSelectedLocation = async () => {
     const chosen = bulkLocation || undefined;
-    await Promise.all(
-      screens
-        .filter((screen) => selected.has(screen.id))
-        .map((screen) =>
-          api.updateScreen(
-            screen.id,
-            {
-              name: screen.name,
-              description: screen.description,
-              locationId: chosen,
-              roomName: screen.roomName ?? "",
-              roomNumber: screen.roomNumber ?? "",
-            },
-            csrfToken,
-          ),
+    const targets = screens.filter((screen) => selected.has(screen.id));
+    const results = await Promise.allSettled(
+      targets.map((screen) =>
+        api.updateScreen(
+          screen.id,
+          {
+            name: screen.name,
+            description: screen.description,
+            locationId: chosen,
+            roomName: screen.roomName ?? "",
+            roomNumber: screen.roomNumber ?? "",
+          },
+          csrfToken,
         ),
+      ),
     );
-    setSelected(new Set());
-    await onRefresh?.();
+    const failedIds = new Set(
+      targets
+        .filter((_, index) => results[index]?.status === "rejected")
+        .map((screen) => screen.id),
+    );
+    // Screens that moved are already changed on the server, so refresh the
+    // list even when some requests failed and keep only the failures selected.
+    setSelected(failedIds);
+    try {
+      await onRefresh?.();
+    } catch {
+      // The notice below still reports the batch result.
+    }
+    const moved = targets.length - failedIds.size;
+    if (failedIds.size === 0) {
+      toast.add({
+        title: t("list.moveSuccess", { count: moved }),
+        type: "success",
+      });
+    } else if (moved === 0) {
+      toast.add({
+        title: t("list.moveFailed", { count: failedIds.size }),
+        type: "error",
+      });
+    } else {
+      toast.add({
+        title: t("list.movePartial", {
+          moved,
+          total: targets.length,
+        }),
+        type: "warning",
+      });
+    }
   };
   if (loading)
     return (
@@ -1943,6 +2137,7 @@ export function ScreenListContent({
                           screen={screen}
                           csrfToken={csrfToken}
                           selected={selected.has(screen.id)}
+                          selectionActive={selected.size > 0}
                           canManage={canManage}
                           showLocation={groupBy !== "location"}
                           onSelect={(checked) => {
@@ -2193,6 +2388,7 @@ export function ScreenGridCard({
   screen,
   csrfToken,
   selected,
+  selectionActive = false,
   canManage,
   showLocation,
   onSelect,
@@ -2201,6 +2397,7 @@ export function ScreenGridCard({
   screen: Screen;
   csrfToken: string;
   selected: boolean;
+  selectionActive?: boolean;
   canManage: boolean;
   showLocation: boolean;
   onSelect: (checked: boolean) => void;
@@ -2268,10 +2465,26 @@ export function ScreenGridCard({
       : previewRailState(previewState, preview.data?.capturedAt, now);
   const captureFailed = preview.data?.status === "capture_error";
   const portrait = screen.screenHeight > screen.screenWidth;
+  const actions = selectionActive
+    ? []
+    : screenRowActionGroups({
+        screen,
+        t,
+        navigate,
+        csrfToken,
+        canManage,
+        onArchive,
+      });
   return (
-    <article
-      ref={ref}
-      className={`group min-w-0 overflow-hidden rounded-xl border bg-card transition-colors hover:border-foreground/20 ${needsAttention(screen) ? "border-amber-500/60 bg-amber-500/5" : "border-border"}`}
+    <ActionContextMenu
+      label={t("grid.rowActions", { name: screen.name })}
+      actions={actions}
+      render={
+        <article
+          ref={ref}
+          className={`group min-w-0 overflow-hidden rounded-xl border bg-card transition-colors hover:border-foreground/20 ${needsAttention(screen) ? "border-amber-500/60 bg-amber-500/5" : "border-border"}`}
+        />
+      }
     >
       <div className="relative flow-root">
         <Link
@@ -2345,6 +2558,7 @@ export function ScreenGridCard({
           <span className="grid min-w-0 gap-0.5">
             <Link
               to={detailHref}
+              title={screen.name}
               className="truncate text-sm font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
             >
               {screen.name}
@@ -2358,14 +2572,7 @@ export function ScreenGridCard({
           <div className="shrink-0">
             <ActionMenuButton
               label={t("grid.rowActions", { name: screen.name })}
-              actions={screenRowActionGroups({
-                screen,
-                t,
-                navigate,
-                csrfToken,
-                canManage,
-                onArchive,
-              })}
+              actions={actions}
               variant="ghost"
               size="icon-sm"
             />
@@ -2390,7 +2597,7 @@ export function ScreenGridCard({
           </Badge>
         )}
       </div>
-    </article>
+    </ActionContextMenu>
   );
 }
 
@@ -2545,9 +2752,32 @@ export function ScreenDetailPage() {
   const playerHistory = useQuery({
     ...screenQueries.playerHistory(id),
   });
-  const screenPolicy = useQuery({
-    queryKey: ["screen", id, "policy"],
-    queryFn: () => api.screenPolicy(id),
+  const screenPolicy = useQuery(settingsQueries.screenPolicy(id));
+  const airplayBetaMutation = useMutation({
+    mutationFn: (enabled: boolean) => {
+      if (!screenPolicy.data) throw new Error("Screen policy is not loaded.");
+      const values = { ...screenPolicy.data.values };
+      if (enabled) values["edge.airplay.beta_enabled"] = true;
+      else delete values["edge.airplay.beta_enabled"];
+      return api.putScreenPolicy(
+        id,
+        screenPolicy.data.revision,
+        values,
+        auth.status?.csrfToken ?? "",
+      );
+    },
+    onSuccess: async (updated, enabled) => {
+      queryClient.setQueryData(settingsKeys.screenPolicy(id), updated);
+      await queryClient.invalidateQueries({
+        queryKey: settingsKeys.effectiveScreenPolicy(id),
+      });
+      toast.add({
+        title: enabled
+          ? t("detail.airplayBetaEnabled")
+          : t("detail.airplayBetaDisabled"),
+        type: "success",
+      });
+    },
   });
   const command = useMutation({
     mutationFn: ({
@@ -2629,6 +2859,8 @@ export function ScreenDetailPage() {
     );
   // Which controls make sense for this Player is one question, answered once.
   const isBrowserPlayer = screenRunsBrowserPlayer(screen);
+  const airplayBetaEnabled =
+    screenPolicy.data?.values["edge.airplay.beta_enabled"] === true;
   const displayCapabilities =
     reliability.data?.displayControlCapabilities ?? {};
   const hasDisplayControl = Object.keys(displayCapabilities).length > 0;
@@ -2764,12 +2996,12 @@ export function ScreenDetailPage() {
           .join(" · ")}
         actions={
           <>
-            {canManageScreens(auth.status?.user) && (
+            {canAssignScreens(auth.status) && (
               <Button size="sm" onClick={() => setQuickPresentOpen(true)}>
                 <Play aria-hidden="true" /> {t("detail.present")}
               </Button>
             )}
-            {canManageScreens(auth.status?.user) && (
+            {canManageScreens(auth.status) && (
               <Button
                 variant="outline"
                 size="sm"
@@ -2788,7 +3020,7 @@ export function ScreenDetailPage() {
               actions={[
                 {
                   actions: [
-                    ...(canManageScreens(auth.status?.user)
+                    ...(canManageScreens(auth.status)
                       ? [
                           {
                             id: "edit-details",
@@ -2798,7 +3030,7 @@ export function ScreenDetailPage() {
                           },
                         ]
                       : []),
-                    ...(canManageScreens(auth.status?.user) &&
+                    ...(canAssignScreens(auth.status) &&
                     screen.platform.toLowerCase() === "linux"
                       ? [
                           {
@@ -2818,7 +3050,7 @@ export function ScreenDetailPage() {
                   ],
                 },
                 {
-                  actions: canManageScreens(auth.status?.user)
+                  actions: canPairScreens(auth.status)
                     ? [
                         {
                           id: "archive",
@@ -3120,13 +3352,12 @@ export function ScreenDetailPage() {
                   reliability={reliability.data}
                 />
               )}
-              {screen.platform === "browser" &&
-                canManageScreens(auth.status?.user) && (
-                  <BrowserRecoveryPanel
-                    screenId={id}
-                    csrfToken={auth.status?.csrfToken ?? ""}
-                  />
-                )}
+              {screen.platform === "browser" && canPairScreens(auth.status) && (
+                <BrowserRecoveryPanel
+                  screenId={id}
+                  csrfToken={auth.status?.csrfToken ?? ""}
+                />
+              )}
               <ScreenPlaybackCard
                 screenId={id}
                 screenName={screen.name}
@@ -3138,7 +3369,7 @@ export function ScreenDetailPage() {
                 plan={plan.data}
                 planLoading={plan.isPending}
                 planError={plan.error}
-                canManage={canManageScreens(auth.status?.user)}
+                canManage={canAssignScreens(auth.status)}
                 csrfToken={auth.status?.csrfToken ?? ""}
                 onExplain={() => setDetailPanel("explanation", true)}
                 onOpenDiagnostics={() => openDiagnostics("playback")}
@@ -3305,6 +3536,12 @@ export function ScreenDetailPage() {
                 <p className="text-sm text-muted-foreground">
                   {t("detail.healthBody")}
                 </p>
+                <PlayerHealthSummary
+                  health={reliability.data?.playerHealth}
+                  reliability={reliability.data}
+                  screenId={id}
+                  loading={reliability.isPending}
+                />
                 <section className="min-w-0 space-y-3 rounded-xl border border-border border-l-4 border-l-primary bg-muted/20">
                   <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border p-4">
                     <div className="min-w-0 space-y-1">
@@ -3483,12 +3720,21 @@ export function ScreenDetailPage() {
                         </div>
                       </>
                     )}
+                    <div>
+                      <dt>{t("detail.factPlayerCapabilities")}</dt>
+                      <dd>
+                        {formatPlayerCapabilities(
+                          reliability.data?.playerCapabilities,
+                          t,
+                        )}
+                      </dd>
+                    </div>
                   </dl>
                 </section>
                 {screen.platform.toLowerCase() === "linux" && (
                   <ScreenPresentationNetworkPanel
                     screen={screen}
-                    canManage={canManageScreens(auth.status?.user)}
+                    canManage={canManageScreens(auth.status)}
                     csrfToken={auth.status?.csrfToken ?? ""}
                   />
                 )}
@@ -3628,7 +3874,7 @@ export function ScreenDetailPage() {
                     </AlertDescription>
                   </Alert>
                 )}
-                {canManageScreens(auth.status?.user) && (
+                {canManageScreens(auth.status) && (
                   <>
                     <section
                       className="overflow-hidden rounded-xl border border-border"
@@ -4011,7 +4257,7 @@ export function ScreenDetailPage() {
 
             {manageSection === "maintenance" &&
               isBrowserPlayer &&
-              canManageScreens(auth.status?.user) && (
+              canManageScreens(auth.status) && (
                 <div className="space-y-4">
                   <BrowserCommandPanel
                     pending={command.isPending}
@@ -4054,7 +4300,7 @@ export function ScreenDetailPage() {
               )}
             {manageSection === "maintenance" &&
               !isBrowserPlayer &&
-              canManageScreens(auth.status?.user) && (
+              canManageScreens(auth.status) && (
                 <section className="space-y-3">
                   <h3 className="text-sm font-semibold">
                     {t("detail.sectionMaintenance")}
@@ -4178,7 +4424,7 @@ export function ScreenDetailPage() {
                 </section>
               )}
             {manageSection === "maintenance" &&
-              !canManageScreens(auth.status?.user) && (
+              !canManageScreens(auth.status) && (
                 <section className="space-y-3">
                   <h3 className="text-sm font-semibold">
                     {t("detail.recentOps")}
@@ -4394,7 +4640,7 @@ export function ScreenDetailPage() {
                   </CardContent>
                 </Card>
 
-                {canManageScreens(auth.status?.user) && (
+                {canManageScreens(auth.status) && (
                   <section
                     className="space-y-4 border-t border-border pt-4"
                     aria-labelledby="player-access-title"
@@ -4467,7 +4713,7 @@ export function ScreenDetailPage() {
               <CardHeader>
                 <CardTitle>{t("detail.editTitle")}</CardTitle>
                 <CardDescription>{t("detail.editBody")}</CardDescription>
-                {canManageScreens(auth.status?.user) && (
+                {canManageScreens(auth.status) && (
                   <CardAction>
                     <Button
                       variant="outline"
@@ -4500,10 +4746,55 @@ export function ScreenDetailPage() {
                 </dl>
               </CardContent>
             </Card>
+            {screen.playerFamily === "edge" && (
+              <Card size="sm">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    {t("detail.airplayBetaTitle")}
+                    <Badge variant="secondary">{t("detail.betaBadge")}</Badge>
+                  </CardTitle>
+                  <CardDescription>
+                    {t("detail.airplayBetaBody")}
+                  </CardDescription>
+                  <CardAction>
+                    <Switch
+                      id="edge-airplay-beta"
+                      checked={airplayBetaEnabled}
+                      disabled={
+                        !canManageScreens(auth.status) ||
+                        screenPolicy.isLoading ||
+                        airplayBetaMutation.isPending ||
+                        policyDirty
+                      }
+                      aria-label={t("detail.airplayBetaToggle")}
+                      onCheckedChange={(enabled) =>
+                        airplayBetaMutation.mutate(enabled)
+                      }
+                    />
+                  </CardAction>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground">
+                    {t("detail.airplayBetaHint")}
+                  </p>
+                  {policyDirty && (
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      {t("detail.airplayBetaUnsavedPolicy")}
+                    </p>
+                  )}
+                  {airplayBetaMutation.isError && (
+                    <p className="mt-2 text-sm text-destructive" role="alert">
+                      {t("detail.airplayBetaSaveError")}
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+            )}
             <PlayerPolicyEditor
               target="screen"
               id={id}
               onDirtyChange={setPolicyDirty}
+              disabled={airplayBetaMutation.isPending}
             />
           </TabsContent>
         )}

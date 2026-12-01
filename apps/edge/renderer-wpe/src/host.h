@@ -20,6 +20,8 @@
 #include <json-glib/json-glib.h>
 #include <wpe/webkit.h>
 
+#include "present-relay.h"
+#include "preview-pixels.h"
 #include "rw-channel.h"
 
 G_BEGIN_DECLS
@@ -39,6 +41,7 @@ typedef struct {
   char uri[128];
   guint64 size_bytes;
   char *mime_type;
+  gboolean external_plugin;
 } TcContentRef;
 
 typedef struct _TcHost TcHost;
@@ -93,6 +96,8 @@ struct _TcHost {
   /* Daemon-provided state. */
   GPtrArray *content;          /* TcContentRef*, current activation + plugins */
   GPtrArray *plugin_content;   /* TcContentRef*, current plugin state */
+  GPtrArray *frames;           /* TcContentRef*, current activation frame allowlist */
+  GPtrArray *plugin_frames;    /* TcContentRef*, independent plugin frame allowlist */
   GHashTable *media_aliases;   /* "<asset>/<variant>" -> capability URI, from plugin state */
   char *current_activation_id;
   gint64 current_generation;
@@ -120,6 +125,11 @@ struct _TcHost {
   guint64 rw_next_clear;
   GHashTable *rw_surfaces; /* surface id -> pending or live surface */
   GHashTable *rw_clears;   /* request id -> clear_website_data command */
+
+  /* AirPlay (present-relay.c): a private 0700 directory under the unit's
+   * private /tmp for the relay sockets, the only path the web process gets. */
+  char *present_dir;
+  TcPresentRelay *present;
 };
 
 /* ipc.c */
@@ -132,9 +142,35 @@ gboolean tc_ipc_send_request (TcHost *host, const char *method, JsonNode *params
 void tc_protocol_handle_frame (TcHost *host, JsonObject *frame);
 void tc_protocol_send_ready (TcHost *host);
 void tc_protocol_send_health (TcHost *host, const char *state, const char *reason);
+/* Delivers the current activation once the Runtime is ready and no AirPlay
+ * relay request is waiting for its grant. */
+void tc_protocol_deliver_activation (TcHost *host);
+
+/* preview.c: copies the presented WPE buffer for the Watch Live encoder.
+ * Main thread only. Returns tightly packed 32-bit pixels, or NULL when the
+ * presented buffer cannot be read (Watch Live H.264 then drops the frame:
+ * it never falls back to a WebKit snapshot). */
+GBytes *tc_preview_copy_presented (TcHost *host, TcPixelFormat *format, guint *width, guint *height,
+                                   gint64 *elapsed_us);
+/* Increases every time the view presents a buffer. */
+guint64 tc_preview_presented_generation (TcHost *host);
+
+/* live-encoder.c: the persistent Watch Live H.264 encoder (live_encoder.*
+ * events) and the runtime encoder probe (renderer.live_capabilities). */
+void tc_live_encoder_init (TcHost *host);
+void tc_live_encoder_welcomed (TcHost *host);
+void tc_live_encoder_handle (TcHost *host, const char *name, JsonObject *data);
+void tc_live_encoder_stop_all (TcHost *host);
 
 /* preview.c: answers preview.request with a bounded JPEG of the view. */
 void tc_preview_capture (TcHost *host, JsonObject *data);
+/* Follows the buffers the view presents, so a capture shows what the display
+ * shows (HTML video included). Attach once, before the first frame. */
+void tc_preview_attach_view (TcHost *host, WPEView *view);
+/* Drops the retained buffer, for example after the web process died. */
+void tc_preview_clear_presented_buffer (TcHost *host);
+/* Disconnects from the view and drops the retained buffer. */
+void tc_preview_detach_view (TcHost *host);
 
 /* drm-probe.c: --probe-drm. Prints one JSON object; returns the exit status. */
 int tc_drm_probe (const char *dri_dir);
@@ -153,6 +189,7 @@ void tc_view_reply_json (TcHost *host, WebKitScriptMessageReply *reply, const ch
 /* schemes.c */
 void tc_schemes_register (TcHost *host);
 const TcContentRef *tc_host_find_content (TcHost *host, const char *uri);
+const TcContentRef *tc_host_find_frame (TcHost *host, const char *uri);
 void tc_content_ref_free (gpointer ref);
 
 G_END_DECLS

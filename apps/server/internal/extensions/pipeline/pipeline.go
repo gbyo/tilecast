@@ -23,7 +23,9 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -35,6 +37,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/installer"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/packages"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/registry"
+	"github.com/tilecast/tilecast/apps/server/internal/extensions/services"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/trust"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/wasm"
 	packagemanifest "github.com/tilecast/tilecast/packages/package-sdk/go/package"
@@ -81,7 +84,8 @@ var (
 	// installation.
 	ErrNotInstalled = errors.New("package is not installed")
 	// ErrDigestMismatch answers an update confirmation for a digest
-	// that no longer matches a fresh resolution.
+	// that no longer matches a fresh resolution, or for an installation
+	// that was removed or replaced while the update was prepared.
 	ErrDigestMismatch = errors.New("update check expired")
 	// ErrSourceConflict answers a repository already bound to another
 	// package.
@@ -131,19 +135,20 @@ var (
 // Resolution is a fully resolved, verified artifact: the manifest,
 // the pinned digest, and the provenance that approved it.
 type Resolution struct {
-	Manifest      packagemanifest.Manifest
-	ManifestJSON  json.RawMessage
-	Digest        string
-	RegistryRef   string
-	ReleaseTag    string
-	ReleaseName   string
-	PublishedAt   time.Time
-	Owner         string
-	Repo          string
-	RepositoryURL string
-	Signer        string
-	Trust         installer.TrustState
-	Compatible    bool
+	listingIdentityOnly bool
+	Manifest            packagemanifest.Manifest
+	ManifestJSON        json.RawMessage
+	Digest              string
+	RegistryRef         string
+	ReleaseTag          string
+	ReleaseName         string
+	PublishedAt         time.Time
+	Owner               string
+	Repo                string
+	RepositoryURL       string
+	Signer              string
+	Trust               installer.TrustState
+	Compatible          bool
 }
 
 // CustomSource is a persisted custom repository binding.
@@ -205,6 +210,10 @@ type Service struct {
 	tilecastVersion string
 	allowUnsigned   bool
 	logger          *slog.Logger
+	retryMu         sync.Mutex
+	retry           catalogRetry
+	// retryInitialDelay overrides the first catalog retry delay in tests.
+	retryInitialDelay time.Duration
 	// Failure-injection seams for post-commit reconciliation. A nil
 	// syncJobs runs wasm.SyncJobs; a nil removeExec runs the wasm
 	// service's Remove.
@@ -292,7 +301,7 @@ func (s *Service) reconcileWASMJobs(ctx context.Context, operation, packageID st
 	}
 	sync := s.syncJobs
 	if sync == nil {
-		sync = wasm.SyncJobs
+		sync = wasm.SyncInstalledJobs
 	}
 	if err := sync(ctx, s.db, packageID, jobs); err != nil {
 		s.log().ErrorContext(ctx, "package wasm job sync failed after commit",
@@ -362,6 +371,11 @@ func (s *Service) ResolveCustom(ctx context.Context, repoURL string) (Resolution
 	manifest, err := packagemanifest.Parse(raw)
 	if err != nil {
 		return Resolution{}, fmt.Errorf("%w: %v", ErrManifestInvalid, err)
+	}
+	if manifest.Capabilities != nil {
+		if err := services.ValidateGrants(manifest.Capabilities.Services); err != nil {
+			return Resolution{}, fmt.Errorf("%w: %v", ErrManifestInvalid, err)
+		}
 	}
 	digest, err := s.registry.Resolve(ctx, manifest.Distribution.OCI, release.Tag)
 	if err != nil {
@@ -479,7 +493,7 @@ func (s *Service) InstallCustom(ctx context.Context, repoURL string, userID uuid
 func Activation(resolution Resolution, ociManifest packagemanifest.Manifest, nested []packages.NestedContribution, userID uuid.UUID) installer.Activation {
 	contributions := make([]installer.Contribution, 0, len(nested))
 	for _, item := range nested {
-		contributions = append(contributions, installer.Contribution{Kind: item.Kind, ID: item.ID, Path: item.Path})
+		contributions = append(contributions, installer.Contribution{Kind: item.Kind, ID: item.ID, Path: item.Path, Digest: item.Digest})
 	}
 	kind := installer.SourceCustom
 	reference := resolution.RepositoryURL + "@" + resolution.ReleaseTag
@@ -555,16 +569,25 @@ func (s *Service) materialize(ctx context.Context, resolution Resolution) (packa
 	if err != nil {
 		return packagemanifest.Manifest{}, nil, fmt.Errorf("%w: %v", ErrArtifactInvalid, err)
 	}
+	if verified.Manifest.Capabilities != nil {
+		if err := services.ValidateGrants(verified.Manifest.Capabilities.Services); err != nil {
+			return packagemanifest.Manifest{}, nil, fmt.Errorf("%w: %v", ErrArtifactInvalid, err)
+		}
+	}
 	// Identity, version, origin, and compatibility range must agree: the
 	// review showed the discovered manifest, and activation runs the
 	// published one. Anything else drifts display text only.
 	if verified.Manifest.PackageID != resolution.Manifest.PackageID ||
 		verified.Manifest.PackageVersion != resolution.Manifest.PackageVersion ||
 		verified.Manifest.Distribution.OCI != resolution.Manifest.Distribution.OCI ||
-		verified.Manifest.Tilecast.Version != resolution.Manifest.Tilecast.Version {
+		verified.Manifest.Tilecast.Version != resolution.Manifest.Tilecast.Version ||
+		(!resolution.listingIdentityOnly && (verified.Manifest.APIVersion != resolution.Manifest.APIVersion ||
+			!reflect.DeepEqual(verified.Manifest.Runtime, resolution.Manifest.Runtime) ||
+			!reflect.DeepEqual(verified.Manifest.Capabilities, resolution.Manifest.Capabilities) ||
+			!reflect.DeepEqual(verified.Manifest.Contributions, resolution.Manifest.Contributions))) {
 		return packagemanifest.Manifest{}, nil, ErrCrossCheck
 	}
-	contributions, err := packages.ReadContributions(contentDir, verified.Manifest)
+	contributions, err := packages.ReadVerifiedContributions(ctx, layoutDir, contentDir, verified)
 	if err != nil {
 		return packagemanifest.Manifest{}, nil, fmt.Errorf("%w: %v", ErrArtifactInvalid, err)
 	}
@@ -581,6 +604,18 @@ func (s *Service) materialize(ctx context.Context, resolution Resolution) (packa
 		return packagemanifest.Manifest{}, nil, fmt.Errorf("%w: %v", ErrArtifactInvalid, err)
 	}
 	return verified.Manifest, contributions, nil
+}
+
+// ReviewContributions reads verified Player permissions without installing.
+// Legacy packages without plugin contributions keep the manifest-only review.
+func (s *Service) ReviewContributions(ctx context.Context, resolution Resolution) ([]packages.NestedContribution, error) {
+	for _, contribution := range resolution.Manifest.Contributions {
+		if contribution.Type == packagemanifest.ContributionPlugin {
+			_, nested, err := s.materialize(ctx, resolution)
+			return nested, err
+		}
+	}
+	return nil, nil
 }
 
 // ContentDir returns the extracted content directory for a retained
@@ -615,13 +650,16 @@ func (s *Service) LocalContentDir(_ context.Context, _, digest string) (string, 
 }
 
 // resync recomposes the effective catalog after a mutation. The
-// contributions service logs what it skips; a failure here cannot undo
-// the committed activation, so the caller reports it alongside success.
+// contributions service logs what it skips. A hard rebuild failure cannot
+// undo the committed activation, so it is retried in the background until
+// the in-memory catalog matches the committed package state.
 func (s *Service) resync(ctx context.Context) error {
 	if s.contributions == nil {
 		return nil
 	}
-	return s.contributions.Rebuild(ctx)
+	err := s.contributions.Rebuild(ctx)
+	s.afterCatalogRebuild(ctx, err)
+	return err
 }
 
 // ensureContent returns the verified layout and extracted content
@@ -816,8 +854,16 @@ func (s *Service) ApplyUpdate(ctx context.Context, packageID, digest string, use
 	if err != nil {
 		return UpdateResult{}, err
 	}
-	installed, err := s.installer.Activate(ctx, Activation(check.Resolution, ociManifest, contributions, userID))
+	activation := Activation(check.Resolution, ociManifest, contributions, userID)
+	// The check observed this installation. A removal or another update
+	// that ran during materialization makes the activation stale, so it
+	// must not reinstall the package or overwrite the newer activation.
+	activation.Replaces = check.Installed.Digest
+	installed, err := s.installer.Activate(ctx, activation)
 	if err != nil {
+		if errors.Is(err, installer.ErrStale) {
+			return UpdateResult{}, ErrDigestMismatch
+		}
 		return UpdateResult{}, mapActivationError(err)
 	}
 	if s.wasm != nil {
@@ -894,6 +940,7 @@ func (s *Service) resolveListing(ctx context.Context, listing catalog.Listing) (
 		return Resolution{}, err
 	}
 	return Resolution{
+		listingIdentityOnly: true,
 		Manifest: packagemanifest.Manifest{
 			// Listing-derived manifests declare no version 2 features.
 			APIVersion:     1,

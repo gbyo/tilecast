@@ -96,6 +96,39 @@ fn renderer_media_refs<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<Ren
     bounded_vec(d, super::presentation::MAX_CONTENT_REFS)
 }
 
+/// A renderer-visible frame grant: the `projection.widgetFrames`
+/// authorization entry plus the byte size the renderer's serve allowlist
+/// enforces. The digests remain daemon-verified; `uri` is an opaque
+/// capability valid only for the current renderer generation.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RendererFrameRef {
+    #[serde(default, skip_serializing_if = "player_types::frames::FrameKind::is_widget")]
+    pub kind: player_types::frames::FrameKind,
+    #[serde(deserialize_with = "frame_capability_uri")]
+    pub uri: SafeText<128>,
+    pub package_id: SafeText<128>,
+    pub package_digest: crate::Sha256Digest,
+    pub frame_digest: crate::Sha256Digest,
+    pub size_bytes: u64,
+}
+
+fn frame_capability_uri<'de, D: serde::Deserializer<'de>>(d: D) -> Result<SafeText<128>, D::Error> {
+    let uri = SafeText::<128>::deserialize(d)?;
+    let Some(capability) = uri.as_str().strip_prefix("tcwidget://cap/") else {
+        return Err(D::Error::custom("invalid renderer frame capability URI"));
+    };
+    if capability.len() != 64 || !capability.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+    {
+        return Err(D::Error::custom("invalid renderer frame capability URI"));
+    }
+    Ok(uri)
+}
+
+fn renderer_frame_refs<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<RendererFrameRef>, D::Error> {
+    bounded_vec(d, super::presentation::MAX_CONTENT_REFS)
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PresentationActivate {
@@ -105,6 +138,10 @@ pub struct PresentationActivate {
     pub presentation: PresentationDocument,
     #[serde(deserialize_with = "renderer_media_refs")]
     pub content: Vec<RendererMediaRef>,
+    /// The activation's authorized frame allowlist, present only on
+    /// sessions that negotiated [`super::RENDERER_FEATURE_WIDGET_FRAMES`].
+    #[serde(default, skip_serializing_if = "Vec::is_empty", deserialize_with = "renderer_frame_refs")]
+    pub frames: Vec<RendererFrameRef>,
     #[serde(default)]
     pub timing: Option<SyncTiming>,
     /// Inputs for the trusted runtime's render-tree projection of `widget`
@@ -138,6 +175,43 @@ pub struct ProjectionContext {
     /// Absent means the runtime's defaults.
     #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "playback_context")]
     pub playback: Option<Value>,
+    /// Authorization table: every sandbox frame the references may
+    /// execute. Present only on sessions that negotiated
+    /// [`super::RENDERER_FEATURE_WIDGET_FRAMES`]; the projector joins
+    /// each manifest frame claim to its authorized URI and rejects the
+    /// activation on any mismatch. Absent when the activation carries
+    /// no external Widgets.
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "optional_widget_frames")]
+    pub widget_frames: Option<Vec<RendererFrameRef>>,
+    /// Media aliases for opaque sandbox frames, mirroring [`Self::media`].
+    /// Some engines refuse subresource loads from opaque origins to
+    /// capability schemes, so hosts that serve frames over loopback HTTP
+    /// authorize the same variants a second time in a form frames can
+    /// load. The projector prefers this table for Widget component
+    /// media and falls back to [`Self::media`]; hosts whose frames load
+    /// capability URIs directly omit it.
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "optional_media_aliases")]
+    pub widget_media: Option<Vec<MediaAlias>>,
+}
+
+fn optional_media_aliases<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Vec<MediaAlias>>, D::Error> {
+    let aliases = Option::<Vec<MediaAlias>>::deserialize(d)?;
+    if let Some(aliases) = &aliases
+        && aliases.len() > MAX_MEDIA_ALIASES
+    {
+        return Err(D::Error::custom(format!("list has more than {MAX_MEDIA_ALIASES} entries")));
+    }
+    Ok(aliases)
+}
+
+fn optional_widget_frames<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Vec<RendererFrameRef>>, D::Error> {
+    let frames = Option::<Vec<RendererFrameRef>>::deserialize(d)?;
+    if let Some(frames) = &frames
+        && frames.len() > super::presentation::MAX_CONTENT_REFS
+    {
+        return Err(D::Error::custom("list has more than 1024 entries"));
+    }
+    Ok(frames)
 }
 
 /// Largest playback section carried in a projection context.
@@ -183,6 +257,8 @@ pub struct PresentationClear {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PluginState {
+    #[serde(default, deserialize_with = "renderer_frame_refs", skip_serializing_if = "Vec::is_empty")]
+    pub plugin_frames: Vec<RendererFrameRef>,
     pub plugins: Vec<Value>,
     #[serde(deserialize_with = "renderer_media_refs")]
     pub content: Vec<RendererMediaRef>,
@@ -253,6 +329,33 @@ pub struct PreviewRequest {
     pub max_bytes: u32,
 }
 
+/// Starts the renderer's persistent Watch Live H.264 encoder of the
+/// presented output. The daemon sends it only while an H.264 lease is
+/// active and the screen is not protected; a new start replaces any
+/// running encoder.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct LiveEncoderStart {
+    #[serde(with = "canonical_uuid")]
+    pub stream_id: uuid::Uuid,
+    /// A Watch Live profile ID such as `h264-540p15`.
+    pub profile: ShortToken,
+    pub max_width: u32,
+    pub max_height: u32,
+    pub fps: u32,
+    pub bitrate: u32,
+    pub keyframe_interval: u32,
+}
+
+/// Stops (`live_encoder.stop`) or asks for an early IDR from
+/// (`live_encoder.keyframe`) one encoder stream.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct LiveEncoderStream {
+    #[serde(with = "canonical_uuid")]
+    pub stream_id: uuid::Uuid,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct RendererShutdown {
@@ -321,6 +424,20 @@ pub struct RendererReady {
     /// Support reported by the running Runtime, never inferred from release metadata.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub support: Option<Box<RuntimeSupport>>,
+    /// The H.264 decoder the renderer's GStreamer selects for a forwarded
+    /// AirPlay stream. Present only with
+    /// [`super::RENDERER_FEATURE_EXTERNAL_PRESENTATION_VIDEO`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub external_presentation: Option<ExternalPresentationDecoder>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ExternalPresentationDecoder {
+    /// The GStreamer element name, for example `vah264dec` or `avdec_h264`.
+    pub decoder: ShortToken,
+    /// The element is a hardware decoder (its class names `Hardware`).
+    pub hardware_decode: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -394,8 +511,8 @@ pub struct PresentationRejected {
 
 /// Evidence of what is actually on screen. The vocabulary is the one the
 /// reference web runtime already reports; the daemon maps it to meaningful
-/// progress exactly as `apps/player-linux/src/core/render-progress.ts` does
-/// (for example `renderer_alive` counts only for indefinite content).
+/// progress exactly as `apps/player-linux/src/core/render-progress.ts` does:
+/// liveness feeds recovery only while the content owes nothing else.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum EvidenceKind {
@@ -409,6 +526,11 @@ pub enum EvidenceKind {
     LayoutShown,
     LayoutAlive,
     LayoutZoneRendered,
+    /// The Runtime mounted this zone and it owes one first render. Not progress.
+    LayoutZoneDeclared,
+    /// Like [`Self::LayoutZoneDeclared`], and the zone also owes continuing
+    /// renders while healthy. Not progress.
+    LayoutZoneRotating,
     WebsiteLoaded,
     WebsiteAlive,
     FrameChanged,
@@ -430,6 +552,8 @@ impl EvidenceKind {
             Self::LayoutShown => "layout_shown",
             Self::LayoutAlive => "layout_alive",
             Self::LayoutZoneRendered => "layout_zone_rendered",
+            Self::LayoutZoneDeclared => "layout_zone_declared",
+            Self::LayoutZoneRotating => "layout_zone_rotating",
             Self::WebsiteLoaded => "website_loaded",
             Self::WebsiteAlive => "website_alive",
             Self::FrameChanged => "frame_changed",
@@ -491,6 +615,76 @@ pub enum PreviewOutcome {
     Unavailable {
         code: ShortToken,
     },
+}
+
+/// Largest base64 Watch Live access unit (a 512 KiB H.264 access unit).
+pub const MAX_LIVE_CHUNK_BASE64_CHARS: usize = 512 * 1024 * 4 / 3 + 4;
+
+/// One complete H.264 Annex B access unit. A keyframe carries SPS and PPS
+/// before its IDR slice.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct LiveChunk {
+    #[serde(with = "canonical_uuid")]
+    pub stream_id: uuid::Uuid,
+    pub timestamp_micros: u64,
+    pub width: u32,
+    pub height: u32,
+    pub keyframe: bool,
+    pub data_base64: String,
+    /// Time to acquire and copy the presented buffer for this frame.
+    #[serde(default)]
+    pub capture_micros: Option<u32>,
+    /// Time from encoder input to this output.
+    #[serde(default)]
+    pub encode_micros: Option<u32>,
+    /// Raw frames dropped because the encoder was busy since the last chunk.
+    #[serde(default)]
+    pub dropped_frames: Option<u32>,
+}
+
+impl LiveChunk {
+    pub fn within_limits(&self) -> bool {
+        self.data_base64.len() <= MAX_LIVE_CHUNK_BASE64_CHARS && self.width <= 1920 && self.height <= 1080
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LiveEncoderStatus {
+    Started,
+    Failed,
+    Stopped,
+}
+
+/// The renderer's encoder lifecycle for one stream. `code` is a stable token.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct LiveEncoderState {
+    #[serde(with = "canonical_uuid")]
+    pub stream_id: uuid::Uuid,
+    pub state: LiveEncoderStatus,
+    pub code: ShortToken,
+    /// The GStreamer element in use, such as `vah264lpenc`.
+    #[serde(default)]
+    pub encoder: Option<ShortToken>,
+}
+
+/// What the renderer's runtime encoder probe found: the H.264 Watch Live
+/// profiles a working encoder actually negotiated, best first, and the
+/// element that will encode them. Empty when no H.264 encoder works.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct LiveCapabilities {
+    #[serde(deserialize_with = "live_profiles")]
+    pub profiles: Vec<ShortToken>,
+    #[serde(default)]
+    pub encoder: Option<ShortToken>,
+    pub hardware: bool,
+}
+
+fn live_profiles<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<ShortToken>, D::Error> {
+    bounded_vec(d, 8)
 }
 
 /// Largest base64 preview payload (a 2 MiB JPEG).
@@ -636,6 +830,9 @@ pub enum Event {
     Identify(Identify),
     RendererCommand(RendererCommand),
     PreviewRequest(PreviewRequest),
+    LiveEncoderStart(LiveEncoderStart),
+    LiveEncoderStop(LiveEncoderStream),
+    LiveEncoderKeyframe(LiveEncoderStream),
     RendererShutdown(RendererShutdown),
     CaptureSet(CaptureSet),
 
@@ -646,6 +843,9 @@ pub enum Event {
     ItemError(ItemError),
     RendererHealth(RendererHealth),
     PreviewResult(PreviewResult),
+    LiveChunk(LiveChunk),
+    LiveEncoderState(LiveEncoderState),
+    LiveCapabilities(LiveCapabilities),
     RendererCommandResult(RendererCommandResult),
     ShutdownAck(ShutdownAck),
     AudioLevel(AudioLevel),
@@ -709,6 +909,9 @@ events! {
     Identify => "presentation.identify", DaemonToClient, [Renderer];
     RendererCommand => "renderer.command", DaemonToClient, [Renderer];
     PreviewRequest => "preview.request", DaemonToClient, [Renderer];
+    LiveEncoderStart => "live_encoder.start", DaemonToClient, [Renderer];
+    LiveEncoderStop => "live_encoder.stop", DaemonToClient, [Renderer];
+    LiveEncoderKeyframe => "live_encoder.keyframe", DaemonToClient, [Renderer];
     RendererShutdown => "renderer.shutdown", DaemonToClient, [Renderer];
     CaptureSet => "capture.set", DaemonToClient, [SessionBridge];
 
@@ -719,6 +922,9 @@ events! {
     ItemError => "renderer.item_error", ClientToDaemon, [Renderer];
     RendererHealth => "renderer.health", ClientToDaemon, [Renderer];
     PreviewResult => "renderer.preview", ClientToDaemon, [Renderer];
+    LiveChunk => "renderer.live_chunk", ClientToDaemon, [Renderer];
+    LiveEncoderState => "renderer.live_encoder", ClientToDaemon, [Renderer];
+    LiveCapabilities => "renderer.live_capabilities", ClientToDaemon, [Renderer];
     RendererCommandResult => "renderer.command_result", ClientToDaemon, [Renderer];
     ShutdownAck => "renderer.shutdown_ack", ClientToDaemon, [Renderer];
     AudioLevel => "audio.level", ClientToDaemon, [SessionBridge];
@@ -868,6 +1074,86 @@ mod tests {
 
         assert!(matches!(Event::decode("noise.report", json!({"status": "inactive"})), Err(EventError::Unknown(_))));
         assert!(matches!(Event::decode("noise.level", json!({"rms": 0.5})), Err(EventError::Unknown(_))));
+    }
+
+    #[test]
+    fn widget_media_mirrors_the_alias_bound_and_omits_when_empty() {
+        let alias = json!({
+            "assetId": "844f4a48-a47c-4fbd-8a84-f8d61cc64b6a",
+            "variantId": "46784d73-3daf-45cf-8ff0-7cb4a3d12852",
+            "uri": format!("http://127.0.0.1:8471/media/{}", "d".repeat(64)),
+        });
+        let mut projection = json!({"schema": 19, "clockOffsetMs": 0, "manifest": {}, "media": []});
+        let parsed: ProjectionContext = serde_json::from_value(projection.clone()).expect("parses");
+        assert!(parsed.widget_media.is_none());
+        assert!(!serde_json::to_value(&parsed).expect("json").as_object().expect("obj").contains_key("widgetMedia"));
+        projection["widgetMedia"] = json!([alias]);
+        let parsed: ProjectionContext = serde_json::from_value(projection.clone()).expect("parses");
+        assert_eq!(parsed.widget_media.expect("table").len(), 1);
+        projection["widgetMedia"] = json!([alias.clone(), alias]);
+        let parsed: ProjectionContext = serde_json::from_value(projection).expect("parses");
+        assert_eq!(parsed.widget_media.expect("table").len(), 2);
+    }
+
+    #[test]
+    fn frame_refs_pin_the_widget_scheme_and_bound_the_list() {
+        let entry = json!({
+            "uri": format!("tcwidget://cap/{}", "d".repeat(64)),
+            "packageId": "acme.athletics",
+            "packageDigest": "e".repeat(64),
+            "frameDigest": "f".repeat(64),
+            "sizeBytes": 512,
+        });
+        let parsed: RendererFrameRef = serde_json::from_value(entry.clone()).expect("valid");
+        assert_eq!(parsed.size_bytes, 512);
+        for bad_uri in [
+            format!("tcmedia://cap/{}", "d".repeat(64)),
+            "tcwidget://cap/short".to_string(),
+            format!("tcwidget://cap/{}", "D".repeat(64)),
+            format!("tcwidget://cap/{}/extra", "d".repeat(64)),
+            format!("tcwidget://cap/{}#frag", "d".repeat(64)),
+        ] {
+            let mut bad = entry.clone();
+            bad["uri"] = json!(bad_uri);
+            assert!(serde_json::from_value::<RendererFrameRef>(bad).is_err());
+        }
+        // The projection table omits when empty, parses when present, and
+        // refuses an entry that is not a frame capability.
+        let mut projection = json!({"schema": 19, "clockOffsetMs": 0, "manifest": {}, "media": []});
+        let parsed: ProjectionContext = serde_json::from_value(projection.clone()).expect("parses");
+        assert!(parsed.widget_frames.is_none());
+        assert!(!serde_json::to_value(&parsed).expect("json").as_object().expect("obj").contains_key("widgetFrames"));
+        projection["widgetFrames"] = json!([entry]);
+        let parsed: ProjectionContext = serde_json::from_value(projection.clone()).expect("parses");
+        assert_eq!(parsed.widget_frames.expect("frames").len(), 1);
+        projection["widgetFrames"] = json!([{"uri": "tcmedia://cap/".to_string() + &"d".repeat(64),
+            "packageId": "acme.athletics", "packageDigest": "e".repeat(64),
+            "frameDigest": "f".repeat(64), "sizeBytes": 512}]);
+        assert!(serde_json::from_value::<ProjectionContext>(projection).is_err());
+    }
+
+    #[test]
+    fn frame_table_uris_match_the_shared_contract() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../../../packages/player-contracts/fixtures/widget-frames.json"
+        ))
+        .expect("fixture parses");
+        for case in fixture["tableUris"].as_array().expect("corpus") {
+            let uri = case["uri"].as_str().expect("uri");
+            let entry = serde_json::json!({
+                "uri": uri,
+                "packageId": "acme.athletics",
+                "packageDigest": "e".repeat(64),
+                "frameDigest": "f".repeat(64),
+                "sizeBytes": 512,
+            });
+            assert_eq!(
+                serde_json::from_value::<RendererFrameRef>(entry).is_ok(),
+                case["accepted"].as_bool().expect("accepted"),
+                "{}",
+                case["name"].as_str().unwrap_or(uri),
+            );
+        }
     }
 
     #[test]

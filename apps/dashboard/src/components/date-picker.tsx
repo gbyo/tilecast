@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CalendarDays, X } from "lucide-react";
-import { es, ru } from "date-fns/locale";
+import { bn, es, fr, hi, nl, pt, ptBR, ru, zhCN } from "date-fns/locale";
 import { Button } from "./ui/button";
 import { Calendar } from "./ui/calendar";
 import { Input } from "./ui/input";
@@ -11,12 +11,21 @@ import { useFormatLocale } from "../i18n";
 function parseDatePart(value: string): Date | undefined {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   if (!match) return undefined;
-  const date = new Date(
-    Number(match[1]),
-    Number(match[2]) - 1,
-    Number(match[3]),
-  );
-  return Number.isNaN(date.getTime()) ? undefined : date;
+  const year = Number(match[1]);
+  const month = Number(match[2]) - 1;
+  const day = Number(match[3]);
+  const date = new Date(year, month, day);
+  // Date rolls an impossible day such as February 31 into the next month. The
+  // native date contract rejects it, so it must not display as a real date.
+  if (
+    Number.isNaN(date.getTime()) ||
+    date.getFullYear() !== year ||
+    date.getMonth() !== month ||
+    date.getDate() !== day
+  ) {
+    return undefined;
+  }
+  return date;
 }
 
 function formatDatePart(date: Date): string {
@@ -33,8 +42,15 @@ function displayDate(value: string, locale: string): string {
 /** Calendar month names follow the interface language, like the dates. */
 function calendarLocale(tag: string) {
   const primary = tag.split("-")[0]?.toLowerCase();
+  if (tag.toLowerCase() === "pt-br") return ptBR;
+  if (primary === "bn") return bn;
   if (primary === "es") return es;
+  if (primary === "fr") return fr;
+  if (primary === "hi") return hi;
+  if (primary === "nl") return nl;
+  if (primary === "pt") return pt;
   if (primary === "ru") return ru;
+  if (primary === "zh") return zhCN;
   return undefined;
 }
 

@@ -21,6 +21,7 @@ import type {
   WidgetDefinition,
 } from "@/api/types";
 import { AuthProvider } from "@/auth/AuthProvider";
+import { builtinCapabilities } from "@/test/capabilities";
 import { WidgetEditorPage } from "@/pages/WidgetEditorPage";
 import { WidgetSnapshotQueue } from "./WidgetSnapshotQueue";
 
@@ -62,9 +63,11 @@ export function useViewport(kind: "desktop" | "tablet" | "phone") {
     matches:
       query === "(min-width: 1024px)"
         ? kind === "desktop"
-        : query === "(max-width: 639px)"
-          ? kind === "phone"
-          : false,
+        : query === "(max-width: 1023px)"
+          ? kind !== "desktop"
+          : query === "(max-width: 639px)"
+            ? kind === "phone"
+            : false,
     media: query,
     addEventListener: () => undefined,
     removeEventListener: () => undefined,
@@ -161,6 +164,7 @@ export function mockEditorApi({
       active: true,
       createdAt: "2026-01-01T00:00:00Z",
     },
+    capabilities: builtinCapabilities(role),
   });
   vi.spyOn(api, "settings").mockResolvedValue({
     values: {

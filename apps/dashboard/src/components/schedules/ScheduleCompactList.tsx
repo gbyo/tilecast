@@ -1,7 +1,7 @@
 import { EllipsisVertical } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { ActionMenuButton } from "../studio/ActionMenu";
+import { ActionContextMenu, ActionMenuButton } from "../studio/ActionMenu";
 import type { StudioActionGroup } from "../studio/ActionMenu";
 import {
   Item,
@@ -20,7 +20,7 @@ import {
 import { schedulePath, type ScheduleRow } from "./scheduleLibraryModel";
 
 /**
- * Phones: a native list with a fixed reading order. Name and actions first,
+ * Narrow workspaces: a native list with a fixed reading order. Name and actions first,
  * then status and what it presents, then when, then where and priority.
  */
 export function ScheduleCompactList({
@@ -32,16 +32,36 @@ export function ScheduleCompactList({
 }) {
   const { t } = useTranslation("schedules");
   return (
-    <ItemGroup render={<ul />} className="gap-1">
+    <ItemGroup
+      render={<ul />}
+      className="gap-1"
+      data-density-surface="collection"
+    >
       {rows.map((row) => {
         const { schedule } = row;
+        const actions = actionsFor(row);
+        const label = t("page.actions.actionsFor", { name: schedule.name });
         return (
-          <Item key={schedule.id} size="sm" variant="outline" render={<li />}>
+          <ActionContextMenu
+            key={schedule.id}
+            label={label}
+            title={schedule.name}
+            actions={actions}
+            render={
+              <Item
+                size="sm"
+                variant="outline"
+                className="relative"
+                render={<li />}
+              />
+            }
+          >
             <ItemContent className="min-w-0">
               <ItemTitle className="max-w-full">
                 <Link
                   to={schedulePath(schedule)}
-                  className="truncate rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  className="truncate rounded-sm outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50"
+                  title={schedule.name}
                 >
                   {schedule.name}
                 </Link>
@@ -61,16 +81,16 @@ export function ScheduleCompactList({
                 </span>
               </ItemDescription>
             </ItemContent>
-            <ItemActions className="self-start">
+            <ItemActions className="relative z-10 self-start">
               <ActionMenuButton
-                label={t("page.actions.actionsFor", { name: schedule.name })}
-                actions={actionsFor(row)}
+                label={label}
+                actions={actions}
                 variant="ghost"
                 size="icon-sm"
                 triggerIcon={<EllipsisVertical aria-hidden="true" />}
               />
             </ItemActions>
-          </Item>
+          </ActionContextMenu>
         );
       })}
     </ItemGroup>

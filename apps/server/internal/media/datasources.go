@@ -88,10 +88,22 @@ func RegisteredDataSourceAdapter(id string) bool {
 	return ok
 }
 
+// adapterOutputKinds names the dataset kind each definition-driven adapter
+// always produces. Widget compatibility reads the declared output kind, so a
+// definition must declare the kind its adapter emits.
+var adapterOutputKinds = map[string]string{
+	"manual_object":  "object",
+	"manual_records": "records",
+	"http_records":   "records",
+}
+
 func ValidateContentAdapters(catalog *contentdefs.Catalog) error {
 	for _, definition := range catalog.DataSources {
 		if _, ok := dataSourceAdapterRegistry[definition.AdapterID]; !ok {
 			return fmt.Errorf("Data Source definition %q references unregistered adapter %q", definition.ID, definition.AdapterID)
+		}
+		if kind, ok := adapterOutputKinds[definition.AdapterID]; ok && definition.OutputSchema.Kind != kind {
+			return fmt.Errorf("Data Source definition %q uses the %s adapter, which produces %q output, but declares output kind %q", definition.ID, definition.AdapterID, kind, definition.OutputSchema.Kind)
 		}
 		if definition.AdapterID == "http_records" && definition.Fetch == nil {
 			return fmt.Errorf("Data Source definition %q uses the http_records adapter without a fetch specification", definition.ID)
@@ -254,6 +266,13 @@ func (s *Service) CreateDataSource(ctx context.Context, user uuid.UUID, input Da
 }
 
 func (s *Service) UpdateDataSource(ctx context.Context, id, user uuid.UUID, input DataSourceInput) (DataSource, error) {
+	return s.updateDataSource(ctx, id, user, input, nil)
+}
+
+// updateDataSource writes the configuration. When expected is set, the write
+// applies only if the stored configuration still equals it; otherwise it
+// returns ErrDataSourceChanged and leaves the newer configuration in place.
+func (s *Service) updateDataSource(ctx context.Context, id, user uuid.UUID, input DataSourceInput, expected *string) (DataSource, error) {
 	existing, err := s.rawDataSource(ctx, id)
 	if err != nil {
 		return DataSource{}, err
@@ -312,8 +331,22 @@ func (s *Service) UpdateDataSource(ctx context.Context, id, user uuid.UUID, inpu
 		return DataSource{}, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	tag, err := tx.Exec(ctx, `UPDATE data_sources SET name=$2,description=$3,configuration=$4::jsonb,config_version=1,updated_at=now() WHERE id=$1 AND deleted_at IS NULL`, id, input.Name, strings.TrimSpace(input.Description), string(encoded))
-	if err != nil || tag.RowsAffected() == 0 {
+	tag, err := tx.Exec(ctx, `UPDATE data_sources SET name=$2,description=$3,configuration=$4::jsonb,config_version=1,updated_at=now() WHERE id=$1 AND deleted_at IS NULL AND ($5::jsonb IS NULL OR configuration = $5::jsonb)`, id, input.Name, strings.TrimSpace(input.Description), string(encoded), expected)
+	if err != nil {
+		return DataSource{}, ErrNotFound
+	}
+	if tag.RowsAffected() == 0 {
+		// A conditional write that matched nothing is either a deleted source or
+		// one whose configuration moved on after the caller read it.
+		if expected != nil {
+			var live bool
+			if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM data_sources WHERE id=$1 AND deleted_at IS NULL)`, id).Scan(&live); err != nil {
+				return DataSource{}, err
+			}
+			if live {
+				return DataSource{}, ErrDataSourceChanged
+			}
+		}
 		return DataSource{}, ErrNotFound
 	}
 	if input.Provider == "manual" {
@@ -877,6 +910,17 @@ func (s *Service) dataSourceBindingUsage(ctx context.Context, id uuid.UUID) ([]D
 
 // DeleteDataSource removes a Data Source, refusing when a Widget or Layout binding uses it.
 func (s *Service) DeleteDataSource(ctx context.Context, id, user uuid.UUID) error {
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	// Lock the Data Source before the usage check. A Layout draft that is
+	// validating this source holds a share lock until its dependency rows
+	// commit, so the check below runs after any such save has finished.
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM data_sources WHERE id=$1 AND deleted_at IS NULL FOR UPDATE`, id); err != nil {
+		return err
+	}
 	widgets, err := s.dataSourceWidgetUsage(ctx, id)
 	if err != nil {
 		return err
@@ -895,11 +939,6 @@ func (s *Service) DeleteDataSource(ctx context.Context, id, user uuid.UUID) erro
 		}
 		return &DependencyError{Resource: "data source", UsedBy: names}
 	}
-	tx, err := s.db.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx)
 	tag, err := tx.Exec(ctx, `UPDATE data_sources SET deleted_at=now(),updated_at=now() WHERE id=$1 AND deleted_at IS NULL`, id)
 	if err != nil {
 		return err
@@ -968,6 +1007,15 @@ func (s *Service) ReplaceManualRows(ctx context.Context, id, user uuid.UUID, row
 	if err != nil {
 		return DataSource{}, err
 	}
+	return s.replaceManualRowsFrom(ctx, existing, user, rows)
+}
+
+// replaceManualRowsFrom validates rows against the configuration in existing,
+// the snapshot the caller read, and writes them only if that configuration is
+// still current. A Studio edit made after the read (a new column, a changed
+// setting) fails the write with ErrDataSourceChanged, so the caller retries
+// against the newer configuration instead of reverting it.
+func (s *Service) replaceManualRowsFrom(ctx context.Context, existing DataSource, user uuid.UUID, rows []ManualRowWrite) (DataSource, error) {
 	if existing.Provider != "manual" {
 		return DataSource{}, fmt.Errorf("%s Data Sources cannot be written to; only a Manual Table can", existing.Provider)
 	}
@@ -999,13 +1047,14 @@ func (s *Service) ReplaceManualRows(ctx context.Context, id, user uuid.UUID, row
 	if err != nil {
 		return DataSource{}, err
 	}
+	expected := string(existing.Configuration)
 	// Routed through the ordinary update so the cached player payload, the
 	// audit entry, and the assets that bind to this source are all handled by
 	// the one code path that already knows how.
-	return s.UpdateDataSource(ctx, id, user, DataSourceInput{
+	return s.updateDataSource(ctx, existing.ID, user, DataSourceInput{
 		Provider:      existing.Provider,
 		Name:          existing.Name,
 		Description:   existing.Description,
 		Configuration: encoded,
-	})
+	}, &expected)
 }

@@ -113,6 +113,16 @@ IDs, and timezone observations and constructs one shared PlayerCore instance.
 - An unconfirmed candidate always rolls back after a reboot, and only the
   previous release's helper (the guard) decides that. A rollback never
   migrates `state.db` backwards or recreates it.
+- AirPlay is the single-screen amendment `docs/tilecast-edge-airplay.md`,
+  implemented in stages. UxPlay runs only under the unprivileged,
+  socket-activated `tilecast-airplay` unit. That supervisor is the only
+  Edge process that starts a program, and it starts only the release's
+  `uxplay`, with a fixed argument vector. The PIN and device ID go only
+  into the 0600 `-rc` file, never into an argument or a log line, and the
+  supervisor never logs UxPlay output (UxPlay prints the PIN). UxPlay never
+  draws to the display: the renderer shows its forwarded RTP. Never pass
+  `-vs 0`: it advertises a 1 frame per second display limit to the sender.
+  Group AirPlay is out of scope.
 - Peer delivery, mesh, relayed state, the Context Engine and PTP are not part
   of Edge 1 (`docs/tilecast-edge-future.md`). Do not add runtime support for
   them.
@@ -167,7 +177,19 @@ The ones most often relevant here:
   `make edge-test` from the repository root. These select Edge packages.
   `--workspace` also includes future native products.
 - Edge release version is `apps/edge/release/VERSION`. Do not read it from
-  root package metadata. Keep one root lockfile and toolchain.
+  root package metadata. Keep one root lockfile and toolchain. A coordinated
+  release stamps its version over this file in the release checkout
+  (`scripts/release/stamp_version.py`) and commits nothing.
+- The update version code comes from one ordering shared with the server, the
+  Windows Player and the Android build
+  (`edge_release::manifest::version_code`, `stage-release.py`,
+  `packages/player-contracts/fixtures/release-versions.json`). A Beta and its
+  Stable have different codes. The helper that installs an update is the
+  previous release's, so a screen on an older rule cannot install a release
+  written under a new one. Change the rule only with a bridge release.
+- Edge release builds never publish. `.github/workflows/release.yml` assembles
+  and publishes the coordinated release. The private WPE WebKit prebuild lives
+  in GHCR (`ghcr.io/gbyo/tilecast-wpe`); see `docs/release-process.md`.
 - Keep the dependency direction in [`README.md`](README.md).
 - Shared Player crates must not depend on Edge or its wire layer. Run
   `python3 scripts/ci/check-player-architecture.py` from the repository root.

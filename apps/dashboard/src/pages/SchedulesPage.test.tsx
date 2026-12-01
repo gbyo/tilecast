@@ -16,6 +16,7 @@ import type { Schedule, ScheduleListParams } from "../api/types";
 import { toast } from "../components/ui/toast";
 import { scheduleKeys } from "../data/schedules";
 import { SchedulesPage } from "./SchedulesPage";
+import { builtinCapabilities } from "../test/capabilities";
 
 const auth = vi.hoisted(() => ({ role: "administrator" }));
 
@@ -24,15 +25,18 @@ vi.mock("../auth/AuthProvider", () => ({
     status: {
       csrfToken: "csrf-token",
       user: { id: "user-1", role: auth.role },
+      capabilities: builtinCapabilities(auth.role),
     },
   }),
 }));
 
-const COMPACT_QUERY = "(max-width: 639px)";
+const COMPACT_QUERY = "(max-width: 1023px)";
+const PHONE_QUERY = "(max-width: 639px)";
 
-function stubViewport(compact: boolean) {
+function stubViewport(compact: boolean, phone = false) {
   vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: compact && query === COMPACT_QUERY,
+    matches:
+      (compact && query === COMPACT_QUERY) || (phone && query === PHONE_QUERY),
     media: query,
     onchange: null,
     addListener: () => undefined,
@@ -413,8 +417,21 @@ describe("Schedules library", () => {
       await waitFor(() => expect(lastParams(spy).enabled).toBe(""));
     });
 
-    it("renders the Drawer instead of a Popover on phones", async () => {
+    it("keeps Filters in a Popover at iPad widths", async () => {
       stubViewport(true);
+      mockSchedules();
+      renderPage();
+      const user = userEvent.setup();
+      await screen.findByText("Morning Broadcast");
+
+      await openFilters(user);
+      const dialog = await screen.findByRole("dialog", { name: "Filters" });
+      expect(dialog).toHaveAttribute("data-slot", "popover-content");
+      expect(document.querySelector('[data-slot="drawer-popup"]')).toBeNull();
+    });
+
+    it("renders the Drawer instead of a Popover on phones", async () => {
+      stubViewport(true, true);
       mockSchedules();
       renderPage();
       const user = userEvent.setup();
@@ -687,7 +704,7 @@ describe("Schedules library", () => {
         within(menu)
           .getAllByRole("menuitem")
           .map((item) => item.textContent),
-      ).toEqual(["Edit schedule", "Delete schedule"]);
+      ).toEqual(["Edit schedule", "Disable schedule", "Delete schedule"]);
     });
 
     it("opens the editor from Edit", async () => {
@@ -909,6 +926,7 @@ describe("Schedules library", () => {
     });
 
     it("shortens Create but keeps its full accessible name", async () => {
+      stubViewport(true, true);
       mockSchedules();
       renderPage();
       await screen.findByText("Morning Broadcast");

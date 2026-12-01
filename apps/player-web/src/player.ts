@@ -27,6 +27,11 @@ import {
   CommandStore,
 } from "./commands";
 import {
+  CapabilityProviderRegistry,
+  encodeCapabilitySet,
+} from "./capability-providers";
+import { CompanionBridge } from "./companion-bridge";
+import {
   browserStatus,
   controllingShellVersion,
   describeBrowser,
@@ -50,6 +55,7 @@ import {
   markReconciled,
   meaningfulEvidence,
   proofEligible,
+  reloadWhenRestored,
   requireReconfirmation,
   revokeLocalAuthority,
   type HostState,
@@ -71,6 +77,7 @@ import {
   type StorageFacts,
 } from "./storage/persistence";
 import { VerifiedStore } from "./storage/verified-store";
+import { ShellUpdate } from "./shell-update";
 
 declare const __HOST_VERSION__: string;
 
@@ -122,6 +129,9 @@ export class BrowserPlayer {
   private index!: IndexedObjects;
   private activity: ActivityEngine | undefined;
   private commands: CommandRunner | undefined;
+  private readonly capabilityProviders = new CapabilityProviderRegistry();
+  private companion: CompanionBridge | undefined;
+  private reportedCapabilities: string | undefined;
   private link:
     { server: { installationId: string }; bound: BrowserSession } | undefined;
   private registration: ServiceWorkerRegistration | undefined;
@@ -129,6 +139,11 @@ export class BrowserPlayer {
   private startControl: HTMLButtonElement | undefined;
   private everStarted = false;
   private updateRequested = false;
+  private readonly shellUpdate = new ShellUpdate(
+    navigator.serviceWorker,
+    () => this.state.resting,
+    () => location.reload(),
+  );
 
   private currentItemId: string | undefined;
   private lastPlaybackError: string | undefined;
@@ -165,6 +180,13 @@ export class BrowserPlayer {
       evidence: (value) => this.onEvidence(value),
       error: (value) => this.onPlaybackError(value),
     });
+    // The optional Companion contributes providers when it is installed
+    // and granted; without it the bridge stays silent.
+    this.companion = new CompanionBridge(
+      this.capabilityProviders,
+      __HOST_VERSION__,
+    );
+    this.companion.attach();
   }
 
   /** The Player stops: its page is going away or the host is shutting down. */
@@ -185,13 +207,15 @@ export class BrowserPlayer {
   private onEvidence(value: EvidenceReportV1): void {
     if (value.activation?.activationId !== this.active?.activationId) return;
     this.activity?.proof.evidence(value.kind, value.itemId);
-    if (!meaningfulEvidence(this.state)) return;
-    this.lastHealthyAtMs = this.correctedNow();
+    // The current item is what is on screen, online or not, so the first
+    // heartbeat after a reconnect reports an item that started offline.
     if (value.kind === "item-started" && value.itemId) {
       this.currentItemId = value.itemId.startsWith("layout-")
         ? value.itemId.slice("layout-".length)
         : value.itemId;
     }
+    if (!meaningfulEvidence(this.state)) return;
+    this.lastHealthyAtMs = this.correctedNow();
   }
 
   private onPlaybackError(value: PlaybackErrorReportV1): void {
@@ -275,6 +299,7 @@ export class BrowserPlayer {
         presentation: decision.presentation,
       });
       void this.display.setAwakeWanted(false);
+      this.shellUpdate.settle();
     } else if (!decision.resting && was) {
       void this.display.setAwakeWanted(true);
       if (this.active) this.publish(this.active);
@@ -311,6 +336,8 @@ export class BrowserPlayer {
     this.index = new IndexedObjects(this.database);
     this.mountStartControl();
     addEventListener("pagehide", () => this.onPageHide(), { once: true });
+    // Not tied to the host's abort signal: it must outlive the pagehide above.
+    reloadWhenRestored(window, () => location.reload());
     try {
       const [shell] = await Promise.all([
         registerShell().then((value) => {
@@ -320,6 +347,7 @@ export class BrowserPlayer {
         this.restoreAtStartup(),
       ]);
       this.registration = shell;
+      this.shellUpdate.watch();
       await this.readiness;
       this.memory.generation = this.active?.generation ?? 0;
       this.memory.clockOffsetMs = this.active?.policy?.clockOffsetMs ?? 0;
@@ -340,6 +368,7 @@ export class BrowserPlayer {
       await this.untilStopped();
     } finally {
       if (this.restTimer) clearTimeout(this.restTimer);
+      this.shellUpdate.stop();
       cleanMedia();
       this.startControl?.remove();
       this.display.dispose();
@@ -403,6 +432,7 @@ export class BrowserPlayer {
         skipItem: () => this.skipItem(),
         identify: (seconds) => this.identify(seconds),
       }),
+      this.capabilityProviders,
     );
   }
 
@@ -493,17 +523,6 @@ export class BrowserPlayer {
       },
       { signal },
     );
-    window.addEventListener(
-      "pageshow",
-      (event: PageTransitionEvent) => {
-        if (event.persisted) {
-          markClockDiscontinuity(this.state);
-          this.activity?.proof.sync();
-          wakeNow();
-        }
-      },
-      { signal },
-    );
     this.display.subscribe(() => this.updateStartControl());
   }
 
@@ -527,12 +546,7 @@ export class BrowserPlayer {
         backoff = outcome;
       }
       try {
-        await Promise.race([
-          pause(backoff, this.abort.signal),
-          new Promise<void>((resolve) =>
-            this.wake.addEventListener("wake", () => resolve(), { once: true }),
-          ),
-        ]);
+        await waitForPoll(this.wake, backoff, this.abort.signal);
       } catch {
         break;
       }
@@ -704,6 +718,20 @@ export class BrowserPlayer {
     const playing =
       meaningfulEvidence(this.state) &&
       this.active?.presentation.presentation.state === "playing";
+    // The capability report goes out when providers exist or the set
+    // changed: a steady empty set stays omitted, while a disconnect
+    // sends one explicit empty set that clears the stored report. The
+    // set counts as reported only once the server accepts it, so a
+    // failed clear goes out again on the next heartbeat.
+    const described = this.capabilityProviders.describe();
+    const encoded = encodeCapabilitySet(described);
+    const capabilities =
+      encoded !== this.reportedCapabilities || this.capabilityProviders.size > 0
+        ? described
+        : undefined;
+    // An unanswered refresh disconnects a silent Companion, so its
+    // capabilities leave by the next heartbeat.
+    this.companion?.refresh();
     await this.api.request(
       "/api/v1/player/heartbeat",
       heartbeatPayload({
@@ -755,24 +783,24 @@ export class BrowserPlayer {
               (document as { wasDiscarded?: boolean }).wasDiscarded === true,
           }),
         },
+        ...(capabilities !== undefined ? { capabilities } : {}),
       }),
     );
+    if (capabilities !== undefined) this.reportedCapabilities = encoded;
   }
 
   /**
    * A waiting Host update is taken only while the screen rests outside active
    * hours, never during playback. It then reloads, so the new Host and the
-   * Runtime it names start together.
+   * Runtime it names start together. A page that missed the takeover because
+   * another slot activated the worker reloads here once it rests.
    */
   private async finishUpdate(): Promise<void> {
+    // Another slot may have activated the worker while this one played.
+    this.shellUpdate.settle();
     const waiting = this.registration?.waiting;
     if (!waiting || !this.state.resting || this.updateRequested) return;
     this.updateRequested = true;
-    navigator.serviceWorker.addEventListener(
-      "controllerchange",
-      () => location.reload(),
-      { once: true },
-    );
     waiting.postMessage({ type: "skip-waiting" });
   }
 
@@ -919,4 +947,33 @@ export function compatibilityProblem(message: string): void {
   copy.textContent = message;
   main.append(title, copy);
   document.body.replaceChildren(main);
+}
+
+/**
+ * Waits for the next poll: the interval, an early wake, or abort. The wake
+ * listener is removed on every exit path. A timeout that wins would otherwise
+ * leave one callback behind per poll until the next wake event.
+ */
+export async function waitForPoll(
+  wake: EventTarget,
+  milliseconds: number,
+  signal: AbortSignal,
+): Promise<void> {
+  const waiter = new AbortController();
+  const stop = () => waiter.abort(signal.reason);
+  signal.addEventListener("abort", stop, { once: true });
+  try {
+    await Promise.race([
+      pause(milliseconds, waiter.signal),
+      new Promise<void>((resolve) =>
+        wake.addEventListener("wake", () => resolve(), {
+          once: true,
+          signal: waiter.signal,
+        }),
+      ),
+    ]);
+  } finally {
+    signal.removeEventListener("abort", stop);
+    waiter.abort();
+  }
 }

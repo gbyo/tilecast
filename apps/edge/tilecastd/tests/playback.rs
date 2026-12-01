@@ -23,8 +23,8 @@ use edge_platform::systemd::Notifier;
 use edge_protocol::bounded::{SafeText, ShortText, ShortToken};
 use edge_protocol::ipc::Role;
 use edge_protocol::ipc::event::{
-    ActivationRef, Event, EvidenceKind, PluginState, PresentationAccepted, PresentationActivate, PresentationRejected,
-    RendererInfo, RendererKind, RendererPlatform, RendererProgress, RendererReady,
+    ActivationRef, Event, EvidenceKind, ItemError, PluginState, PresentationAccepted, PresentationActivate,
+    PresentationRejected, RendererInfo, RendererKind, RendererPlatform, RendererProgress, RendererReady,
 };
 use edge_protocol::ipc::presentation::PresentationDocument;
 use edge_protocol::{InstallationId, ScreenId, Sha256Digest, Timestamp};
@@ -59,6 +59,20 @@ enum AssetMode {
     /// A resume is answered with a `Content-Range` that does not start at
     /// the requested offset.
     BadRange,
+    /// Answered 200 to a Range request, as an origin that ignores ranges.
+    IgnoreRange,
+    /// A stream-backed video: serve any requested range of a virtual
+    /// object of the claimed size, with deterministic bytes and the
+    /// manifest digest's ETag. Stream bytes are never hash-verified
+    /// (the hash covers the whole object), only range- and
+    /// validator-checked, so pseudo-bytes are faithful.
+    Stream(usize),
+}
+
+/// Deterministic stream bytes: positionally verifiable without storing
+/// a multi-megabyte object in the test.
+fn stream_bytes(start: usize, end: usize) -> Bytes {
+    Bytes::from((start..=end).map(|i| (i % 251) as u8).collect::<Vec<_>>())
 }
 
 /// How the server's listener behaves, beyond answering 503 (`offline`).
@@ -84,17 +98,18 @@ fn requested_range(request: &Request<Body>, len: usize) -> Option<(usize, usize)
     (start <= end).then_some((start, end))
 }
 
-fn partial(bytes: &[u8], end: usize, claimed_start: usize, mime: &str) -> Out {
+fn partial(bytes: &[u8], end: usize, claimed_start: usize, mime: &str, digest_hex: &str) -> Out {
     let mut response = Response::new(body(bytes[claimed_start..=end].to_vec()));
     *response.status_mut() = StatusCode::PARTIAL_CONTENT;
     let headers = response.headers_mut();
     headers.insert("content-range", format!("bytes {claimed_start}-{end}/{}", bytes.len()).parse().unwrap());
     headers.insert("content-type", mime.parse().unwrap());
+    headers.insert("etag", format!("\"sha256-{digest_hex}\"").parse().unwrap());
     response
 }
 
-/// Bytes, media type and behavior of one served variant path.
-type Served = (Vec<u8>, String, AssetMode);
+/// Bytes, media type, behavior, and manifest digest of one served variant path.
+type Served = (Vec<u8>, String, AssetMode, String);
 
 struct FakeServer {
     installation: InstallationId,
@@ -104,6 +119,8 @@ struct FakeServer {
     link: AtomicU8,
     /// Asset requests that carried a `Range` header.
     range_requests: AtomicUsize,
+    /// Asset requests answered with a full body (no `Range` header).
+    served_full: AtomicUsize,
     /// The player WebSocket: off by default, which the daemon treats like a
     /// server that refuses it and falls back to the HTTP heartbeat.
     socket_enabled: AtomicBool,
@@ -173,6 +190,7 @@ impl FakeServer {
             offline: AtomicBool::new(false),
             link: AtomicU8::new(LINK_UP),
             range_requests: AtomicUsize::new(0),
+            served_full: AtomicUsize::new(0),
             socket_enabled: AtomicBool::new(false),
             socket_connections: AtomicUsize::new(0),
             socket_statuses: Mutex::new(Vec::new()),
@@ -232,7 +250,18 @@ impl FakeServer {
     }
 
     fn add_asset(&self, asset: &Asset, mode: AssetMode) {
-        self.assets.lock().unwrap().insert(asset.path(), (asset.bytes.clone(), asset.mime.clone(), mode));
+        self.assets
+            .lock()
+            .unwrap()
+            .insert(asset.path(), (asset.bytes.clone(), asset.mime.clone(), mode, asset.digest().to_hex()));
+    }
+
+    /// Serves an external Plugin surface frame under its package download path.
+    fn add_frame(&self, path: &str, bytes: &[u8], mode: AssetMode) {
+        self.assets
+            .lock()
+            .unwrap()
+            .insert(path.to_owned(), (bytes.to_vec(), "text/html".to_owned(), mode, Sha256Digest::of(bytes).to_hex()));
     }
 
     fn set_mode(&self, asset: &Asset, mode: AssetMode) {
@@ -425,11 +454,17 @@ async fn handle(fake: Arc<FakeServer>, request: Request<Body>) -> Result<Out, st
                 _ => Ok(status(StatusCode::NOT_FOUND, "not_found")),
             }
         }
-        asset_path if asset_path.starts_with("/api/v1/player/assets/") => {
+        asset_path
+            if asset_path.starts_with("/api/v1/player/assets/")
+                || asset_path.starts_with("/api/v1/player/packages/") =>
+        {
             let entry = fake.assets.lock().unwrap().get(asset_path).cloned();
-            let Some((bytes, mime, mode)) = entry else {
+            let Some((bytes, mime, mode, digest_hex)) = entry else {
                 return Ok(status(StatusCode::NOT_FOUND, "media_variant_unavailable"));
             };
+            if request.headers().get("range").is_none() {
+                fake.served_full.fetch_add(1, Ordering::SeqCst);
+            }
             match mode {
                 AssetMode::Missing => Ok(status(StatusCode::NOT_FOUND, "media_variant_unavailable")),
                 AssetMode::Unavailable => Ok(status(StatusCode::SERVICE_UNAVAILABLE, "maintenance")),
@@ -437,6 +472,27 @@ async fn handle(fake: Arc<FakeServer>, request: Request<Body>) -> Result<Out, st
                     let mut wrong = bytes.clone();
                     wrong[0] ^= 0xff;
                     Ok(Response::new(body(Bytes::from(wrong))))
+                }
+                AssetMode::IgnoreRange => {
+                    let mut response = Response::new(body(Bytes::from(bytes)));
+                    response.headers_mut().insert("content-type", mime.parse().unwrap());
+                    Ok(response)
+                }
+                AssetMode::Stream(claimed) => {
+                    let Some((start, end)) = requested_range(&request, claimed) else {
+                        let mut response = Response::new(body(Bytes::new()));
+                        *response.status_mut() = StatusCode::RANGE_NOT_SATISFIABLE;
+                        response.headers_mut().insert("content-range", format!("bytes */{claimed}").parse().unwrap());
+                        return Ok(response);
+                    };
+                    fake.range_requests.fetch_add(1, Ordering::SeqCst);
+                    let mut response = Response::new(body(stream_bytes(start, end)));
+                    *response.status_mut() = StatusCode::PARTIAL_CONTENT;
+                    let headers = response.headers_mut();
+                    headers.insert("content-type", mime.parse().unwrap());
+                    headers.insert("content-range", format!("bytes {start}-{end}/{claimed}").parse().unwrap());
+                    headers.insert("etag", format!("\"sha256-{digest_hex}\"").parse().unwrap());
+                    Ok(response)
                 }
                 AssetMode::Held => {
                     fake.release.notified().await;
@@ -461,7 +517,7 @@ async fn handle(fake: Arc<FakeServer>, request: Request<Body>) -> Result<Out, st
                     if let Some((start, end)) = requested_range(&request, bytes.len()) {
                         fake.range_requests.fetch_add(1, Ordering::SeqCst);
                         let claimed = if mode == AssetMode::BadRange { (start + 7).min(end) } else { start };
-                        return Ok(partial(&bytes, end, claimed, &mime));
+                        return Ok(partial(&bytes, end, claimed, &mime, &digest_hex));
                     }
                     let mut response = Response::new(body(Bytes::from(bytes)));
                     response.headers_mut().insert("content-type", mime.parse().unwrap());
@@ -713,9 +769,16 @@ struct FakeRenderer {
 
 impl FakeRenderer {
     async fn connect(socket: &Path, mode: Evidence) -> Self {
-        let client = Arc::new(
-            IpcClient::connect(socket, ClientOptions::new(Role::Renderer, "fake-renderer", "0.1.0")).await.unwrap(),
-        );
+        Self::connect_with(socket, mode, &[]).await
+    }
+
+    /// A renderer that also negotiates session features, such as the
+    /// external Plugin frame channel.
+    async fn connect_with(socket: &Path, mode: Evidence, features: &[&str]) -> Self {
+        let mut options = ClientOptions::new(Role::Renderer, "fake-renderer", "0.1.0");
+        options.features = features.iter().map(|feature| ShortToken::new(*feature).unwrap()).collect();
+        let airplay = features.contains(&edge_protocol::ipc::RENDERER_FEATURE_EXTERNAL_PRESENTATION_VIDEO);
+        let client = Arc::new(IpcClient::connect(socket, options).await.unwrap());
         let log = Arc::new(Mutex::new(RendererLog::default()));
         let task = tokio::spawn({
             let (client, log) = (Arc::clone(&client), Arc::clone(&log));
@@ -728,7 +791,7 @@ impl FakeRenderer {
                     let Incoming::Event(_, event) = incoming else { return };
                     match event {
                         Event::RendererConfigure(_) => {
-                            let _ = client.send_event(ready()).await;
+                            let _ = client.send_event(if airplay { airplay_ready() } else { ready() }).await;
                         }
                         Event::PresentationActivate(activation) => {
                             let reference = ActivationRef {
@@ -811,6 +874,19 @@ impl FakeRenderer {
             .unwrap();
     }
 
+    async fn item_error(&self, activation: &PresentationActivate, item: &str) {
+        let reference = ActivationRef { activation_id: activation.activation_id, generation: activation.generation };
+        self.client
+            .send_event(Event::ItemError(ItemError {
+                activation: reference,
+                item_id: Some(SafeText::new(item.to_owned()).unwrap()),
+                code: ShortToken::new("playback-error").unwrap(),
+                message: SafeText::new("website failed: offline".to_owned()).unwrap(),
+            }))
+            .await
+            .unwrap();
+    }
+
     async fn evidence(&self, activation: &PresentationActivate, kind: EvidenceKind, item: Option<&str>) {
         let reference = ActivationRef { activation_id: activation.activation_id, generation: activation.generation };
         self.client
@@ -819,6 +895,19 @@ impl FakeRenderer {
                 item_id: item.map(|id| SafeText::new(id.to_owned()).unwrap()),
                 kind,
                 zone_id: None,
+            }))
+            .await
+            .unwrap();
+    }
+
+    async fn zone_evidence(&self, activation: &PresentationActivate, kind: EvidenceKind, item: &str, zone: &str) {
+        let reference = ActivationRef { activation_id: activation.activation_id, generation: activation.generation };
+        self.client
+            .send_event(Event::RendererProgress(RendererProgress {
+                activation: reference,
+                item_id: Some(SafeText::new(item.to_owned()).unwrap()),
+                kind,
+                zone_id: Some(SafeText::new(zone.to_owned()).unwrap()),
             }))
             .await
             .unwrap();
@@ -856,7 +945,19 @@ fn ready() -> Event {
                 .map(|(name, version)| (ShortToken::new(name).unwrap(), version))
                 .collect(),
         })),
+        external_presentation: None,
     })
+}
+
+/// `renderer.ready` of a renderer that relays AirPlay streams.
+fn airplay_ready() -> Event {
+    let Event::RendererReady(mut ready) = ready() else { unreachable!() };
+    ready.features.push(ShortToken::new(edge_protocol::ipc::RENDERER_FEATURE_EXTERNAL_PRESENTATION_VIDEO).unwrap());
+    ready.external_presentation = Some(edge_protocol::ipc::event::ExternalPresentationDecoder {
+        decoder: ShortToken::new("avdec_h264").unwrap(),
+        hardware_decode: false,
+    });
+    Event::RendererReady(ready)
 }
 
 fn first_item(activation: &PresentationActivate) -> Option<(String, edge_protocol::ipc::presentation::ItemKind)> {
@@ -926,6 +1027,9 @@ struct Harness {
     url: String,
     screen: ScreenId,
     installation: InstallationId,
+    /// The AirPlay qualification gate of the daemon under test (open by default,
+    /// so the scenarios exercise AirPlay itself).
+    airplay_qualified: bool,
 }
 
 struct Player {
@@ -990,7 +1094,7 @@ impl Harness {
         db.run_blocking(move |c| binding::put(c, &bound, now)).unwrap();
         drop(db);
         FileCredentialStore::write_at(&DeviceCredential::parse(CREDENTIAL).unwrap(), &state.join("identity")).unwrap();
-        Self { _slot: slot, dir, fake, url, screen, installation }
+        Self { _slot: slot, dir, fake, url, screen, installation, airplay_qualified: true }
     }
 
     fn binding(&self) -> Binding {
@@ -1000,6 +1104,7 @@ impl Harness {
     fn config(&self) -> EdgeConfig {
         let dir = self.dir.path();
         let mut config = EdgeConfig::default();
+        config.pairing.phone_setup = false;
         config.paths.state_dir = Some(dir.join("state"));
         config.paths.runtime_dir = Some(dir.join("run"));
         config.renderer.binary = dir.join("no-renderer");
@@ -1007,6 +1112,8 @@ impl Harness {
         config.dev.hardware_dev_dir = Some(dir.join("hardware/dev"));
         config.dev.hardware_sys_dir = Some(dir.join("hardware/sys"));
         config.dev.networkd_socket = Some(dir.join("hardware/networkd.sock"));
+        config.dev.airplay_socket = Some(dir.join("airplay.sock"));
+        config.dev.airplay_qualified = Some(self.airplay_qualified);
         config.dev.idle_inhibit = Some(false);
         config
     }
@@ -1124,10 +1231,16 @@ async fn wait_until<F: std::future::Future<Output = bool>>(what: &str, mut check
 /// A playing activation whose only granted media is `asset`, reached through
 /// an opaque capability rather than a content address or path.
 fn shows(activation: &PresentationActivate, asset: &Asset) -> bool {
+    shows_sized(activation, asset, asset.bytes.len() as u64)
+}
+
+/// `shows`, but the grant carries a manifest-claimed size instead of the
+/// origin's actual bytes: streamed assets are never fully present.
+fn shows_sized(activation: &PresentationActivate, asset: &Asset, size_bytes: u64) -> bool {
     let PresentationDocument::Playing { items, .. } = &activation.presentation else { return false };
     items.first().is_some_and(|item| item.src.as_str().starts_with("tcmedia://cap/"))
         && activation.content.len() == 1
-        && activation.content[0].size_bytes == asset.bytes.len() as u64
+        && activation.content[0].size_bytes == size_bytes
         && activation.content[0].mime_type.as_str() == asset.mime
 }
 
@@ -1165,6 +1278,247 @@ async fn settle() {
 }
 
 // ------------------------------------------------------------ scenarios
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn plugin_only_revisions_preserve_playback_identity_and_grants() {
+    plugin_revision_case(false).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn plugin_only_revisions_preserve_the_synchronized_video_timeline() {
+    plugin_revision_case(true).await;
+}
+
+const PLUGIN_FRAME_PATH: &str = "/api/v1/player/packages/acme.surfaces/plugins/corner/frame";
+
+fn plugin_frame(label: &str) -> Vec<u8> {
+    format!("<!doctype html><title>{label}</title><p>{label}</p>").into_bytes()
+}
+
+/// The shared external Plugin manifest fixture, pointing at `frame`.
+fn external_plugin_entry(frame: &[u8], state: Value) -> Value {
+    let mut entry: Value =
+        serde_json::from_str(include_str!("../../../../packages/manifest-schema/external-plugin-entry-fixture.json"))
+            .unwrap();
+    entry["package"]["frame"]["sha256"] = json!(Sha256Digest::of(frame).to_hex());
+    entry["package"]["frame"]["fileSize"] = json!(frame.len());
+    entry["package"]["frame"]["downloadPath"] = json!(PLUGIN_FRAME_PATH);
+    entry["state"] = state;
+    entry
+}
+
+fn plugin_frame_digests(renderer: &FakeRenderer) -> Vec<String> {
+    let log = renderer.log.lock().unwrap();
+    log.plugins
+        .last()
+        .map_or_else(Vec::new, |state| state.plugin_frames.iter().map(|frame| frame.frame_digest.to_hex()).collect())
+}
+
+/// A plugin-only change must leave presentation identity, the shared
+/// timeline, the current item, evidence, and every media grant untouched.
+async fn assert_presentation_untouched(
+    player: &Player,
+    renderer: &FakeRenderer,
+    initial: &PresentationActivate,
+    activations: usize,
+    item: &Option<(String, Timestamp)>,
+) {
+    let engine = player.context.presentation.lock().await;
+    assert_eq!(engine.current().unwrap().id, initial.activation_id);
+    assert_eq!(engine.current().unwrap().generation, initial.generation);
+    assert_eq!(&engine.current_item(), item, "the current video item is never restarted");
+    assert!(engine.current_is_accepted() && engine.current_has_activation_evidence());
+    drop(engine);
+    assert_eq!(renderer.activation_count(), activations, "no presentation activation for a plugin change");
+    let latest = renderer.last().unwrap();
+    assert_eq!(latest.content, initial.content, "presentation media grants are never replaced");
+    assert_eq!(latest.timing, initial.timing, "the synchronized timeline and anchor never move");
+    assert!(latest.timing.is_some(), "the group anchor is present");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn external_plugin_surface_changes_leave_synchronized_video_playback_untouched() {
+    let harness = Harness::new().await;
+    let video = Asset::new("video", "video/mp4");
+    harness.fake.add_asset(&video, AssetMode::Serve);
+    let mut document = grouped(harness.screen, 3, &[&video], &[uuid::Uuid::new_v4()]);
+    document["schemaVersion"] = json!(20);
+    harness.fake.set_manifest(document.clone());
+    let player = harness.start().await;
+    let renderer = FakeRenderer::connect_with(
+        &player.socket,
+        Evidence::Auto,
+        &[edge_protocol::ipc::RENDERER_FEATURE_PLUGIN_FRAMES],
+    )
+    .await;
+    let binding = harness.binding();
+    wait_until("initial synchronized video committed", || async {
+        player.stage(&binding, Stage::Active).await.is_some_and(|active| active.version == 3)
+    })
+    .await;
+    let initial = renderer.last().unwrap();
+    assert!(matches!(initial.presentation, PresentationDocument::Playing { synchronized: true, .. }));
+    let activations = renderer.activation_count();
+    let item = player.context.presentation.lock().await.current_item();
+    assert!(plugin_frame_digests(&renderer).is_empty(), "no plugin surface before it is assigned");
+
+    let revision = |version: i64, plugins: Value| {
+        let mut next = document.clone();
+        next["manifestVersion"] = json!(version);
+        next["plugins"] = plugins;
+        next
+    };
+    let promote = async |version: i64, plugins: Value| {
+        harness.fake.set_manifest(revision(version, plugins));
+        player.push();
+        wait_until("plugin-only promotion", || async {
+            player.stage(&binding, Stage::Active).await.is_some_and(|active| active.version == version)
+        })
+        .await;
+        settle().await;
+    };
+
+    // Add: the surface arrives as an independent frame grant.
+    let first = plugin_frame("first");
+    harness.fake.add_frame(PLUGIN_FRAME_PATH, &first, AssetMode::Serve);
+    promote(4, json!([external_plugin_entry(&first, json!({"label": "one"}))])).await;
+    assert_presentation_untouched(&player, &renderer, &initial, activations, &item).await;
+    let added = renderer.log.lock().unwrap().plugins.last().unwrap().clone();
+    assert_eq!(added.plugin_frames.len(), 1);
+    assert_eq!(added.plugin_frames[0].kind, edge_protocol::frames::FrameKind::ExternalPlugin);
+    assert_eq!(added.plugin_frames[0].frame_digest, Sha256Digest::of(&first));
+    assert!(
+        added.content.iter().all(|media| media.uri != added.plugin_frames[0].uri),
+        "a plugin frame grant is never a media grant"
+    );
+    assert!(
+        initial.content.iter().all(|media| media.uri != added.plugin_frames[0].uri),
+        "a plugin frame grant is never a presentation grant"
+    );
+    assert_eq!(added.plugins[0]["state"]["label"], "one");
+
+    // Update: new state on the retained, already verified frame.
+    promote(5, json!([external_plugin_entry(&first, json!({"label": "two"}))])).await;
+    assert_presentation_untouched(&player, &renderer, &initial, activations, &item).await;
+    let updated = renderer.log.lock().unwrap().plugins.last().unwrap().clone();
+    assert_eq!(updated.plugins[0]["state"]["label"], "two");
+    assert_eq!(plugin_frame_digests(&renderer), vec![Sha256Digest::of(&first).to_hex()]);
+
+    // Replace: a different verified frame takes over.
+    let second = plugin_frame("second");
+    harness.fake.add_frame(PLUGIN_FRAME_PATH, &second, AssetMode::Serve);
+    promote(6, json!([external_plugin_entry(&second, json!({"label": "three"}))])).await;
+    assert_presentation_untouched(&player, &renderer, &initial, activations, &item).await;
+    assert_eq!(plugin_frame_digests(&renderer), vec![Sha256Digest::of(&second).to_hex()]);
+    let verified = renderer.log.lock().unwrap().plugins.len();
+
+    // A replacement that fails verification never displaces the last
+    // verified surface and never touches playback.
+    let third = plugin_frame("third");
+    harness.fake.add_frame(PLUGIN_FRAME_PATH, &third, AssetMode::Corrupt);
+    harness.fake.set_manifest(revision(7, json!([external_plugin_entry(&third, json!({"label": "four"}))])));
+    player.push();
+    wait_until("the corrupt surface frame refused", || async {
+        heartbeat(&player.context).await["lastSynchronizationError"] == "widget_frame_digest_invalid"
+    })
+    .await;
+    settle().await;
+    assert!(player.stage(&binding, Stage::Active).await.is_some_and(|active| active.version == 6));
+    assert_eq!(renderer.log.lock().unwrap().plugins.len(), verified, "nothing replaced the verified surface");
+    assert_eq!(plugin_frame_digests(&renderer), vec![Sha256Digest::of(&second).to_hex()]);
+    assert_presentation_untouched(&player, &renderer, &initial, activations, &item).await;
+
+    // Restore the same server resource without publishing a new manifest.
+    // Preparation must recover this exact target after its retry delay.
+    harness.fake.add_frame(PLUGIN_FRAME_PATH, &third, AssetMode::Serve);
+    wait_until("the same manifest recovers after its frame is restored", || async {
+        player.push();
+        player.stage(&binding, Stage::Active).await.is_some_and(|active| active.version == 7)
+    })
+    .await;
+    assert_eq!(plugin_frame_digests(&renderer), vec![Sha256Digest::of(&third).to_hex()]);
+    assert_presentation_untouched(&player, &renderer, &initial, activations, &item).await;
+
+    // Remove: only the plugin surface goes away.
+    promote(8, json!([])).await;
+    assert_presentation_untouched(&player, &renderer, &initial, activations, &item).await;
+    let removed = renderer.log.lock().unwrap().plugins.last().unwrap().clone();
+    assert!(removed.plugins.is_empty() && removed.plugin_frames.is_empty());
+    renderer.stop();
+    player.stop().await;
+}
+
+async fn plugin_revision_case(synchronized: bool) {
+    let harness = Harness::new().await;
+    let video = Asset::new("video", "video/mp4");
+    harness.fake.add_asset(&video, AssetMode::Serve);
+    let document = if synchronized {
+        grouped(harness.screen, 3, &[&video], &[uuid::Uuid::new_v4()])
+    } else {
+        manifest(harness.screen, 3, &[&video])
+    };
+    harness.fake.set_manifest(document);
+    let player = harness.start().await;
+    let renderer = FakeRenderer::connect(&player.socket, Evidence::Auto).await;
+    let binding = harness.binding();
+    wait_until("initial video committed", || async {
+        player.stage(&binding, Stage::Active).await.is_some_and(|active| active.version == 3)
+    })
+    .await;
+    let initial = renderer.last().unwrap();
+    let activations = renderer.activation_count();
+    let current_item = player.context.presentation.lock().await.current_item();
+    let mut document = player.stage(&binding, Stage::Active).await.unwrap().document;
+    for version in 4..7 {
+        document["manifestVersion"] = json!(version);
+        document["plugins"] = json!([{"id":"badge", "type":"countdown_bar", "version":1,
+            "config":{"label": format!("revision-{version}")}}]);
+        harness.fake.set_manifest(document.clone());
+        player.push();
+        wait_until("plugin-only promotion", || async {
+            player.stage(&binding, Stage::Active).await.is_some_and(|active| active.version == version)
+        })
+        .await;
+        let engine = player.context.presentation.lock().await;
+        assert_eq!(engine.current().unwrap().id, initial.activation_id);
+        assert_eq!(engine.current().unwrap().generation, initial.generation);
+        assert_eq!(engine.current_item(), current_item);
+        assert!(engine.current_is_accepted() && engine.current_has_activation_evidence());
+        drop(engine);
+        settle().await;
+        assert_eq!(renderer.activation_count(), activations, "no presentation activation for plugin state");
+        let latest = renderer.log.lock().unwrap().plugins.last().unwrap().clone();
+        assert_eq!(latest.plugins[0]["config"]["label"], format!("revision-{version}"));
+        assert_eq!(renderer.last().unwrap().content, initial.content, "media capabilities remain unchanged");
+        assert_eq!(renderer.last().unwrap().timing, initial.timing, "shared timeline remains unchanged");
+    }
+    document["manifestVersion"] = json!(7);
+    document["plugins"] = json!([]);
+    harness.fake.set_manifest(document.clone());
+    player.push();
+    wait_until("plugin removal promoted", || async {
+        player.stage(&binding, Stage::Active).await.is_some_and(|active| active.version == 7)
+    })
+    .await;
+    assert!(renderer.log.lock().unwrap().plugins.last().unwrap().plugins.is_empty());
+    assert_eq!(renderer.activation_count(), activations);
+    document["manifestVersion"] = json!(8);
+    document["playlist"]["items"][0]["durationMs"] = json!(20_000);
+    harness.fake.set_manifest(document);
+    player.push();
+    wait_until("changed presentation prepared", || async {
+        player.stage(&binding, Stage::Pending).await.is_some_and(|pending| pending.version == 8)
+    })
+    .await;
+    item_boundary(&renderer).await;
+    wait_until("real timing change promoted", || async {
+        player.stage(&binding, Stage::Active).await.is_some_and(|active| active.version == 8)
+    })
+    .await;
+    assert!(renderer.activation_count() > activations);
+    renderer.stop();
+    player.stop().await;
+}
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn assignment_prepares_activates_and_promotes_only_after_evidence() {
@@ -1208,6 +1562,18 @@ async fn assignment_prepares_activates_and_promotes_only_after_evidence() {
     assert!(heartbeat["lastHealthyPlaybackAt"].is_string());
     assert_eq!(heartbeat["webRuntimeVersion"], 0);
     assert!(heartbeat["nativePresentationCapabilities"].is_object());
+    // The two external ABIs are separate capabilities with separate versions.
+    assert_eq!(heartbeat["nativePresentationCapabilities"]["plugin.external-runtime"], 1);
+    assert_eq!(heartbeat["nativePresentationCapabilities"]["plugin.host"], 2);
+    assert_eq!(heartbeat["nativePresentationCapabilities"]["player.surface"], 1);
+    assert_eq!(heartbeat["nativePresentationCapabilities"]["player.presentation.provide"], 1);
+    // Events need a transport and no native service exists, so neither is reported.
+    assert!(heartbeat["nativePresentationCapabilities"].get("player.events").is_none());
+    assert!(heartbeat["nativePresentationCapabilities"].get("player.reference.signal").is_none());
+    assert_eq!(
+        heartbeat["nativePresentationCapabilities"]["widget.external-runtime"],
+        edge_protocol::frames::EXTERNAL_RUNTIME_FRAME_VERSION
+    );
     renderer.stop();
     player.stop().await;
 }
@@ -1241,7 +1607,7 @@ async fn replacement_waits_for_an_item_boundary_then_commits() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn rejected_pending_trial_restores_active_without_retrying_failed_version() {
+async fn rejected_pending_trial_restores_active_and_holds_the_failed_version_back() {
     let harness = Harness::new().await;
     let first = Asset::new("first", "image/png");
     let (player, initial_renderer) = harness.committed(&first, 3).await;
@@ -1265,9 +1631,75 @@ async fn rejected_pending_trial_restores_active_without_retrying_failed_version(
     let count = renderer.activation_count();
     item_boundary(&renderer).await;
     settle().await;
-    assert_eq!(renderer.activation_count(), count, "the failed version is not retried");
+    assert_eq!(renderer.activation_count(), count, "the failed version is held back, not retried at once");
     assert_eq!(player.stage(&binding, Stage::Active).await.unwrap().version, 3);
     assert_eq!(player.stage(&binding, Stage::Pending).await.unwrap().version, 4);
+    // The server sees the failure, not a manifest that is still preparing,
+    // and the hold is durable: Core retries it on a bounded backoff.
+    let heartbeat = heartbeat(&player.context).await;
+    assert_eq!(heartbeat["activeManifestVersion"], 3);
+    assert!(heartbeat.get("pendingManifestVersion").is_none(), "{heartbeat}");
+    assert_eq!(heartbeat["lastSynchronizationError"], "activation_trial_failed:renderer_refused");
+    let trial = player
+        .context
+        .db()
+        .unwrap()
+        .run(move |c| manifests::trial(c, &binding))
+        .await
+        .unwrap()
+        .expect("a durable trial record");
+    assert_eq!((trial.failures, trial.state), (1, manifests::TrialState::Failed));
+    renderer.stop();
+    player.stop().await;
+}
+
+/// The Runtime isolates a failed item and keeps rotating. That failure once
+/// failed the whole trial, so a takeover whose first item could not load was
+/// reverted to the superseded presentation until the daemon restarted.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_item_failure_during_a_takeover_trial_does_not_revert_the_takeover() {
+    let harness = Harness::new().await;
+    let first = Asset::new("first", "image/png");
+    let (player, renderer) = harness.committed(&first, 3).await;
+    renderer.stop();
+    let renderer = FakeRenderer::connect(&player.socket, Evidence::AcceptOnly).await;
+    wait_for("the committed presentation after reconnect", || renderer.last().filter(|a| shows(a, &first))).await;
+    let binding = harness.binding();
+
+    let broken = Asset::new("broken", "image/png");
+    let urgent = Asset::new("urgent", "image/png");
+    harness.fake.add_asset(&broken, AssetMode::Serve);
+    harness.fake.add_asset(&urgent, AssetMode::Serve);
+    let takeover_playlist = uuid::Uuid::new_v4().to_string();
+    let (broken_item, urgent_item) = (uuid::Uuid::new_v4(), uuid::Uuid::new_v4());
+    harness.fake.set_manifest(with(manifest(harness.screen, 4, &[&first, &broken, &urgent]), |m| {
+        m["playlist"]["items"] = json!([first.item(uuid::Uuid::new_v4())]);
+        m["playlists"] = json!([{"id": takeover_playlist, "revision": 1, "name": "Alert",
+            "items": [broken.item(broken_item), urgent.item(urgent_item)]}]);
+        m["takeover"] = json!({"id": uuid::Uuid::new_v4().to_string(), "playlistId": takeover_playlist,
+            "activatedAt": Timestamp::from_unix_millis(now_ms() - 60_000).unwrap().to_string(),
+            "expiresAt": Timestamp::from_unix_millis(now_ms() + 3_600_000).unwrap().to_string()});
+    }));
+    player.push();
+    let grants = |activation: &PresentationActivate, asset: &Asset| {
+        activation.content.iter().any(|content| content.size_bytes == asset.bytes.len() as u64)
+    };
+    let trial = wait_for("the takeover trial", || {
+        renderer.last().filter(|a| grants(a, &broken) && grants(a, &urgent) && !grants(a, &first))
+    })
+    .await;
+    let count = renderer.activation_count();
+    renderer.item_error(&trial, &broken_item.to_string()).await;
+    settle().await;
+    assert_eq!(renderer.activation_count(), count, "an isolated item failure does not revert the takeover");
+    renderer.evidence(&trial, EvidenceKind::ItemStarted, Some(&urgent_item.to_string())).await;
+    renderer.evidence(&trial, EvidenceKind::ImageShown, Some(&urgent_item.to_string())).await;
+    wait_until("the takeover promotes", || async {
+        player.stage(&binding, Stage::Active).await.is_some_and(|m| m.version == 4)
+    })
+    .await;
+    assert_eq!(renderer.activation_count(), count);
+    assert!(heartbeat(&player.context).await.get("lastSynchronizationError").is_none());
     renderer.stop();
     player.stop().await;
 }
@@ -1426,9 +1858,9 @@ async fn invalid_manifests_never_replace_the_committed_presentation() {
     let other = Asset::new("other", "image/png");
     harness.fake.add_asset(&other, AssetMode::Serve);
 
+    // Versions are labels; a restored server can validly report a lower one.
     let cases: Vec<(&str, Value)> = vec![
         ("another screen", manifest(ScreenId::from_uuid(uuid::Uuid::new_v4()), 4, &[&other])),
-        ("an older version", manifest(harness.screen, 2, &[&other])),
         ("an unknown schema", with(manifest(harness.screen, 4, &[&other]), |m| m["schemaVersion"] = json!(99))),
         (
             "a hash claim that is not SHA-256",
@@ -1856,16 +2288,38 @@ async fn outside_active_hours_the_screen_rests_until_a_takeover_outranks_it() {
         renderer.last().filter(|a| matches!(a.presentation, PresentationDocument::Sleep { .. }))
     })
     .await;
-    let PresentationDocument::Sleep { display, text, text_color } = &sleeping.presentation else { unreachable!() };
+    let PresentationDocument::Sleep { display, text, text_color, wake_animation } = &sleeping.presentation else {
+        unreachable!()
+    };
     assert_eq!(display.as_ref().map(|d| d.as_str()), Some("custom_text"));
     assert_eq!(text.as_ref().map(|t| t.as_str()), Some("Closed for the night"));
     assert_eq!(text_color.as_ref().map(|t| t.as_str()), Some("#AABBCC"));
+    assert_eq!(*wake_animation, Some(true), "the wake animation is on unless the policy turns it off");
     assert_eq!(heartbeat(&player.context).await["playbackState"], "sleep");
     // Content never reached the screen, so nothing was promoted on evidence.
     let binding = harness.binding();
     assert!(player.stage(&binding, Stage::Active).await.is_none());
     tokio::time::sleep(Duration::from_secs(1)).await;
     assert!(!renderer.log.lock().unwrap().activations.iter().any(|a| shows(a, &asset)));
+
+    // Off-hours is an intentional policy surface, not stalled playback. Drive
+    // synthetic supervision well past the complete recovery window and prove
+    // it neither executes a recovery rung nor latches safe mode.
+    {
+        let mut engine = player.context.presentation.lock().await;
+        let restart_count = engine.restart_count();
+        let mut at = now_ms() + 10 * 60_000;
+        for _ in 0..40 {
+            assert_eq!(engine.tick(at), player_core::HealAction::None);
+            at += 100_000;
+        }
+        assert!(!engine.is_safe_mode());
+        assert_eq!(engine.restart_count(), restart_count);
+        let snapshot = engine.recovery_report().snapshot;
+        assert_eq!((snapshot.escalation_step, snapshot.ladder_runs, snapshot.last_action_at_ms), (0, 0, None));
+    }
+    assert_eq!(heartbeat(&player.context).await["safeMode"], false);
+    assert!(matches!(renderer.last().unwrap().presentation, PresentationDocument::Sleep { .. }));
 
     let urgent = Asset::new("urgent", "image/png");
     harness.fake.add_asset(&urgent, AssetMode::Serve);
@@ -1949,6 +2403,10 @@ async fn commands_run_at_most_once_across_redelivery_and_restart() {
     player.stop().await;
 }
 
+async fn stored_safe_mode(player: &Player) -> bool {
+    player.context.db().unwrap().run(|c| edge_state::repo::renderer::get(c)).await.unwrap().safe_mode
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn safe_mode_holds_its_surface_until_exit_safe_mode_and_sync_now_reconciles() {
     let harness = Harness::new().await;
@@ -1978,12 +2436,17 @@ async fn safe_mode_holds_its_surface_until_exit_safe_mode_and_sync_now_reconcile
     }
     assert!(matches!(renderer.last().unwrap().presentation, PresentationDocument::SafeMode { .. }));
     assert_eq!(heartbeat(&player.context).await["safeMode"], true);
+    // Several overlapping persists, as the supervisor loop and commands issue,
+    // all store the engine's state at their own turn.
+    futures_util::future::join_all((0..8).map(|_| tilecastd::presentation::persist_supervision(&player.context))).await;
+    assert!(stored_safe_mode(&player).await, "safe mode is durable once entered");
 
     let exit = harness.fake.offer("exit_safe_mode", uuid::Uuid::new_v4(), json!({}));
     player.context.command_wake.notify_one();
     wait_for("content after safe mode", || renderer.last().filter(|a| shows(a, &asset))).await;
     wait_for("the result", || harness.fake.results_for(&exit).into_iter().next()).await;
     assert_eq!(harness.fake.results_for(&exit)[0]["code"], "safe_mode_cleared");
+    assert!(!stored_safe_mode(&player).await, "exiting safe mode is durable, so a restart stays out of it");
 
     let before = harness.fake.manifest_requests.load(Ordering::SeqCst);
     let sync = harness.fake.offer("sync_now", uuid::Uuid::new_v4(), json!({}));
@@ -1991,6 +2454,163 @@ async fn safe_mode_holds_its_surface_until_exit_safe_mode_and_sync_now_reconcile
     wait_for("the sync result", || harness.fake.results_for(&sync).into_iter().next()).await;
     assert_eq!(harness.fake.results_for(&sync)[0]["code"], "synchronized");
     assert!(harness.fake.manifest_requests.load(Ordering::SeqCst) > before, "sync_now reconciled the manifest");
+    renderer.stop();
+    player.stop().await;
+}
+
+// ------------------------------------------------------------ playback health
+
+/// A layout item with two zones, assigned and committed. The renderer accepts
+/// but reports nothing until the test does, as a Runtime would.
+async fn layout_player(harness: &Harness) -> (Player, FakeRenderer, PresentationActivate, String) {
+    let background = Asset::new("background", "image/png");
+    harness.fake.add_asset(&background, AssetMode::Serve);
+    let layout = uuid::Uuid::new_v4().to_string();
+    let item = uuid::Uuid::new_v4().to_string();
+    harness.fake.set_manifest(with(manifest(harness.screen, 3, &[&background]), |m| {
+        m["schemaVersion"] = json!(13);
+        m["layouts"] = json!([{"id": layout, "document": {"schemaVersion": 2,
+            "canvas": {"width": 1920, "height": 1080, "backgroundAssetId": background.asset_id.to_string(),
+                "backgroundVariantId": background.variant_id.to_string()},
+            "placements": []}}]);
+        m["playlist"]["items"] = json!([{"id": item, "assetId": layout, "layoutId": layout, "assetType": "layout",
+            "deliveryPolicy": "stream", "durationMs": 5000, "fitMode": "contain", "transition": "none",
+            "audioEnabled": false, "volume": 0}]);
+    }));
+    let player = harness.start().await;
+    let renderer = FakeRenderer::connect(&player.socket, Evidence::AcceptOnly).await;
+    let activation = wait_for("the layout activation", || {
+        renderer.last().filter(|a| matches!(&a.presentation, PresentationDocument::Playing { .. }))
+    })
+    .await;
+    let (item_id, _) = first_item(&activation).unwrap();
+    (player, renderer, activation, item_id)
+}
+
+/// What the Runtime reports as a layout starts: the item, the zones it
+/// mounted, the layout and the zones that have rendered.
+async fn start_layout(renderer: &FakeRenderer, activation: &PresentationActivate, item: &str, rendered: &[&str]) {
+    renderer.evidence(activation, EvidenceKind::ItemStarted, Some(item)).await;
+    for zone in ["clock", "banner"] {
+        renderer.zone_evidence(activation, EvidenceKind::LayoutZoneDeclared, item, zone).await;
+    }
+    renderer.evidence(activation, EvidenceKind::LayoutShown, Some(item)).await;
+    for zone in rendered {
+        renderer.zone_evidence(activation, EvidenceKind::LayoutZoneRendered, item, zone).await;
+    }
+}
+
+fn progress_report(
+    engine: &tilecastd::presentation::PresentationEngine,
+    kind: EvidenceKind,
+    item: &str,
+    zone: Option<&str>,
+) -> RendererProgress {
+    let current = engine.current().expect("an activation");
+    RendererProgress {
+        activation: ActivationRef { activation_id: current.id, generation: current.generation },
+        item_id: Some(SafeText::new(item.to_owned()).unwrap()),
+        kind,
+        zone_id: zone.map(|zone| SafeText::new(zone.to_owned()).unwrap()),
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_static_layout_with_periodic_liveness_stays_healthy_for_hours() {
+    let harness = Harness::new().await;
+    let (player, renderer, activation, item) = layout_player(&harness).await;
+    start_layout(&renderer, &activation, &item, &["clock", "banner"]).await;
+    let binding = harness.binding();
+    wait_until("promotion on layout evidence", || async { player.stage(&binding, Stage::Active).await.is_some() })
+        .await;
+
+    // Eight hours in thirty-second steps: the Runtime reports `layout_alive`
+    // and nothing else. Beta.4 treated the first three silent minutes as a
+    // stall and walked the recovery ladder into Safe Mode from here.
+    let mut engine = player.context.presentation.lock().await;
+    let connection = engine.renderer_connection().expect("a connected renderer");
+    let restarts = engine.restart_count();
+    let started = now_ms();
+    for step in 1..=(8 * 3600 / 30) {
+        let at = started + step * 30_000;
+        let report = progress_report(&engine, EvidenceKind::LayoutAlive, &item, None);
+        engine.progress_for(connection, &report, Timestamp::from_unix_millis(at).unwrap());
+        assert_eq!(engine.tick(at), player_core::HealAction::None, "step {step}");
+    }
+    assert!(!engine.is_safe_mode());
+    assert_eq!(engine.restart_count(), restarts);
+    assert!(engine.playback_health(started + 8 * 3_600_000).is_healthy());
+    let snapshot = engine.recovery_report().snapshot;
+    assert_eq!((snapshot.escalation_step, snapshot.ladder_runs, snapshot.last_action_at_ms), (0, 0, None));
+    drop(engine);
+    renderer.stop();
+    player.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_zone_that_never_renders_still_reaches_safe_mode_and_previews_stay_protected() {
+    use player_core::PreviewHost as _;
+    let harness = Harness::new().await;
+    let (player, renderer, activation, item) = layout_player(&harness).await;
+    start_layout(&renderer, &activation, &item, &["clock"]).await;
+    let binding = harness.binding();
+
+    // Promotion needs a first render from every declared zone, so the pending
+    // manifest is not promoted while the banner is silent. Playback health is
+    // a separate judgment and still sees the stalled zone.
+    settle().await;
+    assert!(player.stage(&binding, Stage::Active).await.is_none(), "a silent zone must not promote the layout");
+
+    // The Runtime keeps reporting `layout_alive`, so only the zone that owes
+    // its first render is wrong. A reactivation restarts the Runtime's item,
+    // which reports the same broken layout again.
+    let mut actions = Vec::new();
+    {
+        let mut engine = player.context.presentation.lock().await;
+        let connection = engine.renderer_connection().expect("a connected renderer");
+        let started = now_ms();
+        let mut generation = engine.current().expect("an activation").generation;
+        for step in 1..=(6 * 3600 / 30) {
+            let at = started + step * 30_000;
+            let when = Timestamp::from_unix_millis(at).unwrap();
+            let report = |engine: &_, kind, zone| progress_report(engine, kind, &item, zone);
+            if engine.current().expect("an activation").generation != generation {
+                generation = engine.current().unwrap().generation;
+                for (kind, zone) in [
+                    (EvidenceKind::ItemStarted, None),
+                    (EvidenceKind::LayoutZoneDeclared, Some("clock")),
+                    (EvidenceKind::LayoutZoneDeclared, Some("banner")),
+                    (EvidenceKind::LayoutShown, None),
+                    (EvidenceKind::LayoutZoneRendered, Some("clock")),
+                ] {
+                    let r = report(&engine, kind, zone);
+                    engine.progress_for(connection, &r, when);
+                }
+            }
+            let r = report(&engine, EvidenceKind::LayoutAlive, None);
+            engine.progress_for(connection, &r, when);
+            let action = engine.tick(at);
+            if action != player_core::HealAction::None {
+                actions.push((step * 30, action));
+            }
+            if engine.is_safe_mode() {
+                break;
+            }
+        }
+        assert!(engine.is_safe_mode(), "a zone that never renders is real: {actions:?}");
+    }
+    assert_eq!(actions[0].1, player_core::HealAction::Reactivate);
+    assert!(actions[0].0 > 5 * 60, "liveness holds recovery off only until the zone's tolerance: {actions:?}");
+    assert_eq!(actions.last().unwrap().1, player_core::HealAction::EnterSafeMode);
+    wait_for("the safe-mode surface", || {
+        renderer.last().filter(|a| matches!(a.presentation, PresentationDocument::SafeMode { .. }))
+    })
+    .await;
+    // Fixing the trigger does not open the protected state to capture.
+    assert_eq!(
+        player.context.capture_preview(640, 360, 4096).await.unwrap_err(),
+        player_core::CaptureError::ProtectedState
+    );
     renderer.stop();
     player.stop().await;
 }
@@ -2921,7 +3541,7 @@ async fn watch_live_drops_queued_frames_across_a_protected_reconnect() {
     wait_long("live frames before disconnect", 60, async || live_frames_for(&harness.fake, &session) >= 2).await;
 
     // Drop the socket and refuse reconnects while the producer keeps running,
-    // so a latest frame can remain pending in the watch slot.
+    // so a latest frame can remain pending in the outbox.
     let connections = harness.fake.socket_connections.load(Ordering::SeqCst);
     harness.fake.socket_enabled.store(false, Ordering::SeqCst);
     harness.fake.socket_generation.fetch_add(1, Ordering::SeqCst);
@@ -2943,8 +3563,7 @@ async fn watch_live_drops_queued_frames_across_a_protected_reconnect() {
         renderer.last().filter(|a| matches!(a.presentation, PresentationDocument::SafeMode { .. }))
     })
     .await;
-    let queued = player.context.live_frames.subscribe();
-    wait_long("the pending live frame to be cleared", 10, async || queued.borrow().is_none()).await;
+    wait_long("the pending live frame to be cleared", 10, async || player.context.live_outbox.is_empty()).await;
     let before_reconnect = live_frames_for(&harness.fake, &session);
 
     // Reconnect while still protected. The socket owner checks the current
@@ -3004,6 +3623,776 @@ async fn watch_live_safe_mode_emits_no_frames() {
     player.context.command_wake.notify_one();
     wait_for("the result", || harness.fake.results_for(&exit).into_iter().next()).await;
     wait_long("live frames after safe mode", 60, async || live_frames_for(&harness.fake, &session) > frames).await;
+    renderer.stop();
+    player.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn heartbeat_reports_recovery_position_and_last_restart() {
+    let harness = Harness::new().await;
+    let player = harness.start().await;
+    let renderer = FakeRenderer::connect(&player.socket, Evidence::AcceptOnly).await;
+    // A healthy player reports its ladder position and omits every unknown
+    // renderer fact rather than zeroing it.
+    let fresh = heartbeat(&player.context).await;
+    assert_eq!(fresh["recoveryLevel"], 0);
+    assert_eq!(fresh["recoveryCount"], 0);
+    assert_eq!(fresh["rendererRestartCount"], 0);
+    assert!(fresh.get("lastRendererFailure").is_none());
+    assert!(fresh.get("lastRendererRestartAt").is_none());
+    assert!(fresh.get("lastRendererRestartReason").is_none());
+    assert!(fresh.get("safeModeReason").is_none());
+    // An explicit restart is reported with its reason and time.
+    let at = player.context.now().unix_millis();
+    assert!(player.context.presentation.lock().await.restart_renderer("command", at));
+    let restarted = heartbeat(&player.context).await;
+    assert_eq!(restarted["rendererRestartCount"], 1);
+    assert_eq!(restarted["lastRendererRestartReason"], "command");
+    assert!(restarted.get("lastRendererRestartAt").is_some());
+    renderer.stop();
+    player.stop().await;
+}
+
+fn playing_order(activation: &PresentationActivate) -> Vec<String> {
+    let PresentationDocument::Playing { items, .. } = &activation.presentation else { return Vec::new() };
+    items.iter().map(|item| item.id.as_str().to_owned()).collect()
+}
+
+async fn read_checkpoint(player: &Player) -> Option<edge_state::repo::playback_checkpoint::PlaybackCheckpoint> {
+    player.context.db().unwrap().run(|c| edge_state::repo::playback_checkpoint::get(c)).await.unwrap()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn accepted_item_evidence_writes_the_resume_checkpoint() {
+    let harness = Harness::new().await;
+    let first = Asset::new("first", "image/png");
+    let second = Asset::new("second", "image/png");
+    harness.fake.add_asset(&first, AssetMode::Serve);
+    harness.fake.add_asset(&second, AssetMode::Serve);
+    harness.fake.set_manifest(manifest(harness.screen, 3, &[&first, &second]));
+    let player = harness.start().await;
+    let renderer = FakeRenderer::connect(&player.socket, Evidence::AcceptOnly).await;
+    let activation =
+        wait_for("the playlist activation", || renderer.last().filter(|a| playing_order(a).len() == 2)).await;
+    let order = playing_order(&activation);
+    // Raw progress is not a checkpoint: only accepted item evidence writes.
+    renderer.evidence(&activation, EvidenceKind::ItemStarted, Some(&order[1])).await;
+    wait_until("the checkpoint write", || async { read_checkpoint(&player).await.is_some() }).await;
+    let checkpoint = read_checkpoint(&player).await.unwrap();
+    assert_eq!(checkpoint.item_id, order[1]);
+    assert_eq!(checkpoint.manifest_version, 3);
+    assert!(!checkpoint.manifest_digest.is_empty());
+    assert_eq!(checkpoint.screen_id, harness.screen.to_string());
+    assert_eq!(checkpoint.installation_id, harness.installation.to_string());
+    renderer.stop();
+    player.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cold_start_resumes_the_checkpointed_item() {
+    let harness = Harness::new().await;
+    let first = Asset::new("first", "image/png");
+    let second = Asset::new("second", "image/png");
+    harness.fake.add_asset(&first, AssetMode::Serve);
+    harness.fake.add_asset(&second, AssetMode::Serve);
+    harness.fake.set_manifest(manifest(harness.screen, 3, &[&first, &second]));
+    let player = harness.start().await;
+    let renderer = FakeRenderer::connect(&player.socket, Evidence::AcceptOnly).await;
+    let activation =
+        wait_for("the playlist activation", || renderer.last().filter(|a| playing_order(a).len() == 2)).await;
+    let order = playing_order(&activation);
+    renderer.evidence(&activation, EvidenceKind::ItemStarted, Some(&order[1])).await;
+    renderer.evidence(&activation, EvidenceKind::ImageShown, Some(&order[1])).await;
+    let binding = harness.binding();
+    wait_until("promotion", || async { player.stage(&binding, Stage::Active).await.is_some() }).await;
+    wait_until("the checkpoint write", || async { read_checkpoint(&player).await.is_some() }).await;
+    renderer.stop();
+    player.stop().await;
+
+    // A cold start on the same state resumes at the checkpointed item, and
+    // the resumed order sticks: no later activation reorders to the head.
+    let player = harness.start().await;
+    let renderer = FakeRenderer::connect(&player.socket, Evidence::AcceptOnly).await;
+    let resumed = wait_for("the resumed activation", || renderer.last().filter(|a| playing_order(a).len() == 2)).await;
+    assert_eq!(playing_order(&resumed)[0], order[1]);
+    settle().await;
+    // Renderer readiness can deliver the startup idle surface before the
+    // cached manifest is projected. Only playlist activations indicate churn.
+    let playlist_orders: Vec<_> =
+        renderer.log.lock().unwrap().activations.iter().map(playing_order).filter(|order| !order.is_empty()).collect();
+    assert_eq!(playlist_orders, vec![vec![order[1].clone(), order[0].clone()]], "the resumed order sticks");
+    renderer.stop();
+    player.stop().await;
+}
+
+// ------------------------------------------------------------ PR4: authenticated large-video streaming
+
+/// A manifest whose video claims `file_size` bytes under `policy`. The
+/// origin serves `mode` for its download path; the claim and the bytes
+/// only meet for ranges the test reads back.
+fn stream_manifest(screen: ScreenId, version: i64, asset: &Asset, file_size: usize, policy: &str) -> Value {
+    let mut document = manifest(screen, version, &[asset]);
+    document["assets"][0]["fileSize"] = json!(file_size);
+    document["playlist"]["items"][0]["deliveryPolicy"] = json!(policy);
+    document
+}
+
+/// One media-socket request from the test process. The fake renderer
+/// connected from this same process, so lineage accepts the peer.
+async fn media_ask(player: &Player, request: Value) -> (Value, Vec<u8>) {
+    use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+    let path = tilecastd::media_channel::socket_path(&player.context.paths.runtime_dir);
+    let mut stream = tokio::net::UnixStream::connect(&path).await.unwrap();
+    let body = serde_json::to_vec(&request).unwrap();
+    stream.write_all(&(body.len() as u32).to_be_bytes()).await.unwrap();
+    stream.write_all(&body).await.unwrap();
+    let mut header = [0u8; 4];
+    stream.read_exact(&mut header).await.unwrap();
+    let mut reply = vec![0u8; u32::from_be_bytes(header) as usize];
+    stream.read_exact(&mut reply).await.unwrap();
+    let mut payload = Vec::new();
+    stream.read_to_end(&mut payload).await.unwrap();
+    (serde_json::from_slice(&reply).unwrap(), payload)
+}
+
+fn activation_capability(activation: &PresentationActivate) -> String {
+    activation.content[0].uri.as_str().trim_start_matches("tcmedia://cap/").to_owned()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn oversize_automatic_video_streams_without_downloading() {
+    let harness = Harness::new().await;
+    let video = Asset::new("big.mp4", "video/mp4");
+    const CLAIMED: usize = 200_000;
+    harness.fake.add_asset(&video, AssetMode::Stream(CLAIMED));
+    harness.fake.set_manifest(stream_manifest(harness.screen, 1, &video, CLAIMED, "automatic"));
+    // Threshold 4_000: the 200 KB claim streams, a download would fail.
+    let mut config = harness.config();
+    config.cas.limit_bytes = 8_000;
+    let player = harness.start_killable(config, Environment::default()).await;
+    let renderer = FakeRenderer::connect(&player.socket, Evidence::Auto).await;
+    wait_for("the stream activation", || renderer.last().filter(|a| shows_sized(a, &video, CLAIMED as u64))).await;
+    assert_eq!(harness.fake.served_full.load(Ordering::SeqCst), 0, "preparation never downloads a stream claim");
+    // The heartbeat reports the capability and the uncached content.
+    let beat = heartbeat(&player.context).await;
+    assert_eq!(beat["streamBackedAssetCount"], 1);
+    assert_eq!(beat["nativePresentationCapabilities"]["media-streaming"], 1);
+    // The renderer's opaque capability reads origin ranges with the
+    // manifest's size, and the reply leaks no path or credential.
+    let activation = renderer.last().unwrap();
+    assert!(!serde_json::to_string(&activation).unwrap().contains("api/v1"));
+    let token = activation_capability(&activation);
+    let socket = tilecastd::media_channel::socket_path(&player.context.paths.runtime_dir);
+    assert!(socket.exists(), "the media socket is bound");
+    let (head, _) = media_ask(&player, json!({"op": "head", "capability": token})).await;
+    assert_eq!(head, json!({"status": "ok", "sizeBytes": CLAIMED, "mimeType": "video/mp4"}));
+    let (reply, payload) =
+        media_ask(&player, json!({"op": "read", "capability": token, "offset": 1000, "length": 64})).await;
+    assert_eq!(reply, json!({"status": "ok", "length": 64}));
+    assert_eq!(payload, stream_bytes(1000, 1063).to_vec());
+    // Seeking backwards re-reads an earlier range, not a replayed prefix.
+    let (reply, payload) =
+        media_ask(&player, json!({"op": "read", "capability": token, "offset": 8, "length": 4})).await;
+    assert_eq!(reply, json!({"status": "ok", "length": 4}));
+    assert_eq!(payload, stream_bytes(8, 11).to_vec());
+    // Positive renderer evidence still promotes the stream manifest.
+    let binding = harness.binding();
+    wait_until("promotion", || async { player.stage(&binding, Stage::Active).await.is_some_and(|m| m.version == 1) })
+        .await;
+    assert_eq!(harness.fake.served_full.load(Ordering::SeqCst), 0, "promotion fetches nothing either");
+    renderer.stop();
+    player.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn explicit_download_beyond_cache_fails_preparation_visibly() {
+    let harness = Harness::new().await;
+    let video = Asset::new("huge.mp4", "video/mp4");
+    harness.fake.add_asset(&video, AssetMode::Serve);
+    harness.fake.set_manifest(stream_manifest(harness.screen, 1, &video, 200_000, "download"));
+    let mut config = harness.config();
+    config.cas.limit_bytes = 8_000;
+    let player = harness.start_killable(config, Environment::default()).await;
+    let renderer = FakeRenderer::connect(&player.socket, Evidence::AcceptOnly).await;
+    let binding = harness.binding();
+    // Explicit `download` never falls back to streaming: preparation fails
+    // with a typed reason, and nothing becomes pending.
+    let reason = player.prepared_as(&binding, "failed").await;
+    assert_eq!(reason.as_deref(), Some("media_cache_too_small"));
+    assert!(player.stage(&binding, Stage::Pending).await.is_none());
+    assert!(player.stage(&binding, Stage::Active).await.is_none());
+    wait_until("cache capacity error in the heartbeat", || async {
+        heartbeat(&player.context).await["lastSynchronizationError"] == "media_cache_too_small"
+    })
+    .await;
+    renderer.stop();
+    player.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn origin_that_ignores_ranges_is_rejected_not_replayed() {
+    let harness = Harness::new().await;
+    let video = Asset::new("flat.mp4", "video/mp4");
+    const CLAIMED: usize = 200_000;
+    harness.fake.add_asset(&video, AssetMode::IgnoreRange);
+    harness.fake.set_manifest(stream_manifest(harness.screen, 1, &video, CLAIMED, "automatic"));
+    let mut config = harness.config();
+    config.cas.limit_bytes = 8_000;
+    let player = harness.start_killable(config, Environment::default()).await;
+    let renderer = FakeRenderer::connect(&player.socket, Evidence::Auto).await;
+    // Preparation still succeeds (streams never fetch); the read fails
+    // because a 200 is not the exact 206 the grant requires.
+    wait_for("the stream activation", || renderer.last().filter(|a| shows_sized(a, &video, CLAIMED as u64))).await;
+    let token = activation_capability(&renderer.last().unwrap());
+    let (reply, payload) =
+        media_ask(&player, json!({"op": "read", "capability": token, "offset": 0, "length": 16})).await;
+    assert_eq!(reply, json!({"status": "denied", "reason": "range_rejected"}));
+    assert!(payload.is_empty());
+    renderer.stop();
+    player.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn unavailable_stream_keeps_the_committed_manifest() {
+    let harness = Harness::new().await;
+    let image = Asset::new("stable.png", "image/png");
+    let video = Asset::new("fragile.mp4", "video/mp4");
+    const CLAIMED: usize = 200_000;
+    let mut config = harness.config();
+    config.cas.limit_bytes = 8_000;
+    // v1 commits an ordinary cached image first.
+    harness.fake.add_asset(&image, AssetMode::Serve);
+    harness.fake.set_manifest(manifest(harness.screen, 1, &[&image]));
+    let player = harness.start_killable(config, Environment::default()).await;
+    let renderer = FakeRenderer::connect(&player.socket, Evidence::Auto).await;
+    let binding = harness.binding();
+    wait_until("v1 promotion", || async {
+        player.stage(&binding, Stage::Active).await.is_some_and(|m| m.version == 1)
+    })
+    .await;
+    // v2 streams; it activates and promotes without downloading.
+    harness.fake.add_asset(&video, AssetMode::Stream(CLAIMED));
+    harness.fake.set_manifest(stream_manifest(harness.screen, 2, &video, CLAIMED, "automatic"));
+    player.push();
+    wait_until("the pending v2", || async {
+        player.stage(&binding, Stage::Pending).await.is_some_and(|m| m.version == 2)
+    })
+    .await;
+    item_boundary(&renderer).await;
+    wait_for("the v2 activation", || renderer.last().filter(|a| shows_sized(a, &video, CLAIMED as u64))).await;
+    wait_until("v2 promotion", || async {
+        player.stage(&binding, Stage::Active).await.is_some_and(|m| m.version == 2)
+    })
+    .await;
+    let full_before = harness.fake.served_full.load(Ordering::SeqCst);
+    let activations = renderer.activation_count();
+    // The origin loses the variant mid-playback: reads fail typed, and
+    // the committed manifest stands — no rollback, no repair loop, no
+    // re-activation.
+    harness.fake.set_mode(&video, AssetMode::Missing);
+    let token = activation_capability(&renderer.last().unwrap());
+    let (reply, payload) =
+        media_ask(&player, json!({"op": "read", "capability": token, "offset": 0, "length": 16})).await;
+    assert_eq!(reply, json!({"status": "denied", "reason": "origin_not_found"}));
+    assert!(payload.is_empty());
+    settle().await;
+    assert_eq!(player.stage(&binding, Stage::Active).await.unwrap().version, 2);
+    assert_eq!(harness.fake.served_full.load(Ordering::SeqCst), full_before, "no repair download is attempted");
+    assert_eq!(renderer.activation_count(), activations, "the renderer is not re-driven");
+    renderer.stop();
+    player.stop().await;
+}
+
+// ------------------------------------------------------------ AirPlay Present (docs/tilecast-edge-airplay.md)
+
+use edge_protocol::airplay::{ControlEvent, ControlRequest, SessionId as AirplaySession, encode_line};
+use edge_state::repo::external_presentation::{self as airplay_store, ExternalPresentation, SessionState};
+
+const AIRPLAY_SESSION: &str = "3f2504e0-4f89-41d3-9a0c-0305e82c3301";
+
+/// The `tilecast-airplay` supervisor over its real control socket and line
+/// protocol, with UxPlay faked: `probe`, `start` (answered `advertising`
+/// unless `refuse_start`), and `stop`. The test sends sender events.
+struct FakeSupervisor {
+    requests: Arc<Mutex<Vec<ControlRequest>>>,
+    current: Arc<Mutex<Option<tokio::sync::mpsc::UnboundedSender<ControlEvent>>>>,
+    refuse_start: Arc<AtomicBool>,
+    task: tokio::task::JoinHandle<()>,
+}
+
+impl FakeSupervisor {
+    fn start(path: &Path) -> Self {
+        let _ = std::fs::remove_file(path);
+        let listener = tokio::net::UnixListener::bind(path).unwrap();
+        let requests = Arc::new(Mutex::new(Vec::new()));
+        let current = Arc::new(Mutex::new(None));
+        let refuse_start = Arc::new(AtomicBool::new(false));
+        let task = tokio::spawn({
+            let (requests, current, refuse_start) = (requests.clone(), current.clone(), refuse_start.clone());
+            async move {
+                loop {
+                    let Ok((stream, _)) = listener.accept().await else { return };
+                    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<ControlEvent>();
+                    *current.lock().unwrap() = Some(tx.clone());
+                    let (read, mut write) = stream.into_split();
+                    let (requests, refuse_start) = (requests.clone(), refuse_start.clone());
+                    tokio::spawn(async move {
+                        use tokio::io::{AsyncBufReadExt as _, AsyncWriteExt as _};
+                        let mut lines = tokio::io::BufReader::new(read).lines();
+                        loop {
+                            tokio::select! {
+                                line = lines.next_line() => {
+                                    let Ok(Some(line)) = line else { return };
+                                    let request = ControlRequest::decode(line.as_bytes()).unwrap();
+                                    requests.lock().unwrap().push(request.clone());
+                                    let answer = match request {
+                                        ControlRequest::Probe {} => ControlEvent::ProbeResult {
+                                            uxplay_version: Some(SafeText::new("1.73.7").unwrap()),
+                                            avahi_available: true,
+                                            limitation: None,
+                                        },
+                                        ControlRequest::Start { session_id, .. } if refuse_start.load(Ordering::SeqCst) => {
+                                            ControlEvent::Failed { session_id, code: ShortToken::new("uxplay_start_failed").unwrap() }
+                                        }
+                                        ControlRequest::Start { session_id, .. } => ControlEvent::Advertising { session_id },
+                                        ControlRequest::Stop { session_id } => ControlEvent::Stopped { session_id },
+                                    };
+                                    let _ = tx.send(answer);
+                                }
+                                event = rx.recv() => {
+                                    let Some(event) = event else { return };
+                                    if write.write_all(&encode_line(&event).unwrap()).await.is_err() {
+                                        return;
+                                    }
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+        });
+        Self { requests, current, refuse_start, task }
+    }
+
+    fn count(&self, kind: &str) -> usize {
+        self.requests
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|request| match request {
+                ControlRequest::Start { .. } => kind == "start",
+                ControlRequest::Stop { .. } => kind == "stop",
+                ControlRequest::Probe {} => kind == "probe",
+            })
+            .count()
+    }
+
+    fn send(&self, event: ControlEvent) {
+        let _ = self.current.lock().unwrap().as_ref().unwrap().send(event);
+    }
+
+    fn session() -> AirplaySession {
+        AirplaySession::new(AIRPLAY_SESSION).unwrap()
+    }
+}
+
+impl Drop for FakeSupervisor {
+    fn drop(&mut self) {
+        self.task.abort();
+    }
+}
+
+fn airplay_payload(expires_in_ms: i64) -> Value {
+    json!({
+        "provider": "airplay", "sessionId": AIRPLAY_SESSION, "role": "single", "phase": "start",
+        "targetType": "screen", "targetId": uuid::Uuid::new_v4().to_string(),
+        "gatewayScreenId": uuid::Uuid::new_v4().to_string(), "audioScreenId": "",
+        "receiverName": "-Lobby \"North\" 'A'", "pin": "7319", "deviceId": "02:5a:00:00:00:01",
+        "expiresAt": Timestamp::from_unix_millis(now_ms() + expires_in_ms).unwrap().to_string(),
+        "transport": "unicast", "videoPort": 42000, "audioPort": 42002, "destinations": [],
+        "multicastAddress": "", "profile": "720p30", "audioMode": "gateway_only"
+    })
+}
+
+fn external(activation: &PresentationActivate) -> Option<(bool, Option<String>)> {
+    match &activation.presentation {
+        PresentationDocument::ExternalPresentation { connected, source_id, session_id, receiver_name, .. } => {
+            assert_eq!(session_id.as_str(), AIRPLAY_SESSION);
+            assert_eq!(receiver_name.as_str(), "Lobby \"North\" 'A'", "normalized for the -n argument");
+            Some((*connected, source_id.as_ref().map(|id| id.as_str().to_owned())))
+        }
+        _ => None,
+    }
+}
+
+async fn command_result(harness: &Harness, id: &str) -> Value {
+    wait_for("the command result", || harness.fake.results_for(id).into_iter().next()).await
+}
+
+async fn airplay_row(player: &Player) -> Option<ExternalPresentation> {
+    player.context.db().unwrap().run(|c| airplay_store::get(c)).await.unwrap()
+}
+
+/// A renderer that relays AirPlay streams, after the committed presentation.
+async fn airplay_renderer(player: &Player, asset: &Asset) -> FakeRenderer {
+    let renderer = FakeRenderer::connect_with(
+        &player.socket,
+        Evidence::Auto,
+        &[edge_protocol::ipc::RENDERER_FEATURE_EXTERNAL_PRESENTATION_VIDEO],
+    )
+    .await;
+    wait_for("the committed presentation", || renderer.last().filter(|a| shows(a, asset))).await;
+    renderer
+}
+
+/// Prepare, sender connect and disconnect, redelivery, and stop: the session
+/// outranks signage, holds a revocable stream grant, keeps its secrets out of
+/// the heartbeat, and a stop returns to the current signage.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn airplay_present_outranks_signage_and_a_stop_returns_to_it() {
+    let harness = Harness::new().await;
+    let supervisor = FakeSupervisor::start(&harness.dir.path().join("airplay.sock"));
+    let asset = Asset::new("lobby", "image/png");
+    let (player, renderer) = harness.committed(&asset, 3).await;
+    renderer.stop();
+    let renderer = airplay_renderer(&player, &asset).await;
+
+    let group = harness.fake.offer("prepare_airplay_session", uuid::Uuid::new_v4(), {
+        let mut payload = airplay_payload(3_600_000);
+        payload["role"] = json!("gateway");
+        payload
+    });
+    assert_eq!(command_result(&harness, &group).await["code"], "airplay_group_unsupported");
+
+    let prepare = harness.fake.offer("prepare_airplay_session", uuid::Uuid::new_v4(), airplay_payload(3_600_000));
+    let result = command_result(&harness, &prepare).await;
+    assert_eq!((result["success"].as_bool(), result["code"].as_str()), (Some(true), Some("airplay_started")));
+    let ready = wait_for("the ready page", || renderer.last().filter(|a| external(a).is_some())).await;
+    let (connected, source) = external(&ready).unwrap();
+    assert!(!connected);
+    let source = source.expect("a stream grant for a renderer with the feature");
+    assert!(player.context.media_registry.lock().unwrap().present_active());
+    assert_eq!(supervisor.count("start"), 1);
+    assert_eq!(airplay_row(&player).await.unwrap().state, SessionState::Started);
+    let beat = heartbeat(&player.context).await;
+    assert_eq!(beat["externalPresentationState"], "waiting");
+    assert_eq!(beat["airplaySupported"], true);
+    assert_eq!(beat["airplayGroupSupported"], false);
+    assert_eq!(beat["airplayDecoder"], "avdec_h264");
+    assert_eq!(beat["airplayMaxProfile"], "720p30");
+    let text = beat.to_string();
+    assert!(!text.contains("7319") && !text.contains("02:5a:00"), "no secret in the heartbeat");
+
+    supervisor.send(ControlEvent::ClientConnected { session_id: FakeSupervisor::session() });
+    wait_for("the mirrored stream", || renderer.last().filter(|a| external(a) == Some((true, Some(source.clone())))))
+        .await;
+    supervisor.send(ControlEvent::ClientDisconnected { session_id: FakeSupervisor::session() });
+    wait_for("the ready page again", || renderer.last().filter(|a| external(a).is_some_and(|(c, _)| !c))).await;
+
+    // A redelivered prepare (a new delivery of the same session) changes nothing.
+    let again = harness.fake.offer("prepare_airplay_session", uuid::Uuid::new_v4(), airplay_payload(3_600_000));
+    assert_eq!(command_result(&harness, &again).await["code"], "airplay_started");
+    assert_eq!(supervisor.count("start"), 1, "no second UxPlay start");
+
+    let stop = harness.fake.offer("stop_airplay_session", uuid::Uuid::new_v4(), json!({"sessionId": AIRPLAY_SESSION}));
+    assert_eq!(command_result(&harness, &stop).await["code"], "airplay_stopped");
+    wait_for("signage again", || renderer.last().filter(|a| shows(a, &asset))).await;
+    assert!(!player.context.media_registry.lock().unwrap().present_active(), "the grant is revoked");
+    assert!(airplay_row(&player).await.is_none(), "the PIN and device ID are deleted with the row");
+    assert_eq!(supervisor.count("stop"), 1);
+    let beat = heartbeat(&player.context).await;
+    assert_eq!(beat["externalPresentationState"], "none");
+    assert_eq!(beat["externalPresentationSessionId"], AIRPLAY_SESSION);
+    let stop = harness.fake.offer("stop_airplay_session", uuid::Uuid::new_v4(), json!({"sessionId": AIRPLAY_SESSION}));
+    assert_eq!(command_result(&harness, &stop).await["code"], "airplay_already_stopped");
+    renderer.stop();
+    player.stop().await;
+}
+
+/// The renderer reports that its relay failed: mirrored video can no longer
+/// reach the screen, so the session ends with a stable reason and signage
+/// returns. A healthy tick, or another degraded reason, changes nothing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_airplay_session_ends_when_the_renderer_reports_a_failed_relay() {
+    use edge_protocol::ipc::event::{HealthState, RendererHealth};
+    let health = |state, reason: Option<&str>| {
+        Event::RendererHealth(RendererHealth {
+            state,
+            reason_code: reason.map(|reason| ShortToken::new(reason).unwrap()),
+            web_process_terminations: 0,
+            resident_bytes: None,
+        })
+    };
+    let harness = Harness::new().await;
+    let supervisor = FakeSupervisor::start(&harness.dir.path().join("airplay.sock"));
+    let asset = Asset::new("lobby", "image/png");
+    let (player, renderer) = harness.committed(&asset, 3).await;
+    renderer.stop();
+    let renderer = airplay_renderer(&player, &asset).await;
+    let prepare = harness.fake.offer("prepare_airplay_session", uuid::Uuid::new_v4(), airplay_payload(3_600_000));
+    assert_eq!(command_result(&harness, &prepare).await["code"], "airplay_started");
+    wait_for("the ready page", || renderer.last().filter(|a| external(a).is_some_and(|(_, source)| source.is_some())))
+        .await;
+
+    // Nothing that is not a relay fault ends the session.
+    renderer.client.send_event(health(HealthState::Healthy, None)).await.unwrap();
+    renderer.client.send_event(health(HealthState::Degraded, Some("web_process_terminated"))).await.unwrap();
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert_eq!(airplay_row(&player).await.unwrap().state, SessionState::Started);
+    assert_eq!(supervisor.count("stop"), 0);
+
+    renderer
+        .client
+        .send_event(health(HealthState::Degraded, Some(edge_protocol::ipc::HEALTH_EXTERNAL_PRESENTATION_UNAVAILABLE)))
+        .await
+        .unwrap();
+    wait_for("signage again", || renderer.last().filter(|a| shows(a, &asset))).await;
+    wait_for("the stop", || (supervisor.count("stop") == 1).then_some(())).await;
+    assert!(airplay_row(&player).await.is_none(), "the row goes with the session");
+    assert!(!player.context.media_registry.lock().unwrap().present_active(), "the grant is revoked");
+    assert_eq!(heartbeat(&player.context).await["externalPresentationState"], "none");
+    renderer.stop();
+    player.stop().await;
+}
+
+/// AirPlay is a per-screen beta: healthy dependencies stay blocked by default,
+/// a Player-config revision enables it without a restart, and disabling it
+/// again stops an active receiver.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn the_airplay_beta_switch_applies_live_and_stops_an_active_session_when_disabled() {
+    let mut harness = Harness::new().await;
+    harness.airplay_qualified = false;
+    let supervisor = FakeSupervisor::start(&harness.dir.path().join("airplay.sock"));
+    let asset = Asset::new("lobby", "image/png");
+    let (player, renderer) = harness.committed(&asset, 3).await;
+    renderer.stop();
+    let _renderer = airplay_renderer(&player, &asset).await;
+    let binding = harness.binding();
+
+    let blocked = harness.fake.offer("prepare_airplay_session", uuid::Uuid::new_v4(), airplay_payload(3_600_000));
+    let result = command_result(&harness, &blocked).await;
+    assert_eq!(result["code"], "airplay_not_ready");
+    assert!(result["message"].as_str().unwrap().contains("beta feature"), "{result}");
+    assert_eq!(supervisor.count("start"), 0, "the receiver stays off until this screen opts into the beta");
+
+    let beat = heartbeat(&player.context).await;
+    assert_eq!(beat["airplaySupported"], false);
+    assert_eq!(beat["airplayBetaEnabled"], false);
+    assert!(beat["airplayLimitation"].as_str().unwrap().contains("beta feature"), "{beat}");
+    assert_eq!(beat["airplayUxPlayInstalled"], true, "the probe's diagnostics stay visible");
+    assert_eq!(beat["airplayAvahiAvailable"], true);
+    assert_eq!(beat["airplayDecoder"], "avdec_h264");
+
+    let capability = tilecastd::airplay::capability(&player.context).await.unwrap();
+    assert_eq!(capability.state, edge_protocol::capability::CapabilityState::Blocked);
+    assert_eq!(capability.reason_code.as_ref().map(|code| code.as_str()), Some("beta_disabled"));
+
+    harness.fake.set_config(json!({
+        "schemaVersion": 1,
+        "configRevision": 2,
+        "features": {"airplayBetaEnabled": true}
+    }));
+    player.push();
+    wait_until("the AirPlay beta setting", || async { accepted_revision(&player, &binding).await == Some(2) }).await;
+    wait_until("AirPlay offered", || async { heartbeat(&player.context).await["airplaySupported"] == true }).await;
+    assert_eq!(heartbeat(&player.context).await["airplayBetaEnabled"], true);
+
+    let prepare = harness.fake.offer("prepare_airplay_session", uuid::Uuid::new_v4(), airplay_payload(3_600_000));
+    let started = command_result(&harness, &prepare).await;
+    assert_eq!(started["code"], "airplay_started", "{started}");
+    assert_eq!(supervisor.count("start"), 1);
+
+    harness.fake.set_config(json!({
+        "schemaVersion": 1,
+        "configRevision": 3,
+        "features": {"airplayBetaEnabled": false}
+    }));
+    player.push();
+    wait_until("the disabled AirPlay beta setting", || async { accepted_revision(&player, &binding).await == Some(3) })
+        .await;
+    wait_for("AirPlay stopped after the beta was disabled", || (supervisor.count("stop") == 1).then_some(())).await;
+    let beat = heartbeat(&player.context).await;
+    assert_eq!(beat["airplaySupported"], false);
+    assert_eq!(beat["airplayBetaEnabled"], false);
+    // The Stop is recorded before the actor deletes the row, so wait for the delete.
+    wait_until("the AirPlay session row removed", || async { airplay_row(&player).await.is_none() }).await;
+    player.stop().await;
+}
+
+/// A receiver that cannot start ends the session and leaves no row.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_airplay_receiver_that_fails_to_start_leaves_nothing_behind() {
+    let harness = Harness::new().await;
+    let asset = Asset::new("lobby", "image/png");
+    let (player, renderer) = harness.committed(&asset, 3).await;
+    renderer.stop();
+    let renderer = airplay_renderer(&player, &asset).await;
+    // No supervisor is listening.
+    let missing = harness.fake.offer("prepare_airplay_session", uuid::Uuid::new_v4(), airplay_payload(3_600_000));
+    let result = command_result(&harness, &missing).await;
+    assert_eq!(result["code"], "airplay_not_ready");
+    assert_eq!(result["message"], "The Tilecast Edge AirPlay receiver service is unavailable.");
+    assert_eq!(heartbeat(&player.context).await["airplaySupported"], false);
+
+    let supervisor = FakeSupervisor::start(&harness.dir.path().join("airplay.sock"));
+    supervisor.refuse_start.store(true, Ordering::SeqCst);
+    let refused = harness.fake.offer("prepare_airplay_session", uuid::Uuid::new_v4(), airplay_payload(3_600_000));
+    assert_eq!(command_result(&harness, &refused).await["code"], "uxplay_start_failed");
+    assert!(airplay_row(&player).await.is_none());
+    assert!(!player.context.media_registry.lock().unwrap().present_active());
+    wait_for("signage", || renderer.last().filter(|a| shows(a, &asset))).await;
+    renderer.stop();
+    player.stop().await;
+}
+
+fn stored(state: SessionState, expires_in_ms: i64) -> ExternalPresentation {
+    ExternalPresentation {
+        session_id: AIRPLAY_SESSION.into(),
+        receiver_name: "Lobby \"North\" 'A'".into(),
+        pin: "7319".into(),
+        device_id: "02:5a:00:00:00:01".into(),
+        profile: "720p30".into(),
+        audio_mode: "none".into(),
+        presentation_network_id: None,
+        expires_at_ms: now_ms() + expires_in_ms,
+        state,
+        stop_reason: matches!(state, SessionState::Stopping).then(|| "remote_stop".to_owned()),
+    }
+}
+
+/// Review rule 6: every durable transition, interrupted by a crash. A row
+/// written by prepare or start resumes; a stop that began finishes; an
+/// expired row is deleted; a killed daemon resumes its running session.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn airplay_sessions_resume_finish_or_expire_after_a_crash() {
+    for (state, expires_in_ms, resumes) in [
+        (SessionState::Prepared, 3_600_000, true),
+        (SessionState::Started, 3_600_000, true),
+        (SessionState::Stopping, 3_600_000, false),
+        (SessionState::Started, -1_000, false),
+    ] {
+        let harness = Harness::new().await;
+        let asset = Asset::new("lobby", "image/png");
+        let (player, renderer) = harness.committed(&asset, 3).await;
+        renderer.stop();
+        player.stop().await;
+        let row = stored(state, expires_in_ms);
+        let db = StateDb::open(harness.dir.path().join("state/state.db"), OpenOptions::default()).unwrap();
+        db.run_blocking(move |c| airplay_store::put(c, &row, now_ms())).unwrap();
+        drop(db);
+
+        let supervisor = FakeSupervisor::start(&harness.dir.path().join("airplay.sock"));
+        let player = harness.start().await;
+        let renderer = FakeRenderer::connect_with(
+            &player.socket,
+            Evidence::Auto,
+            &[edge_protocol::ipc::RENDERER_FEATURE_EXTERNAL_PRESENTATION_VIDEO],
+        )
+        .await;
+        if resumes {
+            wait_for("the resumed session", || renderer.last().filter(|a| external(a).is_some())).await;
+            assert_eq!(supervisor.count("start"), 1, "{state:?}");
+            wait_until("the resumed row", || async {
+                airplay_row(&player).await.is_some_and(|row| row.state == SessionState::Started)
+            })
+            .await;
+        } else {
+            wait_for("signage", || renderer.last().filter(|a| shows(a, &asset))).await;
+            wait_until("the row is gone", || async { airplay_row(&player).await.is_none() }).await;
+            assert_eq!(supervisor.count("start"), 0, "{state:?}");
+            assert!(renderer.last().is_some_and(|a| external(&a).is_none()));
+        }
+        renderer.stop();
+        player.stop().await;
+    }
+
+    // A daemon killed during a session resumes it from the row alone.
+    let harness = Harness::new().await;
+    let supervisor = FakeSupervisor::start(&harness.dir.path().join("airplay.sock"));
+    let asset = Asset::new("lobby", "image/png");
+    harness.fake.add_asset(&asset, AssetMode::Serve);
+    harness.fake.set_manifest(manifest(harness.screen, 3, &[&asset]));
+    let player = harness.start_killable(harness.config(), Environment::default()).await;
+    let renderer = airplay_renderer(&player, &asset).await;
+    let prepare = harness.fake.offer("prepare_airplay_session", uuid::Uuid::new_v4(), airplay_payload(3_600_000));
+    assert_eq!(command_result(&harness, &prepare).await["code"], "airplay_started");
+    renderer.stop();
+    player.kill();
+    let player = harness.start().await;
+    let renderer = airplay_renderer_after_crash(&player).await;
+    wait_for("the resumed session", || renderer.last().filter(|a| external(a).is_some())).await;
+    assert_eq!(supervisor.count("start"), 2, "UxPlay starts again after the crash");
+    renderer.stop();
+    player.stop().await;
+}
+
+async fn airplay_renderer_after_crash(player: &Player) -> FakeRenderer {
+    FakeRenderer::connect_with(
+        &player.socket,
+        Evidence::Auto,
+        &[edge_protocol::ipc::RENDERER_FEATURE_EXTERNAL_PRESENTATION_VIDEO],
+    )
+    .await
+}
+
+/// A takeover outranks AirPlay: it ends the session (UxPlay stopped, grant
+/// revoked, row deleted) and shows, and no new session starts under it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_takeover_ends_an_airplay_session_and_refuses_a_new_one() {
+    let harness = Harness::new().await;
+    let supervisor = FakeSupervisor::start(&harness.dir.path().join("airplay.sock"));
+    let first = Asset::new("first", "image/png");
+    let (player, renderer) = harness.committed(&first, 3).await;
+    renderer.stop();
+    let renderer = airplay_renderer(&player, &first).await;
+    let prepare = harness.fake.offer("prepare_airplay_session", uuid::Uuid::new_v4(), airplay_payload(3_600_000));
+    assert_eq!(command_result(&harness, &prepare).await["code"], "airplay_started");
+    wait_for("the ready page", || renderer.last().filter(|a| external(a).is_some())).await;
+
+    let urgent = Asset::new("urgent", "image/png");
+    harness.fake.add_asset(&urgent, AssetMode::Serve);
+    let takeover_playlist = uuid::Uuid::new_v4().to_string();
+    harness.fake.set_manifest(with(manifest(harness.screen, 4, &[&first, &urgent]), |m| {
+        m["playlist"]["items"] = json!([first.item(uuid::Uuid::new_v4())]);
+        m["playlists"] = json!([{"id": takeover_playlist, "revision": 1, "name": "Alert",
+            "items": [urgent.item(uuid::Uuid::new_v4())]}]);
+        m["takeover"] = json!({"id": uuid::Uuid::new_v4().to_string(), "playlistId": takeover_playlist,
+            "activatedAt": Timestamp::from_unix_millis(now_ms() - 60_000).unwrap().to_string(),
+            "expiresAt": Timestamp::from_unix_millis(now_ms() + 3_600_000).unwrap().to_string()});
+    }));
+    player.push();
+    wait_for("the takeover", || renderer.last().filter(|a| shows(a, &urgent))).await;
+    wait_until("the session ended", || async { airplay_row(&player).await.is_none() }).await;
+    wait_until("UxPlay stopped", || async { supervisor.count("stop") == 1 }).await;
+    assert!(!player.context.media_registry.lock().unwrap().present_active());
+
+    let refused = harness.fake.offer("prepare_airplay_session", uuid::Uuid::new_v4(), airplay_payload(3_600_000));
+    assert_eq!(command_result(&harness, &refused).await["code"], "emergency_takeover_active");
+    assert_eq!(supervisor.count("start"), 1);
+    renderer.stop();
+    player.stop().await;
+}
+
+/// Expiry is enforced on the wall clock as well as the monotonic one: a
+/// clock correction past `expiresAt` ends the session at once.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_airplay_session_ends_when_the_wall_clock_passes_its_expiry() {
+    let harness = Harness::new().await;
+    let supervisor = FakeSupervisor::start(&harness.dir.path().join("airplay.sock"));
+    let asset = Asset::new("lobby", "image/png");
+    harness.fake.add_asset(&asset, AssetMode::Serve);
+    harness.fake.set_manifest(manifest(harness.screen, 3, &[&asset]));
+    let clock = Arc::new(SteppedClock::default());
+    let environment = Environment { clock: clock.clone(), ..Environment::default() };
+    let player = harness.start_killable(harness.config(), environment).await;
+    let renderer = airplay_renderer(&player, &asset).await;
+    let prepare = harness.fake.offer("prepare_airplay_session", uuid::Uuid::new_v4(), airplay_payload(3_600_000));
+    assert_eq!(command_result(&harness, &prepare).await["code"], "airplay_started");
+    wait_for("the ready page", || renderer.last().filter(|a| external(a).is_some())).await;
+    clock.step(2 * 3_600_000);
+    wait_for("signage after expiry", || renderer.last().filter(|a| shows(a, &asset))).await;
+    wait_until("the session ended", || async { airplay_row(&player).await.is_none() }).await;
+    assert_eq!(supervisor.count("stop"), 1);
     renderer.stop();
     player.stop().await;
 }

@@ -31,9 +31,13 @@
 //! * [`legacy_import`], [`legacy_compat`] — the `import-legacy` and
 //!   `check-legacy-compat` migration steps.
 //! * [`self_test`] — the release self-test host.
+//! * [`airplay_receiver`] — the typed client for the AirPlay supervisor
+//!   `tilecast-airplay`.
 
 pub mod activation;
 pub mod activity;
+pub mod airplay;
+pub mod airplay_receiver;
 pub mod capabilities;
 pub mod capture;
 pub mod command_handlers;
@@ -48,12 +52,15 @@ pub mod idle_inhibit;
 pub mod ipc_handler;
 pub mod legacy_compat;
 pub mod legacy_import;
+pub mod live_encoder;
 pub mod live_stream;
 pub mod logging;
 pub mod manifest;
 pub mod manifest_sync;
 pub mod media;
 pub mod media_channel;
+pub mod media_http;
+pub mod mismatch;
 pub mod network_task;
 pub mod pairing;
 pub mod player_config;
@@ -61,8 +68,10 @@ pub mod presentation;
 pub mod presentation_capabilities;
 pub mod presentation_network;
 pub mod preview;
+pub mod qualification;
 pub mod remote_web;
 mod renderer_adapter;
+pub mod resume;
 pub mod self_test;
 pub mod server_link;
 pub mod telemetry;

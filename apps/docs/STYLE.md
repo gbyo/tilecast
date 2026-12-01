@@ -204,10 +204,8 @@ import { Steps } from "@astrojs/starlight/components";
   is short.
 - A page banner (`banner:` frontmatter) is for a meaningful temporary notice
   such as a breaking upgrade requirement or deprecated functionality. Don't
-  add a banner to announce the docs themselves. The Tilecast Edge preview
-  banner is applied to the whole Edge section by `src/route-middleware.mjs`;
-  add a page-level caution there only when that page has an additional,
-  specific risk or limitation.
+  add a banner to announce the docs themselves. Use a page-level caution
+  only for a specific risk or limitation.
 
 ## Tutorials and quickstarts
 

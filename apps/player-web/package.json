@@ -11,10 +11,12 @@
     "typecheck": "tsc --noEmit",
     "pretest": "npm run deps",
     "test": "vitest run",
-    "test:e2e": "npm run build && playwright test -c e2e/playwright.config.ts"
+    "test:e2e": "npm run build && playwright test -c e2e/playwright.config.ts",
+    "test:e2e:frames": "npm run build && playwright test -c e2e/frames/playwright.config.ts"
   },
   "dependencies": {
     "@noble/hashes": "2.2.0",
+    "@tilecast/companion-protocol": "*",
     "@tilecast/player-active-hours": "*",
     "@tilecast/player-activity": "*",
     "@tilecast/player-runtime": "*"
@@ -24,9 +26,9 @@
     "@tilecast/api-schema": "*",
     "@types/node": "^26.6.3",
     "fake-indexeddb": "^6.2.4",
-    "sharp": "0.35.4",
+    "sharp": "0.35.5",
     "typescript": "~6.0.3",
-    "vite": "^8.3.2",
+    "vite": "^8.3.4",
     "vitest": "^5.0.2"
   }
 }

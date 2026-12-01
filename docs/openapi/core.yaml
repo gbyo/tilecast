@@ -3,8 +3,8 @@ info:
   title: Tilecast API
   version: 0.10.0
   license:
-    name: AGPL-3.0-only
-    identifier: AGPL-3.0-only
+    name: Apache-2.0
+    identifier: Apache-2.0
   description: >-
     Management authentication accepts either an enrolled dashboard session
     cookie or a bearer user grant (an OAuth access token or a personal
@@ -1924,6 +1924,11 @@ paths:
         "401": { description: Integration authentication required }
         "403": { description: Insufficient scope }
         "404": { description: Data source not found }
+        "409":
+          description: >-
+            The data source changed while the rows were being written, for
+            example a Studio edit to its columns. Nothing was written. Retry
+            the request.
         "422": { description: Rows invalid }
   /api/v1/integration/activity/fleet:
     get:
@@ -2880,15 +2885,14 @@ paths:
     get:
       operationId: getLoginBackgroundImage
       description: >-
-        Public. Serve the configured login background image, redirecting to
-        the default artwork when none is configured.
+        Public. Serve the configured login background image, or the built-in
+        default artwork when none is configured.
       responses:
         "200":
           description: Login background image
           content:
             application/octet-stream:
               schema: { type: string, format: binary }
-        "307": { description: Redirect to default artwork }
     head:
       operationId: headLoginBackgroundImage
       description: >-
@@ -2896,7 +2900,6 @@ paths:
         downloading it.
       responses:
         "200": { description: Login background image metadata }
-        "307": { description: Redirect to default artwork }
   /api/v1/settings/login-background:
     get:
       operationId: getLoginBackground
@@ -2968,15 +2971,33 @@ paths:
     post:
       operationId: startLiveStream
       description: >-
-        Start a live MJPEG relay session for a screen. Requires an
-        authenticated dashboard user with the write scope.
-        Cookie-authenticated unsafe requests require X-CSRF-Token.
+        Start an ephemeral Watch Live session for a screen. The optional
+        body lists the Watch Live profiles this viewer can consume; a
+        request without a body is MJPEG only. The Player then selects the
+        best profile both sides support. Requires an authenticated
+        dashboard user with the write scope. Cookie-authenticated unsafe
+        requests require X-CSRF-Token.
       parameters:
         - { $ref: "#/components/parameters/ResourceID" }
         - in: header
           name: X-CSRF-Token
           required: true
           schema: { type: string }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                acceptProfiles:
+                  type: array
+                  maxItems: 16
+                  description: >-
+                    Watch Live profile IDs the viewer can consume. Unknown IDs
+                    are ignored.
+                  items: { type: string, maxLength: 32 }
       responses:
         "201":
           description: Live stream session started
@@ -2993,7 +3014,7 @@ paths:
     post:
       operationId: renewLiveStream
       description: >-
-        Renew a live MJPEG relay session. Requires an authenticated
+        Renew a Watch Live session. Requires an authenticated
         dashboard user with the write scope. Cookie-authenticated unsafe
         requests require X-CSRF-Token.
       parameters:
@@ -3023,7 +3044,7 @@ paths:
     delete:
       operationId: endLiveStream
       description: >-
-        End a live MJPEG relay session. Requires an authenticated dashboard
+        End a Watch Live session. Requires an authenticated dashboard
         user with the write scope. Cookie-authenticated unsafe requests
         require X-CSRF-Token.
       parameters:
@@ -3062,6 +3083,32 @@ paths:
         "401": { description: Dashboard authentication required }
         "403": { description: Screen scope forbids this screen }
         "404": { description: Live stream session not found }
+        "409": { description: The session's selected profile is not MJPEG }
+  /api/v1/screens/{id}/live-stream/{sessionId}/h264:
+    get:
+      operationId: watchLiveStreamH264
+      description: >-
+        Watch an H.264 Watch Live session. Each record is a big-endian u32
+        length followed by one TCLS version 2 packet (one Annex B access
+        unit). The first record is a keyframe with its SPS and PPS. The
+        response ends when the session ends or its profile changes.
+        Requires an authenticated dashboard user with the read scope.
+      parameters:
+        - { $ref: "#/components/parameters/ResourceID" }
+        - in: path
+          name: sessionId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Length-prefixed TCLS version 2 stream
+          content:
+            application/vnd.tilecast.live-h264:
+              schema: { type: string, format: binary }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Screen scope forbids this screen }
+        "404": { description: Live stream session not found }
+        "409": { description: The session's selected profile is not H.264 }
   /api/v1/player/live-stream-session:
     get:
       operationId: getPlayerLiveStreamSession
@@ -3069,6 +3116,42 @@ paths:
         Read the screen's current live stream session, if any. Requires an
         authenticated player credential.
       security: [{ deviceBearer: [] }]
+      parameters:
+        - name: profile
+          in: query
+          required: false
+          style: form
+          explode: true
+          description: >-
+            Watch Live profile IDs this Player can produce now, repeated.
+            Omit it to retain the legacy 640x360 at 8 FPS MJPEG profile.
+            Unknown IDs are ignored.
+          schema:
+            type: array
+            maxItems: 16
+            items: { type: string, maxLength: 32 }
+        - name: degradedSession
+          in: query
+          required: false
+          description: >-
+            With degradedProfile, the session this Player could not sustain
+            degradedProfile for. The server then selects a lower profile for
+            that session only; a hint for another session is ignored.
+          schema: { type: string, format: uuid }
+        - name: degradedProfile
+          in: query
+          required: false
+          schema: { type: string, maxLength: 32 }
+        - name: captureProfile
+          in: query
+          required: false
+          deprecated: true
+          description: >-
+            Retired opt-in of older Edge Players. edge-540p10 means the
+            profiles mjpeg-540p10 and mjpeg-360p8.
+          schema:
+            type: string
+            enum: [edge-540p10]
       responses:
         "200":
           description: Current live stream session
@@ -3190,8 +3273,8 @@ paths:
     get:
       operationId: listUsers
       description: >-
-        List dashboard user accounts. Requires an Owner or Administrator
-        with the admin scope.
+        List dashboard user accounts. Requires the users.manage capability
+        and the admin scope.
       responses:
         "200":
           description: User accounts with MFA enrollment state
@@ -3207,9 +3290,10 @@ paths:
     post:
       operationId: createUser
       description: >-
-        Create a dashboard user account. Requires an Owner or Administrator
-        with the admin scope. Only an Owner may create Owner or
-        Administrator accounts. Cookie-authenticated unsafe requests require
+        Create a dashboard user account. Requires the users.manage capability
+        and the admin scope. Only an Owner may assign the Owner or
+        Administrator role, or a role that grants a capability the caller
+        does not hold. Cookie-authenticated unsafe requests require
         X-CSRF-Token.
       parameters:
         - in: header
@@ -3227,10 +3311,23 @@ paths:
                 name: { type: string }
                 username: { type: string }
                 password: { type: string }
-                role:
-                  type: string
-                  enum: [owner, administrator, editor, contributor, viewer]
+                role: { $ref: "#/components/schemas/UserRole" }
                 active: { type: boolean }
+                contentAccess:
+                  $ref: "#/components/schemas/ContentAccessInput"
+                  description: >-
+                    Media library access for the new account. When omitted,
+                    the account receives the creator's own library and tag
+                    modes with no grants.
+                screenAccess:
+                  $ref: "#/components/schemas/ScreenAccessInput"
+                  description: >-
+                    Screen access for the new account, written in the same
+                    transaction as the account. When omitted, the account is
+                    restricted with no grants and reaches no screen. An Owner
+                    always reaches every screen. A caller with restricted
+                    screen access may grant only locations and Display Groups
+                    granted to it directly (screen_scope_delegation).
       responses:
         "201":
           description: User account created
@@ -3243,11 +3340,13 @@ paths:
                   data: { $ref: "#/components/schemas/User" }
         "400": { description: Invalid request body }
         "401": { description: Dashboard authentication required }
-        "403": { description: Insufficient role }
+        "403":
+          description: >-
+            Insufficient role, or screen access the caller may not delegate
         "409": { description: Username already in use }
         "422":
           description: >-
-            Name, username, password, or role invalid
+            Name, username, password, role, or screen access invalid
   /api/v1/users/{id}:
     patch:
       operationId: updateUser
@@ -3274,9 +3373,7 @@ paths:
                 name: { type: string }
                 username: { type: string }
                 password: { type: string }
-                role:
-                  type: string
-                  enum: [owner, administrator, editor, contributor, viewer]
+                role: { $ref: "#/components/schemas/UserRole" }
                 active: { type: boolean }
       responses:
         "200":
@@ -3363,9 +3460,11 @@ paths:
     get:
       operationId: getUserScreenScopes
       description: >-
-        Read which locations and sync groups an account may operate screens
-        in. Requires an Owner or Administrator with the admin scope. An
-        empty grant list means the whole fleet.
+        Read an account's screen access: the explicit mode and, for
+        restricted access, the granted locations and Display Groups.
+        Requires users.manage and the admin scope. A restricted policy with
+        no grants reaches no screen. configured is false when the account
+        has no stored policy, which also reaches no screen.
       parameters:
         - in: path
           name: id
@@ -3387,10 +3486,13 @@ paths:
     put:
       operationId: putUserScreenScopes
       description: >-
-        Replace an account's screen scope grants. Requires an Owner or
-        Administrator with the admin scope. Cookie-authenticated unsafe
-        requests require X-CSRF-Token. An Owner cannot be scoped and
-        nobody can change their own scope.
+        Replace an account's screen access. Requires users.manage and the
+        admin scope. Cookie-authenticated unsafe requests require
+        X-CSRF-Token. mode is required: all screens is an explicit choice,
+        never an empty grant list. An Owner cannot be restricted, nobody can
+        change their own screen access, and a caller with restricted screen
+        access may grant only locations and Display Groups granted to it
+        directly.
       parameters:
         - in: path
           name: id
@@ -3404,16 +3506,10 @@ paths:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              required: [scopes]
-              properties:
-                scopes:
-                  type: array
-                  items: { $ref: "#/components/schemas/ScreenScope" }
+            schema: { $ref: "#/components/schemas/ScreenAccessInput" }
       responses:
         "200":
-          description: Screen scope grants replaced
+          description: Screen access replaced
           content:
             application/json:
               schema:
@@ -3423,9 +3519,259 @@ paths:
                   data: { $ref: "#/components/schemas/ScreenScopeList" }
         "400": { description: Invalid request body }
         "401": { description: Dashboard authentication required }
+        "403":
+          description: >-
+            Insufficient role, own account (cannot_scope_self), or screen
+            access the caller may not delegate (screen_scope_delegation)
+        "404": { description: User not found }
+        "422":
+          description: >-
+            Mode missing (screen_access_mode_required), grants invalid
+            (scope_invalid), or the account is an Owner (owner_not_scopable)
+  /api/v1/users/{id}/content-access:
+    get:
+      operationId: getUserContentAccess
+      description: >-
+        Read which part of the Media library an account reaches and which
+        tags it may apply. Requires the users.manage capability and the
+        admin scope.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Content access policy
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/UserContentAccess" }
+        "401": { description: Dashboard authentication required }
         "403": { description: Insufficient role }
         "404": { description: User not found }
-        "422": { description: Scope invalid or account not scopable }
+    put:
+      operationId: putUserContentAccess
+      description: >-
+        Replace an account's content access. Requires the users.manage
+        capability and the admin scope. Cookie-authenticated unsafe requests
+        require X-CSRF-Token. An Owner cannot be restricted, nobody can change
+        their own access, and nobody can grant folders or tags outside their
+        own access.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ContentAccessInput" }
+      responses:
+        "200":
+          description: Content access replaced
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/UserContentAccess" }
+        "400": { description: Invalid request body }
+        "401": { description: Dashboard authentication required }
+        "403":
+          {
+            description: "Insufficient role, own account, or grant outside the caller's access",
+          }
+        "404": { description: User not found }
+        "422": { description: Policy invalid or account not restrictable }
+  /api/v1/roles:
+    get:
+      operationId: listRoles
+      description: >-
+        List the built-in and custom roles with their capabilities and member
+        counts. Requires users.manage or roles.manage and the admin scope.
+      responses:
+        "200":
+          description: Roles
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/RoleList" }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Insufficient role }
+    post:
+      operationId: createRole
+      description: >-
+        Create a custom role. Requires the roles.manage capability and the
+        admin scope. A caller other than the Owner may include only
+        capabilities they hold, and never users.manage or roles.manage.
+        Cookie-authenticated unsafe requests require X-CSRF-Token.
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RoleRequest" }
+      responses:
+        "201":
+          description: Role created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Role" }
+        "400": { description: Invalid request body }
+        "401": { description: Dashboard authentication required }
+        "403":
+          {
+            description: Insufficient role or capability outside the caller's authority,
+          }
+        "409": { description: Role name already in use }
+        "422": { description: "Name, description, or capability set invalid" }
+  /api/v1/roles/capabilities:
+    get:
+      operationId: listCapabilities
+      description: >-
+        The closed capability vocabulary, with whether the caller may grant
+        each capability in a custom role. Requires users.manage or
+        roles.manage and the admin scope.
+      responses:
+        "200":
+          description: Capability vocabulary
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          { $ref: "#/components/schemas/CapabilityDefinition" }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Insufficient role }
+  /api/v1/roles/{key}:
+    parameters:
+      - in: path
+        name: key
+        required: true
+        schema: { $ref: "#/components/schemas/UserRole" }
+    get:
+      operationId: getRole
+      description: >-
+        Read one role. Requires users.manage or roles.manage and the admin
+        scope.
+      responses:
+        "200":
+          description: Role
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Role" }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Insufficient role }
+        "404": { description: Role not found }
+    patch:
+      operationId: updateRole
+      description: >-
+        Replace a custom role's name, description, and capabilities. Built-in
+        roles cannot be changed. The change applies to every account on the
+        role at its next request. Requires the roles.manage capability, the
+        admin scope, and authority to grant both the old and the new
+        capabilities. Cookie-authenticated unsafe requests require
+        X-CSRF-Token.
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RoleRequest" }
+      responses:
+        "200":
+          description: Role updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Role" }
+        "400": { description: Invalid request body }
+        "401": { description: Dashboard authentication required }
+        "403":
+          {
+            description: Insufficient role or capability outside the caller's authority,
+          }
+        "404": { description: Role not found }
+        "409": { description: Built-in role or name already in use }
+        "422": { description: "Name, description, or capability set invalid" }
+    delete:
+      operationId: deleteRole
+      description: >-
+        Delete a custom role that no account holds. Requires the roles.manage
+        capability and the admin scope. Cookie-authenticated unsafe requests
+        require X-CSRF-Token.
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema: { type: string }
+      responses:
+        "204": { description: Role deleted }
+        "401": { description: Dashboard authentication required }
+        "403":
+          {
+            description: Insufficient role or capability outside the caller's authority,
+          }
+        "404": { description: Role not found }
+        "409": { description: Built-in role or role still assigned }
+  /api/v1/me/access:
+    get:
+      operationId: getMyAccess
+      description: >-
+        The signed-in account's role, effective capabilities, and Media
+        content access. Available to every enrolled account with the read
+        scope.
+      responses:
+        "200":
+          description: Effective access
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/MyAccess" }
+        "401": { description: Dashboard authentication required }
   /api/v1/auth/logout:
     post:
       operationId: logout
@@ -3697,6 +4043,28 @@ paths:
         "401": { description: Enrollment credential invalid }
         "403": { description: Same-origin HTTPS required }
         "409": { description: Token already consumed }
+        "429": { description: Rate limited }
+  /api/v1/player/browser/binding:
+    post:
+      operationId: lookupBrowserPlayerBinding
+      description: Find the active slot and binding registered for a browser installation ID and device public key. A browser uses this after it loses an enrollment response. The response carries identifiers only and grants no session; a session still needs a device-key signature through challenge and renew. Rate limited; no-store.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BrowserBindingLookupRequest" }
+      responses:
+        "200":
+          description: Active slot and binding for this device key
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/BrowserBindingRequest" }
+        "401": { description: No active binding for this device key }
+        "403": { description: Same-origin HTTPS required }
         "429": { description: Rate limited }
   /api/v1/player/browser/challenge:
     post:
@@ -4425,6 +4793,246 @@ paths:
                   data: { $ref: "#/components/schemas/Screen" }
         "409": { description: "Pairing recovery confirmation required, hardware
               replacement conflict, or pairing state conflict" }
+  /api/v1/fonts:
+    get:
+      operationId: listFonts
+      description: >-
+        List the organization font library: every family with its stored
+        faces. Requires an authenticated dashboard user.
+      responses:
+        "200":
+          description: Font families in name order
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/FontFamilyList" }
+        "401": { description: Dashboard authentication required }
+  /api/v1/fonts/{id}:
+    delete:
+      operationId: deleteFont
+      description: >-
+        Remove a font family that no current Layout draft or published
+        revision, and no plugin instance, uses. Requires the
+        settings.manage capability.
+        Cookie-authenticated unsafe requests require X-CSRF-Token.
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema: { type: string }
+        - {
+            in: path,
+            name: id,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+      responses:
+        "204": { description: Font family removed }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Insufficient capability }
+        "404": { description: Font family not found }
+        "409":
+          {
+            description: A Layout or a plugin instance still uses the font family,
+          }
+  /api/v1/fonts/{id}/faces/{faceId}/file:
+    get:
+      operationId: getFontFaceFile
+      description: >-
+        Serve one stored font face file to Studio. Players read the same
+        bytes through the device-authenticated asset route. Requires an
+        authenticated dashboard user.
+      parameters:
+        - {
+            in: path,
+            name: id,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+        - {
+            in: path,
+            name: faceId,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+      responses:
+        "200":
+          description: Font file
+          content:
+            font/woff2:
+              schema: { type: string, format: binary }
+            font/ttf:
+              schema: { type: string, format: binary }
+            font/otf:
+              schema: { type: string, format: binary }
+        "401": { description: Dashboard authentication required }
+        "404": { description: Font face not found }
+  /api/v1/fonts/catalog:
+    get:
+      operationId: searchFontCatalog
+      description: >-
+        Search the Google Fonts catalog through the server. The server reads
+        the Fontsource catalog and caches it. Requires the settings.manage
+        capability.
+      parameters:
+        - { in: query, name: q, schema: { type: string, maxLength: 100 } }
+        - in: query
+          name: category
+          schema:
+            type: string
+            enum: [sans-serif, serif, display, handwriting, monospace, icons]
+        - {
+            in: query,
+            name: limit,
+            schema: { type: integer, minimum: 1, maximum: 100 },
+          }
+        - { in: query, name: offset, schema: { type: integer, minimum: 0 } }
+      responses:
+        "200":
+          description: One page of catalog families
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/FontCatalogPage" }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Insufficient capability }
+        "502": { description: The catalog could not be reached }
+        "503": { description: The catalog is disabled on this server }
+  /api/v1/fonts/catalog/{sourceId}:
+    get:
+      operationId: getFontCatalogFamily
+      description: >-
+        Read one catalog family with its subsets, styles, weights, and
+        variable weight range. Requires the settings.manage capability.
+      parameters:
+        - in: path
+          name: sourceId
+          required: true
+          schema: { type: string, pattern: "^[a-z0-9][a-z0-9-]{0,99}$" }
+      responses:
+        "200":
+          description: Catalog family
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/FontCatalogFamily" }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Insufficient capability }
+        "404": { description: Catalog family not found }
+        "502": { description: The catalog could not be reached }
+        "503": { description: The catalog is disabled on this server }
+  /api/v1/fonts/catalog/{sourceId}/preview:
+    get:
+      operationId: getFontCatalogPreview
+      description: >-
+        Serve a small regular face of one catalog family so Studio can show
+        the family name in its own type. Requires the settings.manage
+        capability.
+      parameters:
+        - in: path
+          name: sourceId
+          required: true
+          schema: { type: string, pattern: "^[a-z0-9][a-z0-9-]{0,99}$" }
+      responses:
+        "200":
+          description: WOFF2 preview face
+          content:
+            font/woff2:
+              schema: { type: string, format: binary }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Insufficient capability }
+        "404": { description: Catalog family not found }
+        "502": { description: The catalog could not be reached }
+        "503": { description: The catalog is disabled on this server }
+  /api/v1/fonts/google:
+    post:
+      operationId: importGoogleFont
+      description: >-
+        Copy the chosen files of one Google Fonts family into the font
+        library. The server downloads the files once; Players and Studio
+        never contact the catalog. Requires the settings.manage capability.
+        Cookie-authenticated unsafe requests require X-CSRF-Token.
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GoogleFontImport" }
+      responses:
+        "201":
+          description: Font family added
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/FontFamily" }
+        "400": { description: Invalid request body }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Insufficient capability }
+        "409":
+          { description: A family with this name is already in the library }
+        "413": { description: The selection exceeds the import size limit }
+        "422": { description: The selection is not available for this family }
+        "502": { description: The catalog could not be reached }
+        "503": { description: The catalog is disabled on this server }
+  /api/v1/fonts/uploads:
+    post:
+      operationId: uploadFont
+      description: >-
+        Upload one TrueType or OpenType face. The server reads the family
+        name, weight, and style from the file. A face whose family matches an
+        uploaded family joins it. Requires the settings.manage capability and
+        a confirmation that the organization may use the font on its
+        displays. Cookie-authenticated unsafe requests require X-CSRF-Token.
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, rightsConfirmed]
+              properties:
+                file: { type: string, format: binary }
+                rightsConfirmed: { type: boolean }
+      responses:
+        "201":
+          description: Font face stored
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/FontUploadResult" }
+        "400": { description: Malformed upload }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Insufficient capability }
+        "409": { description: The face or family name already exists }
+        "413": { description: The file exceeds 15 MB }
+        "422":
+          {
+            description: The file is not a supported font or rights were not confirmed,
+          }
   /api/v1/locations:
     get:
       operationId: listLocations
@@ -5259,7 +5867,16 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/UploadSession" }
+        "403": { description: The role cannot upload media }
+        "404":
+          {
+            description: Destination folder not found or outside the caller's access,
+          }
         "413": { description: Upload exceeds the configured maximum }
+        "422":
+          {
+            description: A folder is required for an account with restricted content access,
+          }
         "507": { description: Reserved free storage would be violated }
   /api/v1/uploads/{id}:
     parameters: [{ $ref: "#/components/parameters/ResourceID" }]
@@ -5659,6 +6276,109 @@ paths:
             },
           "404": { description: Package or bundle unavailable },
         }
+  /api/v1/player/packages/{packageId}/plugins/{pluginId}/frame:
+    parameters:
+      - { $ref: "#/components/parameters/PackageID" }
+      - in: path
+        name: pluginId
+        required: true
+        schema: { type: string, pattern: "^[a-z][a-z0-9_]{0,79}$" }
+    get:
+      operationId: downloadPackagePluginFrame
+      description: >-
+        Download the deterministically assembled frame of an installed external Plugin API v2 contribution.
+        Requires a device credential. Players verify exact size and SHA-256 before execution.
+        The response confines scripts to an opaque sandbox and denies network and subresource loads.
+      security: [{ deviceBearer: [] }]
+      parameters:
+        - {
+            in: header,
+            name: Range,
+            schema: { type: string, example: bytes=0-1048575 },
+          }
+        - { in: header, name: If-Range, schema: { type: string } }
+        - { in: header, name: If-None-Match, schema: { type: string } }
+      responses:
+        "200":
+          description: Complete external plugin frame
+          content:
+            text/html:
+              schema: { type: string, format: binary }
+        "206":
+          description: Requested byte range
+          content:
+            text/html:
+              schema: { type: string, format: binary }
+        "304": { description: ETag matched }
+        "401": { description: Device credential invalid or revoked }
+        "403": { description: Screen disabled }
+        "404": { description: Package or frame unavailable }
+        "416": { description: Range not satisfiable }
+    head:
+      operationId: inspectPackagePluginFrame
+      description: Inspect an installed external plugin frame with a device credential.
+      security: [{ deviceBearer: [] }]
+      responses:
+        "200": { description: External plugin frame metadata }
+        "401": { description: Device credential invalid or revoked }
+        "403": { description: Screen disabled }
+        "404": { description: Package or frame unavailable }
+  /api/v1/player/packages/{packageId}/widgets/{widgetId}/frame:
+    parameters:
+      - {
+          in: path,
+          name: packageId,
+          required: true,
+          schema: { type: string, maxLength: 128 },
+        }
+      - {
+          in: path,
+          name: widgetId,
+          required: true,
+          schema: { type: string, maxLength: 80 },
+        }
+    get:
+      operationId: downloadPackageWidgetFrame
+      description: >-
+        Download a package Widget sandbox frame. Requires an authenticated player credential.
+      security: [{ deviceBearer: [] }]
+      parameters:
+        - {
+            in: header,
+            name: Range,
+            schema: { type: string, example: bytes=0-1048575 },
+          }
+        - { in: header, name: If-Range, schema: { type: string } }
+        - { in: header, name: If-None-Match, schema: { type: string } }
+      responses:
+        "200":
+          description: Complete Widget sandbox frame document
+          content:
+            text/html:
+              schema: { type: string, format: binary }
+        "206":
+          description: Requested byte range
+          content:
+            text/html:
+              schema: { type: string, format: binary }
+        "304": { description: ETag matched }
+        "401": { description: Device credential invalid or revoked }
+        "403": { description: Screen disabled }
+        "404": { description: Package or frame unavailable }
+        "416": { description: Range not satisfiable }
+    head:
+      operationId: inspectPackageWidgetFrame
+      description: >-
+        Inspect a package Widget sandbox frame. Requires an authenticated player credential.
+      security: [{ deviceBearer: [] }]
+      responses:
+        {
+          "200":
+            {
+              description: "ETag, Content-Length, MIME type, and Accept-Ranges",
+            },
+          "404": { description: Package or frame unavailable },
+        }
   /api/v1/playlists:
     get:
       operationId: listPlaylists
@@ -5759,7 +6479,10 @@ paths:
       responses:
         {
           "204": { description: Playlist soft-deleted },
-          "409": { description: Playlist is assigned },
+          "409":
+            {
+              description: "Playlist is in use by a screen or Display Group assignment, a schedule, a Layout, a draft, active, or cancelling takeover, or a running Quick Present",
+            },
         }
   /api/v1/playlists/{id}/publish:
     post:
@@ -5952,6 +6675,43 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/Playlist" }
+  /api/v1/screens/{id}/playback-agenda:
+    parameters: [{ $ref: "#/components/parameters/ResourceID" }]
+    get:
+      operationId: getScreenPlaybackAgenda
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Forecast expected presentation selection for a Screen. Requires the read
+        scope and access to the Screen. Uses one current-configuration snapshot.
+        Clips elapsed time to server time. Each segment includes its start and
+        excludes its end. It does not report readiness or observed playback.
+      parameters:
+        - in: query
+          name: from
+          required: true
+          schema: { type: string, format: date-time }
+        - in: query
+          name: to
+          required: true
+          schema: { type: string, format: date-time }
+      responses:
+        "200":
+          description: Expected playback segments, empty when the range has elapsed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/PlaybackAgenda" }
+        "400":
+          {
+            description: Invalid or duplicate parameters or range longer than eight days,
+          }
+        "401": { description: Management authentication required }
+        "403": { description: Grant lacks the read scope }
+        "404": { description: Screen unavailable or outside account scope }
+        "422": { description: Range contains too many schedule boundaries }
   /api/v1/screens/{id}/playback-plan:
     parameters: [{ $ref: "#/components/parameters/ResourceID" }]
     get:
@@ -6127,7 +6887,11 @@ paths:
     post:
       operationId: createScreenGroup
       description: >-
-        Create screen group. Requires an authenticated dashboard user.
+        Create a Display Group, optionally with its first members, in one
+        transaction. Requires screen.manage. A caller with restricted screen
+        access must name at least one screen, and every named screen and its
+        current group peers must be within its access: an empty group has
+        no anchor and would be unreachable to it (403 out_of_scope).
       parameters:
         [
           {
@@ -6141,7 +6905,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/ScreenGroupInput" }
+            schema: { $ref: "#/components/schemas/ScreenGroupCreateInput" }
       responses:
         "201":
           description: Display Group created in Mirror mode
@@ -6826,6 +7590,11 @@ paths:
       operationId: updateWidgetPreviewImage
       parameters:
         - { $ref: "#/components/parameters/ResourceID" }
+        - in: query
+          name: renderedUpdatedAt
+          required: false
+          description: The Widget asset `updatedAt` the image was rendered from. When present and the Widget has changed since, the server refuses the image with 409 `widget_preview_stale`. Omit it to store unconditionally.
+          schema: { type: string, format: date-time }
       description: Stores the frozen image captured from the actual Widget editor render. Requires an editor-capable dashboard session and CSRF token. The server accepts only a 960 by 540 JPEG no larger than 500 KB; Widget configuration updates clear the prior snapshot so stale renders are never shown.
       requestBody:
         required: true
@@ -6835,6 +7604,10 @@ paths:
       responses:
         "204": { description: Widget preview image stored }
         "404": { description: Widget not found }
+        "409":
+          {
+            description: The Widget changed after the preview was rendered (`widget_preview_stale`),
+          }
         "413": { description: Preview image exceeds 500 KB }
         "422": { description: Preview is not a valid 960 by 540 JPEG }
   /api/v1/widgets/{id}/duplicate:
@@ -7187,7 +7960,10 @@ paths:
         - { $ref: "#/components/parameters/CSRFToken" }
       responses:
         "204": { description: Unused Layout deleted }
-        "409": { description: Layout is assigned or scheduled }
+        "409":
+          {
+            description: "Layout is assigned, scheduled, used by a playlist, or shown by a running Quick Present",
+          }
   /api/v1/layouts/{id}/draft:
     put:
       operationId: saveLayoutDraft
@@ -7915,7 +8691,9 @@ paths:
         Requires an authenticated dashboard user. Activating a takeover
         is immediate and disruptive; when the organization requires
         reauthentication, the current account password travels in the
-        body and a wrong one answers 401.
+        body and a wrong one answers 401. An activation never cancels
+        another Takeover. On each screen the strongest class is shown,
+        then the latest activation; a weaker Takeover waits there.
       operationId: createTakeover
       summary: Activate a Takeover
       security: [{ sessionCookie: [] }, { userBearer: [] }]
@@ -7928,6 +8706,13 @@ paths:
               type: object
               required: [name, playlistId, expiresAt]
               properties:
+                class:
+                  type: string
+                  enum: [operator, emergency]
+                  default: operator
+                  description: >-
+                    Takeover class. life_safety and automation are not
+                    available from Studio.
                 name: { type: string, minLength: 1, maxLength: 180 }
                 description: { type: string, maxLength: 2000 }
                 playlistId: { type: string, format: uuid }
@@ -7954,7 +8739,8 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/TakeoverActivation" }
         "401": { description: Dashboard authentication required }
-        "422": { description: "Invalid targets, playlist, or expiration" }
+        "422":
+          { description: "Invalid class, targets, playlist, or expiration" }
   /api/v1/takeovers/{id}:
     get:
       description: >-
@@ -7984,7 +8770,8 @@ paths:
   /api/v1/takeovers/{id}/cancel:
     post:
       description: >-
-        Requires an authenticated dashboard user.
+        Requires an authenticated dashboard user. Ending an emergency or
+        life_safety Takeover needs a non-empty reason.
       operationId: cancelTakeover
       summary: Cancel an active Takeover
       security: [{ sessionCookie: [] }, { userBearer: [] }]
@@ -8016,6 +8803,10 @@ paths:
                   data: { $ref: "#/components/schemas/TakeoverCancellation" }
         "401": { description: Dashboard authentication required }
         "409": { description: Takeover already ended }
+        "422":
+          description: >-
+            takeover_reason_required when an emergency or life_safety
+            Takeover is ended without a reason, or the reason is too long.
   /api/v1/presentation-networks:
     get:
       operationId: listPresentationNetworks
@@ -8799,6 +9590,160 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/MaintenanceResult" }
         "422": { description: Unsupported action }
+  /api/v1/system/mosaic:
+    get:
+      operationId: getMosaic
+      summary: Read Mosaic reporting status
+      description: >-
+        Read the installation's Mosaic consent, category choices, reporting
+        schedule and deletion state. Requires the system.manage capability and
+        the read scope. The response never contains the signing key.
+      responses:
+        "200":
+          description: Mosaic status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/MosaicStatus" }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Missing capability }
+  /api/v1/system/mosaic/preview:
+    get:
+      operationId: previewMosaicReport
+      summary: Preview the next Mosaic report
+      description: >-
+        Build the exact report the next transmission would send, through the
+        same builder and registry validation, without sending it. Pass
+        categories to preview another selection. Requires the system.manage
+        capability and the read scope.
+      parameters:
+        - in: query
+          name: categories
+          required: false
+          description: Comma-separated categories (installation, reliability, features).
+          schema: { type: string, maxLength: 64 }
+      responses:
+        "200":
+          description: Report preview
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/MosaicPreview" }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Missing capability }
+        "422":
+          description: "Unknown category, or a dependent category without installation statistics"
+  /api/v1/system/mosaic/preferences:
+    put:
+      operationId: putMosaicPreferences
+      summary: Save Mosaic preferences
+      description: >-
+        Save the installation's Mosaic decision. share saves the selected
+        categories; decline saves every category as disabled. Reliability and
+        feature usage require installation statistics. The revision must match
+        the stored revision. Requires the system.manage capability, the admin
+        scope and the CSRF token.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MosaicPreferencesRequest" }
+      responses:
+        "200":
+          description: Saved preferences
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/MosaicStatus" }
+        "400": { description: Invalid request }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Missing capability or CSRF token }
+        "409":
+          description: "Preferences changed since they were read, or Mosaic is disabled by deployment policy"
+        "422": { description: Invalid decision or category combination }
+  /api/v1/system/mosaic/prompt:
+    post:
+      operationId: claimMosaicPrompt
+      summary: Claim the one-time Mosaic consent prompt
+      description: >-
+        Report whether this administrator should see the one-time consent
+        dialog. Only the first caller receives show true. Closing the dialog
+        does not record a decision. Requires the system.manage capability, the
+        write scope and the CSRF token.
+      responses:
+        "200":
+          description: Prompt decision
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [show]
+                    properties:
+                      show: { type: boolean }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Missing capability or CSRF token }
+  /api/v1/system/mosaic/report:
+    post:
+      operationId: sendMosaicReport
+      summary: Send a Mosaic report now
+      description: >-
+        Send a report immediately. Allowed once an hour and only while
+        reporting is enabled. Requires the system.manage capability, the admin
+        scope and the CSRF token.
+      responses:
+        "200":
+          description: Status after the attempt
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/MosaicStatus" }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Missing capability or CSRF token }
+        "409":
+          {
+            description: Reporting is not enabled or not available on this server,
+          }
+        "429": { description: A report was sent in the last hour }
+  /api/v1/system/mosaic/deletion:
+    post:
+      operationId: deleteMosaicData
+      summary: Delete submitted Mosaic data
+      description: >-
+        Ask the collector to delete the data it retains for this installation
+        and retire the installation's Mosaic identity. If the collector cannot
+        be reached, the request is kept and retried. Requires the system.manage
+        capability, the admin scope and the CSRF token.
+      responses:
+        "202":
+          description: Deletion requested
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/MosaicStatus" }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Missing capability or CSRF token }
+        "409":
+          description: "Nothing was submitted, or an earlier deletion is still pending"
   /api/v1/system/settings/export:
     get:
       description: Requires an authenticated dashboard user.
@@ -9059,6 +10004,36 @@ paths:
                   data: { $ref: "#/components/schemas/UpdateDeploymentCreated" }
         "403": { description: Targets outside the caller's screen scope }
         "422": { description: Invalid or unverified release/targets }
+  /api/v1/update-deployments/preview:
+    post:
+      operationId: previewUpdateDeployment
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/CSRFToken" }
+      summary: Preview resolved Player update targets
+      description: >-
+        Requires Owner or Administrator, write scope, and CSRF. Reads a snapshot
+        without writes or commands. Creation repeats the same target expansion
+        and compatibility checks. Offline screens receive a queued command.
+        Other families appear as incompatible in preview and remain excluded
+        from creation. Already-current screens do not receive an update.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateDeploymentSelection" }
+      responses:
+        "200":
+          description: Advisory target preview
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/UpdateDeploymentPreview" }
+        "403": { description: Targets outside the caller's screen scope }
+        "422": { description: Invalid selection or unverified release }
   /api/v1/update-deployments/{id}:
     parameters:
       - { $ref: "#/components/parameters/ResourceID" }
@@ -9086,7 +10061,8 @@ paths:
       - { $ref: "#/components/parameters/ResourceID" }
     post:
       description: >-
-        Requires an authenticated dashboard user.
+        Requires an Owner or Administrator with CSRF and write scope.
+        Cancels active or paused work. Installed updates stay installed.
       operationId: cancelUpdateDeployment
       summary: Cancel pending update work on every screen the deployment reaches
       responses:
@@ -9413,6 +10389,12 @@ components:
       properties:
         pairingSessionId: { type: string, format: uuid }
         enrollmentToken: { type: string, writeOnly: true }
+        registration: { $ref: "#/components/schemas/BrowserRegistration" }
+    BrowserBindingLookupRequest:
+      type: object
+      additionalProperties: false
+      required: [registration]
+      properties:
         registration: { $ref: "#/components/schemas/BrowserRegistration" }
     BrowserBindingRequest:
       type: object
@@ -11224,6 +12206,127 @@ components:
         workerCount: { type: integer, minimum: 1 }
         ffmpegAvailable: { type: boolean }
         ffprobeAvailable: { type: boolean }
+    MosaicCategories:
+      type: object
+      additionalProperties: false
+      required: [installation, reliability, features]
+      properties:
+        installation: { type: boolean }
+        reliability: { type: boolean }
+        features: { type: boolean }
+    MosaicPreferencesRequest:
+      type: object
+      additionalProperties: false
+      required: [revision, decision, categories]
+      properties:
+        revision: { type: integer, minimum: 1 }
+        decision: { type: string, enum: [share, decline] }
+        categories: { $ref: "#/components/schemas/MosaicCategories" }
+    MosaicStatus:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          consent,
+          categories,
+          recommended,
+          policyVersion,
+          currentPolicyVersion,
+          reviewRequired,
+          revision,
+          promptPending,
+          reporting,
+          deletion,
+          documentation,
+          categoryInfo,
+          identityAssigned,
+          metrics,
+        ]
+      properties:
+        consent: { type: string, enum: [pending, enabled, declined] }
+        categories: { $ref: "#/components/schemas/MosaicCategories" }
+        recommended: { $ref: "#/components/schemas/MosaicCategories" }
+        policyVersion: { type: integer, minimum: 0 }
+        currentPolicyVersion: { type: integer, minimum: 1 }
+        reviewRequired: { type: boolean }
+        revision: { type: integer, minimum: 1 }
+        decidedAt: { type: string, format: date-time }
+        promptPending: { type: boolean }
+        identityAssigned: { type: boolean }
+        documentation: { type: string, format: uri }
+        metrics:
+          type: object
+          additionalProperties: false
+          required: [total]
+          properties:
+            total: { type: integer, minimum: 0 }
+        categoryInfo:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, required, description, metrics]
+            properties:
+              id: { type: string, enum: [installation, reliability, features] }
+              required: { type: boolean }
+              requires: { type: string }
+              description: { type: string }
+              metrics: { type: integer, minimum: 0 }
+        reporting:
+          type: object
+          additionalProperties: false
+          required: [availability, status, destination, intervalHours]
+          properties:
+            availability:
+              {
+                type: string,
+                enum:
+                  [available, disabled_by_deployment, development_build, demo],
+              }
+            status:
+              type: string
+              enum:
+                [
+                  idle,
+                  scheduled,
+                  sent,
+                  collector_unavailable,
+                  rate_limited,
+                  paused_by_collector,
+                  rejected,
+                  clock_skew,
+                  identity_reset,
+                  report_invalid,
+                  cancelled,
+                ]
+            destination: { type: string, format: uri }
+            intervalHours: { type: integer, minimum: 24, maximum: 720 }
+            lastSuccessAt: { type: string, format: date-time }
+            lastAttemptAt: { type: string, format: date-time }
+            nextReportAt: { type: string, format: date-time }
+            manualAvailableAt: { type: string, format: date-time }
+        deletion:
+          type: object
+          additionalProperties: false
+          required: [status]
+          properties:
+            status: { type: string, enum: [none, pending, completed] }
+            requestedAt: { type: string, format: date-time }
+            completedAt: { type: string, format: date-time }
+    MosaicPreview:
+      type: object
+      additionalProperties: false
+      required: [report, bytes, destination]
+      properties:
+        report:
+          description: >-
+            The report document exactly as it would be sent, or null when no
+            category is selected. Its fields are defined by
+            apps/mosaic/contract/metrics.json.
+          type: [object, "null"]
+          additionalProperties: true
+        bytes: { type: integer, minimum: 0 }
+        destination: { type: string, format: uri }
     SnapshotUsage:
       type: object
       additionalProperties: false
@@ -11299,16 +12402,53 @@ components:
           maxWidth,
           maxHeight,
           maxFrameBytes,
+          transport,
+          profileGeneration,
+          frameSequence,
         ]
       properties:
         id: { type: string, format: uuid }
         screenId: { type: string, format: uuid }
         active: { type: boolean }
         expiresAt: { type: string, format: date-time }
+        profile:
+          type: string
+          description: >-
+            Selected Watch Live profile. Absent until the Player first
+            reconciles the lease; the limits are then the legacy profile.
+          x-extensible-enum:
+            [
+              h264-720p30,
+              h264-720p15,
+              h264-540p15,
+              h264-540p10,
+              mjpeg-540p10,
+              mjpeg-360p8,
+            ]
+        transport: { type: string, enum: [h264, mjpeg] }
+        codec:
+          type: string
+          description: WebCodecs codec string of an H.264 profile.
+        profileGeneration:
+          type: integer
+          minimum: 0
+          description: Increases each time the session degrades to a lower profile.
         frameIntervalMillis: { type: integer, minimum: 0 }
         maxWidth: { type: integer, minimum: 0 }
         maxHeight: { type: integer, minimum: 0 }
         maxFrameBytes: { type: integer, minimum: 0 }
+        targetBitrate:
+          type: integer
+          minimum: 0
+          description: Initial H.264 encoder target in bits per second.
+        lastFrameAt:
+          type: string
+          format: date-time
+          description: In-memory arrival time of the last accepted frame.
+        frameSequence:
+          type: integer
+          minimum: 0
+          description: In-memory count of accepted frames.
     SystemStatus:
       type: object
       additionalProperties: false
@@ -11330,7 +12470,7 @@ components:
         ]
       properties:
         tilecastVersion: { type: string }
-        channel: { type: string, enum: [stable, development] }
+        channel: { type: string, enum: [stable, beta, development] }
         buildCommit: { type: string }
         buildDate: { type: string }
         uptimeSeconds: { type: integer, minimum: 0 }
@@ -11362,8 +12502,10 @@ components:
       additionalProperties: false
       description: >-
         Compact takeover row returned by the takeover list, with live
-        per-state screen counts. The per-screen breakdown requires the
-        detail read.
+        per-state screen counts. Playing, preparing, and failed counts
+        include only screens where this Takeover is shown; a screen where
+        a stronger, or a newer equal, Takeover is shown counts as
+        suspended. The per-screen breakdown requires the detail read.
       required:
         [
           id,
@@ -11372,11 +12514,13 @@ components:
           playlistId,
           playlistName,
           status,
+          class,
           expiresAt,
           affectedCount,
           activeCount,
           preparingCount,
           failedCount,
+          suspendedCount,
         ]
       properties:
         id: { type: string, format: uuid }
@@ -11385,6 +12529,7 @@ components:
         playlistId: { type: string, format: uuid }
         playlistName: { type: string }
         status: { type: string, enum: [active, expired, cancelled] }
+        class: { $ref: "#/components/schemas/TakeoverClass" }
         activatedAt: { type: [string, "null"], format: date-time }
         expiresAt: { type: string, format: date-time }
         cancelledAt: { type: [string, "null"], format: date-time }
@@ -11393,6 +12538,14 @@ components:
         activeCount: { type: integer, minimum: 0 }
         preparingCount: { type: integer, minimum: 0 }
         failedCount: { type: integer, minimum: 0 }
+        suspendedCount: { type: integer, minimum: 0 }
+    TakeoverClass:
+      type: string
+      enum: [life_safety, emergency, operator, automation]
+      description: >-
+        Orders Takeovers that share a screen, strongest first. The
+        strongest class is shown; a weaker Takeover waits on that screen
+        until the stronger one ends.
     TakeoverList:
       type: object
       additionalProperties: false
@@ -11405,7 +12558,8 @@ components:
     TakeoverScreenState:
       type: object
       additionalProperties: false
-      required: [screenId, screenName, manifestVersion, state, lastUpdatedAt]
+      required:
+        [screenId, screenName, manifestVersion, state, lastUpdatedAt, suspended]
       properties:
         screenId: { type: string, format: uuid }
         screenName: { type: string }
@@ -11417,6 +12571,22 @@ components:
         preparedAt: { type: [string, "null"], format: date-time }
         activatedAt: { type: [string, "null"], format: date-time }
         restoredAt: { type: [string, "null"], format: date-time }
+        suspended:
+          type: boolean
+          description: >-
+            True while this Takeover is active on the screen but another
+            Takeover is shown there.
+        suspendedBy:
+          description: The Takeover shown on the screen while this one is suspended.
+          oneOf:
+            - type: "null"
+            - type: object
+              additionalProperties: false
+              required: [id, name, class]
+              properties:
+                id: { type: string, format: uuid }
+                name: { type: string }
+                class: { $ref: "#/components/schemas/TakeoverClass" }
     TakeoverDetail:
       type: object
       additionalProperties: false
@@ -11429,6 +12599,7 @@ components:
           name,
           description,
           status,
+          class,
           playlistId,
           playlistName,
           expiresAt,
@@ -11439,6 +12610,7 @@ components:
         name: { type: string }
         description: { type: string }
         status: { type: string, enum: [active, expired, cancelled] }
+        class: { $ref: "#/components/schemas/TakeoverClass" }
         playlistId: { type: string, format: uuid }
         playlistName: { type: string }
         activatedAt: { type: [string, "null"], format: date-time }
@@ -11451,11 +12623,16 @@ components:
     TakeoverActivation:
       type: object
       additionalProperties: false
-      required: [id, status, affectedCount, expiresAt]
+      required: [id, status, class, affectedCount, suspendedCount, expiresAt]
       properties:
         id: { type: string, format: uuid }
         status: { type: string, enum: [active] }
+        class: { $ref: "#/components/schemas/TakeoverClass" }
         affectedCount: { type: integer, minimum: 0 }
+        suspendedCount:
+          type: integer
+          minimum: 0
+          description: Target screens where a stronger, or a newer equal, Takeover is shown.
         expiresAt: { type: string, format: date-time }
     TakeoverCancellation:
       type: object
@@ -11961,7 +13138,11 @@ components:
       description: One declared package background job with the scheduler cursor.
       properties:
         jobId: { type: string }
-        intervalMinutes: { type: integer }
+        intervalMinutes:
+          type: integer
+          description: Cadence in minutes. Zero for a realtime job; use intervalSeconds.
+        intervalSeconds: { type: integer, minimum: 5, maximum: 60 }
+        kind: { type: string, enum: [ordinary, realtime] }
         nextRunAt: { type: string, format: date-time }
         lastRunAt: { type: string, format: date-time }
         lastStatus: { type: string, x-extensible-enum: [never, ok, error] }
@@ -12002,6 +13183,31 @@ components:
               id:
                 type: string
                 description: Package-qualified contribution ID read from the artifact's nested manifest. Present on update checks, which read the artifact; absent when the review resolved only the published manifest.
+              playerRuntime:
+                type: object
+                required: [surfaces, tier]
+                description: Verified external Player surface permissions. Present for executable plugin contributions.
+                properties:
+                  surfaces:
+                    type: array
+                    minItems: 1
+                    maxItems: 7
+                    uniqueItems: true
+                    items:
+                      type: string
+                      enum:
+                        [
+                          strip.top,
+                          strip.bottom,
+                          corner.top-left,
+                          corner.top-right,
+                          corner.bottom-left,
+                          corner.bottom-right,
+                          overlay,
+                        ]
+                  tier:
+                    type: string
+                    enum: [emergency, live, scheduled, ambient]
         runtime:
           type: object
           required: [module]
@@ -12066,6 +13272,21 @@ components:
                 properties:
                   id: { type: string }
                   intervalMinutes: { type: integer }
+        realtime:
+          type: object
+          required: [jobs]
+          description: One bounded high-frequency background job, separately reviewed.
+          properties:
+            jobs:
+              type: array
+              minItems: 1
+              maxItems: 1
+              items:
+                type: object
+                required: [id, intervalSeconds]
+                properties:
+                  id: { type: string }
+                  intervalSeconds: { type: integer, minimum: 5, maximum: 60 }
         storage:
           {
             type: boolean,
@@ -12077,6 +13298,28 @@ components:
           description: Sandboxed Studio UI entry.
           properties:
             entry: { type: string }
+        services:
+          type: array
+          description: Requested Tilecast service grants with registry-resolved display metadata.
+          items:
+            type: object
+            required: [id, version, name, description, category, operations]
+            properties:
+              id: { type: string }
+              version: { type: integer }
+              name: { type: string }
+              description: { type: string }
+              category: { type: string, enum: [read, directory, manage, audit] }
+              operations:
+                type: array
+                items:
+                  type: object
+                  required: [name, title, description, mutating]
+                  properties:
+                    name: { type: string }
+                    title: { type: string }
+                    description: { type: string }
+                    mutating: { type: boolean }
     PluginInUseError:
       type: object
       required: [error]
@@ -12684,6 +13927,7 @@ components:
                 media_asset,
                 repeating_group,
                 string_list,
+                font,
               ],
           }
         required: { type: boolean }
@@ -13438,6 +14682,7 @@ components:
         mode: { $ref: "#/components/schemas/UpdateDeploymentMode" }
         status: { $ref: "#/components/schemas/UpdateDeploymentStatus" }
         createdAt: { type: string, format: date-time }
+        completedAt: { type: [string, "null"], format: date-time }
         platform: { $ref: "#/components/schemas/PlayerPlatform" }
         playerFamily: { $ref: "#/components/schemas/PlayerFamily" }
         architecture: { type: string }
@@ -13448,6 +14693,7 @@ components:
         failedCount: { type: integer, minimum: 0 }
         waitingForUserCount: { type: integer, minimum: 0 }
         rolloutMode: { $ref: "#/components/schemas/UpdateRolloutMode" }
+        incompatibleCount: { type: integer, minimum: 0 }
         rolloutPhase: { $ref: "#/components/schemas/UpdateRolloutPhase" }
         canarySize: { type: integer, minimum: 0, maximum: 50 }
         pauseReason: { type: [string, "null"] }
@@ -13644,8 +14890,7 @@ components:
       properties:
         challengeToken: { type: string }
     AccountRole:
-      type: string
-      enum: [owner, administrator, editor, contributor, viewer]
+      $ref: "#/components/schemas/UserRole"
     AuthUser:
       type: object
       additionalProperties: false
@@ -13667,6 +14912,10 @@ components:
       required: [user, csrfToken, authMethod, mfaEnrollmentRequired]
       properties:
         user: { $ref: "#/components/schemas/AuthUser" }
+        capabilities:
+          type: array
+          items: { $ref: "#/components/schemas/Capability" }
+          description: Effective capabilities of the signed-in user's role.
         csrfToken: { type: string }
         authMethod: { $ref: "#/components/schemas/AuthMethod" }
         mfaEnrollmentRequired: { type: boolean }
@@ -14140,6 +15389,27 @@ components:
           properties:
             code: { type: string }
             message: { type: string }
+    PlaybackAgenda:
+      type: object
+      additionalProperties: false
+      required: [evaluatedAt, segments]
+      properties:
+        evaluatedAt: { type: string, format: date-time }
+        segments:
+          type: array
+          items: { $ref: "#/components/schemas/PlaybackAgendaSegment" }
+    PlaybackAgendaSegment:
+      type: object
+      additionalProperties: false
+      required: [start, end, superseded]
+      properties:
+        start: { type: string, format: date-time }
+        end: { type: string, format: date-time }
+        selected: { $ref: "#/components/schemas/PlaybackPlanSelection" }
+        superseded:
+          description: Active schedules that did not select playback during this segment.
+          type: array
+          items: { $ref: "#/components/schemas/PlaybackPlanCandidate" }
     PlaybackPlan:
       type: object
       additionalProperties: false
@@ -14566,6 +15836,12 @@ components:
             enum: [Inter, Roboto, Source Sans 3, Noto Sans],
             description: Only bundled fonts are accepted for text primitives,
           }
+        fontId:
+          {
+            type: string,
+            format: uuid,
+            description: A family from the organization font library. fontFamily stays the bundled fallback,
+          }
         fontSize: { type: number, minimum: 8, maximum: 600 }
         fontWeight: { type: integer, enum: [400, 500, 600, 700, 800] }
         textAlign: { type: string, enum: [left, center, right] }
@@ -14958,6 +16234,26 @@ components:
         description: { type: string }
         presentationGatewayScreenId: { type: [string, "null"], format: uuid }
         clearPresentationGateway: { type: boolean }
+    ScreenGroupCreateInput:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1 }
+        description: { type: string }
+        screenIds:
+          type: array
+          description: >-
+            First members. Required, and at least one, for a caller with
+            restricted screen access.
+          items: { type: string, format: uuid }
+        presentationGatewayScreenId:
+          type: [string, "null"]
+          format: uuid
+          description: Ignored on creation. Set it with an update.
+        clearPresentationGateway:
+          type: boolean
+          description: Ignored on creation.
     ScreenGroupMemberInput:
       type: object
       additionalProperties: false
@@ -15077,6 +16373,66 @@ components:
           additionalProperties: true
           description: Per-type command arguments validated at queue time.
         idempotencyKey: { type: [string, "null"], format: uuid }
+    UpdateDeploymentSelection:
+      type: object
+      additionalProperties: false
+      required: [releaseId, screenIds, groupIds]
+      properties:
+        releaseId: { type: string, format: uuid }
+        screenIds:
+          type: array
+          items: { type: string, format: uuid }
+        groupIds:
+          type: array
+          items: { type: string, format: uuid }
+    UpdateDeploymentPreview:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          targetCount,
+          eligibleCount,
+          alreadyCurrentCount,
+          offlineCount,
+          blockedCount,
+          screens,
+        ]
+      properties:
+        targetCount: { type: integer, minimum: 0 }
+        eligibleCount: { type: integer, minimum: 0 }
+        alreadyCurrentCount: { type: integer, minimum: 0 }
+        offlineCount: { type: integer, minimum: 0 }
+        blockedCount: { type: integer, minimum: 0 }
+        screens:
+          type: array
+          items: { $ref: "#/components/schemas/UpdateDeploymentPreviewScreen" }
+    UpdateDeploymentPreviewScreen:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          screenId,
+          screenName,
+          currentVersionCode,
+          playerFamily,
+          playerArchitecture,
+          recentlyContacted,
+          outcome,
+          reason,
+        ]
+      properties:
+        screenId: { type: string, format: uuid }
+        screenName: { type: string }
+        currentVersionCode: { type: [integer, "null"], format: int64 }
+        playerFamily: { type: string }
+        playerArchitecture: { type: string }
+        recentlyContacted: { type: boolean }
+        outcome:
+          {
+            type: string,
+            enum: [eligible, already_current, offline, incompatible],
+          }
+        reason: { type: [string, "null"] }
     UpdateDeploymentRequest:
       type: object
       additionalProperties: false
@@ -15581,6 +16937,124 @@ components:
         results:
           type: array
           items: { $ref: "#/components/schemas/DisplayControlGroupResult" }
+    ManifestBuiltinPlugin:
+      type: object
+      additionalProperties: false
+      required: [id, type, version, config]
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string }
+        version: { type: integer, minimum: 1 }
+        config: { type: object, additionalProperties: true }
+    ManifestPluginState:
+      type: object
+      additionalProperties: false
+      description: Plugin API v2 Player state for one bundled plugin. The Player Plugin Host routes it by plugin and stateType. It carries no configuration a Player does not need and is never resolved through a renderer feature list.
+      required:
+        [
+          id,
+          type,
+          version,
+          plugin,
+          definitionVersion,
+          stateType,
+          stateVersion,
+          state,
+          media,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string, const: plugin_state }
+        version: { type: integer, const: 1 }
+        plugin: { type: string, pattern: "^[a-z][a-z0-9_]{0,79}$" }
+        definitionVersion: { type: integer, minimum: 1, maximum: 1000000 }
+        stateType: { type: string, pattern: "^[a-z][a-z0-9_]{0,79}$" }
+        stateVersion: { type: integer, minimum: 1, maximum: 1000 }
+        state:
+          type: object
+          additionalProperties: true
+          description: At most 16 KiB of JSON, sixteen nested levels, and 2048 values.
+        media:
+          oneOf:
+            - { type: "null" }
+            - type: array
+              maxItems: 16
+              description: Verified media variants the state uses. Each variant is also in assets.
+              items:
+                type: object
+                additionalProperties: false
+                required: [assetId, variantId]
+                properties:
+                  assetId: { type: string, format: uuid }
+                  variantId: { type: string, format: uuid }
+        validUntil: { type: string, format: date-time }
+    ManifestExternalPlugin:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          type,
+          version,
+          definitionVersion,
+          package,
+          runtime,
+          state,
+          validUntil,
+        ]
+      properties:
+        id: { type: string, maxLength: 128 }
+        type: { type: string, const: external_plugin }
+        version: { type: integer, const: 1 }
+        definitionVersion: { type: integer, minimum: 1, maximum: 1000000 }
+        package:
+          type: object
+          additionalProperties: false
+          required: [packageId, packageDigest, contributionId, frame]
+          properties:
+            packageId: { type: string, maxLength: 128 }
+            packageDigest: { type: string, pattern: "^sha256:[0-9a-f]{64}$" }
+            contributionId: { type: string, maxLength: 128 }
+            frame:
+              type: object
+              additionalProperties: false
+              required: [sha256, fileSize, downloadPath]
+              properties:
+                sha256: { type: string, pattern: "^[0-9a-f]{64}$" }
+                fileSize: { type: integer, minimum: 1, maximum: 1114112 }
+                downloadPath: { type: string, maxLength: 1024 }
+        runtime:
+          type: object
+          additionalProperties: false
+          required: [surfaces, tier]
+          properties:
+            surfaces:
+              type: array
+              minItems: 1
+              maxItems: 7
+              uniqueItems: true
+              items:
+                {
+                  type: string,
+                  enum:
+                    [
+                      strip.top,
+                      strip.bottom,
+                      corner.top-left,
+                      corner.top-right,
+                      corner.bottom-left,
+                      corner.bottom-right,
+                      overlay,
+                    ],
+                }
+            tier: { type: string, enum: [emergency, live, scheduled, ambient] }
+        state:
+          {
+            type: object,
+            additionalProperties: true,
+            description: "Canonical JSON is bounded to 16 KiB, 16 nested levels, and 2048 values.",
+          }
+        validUntil: { type: string, format: date-time }
     PlayerManifest:
       type: object
       additionalProperties: false
@@ -15597,8 +17071,8 @@ components:
       properties:
         schemaVersion:
           type: integer
-          enum: [11, 12, 13, 14, 15, 16, 17]
-          description: The Server selects a version from the Player's reported presentation capabilities. New versions do not change responses for older Players.
+          enum: [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
+          description: The Server selects a version from the Player's reported presentation capabilities. New versions do not change responses for older Players. Version 21 adds Plugin API v2 plugin_state entries and is sent only to a Player that reports plugin.host at version 2.
         manifestVersion: { type: integer, format: int64, minimum: 1 }
         screenId: { type: string, format: uuid }
         generatedAt: { type: string, format: date-time }
@@ -15649,6 +17123,14 @@ components:
           { type: array, items: { type: object, additionalProperties: true } }
         dataSources:
           { type: array, items: { type: object, additionalProperties: true } }
+        plugins:
+          type: array
+          maxItems: 64
+          items:
+            oneOf:
+              - { $ref: "#/components/schemas/ManifestBuiltinPlugin" }
+              - { $ref: "#/components/schemas/ManifestPluginState" }
+              - { $ref: "#/components/schemas/ManifestExternalPlugin" }
         presentationOverride:
           {
             oneOf:
@@ -15854,6 +17336,8 @@ components:
       properties:
         mode: { type: string }
         url: { type: string }
+        dataSourceId: { type: string, format: uuid }
+        urlTemplatesEnabled: { type: boolean }
         bundleId: { type: string }
         entryPoint: { type: string }
         integritySha256: { type: string }
@@ -16444,6 +17928,15 @@ components:
         filename: { type: string, minLength: 1, maxLength: 255 }
         mimeType: { type: string }
         sizeBytes: { type: integer, format: int64, minimum: 1 }
+        folderId:
+          type: [string, "null"]
+          format: uuid
+          description: >-
+            Folder the asset is created in. Omitted or null is the library
+            root, which only an account with access to the whole library may
+            use; an account with restricted content access must name one of
+            its folders. The server authorizes the folder now and again when
+            the upload completes.
     UploadSession:
       type: object
       required:
@@ -16469,6 +17962,10 @@ components:
         assetId: { type: string, format: uuid }
         uploadEndpoint: { type: string }
         maximumSizeBytes: { type: integer, format: int64 }
+        folderId:
+          type: string
+          format: uuid
+          description: Destination folder; absent for the library root.
     AssetVariant:
       type: object
       required:
@@ -16589,6 +18086,10 @@ components:
         name: { type: string }
         color: { type: string }
         assetCount: { type: integer, minimum: 0 }
+        assignable:
+          type: boolean
+          description: >-
+            On the tag list, whether the caller may apply or remove this tag.
     ContentFolder:
       type: object
       additionalProperties: false
@@ -16732,6 +18233,19 @@ components:
         ]
       properties:
         url: { type: string }
+        dataSourceId:
+          type: string
+          format: uuid
+          description: >-
+            Optional Data Source whose records `{data.*}` URL variables read.
+            Setting it requires the `datasource.read` capability.
+        urlTemplatesEnabled:
+          type: boolean
+          description: >-
+            Expands `{screen.id}`, `{date}`, `{time}`, `{datetime}` and
+            `{data.*}` in query parameter values. A Website that enables it
+            requires a Player that reports `web.remote` 3. A URL that contains
+            a placeholder is rejected unless this is true.
         displayUrl: { type: string }
         allowedHosts:
           type: array
@@ -17273,6 +18787,166 @@ components:
         screenCount: { type: integer }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
+    FontFace:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          assetId,
+          variantId,
+          style,
+          weightMin,
+          weightMax,
+          subset,
+          unicodeRange,
+          mimeType,
+          fileSize,
+          fileUrl,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        assetId: { type: string, format: uuid }
+        variantId: { type: string, format: uuid }
+        style: { type: string, enum: [normal, italic] }
+        weightMin: { type: integer, minimum: 1, maximum: 1000 }
+        weightMax: { type: integer, minimum: 1, maximum: 1000 }
+        subset: { type: string }
+        unicodeRange: { type: string }
+        mimeType: { type: string, enum: [font/woff2, font/ttf, font/otf] }
+        fileSize: { type: integer, minimum: 0 }
+        fileUrl: { type: string }
+    FontFamily:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          family,
+          source,
+          sourceId,
+          sourceVersion,
+          category,
+          license,
+          subsets,
+          faces,
+          totalBytes,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        family: { type: string, minLength: 1, maxLength: 100 }
+        source: { type: string, enum: [google, upload] }
+        sourceId: { type: string }
+        sourceVersion: { type: string }
+        category: { type: string }
+        license: { type: string }
+        subsets: { type: array, items: { type: string } }
+        faces: { type: array, items: { $ref: "#/components/schemas/FontFace" } }
+        totalBytes: { type: integer, minimum: 0 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    FontFamilyList:
+      type: object
+      additionalProperties: false
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/FontFamily" }
+        total: { type: integer, minimum: 0 }
+    FontCatalogEntry:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          family,
+          category,
+          license,
+          subsets,
+          weights,
+          styles,
+          defaultSubset,
+          variable,
+        ]
+      properties:
+        id: { type: string }
+        family: { type: string }
+        category: { type: string }
+        license: { type: string }
+        subsets: { type: array, items: { type: string } }
+        weights: { type: array, items: { type: integer } }
+        styles: { type: array, items: { type: string } }
+        defaultSubset: { type: string }
+        variable: { type: boolean }
+    FontCatalogFamily:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          family,
+          category,
+          license,
+          subsets,
+          weights,
+          styles,
+          defaultSubset,
+          variable,
+          version,
+          weightRange,
+        ]
+      properties:
+        id: { type: string }
+        family: { type: string }
+        category: { type: string }
+        license: { type: string }
+        subsets: { type: array, items: { type: string } }
+        weights: { type: array, items: { type: integer } }
+        styles: { type: array, items: { type: string } }
+        defaultSubset: { type: string }
+        variable: { type: boolean }
+        version: { type: string }
+        weightRange:
+          oneOf:
+            - { type: "null" }
+            - type: array
+              minItems: 2
+              maxItems: 2
+              items: { type: integer, minimum: 1, maximum: 1000 }
+    FontCatalogPage:
+      type: object
+      additionalProperties: false
+      required: [families, total]
+      properties:
+        families:
+          type: array
+          items: { $ref: "#/components/schemas/FontCatalogEntry" }
+        total: { type: integer, minimum: 0 }
+    GoogleFontImport:
+      type: object
+      additionalProperties: false
+      required: [sourceId]
+      properties:
+        sourceId: { type: string, pattern: "^[a-z0-9][a-z0-9-]{0,99}$" }
+        subsets: { type: array, maxItems: 32, items: { type: string } }
+        styles:
+          type: array
+          maxItems: 2
+          items: { type: string, enum: [normal, italic] }
+        weights:
+          type: array
+          maxItems: 9
+          items: { type: integer, minimum: 1, maximum: 1000 }
+    FontUploadResult:
+      type: object
+      additionalProperties: false
+      required: [family, embeddingRestricted]
+      properties:
+        family: { $ref: "#/components/schemas/FontFamily" }
+        embeddingRestricted: { type: boolean }
     LocationList:
       type: object
       additionalProperties: false
@@ -17296,7 +18970,220 @@ components:
         lastLoginAt: { type: string, format: date-time }
     UserRole:
       type: string
-      enum: [owner, administrator, editor, contributor, viewer]
+      pattern: "^[a-z][a-z0-9.-]{1,63}$"
+      description: >-
+        Role key. The built-in roles are owner, administrator, editor,
+        contributor, and viewer. Custom role keys start with "custom.".
+        Decide authorization from the capabilities the server reports, not
+        from the role key.
+      examples:
+        [
+          owner,
+          administrator,
+          editor,
+          contributor,
+          viewer,
+          custom.classroom-media,
+        ]
+    Capability:
+      type: string
+      pattern: "^[a-z][a-z0-9_.]{1,63}$"
+      description: >-
+        One capability from the server's closed vocabulary, such as
+        media.upload or playlist.publish. GET /api/v1/roles/capabilities
+        lists them.
+    CapabilityDefinition:
+      type: object
+      additionalProperties: false
+      required: [key, group, requires, ownerReserved, delegable, grantable]
+      properties:
+        key: { $ref: "#/components/schemas/Capability" }
+        group:
+          type: string
+          enum:
+            [
+              media,
+              widgets,
+              dataSources,
+              playlists,
+              layouts,
+              campaigns,
+              review,
+              screens,
+              schedules,
+              activity,
+              plugins,
+              administration,
+            ]
+        requires:
+          type: array
+          items: { $ref: "#/components/schemas/Capability" }
+        ownerReserved:
+          type: boolean
+          description: Held only by the built-in Owner role.
+        delegable:
+          type: boolean
+          description: >-
+            False for capabilities that administer access; only the Owner
+            may put them in a custom role.
+        grantable:
+          type: boolean
+          description: Whether the caller may include it in a custom role.
+    Role:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          key,
+          name,
+          description,
+          builtin,
+          capabilities,
+          userCount,
+          createdAt,
+          updatedAt,
+          editable,
+          assignable,
+        ]
+      properties:
+        key: { $ref: "#/components/schemas/UserRole" }
+        name: { type: string }
+        description: { type: string }
+        builtin: { type: boolean }
+        capabilities:
+          type: array
+          items: { $ref: "#/components/schemas/Capability" }
+        userCount:
+          type: integer
+          minimum: 0
+          description: Active accounts on the role.
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        editable:
+          type: boolean
+          description: Whether the caller may change or delete the role.
+        assignable:
+          type: boolean
+          description: Whether the caller may place accounts on the role.
+    RoleList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Role" }
+    RoleRequest:
+      type: object
+      additionalProperties: false
+      required: [name, capabilities]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 60 }
+        description: { type: string, maxLength: 280 }
+        capabilities:
+          type: array
+          items: { $ref: "#/components/schemas/Capability" }
+    ContentAccessMode:
+      type: string
+      enum: [all, restricted]
+    ContentAccessInput:
+      type: object
+      additionalProperties: false
+      required: [libraryMode, tagMode]
+      properties:
+        libraryMode: { $ref: "#/components/schemas/ContentAccessMode" }
+        tagMode: { $ref: "#/components/schemas/ContentAccessMode" }
+        folderIds:
+          type: array
+          maxItems: 200
+          items: { type: string, format: uuid }
+          description: Granted folders; each covers its descendants.
+        tagIds:
+          type: array
+          maxItems: 200
+          items: { type: string, format: uuid }
+          description: Tags the account may apply and remove.
+    ContentGrant:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        path:
+          { type: string, description: "Folder ancestry joined with ' / '." }
+    UserContentAccess:
+      type: object
+      additionalProperties: false
+      required: [policy, ownerUnrestricted]
+      properties:
+        policy:
+          type: object
+          additionalProperties: false
+          required: [libraryMode, tagMode, folders, tags, configured]
+          properties:
+            libraryMode: { $ref: "#/components/schemas/ContentAccessMode" }
+            tagMode: { $ref: "#/components/schemas/ContentAccessMode" }
+            folders:
+              type: array
+              items: { $ref: "#/components/schemas/ContentGrant" }
+            tags:
+              type: array
+              items: { $ref: "#/components/schemas/ContentGrant" }
+            configured:
+              type: boolean
+              description: >-
+                False when the account has no stored policy, which means it
+                reaches no content until one is saved.
+        ownerUnrestricted:
+          type: boolean
+          description: The account is an Owner and always reaches everything.
+    MyAccess:
+      type: object
+      additionalProperties: false
+      required: [role, capabilities, content, screens]
+      properties:
+        role:
+          type: object
+          additionalProperties: false
+          required: [key, name, builtin]
+          properties:
+            key: { $ref: "#/components/schemas/UserRole" }
+            name: { type: string }
+            builtin: { type: boolean }
+        capabilities:
+          type: array
+          items: { $ref: "#/components/schemas/Capability" }
+        content:
+          type: object
+          additionalProperties: false
+          required: [libraryMode, tagMode]
+          properties:
+            libraryMode: { $ref: "#/components/schemas/ContentAccessMode" }
+            tagMode: { $ref: "#/components/schemas/ContentAccessMode" }
+            writableFolderIds:
+              type: array
+              items: { type: string, format: uuid }
+              description: >-
+                Folders the account may upload into. Absent when the account
+                reaches the whole library, which may also use the root.
+        screens:
+          type: object
+          additionalProperties: false
+          required: [mode, locationIds, groupIds]
+          description: >-
+            The signed-in account's screen access. An account without a
+            stored policy reads as restricted with no grants.
+          properties:
+            mode: { $ref: "#/components/schemas/ScreenAccessMode" }
+            locationIds:
+              type: array
+              items: { type: string, format: uuid }
+              description: Locations granted directly. Empty for all screens.
+            groupIds:
+              type: array
+              items: { type: string, format: uuid }
+              description: Display Groups granted directly. Empty for all screens.
     ManagedUser:
       type: object
       additionalProperties: false
@@ -17329,15 +19216,42 @@ components:
         type: { type: string, enum: [location, group] }
         id: { type: string, format: uuid }
         name: { type: string }
+    ScreenAccessMode:
+      type: string
+      enum: [all, restricted]
+      description: >-
+        all reaches every screen. restricted reaches the union of the
+        granted locations and Display Groups, and nothing without grants.
+    ScreenAccessInput:
+      type: object
+      additionalProperties: false
+      required: [mode]
+      properties:
+        mode: { $ref: "#/components/schemas/ScreenAccessMode" }
+        scopes:
+          type: array
+          description: Grants for restricted access. Must be empty for all.
+          items: { $ref: "#/components/schemas/ScreenScope" }
     ScreenScopeList:
       type: object
       additionalProperties: false
-      required: [scopes, wholeFleet]
+      required: [mode, scopes, configured, wholeFleet]
       properties:
+        mode: { $ref: "#/components/schemas/ScreenAccessMode" }
         scopes:
           type: array
           items: { $ref: "#/components/schemas/ScreenScope" }
-        wholeFleet: { type: boolean }
+        configured:
+          type: boolean
+          description: >-
+            False when the account has no stored policy, which reaches no
+            screen until one is saved.
+        wholeFleet:
+          type: boolean
+          deprecated: true
+          description: >-
+            Read mode instead. True exactly when a stored policy is in mode
+            all; never derived from the number of grants.
     AuthStatus:
       type: object
       additionalProperties: false
@@ -17349,6 +19263,13 @@ components:
         passkeysUnavailableReason: { type: string }
         demoMode: { type: boolean }
         user: { $ref: "#/components/schemas/User" }
+        capabilities:
+          type: array
+          items: { $ref: "#/components/schemas/Capability" }
+          description: >-
+            Effective capabilities of the authenticated user's live role.
+            Studio uses them to decide which workspaces and actions to offer;
+            every API route still makes its own decision.
         csrfToken: { type: string }
         authMethod:
           type: string

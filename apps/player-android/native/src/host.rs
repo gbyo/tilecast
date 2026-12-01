@@ -177,6 +177,7 @@ pub struct AndroidHost {
     renderer: Arc<tokio::sync::Mutex<PresentationEngine>>,
     renderer_broker: Arc<player_core::CaptureBroker>,
     renderer_snapshot: Arc<Mutex<RendererSnapshot>>,
+    resume: Arc<Mutex<crate::resume::ResumeState>>,
 }
 
 impl std::fmt::Debug for AndroidHost {
@@ -195,6 +196,7 @@ impl AndroidHost {
         renderer_platform: Arc<dyn crate::renderer::RendererPlatform>,
         user_agent: String,
         jvm: Option<Arc<Jvm>>,
+        phone_setup: Option<Arc<dyn player_core::PhoneRelay>>,
     ) -> Result<Self, HostError> {
         std::fs::create_dir_all(&paths.root).map_err(|_| HostError::FilesDir)?;
         let runtime = tokio::runtime::Builder::new_multi_thread()
@@ -204,6 +206,7 @@ impl AndroidHost {
             .build()
             .map_err(|_| HostError::Runtime)?;
         let state = StateDb::open(paths.state_db.clone(), OpenOptions::default()).map_err(|_| HostError::State)?;
+        let resume = Arc::new(Mutex::new(crate::resume::load_resume_state(&state)));
         let clock: SharedClock = Arc::new(SystemClock);
         let core = PlayerCore::new(Dependencies { state: state.clone(), clock: clock.clone() });
         let policy = StorePolicy { limit_bytes: CAS_LIMIT_BYTES, reserved_free_bytes: CAS_RESERVED_FREE_BYTES };
@@ -221,7 +224,10 @@ impl AndroidHost {
             .map_err(|_| HostError::Cas)?;
         let credentials: Arc<dyn player_client::CredentialStore> =
             Arc::new(JvmCredentialStore::new(Arc::clone(&calls)));
-        let pairing = core.pairing(Arc::clone(&credentials), Arc::new(JvmPairingStore::new(calls)));
+        let mut pairing = core.pairing(Arc::clone(&credentials), Arc::new(JvmPairingStore::new(calls)));
+        if let Some(relay) = phone_setup {
+            pairing = pairing.with_phone_setup(relay);
+        }
         let config = Arc::new(AndroidConfigHost::new(paths.installed_config.clone(), cas.clone()));
         let signals = Arc::new(crate::server_link::LinkSignals::default());
         let renderer_snapshot = Arc::new(Mutex::new(RendererSnapshot::default()));
@@ -252,6 +258,7 @@ impl AndroidHost {
                 renderer_broker: renderer_broker.clone(),
                 renderer_snapshot: renderer_snapshot.clone(),
                 signals: signals.clone(),
+                resume: resume.clone(),
             },
         );
         // The engine reports through the same Activity channel the
@@ -274,29 +281,54 @@ impl AndroidHost {
             renderer,
             renderer_broker,
             renderer_snapshot,
+            resume,
         })
     }
 
     /// The coarse status snapshot shared with Kotlin (bridge contract v1).
     /// Paths identify storage; they carry no credentials or content.
     pub fn status(&self) -> serde_json::Value {
-        let bound = self
+        let binding = self
             .runtime
             .block_on(self.state.run(|connection| player_state::repo::binding::get(connection)))
             .ok()
-            .flatten()
-            .filter(|bound| bound.credential_state == player_state::repo::binding::CredentialState::Stored);
+            .flatten();
+        // The binding outlives a revoked credential: it still names the
+        // server, so setup can ask that server for a new code. An explicit
+        // reset leaves no credential state, and setup searches instead.
+        let retained_server_url = binding
+            .as_ref()
+            .filter(|binding| binding.credential_state == player_state::repo::binding::CredentialState::Rejected)
+            .map(|binding| binding.server_url.clone());
+        let bound =
+            binding.filter(|bound| bound.credential_state == player_state::repo::binding::CredentialState::Stored);
         let signals = self.drivers.link_signals();
         let link = signals.link_state.lock().unwrap_or_else(|error| error.into_inner()).clone();
         let last_contact = *signals.last_server_contact.lock().unwrap_or_else(|error| error.into_inner());
         let renderer = self.renderer_snapshot.lock().unwrap_or_else(|error| error.into_inner()).clone();
         let activation = self.runtime.block_on(self.renderer.lock()).current_activation();
-        let next_transition = activation
-            .as_ref()
-            .and_then(|active| active.identity.as_ref())
-            .and_then(|identity| identity.next_transition_ms)
-            .and_then(player_types::Timestamp::from_unix_millis)
-            .map(|at| at.to_string());
+        let rest_gate = signals
+            .gate
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .is_some_and(|state| state.gate == crate::server_link::ActivationGateName::Rest);
+        // The Rest surface is shown without a content identity, so while it
+        // is up the wake scheduler needs the next active window instead.
+        let next_transition_ms = if rest_gate {
+            self.config.effective().and_then(|config| {
+                crate::server_link::next_active_start_ms(
+                    config.native.active_hours.as_ref(),
+                    self.clock.now().unix_millis(),
+                )
+            })
+        } else {
+            activation
+                .as_ref()
+                .and_then(|active| active.identity.as_ref())
+                .and_then(|identity| identity.next_transition_ms)
+        };
+        let next_transition =
+            next_transition_ms.and_then(player_types::Timestamp::from_unix_millis).map(|at| at.to_string());
         serde_json::json!({
             "bridge": 3,
             "ok": true,
@@ -307,26 +339,19 @@ impl AndroidHost {
             // installer, and commissioning read. The credential itself
             // never leaves the Keystore.
             "serverUrl": bound.as_ref().map(|bound| bound.server_url.clone()),
+            "retainedServerUrl": retained_server_url,
             "installationId": bound.as_ref().map(|bound| bound.installation_id.to_string()),
             "organizationName": bound.as_ref().and_then(|bound| bound.organization_name.clone()),
             "screenId": bound.as_ref().and_then(|bound| bound.screen_id.map(|id| id.to_string())),
             "screenName": bound.as_ref().and_then(|bound| bound.screen_name.clone()),
-            "activeHoursState": if signals
-                .gate
-                .lock()
-                .unwrap_or_else(|error| error.into_inner())
-                .is_some_and(|state| state.gate == crate::server_link::ActivationGateName::Rest)
-            {
-                "off_hours"
-            } else {
-                "active"
-            },
+            "activeHoursState": if rest_gate { "off_hours" } else { "active" },
             "takeoverActive": activation
                 .as_ref()
                 .and_then(|active| active.identity.as_ref())
                 .is_some_and(|identity| identity.takeover_id.is_some()),
-            // The committed selection's next transition, for the
-            // platform wake scheduler. Absent when nothing is committed.
+            // The committed selection's next transition, or the next active
+            // window while the Rest gate shows, for the platform wake
+            // scheduler. Absent when nothing is committed.
             "nextTransitionAt": next_transition,
             "configRevision": self.config.accepted_revision(),
             "cachedFallbackAvailable": signals
@@ -471,7 +496,7 @@ impl AndroidHost {
                 client.verify_installation(binding.installation_id, credential).await.map_err(|error| {
                     if rejected(&error) { HostError::CredentialRejected } else { HostError::SyncFailed }
                 })?;
-            let host = AndroidManifestHost::new(core.clone(), cas, server, engine, clock, facts);
+            let host = AndroidManifestHost::new(core.clone(), cas, server, engine, clock, facts, manifest_wake.clone());
             let target = host.reconcile(&binding).await.map_err(|error| match &error {
                 player_core::ManifestSyncError::Server(server) if rejected(server) => {
                     HostError::CredentialRejected
@@ -579,6 +604,11 @@ impl AndroidHost {
         Ok(())
     }
 
+    /// Starts a paused phone setup session again.
+    pub fn resume_phone_setup(&self) {
+        self.drivers.pairing().resume_phone_setup();
+    }
+
     /// Resets pairing: suppresses auto-begin, drops the saved session, and
     /// reports reset to the Kotlin surface.
     pub fn reset_pairing(&self) {
@@ -624,6 +654,7 @@ impl AndroidHost {
     fn unbind_link(&self) {
         let signals = self.drivers.link_signals();
         *signals.link_state.lock().unwrap_or_else(|error| error.into_inner()) = player_core::ServerLinkState::Unbound;
+        crate::resume::clear_binding(&self.resume);
     }
 
     /// Issues a presentation activation from a projected host message.
@@ -691,19 +722,63 @@ impl AndroidHost {
             self.runtime.block_on(async { self.renderer.lock().await.renderer_unsupported() });
             return APPLIED;
         }
+        // A fault the host itself saw: it carries a code, and the
+        // generation only says which renderer it came from.
+        if kind == "fault" {
+            let Some(code) = report.get("code").and_then(serde_json::Value::as_str) else {
+                return MALFORMED;
+            };
+            let applied = self.runtime.block_on(async { self.renderer.lock().await.renderer_fault(code) });
+            return if applied { APPLIED } else { MALFORMED };
+        }
         let Some(generation) = report.get("generation").and_then(serde_json::Value::as_i64) else {
             return MALFORMED;
         };
         let activation = report.get("activationId").and_then(serde_json::Value::as_str).unwrap_or("");
         let activation_generation = report.get("activationGeneration").and_then(serde_json::Value::as_u64).unwrap_or(0);
+        if kind == "progress" {
+            let Some(progress_kind) = report.get("kind").and_then(serde_json::Value::as_str) else {
+                return MALFORMED;
+            };
+            let item_id = report.get("itemId").and_then(serde_json::Value::as_str).map(str::to_owned);
+            let zone_id = report.get("zoneId").and_then(serde_json::Value::as_str).map(str::to_owned);
+            return self.runtime.block_on(async {
+                let (current, meaningful, identity, now) = {
+                    let mut engine = self.renderer.lock().await;
+                    let now = engine.clock().now();
+                    let (current, meaningful) = engine.progress(
+                        generation,
+                        activation,
+                        activation_generation,
+                        progress_kind,
+                        item_id.as_deref(),
+                        zone_id.as_deref(),
+                        now,
+                    );
+                    let identity = if current && meaningful {
+                        engine
+                            .current_activation()
+                            .filter(|active| active.timing.is_none())
+                            .and_then(|active| active.identity.clone())
+                    } else {
+                        None
+                    };
+                    (current, meaningful, identity, now)
+                };
+                if current
+                    && meaningful
+                    && let (Some(item_id), Some(identity)) = (item_id.as_deref(), identity.as_ref())
+                {
+                    crate::resume::note_item_evidence(&self.state, &self.resume, item_id, identity, now).await;
+                }
+                if current { APPLIED } else { IGNORED }
+            });
+        }
         self.runtime.block_on(async {
             let mut engine = self.renderer.lock().await;
             let now = engine.clock().now();
             let applied = match kind {
-                "connected" => {
-                    engine.renderer_connected(generation, now);
-                    true
-                }
+                "connected" => engine.renderer_connected(generation, now),
                 "disconnected" => {
                     engine.renderer_disconnected(generation);
                     true
@@ -719,22 +794,6 @@ impl AndroidHost {
                     activation_generation,
                     report.get("code").and_then(serde_json::Value::as_str),
                 ),
-                "progress" => {
-                    let Some(kind) = report.get("kind").and_then(serde_json::Value::as_str) else {
-                        return MALFORMED;
-                    };
-                    engine
-                        .progress(
-                            generation,
-                            activation,
-                            activation_generation,
-                            kind,
-                            report.get("itemId").and_then(serde_json::Value::as_str),
-                            report.get("zoneId").and_then(serde_json::Value::as_str),
-                            now,
-                        )
-                        .0
-                }
                 "error" => {
                     let (Some(code), Some(message)) = (
                         report.get("code").and_then(serde_json::Value::as_str),
@@ -838,17 +897,26 @@ fn validated(user_agent: &str) -> Result<String, HostError> {
 /// Opens the process host against the Kotlin handler. Fails when the files
 /// dir is unusable or a host is already live. `files_dir` must be the
 /// app-private files directory.
-pub fn open_host(files_dir: &Path, jvm: Arc<Jvm>, user_agent: &str) -> Result<i64, HostError> {
+///
+/// `setup_relay` is the phone setup relay origin; empty turns phone setup off.
+pub fn open_host(files_dir: &Path, jvm: Arc<Jvm>, user_agent: &str, setup_relay: &str) -> Result<i64, HostError> {
     let calls: Arc<dyn StoreCalls> = Arc::new(JvmStoreCalls::new(jvm.clone()));
     let meta: Arc<dyn MetadataSource> = Arc::new(JvmMetadataSource::new(jvm.clone()));
     let platform: Arc<dyn crate::commands::PlatformCommands> =
         Arc::new(crate::commands::JvmPlatformCommands::new(jvm.clone()));
     let renderer: Arc<dyn crate::renderer::RendererPlatform> = Arc::new(JvmRendererPlatform::new(jvm.clone()));
-    open_host_with(files_dir, calls, meta, platform, renderer, user_agent, Some(jvm))
+    let phone_setup = match setup_relay {
+        "" => None,
+        origin => {
+            player_core::SetupRelay::at(Some(origin)).map(|relay| Arc::new(relay) as Arc<dyn player_core::PhoneRelay>)
+        }
+    };
+    open_host_with(files_dir, calls, meta, platform, renderer, user_agent, Some(jvm), phone_setup)
 }
 
 /// Opens the process host against abstract stores. Production uses
 /// [`open_host`]; host tests substitute in-memory fakes.
+#[allow(clippy::too_many_arguments)]
 pub fn open_host_with(
     files_dir: &Path,
     calls: Arc<dyn StoreCalls>,
@@ -857,6 +925,7 @@ pub fn open_host_with(
     renderer: Arc<dyn crate::renderer::RendererPlatform>,
     user_agent: &str,
     jvm: Option<Arc<Jvm>>,
+    phone_setup: Option<Arc<dyn player_core::PhoneRelay>>,
 ) -> Result<i64, HostError> {
     if files_dir.as_os_str().is_empty() || !files_dir.is_absolute() {
         return Err(HostError::FilesDir);
@@ -866,7 +935,7 @@ pub fn open_host_with(
     if live.is_some() {
         return Err(HostError::AlreadyLive);
     }
-    let host = AndroidHost::open(core_paths(files_dir), calls, meta, platform, renderer, user_agent, jvm)?;
+    let host = AndroidHost::open(core_paths(files_dir), calls, meta, platform, renderer, user_agent, jvm, phone_setup)?;
     *live = Some(Arc::new(host));
     Ok(LIVE_HANDLE)
 }
@@ -921,7 +990,7 @@ mod tests {
         let renderer: Arc<dyn crate::renderer::RendererPlatform> =
             Arc::new(crate::renderer::MemRendererPlatform::default());
         assert!(matches!(
-            open_host_with(Path::new("relative"), calls, meta, platform, renderer, "ua", None),
+            open_host_with(Path::new("relative"), calls, meta, platform, renderer, "ua", None, None),
             Err(HostError::FilesDir)
         ));
     }

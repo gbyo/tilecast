@@ -2,6 +2,7 @@ package plugin
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -63,6 +64,53 @@ type ManifestEntry struct {
 	Type    string    `json:"type"`
 	Version int       `json:"version"`
 	Config  any       `json:"config"`
+}
+
+// PlayerState is one Plugin API v2 state value for a Player. State is
+// marshalled as a JSON object; it must be small, bounded, and free of
+// configuration a Player does not need, because it is cached offline.
+type PlayerState struct {
+	// ID is the stable identity of the plugin's instance.
+	ID uuid.UUID
+	// Type and Version name a declared player.state entry.
+	Type    string
+	Version int
+	State   any
+	// Media lists verified media variants the state uses. Players download
+	// and verify them, and player.media@1 addresses only these.
+	Media []MediaRef
+	// Fonts lists organization font library families the state uses. The
+	// Server resolves each ID to its faces (verified downloads) and a
+	// family that was removed is dropped, so the Player's player.fonts@1
+	// binding answers null and the plugin keeps its own fallback face.
+	Fonts []uuid.UUID
+	// ValidUntil, when set, is enforced by the Player on its corrected clock.
+	ValidUntil *time.Time
+}
+
+// FontRef names one organization font library family. Family and Faces are
+// set by the Server when it resolves the reference for the manifest; a
+// plugin sets only ID.
+type FontRef struct {
+	ID     uuid.UUID  `json:"id"`
+	Family string     `json:"family,omitempty"`
+	Faces  []FontFace `json:"faces,omitempty"`
+}
+
+// FontFace is one verified font file of a family.
+type FontFace struct {
+	AssetID      uuid.UUID `json:"assetId"`
+	VariantID    uuid.UUID `json:"variantId"`
+	Style        string    `json:"style"`
+	WeightMin    int       `json:"weightMin"`
+	WeightMax    int       `json:"weightMax"`
+	UnicodeRange string    `json:"unicodeRange,omitempty"`
+}
+
+// MediaRef names one media variant.
+type MediaRef struct {
+	AssetID   uuid.UUID `json:"assetId"`
+	VariantID uuid.UUID `json:"variantId"`
 }
 
 // DemoSeeder contributes sample data to Demo Mode, the disposable, pre-seeded

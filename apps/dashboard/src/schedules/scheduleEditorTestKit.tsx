@@ -15,6 +15,7 @@ import type {
   ScreenGroup,
 } from "../api/types";
 import * as authModule from "../auth/AuthProvider";
+import { builtinCapabilities } from "../test/capabilities";
 import { ScheduleEditorPage } from "./ScheduleEditorPage";
 
 export class RequestWithoutSignal extends globalThis.Request {
@@ -40,6 +41,7 @@ export function mockAuth(role = "owner") {
       authenticated: true,
       user: { id: "u1", name: "Op", username: "op", role },
       csrfToken: "tok",
+      capabilities: builtinCapabilities(role),
     },
     isLoading: false,
   } as unknown as ReturnType<typeof authModule.useAuth>);
@@ -47,11 +49,12 @@ export function mockAuth(role = "owner") {
 
 export type Viewport = "desktop" | "tablet" | "phone";
 
-/** What the layout hooks read: desktop is min-width 1024, phone is max-width 639. */
+/** What the layout hooks read: desktop starts at 1024; tablet and phone are compact. */
 export function setViewport(viewport: Viewport) {
   window.matchMedia = (query: string) => ({
     matches:
       (query.includes("min-width: 1024px") && viewport === "desktop") ||
+      (query.includes("max-width: 1023px") && viewport !== "desktop") ||
       (query.includes("max-width: 639px") && viewport === "phone"),
     media: query,
     onchange: null,

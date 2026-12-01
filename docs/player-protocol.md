@@ -1,6 +1,32 @@
 # Player pairing and connection protocol
 
-The bootstrap identity endpoint is public and returns only the product identifier, permanent installation ID, organization name, API version, and whether pairing is enabled. A configured player verifies the installation ID before sending any stored device credential.
+The bootstrap identity endpoint is public and returns only the product identifier, permanent installation ID, organization name, API version, and whether pairing is enabled. A configured player verifies the installation ID before sending any stored device credential. A native Player repeats this check during the session: see [Identity changes during a session](device-credential-security.md#identity-changes-during-a-session).
+
+## Presentation capability reports
+
+A heartbeat that omits all presentation capability fields keeps the last report.
+An explicit empty schema list or capability map clears that part of the report.
+A reduced WebSocket status must not clear the stored presentation capabilities.
+
+## Website URL variables (`web.remote` 3)
+
+A Player that reports `webRuntimeVersion` 3 can expand URL variables in a Website.
+A Website that sets `urlTemplatesEnabled` requires `web.remote` 3.
+A Website that does not set it requires `web.remote` 1 and its URL is never changed.
+
+The compiled `web` descriptor carries `url`, `urlTemplatesEnabled`, and `dataSourceId`.
+The raw Widget configuration is not in a v13 manifest.
+A Player expands the variables when it shows the item, from the manifest `screenId`, its own clock, and the Data Sources in the manifest.
+
+The variables are `{screen.id}`, `{date}`, `{time}`, `{datetime}`, `{data.FIELD}`, `{data.FIELD:N}`, `{data.values}`, and `{data.json}`.
+A Player expands them only inside query parameter values.
+It percent-encodes each value like `encodeURIComponent`.
+It refuses to load the page if a variable is unknown, a value is missing, a placeholder is in the host, path, fragment, or a parameter name, or the result is longer than 2,048 characters.
+A Player that cannot apply a Data Source date selection must refuse `{data.*}` variables for that source.
+Do not choose a different record than the other Players choose.
+
+Clock variables use the Player's local time.
+The Player expands them when the Website surface starts, not when it projects the Playlist.
 
 ## Pairing
 
@@ -33,7 +59,15 @@ Hardware replacement is a separate approval mode from pairing recovery. Studio c
 
 The new credential is inserted before the old credential is retired. The hardware update, history transition, old-credential revocation, and enrollment-token consumption commit together; any failure rolls back the whole replacement and leaves the old player usable. `screen_player_history` stores the installation ID, platform, version, hardware metadata, pairing time, retirement time, and reason. Credential repair continues to use the stable player installation UUID and does not create a hardware-replacement history row.
 
-Only the latest pending or approved pairing session for a player installation is actionable. Tilecast Player stores its session ID, private poll secret, visible code, expiry, and polling interval in Room, resumes that session after activity or process recreation, and clears it after enrollment or expiry. A stored device credential is attempted first and is cleared only after an authenticated endpoint confirms that it is invalid or revoked.
+Only the latest pending or approved pairing session for a player installation is actionable. Player Core stores its session ID, private poll secret, visible code, expiry, and polling interval in its private pairing file. Core resumes that session after activity or process recreation and clears it after enrollment or expiry. A stored device credential is attempted first and is cleared only after an authenticated endpoint confirms that it is invalid or revoked.
+
+### Revocation recovery
+
+After the server rejects a device credential, the binding keeps the server URL. The credential state becomes `rejected`. The Android host reports that URL as `retainedServerUrl` in its status. It never reports the credential.
+
+The Player then creates a new pairing session against the same server and shows the new code. It does not search the network again. An Owner or Administrator approves the code to restore the screen. When Core creates a session by itself, it polls that session at once, as it does after an explicit request.
+
+An explicit reset sets the credential state to `none`. The Player then searches for a server again.
 
 ## Authenticated connection
 
@@ -61,6 +95,12 @@ Authenticated `player.status` messages and HTTP heartbeats share the same contac
 
 ### Heartbeat identifier contract
 
+Presentation capability fields are optional in reduced status reports.
+An omitted capability array or map keeps its previous value.
+An explicit empty array or map clears that value.
+Omitting the full presentation capability block also keeps the stored
+Runtime version and bundle limit.
+
 Every identifier field in a heartbeat (`currentItemId`, `currentAssetId`, `currentPlaylistId`, `currentScheduleId`, `currentWebsiteAssetId`, `currentWidgetId`, `activeTakeoverId`, `assignedPlaylistId`, `lastCommandId`, `currentUpdateDeploymentId`) is a UUID. A player that has no valid UUID for one of them omits the field; it must never send a synthetic renderer key such as `layout-<uuid>`, and the server never accepts a non-UUID string in a UUID field. Renderer-local keys belong in bounded string telemetry (`POST /api/v1/player/telemetry` carries `currentItemId` as free text), not in the heartbeat contract. Tilecast Player for Linux validates each identifier before assigning it, logs the omission at debug level, and translates the synthetic key of a directly assigned Layout back to that Layout's UUID.
 
 Server-side handling is deliberately asymmetric. A malformed **optional playback identifier** — the eight fields listed first above — is dropped, named in the warning log, and returned in `data.ignoredFields`; the rest of the heartbeat is then processed normally. This exists because the same message carries the lifecycle facts that settle a self-update (`playerVersion`, `playerVersionCode`, `lastHealthyPlaybackAt`, `playbackState`, `safeMode`), and one unusable telemetry field must not strand a deployment on a healthy screen. A malformed **required, deployment, command, or credential-bearing** field still rejects the whole heartbeat: `currentUpdateDeploymentId` or `lastCommandId` with an unreadable value would misattribute an update or a command result. Dropped values are recorded as absent, never coerced or substituted.
@@ -72,6 +112,31 @@ and progress, stall, expected-motion, and renderer-response measurements through
 device status; adding telemetry-only keys to it makes the strict HTTP fallback
 reject the full heartbeat.
 
+Edge reports renderer recovery facts in the heartbeat: `recoveryLevel` and
+`recoveryCount` (the recovery-ladder position), `lastRendererFailure` (the
+categorized Core rejection token), `rendererRestartCount` with
+`lastRendererRestartAt` and `lastRendererRestartReason`, and `safeModeReason`
+while in safe mode. Each is omitted when unknown. The server stores them in
+`screen_player_status` and derives one `playerHealth` presentation for Studio
+from connection state, player status, and the telemetry snapshot. A new
+heartbeat field ships server-first: the strict HTTP fallback rejects a
+heartbeat with unknown fields, so the server accepts a field before any
+player sends it.
+
+Edge also reports stream-backed video: the `media-streaming` presentation
+capability and the activation's `streamBackedAssetCount`, the number of
+videos playing through origin range reads without a complete local copy.
+A count of zero is known-empty; omission means a player that never reports
+it. The server persists the count and passes it through `playerHealth`.
+A `download`-policy video that does not fit the store fails preparation
+with `media_cache_too_small` in `lastSynchronizationError`; it never
+falls back to streaming.
+
+Stored renderer failures do not override intentional `sleep`, `disabled`, or
+`idle` playback in `playerHealth`. Active recovery and current renderer
+telemetry keep their priority. The reliability response retains the last
+renderer failure as a diagnostic fact.
+
 ### Release family
 
 A heartbeat may carry `playerFamily` (`android`, `electron-linux`, `edge` or `windows`) and, for Tilecast Edge and Windows Player, `playerArchitecture` (`x86_64` or `aarch64`). The server records only these values; another value is recorded as absent and never rejects the heartbeat. Player Updates target a release only at screens of its family and architecture. A player that does not report a family keeps the family its platform always meant: `linux` is `electron-linux`, `windows` is `windows`, and every other platform is `android`.
@@ -79,6 +144,8 @@ A heartbeat may carry `playerFamily` (`android`, `electron-linux`, `edge` or `wi
 `install_player_update` payloads carry `playerFamily` and `expectedArtifactSha256` beside `expectedVersionCode` and the Android field `expectedApkSha256`. A player refuses a payload of another family and never downloads it: Tilecast Edge answers the command with `update_wrong_family`, and the Electron Linux Player reports the deployment `failed`.
 
 For a Tilecast Edge release, a new version code in the heartbeat does not settle the update. Tilecast Edge keeps the new release provisional until it has held a live server link, a ready renderer and meaningful playback evidence for 120 seconds, and then reports `succeeded` to `POST /api/v1/player/update-deployments/{deploymentId}/status`. A release that does not confirm is rolled back on the screen, which reports `failed` with `installerStatus: "rolled_back"` and a reason code.
+
+A signed Tilecast Edge update envelope can require a source version through `minimumUpdaterVersion`. The Server uses the reported Edge version and deployment status to evaluate the prerequisite. The daemon and helper refuse an older source with `update_bootstrap_required`. The release process defines the [bootstrap step](release-process.md#edge-system-unit-bootstrap).
 
 Status thresholds are centralized on the server: connected socket is `online`, contact within two minutes is `recent`, contact within fifteen minutes is `stale`, and older contact is `offline`. Administrative disable and credential revocation override those states.
 
@@ -91,19 +158,61 @@ never change the Player's connection status. A successful Display Control
 command means that the Player accepted and attempted its fixed provider call;
 state confirmation is a separate observation.
 
+Any Player may also report the generic capability status
+`playerCapabilities`: capability IDs to `{version, provider}`, for example
+`{"display.power": {"version": 1, "provider": "hdmi_cec"}}`. Versions are
+explicit and providers are diagnostic metadata. Unsupported capabilities
+stay absent. An omitted report keeps the stored value; an explicit empty
+report clears it, so a disconnected provider disappears promptly. Unknown
+capabilities, versions, and providers are dropped, and an oversized
+report keeps the stored value. Like Display Control, this status never
+changes the connection state. See [Player capabilities](player-capabilities.md).
+
 ## Manifest synchronization and playback
 
 `GET /api/v1/player/manifest` uses the active device credential. It returns schema version 1, a persisted per-screen version, a single-zone playlist or `null`, exact compatible variants, hashes, sizes, and authenticated relative download paths. `If-None-Match` returns 304 without incrementing the version.
 
 Playback-relevant changes send only `{ "type": "manifest.changed", "manifestVersion": 12 }` on the authenticated socket. Players also reconcile every five minutes and on connection. They save a pending manifest, resume `.part` downloads with `Range` and `If-Range`, verify size and SHA-256, and atomically promote verified files. A replacement activates at the next item boundary; failed preparation never overwrites active content.
 
+The manifest version is a label, not an order. A Server that restores its database from a backup reports a lower version. Native Players accept that manifest as the current target and converge to it.
+
+Native Players try a replacement on screen before they commit it. A refusal of the whole activation, no content evidence in 30 seconds, or failure to promote at the deadline fails the trial. A failed item does not fail the trial. After a failure, the Player shows the committed presentation and tries the replacement again after one minute, then five minutes, fifteen minutes, and one hour. While the replacement is held back, the heartbeat omits `pendingManifestVersion` and reports `lastSynchronizationError` as `activation_trial_failed:<reason>`. The reasons are `renderer_refused`, `no_content_evidence`, `activation_rejected`, `promotion_failed`, and `trial_interrupted`. See [Native Player Core](player-core.md#activation-trials).
+
 Synchronized playlists use that same boundary rule. Their monotonic shared timeline supplies the boundary, so rapid manifest revisions coalesce without remounting the current item several times. Takeovers and root Layout presentations still activate immediately; root Layouts do not emit playlist boundaries.
+
+Native Players can refresh plugin state without a presentation activation.
+The active and pending manifests must differ only in `plugins` and transport
+metadata (`manifestVersion`, `generatedAt`, `serverTime`). The complete
+projected presentation must remain equal. The Player verifies and pins the
+pending resources before delivery. Edge sends `plugin.state`. Windows and
+Android send the independent Runtime `plugins` message. Delivery retains the
+activation ID, generation, item position, media grants, synchronized timeline,
+and presentation evidence. A failed delivery retries without promotion. A
+successful delivery permits the existing target-fenced manifest promotion.
+Content, Layout, Widget, timing, and resource changes use normal activation.
 
 Delivery is deterministic: Download always caches; Stream requires connectivity; Automatic downloads images and videos up to 256 MiB when cache and reserved disk space permit, otherwise it streams video. The cache limit is 8 GiB, free-space reserve is 1 GiB, and at most two downloads run concurrently.
 
 Manifest schema 18 carries external Widget components. Each component names its package ID, the verified package digest, and the bundle SHA-256, size, and download path. The Player fetches each bundle from `GET /api/v1/player/packages/{packageId}/widgets/{widgetId}` with its device credential, verifies size and SHA-256, and pins the bytes before the manifest becomes pending. A bundle that is missing or fails verification keeps the last known playable presentation active. Retrieval never executes the bundle.
 
+Manifest schema 19 carries executable external Widget components for Players reporting `widget.external-runtime@2`. Each component names its package ID, the verified package digest, and a `frame` block with the sandbox frame SHA-256, size, and download path. The Player fetches each frame from `GET /api/v1/player/packages/{packageId}/widgets/{widgetId}/frame` with its device credential, verifies the exact size and SHA-256, pins the bytes in a frame resource domain separate from raw bundles, and only then stores the pending manifest. Preparation is prepare-before-switch: a failed frame keeps the last known playable activation, and old frame bytes stay pinned while the draining activation needs them. Each frame document carries its own policy meta tag, pinned equal to the delivery response policy minus `sandbox`. Bytes-loading hosts enforce the meta tag. Navigating hosts add the iframe sandbox attribute, or navigate bare and take the served `sandbox` directive when their serving layer only sees bare navigations; see [Browser Player architecture](browser-player.md).
+
+Every host runs the same frame lifecycle. The manifest claim joins verified bytes at preparation. The port mints one grant per claim and builds the projection authorization table. The projector joins each claim to its authorized URI and rejects the activation on any mismatch. The serving layer answers only tabled URIs, as `text/html`, under the shared sandbox policy. A revision mints new grants and drains the old ones with their generation. A downgrade to a manifest without frames activates with an empty table, and the old frame URIs stop resolving. The URI shape, headers, and execution-ABI version are pinned in `packages/player-contracts/fixtures/widget-frames.json`; hosts assert that fixture in their own suites.
+
+Native Players retry a missing, corrupt or unreachable frame for the same
+manifest digest. The preparation worker applies bounded exponential backoff
+from five seconds to five minutes, subject to the next synchronization pass.
+The committed presentation stays in place. A retry never bypasses verification
+of the exact size and SHA-256 of the frame.
+
+Manifest schema 20 carries executable external Plugin surfaces for Players reporting `plugin.external-runtime@1`. This capability is separate from `widget.external-runtime@2`. A Player that reports only the Widget capability receives no external Plugin entry. A capable Player receives schema 20 even when the plugin array is empty, so the first surface can use the plugin-only refresh. Each entry names its verified package, a frame claim, its surfaces, bounded state, and a deadline at most five minutes ahead. The Player fetches the frame from `GET /api/v1/player/packages/{packageId}/plugins/{pluginId}/frame`, verifies it, and serves it under a stricter response policy than a Widget frame. Plugin frame grants are independent of presentation media grants and Widget grants. A plugin-only change does not activate a presentation. See [External Player plugins](external-player-plugins.md) for the contract and the support matrix.
+
 ## Scheduled playback and offline limits
+
+Server schedule previews check every day in the next seven days for a
+weekly transition.
+Calendar arithmetic uses local noon to avoid daylight-saving gaps.
+The schedule's start and end times keep their existing daylight-saving rules.
 
 Manifest schema v2 is activated atomically only after all Download-policy content for the direct fallback and included schedules is verified. Selection uses `[start, end)` intervals. The player evaluates with one server-corrected clock shared by schedules, availability windows, takeovers, Presentation Overrides, transitions, plugins, and cached playback. The measured offset is persisted/reconstructed before cached selection after restart. Weekly schedules continue offline indefinitely while their definitions and assets remain cached. A future one-time schedule that was not received before disconnection cannot activate. Stream-policy media still requires connectivity and is not guaranteed offline.
 
@@ -159,6 +268,9 @@ The same persistent command system carries `display_power_on`,
 `display_mute`, `display_unmute`, `display_set_brightness`, and
 `display_probe`. Payloads are closed and range-checked by the server and the
 Player. Linux executes only fixed shell-free `cec-ctl` or `ddcutil` calls with
-bounded time and output. A Display Control schedule uses the normal manifest
+bounded time and output. A Display Group with a Display Control schedule only
+accepts Linux Players. When group membership moves a screen's Display Control
+schedule to the group, all group members must be Linux Players.
+A Display Control schedule uses the normal manifest
 schedule entry with `displayAction`; it has no playlist or Layout and is
 evaluated by the same timezone, priority, and offline transition resolver.

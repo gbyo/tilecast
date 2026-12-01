@@ -58,6 +58,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: "Tilecast Docs",
+      components: { Header: "./src/components/Header.astro" },
       description:
         "Install Tilecast, connect Tilecast Player to your displays, and publish content from Tilecast Studio.",
       plugins: [
@@ -133,31 +134,16 @@ export default defineConfig({
       },
       head: [
         { tag: "link", attrs: { rel: "sitemap", href: "/sitemap-index.xml" } },
-        { tag: "script", content: syncTokenTheme },
-        // Site-wide GA4 tracking (documentation site only).
         {
-          tag: "script",
+          tag: "link",
           attrs: {
-            async: true,
-            src: "https://www.googletagmanager.com/gtag/js?id=G-77PYKT7TRJ",
+            rel: "alternate",
+            type: "application/rss+xml",
+            title: "Tilecast News",
+            href: "/rss.xml",
           },
         },
-        {
-          tag: "script",
-          content: `window.dataLayer = window.dataLayer || [];
-function gtag() { window.dataLayer.push(arguments); }
-gtag("js", new Date());
-gtag("config", "G-77PYKT7TRJ");`,
-        },
-        {
-          tag: "script",
-          attrs: { type: "text/javascript" },
-          content: `(function(c,l,a,r,i,t,y){
-    c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-    t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-    y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-})(window, document, "clarity", "script", "ysr2mieho2");`,
-        },
+        { tag: "script", content: syncTokenTheme },
       ],
       // The sidebar is a curated task map, not a table of contents. Each
       // group lists a section hub first, then a few direct links. Deeper
@@ -165,11 +151,13 @@ gtag("config", "G-77PYKT7TRJ");`,
       // See README.md before you add an entry.
       sidebar: [
         { label: "Home", slug: "index" },
+        { label: "News", link: "/news/" },
         {
           label: "Start here",
           collapsed: true,
           items: [
             { slug: "getting-started" },
+            { slug: "download" },
             { label: "Find the right setup", slug: "setup" },
             { label: "Install Tilecast", slug: "installation" },
             { slug: "setup/choose-a-server" },
@@ -180,6 +168,7 @@ gtag("config", "G-77PYKT7TRJ");`,
             },
           ],
         },
+        { slug: "guides" },
         {
           label: "Create & publish",
           collapsed: true,
@@ -192,6 +181,7 @@ gtag("config", "G-77PYKT7TRJ");`,
             { label: "Schedules", slug: "schedules" },
             { label: "Campaigns", slug: "campaigns" },
             { label: "Review & forms", slug: "studio/review-and-forms" },
+            { label: "iPhone & iPad app", slug: "studio/ios-app" },
           ],
         },
         {
@@ -208,6 +198,10 @@ gtag("config", "G-77PYKT7TRJ");`,
             },
             { label: "Display control", slug: "screens/display-control" },
             { label: "Player updates", slug: "players/update-a-player" },
+            {
+              label: "Browser Companion",
+              slug: "players/browser-companion",
+            },
             {
               label: "Tilecast Edge",
               slug: "edge",
@@ -277,7 +271,12 @@ gtag("config", "G-77PYKT7TRJ");`,
               slug: "developers/player-development",
             },
             { label: "Plugin development", slug: "developers/plugins" },
+            {
+              label: "External packages",
+              slug: "developers/external-packages",
+            },
             { label: "iOS development", slug: "developers/ios-app" },
+            { label: "Releasing Tilecast", slug: "developers/releasing" },
           ],
         },
         {
@@ -295,6 +294,7 @@ gtag("config", "G-77PYKT7TRJ");`,
               slug: "reference/content-definitions",
             },
             { label: "Capability reference", slug: "players/capabilities" },
+            { label: "Releases and downloads", slug: "reference/releases" },
           ],
         },
         { slug: "privacy" },

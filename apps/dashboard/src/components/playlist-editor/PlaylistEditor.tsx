@@ -57,6 +57,7 @@ import { Skeleton } from "../ui/skeleton";
 import type {
   Asset,
   Playlist,
+  PlaylistItem,
   PlaylistItemInput,
   PlaylistBulkItemUpdateInput,
 } from "../../api/types";
@@ -84,15 +85,20 @@ import {
 import { PlaylistTimeline } from "./PlaylistTimeline";
 import {
   canManagePlaylists,
+  itemInput,
+  mergeItemEdit,
   movePlaylistItem,
   movePlaylistItemToEdge,
   playlistAuthoringDefaults,
   playlistImageDuration,
+  playlistItemsWithOrder,
   playlistTransition,
   reorderPlaylistItems,
   transitionLabel,
+  type PlaylistDropEdge,
   useOpenPlaylistPreview,
 } from "./playlistEditorModel";
+import { hasCapability } from "../../auth/capabilities";
 
 export function PlaylistEditorPage() {
   const { t } = useTranslation(["playlists", "common"]);
@@ -100,11 +106,11 @@ export function PlaylistEditorPage() {
   const { id = "" } = useParams();
   const auth = useAuth();
   const csrf = auth.status?.csrfToken ?? "";
-  const canManage = canManagePlaylists(auth.status?.user?.role);
-  const canPublish = ["owner", "administrator", "editor"].includes(
-    auth.status?.user?.role ?? "",
-  );
-  const canSubmit = canPublish || auth.status?.user?.role === "contributor";
+  const canManage = canManagePlaylists(auth.status);
+  // Publishing directly needs playlist.publish; an author without it submits
+  // the draft for review instead.
+  const canPublish = hasCapability(auth.status, "playlist.publish");
+  const canSubmit = canPublish || canManage;
   const navigate = useNavigate();
   const client = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -133,6 +139,8 @@ export function PlaylistEditorPage() {
   const [removingItemId, setRemovingItemId] = useState<string>();
   // The last inspector width a user chose, restored when the pane reopens.
   const inspectorSize = useRef(32);
+  const reorderPending = useRef(0);
+  const reorderNeedsRefetch = useRef(false);
   const [chrome, setChrome] = useState<HTMLDivElement | null>(null);
   const editorHeight = useViewportFillHeight(desktop ? chrome : null);
 
@@ -252,6 +260,32 @@ export function PlaylistEditorPage() {
     },
   });
 
+  // Item edits are saved one at a time. Each gesture is merged onto the
+  // latest unsaved input for its item, because the inspector builds it from
+  // the item as last rendered, which may predate an edit still in flight.
+  const itemDrafts = useRef(new Map<string, PlaylistItemInput>());
+  const itemQueue = useRef<Promise<unknown>>(Promise.resolve());
+  const editItem = (item: PlaylistItem, edited: PlaylistItemInput) => {
+    const input = mergeItemEdit(
+      itemInput(item),
+      edited,
+      itemDrafts.current.get(item.id),
+    );
+    itemDrafts.current.set(item.id, input);
+    itemQueue.current = itemQueue.current.then(async () => {
+      const latest = itemDrafts.current.get(item.id);
+      if (latest !== input) return;
+      try {
+        await updateItem.mutateAsync({ itemId: item.id, input });
+      } catch {
+        // onError reports it; later edits still run.
+      } finally {
+        if (itemDrafts.current.get(item.id) === input)
+          itemDrafts.current.delete(item.id);
+      }
+    });
+  };
+
   const updateItem = useMutation({
     mutationFn: ({
       itemId,
@@ -279,12 +313,36 @@ export function PlaylistEditorPage() {
   });
 
   const reorder = useMutation({
+    mutationKey: ["playlist-reorder", id],
+    scope: { id: `playlist-reorder-${id}` },
     mutationFn: (itemIds: string[]) => api.reorderPlaylist(id, itemIds, csrf),
-    onSuccess: (playlist) => {
-      update(playlist);
+    onSuccess: (playlist, itemIds) => {
+      const current = client.getQueryData<Playlist>(
+        playlistQueries.detail(id).queryKey,
+      );
+      // A newer optimistic reorder may already be visible while this serialized
+      // request is finishing. Never let an older response snap that order back.
+      if (!current) {
+        update(playlist);
+      } else if (playlistOrderMatches(current.items ?? [], itemIds)) {
+        update({
+          ...playlist,
+          items: playlistItemsWithOrder(current.items ?? [], itemIds),
+        });
+      }
       setEditorError("");
     },
-    onError: (error) => setEditorError(apiErrorMessage(error)),
+    onError: (error) => {
+      reorderNeedsRefetch.current = true;
+      setEditorError(apiErrorMessage(error));
+    },
+    onSettled: () => {
+      reorderPending.current = Math.max(0, reorderPending.current - 1);
+      if (reorderPending.current === 0 && reorderNeedsRefetch.current) {
+        reorderNeedsRefetch.current = false;
+        void client.invalidateQueries({ queryKey: playlistKeys.detail(id) });
+      }
+    },
   });
 
   const bulkUpdate = useMutation({
@@ -413,21 +471,43 @@ export function PlaylistEditorPage() {
     }
   };
 
+  const currentPlaylist = () =>
+    client.getQueryData<Playlist>(playlistQueries.detail(id).queryKey) ??
+    query.data;
+
   const commitOrder = (itemIds: string[]) => {
-    if (
-      itemIds.join(",") ===
-      (query.data?.items ?? []).map((item) => item.id).join(",")
-    ) {
-      return;
-    }
+    const current = currentPlaylist();
+    const currentItems = current?.items ?? [];
+    if (!current || playlistOrderMatches(currentItems, itemIds)) return;
+
+    const optimisticItems = playlistItemsWithOrder(currentItems, itemIds);
+    // playlistItemsWithOrder returns the original array for an invalid
+    // permutation. Do not send an order the server would reject.
+    if (optimisticItems === currentItems) return;
+
+    update({ ...current, items: optimisticItems });
+    setEditorError("");
+    reorderPending.current += 1;
     reorder.mutate(itemIds);
   };
 
-  const handleDrop = (event: DragEvent, targetId: string) => {
+  const handleDrop = (
+    event: DragEvent,
+    targetId: string,
+    edge: PlaylistDropEdge,
+  ) => {
     event.preventDefault();
-    if (!query.data || !draggedItemId || !canManage) return;
+    if (!canManage) return;
+
+    const draggedId =
+      draggedItemId ||
+      event.dataTransfer.getData("application/x-tilecast-playlist-item") ||
+      event.dataTransfer.getData("text/plain");
+    const current = currentPlaylist();
+    if (!current || !draggedId) return;
+
     commitOrder(
-      reorderPlaylistItems(query.data.items, draggedItemId, targetId),
+      reorderPlaylistItems(current.items ?? [], draggedId, targetId, edge),
     );
     setDraggedItemId(undefined);
   };
@@ -518,7 +598,7 @@ export function PlaylistEditorPage() {
     error: updateItem.error?.message || deleteItem.error?.message,
     onChange: (input: PlaylistItemInput) => {
       setEditorError("");
-      updateItem.mutate({ itemId: selectedItem.id, input });
+      editItem(selectedItem, input);
     },
     onDelete: () => deleteItem.mutate(selectedItem.id),
   };
@@ -542,11 +622,15 @@ export function PlaylistEditorPage() {
       onSelect={selectItem}
       onMove={(itemId, offset) => {
         if (!editableTimeline) return;
-        commitOrder(movePlaylistItem(items, itemId, offset));
+        commitOrder(
+          movePlaylistItem(currentPlaylist()?.items ?? [], itemId, offset),
+        );
       }}
       onMoveToEdge={(itemId, edge) => {
         if (!editableTimeline) return;
-        commitOrder(movePlaylistItemToEdge(items, itemId, edge));
+        commitOrder(
+          movePlaylistItemToEdge(currentPlaylist()?.items ?? [], itemId, edge),
+        );
       }}
       onRemove={(itemId) => {
         if (editableTimeline) setRemovingItemId(itemId);
@@ -972,6 +1056,13 @@ export function PlaylistEditorPage() {
 // below the page chrome, so the region never pushes the document into a
 // second, outer scroll. It re-measures when the chrome above it changes
 // height (a warning appears, the header wraps) or the window resizes.
+function playlistOrderMatches(items: Playlist["items"], itemIds: string[]) {
+  return (
+    items.length === itemIds.length &&
+    items.every((item, index) => item.id === itemIds[index])
+  );
+}
+
 function useViewportFillHeight(chrome: HTMLElement | null) {
   const [height, setHeight] = useState<number>();
   useLayoutEffect(() => {

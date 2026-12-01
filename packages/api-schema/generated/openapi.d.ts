@@ -1703,7 +1703,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description Public. Serve the configured login background image, redirecting to the default artwork when none is configured. */
+    /** @description Public. Serve the configured login background image, or the built-in default artwork when none is configured. */
     get: operations["getLoginBackgroundImage"];
     put?: never;
     post?: never;
@@ -1742,7 +1742,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** @description Start a live MJPEG relay session for a screen. Requires an authenticated dashboard user with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token. */
+    /** @description Start an ephemeral Watch Live session for a screen. The optional body lists the Watch Live profiles this viewer can consume; a request without a body is MJPEG only. The Player then selects the best profile both sides support. Requires an authenticated dashboard user with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token. */
     post: operations["startLiveStream"];
     delete?: never;
     options?: never;
@@ -1759,7 +1759,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** @description Renew a live MJPEG relay session. Requires an authenticated dashboard user with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token. */
+    /** @description Renew a Watch Live session. Requires an authenticated dashboard user with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token. */
     post: operations["renewLiveStream"];
     delete?: never;
     options?: never;
@@ -1777,7 +1777,7 @@ export interface paths {
     get?: never;
     put?: never;
     post?: never;
-    /** @description End a live MJPEG relay session. Requires an authenticated dashboard user with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token. */
+    /** @description End a Watch Live session. Requires an authenticated dashboard user with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token. */
     delete: operations["endLiveStream"];
     options?: never;
     head?: never;
@@ -1793,6 +1793,23 @@ export interface paths {
     };
     /** @description Watch a live MJPEG relay session as a multipart stream. Requires an authenticated dashboard user with the read scope. */
     get: operations["watchLiveStream"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/screens/{id}/live-stream/{sessionId}/h264": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Watch an H.264 Watch Live session. Each record is a big-endian u32 length followed by one TCLS version 2 packet (one Annex B access unit). The first record is a keyframe with its SPS and PPS. The response ends when the session ends or its profile changes. Requires an authenticated dashboard user with the read scope. */
+    get: operations["watchLiveStreamH264"];
     put?: never;
     post?: never;
     delete?: never;
@@ -1876,10 +1893,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description List dashboard user accounts. Requires an Owner or Administrator with the admin scope. */
+    /** @description List dashboard user accounts. Requires the users.manage capability and the admin scope. */
     get: operations["listUsers"];
     put?: never;
-    /** @description Create a dashboard user account. Requires an Owner or Administrator with the admin scope. Only an Owner may create Owner or Administrator accounts. Cookie-authenticated unsafe requests require X-CSRF-Token. */
+    /** @description Create a dashboard user account. Requires the users.manage capability and the admin scope. Only an Owner may assign the Owner or Administrator role, or a role that grants a capability the caller does not hold. Cookie-authenticated unsafe requests require X-CSRF-Token. */
     post: operations["createUser"];
     delete?: never;
     options?: never;
@@ -1946,10 +1963,101 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description Read which locations and sync groups an account may operate screens in. Requires an Owner or Administrator with the admin scope. An empty grant list means the whole fleet. */
+    /** @description Read an account's screen access: the explicit mode and, for restricted access, the granted locations and Display Groups. Requires users.manage and the admin scope. A restricted policy with no grants reaches no screen. configured is false when the account has no stored policy, which also reaches no screen. */
     get: operations["getUserScreenScopes"];
-    /** @description Replace an account's screen scope grants. Requires an Owner or Administrator with the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token. An Owner cannot be scoped and nobody can change their own scope. */
+    /** @description Replace an account's screen access. Requires users.manage and the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token. mode is required: all screens is an explicit choice, never an empty grant list. An Owner cannot be restricted, nobody can change their own screen access, and a caller with restricted screen access may grant only locations and Display Groups granted to it directly. */
     put: operations["putUserScreenScopes"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/users/{id}/content-access": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Read which part of the Media library an account reaches and which tags it may apply. Requires the users.manage capability and the admin scope. */
+    get: operations["getUserContentAccess"];
+    /** @description Replace an account's content access. Requires the users.manage capability and the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token. An Owner cannot be restricted, nobody can change their own access, and nobody can grant folders or tags outside their own access. */
+    put: operations["putUserContentAccess"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/roles": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description List the built-in and custom roles with their capabilities and member counts. Requires users.manage or roles.manage and the admin scope. */
+    get: operations["listRoles"];
+    put?: never;
+    /** @description Create a custom role. Requires the roles.manage capability and the admin scope. A caller other than the Owner may include only capabilities they hold, and never users.manage or roles.manage. Cookie-authenticated unsafe requests require X-CSRF-Token. */
+    post: operations["createRole"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/roles/capabilities": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description The closed capability vocabulary, with whether the caller may grant each capability in a custom role. Requires users.manage or roles.manage and the admin scope. */
+    get: operations["listCapabilities"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/roles/{key}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        key: components["schemas"]["UserRole"];
+      };
+      cookie?: never;
+    };
+    /** @description Read one role. Requires users.manage or roles.manage and the admin scope. */
+    get: operations["getRole"];
+    put?: never;
+    post?: never;
+    /** @description Delete a custom role that no account holds. Requires the roles.manage capability and the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token. */
+    delete: operations["deleteRole"];
+    options?: never;
+    head?: never;
+    /** @description Replace a custom role's name, description, and capabilities. Built-in roles cannot be changed. The change applies to every account on the role at its next request. Requires the roles.manage capability, the admin scope, and authority to grant both the old and the new capabilities. Cookie-authenticated unsafe requests require X-CSRF-Token. */
+    patch: operations["updateRole"];
+    trace?: never;
+  };
+  "/api/v1/me/access": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description The signed-in account's role, effective capabilities, and Media content access. Available to every enrolled account with the read scope. */
+    get: operations["getMyAccess"];
+    put?: never;
     post?: never;
     delete?: never;
     options?: never;
@@ -2124,6 +2232,23 @@ export interface paths {
     put?: never;
     /** @description Consume an ordinary approved pairing enrollment token and register a browser device key in one transaction. Issue an HttpOnly session instead of a permanent bearer credential. */
     post: operations["enrollBrowserPlayer"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/player/browser/binding": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Find the active slot and binding registered for a browser installation ID and device public key. A browser uses this after it loses an enrollment response. The response carries identifiers only and grants no session; a session still needs a device-key signature through challenge and renew. Rate limited; no-store. */
+    post: operations["lookupBrowserPlayerBinding"];
     delete?: never;
     options?: never;
     head?: never;
@@ -2504,6 +2629,142 @@ export interface paths {
     put?: never;
     /** @description Requires the Owner or Administrator role with the admin scope. Cookie requests additionally require the X-CSRF-Token header. Approves a pending pairing session and creates the screen record. */
     post: operations["approvePairing"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/fonts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description List the organization font library: every family with its stored faces. Requires an authenticated dashboard user. */
+    get: operations["listFonts"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/fonts/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** @description Remove a font family that no current Layout draft or published revision, and no plugin instance, uses. Requires the settings.manage capability. Cookie-authenticated unsafe requests require X-CSRF-Token. */
+    delete: operations["deleteFont"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/fonts/{id}/faces/{faceId}/file": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Serve one stored font face file to Studio. Players read the same bytes through the device-authenticated asset route. Requires an authenticated dashboard user. */
+    get: operations["getFontFaceFile"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/fonts/catalog": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Search the Google Fonts catalog through the server. The server reads the Fontsource catalog and caches it. Requires the settings.manage capability. */
+    get: operations["searchFontCatalog"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/fonts/catalog/{sourceId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Read one catalog family with its subsets, styles, weights, and variable weight range. Requires the settings.manage capability. */
+    get: operations["getFontCatalogFamily"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/fonts/catalog/{sourceId}/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Serve a small regular face of one catalog family so Studio can show the family name in its own type. Requires the settings.manage capability. */
+    get: operations["getFontCatalogPreview"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/fonts/google": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Copy the chosen files of one Google Fonts family into the font library. The server downloads the files once; Players and Studio never contact the catalog. Requires the settings.manage capability. Cookie-authenticated unsafe requests require X-CSRF-Token. */
+    post: operations["importGoogleFont"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/fonts/uploads": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Upload one TrueType or OpenType face. The server reads the family name, weight, and style from the file. A face whose family matches an uploaded family joins it. Requires the settings.manage capability and a confirmation that the organization may use the font on its displays. Cookie-authenticated unsafe requests require X-CSRF-Token. */
+    post: operations["uploadFont"];
     delete?: never;
     options?: never;
     head?: never;
@@ -3225,6 +3486,49 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/player/packages/{packageId}/plugins/{pluginId}/frame": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Store package identifier such as countdown_bar. */
+        packageId: components["parameters"]["PackageID"];
+        pluginId: string;
+      };
+      cookie?: never;
+    };
+    /** @description Download the deterministically assembled frame of an installed external Plugin API v2 contribution. Requires a device credential. Players verify exact size and SHA-256 before execution. The response confines scripts to an opaque sandbox and denies network and subresource loads. */
+    get: operations["downloadPackagePluginFrame"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    /** @description Inspect an installed external plugin frame with a device credential. */
+    head: operations["inspectPackagePluginFrame"];
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/player/packages/{packageId}/widgets/{widgetId}/frame": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        packageId: string;
+        widgetId: string;
+      };
+      cookie?: never;
+    };
+    /** @description Download a package Widget sandbox frame. Requires an authenticated player credential. */
+    get: operations["downloadPackageWidgetFrame"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    /** @description Inspect a package Widget sandbox frame. Requires an authenticated player credential. */
+    head: operations["inspectPackageWidgetFrame"];
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/playlists": {
     parameters: {
       query?: never;
@@ -3370,6 +3674,25 @@ export interface paths {
     patch: operations["updatePlaylistItem"];
     trace?: never;
   };
+  "/api/v1/screens/{id}/playback-agenda": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    /** @description Forecast expected presentation selection for a Screen. Requires the read scope and access to the Screen. Uses one current-configuration snapshot. Clips elapsed time to server time. Each segment includes its start and excludes its end. It does not report readiness or observed playback. */
+    get: operations["getScreenPlaybackAgenda"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/screens/{id}/playback-plan": {
     parameters: {
       query?: never;
@@ -3455,7 +3778,7 @@ export interface paths {
     /** @description List screen groups. Requires an authenticated dashboard user. */
     get: operations["listScreenGroups"];
     put?: never;
-    /** @description Create screen group. Requires an authenticated dashboard user. */
+    /** @description Create a Display Group, optionally with its first members, in one transaction. Requires screen.manage. A caller with restricted screen access must name at least one screen, and every named screen and its current group peers must be within its access: an empty group has no anchor and would be unreachable to it (403 out_of_scope). */
     post: operations["createScreenGroup"];
     delete?: never;
     options?: never;
@@ -4508,7 +4831,7 @@ export interface paths {
     put?: never;
     /**
      * Activate a Takeover
-     * @description Requires an authenticated dashboard user. Activating a takeover is immediate and disruptive; when the organization requires reauthentication, the current account password travels in the body and a wrong one answers 401.
+     * @description Requires an authenticated dashboard user. Activating a takeover is immediate and disruptive; when the organization requires reauthentication, the current account password travels in the body and a wrong one answers 401. An activation never cancels another Takeover. On each screen the strongest class is shown, then the latest activation; a weaker Takeover waits there.
      */
     post: operations["createTakeover"];
     delete?: never;
@@ -4548,7 +4871,7 @@ export interface paths {
     put?: never;
     /**
      * Cancel an active Takeover
-     * @description Requires an authenticated dashboard user.
+     * @description Requires an authenticated dashboard user. Ending an emergency or life_safety Takeover needs a non-empty reason.
      */
     post: operations["cancelTakeover"];
     delete?: never;
@@ -5035,6 +5358,126 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/system/mosaic": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read Mosaic reporting status
+     * @description Read the installation's Mosaic consent, category choices, reporting schedule and deletion state. Requires the system.manage capability and the read scope. The response never contains the signing key.
+     */
+    get: operations["getMosaic"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/mosaic/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Preview the next Mosaic report
+     * @description Build the exact report the next transmission would send, through the same builder and registry validation, without sending it. Pass categories to preview another selection. Requires the system.manage capability and the read scope.
+     */
+    get: operations["previewMosaicReport"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/mosaic/preferences": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Save Mosaic preferences
+     * @description Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+     */
+    put: operations["putMosaicPreferences"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/mosaic/prompt": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Claim the one-time Mosaic consent prompt
+     * @description Report whether this administrator should see the one-time consent dialog. Only the first caller receives show true. Closing the dialog does not record a decision. Requires the system.manage capability, the write scope and the CSRF token.
+     */
+    post: operations["claimMosaicPrompt"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/mosaic/report": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Send a Mosaic report now
+     * @description Send a report immediately. Allowed once an hour and only while reporting is enabled. Requires the system.manage capability, the admin scope and the CSRF token.
+     */
+    post: operations["sendMosaicReport"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/mosaic/deletion": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Delete submitted Mosaic data
+     * @description Ask the collector to delete the data it retains for this installation and retire the installation's Mosaic identity. If the collector cannot be reached, the request is kept and retried. Requires the system.manage capability, the admin scope and the CSRF token.
+     */
+    post: operations["deleteMosaicData"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/system/settings/export": {
     parameters: {
       query?: never;
@@ -5261,6 +5704,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/update-deployments/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Preview resolved Player update targets
+     * @description Requires Owner or Administrator, write scope, and CSRF. Reads a snapshot without writes or commands. Creation repeats the same target expansion and compatibility checks. Offline screens receive a queued command. Other families appear as incompatible in preview and remain excluded from creation. Already-current screens do not receive an update.
+     */
+    post: operations["previewUpdateDeployment"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/update-deployments/{id}": {
     parameters: {
       query?: never;
@@ -5296,7 +5759,7 @@ export interface paths {
     put?: never;
     /**
      * Cancel pending update work on every screen the deployment reaches
-     * @description Requires an authenticated dashboard user.
+     * @description Requires an Owner or Administrator with CSRF and write scope. Cancels active or paused work. Installed updates stay installed.
      */
     post: operations["cancelUpdateDeployment"];
     delete?: never;
@@ -5993,6 +6456,9 @@ export interface components {
       /** Format: uuid */
       pairingSessionId: string;
       enrollmentToken: string;
+      registration: components["schemas"]["BrowserRegistration"];
+    };
+    BrowserBindingLookupRequest: {
       registration: components["schemas"]["BrowserRegistration"];
     };
     BrowserBindingRequest: {
@@ -7280,6 +7746,90 @@ export interface components {
       ffmpegAvailable: boolean;
       ffprobeAvailable: boolean;
     };
+    MosaicCategories: {
+      installation: boolean;
+      reliability: boolean;
+      features: boolean;
+    };
+    MosaicPreferencesRequest: {
+      revision: number;
+      /** @enum {string} */
+      decision: "share" | "decline";
+      categories: components["schemas"]["MosaicCategories"];
+    };
+    MosaicStatus: {
+      /** @enum {string} */
+      consent: "pending" | "enabled" | "declined";
+      categories: components["schemas"]["MosaicCategories"];
+      recommended: components["schemas"]["MosaicCategories"];
+      policyVersion: number;
+      currentPolicyVersion: number;
+      reviewRequired: boolean;
+      revision: number;
+      /** Format: date-time */
+      decidedAt?: string;
+      promptPending: boolean;
+      identityAssigned: boolean;
+      /** Format: uri */
+      documentation: string;
+      metrics: {
+        total: number;
+      };
+      categoryInfo: {
+        /** @enum {string} */
+        id: "installation" | "reliability" | "features";
+        required: boolean;
+        requires?: string;
+        description: string;
+        metrics: number;
+      }[];
+      reporting: {
+        /** @enum {string} */
+        availability:
+          "available" | "disabled_by_deployment" | "development_build" | "demo";
+        /** @enum {string} */
+        status:
+          | "idle"
+          | "scheduled"
+          | "sent"
+          | "collector_unavailable"
+          | "rate_limited"
+          | "paused_by_collector"
+          | "rejected"
+          | "clock_skew"
+          | "identity_reset"
+          | "report_invalid"
+          | "cancelled";
+        /** Format: uri */
+        destination: string;
+        intervalHours: number;
+        /** Format: date-time */
+        lastSuccessAt?: string;
+        /** Format: date-time */
+        lastAttemptAt?: string;
+        /** Format: date-time */
+        nextReportAt?: string;
+        /** Format: date-time */
+        manualAvailableAt?: string;
+      };
+      deletion: {
+        /** @enum {string} */
+        status: "none" | "pending" | "completed";
+        /** Format: date-time */
+        requestedAt?: string;
+        /** Format: date-time */
+        completedAt?: string;
+      };
+    };
+    MosaicPreview: {
+      /** @description The report document exactly as it would be sent, or null when no category is selected. Its fields are defined by apps/mosaic/contract/metrics.json. */
+      report: {
+        [key: string]: unknown;
+      } | null;
+      bytes: number;
+      /** Format: uri */
+      destination: string;
+    };
     SnapshotUsage: {
       totalBytes: number;
       count: number;
@@ -7339,15 +7889,32 @@ export interface components {
       active: boolean;
       /** Format: date-time */
       expiresAt: string;
+      /** @description Selected Watch Live profile. Absent until the Player first reconciles the lease; the limits are then the legacy profile. */
+      profile?: string;
+      /** @enum {string} */
+      transport: "h264" | "mjpeg";
+      /** @description WebCodecs codec string of an H.264 profile. */
+      codec?: string;
+      /** @description Increases each time the session degrades to a lower profile. */
+      profileGeneration: number;
       frameIntervalMillis: number;
       maxWidth: number;
       maxHeight: number;
       maxFrameBytes: number;
+      /** @description Initial H.264 encoder target in bits per second. */
+      targetBitrate?: number;
+      /**
+       * Format: date-time
+       * @description In-memory arrival time of the last accepted frame.
+       */
+      lastFrameAt?: string;
+      /** @description In-memory count of accepted frames. */
+      frameSequence: number;
     };
     SystemStatus: {
       tilecastVersion: string;
       /** @enum {string} */
-      channel: "stable" | "development";
+      channel: "stable" | "beta" | "development";
       buildCommit: string;
       buildDate: string;
       uptimeSeconds: number;
@@ -7370,7 +7937,7 @@ export interface components {
         [key: string]: unknown;
       };
     };
-    /** @description Compact takeover row returned by the takeover list, with live per-state screen counts. The per-screen breakdown requires the detail read. */
+    /** @description Compact takeover row returned by the takeover list, with live per-state screen counts. Playing, preparing, and failed counts include only screens where this Takeover is shown; a screen where a stronger, or a newer equal, Takeover is shown counts as suspended. The per-screen breakdown requires the detail read. */
     Takeover: {
       /** Format: uuid */
       id: string;
@@ -7381,6 +7948,7 @@ export interface components {
       playlistName: string;
       /** @enum {string} */
       status: "active" | "expired" | "cancelled";
+      class: components["schemas"]["TakeoverClass"];
       /** Format: date-time */
       activatedAt?: string | null;
       /** Format: date-time */
@@ -7392,7 +7960,13 @@ export interface components {
       activeCount: number;
       preparingCount: number;
       failedCount: number;
+      suspendedCount: number;
     };
+    /**
+     * @description Orders Takeovers that share a screen, strongest first. The strongest class is shown; a weaker Takeover waits on that screen until the stronger one ends.
+     * @enum {string}
+     */
+    TakeoverClass: "life_safety" | "emergency" | "operator" | "automation";
     TakeoverList: {
       items: components["schemas"]["Takeover"][];
       total: number;
@@ -7414,6 +7988,15 @@ export interface components {
       activatedAt?: string | null;
       /** Format: date-time */
       restoredAt?: string | null;
+      /** @description True while this Takeover is active on the screen but another Takeover is shown there. */
+      suspended: boolean;
+      /** @description The Takeover shown on the screen while this one is suspended. */
+      suspendedBy?: null | {
+        /** Format: uuid */
+        id: string;
+        name: string;
+        class: components["schemas"]["TakeoverClass"];
+      };
     };
     /** @description Takeover detail with the per-screen rollout states. Unlike the list row, the detail carries no aggregate counts. */
     TakeoverDetail: {
@@ -7423,6 +8006,7 @@ export interface components {
       description: string;
       /** @enum {string} */
       status: "active" | "expired" | "cancelled";
+      class: components["schemas"]["TakeoverClass"];
       /** Format: uuid */
       playlistId: string;
       playlistName: string;
@@ -7440,7 +8024,10 @@ export interface components {
       id: string;
       /** @enum {string} */
       status: "active";
+      class: components["schemas"]["TakeoverClass"];
       affectedCount: number;
+      /** @description Target screens where a stronger, or a newer equal, Takeover is shown. */
+      suspendedCount: number;
       /** Format: date-time */
       expiresAt: string;
     };
@@ -7733,7 +8320,11 @@ export interface components {
     /** @description One declared package background job with the scheduler cursor. */
     PackageJob: {
       jobId: string;
+      /** @description Cadence in minutes. Zero for a realtime job; use intervalSeconds. */
       intervalMinutes: number;
+      intervalSeconds?: number;
+      /** @enum {string} */
+      kind?: "ordinary" | "realtime";
       /** Format: date-time */
       nextRunAt: string;
       /** Format: date-time */
@@ -7753,6 +8344,20 @@ export interface components {
         path: string;
         /** @description Package-qualified contribution ID read from the artifact's nested manifest. Present on update checks, which read the artifact; absent when the review resolved only the published manifest. */
         id?: string;
+        /** @description Verified external Player surface permissions. Present for executable plugin contributions. */
+        playerRuntime?: {
+          surfaces: (
+            | "strip.top"
+            | "strip.bottom"
+            | "corner.top-left"
+            | "corner.top-right"
+            | "corner.bottom-left"
+            | "corner.bottom-right"
+            | "overlay"
+          )[];
+          /** @enum {string} */
+          tier: "emergency" | "live" | "scheduled" | "ambient";
+        };
       }[];
       /** @description External server behavior module (manifest version 2 only). */
       runtime?: {
@@ -7798,12 +8403,34 @@ export interface components {
           intervalMinutes: number;
         }[];
       };
+      /** @description One bounded high-frequency background job, separately reviewed. */
+      realtime?: {
+        jobs: {
+          id: string;
+          intervalSeconds: number;
+        }[];
+      };
       /** @description Request plugin-owned key/value storage. */
       storage?: boolean;
       /** @description Sandboxed Studio UI entry. */
       studioUI?: {
         entry: string;
       };
+      /** @description Requested Tilecast service grants with registry-resolved display metadata. */
+      services?: {
+        id: string;
+        version: number;
+        name: string;
+        description: string;
+        /** @enum {string} */
+        category: "read" | "directory" | "manage" | "audit";
+        operations: {
+          name: string;
+          title: string;
+          description: string;
+          mutating: boolean;
+        }[];
+      }[];
     };
     PluginInUseError: {
       error: {
@@ -8730,6 +9357,8 @@ export interface components {
       status: components["schemas"]["UpdateDeploymentStatus"];
       /** Format: date-time */
       createdAt: string;
+      /** Format: date-time */
+      completedAt?: string | null;
       platform: components["schemas"]["PlayerPlatform"];
       playerFamily: components["schemas"]["PlayerFamily"];
       architecture: string;
@@ -8741,6 +9370,7 @@ export interface components {
       failedCount: number;
       waitingForUserCount: number;
       rolloutMode: components["schemas"]["UpdateRolloutMode"];
+      incompatibleCount?: number;
       rolloutPhase: components["schemas"]["UpdateRolloutPhase"];
       canarySize: number;
       pauseReason: string | null;
@@ -8872,9 +9502,7 @@ export interface components {
     ChallengeTokenRequest: {
       challengeToken: string;
     };
-    /** @enum {string} */
-    AccountRole:
-      "owner" | "administrator" | "editor" | "contributor" | "viewer";
+    AccountRole: components["schemas"]["UserRole"];
     AuthUser: {
       /** Format: uuid */
       id: string;
@@ -8891,6 +9519,8 @@ export interface components {
     MultiFactorMethod: "totp" | "passkey" | "recovery_code";
     SessionCreated: {
       user: components["schemas"]["AuthUser"];
+      /** @description Effective capabilities of the signed-in user's role. */
+      capabilities?: components["schemas"]["Capability"][];
       csrfToken: string;
       authMethod: components["schemas"]["AuthMethod"];
       mfaEnrollmentRequired: boolean;
@@ -9202,6 +9832,20 @@ export interface components {
         code: string;
         message: string;
       };
+    };
+    PlaybackAgenda: {
+      /** Format: date-time */
+      evaluatedAt: string;
+      segments: components["schemas"]["PlaybackAgendaSegment"][];
+    };
+    PlaybackAgendaSegment: {
+      /** Format: date-time */
+      start: string;
+      /** Format: date-time */
+      end: string;
+      selected?: components["schemas"]["PlaybackPlanSelection"];
+      /** @description Active schedules that did not select playback during this segment. */
+      superseded: components["schemas"]["PlaybackPlanCandidate"][];
     };
     /** @description Exactly one of current and historical is present. Historical evidence never includes current resource names, capability profiles, or synchronization state. */
     PlaybackPlan: {
@@ -9532,6 +10176,11 @@ export interface components {
        * @enum {string}
        */
       fontFamily?: "Inter" | "Roboto" | "Source Sans 3" | "Noto Sans";
+      /**
+       * Format: uuid
+       * @description A family from the organization font library. fontFamily stays the bundled fallback
+       */
+      fontId?: string;
       fontSize?: number;
       /** @enum {integer} */
       fontWeight?: 400 | 500 | 600 | 700 | 800;
@@ -9829,6 +10478,19 @@ export interface components {
       presentationGatewayScreenId?: string | null;
       clearPresentationGateway?: boolean;
     };
+    ScreenGroupCreateInput: {
+      name: string;
+      description?: string;
+      /** @description First members. Required, and at least one, for a caller with restricted screen access. */
+      screenIds?: string[];
+      /**
+       * Format: uuid
+       * @description Ignored on creation. Set it with an update.
+       */
+      presentationGatewayScreenId?: string | null;
+      /** @description Ignored on creation. */
+      clearPresentationGateway?: boolean;
+    };
     ScreenGroupMemberInput: {
       /** Format: uuid */
       screenId: string;
@@ -9911,6 +10573,33 @@ export interface components {
       };
       /** Format: uuid */
       idempotencyKey?: string | null;
+    };
+    UpdateDeploymentSelection: {
+      /** Format: uuid */
+      releaseId: string;
+      screenIds: string[];
+      groupIds: string[];
+    };
+    UpdateDeploymentPreview: {
+      targetCount: number;
+      eligibleCount: number;
+      alreadyCurrentCount: number;
+      offlineCount: number;
+      blockedCount: number;
+      screens: components["schemas"]["UpdateDeploymentPreviewScreen"][];
+    };
+    UpdateDeploymentPreviewScreen: {
+      /** Format: uuid */
+      screenId: string;
+      screenName: string;
+      /** Format: int64 */
+      currentVersionCode: number | null;
+      playerFamily: string;
+      playerArchitecture: string;
+      recentlyContacted: boolean;
+      /** @enum {string} */
+      outcome: "eligible" | "already_current" | "offline" | "incompatible";
+      reason: string | null;
     };
     UpdateDeploymentRequest: {
       /** Format: uuid */
@@ -10308,12 +10997,85 @@ export interface components {
       unsupportedCount: number;
       results: components["schemas"]["DisplayControlGroupResult"][];
     };
+    ManifestBuiltinPlugin: {
+      /** Format: uuid */
+      id: string;
+      type: string;
+      version: number;
+      config: {
+        [key: string]: unknown;
+      };
+    };
+    /** @description Plugin API v2 Player state for one bundled plugin. The Player Plugin Host routes it by plugin and stateType. It carries no configuration a Player does not need and is never resolved through a renderer feature list. */
+    ManifestPluginState: {
+      /** Format: uuid */
+      id: string;
+      /** @constant */
+      type: "plugin_state";
+      /** @constant */
+      version: 1;
+      plugin: string;
+      definitionVersion: number;
+      stateType: string;
+      stateVersion: number;
+      /** @description At most 16 KiB of JSON, sixteen nested levels, and 2048 values. */
+      state: {
+        [key: string]: unknown;
+      };
+      media:
+        | null
+        | {
+            /** Format: uuid */
+            assetId: string;
+            /** Format: uuid */
+            variantId: string;
+          }[];
+      /** Format: date-time */
+      validUntil?: string;
+    };
+    ManifestExternalPlugin: {
+      id: string;
+      /** @constant */
+      type: "external_plugin";
+      /** @constant */
+      version: 1;
+      definitionVersion: number;
+      package: {
+        packageId: string;
+        packageDigest: string;
+        contributionId: string;
+        frame: {
+          sha256: string;
+          fileSize: number;
+          downloadPath: string;
+        };
+      };
+      runtime: {
+        surfaces: (
+          | "strip.top"
+          | "strip.bottom"
+          | "corner.top-left"
+          | "corner.top-right"
+          | "corner.bottom-left"
+          | "corner.bottom-right"
+          | "overlay"
+        )[];
+        /** @enum {string} */
+        tier: "emergency" | "live" | "scheduled" | "ambient";
+      };
+      /** @description Canonical JSON is bounded to 16 KiB, 16 nested levels, and 2048 values. */
+      state: {
+        [key: string]: unknown;
+      };
+      /** Format: date-time */
+      validUntil: string;
+    };
     PlayerManifest: {
       /**
-       * @description The Server selects a version from the Player's reported presentation capabilities. New versions do not change responses for older Players.
+       * @description The Server selects a version from the Player's reported presentation capabilities. New versions do not change responses for older Players. Version 21 adds Plugin API v2 plugin_state entries and is sent only to a Player that reports plugin.host at version 2.
        * @enum {integer}
        */
-      schemaVersion: 11 | 12 | 13 | 14 | 15 | 16 | 17;
+      schemaVersion: 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21;
       /** Format: int64 */
       manifestVersion: number;
       /** Format: uuid */
@@ -10353,6 +11115,11 @@ export interface components {
       dataSources?: {
         [key: string]: unknown;
       }[];
+      plugins?: (
+        | components["schemas"]["ManifestBuiltinPlugin"]
+        | components["schemas"]["ManifestPluginState"]
+        | components["schemas"]["ManifestExternalPlugin"]
+      )[];
       presentationOverride?:
         null | components["schemas"]["PresentationOverride"];
     };
@@ -10490,6 +11257,9 @@ export interface components {
     CompiledWebPresentation: {
       mode: string;
       url?: string;
+      /** Format: uuid */
+      dataSourceId?: string;
+      urlTemplatesEnabled?: boolean;
       bundleId?: string;
       entryPoint?: string;
       integritySha256?: string;
@@ -10910,6 +11680,11 @@ export interface components {
       mimeType: string;
       /** Format: int64 */
       sizeBytes: number;
+      /**
+       * Format: uuid
+       * @description Folder the asset is created in. Omitted or null is the library root, which only an account with access to the whole library may use; an account with restricted content access must name one of its folders. The server authorizes the folder now and again when the upload completes.
+       */
+      folderId?: string | null;
     };
     UploadSession: {
       /** Format: uuid */
@@ -10928,6 +11703,11 @@ export interface components {
       uploadEndpoint: string;
       /** Format: int64 */
       maximumSizeBytes: number;
+      /**
+       * Format: uuid
+       * @description Destination folder; absent for the library root.
+       */
+      folderId?: string;
     };
     AssetVariant: {
       /** Format: uuid */
@@ -11018,6 +11798,8 @@ export interface components {
       name: string;
       color: string;
       assetCount?: number;
+      /** @description On the tag list, whether the caller may apply or remove this tag. */
+      assignable?: boolean;
     };
     ContentFolder: {
       /** Format: uuid */
@@ -11109,6 +11891,13 @@ export interface components {
     };
     WebsiteConfig: {
       url: string;
+      /**
+       * Format: uuid
+       * @description Optional Data Source whose records `{data.*}` URL variables read. Setting it requires the `datasource.read` capability.
+       */
+      dataSourceId?: string;
+      /** @description Expands `{screen.id}`, `{date}`, `{time}`, `{datetime}` and `{data.*}` in query parameter values. A Website that enables it requires a Player that reports `web.remote` 3. A URL that contains a placeholder is rejected unless this is true. */
+      urlTemplatesEnabled?: boolean;
       displayUrl: string;
       allowedHosts: string[];
       javascriptEnabled: boolean;
@@ -11480,6 +12269,84 @@ export interface components {
       /** Format: date-time */
       updatedAt: string;
     };
+    FontFace: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      assetId: string;
+      /** Format: uuid */
+      variantId: string;
+      /** @enum {string} */
+      style: "normal" | "italic";
+      weightMin: number;
+      weightMax: number;
+      subset: string;
+      unicodeRange: string;
+      /** @enum {string} */
+      mimeType: "font/woff2" | "font/ttf" | "font/otf";
+      fileSize: number;
+      fileUrl: string;
+    };
+    FontFamily: {
+      /** Format: uuid */
+      id: string;
+      family: string;
+      /** @enum {string} */
+      source: "google" | "upload";
+      sourceId: string;
+      sourceVersion: string;
+      category: string;
+      license: string;
+      subsets: string[];
+      faces: components["schemas"]["FontFace"][];
+      totalBytes: number;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    FontFamilyList: {
+      items: components["schemas"]["FontFamily"][];
+      total: number;
+    };
+    FontCatalogEntry: {
+      id: string;
+      family: string;
+      category: string;
+      license: string;
+      subsets: string[];
+      weights: number[];
+      styles: string[];
+      defaultSubset: string;
+      variable: boolean;
+    };
+    FontCatalogFamily: {
+      id: string;
+      family: string;
+      category: string;
+      license: string;
+      subsets: string[];
+      weights: number[];
+      styles: string[];
+      defaultSubset: string;
+      variable: boolean;
+      version: string;
+      weightRange: null | number[];
+    };
+    FontCatalogPage: {
+      families: components["schemas"]["FontCatalogEntry"][];
+      total: number;
+    };
+    GoogleFontImport: {
+      sourceId: string;
+      subsets?: string[];
+      styles?: ("normal" | "italic")[];
+      weights?: number[];
+    };
+    FontUploadResult: {
+      family: components["schemas"]["FontFamily"];
+      embeddingRestricted: boolean;
+    };
     LocationList: {
       items: components["schemas"]["Location"][];
       total: number;
@@ -11496,8 +12363,118 @@ export interface components {
       /** Format: date-time */
       lastLoginAt?: string;
     };
+    /**
+     * @description Role key. The built-in roles are owner, administrator, editor, contributor, and viewer. Custom role keys start with "custom.". Decide authorization from the capabilities the server reports, not from the role key.
+     * @example owner
+     * @example administrator
+     * @example editor
+     * @example contributor
+     * @example viewer
+     * @example custom.classroom-media
+     */
+    UserRole: string;
+    /** @description One capability from the server's closed vocabulary, such as media.upload or playlist.publish. GET /api/v1/roles/capabilities lists them. */
+    Capability: string;
+    CapabilityDefinition: {
+      key: components["schemas"]["Capability"];
+      /** @enum {string} */
+      group:
+        | "media"
+        | "widgets"
+        | "dataSources"
+        | "playlists"
+        | "layouts"
+        | "campaigns"
+        | "review"
+        | "screens"
+        | "schedules"
+        | "activity"
+        | "plugins"
+        | "administration";
+      requires: components["schemas"]["Capability"][];
+      /** @description Held only by the built-in Owner role. */
+      ownerReserved: boolean;
+      /** @description False for capabilities that administer access; only the Owner may put them in a custom role. */
+      delegable: boolean;
+      /** @description Whether the caller may include it in a custom role. */
+      grantable: boolean;
+    };
+    Role: {
+      key: components["schemas"]["UserRole"];
+      name: string;
+      description: string;
+      builtin: boolean;
+      capabilities: components["schemas"]["Capability"][];
+      /** @description Active accounts on the role. */
+      userCount: number;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+      /** @description Whether the caller may change or delete the role. */
+      editable: boolean;
+      /** @description Whether the caller may place accounts on the role. */
+      assignable: boolean;
+    };
+    RoleList: {
+      items: components["schemas"]["Role"][];
+    };
+    RoleRequest: {
+      name: string;
+      description?: string;
+      capabilities: components["schemas"]["Capability"][];
+    };
     /** @enum {string} */
-    UserRole: "owner" | "administrator" | "editor" | "contributor" | "viewer";
+    ContentAccessMode: "all" | "restricted";
+    ContentAccessInput: {
+      libraryMode: components["schemas"]["ContentAccessMode"];
+      tagMode: components["schemas"]["ContentAccessMode"];
+      /** @description Granted folders; each covers its descendants. */
+      folderIds?: string[];
+      /** @description Tags the account may apply and remove. */
+      tagIds?: string[];
+    };
+    ContentGrant: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @description Folder ancestry joined with ' / '. */
+      path?: string;
+    };
+    UserContentAccess: {
+      policy: {
+        libraryMode: components["schemas"]["ContentAccessMode"];
+        tagMode: components["schemas"]["ContentAccessMode"];
+        folders: components["schemas"]["ContentGrant"][];
+        tags: components["schemas"]["ContentGrant"][];
+        /** @description False when the account has no stored policy, which means it reaches no content until one is saved. */
+        configured: boolean;
+      };
+      /** @description The account is an Owner and always reaches everything. */
+      ownerUnrestricted: boolean;
+    };
+    MyAccess: {
+      role: {
+        key: components["schemas"]["UserRole"];
+        name: string;
+        builtin: boolean;
+      };
+      capabilities: components["schemas"]["Capability"][];
+      content: {
+        libraryMode: components["schemas"]["ContentAccessMode"];
+        tagMode: components["schemas"]["ContentAccessMode"];
+        /** @description Folders the account may upload into. Absent when the account reaches the whole library, which may also use the root. */
+        writableFolderIds?: string[];
+      };
+      /** @description The signed-in account's screen access. An account without a stored policy reads as restricted with no grants. */
+      screens: {
+        mode: components["schemas"]["ScreenAccessMode"];
+        /** @description Locations granted directly. Empty for all screens. */
+        locationIds: string[];
+        /** @description Display Groups granted directly. Empty for all screens. */
+        groupIds: string[];
+      };
+    };
     ManagedUser: {
       /** Format: uuid */
       id: string;
@@ -11523,8 +12500,25 @@ export interface components {
       id: string;
       name?: string;
     };
+    /**
+     * @description all reaches every screen. restricted reaches the union of the granted locations and Display Groups, and nothing without grants.
+     * @enum {string}
+     */
+    ScreenAccessMode: "all" | "restricted";
+    ScreenAccessInput: {
+      mode: components["schemas"]["ScreenAccessMode"];
+      /** @description Grants for restricted access. Must be empty for all. */
+      scopes?: components["schemas"]["ScreenScope"][];
+    };
     ScreenScopeList: {
+      mode: components["schemas"]["ScreenAccessMode"];
       scopes: components["schemas"]["ScreenScope"][];
+      /** @description False when the account has no stored policy, which reaches no screen until one is saved. */
+      configured: boolean;
+      /**
+       * @deprecated
+       * @description Read mode instead. True exactly when a stored policy is in mode all; never derived from the number of grants.
+       */
       wholeFleet: boolean;
     };
     AuthStatus: {
@@ -11534,6 +12528,8 @@ export interface components {
       passkeysUnavailableReason?: string;
       demoMode?: boolean;
       user?: components["schemas"]["User"];
+      /** @description Effective capabilities of the authenticated user's live role. Studio uses them to decide which workspaces and actions to offer; every API route still makes its own decision. */
+      capabilities?: components["schemas"]["Capability"][];
       csrfToken?: string;
       /**
        * @description The factor that completed the session sign-in, or pat or oauth when the caller authenticated with a bearer grant.
@@ -11663,6 +12659,11 @@ export interface components {
        * @default 100
        */
       textScale: number;
+      /**
+       * Format: uuid
+       * @description An organization font library family the bar draws with, from `GET /api/v1/fonts`. Omit it, or send null, to keep the Player's own face. A Player draws the library family only when it hosts Plugin API 2 and the font service; every other Player keeps its own face. A family that is not in the library is rejected, and the library refuses to remove a family a bar uses.
+       */
+      fontId?: string;
       /**
        * @description Enable automatic starting-soon, urgent, and final pulse stages.
        * @default false
@@ -15062,6 +16063,13 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description The data source changed while the rows were being written, for example a Studio edit to its columns. Nothing was written. Retry the request. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description Rows invalid */
       422: {
         headers: {
@@ -16373,13 +17381,6 @@ export interface operations {
           "application/octet-stream": string;
         };
       };
-      /** @description Redirect to default artwork */
-      307: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
     };
   };
   headLoginBackgroundImage: {
@@ -16393,13 +17394,6 @@ export interface operations {
     responses: {
       /** @description Login background image metadata */
       200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Redirect to default artwork */
-      307: {
         headers: {
           [name: string]: unknown;
         };
@@ -16547,7 +17541,14 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody?: {
+      content: {
+        "application/json": {
+          /** @description Watch Live profile IDs the viewer can consume. Unknown IDs are ignored. */
+          acceptProfiles?: string[];
+        };
+      };
+    };
     responses: {
       /** @description Live stream session started */
       201: {
@@ -16710,11 +17711,80 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description The session's selected profile is not MJPEG */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  watchLiveStreamH264: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ResourceID"];
+        sessionId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Length-prefixed TCLS version 2 stream */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.tilecast.live-h264": string;
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Screen scope forbids this screen */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Live stream session not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The session's selected profile is not H.264 */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
   getPlayerLiveStreamSession: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Watch Live profile IDs this Player can produce now, repeated. Omit it to retain the legacy 640x360 at 8 FPS MJPEG profile. Unknown IDs are ignored. */
+        profile?: string[];
+        /** @description With degradedProfile, the session this Player could not sustain degradedProfile for. The server then selects a lower profile for that session only; a hint for another session is ignored. */
+        degradedSession?: string;
+        degradedProfile?: string;
+        /**
+         * @deprecated
+         * @description Retired opt-in of older Edge Players. edge-540p10 means the profiles mjpeg-540p10 and mjpeg-360p8.
+         */
+        captureProfile?: "edge-540p10";
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -16990,9 +18060,12 @@ export interface operations {
           name: string;
           username: string;
           password: string;
-          /** @enum {string} */
-          role: "owner" | "administrator" | "editor" | "contributor" | "viewer";
+          role: components["schemas"]["UserRole"];
           active?: boolean;
+          /** @description Media library access for the new account. When omitted, the account receives the creator's own library and tag modes with no grants. */
+          contentAccess?: components["schemas"]["ContentAccessInput"];
+          /** @description Screen access for the new account, written in the same transaction as the account. When omitted, the account is restricted with no grants and reaches no screen. An Owner always reaches every screen. A caller with restricted screen access may grant only locations and Display Groups granted to it directly (screen_scope_delegation). */
+          screenAccess?: components["schemas"]["ScreenAccessInput"];
         };
       };
     };
@@ -17022,7 +18095,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Insufficient role */
+      /** @description Insufficient role, or screen access the caller may not delegate */
       403: {
         headers: {
           [name: string]: unknown;
@@ -17036,7 +18109,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Name, username, password, or role invalid */
+      /** @description Name, username, password, role, or screen access invalid */
       422: {
         headers: {
           [name: string]: unknown;
@@ -17112,9 +18185,7 @@ export interface operations {
           name?: string;
           username?: string;
           password?: string;
-          /** @enum {string} */
-          role?:
-            "owner" | "administrator" | "editor" | "contributor" | "viewer";
+          role?: components["schemas"]["UserRole"];
           active?: boolean;
         };
       };
@@ -17312,13 +18383,11 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": {
-          scopes: components["schemas"]["ScreenScope"][];
-        };
+        "application/json": components["schemas"]["ScreenAccessInput"];
       };
     };
     responses: {
-      /** @description Screen scope grants replaced */
+      /** @description Screen access replaced */
       200: {
         headers: {
           [name: string]: unknown;
@@ -17343,6 +18412,58 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description Insufficient role, own account (cannot_scope_self), or screen access the caller may not delegate (screen_scope_delegation) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description User not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Mode missing (screen_access_mode_required), grants invalid (scope_invalid), or the account is an Owner (owner_not_scopable) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getUserContentAccess: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Content access policy */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["UserContentAccess"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description Insufficient role */
       403: {
         headers: {
@@ -17357,8 +18478,399 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Scope invalid or account not scopable */
+    };
+  };
+  putUserContentAccess: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ContentAccessInput"];
+      };
+    };
+    responses: {
+      /** @description Content access replaced */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["UserContentAccess"];
+          };
+        };
+      };
+      /** @description Invalid request body */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Insufficient role, own account, or grant outside the caller's access */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description User not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Policy invalid or account not restrictable */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listRoles: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Roles */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["RoleList"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Insufficient role */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  createRole: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RoleRequest"];
+      };
+    };
+    responses: {
+      /** @description Role created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Role"];
+          };
+        };
+      };
+      /** @description Invalid request body */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Insufficient role or capability outside the caller's authority */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Role name already in use */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Name, description, or capability set invalid */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listCapabilities: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Capability vocabulary */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              items: components["schemas"]["CapabilityDefinition"][];
+            };
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Insufficient role */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getRole: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        key: components["schemas"]["UserRole"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Role */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Role"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Insufficient role */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Role not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  deleteRole: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        key: components["schemas"]["UserRole"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Role deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Insufficient role or capability outside the caller's authority */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Role not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Built-in role or role still assigned */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  updateRole: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        key: components["schemas"]["UserRole"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RoleRequest"];
+      };
+    };
+    responses: {
+      /** @description Role updated */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Role"];
+          };
+        };
+      };
+      /** @description Invalid request body */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Insufficient role or capability outside the caller's authority */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Role not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Built-in role or name already in use */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Name, description, or capability set invalid */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getMyAccess: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Effective access */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MyAccess"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
         headers: {
           [name: string]: unknown;
         };
@@ -17778,6 +19290,53 @@ export interface operations {
       };
       /** @description Token already consumed */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Rate limited */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  lookupBrowserPlayerBinding: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BrowserBindingLookupRequest"];
+      };
+    };
+    responses: {
+      /** @description Active slot and binding for this device key */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BrowserBindingRequest"];
+          };
+        };
+      };
+      /** @description No active binding for this device key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Same-origin HTTPS required */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -18765,6 +20324,459 @@ export interface operations {
       };
       /** @description Pairing recovery confirmation required, hardware replacement conflict, or pairing state conflict */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listFonts: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Font families in name order */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["FontFamilyList"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  deleteFont: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Font family removed */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Insufficient capability */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Font family not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description A Layout or a plugin instance still uses the font family */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getFontFaceFile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        faceId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Font file */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "font/woff2": string;
+          "font/ttf": string;
+          "font/otf": string;
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Font face not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  searchFontCatalog: {
+    parameters: {
+      query?: {
+        q?: string;
+        category?:
+          | "sans-serif"
+          | "serif"
+          | "display"
+          | "handwriting"
+          | "monospace"
+          | "icons";
+        limit?: number;
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of catalog families */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["FontCatalogPage"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Insufficient capability */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The catalog could not be reached */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The catalog is disabled on this server */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getFontCatalogFamily: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        sourceId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Catalog family */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["FontCatalogFamily"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Insufficient capability */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Catalog family not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The catalog could not be reached */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The catalog is disabled on this server */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getFontCatalogPreview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        sourceId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description WOFF2 preview face */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "font/woff2": string;
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Insufficient capability */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Catalog family not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The catalog could not be reached */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The catalog is disabled on this server */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  importGoogleFont: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["GoogleFontImport"];
+      };
+    };
+    responses: {
+      /** @description Font family added */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["FontFamily"];
+          };
+        };
+      };
+      /** @description Invalid request body */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Insufficient capability */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description A family with this name is already in the library */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The selection exceeds the import size limit */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The selection is not available for this family */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The catalog could not be reached */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The catalog is disabled on this server */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  uploadFont: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /** Format: binary */
+          file: string;
+          rightsConfirmed: boolean;
+        };
+      };
+    };
+    responses: {
+      /** @description Font face stored */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["FontUploadResult"];
+          };
+        };
+      };
+      /** @description Malformed upload */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Insufficient capability */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The face or family name already exists */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The file exceeds 15 MB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The file is not a supported font or rights were not confirmed */
+      422: {
         headers: {
           [name: string]: unknown;
         };
@@ -20175,8 +22187,29 @@ export interface operations {
           };
         };
       };
+      /** @description The role cannot upload media */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Destination folder not found or outside the caller's access */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description Upload exceeds the configured maximum */
       413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description A folder is required for an account with restricted content access */
+      422: {
         headers: {
           [name: string]: unknown;
         };
@@ -20796,6 +22829,220 @@ export interface operations {
       };
     };
   };
+  downloadPackagePluginFrame: {
+    parameters: {
+      query?: never;
+      header?: {
+        Range?: string;
+        "If-Range"?: string;
+        "If-None-Match"?: string;
+      };
+      path: {
+        /** @description Store package identifier such as countdown_bar. */
+        packageId: components["parameters"]["PackageID"];
+        pluginId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Complete external plugin frame */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/html": string;
+        };
+      };
+      /** @description Requested byte range */
+      206: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/html": string;
+        };
+      };
+      /** @description ETag matched */
+      304: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Device credential invalid or revoked */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Screen disabled */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Package or frame unavailable */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Range not satisfiable */
+      416: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  inspectPackagePluginFrame: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Store package identifier such as countdown_bar. */
+        packageId: components["parameters"]["PackageID"];
+        pluginId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description External plugin frame metadata */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Device credential invalid or revoked */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Screen disabled */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Package or frame unavailable */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  downloadPackageWidgetFrame: {
+    parameters: {
+      query?: never;
+      header?: {
+        Range?: string;
+        "If-Range"?: string;
+        "If-None-Match"?: string;
+      };
+      path: {
+        packageId: string;
+        widgetId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Complete Widget sandbox frame document */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/html": string;
+        };
+      };
+      /** @description Requested byte range */
+      206: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/html": string;
+        };
+      };
+      /** @description ETag matched */
+      304: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Device credential invalid or revoked */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Screen disabled */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Package or frame unavailable */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Range not satisfiable */
+      416: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  inspectPackageWidgetFrame: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        packageId: string;
+        widgetId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description ETag, Content-Length, MIME type, and Accept-Ranges */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Package or frame unavailable */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   listPlaylists: {
     parameters: {
       query?: {
@@ -20911,7 +23158,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Playlist is assigned */
+      /** @description Playlist is in use by a screen or Display Group assignment, a schedule, a Layout, a draft, active, or cancelling takeover, or a running Quick Present */
       409: {
         headers: {
           [name: string]: unknown;
@@ -21222,6 +23469,68 @@ export interface operations {
             data: components["schemas"]["Playlist"];
           };
         };
+      };
+    };
+  };
+  getScreenPlaybackAgenda: {
+    parameters: {
+      query: {
+        from: string;
+        to: string;
+      };
+      header?: never;
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Expected playback segments, empty when the range has elapsed */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PlaybackAgenda"];
+          };
+        };
+      };
+      /** @description Invalid or duplicate parameters or range longer than eight days */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Management authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Grant lacks the read scope */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Screen unavailable or outside account scope */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Range contains too many schedule boundaries */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
@@ -21546,7 +23855,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["ScreenGroupInput"];
+        "application/json": components["schemas"]["ScreenGroupCreateInput"];
       };
     };
     responses: {
@@ -22498,7 +24807,10 @@ export interface operations {
   };
   updateWidgetPreviewImage: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description The Widget asset `updatedAt` the image was rendered from. When present and the Widget has changed since, the server refuses the image with 409 `widget_preview_stale`. Omit it to store unconditionally. */
+        renderedUpdatedAt?: string;
+      };
       header?: never;
       path: {
         id: components["parameters"]["ResourceID"];
@@ -22520,6 +24832,13 @@ export interface operations {
       };
       /** @description Widget not found */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The Widget changed after the preview was rendered (`widget_preview_stale`) */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -23042,7 +25361,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Layout is assigned or scheduled */
+      /** @description Layout is assigned, scheduled, used by a playlist, or shown by a running Quick Present */
       409: {
         headers: {
           [name: string]: unknown;
@@ -24154,6 +26473,12 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": {
+          /**
+           * @description Takeover class. life_safety and automation are not available from Studio.
+           * @default operator
+           * @enum {string}
+           */
+          class?: "operator" | "emergency";
           name: string;
           description?: string;
           /** Format: uuid */
@@ -24186,7 +26511,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Invalid targets, playlist, or expiration */
+      /** @description Invalid class, targets, playlist, or expiration */
       422: {
         headers: {
           [name: string]: unknown;
@@ -24273,6 +26598,13 @@ export interface operations {
       };
       /** @description Takeover already ended */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description takeover_reason_required when an emergency or life_safety Takeover is ended without a reason, or the reason is too long. */
+      422: {
         headers: {
           [name: string]: unknown;
         };
@@ -25583,6 +27915,280 @@ export interface operations {
       };
     };
   };
+  getMosaic: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Mosaic status */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MosaicStatus"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing capability */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  previewMosaicReport: {
+    parameters: {
+      query?: {
+        /** @description Comma-separated categories (installation, reliability, features). */
+        categories?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Report preview */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MosaicPreview"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing capability */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unknown category, or a dependent category without installation statistics */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  putMosaicPreferences: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MosaicPreferencesRequest"];
+      };
+    };
+    responses: {
+      /** @description Saved preferences */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MosaicStatus"];
+          };
+        };
+      };
+      /** @description Invalid request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing capability or CSRF token */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Preferences changed since they were read, or Mosaic is disabled by deployment policy */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Invalid decision or category combination */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  claimMosaicPrompt: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Prompt decision */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              show: boolean;
+            };
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing capability or CSRF token */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  sendMosaicReport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Status after the attempt */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MosaicStatus"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing capability or CSRF token */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Reporting is not enabled or not available on this server */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description A report was sent in the last hour */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  deleteMosaicData: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deletion requested */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MosaicStatus"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing capability or CSRF token */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Nothing was submitted, or an earlier deletion is still pending */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   exportSettings: {
     parameters: {
       query?: never;
@@ -25966,6 +28572,49 @@ export interface operations {
         content?: never;
       };
       /** @description Invalid or unverified release/targets */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  previewUpdateDeployment: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateDeploymentSelection"];
+      };
+    };
+    responses: {
+      /** @description Advisory target preview */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["UpdateDeploymentPreview"];
+          };
+        };
+      };
+      /** @description Targets outside the caller's screen scope */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Invalid selection or unverified release */
       422: {
         headers: {
           [name: string]: unknown;

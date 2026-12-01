@@ -2,13 +2,19 @@ import { Button } from "../ui/button";
 import {
   AppPlacementPreview,
   AssetPlaybackPreview,
-  isPlaylistZoneMediaItem,
+  isPlaylistZoneItem,
   PlaylistZonePreview,
   WidgetLivePreview,
   assetPreviewStyle,
 } from "./WidgetLivePreview";
 import type { LayoutCaptureCoordinator } from "./layoutCaptureReadiness";
-import { Group, Image as ImageIcon, ListVideo } from "lucide-react";
+import type { PlaylistZoneIssue } from "./playlistZoneIssues";
+import {
+  Group,
+  Image as ImageIcon,
+  ListVideo,
+  TriangleAlert,
+} from "lucide-react";
 import type {
   CSSProperties,
   MouseEvent as ReactMouseEvent,
@@ -28,9 +34,12 @@ export function LayoutPlacementView({
   canvas,
   content,
   playlist,
+  zoneIssue,
   assetsById,
   previewValues,
   playbackPreview = false,
+  paused,
+  muted,
   previewDate,
   captureCoordinator,
   selected = false,
@@ -42,9 +51,17 @@ export function LayoutPlacementView({
   canvas: LayoutDocument["canvas"];
   content?: Asset;
   playlist?: Playlist;
+  /**
+   * The zone's Playlist holds items a zone cannot play. The zone then shows
+   * that, not a preview of the playable subset: the Player will not publish
+   * or play this zone, and the preview must say what actually happens.
+   */
+  zoneIssue?: PlaylistZoneIssue;
   assetsById?: Map<string, Asset>;
   previewValues?: Record<string, Record<string, string>>;
   playbackPreview?: boolean;
+  paused?: boolean;
+  muted?: boolean;
   /** Layout-selected preview date (YYYY-MM-DD) for V2 Widget zones. */
   previewDate?: string;
   /**
@@ -70,8 +87,7 @@ export function LayoutPlacementView({
   };
   const playlistPreviewItem = playlist?.items.find(
     (playlistItem) =>
-      playlistItem.assetStatus === "ready" &&
-      isPlaylistZoneMediaItem(playlistItem),
+      playlistItem.assetStatus === "ready" && isPlaylistZoneItem(playlistItem),
   );
   return (
     <div
@@ -87,12 +103,24 @@ export function LayoutPlacementView({
       onContextMenuCapture={onContextMenu}
     >
       {item.type === "playlistZone" ? (
-        playbackPreview && playlist?.items?.length ? (
+        zoneIssue ? (
+          <div
+            className="layout-playlist-zone layout-playlist-zone--invalid"
+            role="img"
+            aria-label={t("zoneIssue.title")}
+          >
+            <TriangleAlert size={22} aria-hidden="true" />
+            <strong>{zoneIssue.playlistName}</strong>
+            <span>{t("zoneIssue.tile")}</span>
+          </div>
+        ) : playbackPreview && playlist?.items?.length ? (
           <PlaylistZonePreview
             placement={item}
             playlist={playlist}
             assetsById={assetsById ?? new Map()}
             previewDate={previewDate}
+            paused={paused}
+            muted={muted}
           />
         ) : playlistPreviewItem?.thumbnailUrl ? (
           <img
@@ -118,7 +146,12 @@ export function LayoutPlacementView({
         )
       ) : item.type === "asset" ? (
         playbackPreview && content ? (
-          <AssetPlaybackPreview asset={content} placement={item} />
+          <AssetPlaybackPreview
+            asset={content}
+            placement={item}
+            paused={paused}
+            muted={muted}
+          />
         ) : content?.thumbnailUrl ? (
           <img
             className="layout-asset-placement"
@@ -155,7 +188,7 @@ export function LayoutPlacementView({
         <div
           className="layout-text-primitive"
           style={{
-            fontFamily: layoutFontStack(primitive.fontFamily),
+            fontFamily: layoutFontStack(primitive.fontFamily, primitive.fontId),
             fontSize:
               String(((primitive.fontSize ?? 48) / canvas.width) * 100) + "cqw",
             fontWeight: primitive.fontWeight,

@@ -13,6 +13,13 @@ test_sha256 (void)
   g_assert_true (tc_is_media_capability_uri ("tcmedia://cap/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"));
   g_assert_false (tc_is_media_capability_uri ("tcmedia://sha256/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"));
   g_assert_false (tc_is_media_capability_uri ("tcmedia://cap/../../etc/passwd"));
+  g_assert_true (tc_is_widget_capability_uri ("tcwidget://cap/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"));
+  g_assert_false (tc_is_widget_capability_uri ("tcmedia://cap/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"));
+  g_assert_false (tc_is_widget_capability_uri ("tcwidget://cap/short"));
+  g_assert_false (tc_is_widget_capability_uri ("tcwidget://cap/0123456789ABCDEF0123456789abcdef0123456789abcdef0123456789abcdef"));
+  g_assert_false (tc_is_widget_capability_uri ("tcwidget://cap/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef#frag"));
+  g_assert_false (tc_is_widget_capability_uri ("tcwidget://cap/../../etc/passwd"));
+  g_assert_false (tc_is_widget_capability_uri (NULL));
 }
 
 static void
@@ -99,6 +106,18 @@ test_web_capabilities (void)
 }
 
 static void
+test_present_uris (void)
+{
+  g_assert_true (tc_is_present_uri ("tcpresent://cap/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"));
+  g_assert_false (tc_is_present_uri ("tcpresent://cap/0123456789ABCDEF0123456789abcdef0123456789abcdef0123456789abcdef"));
+  g_assert_false (tc_is_present_uri ("tcpresent://cap/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef?port=1"));
+  g_assert_false (tc_is_present_uri ("tcpresent://127.0.0.1:42000/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"));
+  g_assert_false (tc_is_present_uri ("tcmedia://cap/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"));
+  g_assert_false (tc_is_present_uri ("tcpresent://cap/"));
+  g_assert_false (tc_is_present_uri (NULL));
+}
+
+static void
 test_runtime_support (void)
 {
   const char *cases[] = {
@@ -135,6 +154,50 @@ test_runtime_support (void)
   g_assert_false (tc_runtime_support_valid (root));
 }
 
+static void
+test_plugin_frame_fixtures (void)
+{
+  const char *paths[] = { "valid/event-plugin-frames.json", "invalid/event-plugin-frames-unknown-kind.json" };
+  for (guint i = 0; i < G_N_ELEMENTS (paths); i++) {
+    g_autofree char *path = g_build_filename (TC_IPC_FIXTURE_DIR, paths[i], NULL);
+    g_autoptr (JsonParser) parser = json_parser_new ();
+    g_assert_true (json_parser_load_from_file (parser, path, NULL));
+    JsonObject *root = json_node_get_object (json_parser_get_root (parser));
+    JsonObject *frame = json_object_get_object_member (root, "frame");
+    JsonObject *data = json_object_get_object_member (frame, "data");
+    g_assert_cmpint (tc_frame_refs_valid (json_object_get_member (data, "pluginFrames"), TRUE), ==, i == 0);
+  }
+}
+
+static JsonObject *
+fixture_presentation (JsonParser *parser, const char *name)
+{
+  g_autofree char *path = g_build_filename (TC_IPC_FIXTURE_DIR, name, NULL);
+  g_assert_true (json_parser_load_from_file (parser, path, NULL));
+  JsonObject *frame = json_object_get_object_member (json_node_get_object (json_parser_get_root (parser)), "frame");
+  return json_object_get_object_member (json_object_get_object_member (frame, "data"), "presentation");
+}
+
+static void
+test_present_source_fixtures (void)
+{
+  g_autoptr (JsonParser) valid = json_parser_new ();
+  g_assert_cmpstr (tc_present_source_id (fixture_presentation (valid, "valid/event-activate-external-presentation.json")),
+                   ==, "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
+  g_autoptr (JsonParser) invalid = json_parser_new ();
+  g_assert_null (
+    tc_present_source_id (fixture_presentation (invalid, "invalid/event-activate-external-presentation-source.json")));
+  g_autoptr (JsonParser) idle = json_parser_new ();
+  g_assert_null (tc_present_source_id (fixture_presentation (idle, "valid/event-activate-idle.json")));
+  /* A sourceId on another state is not a source. */
+  g_autoptr (JsonParser) other = json_parser_new ();
+  g_assert_true (json_parser_load_from_data (
+    other, "{\"state\":\"playing\",\"sourceId\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"}",
+    -1, NULL));
+  g_assert_null (tc_present_source_id (json_node_get_object (json_parser_get_root (other))));
+  g_assert_null (tc_present_source_id (NULL));
+}
+
 int
 main (int argc, char **argv)
 {
@@ -145,6 +208,9 @@ main (int argc, char **argv)
   g_test_add_func ("/validate/ranges", test_ranges);
   g_test_add_func ("/validate/clean-paths", test_clean_paths);
   g_test_add_func ("/validate/web-capabilities", test_web_capabilities);
+  g_test_add_func ("/validate/present-uris", test_present_uris);
   g_test_add_func ("/validate/runtime-support", test_runtime_support);
+  g_test_add_func ("/validate/plugin-frame-fixtures", test_plugin_frame_fixtures);
+  g_test_add_func ("/validate/present-source-fixtures", test_present_source_fixtures);
   return g_test_run ();
 }

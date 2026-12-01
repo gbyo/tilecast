@@ -66,10 +66,24 @@ tc_protocol_send_ready (TcHost *host)
   json_builder_begin_array (builder);
   for (guint i = 0; RENDERER_FEATURES[i] != NULL; i++)
     json_builder_add_string_value (builder, RENDERER_FEATURES[i]);
+  const char *decoder = NULL;
+  gboolean hardware = FALSE;
+  gboolean present = host->present_dir != NULL && tc_present_relay_probe (&decoder, &hardware);
+  if (present)
+    json_builder_add_string_value (builder, "external-presentation-video-v1");
   gboolean remote_web = tc_remote_web_available (host);
   for (guint i = 0; remote_web && REMOTE_WEB_FEATURES[i] != NULL; i++)
     json_builder_add_string_value (builder, REMOTE_WEB_FEATURES[i]);
   json_builder_end_array (builder);
+  if (present) {
+    json_builder_set_member_name (builder, "externalPresentation");
+    json_builder_begin_object (builder);
+    json_builder_set_member_name (builder, "decoder");
+    json_builder_add_string_value (builder, decoder);
+    json_builder_set_member_name (builder, "hardwareDecode");
+    json_builder_add_boolean_value (builder, hardware);
+    json_builder_end_object (builder);
+  }
   if (host->runtime_support != NULL) {
     json_builder_set_member_name (builder, "support");
     json_builder_add_value (builder, json_node_copy (host->runtime_support));
@@ -150,6 +164,44 @@ parse_content (JsonObject *data, const char *member, gboolean *ok)
   return refs;
 }
 
+/* Parses a frame list, rejecting any entry that is not a widget
+ * capability URI with a non-negative size. */
+static GPtrArray *
+parse_frames (JsonObject *data, const char *member, gboolean *ok)
+{
+  GPtrArray *refs = g_ptr_array_new_with_free_func (tc_content_ref_free);
+  *ok = TRUE;
+  if (!json_object_has_member (data, member))
+    return refs;
+  if (!tc_frame_refs_valid (json_object_get_member (data, member), g_strcmp0 (member, "pluginFrames") == 0)) {
+    *ok = FALSE;
+    return refs;
+  }
+  JsonArray *array = json_object_get_array_member (data, member);
+  if (array == NULL || json_array_get_length (array) > TC_MAX_CONTENT_REFS) {
+    *ok = FALSE;
+    return refs;
+  }
+  for (guint i = 0; i < json_array_get_length (array); i++) {
+    JsonObject *entry = json_array_get_object_element (array, i);
+    const char *uri = entry ? json_object_get_string_member_with_default (entry, "uri", NULL) : NULL;
+    gint64 size = entry ? json_object_get_int_member_with_default (entry, "sizeBytes", -1) : -1;
+    const char *kind = entry ? json_object_get_string_member_with_default (entry, "kind", "widget") : "";
+    if (!tc_is_widget_capability_uri (uri) || size <= 0 || size > 1114112
+        || (g_strcmp0 (kind, "widget") != 0 && g_strcmp0 (kind, "external_plugin") != 0)) {
+      *ok = FALSE;
+      return refs;
+    }
+    TcContentRef *ref = g_new0 (TcContentRef, 1);
+    g_strlcpy (ref->uri, uri, sizeof ref->uri);
+    ref->size_bytes = (guint64) size;
+    ref->mime_type = g_strdup ("text/html");
+    ref->external_plugin = g_strcmp0 (kind, "external_plugin") == 0;
+    g_ptr_array_add (refs, ref);
+  }
+  return refs;
+}
+
 static void
 rebuild_allowed_content (TcHost *host, GPtrArray *activation_content)
 {
@@ -194,23 +246,59 @@ handle_configure (TcHost *host, JsonObject *data)
 }
 
 static void
+on_present_relay (gboolean ok, gpointer data)
+{
+  TcHost *host = data;
+  /* Only a relay that was asked to run can fail. */
+  if (!ok)
+    tc_protocol_send_health (host, "degraded", "external_presentation_unavailable");
+  tc_protocol_deliver_activation (host);
+}
+
+static void
 handle_activate (TcHost *host, JsonObject *data, JsonNode *data_node)
 {
   const char *activation_id = json_object_get_string_member_with_default (data, "activationId", NULL);
   gint64 generation = json_object_get_int_member_with_default (data, "generation", -1);
   gboolean ok = FALSE;
   g_autoptr (GPtrArray) content = parse_content (data, "content", &ok);
-  if (activation_id == NULL || generation < 0 || !ok || !json_object_has_member (data, "presentation")) {
+  gboolean frames_ok = FALSE;
+  g_autoptr (GPtrArray) frames = parse_frames (data, "frames", &frames_ok);
+  if (activation_id == NULL || generation < 0 || !ok || !frames_ok
+      || !json_object_has_member (data, "presentation")) {
     g_warning ("protocol: ignoring malformed presentation.activate");
     return;
   }
   rebuild_allowed_content (host, content);
+  g_ptr_array_set_size (host->frames, 0);
+  for (guint i = 0; i < frames->len; i++) {
+    TcContentRef *source = g_ptr_array_index (frames, i);
+    TcContentRef *copy = g_new0 (TcContentRef, 1);
+    *copy = *source;
+    copy->mime_type = g_strdup (source->mime_type);
+    g_ptr_array_add (host->frames, copy);
+  }
   g_free (host->current_activation_id);
   host->current_activation_id = g_strdup (activation_id);
   host->current_generation = generation;
   g_free (host->current_activation_json);
   host->current_activation_json = node_to_json (data_node);
-  if (host->runtime_ready)
+  JsonNode *presentation = json_object_get_member (data, "presentation");
+  const char *source = presentation != NULL && JSON_NODE_HOLDS_OBJECT (presentation)
+                         ? tc_present_source_id (json_node_get_object (presentation))
+                         : NULL;
+  /* The Runtime mounts tcpresent://cap/<token> as soon as it sees the
+   * activation, so the relay must run first: the sender's only keyframe
+   * arrives when it connects. The relay calls on_present_relay exactly once
+   * for this request (at once when there is nothing to start), and that
+   * delivers the activation. */
+  tc_present_relay_set (host->present, source, on_present_relay, host);
+}
+
+void
+tc_protocol_deliver_activation (TcHost *host)
+{
+  if (host->runtime_ready && host->current_activation_json != NULL && !tc_present_relay_pending (host->present))
     tc_view_deliver (host, "presentation.activate", host->current_activation_json);
 }
 
@@ -258,6 +346,12 @@ parse_aliases (JsonObject *data, GPtrArray *content, gboolean *ok)
 static void
 handle_plugins (TcHost *host, JsonObject *data, JsonNode *data_node)
 {
+  gboolean frames_ok = FALSE;
+  g_autoptr (GPtrArray) frames = parse_frames (data, "pluginFrames", &frames_ok);
+  if (!frames_ok || frames->len > 32) return;
+  for (guint i = 0; i < frames->len; i++) {
+    if (!((TcContentRef *) g_ptr_array_index (frames, i))->external_plugin) return;
+  }
   gboolean ok = FALSE;
   GPtrArray *content = parse_content (data, "content", &ok);
   gboolean aliases_ok = FALSE;
@@ -273,6 +367,8 @@ handle_plugins (TcHost *host, JsonObject *data, JsonNode *data_node)
   host->media_aliases = aliases;
   g_ptr_array_unref (host->plugin_content);
   host->plugin_content = content;
+  g_ptr_array_unref (host->plugin_frames);
+  host->plugin_frames = g_steal_pointer (&frames);
   /* Keep the activation's own content allowed alongside the new plugins. */
   g_autoptr (GPtrArray) activation = g_ptr_array_new_with_free_func (tc_content_ref_free);
   if (host->current_activation_json != NULL) {
@@ -305,6 +401,14 @@ handle_event (TcHost *host, const char *name, JsonNode *data_node)
   } else if (g_strcmp0 (name, "presentation.clear") == 0 || g_strcmp0 (name, "presentation.identify") == 0
              || g_strcmp0 (name, "renderer.command") == 0 || g_strcmp0 (name, "sync.position") == 0) {
     const char *command = json_object_get_string_member_with_default (data, "command", "");
+    if (g_strcmp0 (name, "presentation.clear") == 0 && tc_present_relay_active (host->present)) {
+      /* The clear ends the external presentation. Stopping the relay makes a
+       * grant check that is still waiting drop its answer, so the activation
+       * that it would have delivered stays undelivered. The cached copy must
+       * not come back when the Runtime reloads. */
+      tc_present_relay_set (host->present, NULL, NULL, NULL);
+      g_clear_pointer (&host->current_activation_json, g_free);
+    }
     if (g_strcmp0 (name, "renderer.command") == 0 && g_strcmp0 (command, "reload") == 0) {
       tc_view_reload_runtime (host);
       return;
@@ -321,6 +425,8 @@ handle_event (TcHost *host, const char *name, JsonNode *data_node)
     }
   } else if (g_strcmp0 (name, "preview.request") == 0) {
     tc_preview_capture (host, data);
+  } else if (g_str_has_prefix (name, "live_encoder.")) {
+    tc_live_encoder_handle (host, name, data);
   } else if (g_strcmp0 (name, "renderer.shutdown") == 0) {
     g_message ("protocol: tilecastd requested renderer shutdown (%s)",
                json_object_get_string_member_with_default (data, "reason", "unspecified"));

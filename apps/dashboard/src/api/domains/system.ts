@@ -23,6 +23,8 @@ import type {
   BulkOperation,
   BulkOperationRequest,
   BulkPreview,
+  ContentAccessInput,
+  ScreenAccessInput,
   ContentHealthReport,
   IntegrationScope,
   IntegrationToken,
@@ -41,9 +43,11 @@ import type {
   SystemIdentity,
   SystemStatus,
   Takeover,
+  TakeoverClass,
   UpdateDeployment,
   UpdateDeploymentDetail,
   UpdateDeploymentMode,
+  UpdateDeploymentSelection,
   UptimeReport,
   UptimeWindow,
   User,
@@ -218,6 +222,16 @@ export function createUpdateDeployment(
   return apiPost("/api/v1/update-deployments", { body: input, csrfToken });
 }
 
+export function previewUpdateDeployment(
+  input: UpdateDeploymentSelection,
+  csrfToken: string,
+) {
+  return apiPost("/api/v1/update-deployments/preview", {
+    body: input,
+    csrfToken,
+  });
+}
+
 export function cancelUpdateDeployment(
   id: string,
   csrfToken: string,
@@ -261,6 +275,7 @@ export function listTakeovers(): Promise<{
 
 export function activateTakeover(
   input: {
+    class: "operator" | "emergency";
     name: string;
     description: string;
     playlistId: string;
@@ -273,7 +288,9 @@ export function activateTakeover(
 ): Promise<{
   id: string;
   status: string;
+  class: TakeoverClass;
   affectedCount: number;
+  suspendedCount: number;
   expiresAt: string;
 }> {
   return apiPost("/api/v1/takeovers", { body: input, csrfToken });
@@ -342,10 +359,25 @@ export function createUser(
     password: string;
     role: User["role"];
     active?: boolean;
+    contentAccess?: ContentAccessInput;
+    screenAccess?: ScreenAccessInput;
   },
   csrfToken: string,
 ) {
-  return apiPost("/api/v1/users", { body: input, csrfToken });
+  return apiPost("/api/v1/users", {
+    body: {
+      ...input,
+      ...(input.screenAccess
+        ? {
+            screenAccess: {
+              mode: input.screenAccess.mode,
+              scopes: input.screenAccess.scopes ?? [],
+            },
+          }
+        : {}),
+    },
+    csrfToken,
+  });
 }
 
 export function updateUser(

@@ -24,6 +24,7 @@ final class FakeUploadServer: @unchecked Sendable {
         var filename: String
         var mimeType: String
         var size: Int64
+        var folderID: String?
         var received = Data()
         var id: String { Self.uuid("0d3a1c55-7f6e-4a52-9d5a-6e2b8f9c1a", index) }
         var assetID: String { Self.uuid("5a9c2e77-1b34-4c0d-8e21-3f4a5b6c7d", index) }
@@ -36,6 +37,7 @@ final class FakeUploadServer: @unchecked Sendable {
     private var patchFaults: [Fault] = []
     private var createStatus = 201
     private var completeStatuses: [Int] = []
+    private var completeFaults: [Fault] = []
     private var completeBody: String?
     private var assetStatuses: [String] = ["ready"]
     private var _cancelled: [String] = []
@@ -53,9 +55,12 @@ final class FakeUploadServer: @unchecked Sendable {
     var filename: String { lock.withLock { sessions.last?.filename ?? "" } }
     var mimeType: String { lock.withLock { sessions.last?.mimeType ?? "" } }
     var declaredSize: Int64 { lock.withLock { sessions.last?.size ?? 0 } }
+    /// The destination folder the most recent session named, if any.
+    var folderID: String? { lock.withLock { sessions.last?.folderID } }
     func failPatches(_ faults: Fault...) { lock.withLock { patchFaults = faults } }
     func failCreate(_ status: Int) { lock.withLock { createStatus = status } }
     func answerComplete(_ statuses: Int...) { lock.withLock { completeStatuses = statuses } }
+    func failCompletes(_ faults: Fault...) { lock.withLock { completeFaults = faults } }
     func answerCompleteBody(_ body: String) { lock.withLock { completeBody = body } }
     func processing(_ statuses: String...) { lock.withLock { assetStatuses = statuses } }
 
@@ -78,7 +83,8 @@ final class FakeUploadServer: @unchecked Sendable {
                     index: sessions.count + 1,
                     filename: json["filename"] as? String ?? "",
                     mimeType: json["mimeType"] as? String ?? "",
-                    size: (json["sizeBytes"] as? NSNumber)?.int64Value ?? 0
+                    size: (json["sizeBytes"] as? NSNumber)?.int64Value ?? 0,
+                    folderID: json["folderId"] as? String
                 )
                 sessions.append(session)
                 return .init(status: 201, body: sessionJSON(session))
@@ -97,7 +103,8 @@ final class FakeUploadServer: @unchecked Sendable {
             switch (request.method, complete) {
             case ("HEAD", false):
                 let session = sessions[index]
-                return .init(status: 204, headers: ["Upload-Offset": "\(session.received.count)", "Upload-Length": "\(session.size)", "Upload-Status": "uploading"])
+                let status = _completed.contains(id) ? "finalized" : "uploading"
+                return .init(status: 204, headers: ["Upload-Offset": "\(session.received.count)", "Upload-Length": "\(session.size)", "Upload-Status": status])
             case ("PATCH", false):
                 let offset = Int(request.headers["Upload-Offset"] ?? "") ?? -1
                 if !patchFaults.isEmpty {
@@ -117,12 +124,26 @@ final class FakeUploadServer: @unchecked Sendable {
                 sessions[index].received.append(request.body ?? Data())
                 return .init(status: 204, headers: ["Upload-Offset": "\(sessions[index].received.count)"])
             case ("POST", true):
+                if !completeFaults.isEmpty {
+                    switch completeFaults.removeFirst() {
+                    case .dropAfterApplying:
+                        guard Int64(sessions[index].received.count) == sessions[index].size else { return .init(status: 409, body: "{}") }
+                        if !_completed.contains(id) { _completed.append(id) }
+                        return .init(status: 0, failure: .networkConnectionLost)
+                    case .dropBeforeApplying:
+                        return .init(status: 0, failure: .networkConnectionLost)
+                    case .status(let status):
+                        return .init(status: status, body: "{}")
+                    case .redirect:
+                        return .init(status: 307, headers: ["Location": "https://evil.example/upload"], redirects: true)
+                    }
+                }
                 if !completeStatuses.isEmpty {
                     let status = completeStatuses.count > 1 ? completeStatuses.removeFirst() : completeStatuses[0]
                     if status != 200 { return .init(status: status, body: "{}") }
                 }
                 guard Int64(sessions[index].received.count) == sessions[index].size else { return .init(status: 409, body: "{}") }
-                _completed.append(id)
+                if !_completed.contains(id) { _completed.append(id) }
                 return .init(status: 200, body: completeBody ?? assetJSON(sessions[index], status: "queued"))
             case ("DELETE", false):
                 _cancelled.append(id)
@@ -254,6 +275,18 @@ extension StubbedHTTPTests {
             #expect(upload.cancelled, "an upload that gave up does not leave its session behind")
         }
 
+        @Test func reconcilesWhenEverySuccessfulFinalizeResponseIsLost() async throws {
+            upload.failCompletes(.dropAfterApplying, .dropAfterApplying, .dropAfterApplying)
+            let (uploader, _) = try await uploader(retry: UploadRetryPolicy(maximumAttempts: 3) { _ in .zero })
+
+            let result = try await uploader.upload(try media.file(bytes: bytes))
+
+            #expect(result == UploadedMedia(assetID: nil))
+            #expect(upload.completedCount == 1, "the server created only one asset")
+            #expect(!upload.cancelled, "a finalized session is not cancelled")
+            #expect(StubProtocol.requests.contains { $0.method == "HEAD" }, "the client reconciled the durable session status")
+        }
+
         @Test func finishesAnUploadWhoseFinalAnswerWasNotUnderstood() async throws {
             upload.answerCompleteBody(#"{"data":{"surprise":true}}"#)
             let (uploader, _) = try await uploader()
@@ -279,11 +312,28 @@ extension StubbedHTTPTests {
             #expect(StubProtocol.requests.allSatisfy { $0.url.host == "signage.example.org" }, "nothing was sent to the redirect target")
         }
 
-        @Test(arguments: [(413, MediaUploadError.tooLarge), (507, .insufficientStorage), (401, .unauthenticated), (403, .unauthenticated), (400, .rejected(status: 400))])
+        @Test(arguments: [(413, MediaUploadError.tooLarge), (507, .insufficientStorage), (401, .unauthenticated), (403, .notPermitted), (404, .folderUnavailable), (422, .folderUnavailable), (400, .rejected(status: 400))])
         func mapsAnUploadRefusal(_ status: Int, _ expected: MediaUploadError) async throws {
             upload.failCreate(status)
             let (uploader, _) = try await uploader()
             await #expect(throws: expected) { try await uploader.upload(try media.file(bytes: bytes)) }
+        }
+
+        @Test func createsTheAssetInTheDestinationFolderTheCallerNamed() async throws {
+            let (uploader, _) = try await uploader()
+            let folder = try #require(UUID(uuidString: "6F1D0A52-3B7C-4E9A-8D21-5C4B3A29E108"))
+
+            _ = try await uploader.upload(try media.file(bytes: bytes), folderID: folder)
+
+            // The server authorizes the folder; the client only carries the choice, in the form the API takes.
+            #expect(upload.folderID == "6f1d0a52-3b7c-4e9a-8d21-5c4b3a29e108")
+            #expect(upload.uploaded == bytes)
+        }
+
+        @Test func leavesTheFolderOutForTheLibraryRoot() async throws {
+            let (uploader, _) = try await uploader()
+            _ = try await uploader.upload(try media.file(bytes: bytes))
+            #expect(upload.folderID == nil, "a whole-library account may still upload to the root")
         }
 
         @Test func mapsAnUnsupportedMediaType() async throws {

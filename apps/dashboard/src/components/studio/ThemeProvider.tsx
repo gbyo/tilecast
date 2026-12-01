@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from "react";
+import { studioDensity } from "./density";
 
 type Appearance = "light" | "dark" | "system";
 
@@ -25,6 +26,13 @@ export function ThemeProvider({
     const value: Appearance =
       appearance === "light" || appearance === "dark" ? appearance : "system";
     const root = document.documentElement;
+    // Cache the resolved choice so the first-paint script in index.html can
+    // apply it before React loads; otherwise a refresh flashes the system theme.
+    try {
+      window.localStorage.setItem("tilecast.appearance", value);
+    } catch {
+      // The server preference still applies when storage is unavailable.
+    }
     const apply = () => {
       const dark = isDark(value);
       root.classList.toggle("dark", dark);
@@ -32,7 +40,7 @@ export function ThemeProvider({
     apply();
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     media.addEventListener("change", apply);
-    root.dataset.density = density;
+    root.dataset.density = studioDensity(density);
     root.dataset.reducedMotion = String(reducedMotion);
 
     return () => media.removeEventListener("change", apply);

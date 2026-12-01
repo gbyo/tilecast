@@ -233,6 +233,23 @@ func TestDefinitionWebPresentationCompilesProviderURLAndPeriodicReload(t *testin
 	}
 }
 
+func TestCanvaPresentationPreservesPlaybackPolicy(t *testing.T) {
+	p, err := presentationTestService().CompileWidgetPresentation("canva", json.RawMessage(`{"canvaUrl":"https://www.canva.com/design/DAGabcdefgh/token_123456/view?access=keep","slideshow":true,"refreshIntervalSeconds":1800}`), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.RequiredCapabilities["web.remote"] != 2 || p.Web.URL != "https://www.canva.com/design/DAGabcdefgh/token_123456/watch?access=keep&embed=" || len(p.Web.AllowedHosts) != 1 || p.Web.AllowedHosts[0] != "www.canva.com" || p.Web.Lifecycle != "keep_warm" || p.Web.WarmSeconds != 60 || !p.Web.OnlineOnly || p.Web.FallbackBehavior != "placeholder" || p.Web.Reload.IntervalSeconds != 1800 {
+		t.Fatalf("unexpected Canva descriptor: %#v", p.Web)
+	}
+	legacy, err := presentationTestService().CompileWidgetPresentation("canva", json.RawMessage(`{"canvaUrl":"https://www.canva.com/design/DAGabcdefgh/token_123456/watch?access=keep","refreshIntervalSeconds":1800}`), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if legacy.Web.URL != "https://www.canva.com/design/DAGabcdefgh/token_123456/view?access=keep&embed=" {
+		t.Fatalf("legacy Canva Widget changed playback mode: %s", legacy.Web.URL)
+	}
+}
+
 func TestWebReloadRequiresManifestV15WithoutChangingOlderWebContent(t *testing.T) {
 	manifest := Manifest{Widgets: []ManifestWidget{{Presentation: &WidgetPresentation{
 		Kind: "web",
@@ -457,6 +474,29 @@ func TestCountdownPresentationCompilesRecurrenceAndLayouts(t *testing.T) {
 	}
 	if len(presentation.Native.Root.Children) != 1 || presentation.Native.Root.Children[0].Type != "text" {
 		t.Fatalf("countdown-only layout retained its title: %#v", presentation.Native.Root.Children)
+	}
+}
+
+// A translucent Countdown keeps its opacity on Players that render the
+// compatibility presentation, as an eight-digit surface color.
+func TestCountdownPresentationCarriesBackgroundOpacity(t *testing.T) {
+	for _, test := range []struct {
+		configuration string
+		want          string
+	}{
+		{`{"target":"2026-12-01T09:00","backgroundColor":"#0E141B","backgroundOpacity":40}`, "#0e141b66"},
+		{`{"target":"2026-12-01T09:00","backgroundColor":"#0E141B","backgroundOpacity":0}`, "#0e141b00"},
+		{`{"target":"2026-12-01T09:00","backgroundColor":"#0E141B","backgroundOpacity":100}`, "#0E141B"},
+		{`{"target":"2026-12-01T09:00","backgroundColor":"#0E141B"}`, "#0E141B"},
+		{`{"target":"2026-12-01T09:00","backgroundColor":"","backgroundOpacity":40}`, ""},
+	} {
+		presentation, err := presentationTestService().compileWidgetPresentation("countdown", json.RawMessage(test.configuration))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := presentation.Native.Root.Props["backgroundColor"]; got != test.want {
+			t.Fatalf("%s: surface background = %v, want %q", test.configuration, got, test.want)
+		}
 	}
 }
 

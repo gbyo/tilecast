@@ -2,48 +2,10 @@
 //! and the server compares, the MSIX package-version mapping, and the
 //! download-verify-install coordinator behind `install_player_update`.
 
-/// `MAJOR.MINOR.PATCH` with an optional `-prerelease` of plain
-/// characters: the server's envelope version pattern, mirrored exactly
-/// so the player refuses what the server refuses.
-pub fn is_version_name(value: &str) -> bool {
-    if value.is_empty() || value.len() > 64 {
-        return false;
-    }
-    let core = match value.split_once('-') {
-        Some((core, pre)) => {
-            if pre.is_empty() || !pre.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'.') {
-                return false;
-            }
-            core
-        }
-        None => value,
-    };
-    let mut parts = core.split('.');
-    let triple = [parts.next(), parts.next(), parts.next()];
-    parts.next().is_none()
-        && triple.into_iter().all(|part| {
-            part.is_some_and(|digits| {
-                !digits.is_empty() && digits.len() <= 9 && digits.bytes().all(|b| b.is_ascii_digit())
-            })
-        })
-}
-
-/// The version code of a `release/VERSION` name, or `None` when it is not
-/// a `major.minor.patch` triple in range: `major * 1_000_000 + minor *
-/// 1_000 + patch`, ignoring any pre-release suffix.
-pub fn version_code(version_name: &str) -> Option<u64> {
-    if !is_version_name(version_name) {
-        return None;
-    }
-    let core = version_name.split_once('-').map_or(version_name, |(core, _)| core);
-    let mut parts = core.split('.');
-    let (major, minor, patch) =
-        (parts.next()?.parse::<u64>().ok()?, parts.next()?.parse::<u64>().ok()?, parts.next()?.parse::<u64>().ok()?);
-    if parts.next().is_some() || major >= 1_000_000 || minor >= 1_000 || patch >= 1_000 {
-        return None;
-    }
-    Some(major * 1_000_000 + minor * 1_000 + patch)
-}
+use webview_host::release_version::parse_version;
+pub use webview_host::release_version::{
+    MAXIMUM_VERSION_CODE, UNIFIED_CUTOVER_CORE_CODE, is_version_name, version_channel, version_code,
+};
 
 /// This build's version code, or zero when `release/VERSION` is malformed.
 pub fn own_version_code() -> u64 {
@@ -66,34 +28,39 @@ impl std::fmt::Display for MsixVersion {
 }
 
 /// The deterministic mapping from a Tilecast release to its MSIX package
-/// version: `major.minor.patch.<channel>`, with revision 1 for beta and
-/// 2 for stable. The human triple stays readable in the first three
-/// parts; the prerelease suffix is ignored exactly as in
-/// [`version_code`], so the server, the player, and the package share
-/// one ordering.
+/// version: `major.minor.patch.<slot>`. The human triple stays readable in
+/// the first three parts. From the unified release on, the slot is the Beta
+/// number for a Beta and 99 for Stable, the same slot the version code uses,
+/// so Windows orders packages exactly as the server orders updates: Beta 1,
+/// Beta 2, Stable, then the next version. Below the cutover the revision is
+/// 1 for beta and 2 for stable, as before.
 ///
-/// Monotonic within a channel, and Windows orders a beta package below
-/// the stable package of the same core. That ordering only governs the
-/// package: the update version code ignores the channel, so the server
-/// and the player refuse a stable release whose core equals an imported
-/// beta. Promote a beta by releasing a higher patch version. `None` fails the release build closed: an
-/// invalid version name, an unknown channel, or a major above 65535
-/// (every MSIX part must fit 16 bits, and `0.0.0.0` is reserved, which
-/// the nonzero revision rules out).
+/// `None` fails the release build closed: an invalid version name, an
+/// unknown channel, a channel that contradicts the version name, or a
+/// version above the version-code ceiling (every MSIX part must fit 16
+/// bits, and `0.0.0.0` is reserved, which the nonzero revision rules out).
 pub fn msix_version(version_name: &str, channel: &str) -> Option<MsixVersion> {
-    let revision = match channel {
-        "beta" => 1,
-        "stable" => 2,
-        _ => return None,
-    };
-    if !is_version_name(version_name) {
+    if !matches!(channel, "stable" | "beta") {
         return None;
     }
-    let core = version_name.split_once('-').map_or(version_name, |(core, _)| core);
-    let mut parts = core.split('.');
-    let (major, minor, patch) =
-        (parts.next()?.parse::<u64>().ok()?, parts.next()?.parse::<u64>().ok()?, parts.next()?.parse::<u64>().ok()?);
-    if parts.next().is_some() || major > 65_535 || minor >= 1_000 || patch >= 1_000 {
+    let parsed = parse_version(version_name)?;
+    let revision = match (parsed.channel, parsed.slot) {
+        (Some(implied), Some(slot)) => {
+            if implied != channel {
+                return None;
+            }
+            slot
+        }
+        _ => {
+            if channel == "beta" {
+                1
+            } else {
+                2
+            }
+        }
+    };
+    let (major, minor, patch) = parsed.parts;
+    if major > 65_535 || minor >= 1_000 || patch >= 1_000 {
         return None;
     }
     Some(MsixVersion { major: major as u16, minor: minor as u16, build: patch as u16, revision })
@@ -332,9 +299,11 @@ async fn execute(context: &DaemonContext, job: &PendingJob) -> Pass {
                     let server = context.command_server.borrow().clone();
                     if let Some(server) = server {
                         fail(context, &server, job, "update_unavailable", &detail).await;
-                    } else {
-                        clear_job(&context.paths, job);
                     }
+                    // If there is no live server relationship, or the terminal
+                    // report itself cannot be delivered, fail() deliberately
+                    // leaves the durable job in place. run() will see it again
+                    // and resume instead of abandoning an accepted deployment.
                     return Pass::Done;
                 }
                 tracing::info!(component = "update", event = "retrying", attempt, detail = %detail);
@@ -627,11 +596,16 @@ fn sha256_file(path: &std::path::Path) -> Option<String> {
 enum Reported {
     Sent,
     Closed,
+    Unavailable,
 }
 
 impl Reported {
     fn is_closed(&self) -> bool {
         matches!(self, Reported::Closed)
+    }
+
+    fn is_acknowledged(&self) -> bool {
+        matches!(self, Reported::Sent | Reported::Closed)
     }
 }
 
@@ -652,14 +626,15 @@ async fn report(
         )
         .await;
     match outcome {
+        Ok(player_client::updates::UpdateReportOutcome::Accepted) => Reported::Sent,
         Ok(player_client::updates::UpdateReportOutcome::Closed) => Reported::Closed,
-        _ => Reported::Sent,
+        Err(_) => Reported::Unavailable,
     }
 }
 
-/// A terminal failure: the report goes out up to three times, then the
-/// job and its staging are cleared. Settlement still happens through
-/// the heartbeat of whatever build is running.
+/// A terminal failure: retry the report, but retain the durable job and
+/// staged bytes until the server acknowledges that terminal state. This
+/// lets an accepted update survive a temporary server/network outage.
 async fn fail(
     context: &DaemonContext,
     server: &player_client::AuthenticatedServer,
@@ -668,8 +643,9 @@ async fn fail(
     message: &str,
 ) {
     tracing::warn!(component = "update", event = "failed", deployment = %job.deployment_id, code, message = %message);
+    let mut acknowledged = false;
     for _ in 0..3 {
-        if report(
+        let reported = report(
             server,
             job.deployment_id,
             "failed",
@@ -677,15 +653,23 @@ async fn fail(
             Some(code.chars().take(64).collect()),
             Some(message.to_owned()),
         )
-        .await
-        .is_closed()
-        {
+        .await;
+        if reported.is_acknowledged() {
+            acknowledged = true;
             break;
         }
         if context.shutdown.is_cancelled() {
             break;
         }
         tokio::time::sleep(PASS_INTERVAL).await;
+    }
+    if !acknowledged {
+        tracing::warn!(
+            component = "update",
+            event = "failure_report_deferred",
+            deployment = %job.deployment_id
+        );
+        return;
     }
     clear_job(&context.paths, job);
     let staged = staging_dir(&context.paths).join(format!("{}.msix", job.release_id.simple()));
@@ -697,62 +681,87 @@ async fn fail(
 mod tests {
     use super::*;
 
+    #[derive(serde::Deserialize)]
+    struct VersionCorpus {
+        ordered: Vec<String>,
+        msix: Vec<CorpusMsix>,
+        #[serde(rename = "msixInvalid")]
+        msix_invalid: Vec<CorpusMsixInvalid>,
+    }
+    #[derive(serde::Deserialize)]
+    struct CorpusMsix {
+        name: String,
+        channel: String,
+        package: String,
+    }
+    #[derive(serde::Deserialize)]
+    struct CorpusMsixInvalid {
+        name: String,
+        channel: String,
+    }
+
+    fn corpus() -> VersionCorpus {
+        serde_json::from_str(include_str!("../../../packages/player-contracts/fixtures/release-versions.json"))
+            .expect("the shared release version corpus parses")
+    }
+
     #[test]
-    fn version_codes_match_the_server_scheme() {
-        assert_eq!(version_code("0.1.0"), Some(1_000));
-        assert_eq!(version_code("1.2.3"), Some(1_002_003));
-        assert_eq!(version_code("1.2.3-rc.1"), Some(1_002_003));
-        assert_eq!(version_code("1.2"), None);
-        assert_eq!(version_code("1.2.3.4"), None);
-        assert_eq!(version_code("1.1000.0"), None);
-        assert_eq!(version_code("1.2.3-"), None);
-        assert_eq!(version_code("1.2.3-rc!"), None);
-        assert_eq!(version_code("abc"), None);
+    fn only_server_acknowledgements_are_terminal_reports() {
+        assert!(Reported::Sent.is_acknowledged());
+        assert!(Reported::Closed.is_acknowledged());
+        assert!(!Reported::Unavailable.is_acknowledged());
+        assert!(Reported::Closed.is_closed());
+        assert!(!Reported::Unavailable.is_closed());
+    }
+
+    #[test]
+    fn msix_versions_match_the_shared_corpus() {
+        let corpus = corpus();
+        for case in &corpus.msix {
+            let mapped = msix_version(&case.name, &case.channel).unwrap_or_else(|| panic!("{} maps", case.name));
+            assert_eq!(mapped.to_string(), case.package, "{} {}", case.name, case.channel);
+        }
+        for case in &corpus.msix_invalid {
+            assert_eq!(msix_version(&case.name, &case.channel), None, "{} {}", case.name, case.channel);
+        }
+        // A package orders exactly as the update version code does.
+        let packages: Vec<MsixVersion> = corpus
+            .ordered
+            .iter()
+            .map(|name| msix_version(name, version_channel(name).unwrap_or("stable")).expect("maps"))
+            .collect();
+        assert!(packages.windows(2).all(|pair| pair[0] < pair[1]), "packages must strictly increase: {packages:?}");
+    }
+
+    #[test]
+    fn this_build_has_a_version_code() {
         assert_ne!(own_version_code(), 0);
     }
 
     #[test]
-    fn version_names_match_the_server_pattern() {
-        assert!(is_version_name("0.1.0"));
-        assert!(is_version_name("1.2.3-rc.1"));
-        assert!(is_version_name("999999.999.999-x"));
-        assert!(!is_version_name(""));
-        assert!(!is_version_name("1.2"));
-        assert!(!is_version_name("1.2.3.4"));
-        assert!(!is_version_name("1.2.3-"));
-        assert!(!is_version_name("1.2.3-rc-1"));
-        assert!(!is_version_name("1.2.3-rc_1"));
-        assert!(!is_version_name("v1.2.3"));
-        assert!(!is_version_name("1.2.3 "));
-        assert!(!is_version_name(&format!("1.2.{}-{}", "3".repeat(60), "x".repeat(10))));
-    }
-
-    #[test]
     fn msix_versions_keep_the_triple_readable() {
+        // Below the cutover the revision is the channel, as before.
         assert_eq!(msix_version("0.1.0", "stable").expect("maps").to_string(), "0.1.0.2");
-        assert_eq!(msix_version("1.2.3", "stable").expect("maps").to_string(), "1.2.3.2");
-        assert_eq!(msix_version("1.2.3", "beta").expect("maps").to_string(), "1.2.3.1");
-        assert_eq!(msix_version("1.2.3-rc.1", "beta").expect("maps").to_string(), "1.2.3.1");
+        assert_eq!(msix_version("0.2.3", "beta").expect("maps").to_string(), "0.2.3.1");
+        assert_eq!(msix_version("0.2.3-rc.1", "beta").expect("maps").to_string(), "0.2.3.1");
         assert_eq!(msix_version("0.0.0", "beta").expect("maps").to_string(), "0.0.0.1");
+        // From the cutover on it is the slot.
+        assert_eq!(msix_version("0.26.0-beta.7", "beta").expect("maps").to_string(), "0.26.0.7");
+        assert_eq!(msix_version("0.26.0", "stable").expect("maps").to_string(), "0.26.0.99");
     }
 
     #[test]
     fn msix_versions_order_with_the_release_line() {
-        let (beta, stable) =
-            (msix_version("1.2.3", "beta").expect("maps"), msix_version("1.2.3", "stable").expect("maps"));
-        assert!(beta < stable, "a beta sorts below its stable release");
-        assert!(stable < msix_version("1.2.4", "beta").expect("maps"));
-        assert!(msix_version("1.2.3", "stable").expect("maps") < msix_version("1.3.0", "beta").expect("maps"));
-        assert!(msix_version("1.999.999", "stable").expect("maps") < msix_version("2.0.0", "beta").expect("maps"));
-        // Same ordering as the version code within a channel.
-        let codes = ["0.1.0", "0.2.0", "1.0.0", "1.0.1", "1.2.3", "10.0.0"];
-        let quads: Vec<MsixVersion> = codes.iter().map(|name| msix_version(name, "stable").expect("maps")).collect();
-        let mut sorted = quads.clone();
-        sorted.sort();
-        assert_eq!(quads, sorted);
-        let mut codes_sorted: Vec<u64> = codes.iter().map(|name| version_code(name).expect("code")).collect();
-        codes_sorted.sort();
-        assert_eq!(codes_sorted, codes.iter().map(|name| version_code(name).expect("code")).collect::<Vec<_>>());
+        let beta_one = msix_version("0.26.0-beta.1", "beta").expect("maps");
+        let beta_two = msix_version("0.26.0-beta.2", "beta").expect("maps");
+        let stable = msix_version("0.26.0", "stable").expect("maps");
+        assert!(beta_one < beta_two && beta_two < stable, "Beta 1, Beta 2, Stable");
+        assert!(stable < msix_version("0.26.1-beta.1", "beta").expect("maps"));
+        assert!(
+            msix_version("0.26.999", "stable").expect("maps") < msix_version("0.27.0-beta.1", "beta").expect("maps")
+        );
+        // A package shipped before the cutover sorts below every unified one.
+        assert!(msix_version("0.2.3", "stable").expect("maps") < beta_one);
     }
 
     fn command(payload: serde_json::Value) -> ServerCommand {
@@ -870,8 +879,10 @@ mod tests {
         assert!(msix_version("1.2.3", "").is_none());
         assert!(msix_version("1.2", "stable").is_none());
         assert!(msix_version("1.1000.0", "stable").is_none());
-        assert!(msix_version("65535.999.999", "stable").is_some(), "the largest mappable major");
-        assert!(msix_version("65536.0.0", "stable").is_none(), "major must fit 16 bits");
-        assert!(msix_version("100000.0.0", "stable").is_none());
+        assert!(msix_version("20.999.999", "stable").is_some(), "the largest version the code can carry");
+        assert!(msix_version("21.0.0", "stable").is_none(), "a version above the code ceiling");
+        assert!(msix_version("0.26.0-beta.1", "stable").is_none(), "a Beta name is not a Stable package");
+        assert!(msix_version("0.26.0", "beta").is_none(), "a Stable name is not a Beta package");
+        assert!(msix_version("0.26.0-rc.1", "beta").is_none());
     }
 }

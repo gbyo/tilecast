@@ -12,14 +12,17 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api/client";
+import { authStatusFor } from "../test/capabilities";
 import { ScreenFleetTable } from "../components/ScreenFleetTable";
 import type { WireScreenPreview as ScreenPreviewMetadata } from "../api/domains/screens";
 import { i18n } from "../i18n";
-import type { PowerAssistResults, Screen, User } from "../api/types";
+import { toast } from "../components/ui/toast";
+import type { PowerAssistResults, Screen } from "../api/types";
 import { canManageScreens } from "../data/screens";
 import {
   autostartSummary,
   autostartWarning,
+  formatPlayerCapabilities,
   formatReportedStatus,
   reportsAutostart,
   reliabilityCapabilityWarning,
@@ -41,15 +44,29 @@ describe("reliability status display", () => {
       "Not reported",
     );
   });
-});
 
-const user = (role: User["role"]): User => ({
-  id: "user",
-  name: "Test User",
-  username: "test",
-  role,
-  active: true,
-  createdAt: new Date().toISOString(),
+  it("summarizes reported player capabilities in sorted order", () => {
+    expect(
+      formatPlayerCapabilities(
+        {
+          "display.volume": { version: 1, provider: "ddc_ci" },
+          "display.power": { version: 1, provider: "hdmi_cec" },
+        },
+        t,
+      ),
+    ).toBe("display.power@1 (hdmi_cec), display.volume@1 (ddc_ci)");
+    expect(formatPlayerCapabilities(undefined, t)).toBe("Not reported");
+    expect(formatPlayerCapabilities({}, t)).toBe("Not reported");
+    expect(
+      formatPlayerCapabilities(
+        { "display.power": { version: 1 } } as unknown as Record<
+          string,
+          { version: number; provider: string }
+        >,
+        t,
+      ),
+    ).toBe("Not reported");
+  });
 });
 
 afterEach(() => {
@@ -60,10 +77,10 @@ afterEach(() => {
 
 describe("screen management", () => {
   it("restricts pairing and credential management by role", () => {
-    expect(canManageScreens(user("owner"))).toBe(true);
-    expect(canManageScreens(user("administrator"))).toBe(true);
-    expect(canManageScreens(user("editor"))).toBe(false);
-    expect(canManageScreens(user("viewer"))).toBe(false);
+    expect(canManageScreens(authStatusFor("owner"))).toBe(true);
+    expect(canManageScreens(authStatusFor("administrator"))).toBe(true);
+    expect(canManageScreens(authStatusFor("editor"))).toBe(false);
+    expect(canManageScreens(authStatusFor("viewer"))).toBe(false);
   });
 
   it("shows a useful empty state and pairing action to administrators", () => {
@@ -610,6 +627,79 @@ describe("screen management", () => {
     expect(updateScreen.mock.calls[0]?.[1]).not.toHaveProperty(
       "mapPositionOverride",
     );
+  });
+
+  it("reports a partial location move, refreshes, and keeps failures selected", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(min-width: 1024px)",
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    const updateScreen = vi
+      .spyOn(api, "updateScreen")
+      .mockImplementation((id) =>
+        id === "screen-2"
+          ? Promise.reject(new Error("boom"))
+          : Promise.resolve({} as Screen),
+      );
+    const notice = vi.spyOn(toast, "add").mockReturnValue("toast-id");
+    const onRefresh = vi.fn().mockResolvedValue(undefined);
+    const items = [
+      { id: "screen-1", name: "Lobby" },
+      { id: "screen-2", name: "Hallway" },
+    ].map(
+      (item) =>
+        ({
+          ...item,
+          description: "",
+          platform: "android-tv",
+          status: "online",
+          enabled: true,
+          hasActiveCredential: true,
+        }) as Screen,
+    );
+    render(
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
+      >
+        <MemoryRouter>
+          <ScreenListContent
+            screens={items}
+            loading={false}
+            canManage
+            onRefresh={onRefresh}
+          />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    const interaction = userEvent.setup();
+    await interaction.click(
+      screen.getByRole("checkbox", { name: "Select Lobby" }),
+    );
+    await interaction.click(
+      screen.getByRole("checkbox", { name: "Select Hallway" }),
+    );
+    await interaction.click(
+      screen.getByRole("button", { name: "Move to location" }),
+    );
+    await waitFor(() => expect(onRefresh).toHaveBeenCalledTimes(1));
+    expect(updateScreen).toHaveBeenCalledTimes(2);
+    expect(notice).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "warning",
+        title:
+          "Moved 1 of 2 screens. The others could not be moved and are still selected so you can try again.",
+      }),
+    );
+    expect(
+      screen.getByRole("checkbox", { name: "Select Lobby" }),
+    ).not.toBeChecked();
+    expect(
+      screen.getByRole("checkbox", { name: "Select Hallway" }),
+    ).toBeChecked();
   });
 
   it("keeps card selection separate from navigation links", async () => {

@@ -21,6 +21,7 @@ import {
   layoutPublicationState,
   LayoutsPage,
 } from "./LayoutsPage";
+import { builtinCapabilities } from "../test/capabilities";
 
 const t = i18n.getFixedT("en", "layouts");
 
@@ -29,6 +30,7 @@ vi.mock("../auth/AuthProvider", () => ({
     status: {
       csrfToken: "csrf-token",
       user: { role: "owner" },
+      capabilities: builtinCapabilities("owner"),
     },
   }),
 }));
@@ -105,6 +107,12 @@ const newAnnouncementLayout = {
 };
 
 beforeEach(() => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query === "(any-hover: hover) and (any-pointer: fine)",
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
   HTMLDialogElement.prototype.showModal = function showModal() {
     this.open = true;
     this.setAttribute("open", "");
@@ -135,6 +143,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  vi.unstubAllGlobals();
 });
 
 function renderPage() {

@@ -1,4 +1,4 @@
-// Package plugin is the Go half of the Tilecast Plugin API v1.
+// Package plugin is the Go half of the Tilecast Plugin API (v1 and v2).
 //
 // A bundled first-party plugin is a Go package under plugins/<name>/ that
 // returns a Plugin from its New constructor. The only required method is
@@ -7,6 +7,12 @@
 // type assertion. A plugin that has no Player surface does not implement
 // ManifestProjector; one with no removal rules does not implement
 // RemovalGuard.
+//
+// Plugin API v2 keeps every Server contribution interface. A v2 plugin that
+// has Player behavior implements PlayerStateProjector. It also implements the
+// v1 ManifestProjector only when it declares player.v1ManifestTypes, for
+// Players that do not host Plugin API v2. A v2 plugin without Player
+// behavior implements neither.
 //
 // Plugins depend on this package and on stable third-party libraries (pgx,
 // uuid). They never import Tilecast Server internals; the Go toolchain
@@ -69,9 +75,20 @@ type RouteProvider interface {
 
 // ManifestProjector contributes Player manifest entries for one screen. The
 // host calls it only while the plugin is installed. Every entry type must be
-// listed in the manifest's runtime.manifestTypes.
+// listed in the manifest's runtime.manifestTypes, or, for a Plugin API 2
+// plugin, in player.v1ManifestTypes; the host then calls it only for Players
+// that do not report the Plugin API 2 host.
 type ManifestProjector interface {
 	ProjectManifest(ctx context.Context, screenID uuid.UUID) ([]ManifestEntry, error)
+}
+
+// PlayerStateProjector contributes Plugin API v2 Player state for one
+// screen. The host calls it only while the plugin is installed and only for
+// a Player that reports the Plugin API v2 host. Every state type and version
+// must be declared in the manifest's player.state. The host wraps each value
+// in a plugin_state entry; Players route it to the plugin's contributions.
+type PlayerStateProjector interface {
+	ProjectPlayerState(ctx context.Context, screenID uuid.UUID) ([]PlayerState, error)
 }
 
 // WorkerProvider contributes long-running background workers. The host starts
@@ -79,6 +96,14 @@ type ManifestProjector interface {
 // capabilities.backgroundWorkers.
 type WorkerProvider interface {
 	Workers() []Worker
+}
+
+// TakeoverClassCeiling raises the strongest Takeover class a plugin may
+// request through Host.Takeovers. A plugin that does not implement it may
+// request TakeoverAutomation only. The ceiling cannot be
+// TakeoverLifeSafety.
+type TakeoverClassCeiling interface {
+	MaximumTakeoverClass() TakeoverClass
 }
 
 // Worker is a background loop. Run returns when ctx is cancelled.

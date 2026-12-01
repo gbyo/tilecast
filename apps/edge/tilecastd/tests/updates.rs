@@ -137,6 +137,7 @@ fn daemon_status(version: &str, behavior: Behavior) -> DaemonStatus {
         }),
         outbox: None,
         update: None,
+        installation_mismatch: None,
     }
 }
 
@@ -211,6 +212,8 @@ struct Faults {
     wrong_bytes: Mutex<Option<Vec<u8>>>,
     /// Status reports answer 409.
     closed: AtomicBool,
+    /// Status reports fail as if the server were unreachable.
+    unreachable: AtomicBool,
 }
 
 /// A status report as the server received it: state, installer status, error.
@@ -271,6 +274,9 @@ impl UpdateApi for Server {
         }))
     }
     async fn report(&self, _deployment: uuid::Uuid, report: &UpdateReport) -> Result<UpdateReportOutcome, ServerError> {
+        if self.faults.unreachable.load(Ordering::SeqCst) {
+            return Err(ServerError::Network);
+        }
         if self.faults.closed.load(Ordering::SeqCst) {
             return Ok(UpdateReportOutcome::Closed);
         }
@@ -293,6 +299,8 @@ struct HelperFaults {
     lose_answer_to: Mutex<Option<&'static str>>,
     /// The next activation request never reaches the helper.
     drop_activation: AtomicBool,
+    /// The helper still serving the socket is older than the prerequisite.
+    stale_updater: AtomicBool,
 }
 
 struct Bridge {
@@ -336,6 +344,9 @@ impl Helper for Bridge {
         if kind == "activate" && self.faults.drop_activation.swap(false, Ordering::SeqCst) {
             return Err(HelperError::Unavailable);
         }
+        if kind == "stage" && self.faults.stale_updater.load(Ordering::SeqCst) {
+            return Ok(HelperResponse::refused("update_bootstrap_required"));
+        }
         let updater = self.updater();
         let (response, continuation) = tilecast_edge_update::server::handle(&updater, request).await;
         if let Some(transaction) = continuation {
@@ -372,11 +383,12 @@ struct World {
 struct Build {
     state_schema: u32,
     tamper_file: bool,
+    minimum_updater_version: Option<&'static str>,
 }
 
 impl Default for Build {
     fn default() -> Self {
-        Self { state_schema: edge_state::latest_schema_version(), tamper_file: false }
+        Self { state_schema: edge_state::latest_schema_version(), tamper_file: false, minimum_updater_version: None }
     }
 }
 
@@ -393,7 +405,11 @@ impl World {
         signer.write_release(&old, OLD);
         install_with_key(&old, &layout, &signer.public()).unwrap();
         let tree = dir.path().join("tree-new");
-        signer.write_release(&tree, NEW);
+        let mut manifest = signer.write_release(&tree, NEW);
+        if let Some(minimum) = build.minimum_updater_version {
+            manifest["minimumUpdaterVersion"] = serde_json::json!(minimum);
+            signer.sign(&tree, &serde_json::to_vec(&manifest).unwrap());
+        }
         if build.tamper_file {
             // A file that no longer matches the signed release manifest: the
             // same size, one byte different.
@@ -683,6 +699,28 @@ async fn an_interrupted_download_resumes_where_it_stopped() {
 }
 
 #[tokio::test]
+async fn staging_retries_while_the_previous_helper_is_still_running() {
+    let world = World::build(Build { minimum_updater_version: Some(OLD), ..Build::default() });
+    world.accept("download_only").await;
+    world.bridge.faults.stale_updater.store(true, Ordering::SeqCst);
+    let daemon = world.daemon(OLD).await;
+    assert_eq!(
+        world.passes(&daemon, 5, healthy, |pass| pass == Pass::Waiting("update_helper_restarting")).await,
+        Pass::Waiting("update_helper_restarting")
+    );
+    let downloaded = world.job().await;
+    assert_eq!(downloaded.state, JobState::Downloaded);
+
+    world.bridge.faults.stale_updater.store(false, Ordering::SeqCst);
+    let delay = downloaded.next_attempt_at_ms.unwrap() - world.now_ms();
+    world.advance(Duration::from_millis(delay.try_into().unwrap()));
+    assert_eq!(world.pass(&daemon, &healthy(&world)).await, Pass::Progressed);
+    assert_eq!(world.pass(&daemon, &healthy(&world)).await, Pass::Progressed);
+    assert_eq!(world.job().await.state, JobState::StagedOnly);
+    assert_eq!(*world.server.offsets.lock().unwrap(), [0], "the retry uses the verified archive");
+}
+
+#[tokio::test]
 async fn a_bad_outer_signature_is_refused_before_any_byte_is_downloaded() {
     let world = World::new();
     let mut metadata = world.server.metadata.lock().unwrap().clone().unwrap();
@@ -933,6 +971,77 @@ async fn a_deployment_cancelled_before_activation_is_abandoned() {
     assert_eq!(world.current(), OLD);
 }
 
+/// Waits at the maintenance-window gate with the archive staged, then opens
+/// the gate by moving the clock past the window.
+async fn staged_behind_the_window(world: &World, old: &Coordinator) {
+    world.accept("maintenance_window").await;
+    let pass = world.passes(old, 20, |w| w.observe(true, true), |p| p == Pass::Waiting("maintenance_window")).await;
+    assert_eq!(pass, Pass::Waiting("maintenance_window"), "{:?}", world.job().await);
+    assert_eq!(world.job().await.state, JobState::Staged);
+    world.advance(Duration::from_secs(3_600));
+}
+
+#[tokio::test]
+async fn a_deployment_cancelled_while_staged_is_abandoned_before_activation() {
+    let world = World::new();
+    let old = world.daemon(OLD).await;
+    staged_behind_the_window(&world, &old).await;
+    world.server.faults.closed.store(true, Ordering::SeqCst);
+    world.pass(&old, &healthy(&world)).await;
+    let job = world.job().await;
+    assert_eq!((job.state, job.reason_code.as_deref()), (JobState::Cancelled, Some("deployment_closed")));
+    assert!(job.report_closed);
+    assert_eq!(world.helper_phase(), None, "the helper was never asked to activate");
+    assert_eq!(world.current(), OLD);
+    assert!(!world.pinned());
+    assert_eq!(world.pass(&old, &healthy(&world)).await, Pass::Idle);
+}
+
+#[tokio::test]
+async fn an_unanswered_installing_report_keeps_the_staged_update_from_activating() {
+    let world = World::new();
+    let old = world.daemon(OLD).await;
+    staged_behind_the_window(&world, &old).await;
+    world.server.faults.unreachable.store(true, Ordering::SeqCst);
+    let pass = world.pass(&old, &healthy(&world)).await;
+    assert_eq!(pass, Pass::Waiting("server_not_connected"));
+    assert_eq!(world.job().await.state, JobState::Staged);
+    assert_eq!(world.helper_phase(), None);
+    assert_eq!(world.current(), OLD);
+
+    world.server.faults.unreachable.store(false, Ordering::SeqCst);
+    let pass = world.passes(&old, 5, |w| w.observe(true, true), |p| p == Pass::Waiting("activating")).await;
+    assert_eq!(pass, Pass::Waiting("activating"), "{:?}", world.job().await);
+    assert_eq!(world.current(), NEW);
+}
+
+#[tokio::test]
+async fn activation_is_not_requested_when_the_activating_state_cannot_be_saved() {
+    let world = World::new();
+    world.accept("install_now").await;
+    // The local state store refuses exactly the write that precedes activation.
+    rusqlite::Connection::open(&world.db_path)
+        .unwrap()
+        .execute_batch(
+            "CREATE TRIGGER refuse_activating BEFORE UPDATE ON update_jobs WHEN NEW.state = 'activating'
+             BEGIN SELECT RAISE(ABORT, 'disk full'); END;",
+        )
+        .unwrap();
+    let old = world.daemon(OLD).await;
+    let pass = world.passes(&old, 20, |w| w.observe(true, true), |p| p == Pass::Waiting("state_unavailable")).await;
+    assert_eq!(pass, Pass::Waiting("state_unavailable"), "{:?}", world.job().await);
+    assert_eq!(world.job().await.state, JobState::Staged);
+    assert_eq!(world.helper_phase(), None, "the helper was never asked to activate");
+    assert_eq!(world.current(), OLD);
+    assert!(!world.reports().contains(&"installing".to_owned()));
+
+    // Once the store accepts writes again the same job activates normally.
+    rusqlite::Connection::open(&world.db_path).unwrap().execute_batch("DROP TRIGGER refuse_activating;").unwrap();
+    let pass = world.passes(&old, 5, |w| w.observe(true, true), |p| p == Pass::Waiting("activating")).await;
+    assert_eq!(pass, Pass::Waiting("activating"), "{:?}", world.job().await);
+    assert_eq!(world.current(), NEW);
+}
+
 #[tokio::test]
 async fn the_command_handler_only_records_a_job() {
     let world = World::new();
@@ -962,7 +1071,7 @@ fn checkpoint_manifest(world: &World) -> PathBuf {
 
 #[tokio::test]
 async fn a_schema_advancing_update_checkpoints_before_activation_and_consumes_on_confirm() {
-    let world = World::build(Build { state_schema: edge_state::latest_schema_version() + 1, tamper_file: false });
+    let world = World::build(Build { state_schema: edge_state::latest_schema_version() + 1, ..Build::default() });
     world.accept("install_now").await;
     world.to_activation().await;
     assert!(checkpoint_manifest(&world).exists(), "activation of a newer schema checkpoints first");

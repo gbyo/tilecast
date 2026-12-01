@@ -168,10 +168,37 @@ func (p webDefinitionWidgetProvider) Normalize(ctx context.Context, raw json.Raw
 		return nil, err
 	}
 	configuration := normalized.(map[string]any)
+	if spec := p.definition.WebIntegration; spec != nil && spec.Transform == "canva_embed" {
+		u, parseErr := contentdefs.CanvaURL(stringConfigValue(configuration[spec.URLField]))
+		if parseErr != nil {
+			return nil, parseErr
+		}
+		canonical := u.String()
+		if u.Host == "canva.link" {
+			client := canvaLinkClient()
+			defer client.CloseIdleConnections()
+			resolved, resolveErr := resolveCanvaShortLink(ctx, u.String(), client)
+			if resolveErr != nil {
+				return nil, resolveErr
+			}
+			canonical = resolved
+		}
+		slideshow, _ := configuration["slideshow"].(bool)
+		playbackURL, playbackErr := contentdefs.CanvaPlaybackURL(canonical, slideshow)
+		if playbackErr != nil {
+			return nil, playbackErr
+		}
+		configuration[spec.URLField] = playbackURL.String()
+	}
 	if _, _, err = contentdefs.WebPresentationURL(p.definition, configuration); err != nil {
 		return nil, err
 	}
 	return configuration, nil
+}
+
+func stringConfigValue(value any) string {
+	text, _ := value.(string)
+	return text
 }
 
 func (s *Service) widgetProvider(name string) (configNormalizer, error) {
@@ -249,6 +276,9 @@ func (s *Service) CreateWidget(ctx context.Context, user uuid.UUID, input Widget
 		return Asset{}, err
 	}
 	if _, err = tx.Exec(ctx, `INSERT INTO widgets(asset_id,provider,preset_id,config_version,configuration) VALUES($1,$2,$3,$4,$5::jsonb)`, id, input.Provider, input.PresetID, s.widgetConfigVersion(input.Provider), string(encoded)); err != nil {
+		return Asset{}, err
+	}
+	if err = s.recordWidgetFontsInTx(ctx, tx, id, input.Provider, configuration); err != nil {
 		return Asset{}, err
 	}
 	if _, err = tx.Exec(ctx, `INSERT INTO audit_logs(id,user_id,action,resource_type,resource_id,metadata) VALUES($1,$2,'widget.created','widget',$3,jsonb_build_object('provider',$4::text))`, uuid.New(), user, id.String(), input.Provider); err != nil {
@@ -330,6 +360,9 @@ func (s *Service) UpdateWidget(ctx context.Context, id, user uuid.UUID, input Wi
 	if _, err = tx.Exec(ctx, updateWidgetStatement, id, string(encoded), s.widgetConfigVersion(input.Provider), input.PresetID); err != nil {
 		return Asset{}, err
 	}
+	if err = s.recordWidgetFontsInTx(ctx, tx, id, input.Provider, configuration); err != nil {
+		return Asset{}, err
+	}
 	if _, err = tx.Exec(ctx, `INSERT INTO audit_logs(id,user_id,action,resource_type,resource_id) VALUES($1,$2,'widget.updated','widget',$3)`, uuid.New(), user, id.String()); err != nil {
 		return Asset{}, err
 	}
@@ -355,7 +388,13 @@ func (s *Service) UpdateWidget(ctx context.Context, id, user uuid.UUID, input Wi
 	return s.GetAsset(ctx, id)
 }
 
-func (s *Service) StoreWidgetPreview(ctx context.Context, id, user uuid.UUID, data []byte) error {
+// StoreWidgetPreview stores a rendered snapshot. A caller that rendered the Widget from an earlier
+// read passes that read's asset updatedAt as renderedUpdatedAt: every configuration change moves
+// that timestamp, so a capture of a superseded configuration is refused with
+// ErrWidgetPreviewStale instead of being stamped as current. The asset row is locked for the
+// comparison, which serializes it with a concurrent UpdateWidget. A nil renderedUpdatedAt stores
+// unconditionally, for the editor, which renders the configuration it has just saved.
+func (s *Service) StoreWidgetPreview(ctx context.Context, id, user uuid.UUID, data []byte, renderedUpdatedAt *time.Time) error {
 	if err := validateWidgetPreview(data); err != nil {
 		return err
 	}
@@ -364,7 +403,17 @@ func (s *Service) StoreWidgetPreview(ctx context.Context, id, user uuid.UUID, da
 		return err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	tag, err := tx.Exec(ctx, `UPDATE widgets widget SET preview_image=$2,preview_content_type='image/jpeg',preview_width=960,preview_height=540,preview_updated_at=now(),updated_at=now() FROM assets asset WHERE widget.asset_id=$1 AND asset.id=widget.asset_id AND asset.type='widget' AND asset.deleted_at IS NULL`, id, data)
+	var updatedAt time.Time
+	if err = tx.QueryRow(ctx, `SELECT asset.updated_at FROM assets asset JOIN widgets widget ON widget.asset_id=asset.id WHERE asset.id=$1 AND asset.type='widget' AND asset.deleted_at IS NULL FOR UPDATE OF asset`, id).Scan(&updatedAt); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		return err
+	}
+	if renderedUpdatedAt != nil && !updatedAt.Equal(*renderedUpdatedAt) {
+		return ErrWidgetPreviewStale
+	}
+	tag, err := tx.Exec(ctx, `UPDATE widgets SET preview_image=$2,preview_content_type='image/jpeg',preview_width=960,preview_height=540,preview_updated_at=now(),updated_at=now() WHERE asset_id=$1`, id, data)
 	if err != nil {
 		return err
 	}

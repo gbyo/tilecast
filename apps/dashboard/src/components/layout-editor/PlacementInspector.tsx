@@ -20,12 +20,15 @@ import { Link, useLocation } from "react-router";
 import type {
   Asset,
   DataSource,
+  DataSourceProvider,
   LayoutPlacement,
   LayoutPrimitive,
   Playlist,
 } from "../../api/types";
 import { useAuth } from "../../auth/AuthProvider";
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
+import { PlaylistZoneIssueAlert } from "./PlaylistZoneIssueAlert";
+import type { PlaylistZoneIssue } from "./playlistZoneIssues";
 import { Button, buttonVariants } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
 import {
@@ -56,6 +59,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../ui/select";
+import { FontPicker, type FontChoice } from "../../fonts/FontPicker";
 import { Slider } from "../ui/slider";
 import { Switch } from "../ui/switch";
 import { Textarea } from "../ui/textarea";
@@ -283,6 +287,33 @@ function InspectorSelect({
   );
 }
 
+/**
+ * Text font: the organization's library families first, then the bundled
+ * fonts. A library choice keeps the bundled family as its fallback.
+ */
+function FontSelect({
+  primitive,
+  onChange,
+}: {
+  primitive: LayoutPrimitive;
+  onChange: (next: FontChoice) => void;
+}) {
+  const { t } = useTranslation("layouts");
+  return (
+    <FontPicker
+      id="text-font"
+      label={t("inspector.fontLabel")}
+      value={
+        primitive.fontId
+          ? { kind: "library", id: primitive.fontId }
+          : { kind: "builtIn", value: primitive.fontFamily ?? "Inter" }
+      }
+      onChange={onChange}
+      builtIn={fontOptions}
+    />
+  );
+}
+
 function ColorField({
   id,
   label,
@@ -317,10 +348,13 @@ export function PlacementInspector({
   group,
   ungroup,
   canGroup,
+  zoneIssue,
 }: {
   item: LayoutPlacement;
   content?: Asset;
   playlist?: Playlist;
+  /** Items in this playlist zone's Playlist that the zone cannot play. */
+  zoneIssue?: PlaylistZoneIssue;
   dataSources: DataSource[];
   update: (change: (item: LayoutPlacement) => void) => void;
   duplicate: () => void;
@@ -552,6 +586,7 @@ export function PlacementInspector({
       )}
       {item.type === "playlistZone" && (
         <InspectorSection title={t("inspector.zoneTitle")}>
+          {zoneIssue && <PlaylistZoneIssueAlert issue={zoneIssue} />}
           <Alert>
             <AlertTitle>{playlist?.name ?? item.name}</AlertTitle>
             <AlertDescription>
@@ -728,6 +763,7 @@ export function PlacementInspector({
           {!primitive.binding && dataSources.length === 0 ? (
             <ConnectDataNotice
               message={t("inspector.groupConnectHint")}
+              createProviders={BINDABLE_PROVIDERS}
               csrf={csrf}
               onCreated={(dataSourceId) =>
                 void bindNewDataSource(dataSourceId, (binding) =>
@@ -798,6 +834,7 @@ export function PlacementInspector({
           {!primitive.binding && dataSources.length === 0 ? (
             <ConnectDataNotice
               message={t("inspector.textConnectHint")}
+              createProviders={BINDABLE_PROVIDERS}
               csrf={csrf}
               onCreated={(dataSourceId) =>
                 void bindNewDataSource(dataSourceId, (binding) =>
@@ -964,17 +1001,20 @@ export function PlacementInspector({
             </Field>
           )}
           <div className="grid gap-4 sm:grid-cols-2">
-            <InspectorSelect
-              id="text-font"
-              label={t("inspector.fontLabel")}
-              value={primitive.fontFamily ?? "Inter"}
-              options={fontOptions}
+            <FontSelect
+              primitive={primitive}
               onChange={(next) =>
-                update(
-                  (target) =>
-                    (target.primitive!.fontFamily =
-                      next as LayoutPrimitive["fontFamily"]),
-                )
+                update((target) => {
+                  if (next.kind === "library") {
+                    target.primitive!.fontId = next.id;
+                    // The bundled family stays as the fallback.
+                    target.primitive!.fontFamily ??= "Inter";
+                  } else {
+                    delete target.primitive!.fontId;
+                    target.primitive!.fontFamily =
+                      next.value as LayoutPrimitive["fontFamily"];
+                  }
+                })
               }
             />
             <NumberField
@@ -1179,8 +1219,11 @@ function BindingFieldSelect({
   );
 }
 
+/** Layout bindings accept only structured Data Sources (server-enforced). */
+const BINDABLE_PROVIDERS: DataSourceProvider[] = ["csv", "json"];
+
 export function structuredFields(source?: DataSource): string[] {
-  if (!source || !["csv", "json"].includes(source.provider)) return [];
+  if (!source || !BINDABLE_PROVIDERS.includes(source.provider)) return [];
   const config = source.configuration as {
     mapping?: { valueFields?: Record<string, string> };
   };

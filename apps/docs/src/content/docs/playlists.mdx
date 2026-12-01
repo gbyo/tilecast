@@ -33,7 +33,7 @@ If Studio can't load the Playlist library, select **Retry**. Studio shows the em
 
 Changes to a draft don't change the published Playlist. If your role and the content review policy don't allow direct publication, submit the draft; it becomes live after approval. A Layout added to a Playlist must already be published. It plays fullscreen for 30 seconds by default, which you can change in the item Inspector.
 
-Studio starts the preview duration for an image, Widget, or Layout when the item is ready to display. A video advances at the end of the media or at its configured trim point.
+Studio starts the preview duration for an image, Widget, or Layout when the item is ready to display. A video advances at the end of the media or at its configured trim point. Layout items render the published Layout live, so they don't need a saved thumbnail and show current Widget content.
 
 The popup preview resolves timing, fit, transitions, volume, and audio through the same presentation rules as the Player. Items that use Player defaults use the installation's playback settings in this generic preview. The preview waits for those settings to load. A specific Screen's effective policy can differ.
 
@@ -55,7 +55,9 @@ Choose **Tag-driven playlist** when the Playlist should follow media labels inst
 
 </Steps>
 
-The generated timeline contains Ready media that currently matches the selected tags. Its items aren't manually ordered. Add or change Tags on assets to change which media matches; edit the source rule to change the matching behavior.
+The generated timeline contains Ready media that currently matches the selected tags. Its items aren't manually ordered. Tilecast orders matching assets by name, without case affecting the sort; an internal stable ID breaks a tie between identical names. Rename assets when you need to control their order. Add or change Tags on assets to change which media matches; edit the source rule to change the matching behavior.
+
+Publish the source rule before assigning the Playlist as a Screen's default content. Tilecast checks the published rule's matching media when you assign it. A Tag-driven Playlist needs at least one matching Ready image or video with a playable variant. Archived, deleted, and expired media don't count. Media with a future availability date can be assigned, but it won't play before that date. See the [playlist API contract](https://github.com/gbyo/tilecast/blob/main/docs/api.md#playlists) for the exact rules.
 
 ## Restore a Playlist revision
 
@@ -66,6 +68,8 @@ Tilecast keeps the most recent 30 ordinary revisions. Revisions referenced by a 
 ## Playback details
 
 - An item that isn't Ready is skipped until its media is available.
+- Availability windows are evaluated with the Player's server-corrected clock, including from a cached manifest while the Player is offline. A future item appears when its window opens, and an expired item leaves the playable set without requiring a server round trip.
+- If every item is unavailable or fails, the Player does not spin through the Playlist or stay on a blank frame. It reports that the assigned content is unavailable and waits before trying again. Stream-only media can become unavailable during an outage; use Download or Automatic when the item must survive loss of connectivity.
 - Item settings can use Player defaults or override fit, transition, audio, volume, delivery, duration, and availability for that item.
 - **Crossfade** blends the visuals. Audio still changes at the normal item boundary.
 - Adding the same Playlist to a schedule or Campaign is a separate step. See [Schedules](../schedules/) and [Campaigns](../campaigns/).

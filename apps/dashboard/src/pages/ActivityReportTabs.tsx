@@ -73,6 +73,7 @@ import {
   SheetTitle,
 } from "../components/ui/sheet";
 import { useDesktopLayout } from "../hooks/use-desktop-layout";
+import { usePhoneLayout } from "../hooks/use-phone-layout";
 import {
   Collapsible,
   CollapsibleChevron,
@@ -275,7 +276,11 @@ export function ProofTab({
             <Collapsible className="grid gap-2 rounded-xl border border-border p-3">
               <CollapsibleTrigger className="flex cursor-pointer items-center gap-1 text-left text-sm font-medium">
                 {t("proof.viewBreakdown", {
-                  dimension: dimensionLabel(dimension),
+                  dimension: t(
+                    proofDimensionOptions.find(
+                      (option) => option.value === dimension,
+                    )?.labelKey ?? "proof.dimensions.screen",
+                  ),
                 })}
                 <CollapsibleChevron orientation="right" size={15} />
               </CollapsibleTrigger>
@@ -592,7 +597,7 @@ function ProofDetailsDrawer({
   onClose: () => void;
 }) {
   const { t } = useTranslation("activity");
-  const desktop = useDesktopLayout();
+  const phone = usePhoneLayout();
   const technicalDetails = {
     recordId: record.id,
     manifestVersion: record.manifestVersion,
@@ -613,7 +618,7 @@ function ProofDetailsDrawer({
     return typeof value !== "boolean" || value;
   });
 
-  const header = desktop ? (
+  const header = !phone ? (
     <SheetHeader>
       <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
         {t("proof.drawer.eyebrow")}
@@ -637,7 +642,7 @@ function ProofDetailsDrawer({
   const content = (
     <div
       className={
-        desktop
+        !phone
           ? "grid gap-6 px-4 pb-6"
           : "min-h-0 flex-1 overflow-y-auto px-4 pb-6 grid gap-6"
       }
@@ -758,7 +763,7 @@ function ProofDetailsDrawer({
     if (!nextOpen) onClose();
   };
 
-  return desktop ? (
+  return !phone ? (
     <Sheet
       open={open}
       onOpenChange={handleOpenChange}
@@ -791,10 +796,6 @@ function DetailRow({ label, value }: { label: string; value: ReactNode }) {
       <dd className="min-w-0 flex-1 break-words">{value}</dd>
     </div>
   );
-}
-
-function dimensionLabel(value: string) {
-  return value === "presentation" ? "presentation" : value;
 }
 
 // Dimension structures hold translation keys, never rendered text. Labels are

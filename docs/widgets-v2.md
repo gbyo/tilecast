@@ -51,9 +51,78 @@ No nonce and no `unsafe-inline` is necessary. The Android WebView baseline is re
 
 ## 2. Ownership
 
+### Event Scroller
+
+Event Scroller uses one component, `tilecast.event-scroller`, for fullscreen,
+Layout zones, and Studio preview. Its normal view shows single-line rows with
+date, title, and time columns. The optional heading stays fixed.
+The generic inspector supplies all controls. Its recommended frame is
+1920 × 1080. The preview is time-sensitive.
+
+The Widget reads any prepared records dataset. It requires a nonblank text
+title and a typed date or datetime start. Optional end, location, and category
+fields use semantic roles or known keys. Automatic mapping does not guess
+optional text fields by type. The Widget never fetches data.
+
+The component keeps all usable records. At display time it removes ended
+events, sorts starts in chronological order, then applies `maximumItems`.
+Equal starts keep source order. This order lets later events fill the cap when
+earlier events expire. Agenda retains its existing cap-before-filter behavior.
+
+Datetime ends are exclusive instants. Without an end, the event stays through
+its start day in the screen time zone. A date-only start names a calendar day;
+it sorts at the first instant of that local day. A date-only end includes its
+named local day. Calendar Data Sources already supply exclusive datetime ends.
+Date-only starts show no clock time. Dates use the screen locale. Datetime
+labels use the screen time zone and hour cycle. No format string is authorable.
+
+`ClockController` uses the corrected Widget clock. It wakes at datetime ends
+or at a minute boundary. Local-day changes remove open-ended events even with
+cached offline records. No expiry causes a fetch. An empty component reports
+`no_records`. Its `skip-eligible` policy follows the fullscreen and Layout rules
+in §6. Its compatibility fallback is `none`.
+
+`flow` accepts `auto`, `vertical`, or `horizontal`. Auto selects the horizontal
+rail when the container aspect ratio exceeds 4 and its height is at most
+360 pixels. Other containers use vertical rows. Forced flow stays on its
+selected axis. Container queries remove location below 1100 pixels, category
+below 700 pixels, and date below 300 pixels. Long titles truncate on one line.
+
+Scrolling uses exactly two identical logical groups. CSS gives each group a
+minimum size equal to the viewport on the movement axis. Grid rows distribute
+spare vertical space for short lists. Flex distributes spare horizontal space.
+This is the default `rowLayout: fill`. With `rowLayout: natural`, rows keep
+their intrinsic height and start at the top or left of the group. The group
+retains its viewport minimum. A short natural list can leave space after its
+last row; this is an explicit author choice.
+The track transforms by 50 percent of its own size with linear keyframes.
+The second group is hidden from accessibility. No layout measurement or
+JavaScript animation loop controls motion.
+
+The Style controls apply integer percentages to container-relative values.
+`textScale` accepts 50 through 300 for event text. `headingScale` accepts
+50 through 200 for the heading. `rowSpacing`, `contentPadding`, and
+`headingSpacing` accept 0 through 200. Each defaults to 100. Row spacing scales
+vertical row padding and the density minimum in fill mode. Natural mode removes
+that minimum and extra row stretch. Outer padding scales the board gutter.
+Heading spacing scales its lower padding and margin. Zero removes that space.
+The heading and event size controls are independent. Large text still uses
+single-line truncation. Bounded CSSOM properties apply these values under CSP.
+Configurations without these controls retain the default appearance.
+
+`scrollSpeed` accepts 1 through 10. The duration in seconds is
+`max(6, visibleEventCount) × (14 - scrollSpeed)`, bounded by the 100-event cap.
+The default speed is 3. Each event gets the same reading pace above six events;
+short lists get at least one calm viewport traversal. Separate vertical and
+horizontal direction controls have defaults `up` and `left`.
+
+With reduced motion or scrolling disabled, the component renders one static
+list from the start. CSS also disables transforms and hides the second group
+when `prefers-reduced-motion` applies. Static lists clip to the viewport.
+
 A **Data Source** owns acquisition, parsing, sanitization, refresh, caching, typed Data Documents, attribution, date-selection policy and diagnostics. Nothing in this document changes that.
 
-Data Document v1 has a `schemaVersion` and a list of datasets. Each dataset has an ID, a kind and a required `cache` object. The cache object has `usingCachedData` and `unavailable` flags. It can also have `cachedAt`, `staleAt`, `lastModified` and `upstreamExpiry` values. A dataset can also carry attribution, a time zone, units and date-selection rules. The document has no cache object at its root. The SDK types follow the manifest v16 schema.
+Data Document v1 has a `schemaVersion` and a list of datasets. Each dataset has an ID, a kind and a required `cache` object. The cache object has `usingCachedData` and `unavailable` flags. It can also have `cachedAt`, `staleAt`, `lastModified` and `upstreamExpiry` values. A dataset can also carry attribution, a time zone, units and date-selection rules. The document has no cache object at its root. The SDK types follow the manifest v16 schema. When the cache of a typed Data Source expires, the Server removes the expired values but keeps the dataset IDs, kinds and fields. If the last refresh failed, it sets `unavailable` to true on each of these datasets, also when no refresh has succeeded yet.
 
 Before the Player gives a Data Document to a component Widget, it applies each dataset's date-selection rules with the corrected Player clock, the policy time zone and the organization's first day of the week. Compatibility Widgets use the same selection function. A local date change updates the selected rows while the Player is offline.
 
@@ -169,6 +238,7 @@ interface WidgetResources {
   media(assetId: string, variantId: string): string | null; // host-authorized URI
   mediaForAsset(assetId: string): string | null; // only when one variant is declared
   attribution(dataSourceId: string): string | null;
+  font?(fontId: string): string | null; // `tcf-<fontId>`, bundled Widgets only
 }
 ```
 
@@ -176,7 +246,7 @@ The context has no size. The element measures its own box with CSS container que
 
 Time-sensitive Widgets use the `ClockController` from `@tilecast/widget-kit`. It schedules against `context.clock`, can wake once at a declared future boundary, then returns to its normal second or minute cadence. A Widget must not create its own timer or read wall-clock time.
 
-`WidgetResources` answers only for Data Sources and media variants that the component presentation declares (§6). Every other lookup returns `null`. The resources object has no network, file, storage or host access.
+`WidgetResources` answers only for Data Sources, media variants, and library fonts that the component presentation declares (§6). `font` is optional: the sandbox frame of a package Widget has no library fonts, so a Widget calls it as `resources.font?.(id) ?? null`. Every other lookup returns `null`. The resources object has no network, file, storage or host access.
 
 Before the SDK returns a prepared Data Document to a Widget, it freezes the document and its nested values. A Widget must create its own objects when it needs to transform data. This keeps one Widget from changing data that another reader shares. The SDK skips objects that it already froze, so repeated lookups do not traverse the same resource graph again.
 
@@ -231,6 +301,7 @@ A lap of empty Widgets pauses for 30 seconds before the next attempt. A shown Wi
 - `dataSources` lists the Data Source IDs the component may read. Their Data Documents stay in the manifest's `dataSources[]`. The presentation never copies a document.
 - `media` lists the `{assetId, variantId}` pairs the component may display. Each pair is also in the manifest's `assets[]`, so the Player verifies and caches it before activation.
 - A `data_source_field` that declares the `asset` type may add exact media pairs from its selected, granted Data Source. The Server requires the selected Data Document field to have type `asset`, reads no more than the configured record limit, and resolves only active library images with a Player-compatible variant. The component grant contains at most 16 media pairs. Invalid, unavailable, private, and over-limit values receive no grant.
+- `fonts` is optional. It lists the organization library families the component's `font` fields chose, at most four, in the Layout `fonts` shape: `id`, `family`, and `faces`. Each face file is also in the manifest's `assets[]`. Only bundled components carry it. Manifests v16 to v21 accept the key additively, so a Player that predates it ignores it and the Widget keeps its bundled face. See `docs/fonts.md`.
 - `media(assetId, variantId)` requires an exact pair. `mediaForAsset(assetId)` returns a URI only when the component declares exactly one variant for that asset. It returns `null` for an ungranted or ambiguous asset.
 
 During manifest projection, the Server resolves every selected `media_asset` field in the Widget schema. The Server writes the selected variant beside the asset field. If the field key ends in `AssetId`, the Server replaces that suffix with `VariantId`; otherwise, the Server appends `VariantId`. A field named `logoAssetId` therefore receives `logoVariantId`, and a field named `brandMark` receives `brandMarkVariantId`. For fields inside a `repeating_group`, the Server writes the variant key into the matching item. The component media grant contains each resolved asset and variant pair. An empty optional field adds no variant key or grant. Clients cannot submit derived variant keys.
@@ -308,6 +379,10 @@ surface into a narrow column but never upscales it. Layout zones fill the
 displayed placement and scale both ways with Studio zoom, while the Widget
 keeps its logical intrinsic geometry. Hidden capture surfaces keep
 deterministic intrinsic geometry and never inherit editor zoom.
+
+Layout zone previews have a transparent host background. This also applies
+to Widgets in Layout playlist zones. The Widget controls its own background
+opacity. Standalone Widget and playlist previews keep a black host background.
 
 Studio projects saved typed previews into the Widget resource model. It keeps
 time-series points, timezone, and units so a Widget receives the same dataset

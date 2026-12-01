@@ -148,14 +148,56 @@ import WebKit
         let host = makeHost()
         await host.activate(a.id)
         _ = try await signIn(host)
+        let firstAuth = try #require(host.nativeAuth)
         await host.activate(b.id)
         #expect(host.nativeAuth?.key == NativeCredentialKey(profile: b))
         await #expect(throws: NativeAuthError.unauthenticated) { try await host.nativeAuth?.accessToken() }
         #expect(servers["b.example.org"].refreshCalls.isEmpty, "A's refresh token never reaches B")
 
         await host.activate(a.id)
-        #expect(try await host.nativeAuth?.accessToken() == "tca_access2")
+        let restored = try #require(host.nativeAuth)
+        #expect(restored === firstAuth)
+        #expect(try await restored.accessToken() == "tca_access1")
+        #expect(servers["a.example.org"].refreshCalls.isEmpty)
+
+        // When A's cached access token is rejected, only A's refresh token
+        // may be presented, even after switching through B.
+        await restored.accessTokenRejected("tca_access1")
+        #expect(try await restored.accessToken() == "tca_access2")
         #expect(servers["a.example.org"].refreshCalls.map(\.token) == ["tcr_refresh1"])
+        #expect(servers["b.example.org"].refreshCalls.isEmpty)
+        host.page?.close()
+    }
+
+    @Test func switchingAwayDuringRefreshReusesTheSameAuthSession() async throws {
+        let a = try addServer("a.example.org")
+        let b = try addServer("b.example.org")
+        let server = servers["a.example.org"]
+        server.lifetime = 30
+        let host = makeHost()
+        await host.activate(a.id)
+        _ = try await signIn(host)
+        let firstAuth = try #require(host.nativeAuth)
+
+        let gate = Gate()
+        server.refreshGate = gate
+        let first = Task { try await firstAuth.accessToken() }
+        try await eventually("the refresh starts") { server.refreshCalls.count == 1 }
+
+        await host.activate(b.id)
+        await host.activate(a.id)
+        let reused = try #require(host.nativeAuth)
+        #expect(reused === firstAuth)
+
+        let second = Task { try await reused.accessToken() }
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(server.refreshCalls.count == 1, "switching back did not present the same refresh token twice")
+
+        gate.open()
+        #expect(try await first.value == "tca_access2")
+        #expect(try await second.value == "tca_access2")
+        #expect(server.refreshCalls.count == 1)
+        #expect(!server.grantRevoked)
         host.page?.close()
     }
 
@@ -293,6 +335,42 @@ import WebKit
         await #expect(throws: IOSSignInError.invalidCallback) {
             try await host.completeSignIn(code: "code", verifier: "verifier", for: old)
         }
+        #expect(try credentials.storedKeys().isEmpty)
+        host.page?.close()
+    }
+
+    @Test func removingAServerDuringSignInLeavesNoCredential() async throws {
+        let a = try addServer("a.example.org")
+        let host = makeHost()
+        await host.activate(a.id)
+        let page = try #require(host.page)
+        let gate = Gate()
+        servers["a.example.org"].exchangeGate = gate
+        let pending = Task { try await host.completeSignIn(code: "code", verifier: "verifier", for: page) }
+        try await eventually("the exchange starts") { servers["a.example.org"].exchangeCalls == 1 }
+
+        await host.remove(a.id)
+        #expect(try credentials.storedKeys().isEmpty)
+        gate.open()
+        await #expect(throws: IOSSignInError.invalidCallback) { try await pending.value }
+        #expect(try credentials.storedKeys().isEmpty, "the pending sign-in did not restore the credential")
+        try await eventually("the issued grant is revoked") { !servers["a.example.org"].revokedTokens.isEmpty }
+        #expect(servers["a.example.org"].revokedTokens == ["tcr_refresh1"])
+    }
+
+    @Test func switchingServersDuringSignInStoresNoCredential() async throws {
+        let a = try addServer("a.example.org")
+        let b = try addServer("b.example.org")
+        let host = makeHost()
+        await host.activate(a.id)
+        let old = try #require(host.page)
+        let gate = Gate()
+        servers["a.example.org"].exchangeGate = gate
+        let pending = Task { try await host.completeSignIn(code: "code", verifier: "verifier", for: old) }
+        try await eventually("the exchange starts") { servers["a.example.org"].exchangeCalls == 1 }
+        await host.activate(b.id)
+        gate.open()
+        await #expect(throws: IOSSignInError.invalidCallback) { try await pending.value }
         #expect(try credentials.storedKeys().isEmpty)
         host.page?.close()
     }

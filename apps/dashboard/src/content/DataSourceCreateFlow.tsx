@@ -35,7 +35,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "../components/ui/sheet";
-import { useCompactLayout } from "../hooks/use-compact-layout";
+import { usePhoneLayout } from "../hooks/use-phone-layout";
 import { DataSourceEditor } from "./data-sources/dispatcher";
 import {
   galleryDescriptionText,
@@ -98,8 +98,8 @@ export function DataSourceProviderGallery({
   // created. An uninstalled plugin's provider stays visible but disabled
   // with its owning plugin named, so the definition never looks
   // silently broken. The Server enforces the same decision
-  // authoritatively; when the plugin catalog cannot be read the gallery
-  // degrades to the static catalog alone.
+  // authoritatively; while the plugin catalog is loading or unreadable,
+  // plugin-owned providers stay listed but disabled.
   const installedPlugins = new Map(
     (pluginCatalog.data?.items ?? []).map((plugin) => [plugin.id, plugin]),
   );
@@ -122,6 +122,16 @@ export function DataSourceProviderGallery({
     if (source.kind !== "plugin") return null;
     const plugin = installedPlugins.get(source.pluginId);
     const name = plugin?.name ?? source.pluginId;
+    // Until installation state is known the provider cannot be created,
+    // because the Server rejects a plugin that is not installed.
+    if (!pluginCatalog.isSuccess) {
+      return {
+        badge: t("dataSources.createFlow.sourcePlugin", { name }),
+        unavailable: pluginCatalog.isError
+          ? t("dataSources.createFlow.pluginUnknown", { name })
+          : t("dataSources.createFlow.pluginChecking", { name }),
+      };
+    }
     if (plugin && !plugin.installed) {
       return {
         badge: t("dataSources.createFlow.sourcePlugin", { name }),
@@ -323,9 +333,9 @@ export function ConnectDataFlow({
   exclude?: DataSourceProvider[];
   csrf: string;
   /**
-   * A centered dialog, or a side panel beside the work it serves (a Sheet
-   * on wide screens, a Drawer on compact ones) so an author keeps seeing
-   * the Widget they are connecting data to.
+   * A centered dialog, or a side panel beside the work it serves. Phone-sized
+   * content uses a Drawer; iPad and desktop use a Sheet so an author keeps
+   * seeing the Widget they are connecting data to.
    */
   presentation?: "dialog" | "panel";
   onChooseProvider: (provider: DataSourceProvider) => void;
@@ -334,7 +344,7 @@ export function ConnectDataFlow({
   onCreated: (id: string) => void;
 }) {
   const { t } = useTranslation(["content", "common"]);
-  const compact = useCompactLayout();
+  const phone = usePhoneLayout();
   const definitions = useDataSourceDefinitions(providers, exclude);
   const definition = definitions.all.find(
     (candidate) => candidate.id === provider,
@@ -385,7 +395,7 @@ export function ConnectDataFlow({
   const onOpenChange = (open: boolean) => {
     if (!open) onClose();
   };
-  if (presentation === "panel" && compact)
+  if (presentation === "panel" && phone)
     return (
       <Drawer open onOpenChange={onOpenChange}>
         <DrawerContent
@@ -407,7 +417,7 @@ export function ConnectDataFlow({
           ref={dialogContentRef}
           side="right"
           showCloseButton={provider !== undefined}
-          className="w-full overflow-y-auto p-6 sm:max-w-3xl"
+          className="w-full overflow-y-auto p-6 sm:max-w-lg lg:max-w-3xl"
         >
           <SheetHeader className="sr-only">
             <SheetTitle>{title}</SheetTitle>

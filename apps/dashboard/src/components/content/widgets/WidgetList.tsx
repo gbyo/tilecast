@@ -61,6 +61,7 @@ export function WidgetTable({ rows, actionsFor }: ListProps) {
             <ActionContextMenu
               key={asset.id}
               label={label}
+              title={asset.name}
               actions={actions}
               render={<TableRow />}
             >
@@ -106,7 +107,11 @@ export function WidgetTable({ rows, actionsFor }: ListProps) {
 export function WidgetItems({ rows, actionsFor }: ListProps) {
   const { t } = useTranslation("content");
   return (
-    <ItemGroup render={<ul />} className="gap-1">
+    <ItemGroup
+      render={<ul />}
+      className="gap-1"
+      data-density-surface="collection"
+    >
       {rows.map((row) => {
         const { asset } = row;
         const actions = actionsFor(row);
@@ -115,15 +120,16 @@ export function WidgetItems({ rows, actionsFor }: ListProps) {
           <li key={asset.id}>
             <ActionContextMenu
               label={label}
+              title={asset.name}
               actions={actions}
               className="contents"
             >
-              <Item size="sm" variant="outline">
+              <Item size="sm" variant="outline" className="relative">
                 <ItemContent>
                   <ItemTitle className="max-w-full">
                     <Link
                       to={widgetPath(asset)}
-                      className="truncate rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                      className="truncate rounded-sm outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50"
                     >
                       {asset.name}
                     </Link>
@@ -138,7 +144,7 @@ export function WidgetItems({ rows, actionsFor }: ListProps) {
                     })}
                   </ItemDescription>
                 </ItemContent>
-                <ItemActions>
+                <ItemActions className="relative z-10">
                   <ActionMenuButton
                     label={label}
                     actions={actions}

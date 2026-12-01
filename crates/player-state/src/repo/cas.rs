@@ -13,6 +13,7 @@ pub enum Domain {
     Update,
     RendererBundle,
     WidgetBundle,
+    WidgetFrame,
     LegacyState,
 }
 
@@ -23,6 +24,7 @@ impl Domain {
             Self::Update => "update",
             Self::RendererBundle => "renderer_bundle",
             Self::WidgetBundle => "widget_bundle",
+            Self::WidgetFrame => "widget_frame",
             Self::LegacyState => "legacy_state",
         }
     }
@@ -32,6 +34,7 @@ impl Domain {
             "update" => Self::Update,
             "renderer_bundle" => Self::RendererBundle,
             "widget_bundle" => Self::WidgetBundle,
+            "widget_frame" => Self::WidgetFrame,
             "legacy_state" => Self::LegacyState,
             _ => Self::Media,
         }
@@ -44,6 +47,7 @@ impl Domain {
             Self::LegacyState => 1,
             Self::RendererBundle => 2,
             Self::WidgetBundle => 2,
+            Self::WidgetFrame => 2,
             Self::Update => 3,
         }
     }
@@ -169,6 +173,22 @@ pub fn delete_object(connection: &Connection, digest: &Sha256Digest) -> Result<(
     Ok(())
 }
 
+/// Deletes the object row only while no pin holds it, in one statement, so a
+/// pin committed after an earlier check still protects the object. Returns
+/// `false` when a pin kept the row.
+pub fn delete_unpinned_object(connection: &Connection, digest: &Sha256Digest) -> Result<bool> {
+    let hex = digest.to_hex();
+    let deleted = connection.execute(
+        "DELETE FROM cas_objects WHERE sha256 = ?1
+         AND NOT EXISTS (SELECT 1 FROM cas_pins p WHERE p.sha256 = ?1)",
+        params![hex],
+    )?;
+    if deleted > 0 {
+        return Ok(true);
+    }
+    Ok(!is_pinned(connection, digest)?)
+}
+
 pub fn mark_verified(connection: &Connection, digest: &Sha256Digest, now: Timestamp) -> Result<()> {
     connection.execute(
         "UPDATE cas_objects SET verify_state = 'verified', verified_at_ms = ?2 WHERE sha256 = ?1",
@@ -180,6 +200,17 @@ pub fn mark_verified(connection: &Connection, digest: &Sha256Digest, now: Timest
 /// After an unclean shutdown every object must be re-hashed before use.
 pub fn mark_all_suspect(connection: &Connection) -> Result<usize> {
     Ok(connection.execute("UPDATE cas_objects SET verify_state = 'suspect'", [])?)
+}
+
+/// Drops every object, partial, and pin row. Used when the cache directories
+/// are quarantined: the rows would otherwise describe files that moved away.
+pub fn forget_all(connection: &mut Connection) -> Result<()> {
+    let tx = connection.transaction()?;
+    tx.execute("DELETE FROM cas_pins", [])?;
+    tx.execute("DELETE FROM cas_partials", [])?;
+    tx.execute("DELETE FROM cas_objects", [])?;
+    tx.commit()?;
+    Ok(())
 }
 
 /// Applies batched access times (docs/tilecast-edge.md §6.2: never one write per read).
@@ -297,7 +328,7 @@ pub fn delete_partial(connection: &Connection, digest: &Sha256Digest) -> Result<
 
 pub fn all_partials(connection: &Connection) -> Result<Vec<PartialRecord>> {
     let mut statement = connection
-        .prepare("SELECT sha256, expected_size, bytes_present, last_source, source_validator FROM cas_partials")?;
+        .prepare("SELECT sha256, expected_size, bytes_present, last_source, source_validator FROM cas_partials ORDER BY updated_at_ms, sha256")?;
     let rows = statement.query_map([], |row| {
         Ok((
             row.get::<_, String>(0)?,
@@ -379,6 +410,19 @@ pub fn replace_pins(
     now: Timestamp,
 ) -> Result<()> {
     let tx = connection.transaction()?;
+    replace_pins_in_transaction(&tx, reason, holder, digests, now)?;
+    tx.commit()?;
+    Ok(())
+}
+
+/// Replace a set of pins as part of a caller-owned transaction.
+pub(crate) fn replace_pins_in_transaction(
+    tx: &rusqlite::Transaction<'_>,
+    reason: PinReason,
+    holder: &str,
+    digests: &[Sha256Digest],
+    now: Timestamp,
+) -> Result<()> {
     tx.execute("DELETE FROM cas_pins WHERE reason = ?1 AND holder = ?2", params![reason.as_str(), holder])?;
     for digest in digests {
         tx.execute(
@@ -386,7 +430,6 @@ pub fn replace_pins(
             params![digest.to_hex(), reason.as_str(), holder, ms(now)],
         )?;
     }
-    tx.commit()?;
     Ok(())
 }
 

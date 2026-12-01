@@ -1,0 +1,73 @@
+---
+const setupAdvisor = /^\/setup\/?$/.test(Astro.url.pathname);
+---
+
+{!setupAdvisor && (
+  <section class="analytics-choice" aria-label="Website analytics preferences" data-analytics-choice hidden>
+    <p>Help improve Tilecast's website with optional Google Analytics and Microsoft Clarity. <a href="/privacy/">Privacy details</a>.</p>
+    <p data-analytics-status aria-live="polite"></p>
+    <div class="analytics-actions">
+      <button type="button" data-analytics-preference="denied">Decline analytics</button>
+      <button type="button" data-analytics-preference="allowed">Allow analytics</button>
+    </div>
+  </section>
+)}
+
+<script>
+  import { analyticsAllowed, analyticsPreferenceKey, loadAnalytics, readAnalyticsPreference } from "./analytics-consent";
+
+  const panel = document.querySelector<HTMLElement>("[data-analytics-choice]");
+  if (panel) {
+    let preference: string | null = null;
+    try { preference = readAnalyticsPreference(window.localStorage); } catch { /* storage is unavailable */ }
+    if (analyticsAllowed(location.pathname, preference)) loadAnalytics();
+
+    const status = panel.querySelector<HTMLElement>("[data-analytics-status]");
+    const privacyPage = /^\/privacy\/?$/.test(location.pathname);
+    panel.hidden = !privacyPage && (preference === "allowed" || preference === "denied");
+    if (status && privacyPage) status.textContent = preference === "allowed" ? "Analytics allowed" : "Analytics off";
+
+    panel.querySelectorAll<HTMLButtonElement>("[data-analytics-preference]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const choice = button.dataset.analyticsPreference;
+        if (choice !== "allowed" && choice !== "denied") return;
+        try {
+          localStorage.setItem(analyticsPreferenceKey, choice);
+          location.reload();
+        } catch {
+          if (status) status.textContent = "Your browser did not save the preference. Analytics remains off unless previously allowed.";
+        }
+      });
+    });
+  }
+</script>
+
+<style>
+  .analytics-choice[hidden] { display: none; }
+  .analytics-choice {
+    position: fixed;
+    inset-inline: 1rem;
+    bottom: 1rem;
+    max-width: 30rem;
+    padding: 1rem;
+    background: var(--sl-color-bg);
+    color: var(--sl-color-text);
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: var(--tc-radius-panel);
+    box-shadow: 0 0.5rem 2rem #0003;
+    z-index: 100;
+    font-size: var(--sl-text-sm);
+  }
+  .analytics-choice p { margin: 0 0 0.6rem; }
+  .analytics-choice p:empty { display: none; }
+  .analytics-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .analytics-actions button {
+    border: 1px solid var(--sl-color-gray-3);
+    border-radius: 0.4rem;
+    padding: 0.4rem 0.7rem;
+    background: var(--sl-color-bg);
+    color: var(--sl-color-text);
+    cursor: pointer;
+  }
+  .analytics-actions button:focus-visible { outline: 2px solid var(--sl-color-accent); }
+</style>

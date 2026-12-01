@@ -93,6 +93,10 @@ func (s *Service) enroll(ctx context.Context, sessionID uuid.UUID, enrollmentTok
 		return EnrollmentResult{}, fmt.Errorf("create device credential: %w", err)
 	}
 	if pairingMode == "hardware_replacement" {
+		// A schedule may have been assigned between approval and enrollment.
+		if err := checkReplacementDisplayControl(ctx, tx, screenID, metadata.Platform); err != nil {
+			return EnrollmentResult{}, err
+		}
 		if _, err := tx.Exec(ctx, `UPDATE screen_player_history SET retired_at=now(),retirement_reason='Hardware replaced' WHERE screen_id=$1 AND retired_at IS NULL`, screenID); err != nil {
 			return EnrollmentResult{}, fmt.Errorf("retire previous hardware history: %w", err)
 		}
@@ -171,7 +175,10 @@ func (s *Service) enroll(ctx context.Context, sessionID uuid.UUID, enrollmentTok
 	if err := tx.Commit(ctx); err != nil {
 		return EnrollmentResult{}, fmt.Errorf("commit enrollment: %w", err)
 	}
-	if pairingMode == "hardware_replacement" || browser != nil {
+	// Any enrollment that revoked a previous credential disconnects its
+	// socket (pairing invariant 8). The new Player has not received its
+	// credential yet, so it cannot be the socket being closed.
+	if replaceExisting || pairingMode == "hardware_replacement" || browser != nil {
 		s.presence.Disconnect(screenID)
 	}
 	return EnrollmentResult{ScreenID: screenID, ScreenName: screenName, DeviceCredential: credential, BrowserSession: browserSession}, nil
@@ -322,7 +329,15 @@ func (s *Service) Heartbeat(ctx context.Context, principal DevicePrincipal, hear
 		}
 		_, _ = s.db.Exec(ctx, `UPDATE screen_player_status SET autostart_state=NULLIF($2,''),autostart_target=NULLIF($3,''),autostart_supervised=$4,autostart_linger_enabled=$5,autostart_error=NULLIF($6,'') WHERE screen_id=$1`, principal.ScreenID, heartbeat.AutostartState, target, heartbeat.AutostartSupervised, heartbeat.AutostartLingerEnabled, autostartError)
 	}
-	_, _ = s.db.Exec(ctx, `UPDATE screen_player_status SET presentation_schema_versions=$2,native_presentation_capabilities=$3,web_runtime_version=$4,web_bundle_limit_bytes=$5 WHERE screen_id=$1`, principal.ScreenID, heartbeat.PresentationSchemaVersions, heartbeat.NativePresentationCapabilities, heartbeat.WebRuntimeVersion, heartbeat.WebBundleLimitBytes)
+	// A reduced socket status or a legacy Player may omit this entire block.
+	// Do not erase its last full report or send SQL NULL to non-null columns.
+	if heartbeat.PresentationSchemaVersions != nil || heartbeat.NativePresentationCapabilities != nil || heartbeat.WebRuntimeVersion != 0 || heartbeat.WebBundleLimitBytes != 0 {
+		var capabilities any
+		if heartbeat.NativePresentationCapabilities != nil {
+			capabilities = heartbeat.NativePresentationCapabilities
+		}
+		_, _ = s.db.Exec(ctx, `UPDATE screen_player_status SET presentation_schema_versions=COALESCE($2,presentation_schema_versions),native_presentation_capabilities=COALESCE($3::jsonb,native_presentation_capabilities),web_runtime_version=$4,web_bundle_limit_bytes=$5 WHERE screen_id=$1`, principal.ScreenID, heartbeat.PresentationSchemaVersions, capabilities, heartbeat.WebRuntimeVersion, heartbeat.WebBundleLimitBytes)
+	}
 	// AirPlay capability and external-presentation status are optional Linux
 	// fields. The helper is best effort so older/non-Linux players continue to
 	// heartbeat normally while the migration rolls through the fleet.
@@ -330,10 +345,14 @@ func (s *Service) Heartbeat(ctx context.Context, principal DevicePrincipal, hear
 	// Display Control is also optional. Invalid capability claims are discarded
 	// by the helper rather than taking a healthy legacy player offline.
 	s.updateDisplayControlHeartbeat(ctx, principal.ScreenID, heartbeat)
+	// Generic Player Capability status, populated from the same probe.
+	s.updatePlayerCapabilitiesHeartbeat(ctx, principal.ScreenID, heartbeat)
 	// Presentation Network capability and the wired address AirPlay group RTP
 	// fan-out needs. Also optional and also best effort; a player that predates
 	// the feature simply reports nothing and keeps its existing AirPlay behavior.
 	s.updatePresentationNetworkHeartbeat(ctx, principal.ScreenID, heartbeat)
+	// Edge renderer diagnostics. Also optional and also best effort.
+	s.updateRendererDiagnosticsHeartbeat(ctx, principal.ScreenID, heartbeat)
 	healthyPlaybackAt := effectiveHealthyPlaybackAt(heartbeat)
 	if heartbeat.ConfiguredReliabilityMode != "" || heartbeat.SafeMode != nil {
 		var previousSafeMode bool
@@ -446,4 +465,33 @@ func (s *Service) MarkDisconnected(ctx context.Context, screenID uuid.UUID) {
 
 func (s *Service) RegisterPresence(screenID uuid.UUID, closeConnection func()) func() {
 	return s.presence.Connect(screenID, closeConnection)
+}
+
+// checkReplacementDisplayControl refuses a hardware replacement that would
+// give a non-Linux Player a Display Control schedule, directly or through a
+// Display Group. Schedule creation and group membership enforce the same rule.
+func checkReplacementDisplayControl(ctx context.Context, tx pgx.Tx, screenID uuid.UUID, platform string) error {
+	if platform == "linux" {
+		return nil
+	}
+	var scheduled bool
+	if err := tx.QueryRow(ctx, `
+		SELECT EXISTS(
+			SELECT 1
+			FROM schedules schedule
+			JOIN schedule_targets target ON target.schedule_id=schedule.id
+			WHERE schedule.deleted_at IS NULL
+			  AND schedule.display_action IS NOT NULL
+			  AND (
+				(target.target_type='screen' AND target.screen_id=$1)
+				OR (target.target_type='group' AND target.screen_group_id IN (
+					SELECT screen_group_id FROM screen_group_memberships WHERE screen_id=$1))
+			  )
+		)`, screenID).Scan(&scheduled); err != nil {
+		return fmt.Errorf("check replacement display-control schedules: %w", err)
+	}
+	if scheduled {
+		return fmt.Errorf("display-control schedules target this screen and are supported only on Linux Players; remove them before replacing the hardware: %w", ErrConflict)
+	}
+	return nil
 }

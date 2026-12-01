@@ -13,9 +13,12 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/tilecast/tilecast/apps/server/internal/auth"
+	"github.com/tilecast/tilecast/apps/server/internal/authz"
 	"github.com/tilecast/tilecast/apps/server/internal/devices"
 	"github.com/tilecast/tilecast/apps/server/internal/displaycontrol"
 	"github.com/tilecast/tilecast/apps/server/internal/takeovers"
+	"github.com/tilecast/tilecast/apps/server/internal/takeovers/precedence"
 	"github.com/tilecast/tilecast/packages/plugin-sdk/go/plugin"
 )
 
@@ -46,6 +49,9 @@ var commandTypes = map[string]bool{
 }
 
 type takeoverInput struct {
+	// Class is operator (the default) or emergency. life_safety needs an
+	// integration, and automation belongs to plugins and packages.
+	Class       string      `json:"class"`
 	Name        string      `json:"name"`
 	Description string      `json:"description"`
 	PlaylistID  uuid.UUID   `json:"playlistId"`
@@ -61,61 +67,75 @@ type commandInput struct {
 	IdempotencyKey *uuid.UUID      `json:"idempotencyKey"`
 }
 
+// takeoverScreenStatesSQL lists the screen states of Takeover e at the time
+// in parameter at. A state is suspended when the Takeover is active and not
+// retired on that screen, but the precedence rule shows another Takeover
+// there (effective_id). The time is the server clock, the same clock that
+// stamps activated_at, so a new Takeover is never suspended by clock skew.
+func takeoverScreenStatesSQL(at string) string {
+	return `SELECT es.*, eff.id AS effective_id,
+	(e.status='active' AND es.state NOT IN ('restored','cancelled','expired') AND eff.id IS DISTINCT FROM e.id) AS suspended
+	FROM takeover_screen_states es
+	LEFT JOIN LATERAL (SELECT ` + precedence.EffectiveIDSQL("es.screen_id", at+"::timestamptz") + ` AS id) eff ON TRUE
+	WHERE es.takeover_id=e.id`
+}
+
 func (s *server) listTakeovers(w http.ResponseWriter, r *http.Request) {
 	principal, ok := principalOf(r)
 	if !ok {
 		writeError(w, http.StatusUnauthorized, "authentication_required", "Authentication is required.")
 		return
 	}
-	scoped, err := s.devices.Scoped(r.Context(), principal.User.ID, principal.User.Role)
-	if err != nil {
-		s.internalError(w, r, err)
-		return
-	}
-	rows, err := s.db.Query(r.Context(), `SELECT e.id,e.name,e.description,e.playlist_id,p.name,e.status,e.activated_at,e.expires_at,e.cancelled_at,e.cancellation_reason,
-		(SELECT count(*) FROM takeover_screen_states es WHERE es.takeover_id=e.id),
-		(SELECT count(*) FROM takeover_screen_states es WHERE es.takeover_id=e.id AND es.state='active'),
-		(SELECT count(*) FROM takeover_screen_states es WHERE es.takeover_id=e.id AND es.state IN ('pending','notified','preparing','ready')),
-		(SELECT count(*) FROM takeover_screen_states es WHERE es.takeover_id=e.id AND es.state='failed')
-		FROM takeovers e JOIN playlists p ON p.id=e.playlist_id ORDER BY e.created_at DESC LIMIT 100`)
+	// A screen where a stronger, or a newer equal, Takeover is shown counts
+	// as suspended, not as playing, preparing, or failed.
+	rows, err := s.db.Query(r.Context(), `SELECT e.id,e.name,e.description,e.playlist_id,p.name,e.status,e.class,e.activated_at,e.expires_at,e.cancelled_at,e.cancellation_reason,
+		counts.affected,counts.active,counts.preparing,counts.failed,counts.suspended
+		FROM takeovers e JOIN playlists p ON p.id=e.playlist_id
+		CROSS JOIN LATERAL (SELECT count(*) AS affected,
+			count(*) FILTER (WHERE NOT x.suspended AND x.state='active') AS active,
+			count(*) FILTER (WHERE NOT x.suspended AND x.state IN ('pending','notified','preparing','ready')) AS preparing,
+			count(*) FILTER (WHERE NOT x.suspended AND x.state='failed') AS failed,
+			count(*) FILTER (WHERE x.suspended) AS suspended
+			FROM (`+takeoverScreenStatesSQL("$1")+`) x) counts
+		ORDER BY e.created_at DESC LIMIT 100`, time.Now().UTC())
 	if err != nil {
 		s.internalError(w, r, err)
 		return
 	}
 	defer rows.Close()
 	items := []map[string]any{}
+	ids := []uuid.UUID{}
 	for rows.Next() {
 		var id, playlist uuid.UUID
-		var name, description, playlistName, status, reason string
+		var name, description, playlistName, status, class, reason string
 		var activated, cancelled *time.Time
 		var expires time.Time
-		var affected, active, preparing, failed int
-		if err = rows.Scan(&id, &name, &description, &playlist, &playlistName, &status, &activated, &expires, &cancelled, &reason, &affected, &active, &preparing, &failed); err != nil {
+		var affected, active, preparing, failed, suspended int
+		if err = rows.Scan(&id, &name, &description, &playlist, &playlistName, &status, &class, &activated, &expires, &cancelled, &reason, &affected, &active, &preparing, &failed, &suspended); err != nil {
 			s.internalError(w, r, err)
 			return
 		}
-		if scoped {
-			screens, scopeErr := s.takeoverScopeScreens(r.Context(), id)
-			if scopeErr != nil {
-				s.internalError(w, r, scopeErr)
-				return
-			}
-			allowed, scopeErr := s.screenTargetsWithinScope(r.Context(), principal.User.ID, principal.User.Role, screens, nil)
-			if scopeErr != nil {
-				s.internalError(w, r, scopeErr)
-				return
-			}
-			if !allowed {
-				continue
-			}
-		}
-		items = append(items, map[string]any{"id": id, "name": name, "description": description, "playlistId": playlist, "playlistName": playlistName, "status": status, "activatedAt": activated, "expiresAt": expires, "cancelledAt": cancelled, "cancellationReason": reason, "affectedCount": affected, "activeCount": active, "preparingCount": preparing, "failedCount": failed})
+		ids = append(ids, id)
+		items = append(items, map[string]any{"id": id, "name": name, "description": description, "playlistId": playlist, "playlistName": playlistName, "status": status, "class": class, "activatedAt": activated, "expiresAt": expires, "cancelledAt": cancelled, "cancellationReason": reason, "affectedCount": affected, "activeCount": active, "preparingCount": preparing, "failedCount": failed, "suspendedCount": suspended})
 	}
 	if err := rows.Err(); err != nil {
 		s.internalError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"data": map[string]any{"items": items, "total": len(items)}})
+	rows.Close()
+	// The list keeps the takeovers the single-takeover decision would allow.
+	reached, err := s.authorizer().Reachable(r.Context(), authz.ActorFor(principal), auth.CapScreenRead, authz.KindTakeover, ids)
+	if err != nil {
+		s.writeAuthzError(w, r, err, notFoundFor(objectTakeover))
+		return
+	}
+	visible := make([]map[string]any, 0, len(items))
+	for index, item := range items {
+		if reached[ids[index]] {
+			visible = append(visible, item)
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"data": map[string]any{"items": visible, "total": len(visible)}})
 }
 
 func (s *server) getTakeover(w http.ResponseWriter, r *http.Request) {
@@ -125,7 +145,12 @@ func (s *server) getTakeover(w http.ResponseWriter, r *http.Request) {
 	}
 	var item map[string]any
 	_ = item
-	rows, err := s.db.Query(r.Context(), `SELECT es.screen_id,sc.name,es.manifest_version,es.state,es.last_updated_at,es.failure_code,es.safe_failure_message,es.prepared_at,es.activated_at,es.restored_at FROM takeover_screen_states es JOIN screens sc ON sc.id=es.screen_id WHERE es.takeover_id=$1 ORDER BY sc.name,sc.id`, id)
+	rows, err := s.db.Query(r.Context(), `SELECT x.screen_id,sc.name,x.manifest_version,x.state,x.last_updated_at,x.failure_code,x.safe_failure_message,x.prepared_at,x.activated_at,x.restored_at,
+		x.suspended,sb.id,sb.name,sb.class
+		FROM takeovers e CROSS JOIN LATERAL (`+takeoverScreenStatesSQL("$2")+`) x
+		JOIN screens sc ON sc.id=x.screen_id
+		LEFT JOIN takeovers sb ON x.suspended AND sb.id=x.effective_id
+		WHERE e.id=$1 ORDER BY sc.name,sc.id`, id, time.Now().UTC())
 	if err != nil {
 		s.internalError(w, r, err)
 		return
@@ -139,22 +164,29 @@ func (s *server) getTakeover(w http.ResponseWriter, r *http.Request) {
 		var updated time.Time
 		var code, message *string
 		var prepared, activated, restored *time.Time
-		if rows.Scan(&screen, &name, &version, &state, &updated, &code, &message, &prepared, &activated, &restored) == nil {
-			states = append(states, map[string]any{"screenId": screen, "screenName": name, "manifestVersion": version, "state": state, "lastUpdatedAt": updated, "failureCode": code, "failureMessage": message, "preparedAt": prepared, "activatedAt": activated, "restoredAt": restored})
+		var suspended bool
+		var byID *uuid.UUID
+		var byName, byClass *string
+		if rows.Scan(&screen, &name, &version, &state, &updated, &code, &message, &prepared, &activated, &restored, &suspended, &byID, &byName, &byClass) == nil {
+			var suspendedBy any
+			if byID != nil && byName != nil && byClass != nil {
+				suspendedBy = map[string]any{"id": *byID, "name": *byName, "class": *byClass}
+			}
+			states = append(states, map[string]any{"screenId": screen, "screenName": name, "manifestVersion": version, "state": state, "lastUpdatedAt": updated, "failureCode": code, "failureMessage": message, "preparedAt": prepared, "activatedAt": activated, "restoredAt": restored, "suspended": suspended, "suspendedBy": suspendedBy})
 		}
 	}
-	var name, description, status, playlistName, reason string
+	var name, description, status, class, playlistName, reason string
 	var playlist uuid.UUID
 	var activated, cancelled *time.Time
 	var expires time.Time
-	if err = s.db.QueryRow(r.Context(), `SELECT e.name,e.description,e.status,e.playlist_id,p.name,e.activated_at,e.expires_at,e.cancelled_at,e.cancellation_reason FROM takeovers e JOIN playlists p ON p.id=e.playlist_id WHERE e.id=$1`, id).Scan(&name, &description, &status, &playlist, &playlistName, &activated, &expires, &cancelled, &reason); errors.Is(err, pgx.ErrNoRows) {
+	if err = s.db.QueryRow(r.Context(), `SELECT e.name,e.description,e.status,e.class,e.playlist_id,p.name,e.activated_at,e.expires_at,e.cancelled_at,e.cancellation_reason FROM takeovers e JOIN playlists p ON p.id=e.playlist_id WHERE e.id=$1`, id).Scan(&name, &description, &status, &class, &playlist, &playlistName, &activated, &expires, &cancelled, &reason); errors.Is(err, pgx.ErrNoRows) {
 		writeError(w, 404, "takeover_not_found", "Takeover was not found.")
 		return
 	} else if err != nil {
 		s.internalError(w, r, err)
 		return
 	}
-	writeJSON(w, 200, map[string]any{"data": map[string]any{"id": id, "name": name, "description": description, "status": status, "playlistId": playlist, "playlistName": playlistName, "activatedAt": activated, "expiresAt": expires, "cancelledAt": cancelled, "cancellationReason": reason, "screens": states}})
+	writeJSON(w, 200, map[string]any{"data": map[string]any{"id": id, "name": name, "description": description, "status": status, "class": class, "playlistId": playlist, "playlistName": playlistName, "activatedAt": activated, "expiresAt": expires, "cancelledAt": cancelled, "cancellationReason": reason, "screens": states}})
 }
 
 func (s *server) activateTakeover(w http.ResponseWriter, r *http.Request) {
@@ -176,6 +208,15 @@ func (s *server) activateTakeover(w http.ResponseWriter, r *http.Request) {
 			writeError(w, 401, "reauthentication_required", "Confirm your current password before activating a takeover.")
 			return
 		}
+	}
+	class := plugin.TakeoverOperator
+	switch input.Class {
+	case "", string(plugin.TakeoverOperator):
+	case string(plugin.TakeoverEmergency):
+		class = plugin.TakeoverEmergency
+	default:
+		writeError(w, 422, "takeover_class_invalid", "A Studio Takeover is an operator or an emergency Takeover.")
+		return
 	}
 	input.Name = strings.TrimSpace(input.Name)
 	input.Description = strings.TrimSpace(input.Description)
@@ -211,9 +252,11 @@ func (s *server) activateTakeover(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 422, "takeover_playlist_not_ready", "Select a ready, non-empty playlist.")
 		return
 	}
-	// A takeover is the most disruptive thing in Studio, so scope is checked
-	// before anything is written.
-	if !s.authorizeScreenList(w, r, input.ScreenIDs, input.GroupIDs) {
+	// A takeover is the most disruptive thing in Studio, so access is
+	// checked before anything is written.
+	if !s.decide(w, r, notFoundFor(objectScreen), func(z *authz.Authorizer, actor authz.Actor) error {
+		return z.Selection(r.Context(), actor, auth.CapScreenAssign, authz.Selection{ScreenIDs: input.ScreenIDs, GroupIDs: input.GroupIDs, Peers: true})
+	}) {
 		return
 	}
 	if err := s.playlists.ValidatePresentationTargets(r.Context(), &input.PlaylistID, nil, input.ScreenIDs, input.GroupIDs); err != nil {
@@ -227,7 +270,8 @@ func (s *server) activateTakeover(w http.ResponseWriter, r *http.Request) {
 	}
 	defer tx.Rollback(r.Context())
 	result, afterCommit, err := s.takeovers.ActivateInTx(r.Context(), tx, plugin.TakeoverRequest{
-		Name: input.Name, Description: input.Description, PlaylistID: input.PlaylistID,
+		Class: class,
+		Name:  input.Name, Description: input.Description, PlaylistID: input.PlaylistID,
 		Targets:     plugin.ScreenTargets{ScreenIDs: input.ScreenIDs, GroupIDs: input.GroupIDs},
 		ActivatedBy: user.ID, ActivatedAt: now, ExpiresAt: input.ExpiresAt,
 	})
@@ -245,7 +289,7 @@ func (s *server) activateTakeover(w http.ResponseWriter, r *http.Request) {
 	}
 	s.stopAirplayForScreens(r.Context(), result.ScreenIDs, user.ID, "emergency_takeover")
 	afterCommit()
-	writeJSON(w, http.StatusCreated, map[string]any{"data": map[string]any{"id": result.ID, "status": "active", "affectedCount": result.AffectedCount, "expiresAt": input.ExpiresAt}})
+	writeJSON(w, http.StatusCreated, map[string]any{"data": map[string]any{"id": result.ID, "status": "active", "class": class, "affectedCount": result.AffectedCount, "suspendedCount": len(result.SuspendedScreenIDs), "expiresAt": input.ExpiresAt}})
 }
 
 func (s *server) cancelTakeover(w http.ResponseWriter, r *http.Request) {
@@ -264,6 +308,17 @@ func (s *server) cancelTakeover(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 422, "validation_failed", "Cancellation reason is too long.")
 		return
 	}
+	body.Reason = strings.TrimSpace(body.Reason)
+	var class plugin.TakeoverClass
+	if err := s.db.QueryRow(r.Context(), `SELECT class FROM takeovers WHERE id=$1`, id).Scan(&class); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		s.internalError(w, r, err)
+		return
+	}
+	// Ending a public warning is a deliberate act with a recorded reason.
+	if (class == plugin.TakeoverEmergency || class == plugin.TakeoverLifeSafety) && body.Reason == "" {
+		writeError(w, 422, "takeover_reason_required", "Give a reason to end an emergency Takeover.")
+		return
+	}
 	tx, err := s.db.Begin(r.Context())
 	if err != nil {
 		s.internalError(w, r, err)
@@ -276,7 +331,7 @@ func (s *server) cancelTakeover(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	user := principal.User
-	afterCommit, err := s.takeovers.CancelInTx(r.Context(), tx, id, user.ID, strings.TrimSpace(body.Reason))
+	afterCommit, err := s.takeovers.CancelInTx(r.Context(), tx, id, user.ID, body.Reason)
 	if errors.Is(err, takeovers.ErrInactive) {
 		writeError(w, 409, "takeover_expired", "Takeover is no longer active.")
 		return
@@ -680,9 +735,11 @@ func (s *server) expireCommands(r *http.Request) {
 	_, _ = s.db.Exec(r.Context(), `DELETE FROM player_commands WHERE completed_at<now()-make_interval(days=>$1)`, s.operations.CommandRetentionDays)
 }
 
-// Command enqueueing lives here, once. Bulk sending goes through the same
-// function as single sending, so the pending-command limit, the idempotency
-// key, the audit entries, and the socket wake cannot drift apart.
+// Command enqueueing lives in devices.EnqueuePlayerCommand, once. Bulk
+// sending, single sending, and granted package services go through the
+// same function, so the pending-command limit, the idempotency key, the
+// audit entries, and the socket wake cannot drift apart. These errors
+// are the HTTP layer's stable names for the domain failures.
 var (
 	errScreenNotFound  = errors.New("screen not found")
 	errCommandLimit    = errors.New("pending command limit reached")
@@ -693,74 +750,21 @@ var (
 )
 
 func (s *server) queueCommand(ctx context.Context, screen, user uuid.UUID, commandType string, payload []byte, idempotencyKey uuid.UUID) (uuid.UUID, time.Time, error) {
-	tx, err := s.db.Begin(ctx)
-	if err != nil {
-		return uuid.Nil, time.Time{}, err
-	}
-	defer tx.Rollback(ctx) //nolint:errcheck
-
-	// The quota is a per-screen invariant. Serialize the idempotency lookup,
-	// pending count and insert so concurrent requests cannot both observe the
-	// same slot and overfill the queue.
-	if _, err = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('tilecast.command.'||$1))`, screen.String()); err != nil {
-		return uuid.Nil, time.Time{}, err
-	}
-
-	var org uuid.UUID
-	var platform string
-	if err = tx.QueryRow(ctx, `SELECT organization_id,platform FROM screens WHERE id=$1`, screen).Scan(&org, &platform); errors.Is(err, pgx.ErrNoRows) {
+	id, expires, err := s.devices.EnqueuePlayerCommand(ctx, screen, &user, commandType, payload, idempotencyKey,
+		s.operations.MaxPendingCommands, s.runtimeIntContext(ctx, "commands.default_expiry_minutes", s.operations.DefaultCommandExpiryMinutes))
+	if errors.Is(err, devices.ErrCommandScreenNotFound) {
 		return uuid.Nil, time.Time{}, errScreenNotFound
-	} else if err != nil {
-		return uuid.Nil, time.Time{}, err
 	}
-	// One check for every way a command is queued. A Browser Player performs
-	// only the command types its capability matrix lists.
-	if !devices.PlatformSupportsCommand(platform, commandType) {
-		return uuid.Nil, time.Time{}, errCommandUnsupported
-	}
-
-	// Idempotent retries return the original command even when the queue is now
-	// full; they do not consume another slot or create a second audit entry.
-	var existing uuid.UUID
-	var existingExpires time.Time
-	var sameType, samePayload bool
-	err = tx.QueryRow(ctx, `SELECT id,expires_at,type=$3,payload=$4::jsonb FROM player_commands WHERE screen_id=$1 AND idempotency_key=$2`, screen, idempotencyKey, commandType, string(payload)).Scan(&existing, &existingExpires, &sameType, &samePayload)
-	if err == nil {
-		if !sameType || !samePayload {
-			return uuid.Nil, time.Time{}, errCommandConflict
-		}
-		if err = tx.Commit(ctx); err != nil {
-			return uuid.Nil, time.Time{}, err
-		}
-		return existing, existingExpires, nil
-	}
-	if !errors.Is(err, pgx.ErrNoRows) {
-		return uuid.Nil, time.Time{}, err
-	}
-
-	var pending int
-	if err = tx.QueryRow(ctx, `SELECT count(*) FROM player_commands WHERE screen_id=$1 AND state IN ('pending','delivered','acknowledged','running') AND expires_at>now()`, screen).Scan(&pending); err != nil {
-		return uuid.Nil, time.Time{}, err
-	}
-	if pending >= s.operations.MaxPendingCommands {
+	if errors.Is(err, devices.ErrCommandLimit) {
 		return uuid.Nil, time.Time{}, errCommandLimit
 	}
-
-	id := uuid.New()
-	expires := time.Now().Add(time.Duration(s.runtimeIntContext(ctx, "commands.default_expiry_minutes", s.operations.DefaultCommandExpiryMinutes)) * time.Minute)
-	if err = tx.QueryRow(ctx, `INSERT INTO player_commands(id,organization_id,screen_id,type,payload,idempotency_key,created_by,expires_at)VALUES($1,$2,$3,$4,$5::jsonb,$6,$7,$8) RETURNING id,expires_at`, id, org, screen, commandType, string(payload), idempotencyKey, user, expires).Scan(&id, &expires); err != nil {
-		return uuid.Nil, time.Time{}, err
+	if errors.Is(err, devices.ErrCommandConflict) {
+		return uuid.Nil, time.Time{}, errCommandConflict
 	}
-	if err = tx.Commit(ctx); err != nil {
-		return uuid.Nil, time.Time{}, err
+	if errors.Is(err, devices.ErrCommandUnsupported) {
+		return uuid.Nil, time.Time{}, errCommandUnsupported
 	}
-
-	_, _ = s.db.Exec(ctx, `INSERT INTO audit_logs(id,user_id,action,resource_type,resource_id)VALUES($1,$2,'command.created','player_command',$3)`, uuid.New(), user, id.String())
-	if action := map[string]string{"clear_media_cache": "media.cache_clear_requested", "clear_website_data": "website.data_clear_requested", "disable_playback": "playback.disable_requested", "enable_playback": "playback.enable_requested"}[commandType]; action != "" {
-		_, _ = s.db.Exec(ctx, `INSERT INTO audit_logs(id,user_id,action,resource_type,resource_id)VALUES($1,$2,$3,'screen',$4)`, uuid.New(), user, action, screen.String())
-	}
-	s.devices.Notify(screen, map[string]any{"type": "commands.available"})
-	return id, expires, nil
+	return id, expires, err
 }
 
 // EnqueueCommand satisfies fleetops.CommandEnqueuer. Each screen gets its own

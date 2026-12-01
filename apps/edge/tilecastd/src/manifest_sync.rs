@@ -65,7 +65,8 @@ impl PrepareError {
     }
 
     /// Deterministic for this exact manifest: retrying cannot change the
-    /// outcome, so the player waits for a new target.
+    /// outcome, so the player waits for a new target. Resource failures
+    /// are retryable: an origin may recover the exact verified bytes.
     pub fn is_final(&self) -> bool {
         matches!(self, Self::Manifest(_))
     }
@@ -93,3 +94,17 @@ pub async fn prepare_target<P: SourcePlan>(
 }
 
 pub use player_core::SharedManifestPreparationStatus as SharedPreparationStatus;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn frame_resource_failures_are_retryable() {
+        for failure in
+            [PreparationError::FrameMissing, PreparationError::FrameDigestInvalid, PreparationError::FrameFetchFailed]
+        {
+            assert!(!PrepareError::Fetch(failure).is_final());
+        }
+    }
+}

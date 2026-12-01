@@ -20,6 +20,7 @@ import {
 } from "../content/dataSourceProviderMeta";
 import { DataSourcesPage } from "./DataSourcesPage";
 import userEvent from "@testing-library/user-event";
+import { builtinCapabilities } from "../test/capabilities";
 
 // The page renders a card list for narrow screens and a table for wide ones,
 // and hides one with CSS. jsdom applies no CSS, so tests read the table.
@@ -30,6 +31,7 @@ vi.mock("../auth/AuthProvider", () => ({
     status: {
       csrfToken: "csrf-token",
       user: { id: "user-1", role: "administrator" },
+      capabilities: builtinCapabilities("administrator"),
     },
   }),
 }));
@@ -37,6 +39,7 @@ vi.mock("../auth/AuthProvider", () => ({
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 // A release-defined Data Source whose provider ID is NOT present in any TypeScript union,
@@ -169,6 +172,12 @@ describe("Data Source card actions", () => {
     const duplicate = vi
       .spyOn(api, "duplicateDataSource")
       .mockResolvedValue({ ...source, id: "source-2" });
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(any-hover: hover) and (any-pointer: fine)",
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
     renderPage();
     fireEvent.contextMenu(await (await desktop()).findByText("District news"));
     fireEvent.click(screen.getByRole("menuitem", { name: "Duplicate" }));

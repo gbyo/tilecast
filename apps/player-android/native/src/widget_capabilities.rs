@@ -19,6 +19,7 @@ pub const WIDGET_COMPONENTS: &[(&str, u32)] = &[
     ("widget.tilecast.chart", 1),
     ("widget.tilecast.clock", 2),
     ("widget.tilecast.countdown", 1),
+    ("widget.tilecast.event-scroller", 1),
     ("widget.tilecast.image-notice", 1),
     ("widget.tilecast.list", 1),
     ("widget.tilecast.menu-board", 1),
@@ -32,5 +33,5 @@ pub const WIDGET_COMPONENTS: &[(&str, u32)] = &[
     ("widget.tilecast.text", 1),
     ("widget.tilecast.ticker", 1),
     ("widget.tilecast.timeline", 1),
-    ("widget.tilecast.weather", 1),
+    ("widget.tilecast.weather", 2),
 ];

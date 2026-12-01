@@ -27,7 +27,7 @@ use player_cas::ContentStore;
 use player_cas::space::SpaceProbe as _;
 use player_client::AuthenticatedServer;
 use player_core::{
-    ActivityEvent, ActivityHandle, ActivitySignal, ConfigurationHost, LiveFrame, NativeConfiguration, ServerLinkState,
+    ActivityEvent, ActivityHandle, ActivitySignal, ConfigurationHost, NativeConfiguration, ServerLinkState,
     SharedManifestPreparationStatus,
 };
 use player_state::StateDb;
@@ -65,7 +65,7 @@ pub struct LinkSignals {
     pub sync_request: Arc<AtomicU64>,
     pub sync_done: watch::Sender<(u64, bool)>,
     pub live_stream_wake: Arc<Notify>,
-    pub live_frames: watch::Sender<Option<LiveFrame>>,
+    pub live_outbox: Arc<player_core::LiveOutbox>,
     pub status_due: Arc<AtomicBool>,
     pub manifest_item_boundary: Arc<AtomicBool>,
     /// The selection gate in force, published by the selection driver:
@@ -111,7 +111,7 @@ impl Default for LinkSignals {
             sync_request: Arc::new(AtomicU64::new(0)),
             sync_done: watch::Sender::new((0, false)),
             live_stream_wake: Arc::new(Notify::new()),
-            live_frames: watch::Sender::new(None),
+            live_outbox: Arc::default(),
             status_due: Arc::new(AtomicBool::new(false)),
             manifest_item_boundary: Arc::new(AtomicBool::new(false)),
             gate: Arc::new(Mutex::new(None)),
@@ -141,8 +141,38 @@ pub struct AndroidServerLinkHost {
     observations: crate::observations::PlatformObservations,
     manifest_facts: crate::manifest_host::SharedManifestFacts,
     clock: player_types::time::SharedClock,
+    manifest_wake: Arc<Notify>,
+    pairing_wake: Arc<Notify>,
     state_dir: PathBuf,
     started_at: std::time::Instant,
+}
+
+/// Whether an active window closes within `prepare_seconds`. Zero
+/// disables the preparation status.
+pub fn shutdown_preparing_at(hours: Option<&player_core::ActiveHours>, prepare_seconds: u64, now_ms: i64) -> bool {
+    if prepare_seconds == 0 {
+        return false;
+    }
+    let result = player_core::evaluate_active_hours(hours, now_ms);
+    let window_ms = i64::try_from(prepare_seconds).unwrap_or(i64::MAX).saturating_mul(1_000);
+    result.active && result.ms_until_transition.is_some_and(|remaining| remaining <= window_ms)
+}
+
+/// When the next active window opens (wall ms), or `None` when the schedule
+/// is always active. `evaluate_active_hours` reports the next window edge,
+/// which can be a closing edge outside a selected day, so this walks edges
+/// until the schedule is active. A week of windows needs at most a few edges;
+/// the bound only guards against a degenerate schedule.
+pub fn next_active_start_ms(hours: Option<&player_core::ActiveHours>, now_ms: i64) -> Option<i64> {
+    let mut at = now_ms;
+    for _ in 0..32 {
+        let result = player_core::evaluate_active_hours(hours, at);
+        if result.active {
+            return (at != now_ms).then_some(at);
+        }
+        at = at.checked_add(result.ms_until_transition?)?;
+    }
+    None
 }
 
 fn renderer_snapshot(
@@ -195,6 +225,15 @@ fn playback_state(renderer: &crate::renderer::RendererSnapshot, presentation_sta
 }
 
 impl AndroidServerLinkHost {
+    fn shutdown_preparing(&self) -> bool {
+        let Some(config) = self.config.effective() else { return false };
+        shutdown_preparing_at(
+            config.native.active_hours.as_ref(),
+            config.platform.power.shutdown_prepare_seconds,
+            self.clock.now().unix_millis(),
+        )
+    }
+
     #[allow(clippy::too_many_arguments)]
     pub fn new(
         core: player_core::PlayerCore,
@@ -212,6 +251,8 @@ impl AndroidServerLinkHost {
         observations: crate::observations::PlatformObservations,
         manifest_facts: crate::manifest_host::SharedManifestFacts,
         clock: player_types::time::SharedClock,
+        manifest_wake: Arc<Notify>,
+        pairing_wake: Arc<Notify>,
         state_dir: PathBuf,
     ) -> Self {
         Self {
@@ -230,6 +271,8 @@ impl AndroidServerLinkHost {
             observations,
             manifest_facts,
             clock,
+            manifest_wake,
+            pairing_wake,
             state_dir,
             started_at: std::time::Instant::now(),
         }
@@ -257,6 +300,7 @@ impl AndroidServerLinkHost {
 
         let snapshot = renderer_snapshot(&self.renderer);
         let locked = self.engine.lock().await;
+        let native_services = locked.native_plugin_capabilities();
         let current = locked.current_activation();
         // Capability advertisement follows the live renderer's ready
         // report; before any renderer proves itself the fresh-process
@@ -272,6 +316,10 @@ impl AndroidServerLinkHost {
         // The heartbeat carries one table; Widget components overlay the
         // declarative names, as the legacy merge did.
         for (name, version) in advertised.widget_components() {
+            native.insert(name, serde_json::json!(version));
+        }
+        // Native plugin services this build provides, reported as they are.
+        for (name, version) in native_services {
             native.insert(name, serde_json::json!(version));
         }
         let schemas = advertised.presentation_schemas();
@@ -352,13 +400,21 @@ impl AndroidServerLinkHost {
             heartbeat["lastSuccessfulSyncAt"] = serde_json::json!(synced.to_string());
         }
         // The rest gate is off-hours; anything else (including the
-        // disabled gate, which has its own playback signal) is active.
+        // disabled gate, which has its own playback signal) is active,
+        // or preparing when the window closes within the configured
+        // `power.shutdown_prepare_seconds`.
         let gated_rest = self
             .gate
             .lock()
             .unwrap_or_else(|error| error.into_inner())
             .is_some_and(|state| state.gate == ActivationGateName::Rest);
-        heartbeat["activeHoursState"] = serde_json::json!(if gated_rest { "off_hours" } else { "active" });
+        heartbeat["activeHoursState"] = serde_json::json!(if gated_rest {
+            "off_hours"
+        } else if self.shutdown_preparing() {
+            "shutdown_preparing"
+        } else {
+            "active"
+        });
         // Platform observations fill only what Core did not set.
         crate::observations::merge_observations(&mut heartbeat, &self.observations);
         if let Some(sdk) = number("androidSdk") {
@@ -389,28 +445,6 @@ impl AndroidServerLinkHost {
                 heartbeat["deviceClockOffsetSeconds"] = serde_json::json!(offset);
             }
         }
-        if let Ok(Some(bound)) = self.state.run(|connection| player_state::repo::binding::get(connection)).await
-            && let Some(screen_id) = bound.screen_id
-        {
-            let binding = player_state::repo::manifests::Binding {
-                installation_id: bound.installation_id,
-                screen_id,
-                server_url: bound.server_url,
-            };
-            for (stage, field) in [
-                (player_state::repo::manifests::Stage::Active, "activeManifestVersion"),
-                (player_state::repo::manifests::Stage::Pending, "pendingManifestVersion"),
-            ] {
-                let stage_binding = binding.clone();
-                if let Ok(Some(stored)) = self
-                    .state
-                    .run(move |connection| player_state::repo::manifests::get_for(connection, stage, &stage_binding))
-                    .await
-                {
-                    heartbeat[field] = serde_json::json!(stored.version);
-                }
-            }
-        }
         if let Some(revision) = self.config.accepted_revision() {
             heartbeat["activeConfigRevision"] = serde_json::json!(revision);
         }
@@ -422,6 +456,11 @@ impl AndroidServerLinkHost {
                 heartbeat["lastPlaybackError"] = serde_json::json!(error);
             }
             heartbeat["safeMode"] = serde_json::json!(snapshot.safe_mode);
+            // A renderer the host could not load or register: the same
+            // field Edge uses, so Studio's "Last renderer failure" names it.
+            if let Some(fault) = snapshot.host_fault.as_deref() {
+                heartbeat["lastRendererFailure"] = serde_json::json!(fault);
+            }
         }
         if let Ok(status) = self.state.run(|connection| player_state::repo::config::status(connection)).await
             && let Some(code) = status.last_error_code
@@ -429,11 +468,7 @@ impl AndroidServerLinkHost {
             heartbeat["configurationError"] = serde_json::json!(code);
         }
         let preparation = self.preparation.lock().unwrap_or_else(|error| error.into_inner()).clone();
-        if let Some(reason) =
-            preparation.reason.filter(|_| matches!(preparation.state, "failed" | "incompatible" | "invalid"))
-        {
-            heartbeat["lastSynchronizationError"] = serde_json::json!(reason.chars().take(240).collect::<String>());
-        }
+        player_core::ManifestReport::read(&self.state, &preparation).await.apply(&mut heartbeat);
         if let Some(last) = self.commands.lock().unwrap_or_else(|error| error.into_inner()).clone() {
             heartbeat["lastCommandId"] = serde_json::json!(last.id);
             heartbeat["lastCommandState"] = serde_json::json!(last.state);
@@ -458,6 +493,9 @@ impl ConfigurationHost for AndroidServerLinkHost {
 
     async fn install_configuration(&self, projection: Option<Self::Projection>) {
         ConfigurationHost::install_configuration(&*self.config, projection).await;
+        if let Some(config) = self.config.effective() {
+            self.engine.lock().await.set_clear_website_data_on_start(config.runtime.website.clear_on_restart);
+        }
     }
 }
 
@@ -473,6 +511,7 @@ impl player_core::ServerLinkHost for AndroidServerLinkHost {
             self.engine.clone(),
             self.clock.clone(),
             self.manifest_facts.clone(),
+            self.manifest_wake.clone(),
         ))
     }
 
@@ -486,6 +525,10 @@ impl player_core::ServerLinkHost for AndroidServerLinkHost {
 
     fn record_activity(&self, event: ActivityEvent) {
         self.activity.record(event);
+    }
+
+    fn credential_rejected(&self) {
+        self.pairing_wake.notify_one();
     }
 
     async fn heartbeat(&self) -> serde_json::Value {
@@ -513,6 +556,42 @@ mod tests {
     use player_state::repo::cas::{Domain, SourceKind};
     use player_state::{OpenOptions, StateDb};
     use player_types::Sha256Digest;
+
+    #[test]
+    fn shutdown_preparing_covers_only_the_configured_window_before_rest() {
+        // Every day 08:00-17:00 UTC.
+        let hours = player_core::ActiveHours {
+            timezone: "UTC".into(),
+            days: (1..=7).collect(),
+            start_minutes: Some(8 * 60),
+            end_minutes: Some(17 * 60),
+        };
+        let at = |time: &str| Timestamp::parse(&format!("2026-09-24T{time}Z")).expect("valid test time").unix_millis();
+        assert!(shutdown_preparing_at(Some(&hours), 60, at("16:59:30")));
+        assert!(!shutdown_preparing_at(Some(&hours), 60, at("16:58:00")));
+        assert!(!shutdown_preparing_at(Some(&hours), 0, at("16:59:30")));
+        // Off-hours approaching the start is not a preparation window.
+        assert!(!shutdown_preparing_at(Some(&hours), 60, at("07:59:30")));
+        assert!(!shutdown_preparing_at(None, 60, at("16:59:30")));
+    }
+
+    #[test]
+    fn next_active_start_skips_edges_on_unselected_days() {
+        // Mondays only, 09:00-17:00 UTC. 2026-09-22 is a Tuesday.
+        let hours = player_core::ActiveHours {
+            timezone: "UTC".into(),
+            days: vec![1],
+            start_minutes: Some(9 * 60),
+            end_minutes: Some(17 * 60),
+        };
+        let at = |stamp: &str| Timestamp::parse(stamp).expect("valid test timestamp").unix_millis();
+        assert_eq!(next_active_start_ms(Some(&hours), at("2026-09-22T10:00:00Z")), Some(at("2026-09-28T09:00:00Z")));
+        // After the window closes on an active day.
+        assert_eq!(next_active_start_ms(Some(&hours), at("2026-09-21T18:00:00Z")), Some(at("2026-09-28T09:00:00Z")));
+        // Inside a window, and for an always-active schedule, there is no start to wait for.
+        assert_eq!(next_active_start_ms(Some(&hours), at("2026-09-21T10:00:00Z")), None);
+        assert_eq!(next_active_start_ms(None, at("2026-09-21T10:00:00Z")), None);
+    }
 
     const FACTS: &str = r#"{
         "platform": "android-tv", "manufacturer": "test", "model": "test",
@@ -584,6 +663,8 @@ mod tests {
             signals.observations.clone(),
             signals.manifest_facts.clone(),
             clock,
+            signals.manifest_wake.clone(),
+            Arc::new(Notify::new()),
             dir.to_path_buf(),
         );
         (host, signals, commands, renderer, engine, store)
@@ -632,6 +713,7 @@ mod tests {
             "deviceClockOffsetSeconds",
             "currentItemId",
             "lastPlaybackError",
+            "lastRendererFailure",
         ] {
             assert!(heartbeat.get(key).is_none(), "{key}: {}", heartbeat);
         }
@@ -663,6 +745,16 @@ mod tests {
         let heartbeat = host.build_heartbeat().await;
         assert_eq!(heartbeat["playbackState"], "safe_mode");
         assert_eq!(heartbeat["safeMode"], true);
+    }
+
+    #[tokio::test]
+    async fn a_host_reported_renderer_fault_reaches_player_health() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let (host, _signals, _, renderer, _, _) = scratch(dir.path(), FACTS).await;
+        renderer.lock().expect("lock").host_fault = Some("registration_core_unavailable".to_owned());
+        let heartbeat = host.build_heartbeat().await;
+        // The same field Edge uses, so Studio's "Last renderer failure" names it.
+        assert_eq!(heartbeat["lastRendererFailure"], "registration_core_unavailable");
     }
 
     #[tokio::test]

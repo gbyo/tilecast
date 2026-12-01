@@ -106,6 +106,7 @@ function frame(props: {
   asset: Asset;
   onReady?: () => void;
   onError?: () => void;
+  transparentBackdrop?: boolean;
 }) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -120,6 +121,7 @@ function frame(props: {
         csrfToken="test-csrf"
         regional={{ locale: "en-US", timezone: "UTC" }}
         className="stage"
+        transparentBackdrop={props.transparentBackdrop}
         onReady={onReady}
         onError={onError}
       />
@@ -140,6 +142,25 @@ function emptyRecords() {
 }
 
 describe("PlaylistWidgetPreview", () => {
+  it.each([false, true])(
+    "uses the requested playlist backdrop (transparent=%s)",
+    async (transparentBackdrop) => {
+      vi.spyOn(api, "asset").mockResolvedValue(widgetAsset("clock"));
+      vi.spyOn(api, "contentDefinitions").mockResolvedValue(catalog());
+      vi.spyOn(api, "settings").mockResolvedValue({ values: {} } as never);
+      const view = frame({
+        asset: widgetAsset("clock"),
+        transparentBackdrop,
+      });
+      const preview = await view.findByRole("img", {
+        name: "Live Widget preview",
+      });
+      expect(preview.style.backgroundColor).toBe(
+        transparentBackdrop ? "transparent" : "rgb(0, 0, 0)",
+      );
+    },
+  );
+
   it("renders a migrated Widget through its real Web Component", async () => {
     vi.spyOn(api, "asset").mockResolvedValue(widgetAsset("clock"));
     vi.spyOn(api, "contentDefinitions").mockResolvedValue(catalog());

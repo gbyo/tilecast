@@ -25,8 +25,8 @@ const gridClassName =
   "grid grid-cols-1 gap-4 @md:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4";
 
 /**
- * The loaded Widgets in the chosen view. Desktop list mode is a table; phones
- * get a native list instead of a horizontally scrolling table.
+ * The loaded Widgets in the chosen view. Desktop list mode is a table; narrow
+ * workspaces get a native list instead of a horizontally scrolling table.
  */
 export function WidgetLibrary({
   items,
@@ -35,6 +35,8 @@ export function WidgetLibrary({
   canManage,
   duplicating,
   onDuplicate,
+  onDelete,
+  deleting = false,
 }: {
   items: readonly Asset[];
   definitions: ReadonlyMap<string, WidgetDefinition>;
@@ -42,6 +44,8 @@ export function WidgetLibrary({
   canManage: boolean;
   duplicating: boolean;
   onDuplicate: (asset: Asset) => void;
+  onDelete?: (asset: Asset) => void;
+  deleting?: boolean;
 }) {
   const { t } = useTranslation(["content", "common"]);
   const locale = useFormatLocale();
@@ -76,6 +80,20 @@ export function WidgetLibrary({
             ]
           : []),
       ],
+    },
+    {
+      actions: onDelete
+        ? [
+            {
+              id: "delete",
+              label: t("widgets.editor.actions.delete"),
+              icon: "delete",
+              role: "destructive",
+              disabled: deleting,
+              onSelect: () => onDelete(asset),
+            },
+          ]
+        : [],
     },
   ];
 

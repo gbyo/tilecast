@@ -36,7 +36,7 @@ class PlayerCoreHostTest {
         var reports = mutableListOf<String>()
         var recoveries = mutableListOf<String>()
         override fun version(): String? = versionPayload
-        override fun open(filesDir: String, userAgent: String, handler: CoreBridgeHandler): Long {
+        override fun open(filesDir: String, userAgent: String, setupRelay: String, handler: CoreBridgeHandler): Long {
             openError?.let { throw it }
             openedWith = filesDir
             openedAgent = userAgent
@@ -139,7 +139,7 @@ class PlayerCoreHostTest {
 
     private fun handlerFactory(dir: File, credentials: FakeCredentials = FakeCredentials()): CoreHandlerFactory =
         CoreHandlerFactory { sink ->
-            CoreBridgeHandler(credentials, File(dir, "player-core/pairing.json"), facts(), sink)
+            CoreBridgeHandler(credentials, File(dir, "player-core/pairing.json"), { facts() }, sink)
         }
 
     @Test fun startsAndStopsThroughReady() = runTest {
@@ -233,6 +233,9 @@ class PlayerCoreHostTest {
         )
         assertTrue(status.cachedFallbackAvailable)
         assertEquals("2026-10-05T01:00:00Z", status.nextTransitionAt)
+        val revoked = CoreHostStatus.parse("""{"ok":true,"bridge":3,"paired":false,"serverUrl":null,"retainedServerUrl":"https://signs.example"}""")
+        assertEquals(null, revoked.serverUrl)
+        assertEquals("https://signs.example", revoked.retainedServerUrl)
     }
 
     @Test fun resetPairingClearsProjectedState() = runTest {
@@ -241,7 +244,7 @@ class PlayerCoreHostTest {
         var sink: ((String) -> Unit)? = null
         val factory = CoreHandlerFactory { found ->
             sink = found
-            CoreBridgeHandler(FakeCredentials(), File(dir, "pairing.json"), facts(), found)
+            CoreBridgeHandler(FakeCredentials(), File(dir, "pairing.json"), { facts() }, found)
         }
         val host = PlayerCoreHost.forTesting(dir, bridge, factory)
         host.start()
@@ -435,7 +438,19 @@ class PlayerCoreHostTest {
         assertEquals(CorePairingState.Unknown, CorePairingState.parse(null))
         assertEquals(CorePairingState.Unknown, CorePairingState.parse("nope"))
         assertEquals(CorePairingState.Paired, CorePairingState.parse("""{"state":"paired"}"""))
-        assertEquals(CorePairingState.Setup, CorePairingState.parse("""{"state":"setup"}"""))
+        assertEquals(CorePairingState.Setup(), CorePairingState.parse("""{"state":"setup"}"""))
+        assertEquals(
+            CorePairingState.Setup(CorePhoneSetup.Ready("https://setup.tilecast.org/#v=1", rejected = true)),
+            CorePairingState.parse("""{"state":"setup","phoneSetup":{"state":"ready","url":"https://setup.tilecast.org/#v=1","rejected":true}}"""),
+        )
+        assertEquals(
+            CorePairingState.Setup(CorePhoneSetup.Paused),
+            CorePairingState.parse("""{"state":"setup","phoneSetup":{"state":"paused"}}"""),
+        )
+        assertEquals(
+            CorePairingState.Setup(null),
+            CorePairingState.parse("""{"state":"setup","phoneSetup":{"state":"scanning"}}"""),
+        )
         assertEquals(
             CorePairingState.Waiting("C", "U", null, null, null),
             CorePairingState.parse("""{"state":"waiting","code":"C","approvalUrl":"U"}"""),
@@ -505,11 +520,21 @@ class PlayerCoreHostTest {
         assertEquals("result_unparseable", CoreRecoveryResult.parse("{nope").code)
     }
 
+    @Test fun metadataRefreshesAfterDisplayRotationWithoutRestartingCore() {
+        var current = facts()
+        val handler = CoreBridgeHandler(FakeCredentials(), File(filesDir(), "pairing.json"), { current }, {})
+        assertTrue(handler.deviceMetadata().contains("\"screenWidth\":1920"))
+        current = current.copy(screenWidth = 1080, screenHeight = 1920)
+        val rotated = handler.deviceMetadata()
+        assertTrue(rotated.contains("\"screenWidth\":1080"))
+        assertTrue(rotated.contains("\"screenHeight\":1920"))
+    }
+
     @Test fun handlerRoundTripsStores() {
         val dir = filesDir()
         val credentials = FakeCredentials()
         val seen = mutableListOf<String>()
-        val handler = CoreBridgeHandler(credentials, File(dir, "pairing.json"), facts(), seen::add)
+        val handler = CoreBridgeHandler(credentials, File(dir, "pairing.json"), { facts() }, seen::add)
         assertEquals(null, handler.credentialLoad())
         assertEquals(0, handler.credentialSave("secret"))
         assertEquals("secret", handler.credentialLoad())

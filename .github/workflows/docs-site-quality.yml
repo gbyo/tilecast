@@ -1,0 +1,49 @@
+name: Website quality
+
+on:
+  pull_request:
+    paths:
+      - "apps/docs/**"
+      - "e2e/docs-site/**"
+      - "packages/design-tokens/**"
+      - ".github/logos/**"
+      - ".github/workflows/docs-site-quality.yml"
+      - "package.json"
+      - "package-lock.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  website:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run docs:build
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npx playwright test -c e2e/docs-site/playwright.config.ts
+      - name: Lighthouse baseline (advisory)
+        if: success() || failure()
+        continue-on-error: true
+        working-directory: apps/docs
+        run: npx --yes @lhci/cli@0.14.0 autorun
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: website-quality-reports
+          path: |
+            apps/docs/lighthouse-reports/
+            test-results/
+          if-no-files-found: ignore

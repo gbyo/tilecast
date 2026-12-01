@@ -27,11 +27,12 @@ func TestSessionLifecycleAndLatestFrameDelivery(t *testing.T) {
 	now := time.Date(2026, 7, 30, 12, 0, 0, 0, time.UTC)
 	service.now = func() time.Time { return now }
 
-	session := service.Start(screenID)
+	session := service.Start(screenID, nil)
 	if !session.Active || session.FrameIntervalMillis != 125 || notifier.count != 1 {
 		t.Fatalf("unexpected session: %+v notifications=%d", session, notifier.count)
 	}
-	frames, done, cancel, err := service.Subscribe(screenID, session.ID)
+	subscription, cancel, err := service.Subscribe(screenID, session.ID)
+	frames, done := subscription.Frames, subscription.Done
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,8 +93,8 @@ func TestReplacedSessionIsDistinctFromExpiredSession(t *testing.T) {
 	now := time.Now().UTC()
 	service.now = func() time.Time { return now }
 	screenID := uuid.New()
-	first := service.Start(screenID)
-	second := service.Start(screenID)
+	first := service.Start(screenID, nil)
+	second := service.Start(screenID, nil)
 	if first.ID == second.ID {
 		t.Fatal("replacement reused a session id")
 	}
@@ -135,8 +136,9 @@ func TestExpiredSessionStopsSubscribers(t *testing.T) {
 	now := time.Now().UTC()
 	service.now = func() time.Time { return now }
 	screenID := uuid.New()
-	session := service.Start(screenID)
-	_, done, cancel, err := service.Subscribe(screenID, session.ID)
+	session := service.Start(screenID, nil)
+	subscription, cancel, err := service.Subscribe(screenID, session.ID)
+	done := subscription.Done
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -150,5 +152,52 @@ func TestExpiredSessionStopsSubscribers(t *testing.T) {
 	case <-done:
 	default:
 		t.Fatal("expired session did not stop subscribers")
+	}
+}
+
+func TestLegacyPlayersKeepTheirMJPEGBounds(t *testing.T) {
+	screenID := uuid.New()
+	service := NewService(nil)
+	initial := service.Start(screenID, nil)
+	if initial.MaxWidth != 640 || initial.MaxHeight != 640 || initial.FrameIntervalMillis != 125 || initial.Profile != "" || initial.Transport != TransportMJPEG {
+		t.Fatalf("unexpected default profile: %+v", initial)
+	}
+	// An older Edge Player names the retired 540p10 query on every poll.
+	upgraded := service.SelectProfile(screenID, LegacyEdgeProfiles(), nil)
+	if upgraded.ID != initial.ID || upgraded.Profile != ProfileMJPEG540p10 || upgraded.MaxWidth != 960 || upgraded.MaxHeight != 960 || upgraded.FrameIntervalMillis != 100 || upgraded.MaxFrameBytes != 100*1024 || upgraded.Codec != "" {
+		t.Fatalf("bad negotiated profile: %+v", upgraded)
+	}
+	jpeg := []byte{0xff, 0xd8, 1, 0xff, 0xd9}
+	if err := service.Publish(screenID, initial.ID, Frame{CapturedAt: time.Now(), Width: 960, Height: 540, JPEG: jpeg}); err != nil {
+		t.Fatalf("upgraded frame rejected: %v", err)
+	}
+	if err := service.Publish(screenID, initial.ID, Frame{CapturedAt: time.Now(), Width: 961, Height: 540, JPEG: jpeg}); !errors.Is(err, ErrInvalidFrame) {
+		t.Fatalf("oversized frame accepted: %v", err)
+	}
+	other := uuid.New()
+	legacy := service.Start(other, nil)
+	if selected := service.SelectProfile(other, nil, nil); selected.Profile != ProfileMJPEG360p8 {
+		t.Fatalf("a Player that says nothing got %+v", selected)
+	}
+	if err := service.Publish(other, legacy.ID, Frame{CapturedAt: time.Now(), Width: 960, Height: 540, JPEG: jpeg}); !errors.Is(err, ErrInvalidFrame) {
+		t.Fatalf("unnegotiated high resolution accepted: %v", err)
+	}
+}
+
+// Portrait bounds are independent of landscape orientation.
+func TestPortraitMjpegProfilesPreserveFullFrame(t *testing.T) {
+	screenID := uuid.New()
+	service := NewService(nil)
+	session := service.Start(screenID, nil)
+	jpeg := []byte{0xff, 0xd8, 0xff, 0xd9}
+	if session.MaxWidth != 640 || session.MaxHeight != 640 {
+		t.Fatalf("unexpected legacy bounds: %dx%d", session.MaxWidth, session.MaxHeight)
+	}
+	if err := service.Publish(screenID, session.ID, Frame{CapturedAt: time.Now(), Width: 360, Height: 640, JPEG: jpeg}); err != nil {
+		t.Fatalf("portrait frame rejected: %v", err)
+	}
+	service.SelectProfile(screenID, LegacyEdgeProfiles(), nil)
+	if err := service.Publish(screenID, session.ID, Frame{CapturedAt: time.Now(), Width: 540, Height: 960, JPEG: jpeg}); err != nil {
+		t.Fatalf("higher resolution portrait frame rejected: %v", err)
 	}
 }

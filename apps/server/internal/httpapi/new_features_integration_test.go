@@ -2,16 +2,21 @@ package httpapi
 
 import (
 	"context"
+	"encoding/json"
 	"log/slog"
+	"net/http"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tilecast/tilecast/apps/server/internal/approvals"
 	"github.com/tilecast/tilecast/apps/server/internal/auth"
+	"github.com/tilecast/tilecast/apps/server/internal/authz"
 	"github.com/tilecast/tilecast/apps/server/internal/contenthealth"
 	"github.com/tilecast/tilecast/apps/server/internal/database"
 	"github.com/tilecast/tilecast/apps/server/internal/devices"
@@ -232,7 +237,7 @@ func TestNewFeatureQueries(t *testing.T) {
 		if preview.GroupAddedCount != 1 {
 			t.Errorf("group added %d screens, want 1", preview.GroupAddedCount)
 		}
-		if _, err := service.Recent(ctx, owner.User.ID, "administrator", 5); err != nil {
+		if _, err := service.Recent(ctx, authz.Actor{UserID: owner.User.ID, Owner: true, Capabilities: auth.NewCapabilitySet(auth.CapScreenManage)}, 5); err != nil {
 			t.Fatalf("Recent: %v", err)
 		}
 		t.Logf("preview: %d screens, %d added by the group, %d change",
@@ -241,23 +246,19 @@ func TestNewFeatureQueries(t *testing.T) {
 		// The operation-id paths must be scoped too. Preview and apply are
 		// checked on the way in, but an operation id would otherwise be a way to
 		// read or rewrite screens the caller cannot reach.
-		service.SetScopeAuthorizer(deviceService)
+		service.SetScopeAuthorizer(authz.New(pool))
 		otherLocation := uuid.New()
 		if _, err := pool.Exec(ctx,
 			`INSERT INTO locations(id,organization_id,name) VALUES($1,$2,'Elsewhere')`,
 			otherLocation, org); err != nil {
 			t.Fatal(err)
 		}
-		if err := deviceService.ReplaceScopes(ctx, owner.User.ID, owner.User.ID,
-			[]devices.Scope{{Type: "location", ID: otherLocation}}); err != nil {
-			t.Fatal(err)
-		}
-		if _, err := service.Undo(ctx, owner.User.ID, "administrator", uuid.New()); err == nil {
+		setScreenPolicy(t, pool, owner.User.ID, owner.User.ID, authz.PolicyInput{Mode: authz.ModeRestricted, Grants: []authz.Grant{{Type: "location", ID: otherLocation}}})
+		restrictedActor := authz.Actor{UserID: owner.User.ID, Capabilities: auth.NewCapabilitySet(auth.CapScreenManage)}
+		if _, err := service.Undo(ctx, restrictedActor, uuid.New()); err == nil {
 			t.Error("undo must not run for a caller outside the scope")
 		}
-		if err := deviceService.ReplaceScopes(ctx, owner.User.ID, owner.User.ID, nil); err != nil {
-			t.Fatal(err)
-		}
+		setScreenPolicy(t, pool, owner.User.ID, owner.User.ID, authz.PolicyInput{Mode: authz.ModeAll})
 	})
 
 	t.Run("review queue and gate", func(t *testing.T) {
@@ -355,8 +356,8 @@ func TestNewFeatureQueries(t *testing.T) {
 		// The list is scoped to the caller's screens, so it needs a signed-in
 		// user and the screen scope service.
 		request := httptest.NewRequest("GET", "/api/v1/takeovers", nil)
-		request = request.WithContext(auth.WithPrincipal(request.Context(), auth.PrincipalFromSession(owner)))
-		(&server{db: pool, devices: deviceService}).listTakeovers(recorder, request)
+		request = requestWithTestPrincipal(request, owner)
+		(&server{db: pool, devices: deviceService, authz: authz.New(pool)}).listTakeovers(recorder, request)
 		if recorder.Code != 200 {
 			t.Fatalf("list takeovers status=%d body=%s", recorder.Code, recorder.Body.String())
 		}
@@ -369,95 +370,168 @@ func TestNewFeatureQueries(t *testing.T) {
 		}
 	})
 
-	t.Run("screen scopes", func(t *testing.T) {
-		// Unscoped: the whole fleet, and every screen authorized.
-		all, err := deviceService.ListScreensForUser(ctx, owner.User.ID, "administrator")
-		if err != nil {
-			t.Fatalf("ListScreensForUser unscoped: %v", err)
+	t.Run("takeover list and detail report class and suspension", func(t *testing.T) {
+		emergencyID, operatorID := uuid.New(), uuid.New()
+		for _, row := range []struct {
+			id      uuid.UUID
+			class   string
+			started string
+			state   string
+		}{
+			{emergencyID, "emergency", "10 minutes", "active"},
+			{operatorID, "operator", "5 minutes", "pending"},
+		} {
+			if _, err := pool.Exec(ctx, `
+				INSERT INTO takeovers(id,organization_id,name,playlist_id,status,class,activated_by,activated_at,expires_at)
+				VALUES($1,$2,$3,$4,'active',$3,$5,now()-$6::interval,now()+interval '1 hour')`,
+				row.id, org, row.class, playlist.ID, owner.User.ID, row.started); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := pool.Exec(ctx, `INSERT INTO takeover_screen_states(takeover_id,screen_id,manifest_version,state) VALUES($1,$2,1,$3)`,
+				row.id, screenA, row.state); err != nil {
+				t.Fatal(err)
+			}
 		}
-		if len(all) != 2 {
-			t.Errorf("unscoped list has %d screens, want 2", len(all))
-		}
-		if err := deviceService.AuthorizeScreens(ctx, owner.User.ID, "administrator",
-			[]uuid.UUID{screenA, screenB}); err != nil {
-			t.Errorf("unscoped authorization = %v, want nil", err)
+		t.Cleanup(func() {
+			_, _ = pool.Exec(context.Background(), `DELETE FROM takeovers WHERE id=ANY($1)`, []uuid.UUID{emergencyID, operatorID})
+		})
+		api := &server{db: pool, devices: deviceService, authz: authz.New(pool)}
+		withID := func(request *http.Request, id uuid.UUID) *http.Request {
+			route := chi.NewRouteContext()
+			route.URLParams.Add("id", id.String())
+			return requestWithTestPrincipal(request.WithContext(context.WithValue(request.Context(), chi.RouteCtxKey, route)), owner)
 		}
 
-		// Scope to the location: both screens are in it.
-		if err := deviceService.ReplaceScopes(ctx, owner.User.ID, owner.User.ID,
-			[]devices.Scope{{Type: "location", ID: locationID}}); err != nil {
-			t.Fatalf("ReplaceScopes: %v", err)
+		recorder := httptest.NewRecorder()
+		api.listTakeovers(recorder, requestWithTestPrincipal(httptest.NewRequest("GET", "/api/v1/takeovers", nil), owner))
+		var list struct {
+			Data struct {
+				Items []struct {
+					ID             uuid.UUID `json:"id"`
+					Class          string    `json:"class"`
+					ActiveCount    int       `json:"activeCount"`
+					PreparingCount int       `json:"preparingCount"`
+					SuspendedCount int       `json:"suspendedCount"`
+				} `json:"items"`
+			} `json:"data"`
 		}
-		scoped, err := deviceService.ListScreensForUser(ctx, owner.User.ID, "administrator")
-		if err != nil {
-			t.Fatalf("ListScreensForUser scoped: %v", err)
+		if err := json.Unmarshal(recorder.Body.Bytes(), &list); err != nil || recorder.Code != 200 {
+			t.Fatalf("list status=%d err=%v body=%s", recorder.Code, err, recorder.Body.String())
 		}
-		if len(scoped) != 2 {
+		found := 0
+		for _, item := range list.Data.Items {
+			switch item.ID {
+			case emergencyID:
+				found++
+				if item.Class != "emergency" || item.ActiveCount != 1 || item.SuspendedCount != 0 {
+					t.Fatalf("emergency row %+v, want active on its screen", item)
+				}
+			case operatorID:
+				found++
+				if item.Class != "operator" || item.PreparingCount != 0 || item.SuspendedCount != 1 {
+					t.Fatalf("operator row %+v, want suspended under the emergency", item)
+				}
+			}
+		}
+		if found != 2 {
+			t.Fatalf("list missing rows: %s", recorder.Body.String())
+		}
+
+		recorder = httptest.NewRecorder()
+		api.getTakeover(recorder, withID(httptest.NewRequest("GET", "/api/v1/takeovers/"+operatorID.String(), nil), operatorID))
+		var detail struct {
+			Data struct {
+				Class   string `json:"class"`
+				Screens []struct {
+					Suspended   bool `json:"suspended"`
+					SuspendedBy *struct {
+						ID    uuid.UUID `json:"id"`
+						Class string    `json:"class"`
+					} `json:"suspendedBy"`
+				} `json:"screens"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(recorder.Body.Bytes(), &detail); err != nil || recorder.Code != 200 {
+			t.Fatalf("detail status=%d err=%v body=%s", recorder.Code, err, recorder.Body.String())
+		}
+		if detail.Data.Class != "operator" || len(detail.Data.Screens) != 1 || !detail.Data.Screens[0].Suspended ||
+			detail.Data.Screens[0].SuspendedBy == nil || detail.Data.Screens[0].SuspendedBy.ID != emergencyID || detail.Data.Screens[0].SuspendedBy.Class != "emergency" {
+			t.Fatalf("operator detail does not name the suspending emergency: %s", recorder.Body.String())
+		}
+
+		// Ending an emergency Takeover needs a reason.
+		recorder = httptest.NewRecorder()
+		api.cancelTakeover(recorder, withID(httptest.NewRequest("POST", "/api/v1/takeovers/"+emergencyID.String()+"/cancel", strings.NewReader(`{"reason":"  "}`)), emergencyID))
+		if recorder.Code != 422 || !strings.Contains(recorder.Body.String(), "takeover_reason_required") {
+			t.Fatalf("cancel without reason status=%d body=%s, want 422 takeover_reason_required", recorder.Code, recorder.Body.String())
+		}
+	})
+
+	t.Run("screen scopes", func(t *testing.T) {
+		z := authz.New(pool)
+		actor := authz.Actor{UserID: owner.User.ID, Capabilities: auth.NewCapabilitySet(auth.CapScreenRead, auth.CapScreenManage)}
+		list := func() []devices.Screen {
+			t.Helper()
+			access, err := z.Access(ctx, actor)
+			if err != nil {
+				t.Fatal(err)
+			}
+			screens, err := deviceService.ListScreensForAccess(ctx, access)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return screens
+		}
+		// All screens: the whole fleet, and every screen authorized.
+		setScreenPolicy(t, pool, owner.User.ID, owner.User.ID, authz.PolicyInput{Mode: authz.ModeAll})
+		if all := list(); len(all) != 2 {
+			t.Errorf("all-screens list has %d screens, want 2", len(all))
+		}
+		if err := z.Screens(ctx, actor, auth.CapScreenManage, []uuid.UUID{screenA, screenB}); err != nil {
+			t.Errorf("all-screens authorization = %v, want nil", err)
+		}
+
+		// Restricted to the location: both screens are in it.
+		setScreenPolicy(t, pool, owner.User.ID, owner.User.ID, authz.PolicyInput{Mode: authz.ModeRestricted, Grants: []authz.Grant{{Type: "location", ID: locationID}}})
+		if scoped := list(); len(scoped) != 2 {
 			t.Errorf("location-scoped list has %d screens, want 2", len(scoped))
 		}
-		// An Owner is never scoped even with grants present.
-		if scopedOwner, err := deviceService.Scoped(ctx, owner.User.ID, "owner"); err != nil || scopedOwner {
-			t.Errorf("Scoped(owner) = %v, %v; an Owner must never be scoped", scopedOwner, err)
+		// An Owner is never restricted even with grants present.
+		if access, err := z.Access(ctx, authz.Actor{UserID: owner.User.ID, Owner: true}); err != nil || !access.All {
+			t.Errorf("owner access = %+v, %v; an Owner must reach every screen", access, err)
 		}
 
-		// Scope to a location holding neither screen: both must be refused.
+		// Restricted to a location holding neither screen: both are refused.
 		otherLocation := uuid.New()
-		if _, err = pool.Exec(ctx,
+		if _, err := pool.Exec(ctx,
 			`INSERT INTO locations(id,organization_id,name) VALUES($1,$2,'Annex')`,
 			otherLocation, org); err != nil {
 			t.Fatal(err)
 		}
-		if err := deviceService.ReplaceScopes(ctx, owner.User.ID, owner.User.ID,
-			[]devices.Scope{{Type: "location", ID: otherLocation}}); err != nil {
-			t.Fatalf("ReplaceScopes: %v", err)
-		}
-		err = deviceService.AuthorizeScreens(ctx, owner.User.ID, "administrator",
-			[]uuid.UUID{screenA})
-		if err == nil {
+		setScreenPolicy(t, pool, owner.User.ID, owner.User.ID, authz.PolicyInput{Mode: authz.ModeRestricted, Grants: []authz.Grant{{Type: "location", ID: otherLocation}}})
+		if err := z.Screens(ctx, actor, auth.CapScreenManage, []uuid.UUID{screenA}); err == nil {
 			t.Error("a screen outside the scope must be refused")
 		}
-		scopeServer := &server{db: pool, devices: deviceService}
-		groupAllowed, err := scopeServer.screenTargetsWithinScope(ctx, owner.User.ID, "administrator", nil, []uuid.UUID{groupID})
-		if err != nil {
-			t.Fatalf("group scope authorization: %v", err)
-		}
-		if groupAllowed {
+		if err := z.Group(ctx, actor, auth.CapScreenRead, groupID); err == nil {
 			t.Error("a Display Group containing only out-of-scope screens must be refused")
 		}
-		narrowed, err := deviceService.ListScreensForUser(ctx, owner.User.ID, "administrator")
-		if err != nil {
-			t.Fatalf("ListScreensForUser narrowed: %v", err)
-		}
-		if len(narrowed) != 0 {
+		if narrowed := list(); len(narrowed) != 0 {
 			t.Errorf("narrowed list has %d screens, want 0", len(narrowed))
 		}
 
 		// A group grant must resolve through membership.
-		if err := deviceService.ReplaceScopes(ctx, owner.User.ID, owner.User.ID,
-			[]devices.Scope{{Type: "group", ID: groupID}}); err != nil {
-			t.Fatalf("ReplaceScopes(group): %v", err)
-		}
-		viaGroup, err := deviceService.ListScreensForUser(ctx, owner.User.ID, "administrator")
-		if err != nil {
-			t.Fatalf("ListScreensForUser via group: %v", err)
-		}
-		if len(viaGroup) != 2 {
+		setScreenPolicy(t, pool, owner.User.ID, owner.User.ID, authz.PolicyInput{Mode: authz.ModeRestricted, Grants: []authz.Grant{{Type: "group", ID: groupID}}})
+		if viaGroup := list(); len(viaGroup) != 2 {
 			t.Errorf("group-scoped list has %d screens, want 2", len(viaGroup))
 		}
-		groupAllowed, err = scopeServer.screenTargetsWithinScope(ctx, owner.User.ID, "administrator", nil, []uuid.UUID{groupID})
-		if err != nil {
-			t.Fatalf("group-granted authorization: %v", err)
+		if err := z.Group(ctx, actor, auth.CapScreenRead, groupID); err != nil {
+			t.Errorf("an explicitly group-scoped account must reach the group: %v", err)
 		}
-		if !groupAllowed {
-			t.Error("an explicitly group-scoped account must reach every member of that group")
+		if _, err := authz.PolicyFor(ctx, pool, owner.User.ID); err != nil {
+			t.Fatalf("PolicyFor: %v", err)
 		}
-		if _, err := deviceService.ScopesFor(ctx, owner.User.ID); err != nil {
-			t.Fatalf("ScopesFor: %v", err)
-		}
-		// Leave the account unscoped so later subtests are unaffected.
-		if err := deviceService.ReplaceScopes(ctx, owner.User.ID, owner.User.ID, nil); err != nil {
-			t.Fatalf("ReplaceScopes(clear): %v", err)
-		}
+		// Leave the account on all screens so later subtests are unaffected.
+		setScreenPolicy(t, pool, owner.User.ID, owner.User.ID, authz.PolicyInput{Mode: authz.ModeAll})
 	})
 
 	t.Run("integration token health and metrics", func(t *testing.T) {

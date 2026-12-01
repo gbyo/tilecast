@@ -10,7 +10,7 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use player_client::pairing::DeviceMetadata;
-use player_core::{PairingHost as CorePairingHost, PairingMetadataProvider, PairingStatus};
+use player_core::{PairingHost as CorePairingHost, PairingMetadataProvider, PairingStatus, PhoneSetupView};
 use player_types::PlayerId;
 use serde::Deserialize;
 
@@ -18,9 +18,10 @@ use crate::jvm::{Jvm, method};
 
 /// Facts Kotlin reports for this device. Every field is optional on the
 /// wire: missing facts fall back to the contract defaults in
-/// [`DeviceMetadata::new`], never to an error.
+/// [`DeviceMetadata::new`], never to an error. The same document also
+/// carries heartbeat-only facts, so fields pairing does not use are ignored.
 #[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[serde(rename_all = "camelCase")]
 struct Facts {
     // Server-visible platform tag. Kotlin sends the same values the legacy
     // Player reports ("android-tv", or "fire-tv" on Amazon hardware), so
@@ -182,12 +183,16 @@ pub fn status_json(status: &PairingStatus) -> String {
     let value = match status {
         PairingStatus::Paired => serde_json::json!({"state": "paired"}),
         PairingStatus::Enrolled => serde_json::json!({"state": "enrolled"}),
-        PairingStatus::Setup => serde_json::json!({"state": "setup"}),
+        PairingStatus::Setup { phone: None } => serde_json::json!({"state": "setup"}),
+        PairingStatus::Setup { phone: Some(phone) } => {
+            serde_json::json!({"state": "setup", "phoneSetup": phone_json(phone)})
+        }
         PairingStatus::AddressRejected => serde_json::json!({"state": "addressRejected"}),
         PairingStatus::Reset => serde_json::json!({"state": "reset"}),
-        PairingStatus::Waiting { code, approval_url, organization_name, expires_at, server_time } => {
+        PairingStatus::Waiting { server_url, code, approval_url, organization_name, expires_at, server_time } => {
             serde_json::json!({
                 "state": "waiting",
+                "serverUrl": server_url,
                 "code": code,
                 "approvalUrl": approval_url,
                 "organizationName": organization_name,
@@ -200,12 +205,24 @@ pub fn status_json(status: &PairingStatus) -> String {
     value.to_string()
 }
 
+fn phone_json(view: &PhoneSetupView) -> serde_json::Value {
+    match view {
+        PhoneSetupView::Ready { url, rejected } => {
+            serde_json::json!({"state": "ready", "url": url, "rejected": rejected})
+        }
+        PhoneSetupView::Paused => serde_json::json!({"state": "paused"}),
+        PhoneSetupView::Unavailable => serde_json::json!({"state": "unavailable"}),
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct AndroidPairingHost {
     meta: Arc<dyn MetadataSource>,
     wake: Arc<tokio::sync::Notify>,
     server_wake: Arc<tokio::sync::Notify>,
     manifest_wake: Arc<tokio::sync::Notify>,
+    state: player_state::StateDb,
+    resume: Arc<std::sync::Mutex<crate::resume::ResumeState>>,
 }
 
 impl AndroidPairingHost {
@@ -214,8 +231,10 @@ impl AndroidPairingHost {
         wake: Arc<tokio::sync::Notify>,
         server_wake: Arc<tokio::sync::Notify>,
         manifest_wake: Arc<tokio::sync::Notify>,
+        state: player_state::StateDb,
+        resume: Arc<std::sync::Mutex<crate::resume::ResumeState>>,
     ) -> Self {
-        Self { meta, wake, server_wake, manifest_wake }
+        Self { meta, wake, server_wake, manifest_wake, state, resume }
     }
 }
 
@@ -247,6 +266,7 @@ impl CorePairingHost for AndroidPairingHost {
         // and wake the server link so it verifies and reports at once
         // instead of sleeping through its idle interval.
         if matches!(status, PairingStatus::Enrolled) {
+            crate::resume::refresh_binding(&self.state, &self.resume).await;
             self.wake.notify_one();
             self.server_wake.notify_one();
             self.manifest_wake.notify_one();
@@ -257,6 +277,7 @@ impl CorePairingHost for AndroidPairingHost {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use player_state::{OpenOptions, StateDb};
 
     fn player() -> PlayerId {
         PlayerId::from_uuid(uuid::Uuid::from_u128(0x1234))
@@ -282,8 +303,23 @@ mod tests {
     }
 
     #[test]
+    fn facts_accept_the_full_kotlin_document() {
+        // DeviceFacts.toJson also carries heartbeat-only fields.
+        let meta = Facts::parse(
+            r#"{"platform":"android-tv","manufacturer":"Google","model":"Chromecast","osRelease":"14","playerVersion":"0.27.0","screenWidth":1920,"screenHeight":1080,"locale":"en-US","timezone":"America/Chicago","androidSdk":34,"playerVersionCode":40,"installerSource":"com.android.shell","installPermissionStatus":"required"}"#,
+        )
+        .metadata(player());
+        assert_eq!(meta.manufacturer, "Google");
+        assert_eq!(meta.model, "Chromecast");
+        assert_eq!(meta.player_version, "0.27.0");
+        assert_eq!(meta.screen_width, 1920);
+        assert_eq!(meta.screen_height, 1080);
+    }
+
+    #[test]
     fn status_shapes_are_stable() {
         let waiting = status_json(&PairingStatus::Waiting {
+            server_url: "https://signs.example".to_owned(),
             code: "ABC123".to_owned(),
             approval_url: "https://signs.example/s".to_owned(),
             organization_name: None,
@@ -292,9 +328,19 @@ mod tests {
         });
         assert_eq!(
             serde_json::from_str::<serde_json::Value>(&waiting).expect("json"),
-            serde_json::json!({"state": "waiting", "code": "ABC123", "approvalUrl": "https://signs.example/s", "organizationName": null, "expiresAt": "2026-08-06T07:06:40Z", "serverTime": "2026-08-06T06:56:40Z"}),
+            serde_json::json!({"state": "waiting", "serverUrl": "https://signs.example", "code": "ABC123", "approvalUrl": "https://signs.example/s", "organizationName": null, "expiresAt": "2026-08-06T07:06:40Z", "serverTime": "2026-08-06T06:56:40Z"}),
         );
         assert!(status_json(&PairingStatus::Paired).contains("paired"));
+        assert_eq!(status_json(&PairingStatus::Setup { phone: None }), r#"{"state":"setup"}"#);
+        let ready = PhoneSetupView::Ready { url: "https://setup.tilecast.org/#v=1".to_owned(), rejected: false };
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&status_json(&PairingStatus::Setup { phone: Some(ready) }))
+                .expect("json"),
+            serde_json::json!({"state": "setup", "phoneSetup": {"state": "ready", "url": "https://setup.tilecast.org/#v=1", "rejected": false}}),
+        );
+        assert!(
+            status_json(&PairingStatus::Setup { phone: Some(PhoneSetupView::Paused) }).contains(r#""state":"paused""#)
+        );
         assert!(status_json(&PairingStatus::Renewing { reason: "expired".to_owned() }).contains("expired"));
     }
 
@@ -303,11 +349,14 @@ mod tests {
         let meta = Arc::new(MemMetadataSource::with_facts(r#"{"model":"Stick"}"#));
         let wake = Arc::new(tokio::sync::Notify::new());
         let link = Arc::new(tokio::sync::Notify::new());
-        let host = AndroidPairingHost::new(meta.clone(), wake, link.clone(), link);
+        let dir = tempfile::tempdir().expect("tempdir");
+        let state = StateDb::open(dir.path().join("state.db"), OpenOptions::default()).expect("state");
+        let resume = Arc::new(std::sync::Mutex::new(crate::resume::ResumeState::default()));
+        let host = AndroidPairingHost::new(meta.clone(), wake, link.clone(), link, state, resume);
         let facts = host.metadata(player()).await;
         assert_eq!(facts.model, "Stick");
-        host.show_pairing(PairingStatus::Setup).await;
-        assert_eq!(meta.statuses(), vec![status_json(&PairingStatus::Setup)]);
+        host.show_pairing(PairingStatus::Setup { phone: None }).await;
+        assert_eq!(meta.statuses(), vec![status_json(&PairingStatus::Setup { phone: None })]);
         meta.fail_next(true);
         let fallback = host.metadata(player()).await;
         assert_eq!(fallback.model, "unknown");
@@ -319,7 +368,11 @@ mod tests {
         let wake = Arc::new(tokio::sync::Notify::new());
         let server_wake = Arc::new(tokio::sync::Notify::new());
         let manifest_wake = Arc::new(tokio::sync::Notify::new());
-        let host = AndroidPairingHost::new(meta, wake.clone(), server_wake.clone(), manifest_wake.clone());
+        let dir = tempfile::tempdir().expect("tempdir");
+        let state = StateDb::open(dir.path().join("state.db"), OpenOptions::default()).expect("state");
+        let resume = Arc::new(std::sync::Mutex::new(crate::resume::ResumeState::default()));
+        let host =
+            AndroidPairingHost::new(meta, wake.clone(), server_wake.clone(), manifest_wake.clone(), state, resume);
         let notified = wake.notified();
         tokio::pin!(notified);
         notified.as_mut().enable();
@@ -329,7 +382,7 @@ mod tests {
         let manifest = manifest_wake.notified();
         tokio::pin!(manifest);
         manifest.as_mut().enable();
-        host.show_pairing(PairingStatus::Setup).await;
+        host.show_pairing(PairingStatus::Setup { phone: None }).await;
         assert!(
             tokio::time::timeout(std::time::Duration::from_millis(50), &mut notified).await.is_err(),
             "setup must not wake the loop"

@@ -70,6 +70,8 @@ export interface PresentationContext {
   mountedAtMs: number;
   previousItemId: string | null;
   stage: StageEntry | null;
+  /** The next mount starts a shared occurrence boundary. */
+  sharedBoundary: boolean;
   completion: ItemCompletion;
   timers: TimerGroup;
   clock: RuntimeClock;
@@ -100,7 +102,12 @@ export type PresentationEvent =
   | OnMount<"OUTCOME", { outcome: Exclude<CompletionOutcome, "ignore"> }>
   | { type: "RETRY" }
   | { type: "SKIP" }
-  | { type: "STOP" };
+  | { type: "STOP" }
+  /**
+   * The shared timeline reached its next occurrence boundary. The playlist is
+   * rotated to the expected item; this actor stays, and mounts it.
+   */
+  | { type: "OCCURRENCE"; items: RuntimeItem[]; generation: number };
 
 function currentItem(context: PresentationContext): RuntimeItem | null {
   return context.stage?.item ?? null;
@@ -124,6 +131,15 @@ export function missingPayloadReason(item: RuntimeItem): string | null {
     return "website configuration missing";
   }
   return null;
+}
+
+/** Only a single-video local playlist restarts in place; see ItemCompletion. */
+function loopsInPlace(context: PresentationContext): boolean {
+  return (
+    context.authority === "local" &&
+    context.items.length === 1 &&
+    context.stage?.item.kind === "video"
+  );
 }
 
 function isAutoSkipWidget(
@@ -183,6 +199,16 @@ export const presentationMachine = setup({
     },
     canSkip: ({ context }) =>
       context.stage !== null && context.authority === "local",
+    /**
+     * Only a shared presentation takes boundaries, and only forward: a
+     * generation that is not newer belongs to a timeline that has been
+     * replaced.
+     */
+    newerSharedOccurrence: ({ context, event }) =>
+      event.type === "OCCURRENCE" &&
+      context.authority === "shared" &&
+      event.items.length > 0 &&
+      event.generation > context.generation,
     advances: ({ event }) =>
       event.type === "OUTCOME" && event.outcome === "advance",
     restarts: ({ event }) =>
@@ -204,9 +230,11 @@ export const presentationMachine = setup({
         transition: transitionForSwap(item.transition, outgoing, item.id),
         phase: "preparing",
         restarts: 0,
+        ...(context.sharedBoundary ? { sharedBoundary: true as const } : {}),
       };
       return {
         stage,
+        sharedBoundary: false,
         nextMount: context.nextMount + 1,
         mountedAtMs: context.clock.monotonicNow(),
         // Exactly one completion may act per occurrence. Only a single-video
@@ -224,6 +252,24 @@ export const presentationMachine = setup({
             : 0,
       };
     }),
+    /**
+     * A single local video loops in place. Its authored duration bounds every
+     * lap of visible playback, so the deadline starts when a lap starts
+     * playing: when the occurrence is first shown and after each restart.
+     */
+    armLapDuration: ({ context, self }) => {
+      const stage = context.stage;
+      if (!stage || !loopsInPlace(context)) return;
+      const authored = positiveDurationMs(stage.item.durationMs);
+      if (!authored) return;
+      context.timers.cancelAll();
+      // The dwell floor in finish is measured from the mount, which an
+      // in-place restart keeps. Apply it per lap here, or a sub-second
+      // duration would restart the video as fast as timers fire.
+      context.timers.after(Math.max(authored, MIN_ITEM_DWELL_MS), () =>
+        self.send({ type: "DURATION_DUE", mount: stage.mount }),
+      );
+    },
     /** Evidence and deadlines that start with the occurrence itself. */
     startOccurrence: ({ context, self }) => {
       context.timers.cancelAll();
@@ -249,6 +295,22 @@ export const presentationMachine = setup({
         if (!untilEnd) due(authored ?? WEBSITE_DEFAULT_MS);
       }
     },
+    /**
+     * Take the next shared occurrence. What a freshly started actor would
+     * hold, apart from the mount numbering, which continues.
+     */
+    adoptOccurrence: assign(({ event }) =>
+      event.type === "OCCURRENCE"
+        ? {
+            items: event.items,
+            generation: event.generation,
+            index: 0,
+            consecutiveFailures: 0,
+            consecutiveEmptySkips: 0,
+            sharedBoundary: true,
+          }
+        : {},
+    ),
     nextIndex: assign(({ context }) => ({
       index: (context.index + 1) % context.items.length,
     })),
@@ -464,6 +526,7 @@ export const presentationMachine = setup({
       mountedAtMs: input.clock.monotonicNow(),
       previousItemId: input.previousItemId,
       stage: null,
+      sharedBoundary: false,
       completion: new ItemCompletion(authority, false),
       timers: new TimerGroup(input.clock),
       clock: input.clock,
@@ -478,6 +541,12 @@ export const presentationMachine = setup({
     // A grouped screen cannot skip on its own: the shared timeline would snap
     // it back within milliseconds.
     SKIP: { guard: "canSkip", target: ".advancing", reenter: true },
+    OCCURRENCE: {
+      guard: "newerSharedOccurrence",
+      target: ".routing",
+      reenter: true,
+      actions: "adoptOccurrence",
+    },
     SURFACE_EVIDENCE: { guard: "isCurrent", actions: "reportSurfaceEvidence" },
     ZONE_FAILED: { guard: "isCurrent", actions: "reportZoneFailure" },
   },
@@ -510,7 +579,7 @@ export const presentationMachine = setup({
           {
             guard: "isCurrent",
             target: "showing",
-            actions: ["showStage", "onShown"],
+            actions: ["showStage", "onShown", "armLapDuration"],
           },
         ],
         WIDGET_EMPTY: {
@@ -531,7 +600,13 @@ export const presentationMachine = setup({
           },
           { guard: "isCurrent", actions: ["websiteFailed", "finish"] },
         ],
-        OUTCOME: { guard: "advances", target: "advancing" },
+        OUTCOME: [
+          { guard: "advances", target: "advancing" },
+          // The mount-time deadline of a looping video passed before its
+          // first frame. Nothing has played yet, so there is no lap to
+          // restart: reopen the arbiter and let the lap start when shown.
+          { guard: "restarts", actions: "occurrenceStarted" },
+        ],
       },
     },
     /** On screen. */
@@ -543,7 +618,10 @@ export const presentationMachine = setup({
         },
         SURFACE_ENDED: { guard: "isCurrent", actions: "finish" },
         DURATION_DUE: { guard: "isCurrent", actions: "finish" },
-        SURFACE_RESUMED: { guard: "isCurrent", actions: "occurrenceStarted" },
+        SURFACE_RESUMED: {
+          guard: "isCurrent",
+          actions: ["occurrenceStarted", "armLapDuration"],
+        },
         SURFACE_FAILED: { guard: "isCurrent", target: "failed" },
         WEBSITE_RECOVERED: { guard: "isCurrent", actions: "websiteRecovered" },
         WEBSITE_FAILED: [

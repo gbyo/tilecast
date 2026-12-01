@@ -1,5 +1,12 @@
 {
   "access": {
+    "roles": {
+      "owner": "Владелец",
+      "administrator": "Администратор",
+      "editor": "Редактор",
+      "contributor": "Участник",
+      "viewer": "Наблюдатель"
+    },
     "capabilities": {
       "manage": {
         "label": "Управлять",
@@ -59,7 +66,8 @@
       "moveDown": "Переместить вниз",
       "moveTop": "Переместить в начало",
       "moveBottom": "Переместить в конец",
-      "deleteField": "Удалить поле"
+      "deleteField": "Удалить поле",
+      "move": "Переместить"
     },
     "row": {
       "editField": "Редактировать {{name}}",
@@ -363,12 +371,24 @@
   },
   "workflow": {
     "capabilities": {
-      "submit": { "label": "Отправить" },
-      "review": { "label": "Проверить" },
-      "approve": { "label": "Одобрить" },
-      "manage": { "label": "Управлять" },
-      "viewAll": { "label": "Просмотр всех" },
-      "viewOwn": { "label": "Просмотр своих" }
+      "submit": {
+        "label": "Отправить"
+      },
+      "review": {
+        "label": "Проверить"
+      },
+      "approve": {
+        "label": "Одобрить"
+      },
+      "manage": {
+        "label": "Управлять"
+      },
+      "viewAll": {
+        "label": "Просмотр всех"
+      },
+      "viewOwn": {
+        "label": "Просмотр своих"
+      }
     },
     "leaveTitle": "Уйти без сохранения?",
     "leaveBody": "В рабочем процессе есть несохранённые изменения.",
@@ -639,6 +659,7 @@
       "submissionsTitle": "Ваши отправки",
       "submissionsLoading": "Загрузка отправок…",
       "submissionsEmpty": "Отправок пока нет",
+      "submissionsError": "Не удалось загрузить ваши отправки. Попробуйте позже.",
       "submissionsEmptySubmit": "Начните отправку, чтобы увидеть её здесь.",
       "submissionsEmptyNone": "Вы ещё не отправляли в эту форму.",
       "submissionsPages": "Страницы ваших отправок",

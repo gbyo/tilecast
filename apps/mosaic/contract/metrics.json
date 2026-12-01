@@ -1,0 +1,2063 @@
+{
+  "$comment": "Mosaic metric registry. This file is the outbound allowlist for Tilecast Server and the inbound schema for the Mosaic collector. A field that is not listed here can never be sent or accepted. Change it only through the review process in docs/mosaic.md.",
+  "registryVersion": 1,
+  "schema": 1,
+  "policy": 1,
+  "limits": {
+    "maxReportBytes": 16384,
+    "targetReportBytes": 5120
+  },
+  "patterns": {
+    "id": "^[A-Za-z0-9_-]{22}$",
+    "version": "^(0|[1-9][0-9]{0,2})\\.(0|[1-9][0-9]{0,2})\\.(0|[1-9][0-9]{0,2})(-beta\\.[1-9][0-9]?)?$",
+    "packageId": "^[a-z0-9][a-z0-9-]{0,62}(\\.[a-z0-9][a-z0-9-]{0,62}){1,3}$"
+  },
+  "categories": [
+    {
+      "id": "installation",
+      "required": true,
+      "description": "Software versions, screen counts and platforms."
+    },
+    {
+      "id": "reliability",
+      "requires": "installation",
+      "description": "Playback stability, hardware compatibility and update outcomes."
+    },
+    {
+      "id": "features",
+      "requires": "installation",
+      "description": "Aggregate counts of widgets, plugins and other features."
+    }
+  ],
+  "vocabularies": {
+    "playerFamily": [
+      "edge",
+      "electron-linux",
+      "android",
+      "windows",
+      "browser",
+      "unknown"
+    ],
+    "playerArchitecture": ["x86_64", "aarch64", "unknown"],
+    "releaseChannel": ["stable", "beta"],
+    "installMethod": ["container", "binary", "unknown"],
+    "serverOS": ["linux", "darwin", "windows", "freebsd", "other"],
+    "serverDistribution": [
+      "alpine",
+      "debian",
+      "ubuntu",
+      "rhel",
+      "centos",
+      "rocky",
+      "almalinux",
+      "fedora",
+      "opensuse",
+      "arch",
+      "nixos",
+      "other"
+    ],
+    "serverArchitecture": ["amd64", "arm64", "arm", "386", "riscv64", "other"],
+    "cpuBucket": ["1", "2", "3-4", "5-8", "9-16", "17-32", "33+"],
+    "memoryBucket": [
+      "<1",
+      "1-2",
+      "2-4",
+      "4-8",
+      "8-16",
+      "16-32",
+      "32-64",
+      "64+"
+    ],
+    "ageBucket": ["<7d", "7-30d", "30-90d", "90-365d", "1-2y", "2y+"],
+    "uptimeBucket": ["<1h", "1-24h", "1-7d", "7-30d", "30d+"],
+    "deploymentSize": [
+      "0",
+      "1",
+      "2-5",
+      "6-20",
+      "21-50",
+      "51-200",
+      "201-1000",
+      "1001+"
+    ],
+    "userBucket": ["1", "2-5", "6-20", "21-100", "101+"],
+    "resolutionBucket": [
+      "<1280",
+      "1280-1919",
+      "1920-2559",
+      "2560-3839",
+      "3840-7679",
+      "7680+"
+    ],
+    "androidSdkBucket": ["23-25", "26-28", "29-30", "31-33", "34+"],
+    "playerCapability": [
+      "display.power",
+      "display.input",
+      "display.volume",
+      "display.mute",
+      "display.brightness"
+    ],
+    "thermalState": [
+      "nominal",
+      "fair",
+      "serious",
+      "severe",
+      "critical",
+      "emergency",
+      "shutdown"
+    ],
+    "reliabilityEvent": [
+      "renderer.failure",
+      "renderer.recovered",
+      "decoder.failure",
+      "safe_mode.entered",
+      "self_heal.attempted",
+      "self_heal.succeeded",
+      "storage.pressure",
+      "connection.lost",
+      "heartbeat.gap_detected",
+      "content.failed",
+      "presentation.failed"
+    ],
+    "updateOutcome": [
+      "succeeded",
+      "failed",
+      "cancelled",
+      "incompatible",
+      "alreadyCurrent"
+    ],
+    "updateFailureStage": [
+      "download",
+      "verification",
+      "install",
+      "reconnect",
+      "other"
+    ],
+    "assetType": ["image", "video", "widget", "font"],
+    "videoCodec": ["h264", "hevc", "vp8", "vp9", "av1", "other"],
+    "scheduleType": ["one_time", "weekly"],
+    "reviewPolicy": ["off", "contributors", "everyone"],
+    "bundledPlugin": ["countdown_bar", "emergency_alerts", "forms"],
+    "widget": [
+      "text-notice",
+      "qr-call-to-action",
+      "website",
+      "youtube",
+      "date",
+      "qrcode",
+      "world_clock",
+      "stat_grid",
+      "school-status-banner",
+      "grafana",
+      "power-bi",
+      "tableau-public",
+      "looker-studio",
+      "airtable",
+      "smartsheet",
+      "canva",
+      "notion",
+      "google-sheets-display",
+      "google-slides",
+      "fundraising-thermometer",
+      "now-and-next",
+      "recognition-board",
+      "news-feed",
+      "espn",
+      "custom-rss",
+      "atom-feed",
+      "rss-ticker",
+      "bbc-news",
+      "sky-news",
+      "the-guardian",
+      "schedule-board",
+      "agenda",
+      "alert-banner",
+      "cards",
+      "chart",
+      "clock",
+      "countdown",
+      "event-scroller",
+      "image-notice",
+      "list",
+      "menu",
+      "metric",
+      "news",
+      "progress",
+      "qr-code",
+      "spotlight",
+      "status",
+      "table",
+      "text",
+      "ticker",
+      "timeline",
+      "weather",
+      "other"
+    ],
+    "dataSource": [
+      "calendar",
+      "feed",
+      "rss",
+      "atom",
+      "json",
+      "csv",
+      "manual",
+      "weather",
+      "transit",
+      "cap_alerts",
+      "air_quality",
+      "school-status",
+      "status-message",
+      "form",
+      "google-sheet",
+      "weather-alerts-us",
+      "public-holidays",
+      "emergency-message",
+      "fundraising-goal",
+      "occupancy-count",
+      "todays-hours",
+      "events",
+      "closures",
+      "directory-entries",
+      "menu-items",
+      "shout-outs",
+      "announcements",
+      "other"
+    ],
+    "playerCommandCategory": [
+      "playback",
+      "recovery",
+      "diagnostics",
+      "cache",
+      "update",
+      "power",
+      "display",
+      "presentation",
+      "other"
+    ],
+    "networkLink": ["ethernet", "wifi", "cellular", "other", "unknown"],
+    "decoderPath": ["hardware", "software", "mixed", "unknown"],
+    "shutdownReason": [
+      "clean",
+      "power_loss",
+      "kernel_panic",
+      "thermal",
+      "watchdog",
+      "update",
+      "unknown"
+    ],
+    "refreshRateBucket": ["<30", "30-49", "50-61", "62-119", "120+"]
+  },
+  "metrics": [
+    {
+      "id": "installation.server.version",
+      "category": "installation",
+      "type": "version",
+      "description": "Tilecast Server release version.",
+      "purpose": "Release adoption and regression analysis.",
+      "source": "internal/version (build stamp)",
+      "unit": "version",
+      "aggregation": "distribution of installations",
+      "availability": "Release builds only. Development builds never report.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "installation.server.channel",
+      "category": "installation",
+      "type": "enum",
+      "vocabulary": "releaseChannel",
+      "description": "Server release channel.",
+      "purpose": "Compare Stable and Beta adoption and outcomes.",
+      "source": "internal/version (build stamp)",
+      "unit": "category",
+      "aggregation": "distribution of installations",
+      "availability": "Always present on release builds.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "installation.server.installMethod",
+      "category": "installation",
+      "type": "enum",
+      "vocabulary": "installMethod",
+      "description": "Whether the Server runs in a container.",
+      "purpose": "Prioritize installation and upgrade paths.",
+      "source": "/.dockerenv or /run/.containerenv marker files",
+      "unit": "category",
+      "aggregation": "distribution of installations",
+      "availability": "unknown when no reliable marker exists.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "installation.server.os",
+      "category": "installation",
+      "type": "enum",
+      "vocabulary": "serverOS",
+      "description": "Server operating system family.",
+      "purpose": "Platform support decisions.",
+      "source": "Go runtime.GOOS",
+      "unit": "category",
+      "aggregation": "distribution of installations",
+      "availability": "Always present.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "installation.server.distribution",
+      "category": "installation",
+      "type": "enum",
+      "vocabulary": "serverDistribution",
+      "description": "Linux distribution family from the os-release ID field, mapped to an allowlist.",
+      "purpose": "Platform support decisions for the Server image and packages.",
+      "source": "/etc/os-release ID",
+      "unit": "category",
+      "aggregation": "distribution of installations",
+      "availability": "Linux only. Omitted when os-release cannot be read.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "installation.server.distributionMajor",
+      "category": "installation",
+      "type": "integer",
+      "min": 0,
+      "max": 100,
+      "description": "Major version of an allowlisted Linux distribution.",
+      "purpose": "Decide which distribution releases need support.",
+      "source": "/etc/os-release VERSION_ID",
+      "unit": "major version",
+      "aggregation": "distribution of installations",
+      "availability": "Omitted for 'other' distributions or an unparsable VERSION_ID.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "installation.server.architecture",
+      "category": "installation",
+      "type": "enum",
+      "vocabulary": "serverArchitecture",
+      "description": "Server CPU architecture.",
+      "purpose": "Decide which Server image architectures to build.",
+      "source": "Go runtime.GOARCH",
+      "unit": "category",
+      "aggregation": "distribution of installations",
+      "availability": "Always present.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "installation.server.cpus",
+      "category": "installation",
+      "type": "enum",
+      "vocabulary": "cpuBucket",
+      "description": "Logical CPU count, bucketed.",
+      "purpose": "Size media processing defaults.",
+      "source": "Go runtime.NumCPU",
+      "unit": "CPUs",
+      "aggregation": "distribution of installations",
+      "availability": "Always present.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "installation.server.memory",
+      "category": "installation",
+      "type": "enum",
+      "vocabulary": "memoryBucket",
+      "description": "Installed memory in GiB, bucketed.",
+      "purpose": "Size resource defaults and minimum requirements.",
+      "source": "/proc/meminfo MemTotal",
+      "unit": "GiB",
+      "aggregation": "distribution of installations",
+      "availability": "Linux only. Omitted elsewhere.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "installation.server.databaseMajor",
+      "category": "installation",
+      "type": "integer",
+      "min": 9,
+      "max": 99,
+      "description": "PostgreSQL major version.",
+      "purpose": "Decide the supported PostgreSQL range.",
+      "source": "server_version_num",
+      "unit": "major version",
+      "aggregation": "distribution of installations",
+      "availability": "Always present. PostgreSQL is the only supported database.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "installation.server.age",
+      "category": "installation",
+      "type": "enum",
+      "vocabulary": "ageBucket",
+      "description": "Time since the installation was created, bucketed.",
+      "purpose": "Separate new installations from long-running ones.",
+      "source": "organization_settings.created_at",
+      "unit": "duration bucket",
+      "aggregation": "distribution of installations",
+      "availability": "Always present.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "installation.server.uptime",
+      "category": "installation",
+      "type": "enum",
+      "vocabulary": "uptimeBucket",
+      "description": "Server process uptime, bucketed.",
+      "purpose": "Detect restart loops after releases.",
+      "source": "process start time",
+      "unit": "duration bucket",
+      "aggregation": "distribution of installations",
+      "availability": "Always present.",
+      "retention": "snapshot",
+      "public": false,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "installation.screens.registered",
+      "category": "installation",
+      "type": "integer",
+      "min": 0,
+      "max": 100000,
+      "description": "Screens that are not archived.",
+      "purpose": "Measure screen adoption.",
+      "source": "screens",
+      "unit": "screens",
+      "aggregation": "sum over installations",
+      "availability": "Always present.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "installation.screens.active1d",
+      "category": "installation",
+      "type": "integer",
+      "min": 0,
+      "max": 100000,
+      "description": "Screens with a heartbeat in the 24 hours before snapshot collection.",
+      "purpose": "Measure screens in active use.",
+      "source": "screens.last_heartbeat_at",
+      "unit": "screens",
+      "aggregation": "sum over installations",
+      "availability": "Always present.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "installation.screens.active7d",
+      "category": "installation",
+      "type": "integer",
+      "min": 0,
+      "max": 100000,
+      "description": "Screens with a heartbeat in the 7 days before snapshot collection.",
+      "purpose": "Measure screens in active use.",
+      "source": "screens.last_heartbeat_at",
+      "unit": "screens",
+      "aggregation": "sum over installations",
+      "availability": "Always present.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "installation.screens.active30d",
+      "category": "installation",
+      "type": "integer",
+      "min": 0,
+      "max": 100000,
+      "description": "Screens with a heartbeat in the 30 days before snapshot collection.",
+      "purpose": "Measure screens in active use.",
+      "source": "screens.last_heartbeat_at",
+      "unit": "screens",
+      "aggregation": "sum over installations",
+      "availability": "Always present.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "installation.screens.groups",
+      "category": "installation",
+      "type": "integer",
+      "min": 0,
+      "max": 100000,
+      "description": "Screen groups that are not deleted.",
+      "purpose": "Understand fleet organization.",
+      "source": "screen_groups",
+      "unit": "groups",
+      "aggregation": "sum and adoption over installations",
+      "availability": "Always present.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "installation.screens.size",
+      "category": "installation",
+      "type": "enum",
+      "vocabulary": "deploymentSize",
+      "description": "Registered screen count, bucketed.",
+      "purpose": "Group statistics by deployment size.",
+      "source": "screens",
+      "unit": "screens bucket",
+      "aggregation": "distribution of installations",
+      "availability": "Always present.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "installation.players.families",
+      "category": "installation",
+      "type": "counts",
+      "keys": "playerFamily",
+      "max": 100000,
+      "description": "Registered screens by the Player family each last reported. Studio hosts such as the iOS app are not Players and are never counted here.",
+      "purpose": "Edge, Legacy Linux, Android, Windows and Browser Player adoption.",
+      "source": "screen_player_status.player_family, normalized by internal/devices",
+      "unit": "screens",
+      "aggregation": "sum over installations",
+      "availability": "unknown for Players that do not report a family. macOS is not a qualified Player family and is counted as unknown.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "installation.players.versions",
+      "category": "installation",
+      "type": "rows",
+      "maxRows": 12,
+      "dimensions": [
+        {
+          "name": "family",
+          "type": "enum",
+          "vocabulary": "playerFamily"
+        },
+        {
+          "name": "version",
+          "type": "version",
+          "allowOther": true
+        }
+      ],
+      "measures": [
+        {
+          "name": "screens",
+          "type": "integer",
+          "min": 1,
+          "max": 100000
+        }
+      ],
+      "description": "Registered screens by Player family and Player version. A version that is not a release version is reported as other.",
+      "purpose": "Player version adoption.",
+      "source": "screens.player_version and screen_player_status.player_family",
+      "unit": "screens",
+      "aggregation": "sum over installations per (family, version)",
+      "availability": "Rows beyond the limit are merged into (family, other).",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "installation.players.architectures",
+      "category": "installation",
+      "type": "rows",
+      "maxRows": 6,
+      "dimensions": [
+        {
+          "name": "family",
+          "type": "enum",
+          "vocabulary": "playerFamily"
+        },
+        {
+          "name": "architecture",
+          "type": "enum",
+          "vocabulary": "playerArchitecture"
+        }
+      ],
+      "measures": [
+        {
+          "name": "screens",
+          "type": "integer",
+          "min": 1,
+          "max": 100000
+        }
+      ],
+      "description": "Edge and Windows Player screens by CPU architecture.",
+      "purpose": "Decide which Player architectures to build and test.",
+      "source": "screen_player_status.player_architecture",
+      "unit": "screens",
+      "aggregation": "sum over installations",
+      "availability": "Only the architecture-specific families report it.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "installation.players.androidSdk",
+      "category": "installation",
+      "type": "counts",
+      "keys": "androidSdkBucket",
+      "max": 100000,
+      "description": "Android Player screens by Android API level, bucketed.",
+      "purpose": "Decide the minimum supported Android API level.",
+      "source": "screen_player_status.android_sdk",
+      "unit": "screens",
+      "aggregation": "sum over installations",
+      "availability": "Android Players only.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "installation.players.resolutions",
+      "category": "installation",
+      "type": "counts",
+      "keys": "resolutionBucket",
+      "max": 100000,
+      "description": "Registered screens by the long edge of the reported display resolution, bucketed.",
+      "purpose": "Prioritize layout and media defaults.",
+      "source": "screens.screen_width and screens.screen_height",
+      "unit": "screens",
+      "aggregation": "sum over installations",
+      "availability": "Always present for registered screens.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "installation.players.capabilities",
+      "category": "installation",
+      "type": "counts",
+      "keys": "playerCapability",
+      "max": 100000,
+      "description": "Screens that report each registered Player capability as available.",
+      "purpose": "Hardware compatibility and display-control coverage.",
+      "source": "screen_player_status.player_capabilities, keys from packages/player-contracts/player-capabilities.json",
+      "unit": "screens",
+      "aggregation": "sum over installations",
+      "availability": "Players that do not report capabilities are not counted.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "reliability.coverage.screens",
+      "category": "reliability",
+      "type": "integer",
+      "min": 0,
+      "max": 100000,
+      "description": "Screens with at least one telemetry rollup in the window.",
+      "purpose": "Denominator for every reliability rate.",
+      "source": "screen_telemetry_rollups",
+      "unit": "screens",
+      "aggregation": "sum over windows",
+      "availability": "Always present when the category is enabled.",
+      "retention": "window",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "reliability.coverage.partial",
+      "category": "reliability",
+      "type": "boolean",
+      "description": "True when the window started later than the UTC day boundary, because the category was enabled during the day.",
+      "purpose": "Keep partial windows out of rate comparisons that need full days.",
+      "source": "Mosaic consent state",
+      "unit": "flag",
+      "aggregation": "count of partial windows",
+      "availability": "Always present when the category is enabled.",
+      "retention": "window",
+      "public": false,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "reliability.playback",
+      "category": "reliability",
+      "type": "rows",
+      "maxRows": 4,
+      "dimensions": [
+        {
+          "name": "family",
+          "type": "enum",
+          "vocabulary": "playerFamily"
+        },
+        {
+          "name": "version",
+          "type": "version",
+          "allowOther": true
+        }
+      ],
+      "measures": [
+        {
+          "name": "screens",
+          "type": "integer",
+          "min": 1,
+          "max": 100000
+        },
+        {
+          "name": "observed",
+          "type": "integer",
+          "min": 0,
+          "max": 60480000000
+        },
+        {
+          "name": "healthy",
+          "type": "integer",
+          "min": 0,
+          "max": 60480000000
+        },
+        {
+          "name": "stalled",
+          "type": "integer",
+          "min": 0,
+          "max": 60480000000
+        },
+        {
+          "name": "black",
+          "type": "integer",
+          "min": 0,
+          "max": 60480000000
+        },
+        {
+          "name": "droppedFrames",
+          "type": "integer",
+          "min": 0,
+          "max": 1000000000000
+        },
+        {
+          "name": "jankFrames",
+          "type": "integer",
+          "min": 0,
+          "max": 1000000000000
+        },
+        {
+          "name": "rendererCrashes",
+          "type": "integer",
+          "min": 0,
+          "max": 100000000
+        },
+        {
+          "name": "decoderInitFailures",
+          "type": "integer",
+          "min": 0,
+          "max": 100000000
+        },
+        {
+          "name": "surfaceLost",
+          "type": "integer",
+          "min": 0,
+          "max": 100000000
+        },
+        {
+          "name": "events",
+          "type": "counts",
+          "keys": "reliabilityEvent",
+          "max": 100000000
+        }
+      ],
+      "description": "Playback stability by last known Player family for the window; historical version is other until observations carry their producing release. Seconds are summed from five-minute rollups: observed is healthy plus stalled plus black. Frame and failure counts are summed rollup counters. events counts allowlisted Activity events.",
+      "purpose": "Playback and renderer stability; version regression analysis requires observation-time release attribution.",
+      "source": "screen_telemetry_rollups and player_activity_events",
+      "unit": "seconds, frames, failures, events",
+      "aggregation": "sum per (family, version). Rates divide by observed seconds of the same rows.",
+      "availability": "A measure no Player in the row reported is omitted, so absence means not observed and 0 means observed with no occurrences. Historical rollups and events do not record the producing release; their version is other. Rows beyond the limit merge into (family, other).",
+      "retention": "window",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "reliability.connectivity.connected",
+      "category": "reliability",
+      "type": "integer",
+      "min": 0,
+      "max": 60480000000,
+      "description": "Seconds Players held a Server connection.",
+      "purpose": "Connection stability.",
+      "source": "screen_telemetry_rollups",
+      "unit": "seconds",
+      "aggregation": "sum",
+      "availability": "Always present when the category is enabled.",
+      "retention": "window",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "reliability.connectivity.disconnected",
+      "category": "reliability",
+      "type": "integer",
+      "min": 0,
+      "max": 60480000000,
+      "description": "Seconds Players were disconnected while running.",
+      "purpose": "Connection stability.",
+      "source": "screen_telemetry_rollups",
+      "unit": "seconds",
+      "aggregation": "sum",
+      "availability": "Always present when the category is enabled.",
+      "retention": "window",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "reliability.connectivity.reconnects",
+      "category": "reliability",
+      "type": "integer",
+      "min": 0,
+      "max": 1000000000000,
+      "description": "WebSocket reconnects.",
+      "purpose": "Network and Server reliability.",
+      "source": "screen_telemetry_rollups",
+      "unit": "count",
+      "aggregation": "sum",
+      "availability": "Always present when the category is enabled.",
+      "retention": "window",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "reliability.connectivity.interfaceChanges",
+      "category": "reliability",
+      "type": "integer",
+      "min": 0,
+      "max": 1000000000000,
+      "description": "Network interface changes.",
+      "purpose": "Network and Server reliability.",
+      "source": "screen_telemetry_rollups",
+      "unit": "count",
+      "aggregation": "sum",
+      "availability": "Always present when the category is enabled.",
+      "retention": "window",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "reliability.connectivity.requests",
+      "category": "reliability",
+      "type": "integer",
+      "min": 0,
+      "max": 1000000000000,
+      "description": "HTTP requests to the Server.",
+      "purpose": "Network and Server reliability.",
+      "source": "screen_telemetry_rollups",
+      "unit": "count",
+      "aggregation": "sum",
+      "availability": "Always present when the category is enabled.",
+      "retention": "window",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "reliability.connectivity.failures",
+      "category": "reliability",
+      "type": "integer",
+      "min": 0,
+      "max": 1000000000000,
+      "description": "HTTP requests that failed without a response.",
+      "purpose": "Network and Server reliability.",
+      "source": "screen_telemetry_rollups",
+      "unit": "count",
+      "aggregation": "sum",
+      "availability": "Always present when the category is enabled.",
+      "retention": "window",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "reliability.connectivity.clientErrors",
+      "category": "reliability",
+      "type": "integer",
+      "min": 0,
+      "max": 1000000000000,
+      "description": "HTTP responses with a 4xx status.",
+      "purpose": "Network and Server reliability.",
+      "source": "screen_telemetry_rollups",
+      "unit": "count",
+      "aggregation": "sum",
+      "availability": "Always present when the category is enabled.",
+      "retention": "window",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "reliability.connectivity.serverErrors",
+      "category": "reliability",
+      "type": "integer",
+      "min": 0,
+      "max": 1000000000000,
+      "description": "HTTP responses with a 5xx status.",
+      "purpose": "Network and Server reliability.",
+      "source": "screen_telemetry_rollups",
+      "unit": "count",
+      "aggregation": "sum",
+      "availability": "Always present when the category is enabled.",
+      "retention": "window",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "reliability.connectivity.retries",
+      "category": "reliability",
+      "type": "integer",
+      "min": 0,
+      "max": 1000000000000,
+      "description": "Request retries.",
+      "purpose": "Network and Server reliability.",
+      "source": "screen_telemetry_rollups",
+      "unit": "count",
+      "aggregation": "sum",
+      "availability": "Always present when the category is enabled.",
+      "retention": "window",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "reliability.connectivity.roundTrip",
+      "category": "reliability",
+      "type": "histogram",
+      "max": 100000000,
+      "bounds": [50, 100, 250, 500, 1000],
+      "description": "Five-minute rollups by average Server round trip in milliseconds.",
+      "purpose": "Request latency distribution.",
+      "source": "screen_telemetry_rollups",
+      "unit": "rollup buckets",
+      "aggregation": "merge by bucket",
+      "availability": "Only rollups that reported the value.",
+      "retention": "window",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "reliability.connectivity.dns",
+      "category": "reliability",
+      "type": "histogram",
+      "max": 100000000,
+      "bounds": [10, 50, 100, 500, 1000],
+      "description": "Five-minute rollups by 95th percentile DNS resolution time in milliseconds.",
+      "purpose": "DNS latency distribution.",
+      "source": "screen_telemetry_rollups",
+      "unit": "rollup buckets",
+      "aggregation": "merge by bucket",
+      "availability": "Only rollups that reported the value.",
+      "retention": "window",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "reliability.connectivity.tls",
+      "category": "reliability",
+      "type": "histogram",
+      "max": 100000000,
+      "bounds": [50, 100, 250, 500, 1000],
+      "description": "Five-minute rollups by 95th percentile TLS handshake time in milliseconds.",
+      "purpose": "TLS latency distribution.",
+      "source": "screen_telemetry_rollups",
+      "unit": "rollup buckets",
+      "aggregation": "merge by bucket",
+      "availability": "Only rollups that reported the value.",
+      "retention": "window",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "reliability.connectivity.firstByte",
+      "category": "reliability",
+      "type": "histogram",
+      "max": 100000000,
+      "bounds": [100, 250, 500, 1000, 5000],
+      "description": "Five-minute rollups by 95th percentile time to first byte in milliseconds.",
+      "purpose": "Request latency distribution.",
+      "source": "screen_telemetry_rollups",
+      "unit": "rollup buckets",
+      "aggregation": "merge by bucket",
+      "availability": "Only rollups that reported the value.",
+      "retention": "window",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "reliability.cache.hits",
+      "category": "reliability",
+      "type": "integer",
+      "min": 0,
+      "max": 1000000000000,
+      "description": "Cache hits.",
+      "purpose": "Offline reliability and download behavior.",
+      "source": "screen_telemetry_rollups",
+      "unit": "count",
+      "aggregation": "sum",
+      "availability": "Always present when the category is enabled.",
+      "retention": "window",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "reliability.cache.misses",
+      "category": "reliability",
+      "type": "integer",
+      "min": 0,
+      "max": 1000000000000,
+      "description": "Cache misses.",
+      "purpose": "Offline reliability and download behavior.",
+      "source": "screen_telemetry_rollups",
+      "unit": "count",
+      "aggregation": "sum",
+      "availability": "Always present when the category is enabled.",
+      "retention": "window",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "reliability.cache.evictions",
+      "category": "reliability",
+      "type": "integer",
+      "min": 0,
+      "max": 1000000000000,
+      "description": "Cache evictions.",
+      "purpose": "Offline reliability and download behavior.",
+      "source": "screen_telemetry_rollups",
+      "unit": "count",
+      "aggregation": "sum",
+      "availability": "Always present when the category is enabled.",
+      "retention": "window",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "reliability.cache.integrityFailures",
+      "category": "reliability",
+      "type": "integer",
+      "min": 0,
+      "max": 1000000000000,
+      "description": "Downloaded assets that failed integrity checks.",
+      "purpose": "Offline reliability and download behavior.",
+      "source": "screen_telemetry_rollups",
+      "unit": "count",
+      "aggregation": "sum",
+      "availability": "Always present when the category is enabled.",
+      "retention": "window",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "reliability.cache.downloadResumes",
+      "category": "reliability",
+      "type": "integer",
+      "min": 0,
+      "max": 1000000000000,
+      "description": "Resumed downloads.",
+      "purpose": "Offline reliability and download behavior.",
+      "source": "screen_telemetry_rollups",
+      "unit": "count",
+      "aggregation": "sum",
+      "availability": "Always present when the category is enabled.",
+      "retention": "window",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "reliability.cache.downloadFailures",
+      "category": "reliability",
+      "type": "integer",
+      "min": 0,
+      "max": 1000000000000,
+      "description": "Failed downloads.",
+      "purpose": "Offline reliability and download behavior.",
+      "source": "screen_telemetry_rollups",
+      "unit": "count",
+      "aggregation": "sum",
+      "availability": "Always present when the category is enabled.",
+      "retention": "window",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "reliability.cache.downloadedMiB",
+      "category": "reliability",
+      "type": "integer",
+      "min": 0,
+      "max": 1000000000,
+      "description": "MiB downloaded by Players.",
+      "purpose": "Bandwidth use.",
+      "source": "screen_telemetry_rollups",
+      "unit": "MiB",
+      "aggregation": "sum",
+      "availability": "Always present when the category is enabled.",
+      "retention": "window",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "reliability.devices",
+      "category": "reliability",
+      "type": "rows",
+      "maxRows": 4,
+      "dropOverflow": true,
+      "dimensions": [
+        {
+          "name": "family",
+          "type": "enum",
+          "vocabulary": "playerFamily"
+        }
+      ],
+      "measures": [
+        {
+          "name": "screens",
+          "type": "integer",
+          "min": 1,
+          "max": 100000
+        },
+        {
+          "name": "rendererReporting",
+          "type": "integer",
+          "min": 0,
+          "max": 100000
+        },
+        {
+          "name": "safeMode",
+          "type": "integer",
+          "min": 0,
+          "max": 100000
+        },
+        {
+          "name": "rendererRestarted",
+          "type": "integer",
+          "min": 0,
+          "max": 100000
+        },
+        {
+          "name": "unexpectedReboots",
+          "type": "integer",
+          "min": 0,
+          "max": 100000000
+        },
+        {
+          "name": "thermal",
+          "type": "counts",
+          "keys": "thermalState",
+          "max": 60480000000
+        },
+        {
+          "name": "drift",
+          "type": "histogram",
+          "bounds": [10, 20, 50, 100, 250, 1000],
+          "max": 100000000
+        },
+        {
+          "name": "networkLinks",
+          "type": "counts",
+          "keys": "networkLink",
+          "max": 100000
+        },
+        {
+          "name": "decoderPaths",
+          "type": "counts",
+          "keys": "decoderPath",
+          "max": 100000
+        },
+        {
+          "name": "refreshRates",
+          "type": "counts",
+          "keys": "refreshRateBucket",
+          "max": 100000
+        },
+        {
+          "name": "shutdownReasons",
+          "type": "counts",
+          "keys": "shutdownReason",
+          "max": 100000
+        },
+        {
+          "name": "startupFirstFrame",
+          "type": "histogram",
+          "bounds": [1000, 3000, 10000, 30000, 60000],
+          "max": 100000
+        }
+      ],
+      "description": "Device and renderer state by Player family. Screen counts come from each screen's latest diagnostics snapshot; thermal seconds, drift and reboots come from the window's rollups. drift counts five-minute rollups by their maximum synchronization drift in milliseconds. startupFirstFrame counts screens by their last startup time to first frame in milliseconds.",
+      "purpose": "Hardware compatibility, renderer stability and Edge device health.",
+      "source": "screen_player_status, screen_telemetry_snapshots and screen_telemetry_rollups",
+      "unit": "screens, seconds, reboots, rollup buckets",
+      "aggregation": "sum per family",
+      "availability": "Only screens that reported each value count. Rows beyond the limit keep the families with the most screens; the rest are dropped, never misattributed.",
+      "retention": "window",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "reliability.updates",
+      "category": "reliability",
+      "type": "rows",
+      "maxRows": 6,
+      "dimensions": [
+        {
+          "name": "family",
+          "type": "enum",
+          "vocabulary": "playerFamily"
+        },
+        {
+          "name": "target",
+          "type": "version",
+          "allowOther": true
+        },
+        {
+          "name": "channel",
+          "type": "enum",
+          "vocabulary": "releaseChannel"
+        }
+      ],
+      "measures": [
+        {
+          "name": "outcomes",
+          "type": "counts",
+          "keys": "updateOutcome",
+          "max": 100000
+        },
+        {
+          "name": "failedAt",
+          "type": "counts",
+          "keys": "updateFailureStage",
+          "max": 100000
+        }
+      ],
+      "description": "Player update outcomes that reached a terminal state in the window, by family, target version and release channel. failedAt classifies failures by the last durable stage the update reached.",
+      "purpose": "Update reliability and release regression detection.",
+      "source": "screen_update_states joined to player_releases",
+      "unit": "screen updates",
+      "aggregation": "sum per (family, target, channel)",
+      "availability": "Only Server-managed update deployments. Updates outside a deployment are not observed.",
+      "retention": "window",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "reliability.server.mediaJobs",
+      "category": "reliability",
+      "type": "counts",
+      "keys": ["succeeded", "failed"],
+      "max": 10000000,
+      "description": "Media processing jobs completed in the window.",
+      "purpose": "Media pipeline reliability.",
+      "source": "media_jobs",
+      "unit": "jobs",
+      "aggregation": "sum",
+      "availability": "Always present when the category is enabled.",
+      "retention": "window",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "reliability.server.backups",
+      "category": "reliability",
+      "type": "counts",
+      "keys": ["succeeded", "failed"],
+      "max": 100000,
+      "description": "Backup jobs completed in the window.",
+      "purpose": "Backup reliability.",
+      "source": "backup_jobs (kind backup)",
+      "unit": "jobs",
+      "aggregation": "sum",
+      "availability": "Always present when the category is enabled.",
+      "retention": "window",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "reliability.server.dataSources",
+      "category": "reliability",
+      "type": "counts",
+      "keys": ["healthy", "failing"],
+      "max": 100000,
+      "description": "Data sources whose last refresh attempt in the window succeeded or failed.",
+      "purpose": "Data source refresh reliability.",
+      "source": "data_source_refresh_states",
+      "unit": "data sources",
+      "aggregation": "sum",
+      "availability": "Only data sources with a refresh attempt in the window.",
+      "retention": "window",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "features.content.layouts",
+      "category": "features",
+      "type": "integer",
+      "min": 0,
+      "max": 1000000,
+      "description": "Layouts that are not deleted.",
+      "purpose": "Layout adoption.",
+      "source": "layouts",
+      "unit": "layouts",
+      "aggregation": "sum and adoption over installations",
+      "availability": "Always present.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "features.content.playlists",
+      "category": "features",
+      "type": "integer",
+      "min": 0,
+      "max": 1000000,
+      "description": "Playlists.",
+      "purpose": "Playlist adoption.",
+      "source": "playlists",
+      "unit": "playlists",
+      "aggregation": "sum and adoption over installations",
+      "availability": "Always present.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "features.content.assets",
+      "category": "features",
+      "type": "counts",
+      "keys": "assetType",
+      "max": 10000000,
+      "description": "Library assets that are not deleted, by type.",
+      "purpose": "Media and widget adoption.",
+      "source": "assets",
+      "unit": "assets",
+      "aggregation": "sum and adoption over installations",
+      "availability": "Always present.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "features.content.mediaSizes",
+      "category": "features",
+      "type": "histogram",
+      "max": 10000000,
+      "bounds": [1, 10, 100, 1000],
+      "description": "Image and video assets by original size in MiB.",
+      "purpose": "Storage and upload-limit defaults.",
+      "source": "assets.original_size",
+      "unit": "assets",
+      "aggregation": "merge by bucket",
+      "availability": "Always present.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "features.content.videoCodecs",
+      "category": "features",
+      "type": "counts",
+      "keys": "videoCodec",
+      "max": 10000000,
+      "description": "Video assets by detected codec family.",
+      "purpose": "Decide which codecs Players must decode.",
+      "source": "assets.video_codec",
+      "unit": "assets",
+      "aggregation": "sum",
+      "availability": "Only processed video assets.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "features.content.schedules",
+      "category": "features",
+      "type": "counts",
+      "keys": "scheduleType",
+      "max": 1000000,
+      "description": "Enabled schedules that are not deleted, by type.",
+      "purpose": "Scheduling adoption.",
+      "source": "schedules",
+      "unit": "schedules",
+      "aggregation": "sum and adoption over installations",
+      "availability": "Always present.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "features.content.campaigns",
+      "category": "features",
+      "type": "integer",
+      "min": 0,
+      "max": 1000000,
+      "description": "Campaigns.",
+      "purpose": "Campaign adoption.",
+      "source": "campaigns",
+      "unit": "campaigns",
+      "aggregation": "sum and adoption over installations",
+      "availability": "Always present.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "features.widgets",
+      "category": "features",
+      "type": "counts",
+      "keys": "widget",
+      "max": 1000000,
+      "description": "Widgets by built-in Widget type. Types outside the release catalog, such as package Widgets, are counted as other.",
+      "purpose": "Prioritize Widget work.",
+      "source": "widgets.provider, allowlisted by the release content catalog",
+      "unit": "widgets",
+      "aggregation": "sum and adoption over installations",
+      "availability": "Always present.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "features.dataSources",
+      "category": "features",
+      "type": "counts",
+      "keys": "dataSource",
+      "max": 1000000,
+      "description": "Data sources by built-in provider. Providers outside the release catalog are counted as other.",
+      "purpose": "Prioritize data source work.",
+      "source": "data_sources.provider, allowlisted by the release content catalog",
+      "unit": "data sources",
+      "aggregation": "sum and adoption over installations",
+      "availability": "Always present.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "features.plugins.bundled",
+      "category": "features",
+      "type": "counts",
+      "keys": "bundledPlugin",
+      "max": 1,
+      "description": "Installed bundled plugins. The value is 1 for each installed plugin.",
+      "purpose": "Bundled plugin adoption.",
+      "source": "plugin_installations",
+      "unit": "installations",
+      "aggregation": "adoption over installations",
+      "availability": "Always present.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "features.plugins.marketplace",
+      "category": "features",
+      "type": "rows",
+      "maxRows": 12,
+      "dimensions": [
+        {
+          "name": "id",
+          "type": "packageId"
+        },
+        {
+          "name": "version",
+          "type": "version",
+          "allowOther": true
+        }
+      ],
+      "measures": [],
+      "description": "Installed extension packages whose identity matches the official marketplace catalog. Packages from any other source are never named.",
+      "purpose": "Public marketplace package adoption.",
+      "source": "installed_packages, verified against marketplace_catalog_cache",
+      "unit": "installations",
+      "aggregation": "adoption over installations",
+      "availability": "Empty when the catalog cache is unavailable.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "features.plugins.private",
+      "category": "features",
+      "type": "integer",
+      "min": 0,
+      "max": 10000,
+      "description": "Installed extension packages that are not in the official marketplace catalog. Only the count is sent.",
+      "purpose": "Measure custom extension use without naming it.",
+      "source": "installed_packages",
+      "unit": "packages",
+      "aggregation": "sum and adoption over installations",
+      "availability": "Always present.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "features.management.spanGroups",
+      "category": "features",
+      "type": "integer",
+      "min": 0,
+      "max": 100000,
+      "description": "Screen groups in span (video wall) mode.",
+      "purpose": "Video wall adoption.",
+      "source": "screen_groups.display_mode",
+      "unit": "groups",
+      "aggregation": "sum and adoption over installations",
+      "availability": "Always present.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "features.management.locations",
+      "category": "features",
+      "type": "integer",
+      "min": 0,
+      "max": 100000,
+      "description": "Locations. Only the count is sent, never an address or coordinate.",
+      "purpose": "Location feature adoption.",
+      "source": "locations",
+      "unit": "locations",
+      "aggregation": "sum and adoption over installations",
+      "availability": "Always present.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "features.management.presentationNetworks",
+      "category": "features",
+      "type": "integer",
+      "min": 0,
+      "max": 10000,
+      "description": "Presentation Networks. Only the count is sent.",
+      "purpose": "AirPlay and Presentation Network adoption.",
+      "source": "presentation_networks",
+      "unit": "networks",
+      "aggregation": "sum and adoption over installations",
+      "availability": "Always present.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "features.management.customRoles",
+      "category": "features",
+      "type": "integer",
+      "min": 0,
+      "max": 10000,
+      "description": "Custom roles.",
+      "purpose": "Access control adoption.",
+      "source": "roles",
+      "unit": "roles",
+      "aggregation": "sum and adoption over installations",
+      "availability": "Always present.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "features.management.users",
+      "category": "features",
+      "type": "enum",
+      "vocabulary": "userBucket",
+      "description": "Active Studio accounts, bucketed.",
+      "purpose": "Group feature adoption by team size.",
+      "source": "users.active",
+      "unit": "accounts bucket",
+      "aggregation": "distribution of installations",
+      "availability": "Always present.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "features.management.reviewPolicy",
+      "category": "features",
+      "type": "enum",
+      "vocabulary": "reviewPolicy",
+      "description": "Content review policy.",
+      "purpose": "Content approval adoption.",
+      "source": "settings content.review_policy",
+      "unit": "category",
+      "aggregation": "distribution of installations",
+      "availability": "Always present.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "features.management.snapshots",
+      "category": "features",
+      "type": "boolean",
+      "description": "Scheduled screen snapshots are enabled.",
+      "purpose": "Snapshot history adoption.",
+      "source": "settings snapshots.enabled",
+      "unit": "flag",
+      "aggregation": "adoption over installations",
+      "availability": "Always present.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "features.management.notifications",
+      "category": "features",
+      "type": "boolean",
+      "description": "Notifications are enabled.",
+      "purpose": "Notification feature adoption.",
+      "source": "settings notifications.enabled",
+      "unit": "flag",
+      "aggregation": "adoption over installations",
+      "availability": "Always present.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "features.management.webhooks",
+      "category": "features",
+      "type": "integer",
+      "min": 0,
+      "max": 1000,
+      "description": "Enabled notification webhooks. Only the count is sent, never a URL.",
+      "purpose": "Notification integration adoption.",
+      "source": "notification_webhooks",
+      "unit": "webhooks",
+      "aggregation": "sum and adoption over installations",
+      "availability": "Always present.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "features.management.integrationTokens",
+      "category": "features",
+      "type": "integer",
+      "min": 0,
+      "max": 10000,
+      "description": "Integration tokens that are not revoked. Only the count is sent.",
+      "purpose": "Integration API adoption.",
+      "source": "integration_tokens",
+      "unit": "tokens",
+      "aggregation": "sum and adoption over installations",
+      "availability": "Always present.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "features.management.playerPolicies",
+      "category": "features",
+      "type": "integer",
+      "min": 0,
+      "max": 200000,
+      "description": "Screen and screen group Player policies.",
+      "purpose": "Player management adoption.",
+      "source": "screen_player_policies and screen_group_player_policies",
+      "unit": "policies",
+      "aggregation": "sum and adoption over installations",
+      "availability": "Always present.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "features.management.customFonts",
+      "category": "features",
+      "type": "integer",
+      "min": 0,
+      "max": 10000,
+      "description": "Font families in the font library.",
+      "purpose": "Font library adoption.",
+      "source": "font_families",
+      "unit": "families",
+      "aggregation": "sum and adoption over installations",
+      "availability": "Always present.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "features.usage.commands",
+      "category": "features",
+      "type": "counts",
+      "keys": "playerCommandCategory",
+      "max": 10000000,
+      "description": "Remote commands created in the window, grouped into allowlisted command categories.",
+      "purpose": "Remote management adoption.",
+      "source": "player_commands",
+      "unit": "commands",
+      "aggregation": "sum and adoption over installations",
+      "availability": "Window-based. Starts when the category is enabled.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "features.usage.publications",
+      "category": "features",
+      "type": "integer",
+      "min": 0,
+      "max": 10000000,
+      "description": "Content publications in the window.",
+      "purpose": "Publishing frequency.",
+      "source": "publication_history",
+      "unit": "publications",
+      "aggregation": "sum and adoption over installations",
+      "availability": "Window-based. Starts when the category is enabled.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "features.usage.liveView",
+      "category": "features",
+      "type": "integer",
+      "min": 0,
+      "max": 100000,
+      "description": "Screens with a live preview captured in the window.",
+      "purpose": "Live View adoption.",
+      "source": "screen_previews.captured_at",
+      "unit": "screens",
+      "aggregation": "sum and adoption over installations",
+      "availability": "Window-based. Starts when the category is enabled. Only the latest capture per screen is kept locally, so this counts screens, not sessions.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "features.usage.takeovers",
+      "category": "features",
+      "type": "integer",
+      "min": 0,
+      "max": 100000,
+      "description": "Takeovers activated in the window.",
+      "purpose": "Takeover adoption.",
+      "source": "takeovers.activated_at",
+      "unit": "takeovers",
+      "aggregation": "sum and adoption over installations",
+      "availability": "Window-based. Starts when the category is enabled.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "features.usage.proofOfPlay",
+      "category": "features",
+      "type": "integer",
+      "min": 0,
+      "max": 100000,
+      "description": "Screens with at least one expected playback window evaluated in the window.",
+      "purpose": "Proof-of-play adoption.",
+      "source": "expected_playback_windows.match_evaluated_at",
+      "unit": "screens",
+      "aggregation": "sum and adoption over installations",
+      "availability": "Window-based. Starts when the category is enabled.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    },
+    {
+      "id": "features.usage.updateDeployments",
+      "category": "features",
+      "type": "integer",
+      "min": 0,
+      "max": 100000,
+      "description": "Player update deployments created in the window.",
+      "purpose": "Player update feature adoption.",
+      "source": "update_deployments",
+      "unit": "deployments",
+      "aggregation": "sum and adoption over installations",
+      "availability": "Window-based. Starts when the category is enabled.",
+      "retention": "snapshot",
+      "public": true,
+      "introduced": {
+        "schema": 1,
+        "policy": 1
+      }
+    }
+  ],
+  "notInstrumented": [
+    {
+      "metric": "GPU and driver families, DRM/KMS capability categories",
+      "reason": "Edge does not report them to the Server. They need an allowlisted Edge heartbeat field first."
+    },
+    {
+      "metric": "Out-of-memory events, memory capacity of Player devices, memory pressure distribution",
+      "reason": "Players report memory as a latest-value gauge only, without a durable event count."
+    },
+    {
+      "metric": "Update rollbacks, confirmation timeouts and Legacy-to-Edge migration outcomes",
+      "reason": "The Server does not store them as durable outcomes. Only terminal screen_update_states are counted."
+    },
+    {
+      "metric": "Network error categories beyond HTTP status class",
+      "reason": "Disconnect reasons are kept as a latest-value gauge only."
+    },
+    {
+      "metric": "API error counts by operation family, database failure categories, startup and migration outcomes, publishing failures",
+      "reason": "The Server does not count them durably. Adding counters is a separate change."
+    },
+    {
+      "metric": "Offline playback coverage",
+      "reason": "Needs a definition that joins cached-fallback state to time; deferred."
+    },
+    {
+      "metric": "Studio host (iOS/iPadOS app) use",
+      "reason": "Studio hosts are not Players. The Server does not record which client opened a session."
+    },
+    {
+      "metric": "Layout zone counts",
+      "reason": "Needs a bounded parser over layout documents. Deferred."
+    }
+  ]
+}

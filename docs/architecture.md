@@ -11,6 +11,7 @@ Tilecast is a self-hosted modular monolith with one organization per installatio
 - `internal/httpapi` translates versioned HTTP contracts to application operations. Database rows are not serialized directly.
 - `internal/presentnet` owns Presentation Network validation, AES-256-GCM credential envelopes, organization network definitions, Linux screen assignments, and player provisioning material. Its only plaintext-secret path is the authenticated player endpoint; Studio, audit, command, and configuration contracts use redacted metadata.
 - `internal/media` owns resumable upload state, generated storage keys, local storage, trusted inspection, compatibility decisions, persistent jobs, and delivery metadata.
+- `internal/fonts` owns the organization font library: catalog access, upload validation, stored font faces, and deletion rules. Font files are system-managed assets, so Players download them through the ordinary verified asset route. See [Organization font library](fonts.md).
 - `internal/playlists` owns ordered playlists, direct assignments, per-screen manifest versions, manifest contracts, and summarized synchronization status.
 - `internal/plugins` owns the built-in registry, installation lifecycle, and legacy Emergency Alerts and Forms integration. Installation gates runtime projection and background work. Countdown Bar is a bundled plugin. Brand Bug and Noise Meter are retired: old installation rows and tables remain for compatibility, while the catalog distinguishes retired rows from unknown newer plugins. Neither retired feature is projected into new manifests or configured in Studio. Old `noiseMeter` heartbeats are accepted and ignored. Plugins reach the Linux renderer on a channel independent of presentation playback.
 - `internal/web` serves immutable dashboard assets and the SPA fallback.
@@ -34,6 +35,16 @@ The first successful setup request acquires a PostgreSQL advisory transaction lo
 Sessions are revocable database records rather than self-contained tokens. This is intentionally compatible with later user deactivation and administrative session revocation. OIDC may be added behind the authentication boundary without changing resource APIs.
 
 An account may carry a second factor: an authenticator app, one or more WebAuthn passkeys, or single-use recovery codes. A correct password on an enrolled account produces a short-lived single-use challenge rather than a session, and the cookie is issued only once the factor is verified. A passkey is both first and second factor, so a discoverable ceremony signs the user in with no username at all. Because WebAuthn requires a secure context and a registrable domain, passkeys are unavailable on the plain-HTTP LAN installations Tilecast also has to support; the server resolves this at startup and reports the reason rather than offering a control that cannot work. The organization-wide enrollment requirement is a session flag rather than a login refusal, so tightening policy can never lock an installation out of itself. See [multi-factor-authentication.md](multi-factor-authentication.md).
+
+## Authorization model
+
+Authorization has two parts. A role grants capabilities, and a scope narrows where an account may use them. A capability names one kind of work, such as `media.upload` or `playlist.publish`. The Server defines the closed capability vocabulary in `internal/auth`. A role is a named set of capabilities. The five built-in roles are protected and live in code. An installation may add custom roles.
+
+Every management route declares the capability it needs, and `requireCapability` checks it against the principal. The principal holds the live user and the capabilities of the live role. A change to a role or to an account therefore applies to the next request, including requests with an open session or a personal access token. The credential scopes `read`, `write`, and `admin` remain an additional ceiling for bearer credentials.
+
+Two scopes narrow capabilities. Screen access narrows screen operations to an explicit policy: all screens, or granted locations and Display Groups. Content access narrows the Media library to granted folders and the tags an account may apply. Both scopes use one predicate for lists and for authorization. The `internal/authz` package makes every object-level screen decision: dashboard routes declare their rule in one table, and Studio package-service calls and plugin routes call the same decisions. An inaccessible resource answers `404`, and a bulk request with one inaccessible resource changes nothing. Player playback and manifest generation are not scoped, because scopes are a management boundary.
+
+Code must not compare role names to decide permission. Only identity checks with a meaning of their own use the role key: the protected Owner invariants, multi-factor policy, and compatibility behavior. See [access-control.md](access-control.md).
 
 ## Database evolution
 
@@ -173,6 +184,10 @@ Manifest v9 adds native Clock, Date, QR Code, and Ticker Apps plus date-aware st
 
 Takeovers are separate lifecycle records rather than schedules. Manifest v4 references a Takeover playlist and expiration only for affected screens; its released `emergency` JSON key remains a compatibility boundary. Optional NWS rules monitor official active alerts and raise bounded Takeovers using a hidden Tilecast-managed live alert presentation or an operator-selected playlist. Persistent typed player commands use PostgreSQL as the delivery source of truth; WebSockets only announce availability. See [takeover-and-operations.md](takeover-and-operations.md).
 
+## Mosaic
+
+Mosaic is the optional project usage and reliability reporting. `internal/mosaic` keeps one installation-level consent record. It builds one bounded report a day from existing records, through the allowlist in `apps/mosaic/contract/metrics.json`, and sends it with a Mosaic-only Ed25519 signature. The collector in `apps/mosaic/` is a Cloudflare Worker with D1. Players never contact Mosaic. Mosaic failures never affect other Server work. See [Mosaic](mosaic.md).
+
 ## Settings architecture
 
 The closed typed registry separates organization settings, preferences, group policy, and screen policy. Effective player policy uses screen, group priority plus stable UUID, organization, then built-in precedence. A separate ETag-enabled player configuration document changes policy and branding without revising content manifests. See [settings.md](settings.md).
@@ -198,7 +213,7 @@ The server stays the only authority, and Edge uses the ordinary player API: iden
 
 ## Tilecast Player for Windows
 
-The Windows Player (`apps/player-windows`) is the native Windows host of the same shared Player Core and Player Runtime: Player behavior is implemented once, not once per operating system. The platform contract is [`tilecast-windows.md`](tilecast-windows.md); physical qualification is tracked in [`tilecast-windows-qualification.md`](tilecast-windows-qualification.md).
+The Windows Player (`apps/player-windows`) is the native Windows host of the same shared Player Core and Player Runtime: Player behavior is implemented once, not once per operating system. The platform contract is [`tilecast-windows.md`](tilecast-windows.md); physical qualification is tracked in [`tilecast-windows-qualification.md`](tilecast-windows-qualification.md). The macOS Player (`apps/player-macos`) is in development as the third native host; see [`tilecast-macos.md`](tilecast-macos.md). The Windows and macOS Players share one composition crate, `crates/webview-host`, which calls no OS API.
 
 On each Windows player, one Rust process owns the server relationship, pairing, configuration, manifests, selection, scheduling, offline activation, commands, Activity, and telemetry through the shared crates. It hosts the exact `packages/player-runtime` artifact in an Evergreen WebView2 view over the trusted `tilecast://runtime/` origin, serves verified media through opaque `tcmedia://cap/` grants, and shows remote Websites and YouTube in isolated child views of a separate WebView2 environment. User-scoped Windows DPAPI protects the device credential. Updates arrive as signed per-architecture MSIX packages through the ordinary Player Updates deployment flow.
 

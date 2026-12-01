@@ -18,33 +18,6 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
-// Defines values for AccountRole.
-const (
-	AccountRoleAdministrator AccountRole = "administrator"
-	AccountRoleContributor   AccountRole = "contributor"
-	AccountRoleEditor        AccountRole = "editor"
-	AccountRoleOwner         AccountRole = "owner"
-	AccountRoleViewer        AccountRole = "viewer"
-)
-
-// Valid indicates whether the value is a known member of the AccountRole enum.
-func (e AccountRole) Valid() bool {
-	switch e {
-	case AccountRoleAdministrator:
-		return true
-	case AccountRoleContributor:
-		return true
-	case AccountRoleEditor:
-		return true
-	case AccountRoleOwner:
-		return true
-	case AccountRoleViewer:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for ActivityCategory.
 const (
 	ActivityCategoryCommands     ActivityCategory = "commands"
@@ -669,6 +642,54 @@ func (e CampaignReleaseStatus) Valid() bool {
 	}
 }
 
+// Defines values for CapabilityDefinitionGroup.
+const (
+	Activity       CapabilityDefinitionGroup = "activity"
+	Administration CapabilityDefinitionGroup = "administration"
+	Campaigns      CapabilityDefinitionGroup = "campaigns"
+	DataSources    CapabilityDefinitionGroup = "dataSources"
+	Layouts        CapabilityDefinitionGroup = "layouts"
+	Media          CapabilityDefinitionGroup = "media"
+	Playlists      CapabilityDefinitionGroup = "playlists"
+	Plugins        CapabilityDefinitionGroup = "plugins"
+	Review         CapabilityDefinitionGroup = "review"
+	Schedules      CapabilityDefinitionGroup = "schedules"
+	Screens        CapabilityDefinitionGroup = "screens"
+	Widgets        CapabilityDefinitionGroup = "widgets"
+)
+
+// Valid indicates whether the value is a known member of the CapabilityDefinitionGroup enum.
+func (e CapabilityDefinitionGroup) Valid() bool {
+	switch e {
+	case Activity:
+		return true
+	case Administration:
+		return true
+	case Campaigns:
+		return true
+	case DataSources:
+		return true
+	case Layouts:
+		return true
+	case Media:
+		return true
+	case Playlists:
+		return true
+	case Plugins:
+		return true
+	case Review:
+		return true
+	case Schedules:
+		return true
+	case Screens:
+		return true
+	case Widgets:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CatalogPluginCategory.
 const (
 	CatalogPluginCategoryAutomation CatalogPluginCategory = "Automation"
@@ -810,6 +831,24 @@ func (e ComplianceReportDimension) Valid() bool {
 	case ComplianceReportDimensionSchedule:
 		return true
 	case ComplianceReportDimensionScreen:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ContentAccessMode.
+const (
+	ContentAccessModeAll        ContentAccessMode = "all"
+	ContentAccessModeRestricted ContentAccessMode = "restricted"
+)
+
+// Valid indicates whether the value is a known member of the ContentAccessMode enum.
+func (e ContentAccessMode) Valid() bool {
+	switch e {
+	case ContentAccessModeAll:
+		return true
+	case ContentAccessModeRestricted:
 		return true
 	default:
 		return false
@@ -1398,6 +1437,63 @@ func (e DisplayControlGroupResultState) Valid() bool {
 	}
 }
 
+// Defines values for FontFaceMimeType.
+const (
+	Fontotf   FontFaceMimeType = "font/otf"
+	Fontttf   FontFaceMimeType = "font/ttf"
+	Fontwoff2 FontFaceMimeType = "font/woff2"
+)
+
+// Valid indicates whether the value is a known member of the FontFaceMimeType enum.
+func (e FontFaceMimeType) Valid() bool {
+	switch e {
+	case Fontotf:
+		return true
+	case Fontttf:
+		return true
+	case Fontwoff2:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FontFaceStyle.
+const (
+	FontFaceStyleItalic FontFaceStyle = "italic"
+	FontFaceStyleNormal FontFaceStyle = "normal"
+)
+
+// Valid indicates whether the value is a known member of the FontFaceStyle enum.
+func (e FontFaceStyle) Valid() bool {
+	switch e {
+	case FontFaceStyleItalic:
+		return true
+	case FontFaceStyleNormal:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FontFamilySource.
+const (
+	FontFamilySourceGoogle FontFamilySource = "google"
+	FontFamilySourceUpload FontFamilySource = "upload"
+)
+
+// Valid indicates whether the value is a known member of the FontFamilySource enum.
+func (e FontFamilySource) Valid() bool {
+	switch e {
+	case FontFamilySourceGoogle:
+		return true
+	case FontFamilySourceUpload:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GitHubAuthSource.
 const (
 	GitHubAuthSourceAnonymous   GitHubAuthSource = "anonymous"
@@ -1437,6 +1533,81 @@ func (e GitHubDevicePollStatus) Valid() bool {
 	case GitHubDevicePollStatusExpired:
 		return true
 	case GitHubDevicePollStatusPending:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GitHubInstallReviewContributionsPlayerRuntimeSurfaces.
+const (
+	GitHubInstallReviewContributionsPlayerRuntimeSurfacesCornerBottomLeft  GitHubInstallReviewContributionsPlayerRuntimeSurfaces = "corner.bottom-left"
+	GitHubInstallReviewContributionsPlayerRuntimeSurfacesCornerBottomRight GitHubInstallReviewContributionsPlayerRuntimeSurfaces = "corner.bottom-right"
+	GitHubInstallReviewContributionsPlayerRuntimeSurfacesCornerTopLeft     GitHubInstallReviewContributionsPlayerRuntimeSurfaces = "corner.top-left"
+	GitHubInstallReviewContributionsPlayerRuntimeSurfacesCornerTopRight    GitHubInstallReviewContributionsPlayerRuntimeSurfaces = "corner.top-right"
+	GitHubInstallReviewContributionsPlayerRuntimeSurfacesOverlay           GitHubInstallReviewContributionsPlayerRuntimeSurfaces = "overlay"
+	GitHubInstallReviewContributionsPlayerRuntimeSurfacesStripBottom       GitHubInstallReviewContributionsPlayerRuntimeSurfaces = "strip.bottom"
+	GitHubInstallReviewContributionsPlayerRuntimeSurfacesStripTop          GitHubInstallReviewContributionsPlayerRuntimeSurfaces = "strip.top"
+)
+
+// Valid indicates whether the value is a known member of the GitHubInstallReviewContributionsPlayerRuntimeSurfaces enum.
+func (e GitHubInstallReviewContributionsPlayerRuntimeSurfaces) Valid() bool {
+	switch e {
+	case GitHubInstallReviewContributionsPlayerRuntimeSurfacesCornerBottomLeft:
+		return true
+	case GitHubInstallReviewContributionsPlayerRuntimeSurfacesCornerBottomRight:
+		return true
+	case GitHubInstallReviewContributionsPlayerRuntimeSurfacesCornerTopLeft:
+		return true
+	case GitHubInstallReviewContributionsPlayerRuntimeSurfacesCornerTopRight:
+		return true
+	case GitHubInstallReviewContributionsPlayerRuntimeSurfacesOverlay:
+		return true
+	case GitHubInstallReviewContributionsPlayerRuntimeSurfacesStripBottom:
+		return true
+	case GitHubInstallReviewContributionsPlayerRuntimeSurfacesStripTop:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GitHubInstallReviewContributionsPlayerRuntimeTier.
+const (
+	GitHubInstallReviewContributionsPlayerRuntimeTierAmbient   GitHubInstallReviewContributionsPlayerRuntimeTier = "ambient"
+	GitHubInstallReviewContributionsPlayerRuntimeTierEmergency GitHubInstallReviewContributionsPlayerRuntimeTier = "emergency"
+	GitHubInstallReviewContributionsPlayerRuntimeTierLive      GitHubInstallReviewContributionsPlayerRuntimeTier = "live"
+	GitHubInstallReviewContributionsPlayerRuntimeTierScheduled GitHubInstallReviewContributionsPlayerRuntimeTier = "scheduled"
+)
+
+// Valid indicates whether the value is a known member of the GitHubInstallReviewContributionsPlayerRuntimeTier enum.
+func (e GitHubInstallReviewContributionsPlayerRuntimeTier) Valid() bool {
+	switch e {
+	case GitHubInstallReviewContributionsPlayerRuntimeTierAmbient:
+		return true
+	case GitHubInstallReviewContributionsPlayerRuntimeTierEmergency:
+		return true
+	case GitHubInstallReviewContributionsPlayerRuntimeTierLive:
+		return true
+	case GitHubInstallReviewContributionsPlayerRuntimeTierScheduled:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GoogleFontImportStyles.
+const (
+	GoogleFontImportStylesItalic GoogleFontImportStyles = "italic"
+	GoogleFontImportStylesNormal GoogleFontImportStyles = "normal"
+)
+
+// Valid indicates whether the value is a known member of the GoogleFontImportStyles enum.
+func (e GoogleFontImportStyles) Valid() bool {
+	switch e {
+	case GoogleFontImportStylesItalic:
+		return true
+	case GoogleFontImportStylesNormal:
 		return true
 	default:
 		return false
@@ -2013,6 +2184,24 @@ func (e LayoutSummaryOrientation) Valid() bool {
 	}
 }
 
+// Defines values for LiveStreamSessionTransport.
+const (
+	H264  LiveStreamSessionTransport = "h264"
+	Mjpeg LiveStreamSessionTransport = "mjpeg"
+)
+
+// Valid indicates whether the value is a known member of the LiveStreamSessionTransport enum.
+func (e LiveStreamSessionTransport) Valid() bool {
+	switch e {
+	case H264:
+		return true
+	case Mjpeg:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LoginChallengeMfaRequired.
 const (
 	LoginChallengeMfaRequiredTrue LoginChallengeMfaRequired = true
@@ -2064,6 +2253,123 @@ func (e MaintenanceResultStatus) Valid() bool {
 	}
 }
 
+// Defines values for ManifestExternalPluginRuntimeSurfaces.
+const (
+	ManifestExternalPluginRuntimeSurfacesCornerBottomLeft  ManifestExternalPluginRuntimeSurfaces = "corner.bottom-left"
+	ManifestExternalPluginRuntimeSurfacesCornerBottomRight ManifestExternalPluginRuntimeSurfaces = "corner.bottom-right"
+	ManifestExternalPluginRuntimeSurfacesCornerTopLeft     ManifestExternalPluginRuntimeSurfaces = "corner.top-left"
+	ManifestExternalPluginRuntimeSurfacesCornerTopRight    ManifestExternalPluginRuntimeSurfaces = "corner.top-right"
+	ManifestExternalPluginRuntimeSurfacesOverlay           ManifestExternalPluginRuntimeSurfaces = "overlay"
+	ManifestExternalPluginRuntimeSurfacesStripBottom       ManifestExternalPluginRuntimeSurfaces = "strip.bottom"
+	ManifestExternalPluginRuntimeSurfacesStripTop          ManifestExternalPluginRuntimeSurfaces = "strip.top"
+)
+
+// Valid indicates whether the value is a known member of the ManifestExternalPluginRuntimeSurfaces enum.
+func (e ManifestExternalPluginRuntimeSurfaces) Valid() bool {
+	switch e {
+	case ManifestExternalPluginRuntimeSurfacesCornerBottomLeft:
+		return true
+	case ManifestExternalPluginRuntimeSurfacesCornerBottomRight:
+		return true
+	case ManifestExternalPluginRuntimeSurfacesCornerTopLeft:
+		return true
+	case ManifestExternalPluginRuntimeSurfacesCornerTopRight:
+		return true
+	case ManifestExternalPluginRuntimeSurfacesOverlay:
+		return true
+	case ManifestExternalPluginRuntimeSurfacesStripBottom:
+		return true
+	case ManifestExternalPluginRuntimeSurfacesStripTop:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManifestExternalPluginRuntimeTier.
+const (
+	ManifestExternalPluginRuntimeTierAmbient   ManifestExternalPluginRuntimeTier = "ambient"
+	ManifestExternalPluginRuntimeTierEmergency ManifestExternalPluginRuntimeTier = "emergency"
+	ManifestExternalPluginRuntimeTierLive      ManifestExternalPluginRuntimeTier = "live"
+	ManifestExternalPluginRuntimeTierScheduled ManifestExternalPluginRuntimeTier = "scheduled"
+)
+
+// Valid indicates whether the value is a known member of the ManifestExternalPluginRuntimeTier enum.
+func (e ManifestExternalPluginRuntimeTier) Valid() bool {
+	switch e {
+	case ManifestExternalPluginRuntimeTierAmbient:
+		return true
+	case ManifestExternalPluginRuntimeTierEmergency:
+		return true
+	case ManifestExternalPluginRuntimeTierLive:
+		return true
+	case ManifestExternalPluginRuntimeTierScheduled:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManifestExternalPluginType.
+const (
+	ExternalPlugin ManifestExternalPluginType = "external_plugin"
+)
+
+// Valid indicates whether the value is a known member of the ManifestExternalPluginType enum.
+func (e ManifestExternalPluginType) Valid() bool {
+	switch e {
+	case ExternalPlugin:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManifestExternalPluginVersion.
+const (
+	ManifestExternalPluginVersionN1 ManifestExternalPluginVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the ManifestExternalPluginVersion enum.
+func (e ManifestExternalPluginVersion) Valid() bool {
+	switch e {
+	case ManifestExternalPluginVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManifestPluginStateType.
+const (
+	PluginState ManifestPluginStateType = "plugin_state"
+)
+
+// Valid indicates whether the value is a known member of the ManifestPluginStateType enum.
+func (e ManifestPluginStateType) Valid() bool {
+	switch e {
+	case PluginState:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManifestPluginStateVersion.
+const (
+	ManifestPluginStateVersionN1 ManifestPluginStateVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the ManifestPluginStateVersion enum.
+func (e ManifestPluginStateVersion) Valid() bool {
+	switch e {
+	case ManifestPluginStateVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ManifestScheduleType.
 const (
 	ManifestScheduleTypeOneTime ManifestScheduleType = "one_time"
@@ -2076,6 +2382,156 @@ func (e ManifestScheduleType) Valid() bool {
 	case ManifestScheduleTypeOneTime:
 		return true
 	case ManifestScheduleTypeWeekly:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MosaicPreferencesRequestDecision.
+const (
+	Decline MosaicPreferencesRequestDecision = "decline"
+	Share   MosaicPreferencesRequestDecision = "share"
+)
+
+// Valid indicates whether the value is a known member of the MosaicPreferencesRequestDecision enum.
+func (e MosaicPreferencesRequestDecision) Valid() bool {
+	switch e {
+	case Decline:
+		return true
+	case Share:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MosaicStatusCategoryInfoId.
+const (
+	MosaicStatusCategoryInfoIdFeatures     MosaicStatusCategoryInfoId = "features"
+	MosaicStatusCategoryInfoIdInstallation MosaicStatusCategoryInfoId = "installation"
+	MosaicStatusCategoryInfoIdReliability  MosaicStatusCategoryInfoId = "reliability"
+)
+
+// Valid indicates whether the value is a known member of the MosaicStatusCategoryInfoId enum.
+func (e MosaicStatusCategoryInfoId) Valid() bool {
+	switch e {
+	case MosaicStatusCategoryInfoIdFeatures:
+		return true
+	case MosaicStatusCategoryInfoIdInstallation:
+		return true
+	case MosaicStatusCategoryInfoIdReliability:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MosaicStatusConsent.
+const (
+	MosaicStatusConsentDeclined MosaicStatusConsent = "declined"
+	MosaicStatusConsentEnabled  MosaicStatusConsent = "enabled"
+	MosaicStatusConsentPending  MosaicStatusConsent = "pending"
+)
+
+// Valid indicates whether the value is a known member of the MosaicStatusConsent enum.
+func (e MosaicStatusConsent) Valid() bool {
+	switch e {
+	case MosaicStatusConsentDeclined:
+		return true
+	case MosaicStatusConsentEnabled:
+		return true
+	case MosaicStatusConsentPending:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MosaicStatusDeletionStatus.
+const (
+	MosaicStatusDeletionStatusCompleted MosaicStatusDeletionStatus = "completed"
+	MosaicStatusDeletionStatusNone      MosaicStatusDeletionStatus = "none"
+	MosaicStatusDeletionStatusPending   MosaicStatusDeletionStatus = "pending"
+)
+
+// Valid indicates whether the value is a known member of the MosaicStatusDeletionStatus enum.
+func (e MosaicStatusDeletionStatus) Valid() bool {
+	switch e {
+	case MosaicStatusDeletionStatusCompleted:
+		return true
+	case MosaicStatusDeletionStatusNone:
+		return true
+	case MosaicStatusDeletionStatusPending:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MosaicStatusReportingAvailability.
+const (
+	MosaicStatusReportingAvailabilityAvailable            MosaicStatusReportingAvailability = "available"
+	MosaicStatusReportingAvailabilityDemo                 MosaicStatusReportingAvailability = "demo"
+	MosaicStatusReportingAvailabilityDevelopmentBuild     MosaicStatusReportingAvailability = "development_build"
+	MosaicStatusReportingAvailabilityDisabledByDeployment MosaicStatusReportingAvailability = "disabled_by_deployment"
+)
+
+// Valid indicates whether the value is a known member of the MosaicStatusReportingAvailability enum.
+func (e MosaicStatusReportingAvailability) Valid() bool {
+	switch e {
+	case MosaicStatusReportingAvailabilityAvailable:
+		return true
+	case MosaicStatusReportingAvailabilityDemo:
+		return true
+	case MosaicStatusReportingAvailabilityDevelopmentBuild:
+		return true
+	case MosaicStatusReportingAvailabilityDisabledByDeployment:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MosaicStatusReportingStatus.
+const (
+	MosaicStatusReportingStatusCancelled            MosaicStatusReportingStatus = "cancelled"
+	MosaicStatusReportingStatusClockSkew            MosaicStatusReportingStatus = "clock_skew"
+	MosaicStatusReportingStatusCollectorUnavailable MosaicStatusReportingStatus = "collector_unavailable"
+	MosaicStatusReportingStatusIdentityReset        MosaicStatusReportingStatus = "identity_reset"
+	MosaicStatusReportingStatusIdle                 MosaicStatusReportingStatus = "idle"
+	MosaicStatusReportingStatusPausedByCollector    MosaicStatusReportingStatus = "paused_by_collector"
+	MosaicStatusReportingStatusRateLimited          MosaicStatusReportingStatus = "rate_limited"
+	MosaicStatusReportingStatusRejected             MosaicStatusReportingStatus = "rejected"
+	MosaicStatusReportingStatusReportInvalid        MosaicStatusReportingStatus = "report_invalid"
+	MosaicStatusReportingStatusScheduled            MosaicStatusReportingStatus = "scheduled"
+	MosaicStatusReportingStatusSent                 MosaicStatusReportingStatus = "sent"
+)
+
+// Valid indicates whether the value is a known member of the MosaicStatusReportingStatus enum.
+func (e MosaicStatusReportingStatus) Valid() bool {
+	switch e {
+	case MosaicStatusReportingStatusCancelled:
+		return true
+	case MosaicStatusReportingStatusClockSkew:
+		return true
+	case MosaicStatusReportingStatusCollectorUnavailable:
+		return true
+	case MosaicStatusReportingStatusIdentityReset:
+		return true
+	case MosaicStatusReportingStatusIdle:
+		return true
+	case MosaicStatusReportingStatusPausedByCollector:
+		return true
+	case MosaicStatusReportingStatusRateLimited:
+		return true
+	case MosaicStatusReportingStatusRejected:
+		return true
+	case MosaicStatusReportingStatusReportInvalid:
+		return true
+	case MosaicStatusReportingStatusScheduled:
+		return true
+	case MosaicStatusReportingStatusSent:
 		return true
 	default:
 		return false
@@ -2268,6 +2724,30 @@ func (e OAuthTokensTokenType) Valid() bool {
 	}
 }
 
+// Defines values for PackageCapabilitiesServicesCategory.
+const (
+	PackageCapabilitiesServicesCategoryAudit     PackageCapabilitiesServicesCategory = "audit"
+	PackageCapabilitiesServicesCategoryDirectory PackageCapabilitiesServicesCategory = "directory"
+	PackageCapabilitiesServicesCategoryManage    PackageCapabilitiesServicesCategory = "manage"
+	PackageCapabilitiesServicesCategoryRead      PackageCapabilitiesServicesCategory = "read"
+)
+
+// Valid indicates whether the value is a known member of the PackageCapabilitiesServicesCategory enum.
+func (e PackageCapabilitiesServicesCategory) Valid() bool {
+	switch e {
+	case PackageCapabilitiesServicesCategoryAudit:
+		return true
+	case PackageCapabilitiesServicesCategoryDirectory:
+		return true
+	case PackageCapabilitiesServicesCategoryManage:
+		return true
+	case PackageCapabilitiesServicesCategoryRead:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PackageInUseErrorErrorCode.
 const (
 	PackageInUseErrorErrorCodePackageInUse PackageInUseErrorErrorCode = "package_in_use"
@@ -2277,6 +2757,24 @@ const (
 func (e PackageInUseErrorErrorCode) Valid() bool {
 	switch e {
 	case PackageInUseErrorErrorCodePackageInUse:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PackageJobKind.
+const (
+	Ordinary PackageJobKind = "ordinary"
+	Realtime PackageJobKind = "realtime"
+)
+
+// Valid indicates whether the value is a known member of the PackageJobKind enum.
+func (e PackageJobKind) Valid() bool {
+	switch e {
+	case Ordinary:
+		return true
+	case Realtime:
 		return true
 	default:
 		return false
@@ -2982,6 +3480,10 @@ const (
 	PlayerManifestSchemaVersionN15 PlayerManifestSchemaVersion = 15
 	PlayerManifestSchemaVersionN16 PlayerManifestSchemaVersion = 16
 	PlayerManifestSchemaVersionN17 PlayerManifestSchemaVersion = 17
+	PlayerManifestSchemaVersionN18 PlayerManifestSchemaVersion = 18
+	PlayerManifestSchemaVersionN19 PlayerManifestSchemaVersion = 19
+	PlayerManifestSchemaVersionN20 PlayerManifestSchemaVersion = 20
+	PlayerManifestSchemaVersionN21 PlayerManifestSchemaVersion = 21
 )
 
 // Valid indicates whether the value is a known member of the PlayerManifestSchemaVersion enum.
@@ -3000,6 +3502,14 @@ func (e PlayerManifestSchemaVersion) Valid() bool {
 	case PlayerManifestSchemaVersionN16:
 		return true
 	case PlayerManifestSchemaVersionN17:
+		return true
+	case PlayerManifestSchemaVersionN18:
+		return true
+	case PlayerManifestSchemaVersionN19:
+		return true
+	case PlayerManifestSchemaVersionN20:
+		return true
+	case PlayerManifestSchemaVersionN21:
 		return true
 	default:
 		return false
@@ -3026,16 +3536,16 @@ func (e PlayerReleaseChannel) Valid() bool {
 
 // Defines values for PlayerReleaseSource.
 const (
-	Github PlayerReleaseSource = "github"
-	Upload PlayerReleaseSource = "upload"
+	PlayerReleaseSourceGithub PlayerReleaseSource = "github"
+	PlayerReleaseSourceUpload PlayerReleaseSource = "upload"
 )
 
 // Valid indicates whether the value is a known member of the PlayerReleaseSource enum.
 func (e PlayerReleaseSource) Valid() bool {
 	switch e {
-	case Github:
+	case PlayerReleaseSourceGithub:
 		return true
-	case Upload:
+	case PlayerReleaseSourceUpload:
 		return true
 	default:
 		return false
@@ -4200,6 +4710,24 @@ func (e ScheduleTargetType) Valid() bool {
 	}
 }
 
+// Defines values for ScreenAccessMode.
+const (
+	ScreenAccessModeAll        ScreenAccessMode = "all"
+	ScreenAccessModeRestricted ScreenAccessMode = "restricted"
+)
+
+// Valid indicates whether the value is a known member of the ScreenAccessMode enum.
+func (e ScreenAccessMode) Valid() bool {
+	switch e {
+	case ScreenAccessModeAll:
+		return true
+	case ScreenAccessModeRestricted:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ScreenAssignmentSchedulePresentationType.
 const (
 	ScreenAssignmentSchedulePresentationTypeLayout   ScreenAssignmentSchedulePresentationType = "layout"
@@ -4706,6 +5234,7 @@ func (e SystemHealthStatus) Valid() bool {
 
 // Defines values for SystemStatusChannel.
 const (
+	SystemStatusChannelBeta        SystemStatusChannel = "beta"
 	SystemStatusChannelDevelopment SystemStatusChannel = "development"
 	SystemStatusChannelStable      SystemStatusChannel = "stable"
 )
@@ -4713,6 +5242,8 @@ const (
 // Valid indicates whether the value is a known member of the SystemStatusChannel enum.
 func (e SystemStatusChannel) Valid() bool {
 	switch e {
+	case SystemStatusChannelBeta:
+		return true
 	case SystemStatusChannelDevelopment:
 		return true
 	case SystemStatusChannelStable:
@@ -4767,6 +5298,30 @@ const (
 func (e TakeoverCancellationStatus) Valid() bool {
 	switch e {
 	case TakeoverCancellationStatusCancelled:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TakeoverClass.
+const (
+	TakeoverClassAutomation TakeoverClass = "automation"
+	TakeoverClassEmergency  TakeoverClass = "emergency"
+	TakeoverClassLifeSafety TakeoverClass = "life_safety"
+	TakeoverClassOperator   TakeoverClass = "operator"
+)
+
+// Valid indicates whether the value is a known member of the TakeoverClass enum.
+func (e TakeoverClass) Valid() bool {
+	switch e {
+	case TakeoverClassAutomation:
+		return true
+	case TakeoverClassEmergency:
+		return true
+	case TakeoverClassLifeSafety:
+		return true
+	case TakeoverClassOperator:
 		return true
 	default:
 		return false
@@ -4839,6 +5394,30 @@ func (e UpdateDeploymentMode) Valid() bool {
 	case InstallNow:
 		return true
 	case MaintenanceWindow:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateDeploymentPreviewScreenOutcome.
+const (
+	UpdateDeploymentPreviewScreenOutcomeAlreadyCurrent UpdateDeploymentPreviewScreenOutcome = "already_current"
+	UpdateDeploymentPreviewScreenOutcomeEligible       UpdateDeploymentPreviewScreenOutcome = "eligible"
+	UpdateDeploymentPreviewScreenOutcomeIncompatible   UpdateDeploymentPreviewScreenOutcome = "incompatible"
+	UpdateDeploymentPreviewScreenOutcomeOffline        UpdateDeploymentPreviewScreenOutcome = "offline"
+)
+
+// Valid indicates whether the value is a known member of the UpdateDeploymentPreviewScreenOutcome enum.
+func (e UpdateDeploymentPreviewScreenOutcome) Valid() bool {
+	switch e {
+	case UpdateDeploymentPreviewScreenOutcomeAlreadyCurrent:
+		return true
+	case UpdateDeploymentPreviewScreenOutcomeEligible:
+		return true
+	case UpdateDeploymentPreviewScreenOutcomeIncompatible:
+		return true
+	case UpdateDeploymentPreviewScreenOutcomeOffline:
 		return true
 	default:
 		return false
@@ -5085,33 +5664,6 @@ func (e UptimeState) Valid() bool {
 	case UptimeStateUnknown:
 		return true
 	case UptimeStateUp:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for UserRole.
-const (
-	UserRoleAdministrator UserRole = "administrator"
-	UserRoleContributor   UserRole = "contributor"
-	UserRoleEditor        UserRole = "editor"
-	UserRoleOwner         UserRole = "owner"
-	UserRoleViewer        UserRole = "viewer"
-)
-
-// Valid indicates whether the value is a known member of the UserRole enum.
-func (e UserRole) Valid() bool {
-	switch e {
-	case UserRoleAdministrator:
-		return true
-	case UserRoleContributor:
-		return true
-	case UserRoleEditor:
-		return true
-	case UserRoleOwner:
-		return true
-	case UserRoleViewer:
 		return true
 	default:
 		return false
@@ -5727,6 +6279,36 @@ func (e ResetDemoJSONBodyScenario) Valid() bool {
 	}
 }
 
+// Defines values for SearchFontCatalogParamsCategory.
+const (
+	SearchFontCatalogParamsCategoryDisplay     SearchFontCatalogParamsCategory = "display"
+	SearchFontCatalogParamsCategoryHandwriting SearchFontCatalogParamsCategory = "handwriting"
+	SearchFontCatalogParamsCategoryIcons       SearchFontCatalogParamsCategory = "icons"
+	SearchFontCatalogParamsCategoryMonospace   SearchFontCatalogParamsCategory = "monospace"
+	SearchFontCatalogParamsCategorySansSerif   SearchFontCatalogParamsCategory = "sans-serif"
+	SearchFontCatalogParamsCategorySerif       SearchFontCatalogParamsCategory = "serif"
+)
+
+// Valid indicates whether the value is a known member of the SearchFontCatalogParamsCategory enum.
+func (e SearchFontCatalogParamsCategory) Valid() bool {
+	switch e {
+	case SearchFontCatalogParamsCategoryDisplay:
+		return true
+	case SearchFontCatalogParamsCategoryHandwriting:
+		return true
+	case SearchFontCatalogParamsCategoryIcons:
+		return true
+	case SearchFontCatalogParamsCategoryMonospace:
+		return true
+	case SearchFontCatalogParamsCategorySansSerif:
+		return true
+	case SearchFontCatalogParamsCategorySerif:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CreateLayoutJSONBodyOrientation.
 const (
 	CreateLayoutJSONBodyOrientationCustom    CreateLayoutJSONBodyOrientation = "custom"
@@ -5802,6 +6384,21 @@ const (
 func (e TestNotificationWebhook200JSONResponseBodyDataDelivered) Valid() bool {
 	switch e {
 	case TestNotificationWebhook200JSONResponseBodyDataDeliveredTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetPlayerLiveStreamSessionParamsCaptureProfile.
+const (
+	Edge540p10 GetPlayerLiveStreamSessionParamsCaptureProfile = "edge-540p10"
+)
+
+// Valid indicates whether the value is a known member of the GetPlayerLiveStreamSessionParamsCaptureProfile enum.
+func (e GetPlayerLiveStreamSessionParamsCaptureProfile) Valid() bool {
+	switch e {
+	case Edge540p10:
 		return true
 	default:
 		return false
@@ -6009,54 +6606,18 @@ func (e RunSystemMaintenanceParamsAction) Valid() bool {
 	}
 }
 
-// Defines values for CreateUserJSONBodyRole.
+// Defines values for CreateTakeoverJSONBodyClass.
 const (
-	CreateUserJSONBodyRoleAdministrator CreateUserJSONBodyRole = "administrator"
-	CreateUserJSONBodyRoleContributor   CreateUserJSONBodyRole = "contributor"
-	CreateUserJSONBodyRoleEditor        CreateUserJSONBodyRole = "editor"
-	CreateUserJSONBodyRoleOwner         CreateUserJSONBodyRole = "owner"
-	CreateUserJSONBodyRoleViewer        CreateUserJSONBodyRole = "viewer"
+	CreateTakeoverJSONBodyClassEmergency CreateTakeoverJSONBodyClass = "emergency"
+	CreateTakeoverJSONBodyClassOperator  CreateTakeoverJSONBodyClass = "operator"
 )
 
-// Valid indicates whether the value is a known member of the CreateUserJSONBodyRole enum.
-func (e CreateUserJSONBodyRole) Valid() bool {
+// Valid indicates whether the value is a known member of the CreateTakeoverJSONBodyClass enum.
+func (e CreateTakeoverJSONBodyClass) Valid() bool {
 	switch e {
-	case CreateUserJSONBodyRoleAdministrator:
+	case CreateTakeoverJSONBodyClassEmergency:
 		return true
-	case CreateUserJSONBodyRoleContributor:
-		return true
-	case CreateUserJSONBodyRoleEditor:
-		return true
-	case CreateUserJSONBodyRoleOwner:
-		return true
-	case CreateUserJSONBodyRoleViewer:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for UpdateUserJSONBodyRole.
-const (
-	UpdateUserJSONBodyRoleAdministrator UpdateUserJSONBodyRole = "administrator"
-	UpdateUserJSONBodyRoleContributor   UpdateUserJSONBodyRole = "contributor"
-	UpdateUserJSONBodyRoleEditor        UpdateUserJSONBodyRole = "editor"
-	UpdateUserJSONBodyRoleOwner         UpdateUserJSONBodyRole = "owner"
-	UpdateUserJSONBodyRoleViewer        UpdateUserJSONBodyRole = "viewer"
-)
-
-// Valid indicates whether the value is a known member of the UpdateUserJSONBodyRole enum.
-func (e UpdateUserJSONBodyRole) Valid() bool {
-	switch e {
-	case UpdateUserJSONBodyRoleAdministrator:
-		return true
-	case UpdateUserJSONBodyRoleContributor:
-		return true
-	case UpdateUserJSONBodyRoleEditor:
-		return true
-	case UpdateUserJSONBodyRoleOwner:
-		return true
-	case UpdateUserJSONBodyRoleViewer:
+	case CreateTakeoverJSONBodyClassOperator:
 		return true
 	default:
 		return false
@@ -6108,8 +6669,10 @@ func (e Ready200JSONResponseBodyDataStatus) Valid() bool {
 	}
 }
 
-// AccountRole defines model for AccountRole.
-type AccountRole string
+// AccountRole Role key. The built-in roles are owner, administrator, editor, contributor, and viewer. Custom role keys start with "custom.". Decide authorization from the capabilities the server reports, not from the role key.
+//
+// Examples: owner, administrator, editor, contributor, viewer, custom.classroom-media
+type AccountRole = UserRole
 
 // ActivityCategory defines model for ActivityCategory.
 type ActivityCategory string
@@ -6343,15 +6906,18 @@ type AuthMethod string
 // AuthStatus defines model for AuthStatus.
 type AuthStatus struct {
 	// AuthMethod The factor that completed the session sign-in, or pat or oauth when the caller authenticated with a bearer grant.
-	AuthMethod                *AuthStatusAuthMethod `json:"authMethod,omitempty"`
-	Authenticated             bool                  `json:"authenticated"`
-	CsrfToken                 *string               `json:"csrfToken,omitempty"`
-	DemoMode                  *bool                 `json:"demoMode,omitempty"`
-	MfaEnrollmentRequired     *bool                 `json:"mfaEnrollmentRequired,omitempty"`
-	PasskeysAvailable         bool                  `json:"passkeysAvailable"`
-	PasskeysUnavailableReason *string               `json:"passkeysUnavailableReason,omitempty"`
-	SetupRequired             bool                  `json:"setupRequired"`
-	User                      *User                 `json:"user,omitempty"`
+	AuthMethod    *AuthStatusAuthMethod `json:"authMethod,omitempty"`
+	Authenticated bool                  `json:"authenticated"`
+
+	// Capabilities Effective capabilities of the authenticated user's live role. Studio uses them to decide which workspaces and actions to offer; every API route still makes its own decision.
+	Capabilities              *[]Capability `json:"capabilities,omitempty"`
+	CsrfToken                 *string       `json:"csrfToken,omitempty"`
+	DemoMode                  *bool         `json:"demoMode,omitempty"`
+	MfaEnrollmentRequired     *bool         `json:"mfaEnrollmentRequired,omitempty"`
+	PasskeysAvailable         bool          `json:"passkeysAvailable"`
+	PasskeysUnavailableReason *string       `json:"passkeysUnavailableReason,omitempty"`
+	SetupRequired             bool          `json:"setupRequired"`
+	User                      *User         `json:"user,omitempty"`
 }
 
 // AuthStatusAuthMethod The factor that completed the session sign-in, or pat or oauth when the caller authenticated with a bearer grant.
@@ -6364,8 +6930,12 @@ type AuthUser struct {
 	Id          openapi_types.UUID `json:"id"`
 	LastLoginAt *time.Time         `json:"lastLoginAt,omitempty"`
 	Name        string             `json:"name"`
-	Role        AccountRole        `json:"role"`
-	Username    string             `json:"username"`
+
+	// Role Role key. The built-in roles are owner, administrator, editor, contributor, and viewer. Custom role keys start with "custom.". Decide authorization from the capabilities the server reports, not from the role key.
+	//
+	// Examples: owner, administrator, editor, contributor, viewer, custom.classroom-media
+	Role     AccountRole `json:"role"`
+	Username string      `json:"username"`
 }
 
 // AuthenticatorCodeRequest defines model for AuthenticatorCodeRequest.
@@ -6460,6 +7030,11 @@ type BackupWorkerStatus struct {
 	Phase           string             `json:"phase"`
 	ProgressPercent int                `json:"progressPercent"`
 	Status          string             `json:"status"`
+}
+
+// BrowserBindingLookupRequest defines model for BrowserBindingLookupRequest.
+type BrowserBindingLookupRequest struct {
+	Registration BrowserRegistration `json:"registration"`
 }
 
 // BrowserBindingRequest defines model for BrowserBindingRequest.
@@ -6828,6 +7403,29 @@ type CampaignSnapshot struct {
 	Timezone      string                `json:"timezone"`
 }
 
+// Capability One capability from the server's closed vocabulary, such as media.upload or playlist.publish. GET /api/v1/roles/capabilities lists them.
+type Capability = string
+
+// CapabilityDefinition defines model for CapabilityDefinition.
+type CapabilityDefinition struct {
+	// Delegable False for capabilities that administer access; only the Owner may put them in a custom role.
+	Delegable bool `json:"delegable"`
+
+	// Grantable Whether the caller may include it in a custom role.
+	Grantable bool                      `json:"grantable"`
+	Group     CapabilityDefinitionGroup `json:"group"`
+
+	// Key One capability from the server's closed vocabulary, such as media.upload or playlist.publish. GET /api/v1/roles/capabilities lists them.
+	Key Capability `json:"key"`
+
+	// OwnerReserved Held only by the built-in Owner role.
+	OwnerReserved bool         `json:"ownerReserved"`
+	Requires      []Capability `json:"requires"`
+}
+
+// CapabilityDefinitionGroup defines model for CapabilityDefinition.Group.
+type CapabilityDefinitionGroup string
+
 // CatalogPlugin defines model for CatalogPlugin.
 type CatalogPlugin struct {
 	Active        bool                  `json:"active"`
@@ -6925,21 +7523,23 @@ type CompiledPresentationRepeat struct {
 
 // CompiledWebPresentation defines model for CompiledWebPresentation.
 type CompiledWebPresentation struct {
-	AllowedHosts          []string           `json:"allowedHosts"`
-	BundleId              *string            `json:"bundleId,omitempty"`
-	DownloadPath          *string            `json:"downloadPath,omitempty"`
-	EntryPoint            *string            `json:"entryPoint,omitempty"`
-	ExternalNetworkAccess bool               `json:"externalNetworkAccess"`
-	FallbackBehavior      string             `json:"fallbackBehavior"`
-	IntegritySha256       *string            `json:"integritySha256,omitempty"`
-	Lifecycle             string             `json:"lifecycle"`
-	LoadTimeoutSeconds    int                `json:"loadTimeoutSeconds"`
-	Mode                  string             `json:"mode"`
-	OnlineOnly            bool               `json:"onlineOnly"`
-	PackageSize           *int64             `json:"packageSize,omitempty"`
-	Reload                *CompiledWebReload `json:"reload,omitempty"`
-	Url                   *string            `json:"url,omitempty"`
-	WarmSeconds           int                `json:"warmSeconds"`
+	AllowedHosts          []string            `json:"allowedHosts"`
+	BundleId              *string             `json:"bundleId,omitempty"`
+	DataSourceId          *openapi_types.UUID `json:"dataSourceId,omitempty"`
+	DownloadPath          *string             `json:"downloadPath,omitempty"`
+	EntryPoint            *string             `json:"entryPoint,omitempty"`
+	ExternalNetworkAccess bool                `json:"externalNetworkAccess"`
+	FallbackBehavior      string              `json:"fallbackBehavior"`
+	IntegritySha256       *string             `json:"integritySha256,omitempty"`
+	Lifecycle             string              `json:"lifecycle"`
+	LoadTimeoutSeconds    int                 `json:"loadTimeoutSeconds"`
+	Mode                  string              `json:"mode"`
+	OnlineOnly            bool                `json:"onlineOnly"`
+	PackageSize           *int64              `json:"packageSize,omitempty"`
+	Reload                *CompiledWebReload  `json:"reload,omitempty"`
+	Url                   *string             `json:"url,omitempty"`
+	UrlTemplatesEnabled   *bool               `json:"urlTemplatesEnabled,omitempty"`
+	WarmSeconds           int                 `json:"warmSeconds"`
 }
 
 // CompiledWebReload defines model for CompiledWebReload.
@@ -7012,6 +7612,20 @@ type ComplianceReport struct {
 
 // ComplianceReportDimension defines model for ComplianceReport.Dimension.
 type ComplianceReportDimension string
+
+// ContentAccessInput defines model for ContentAccessInput.
+type ContentAccessInput struct {
+	// FolderIds Granted folders; each covers its descendants.
+	FolderIds   *[]openapi_types.UUID `json:"folderIds,omitempty"`
+	LibraryMode ContentAccessMode     `json:"libraryMode"`
+
+	// TagIds Tags the account may apply and remove.
+	TagIds  *[]openapi_types.UUID `json:"tagIds,omitempty"`
+	TagMode ContentAccessMode     `json:"tagMode"`
+}
+
+// ContentAccessMode defines model for ContentAccessMode.
+type ContentAccessMode string
 
 // ContentCollection defines model for ContentCollection.
 type ContentCollection struct {
@@ -7282,6 +7896,15 @@ type ContentFolderInput struct {
 	ParentId    *openapi_types.UUID `json:"parentId,omitempty"`
 }
 
+// ContentGrant defines model for ContentGrant.
+type ContentGrant struct {
+	Id   openapi_types.UUID `json:"id"`
+	Name string             `json:"name"`
+
+	// Path Folder ancestry joined with ' / '.
+	Path *string `json:"path,omitempty"`
+}
+
 // ContentHealthEmptyPlaylist defines model for ContentHealthEmptyPlaylist.
 type ContentHealthEmptyPlaylist struct {
 	Id          openapi_types.UUID `json:"id"`
@@ -7431,7 +8054,10 @@ type ContentSubmissionPublication struct {
 
 // ContentTag defines model for ContentTag.
 type ContentTag struct {
-	AssetCount *int               `json:"assetCount,omitempty"`
+	AssetCount *int `json:"assetCount,omitempty"`
+
+	// Assignable On the tag list, whether the caller may apply or remove this tag.
+	Assignable *bool              `json:"assignable,omitempty"`
 	Color      string             `json:"color"`
 	Id         openapi_types.UUID `json:"id"`
 	Name       string             `json:"name"`
@@ -7501,16 +8127,19 @@ type CountdownBarInput struct {
 	CompletionText string `json:"completionText"`
 
 	// ContentPadding Share of each side left as a gutter, as a percentage of the bar width. Lowering it gives a long message or a larger type size more room. The default 4 matches the bar's original gutters.
-	ContentPadding  *int        `json:"contentPadding,omitempty"`
-	DaysOfWeek      []int       `json:"daysOfWeek"`
-	DisplayMode     interface{} `json:"displayMode"`
-	Enabled         bool        `json:"enabled"`
-	HeightPx        int         `json:"heightPx"`
-	LeadTimeSeconds int         `json:"leadTimeSeconds"`
-	Message         string      `json:"message"`
-	Name            string      `json:"name"`
-	OneTimeAt       *time.Time  `json:"oneTimeAt,omitempty"`
-	Priority        int         `json:"priority"`
+	ContentPadding *int        `json:"contentPadding,omitempty"`
+	DaysOfWeek     []int       `json:"daysOfWeek"`
+	DisplayMode    interface{} `json:"displayMode"`
+	Enabled        bool        `json:"enabled"`
+
+	// FontId An organization font library family the bar draws with, from `GET /api/v1/fonts`. Omit it, or send null, to keep the Player's own face. A Player draws the library family only when it hosts Plugin API 2 and the font service; every other Player keeps its own face. A family that is not in the library is rejected, and the library refuses to remove a family a bar uses.
+	FontId          *openapi_types.UUID `json:"fontId,omitempty"`
+	HeightPx        int                 `json:"heightPx"`
+	LeadTimeSeconds int                 `json:"leadTimeSeconds"`
+	Message         string              `json:"message"`
+	Name            string              `json:"name"`
+	OneTimeAt       *time.Time          `json:"oneTimeAt,omitempty"`
+	Priority        int                 `json:"priority"`
 
 	// ProgressFill Background treatment behind the bar text. "drain" starts the bar fully tinted when the lead window opens and retreats the tint leftward as the target approaches, leaving only the bar background at zero. Omitted means "none".
 	ProgressFill interface{} `json:"progressFill,omitempty"`
@@ -7537,9 +8166,12 @@ type CountdownBarInput struct {
 
 // CreateUploadRequest defines model for CreateUploadRequest.
 type CreateUploadRequest struct {
-	Filename  string `json:"filename"`
-	MimeType  string `json:"mimeType"`
-	SizeBytes int64  `json:"sizeBytes"`
+	Filename string `json:"filename"`
+
+	// FolderId Folder the asset is created in. Omitted or null is the library root, which only an account with access to the whole library may use; an account with restricted content access must name one of its folders. The server authorizes the folder now and again when the upload completes.
+	FolderId  *openapi_types.UUID `json:"folderId,omitempty"`
+	MimeType  string              `json:"mimeType"`
+	SizeBytes int64               `json:"sizeBytes"`
 }
 
 // DataSource Stored Data Source as the mutations return it: no refresh status, diagnostics, or usage. The provider is an open string because definition and plugin providers extend the built-in registry.
@@ -7892,6 +8524,92 @@ type FleetHealth struct {
 	} `json:"screens"`
 }
 
+// FontCatalogEntry defines model for FontCatalogEntry.
+type FontCatalogEntry struct {
+	Category      string   `json:"category"`
+	DefaultSubset string   `json:"defaultSubset"`
+	Family        string   `json:"family"`
+	Id            string   `json:"id"`
+	License       string   `json:"license"`
+	Styles        []string `json:"styles"`
+	Subsets       []string `json:"subsets"`
+	Variable      bool     `json:"variable"`
+	Weights       []int    `json:"weights"`
+}
+
+// FontCatalogFamily defines model for FontCatalogFamily.
+type FontCatalogFamily struct {
+	Category      string   `json:"category"`
+	DefaultSubset string   `json:"defaultSubset"`
+	Family        string   `json:"family"`
+	Id            string   `json:"id"`
+	License       string   `json:"license"`
+	Styles        []string `json:"styles"`
+	Subsets       []string `json:"subsets"`
+	Variable      bool     `json:"variable"`
+	Version       string   `json:"version"`
+	WeightRange   *[]int   `json:"weightRange"`
+	Weights       []int    `json:"weights"`
+}
+
+// FontCatalogPage defines model for FontCatalogPage.
+type FontCatalogPage struct {
+	Families []FontCatalogEntry `json:"families"`
+	Total    int                `json:"total"`
+}
+
+// FontFace defines model for FontFace.
+type FontFace struct {
+	AssetId      openapi_types.UUID `json:"assetId"`
+	FileSize     int                `json:"fileSize"`
+	FileUrl      string             `json:"fileUrl"`
+	Id           openapi_types.UUID `json:"id"`
+	MimeType     FontFaceMimeType   `json:"mimeType"`
+	Style        FontFaceStyle      `json:"style"`
+	Subset       string             `json:"subset"`
+	UnicodeRange string             `json:"unicodeRange"`
+	VariantId    openapi_types.UUID `json:"variantId"`
+	WeightMax    int                `json:"weightMax"`
+	WeightMin    int                `json:"weightMin"`
+}
+
+// FontFaceMimeType defines model for FontFace.MimeType.
+type FontFaceMimeType string
+
+// FontFaceStyle defines model for FontFace.Style.
+type FontFaceStyle string
+
+// FontFamily defines model for FontFamily.
+type FontFamily struct {
+	Category      string             `json:"category"`
+	CreatedAt     time.Time          `json:"createdAt"`
+	Faces         []FontFace         `json:"faces"`
+	Family        string             `json:"family"`
+	Id            openapi_types.UUID `json:"id"`
+	License       string             `json:"license"`
+	Source        FontFamilySource   `json:"source"`
+	SourceId      string             `json:"sourceId"`
+	SourceVersion string             `json:"sourceVersion"`
+	Subsets       []string           `json:"subsets"`
+	TotalBytes    int                `json:"totalBytes"`
+	UpdatedAt     time.Time          `json:"updatedAt"`
+}
+
+// FontFamilySource defines model for FontFamily.Source.
+type FontFamilySource string
+
+// FontFamilyList defines model for FontFamilyList.
+type FontFamilyList struct {
+	Items []FontFamily `json:"items"`
+	Total int          `json:"total"`
+}
+
+// FontUploadResult defines model for FontUploadResult.
+type FontUploadResult struct {
+	EmbeddingRestricted bool       `json:"embeddingRestricted"`
+	Family              FontFamily `json:"family"`
+}
+
 // GitHubAuthSource defines model for GitHubAuthSource.
 type GitHubAuthSource string
 
@@ -7942,7 +8660,13 @@ type GitHubInstallReview struct {
 		// Id Package-qualified contribution ID read from the artifact's nested manifest. Present on update checks, which read the artifact; absent when the review resolved only the published manifest.
 		Id   *string `json:"id,omitempty"`
 		Path string  `json:"path"`
-		Type string  `json:"type"`
+
+		// PlayerRuntime Verified external Player surface permissions. Present for executable plugin contributions.
+		PlayerRuntime *struct {
+			Surfaces []GitHubInstallReviewContributionsPlayerRuntimeSurfaces `json:"surfaces"`
+			Tier     GitHubInstallReviewContributionsPlayerRuntimeTier       `json:"tier"`
+		} `json:"playerRuntime,omitempty"`
+		Type string `json:"type"`
 	} `json:"contributions"`
 
 	// Digest Pinned artifact digest as sha256 colon hex.
@@ -7970,6 +8694,23 @@ type GitHubInstallReview struct {
 	Trust   string  `json:"trust"`
 	Version string  `json:"version"`
 }
+
+// GitHubInstallReviewContributionsPlayerRuntimeSurfaces defines model for GitHubInstallReview.Contributions.PlayerRuntime.Surfaces.
+type GitHubInstallReviewContributionsPlayerRuntimeSurfaces string
+
+// GitHubInstallReviewContributionsPlayerRuntimeTier defines model for GitHubInstallReview.Contributions.PlayerRuntime.Tier.
+type GitHubInstallReviewContributionsPlayerRuntimeTier string
+
+// GoogleFontImport defines model for GoogleFontImport.
+type GoogleFontImport struct {
+	SourceId string                    `json:"sourceId"`
+	Styles   *[]GoogleFontImportStyles `json:"styles,omitempty"`
+	Subsets  *[]string                 `json:"subsets,omitempty"`
+	Weights  *[]int                    `json:"weights,omitempty"`
+}
+
+// GoogleFontImportStyles defines model for GoogleFontImport.Styles.
+type GoogleFontImportStyles string
 
 // HeartbeatAccepted defines model for HeartbeatAccepted.
 type HeartbeatAccepted struct {
@@ -8389,7 +9130,10 @@ type LayoutPrimitive struct {
 	FillColor       *string                 `json:"fillColor,omitempty"`
 
 	// FontFamily Only bundled fonts are accepted for text primitives
-	FontFamily      *LayoutPrimitiveFontFamily    `json:"fontFamily,omitempty"`
+	FontFamily *LayoutPrimitiveFontFamily `json:"fontFamily,omitempty"`
+
+	// FontId A family from the organization font library. fontFamily stays the bundled fallback
+	FontId          *openapi_types.UUID           `json:"fontId,omitempty"`
 	FontSize        *float32                      `json:"fontSize,omitempty"`
 	FontWeight      *LayoutPrimitiveFontWeight    `json:"fontWeight,omitempty"`
 	Kind            LayoutPrimitiveKind           `json:"kind"`
@@ -8494,15 +9238,37 @@ type LayoutUsageItem struct {
 
 // LiveStreamSession defines model for LiveStreamSession.
 type LiveStreamSession struct {
-	Active              bool               `json:"active"`
-	ExpiresAt           time.Time          `json:"expiresAt"`
-	FrameIntervalMillis int                `json:"frameIntervalMillis"`
-	Id                  openapi_types.UUID `json:"id"`
-	MaxFrameBytes       int                `json:"maxFrameBytes"`
-	MaxHeight           int                `json:"maxHeight"`
-	MaxWidth            int                `json:"maxWidth"`
-	ScreenId            openapi_types.UUID `json:"screenId"`
+	Active bool `json:"active"`
+
+	// Codec WebCodecs codec string of an H.264 profile.
+	Codec               *string   `json:"codec,omitempty"`
+	ExpiresAt           time.Time `json:"expiresAt"`
+	FrameIntervalMillis int       `json:"frameIntervalMillis"`
+
+	// FrameSequence In-memory count of accepted frames.
+	FrameSequence int                `json:"frameSequence"`
+	Id            openapi_types.UUID `json:"id"`
+
+	// LastFrameAt In-memory arrival time of the last accepted frame.
+	LastFrameAt   *time.Time `json:"lastFrameAt,omitempty"`
+	MaxFrameBytes int        `json:"maxFrameBytes"`
+	MaxHeight     int        `json:"maxHeight"`
+	MaxWidth      int        `json:"maxWidth"`
+
+	// Profile Selected Watch Live profile. Absent until the Player first reconciles the lease; the limits are then the legacy profile.
+	Profile *string `json:"profile,omitempty"`
+
+	// ProfileGeneration Increases each time the session degrades to a lower profile.
+	ProfileGeneration int                `json:"profileGeneration"`
+	ScreenId          openapi_types.UUID `json:"screenId"`
+
+	// TargetBitrate Initial H.264 encoder target in bits per second.
+	TargetBitrate *int                       `json:"targetBitrate,omitempty"`
+	Transport     LiveStreamSessionTransport `json:"transport"`
 }
+
+// LiveStreamSessionTransport defines model for LiveStreamSession.Transport.
+type LiveStreamSessionTransport string
 
 // LivenessAccepted defines model for LivenessAccepted.
 type LivenessAccepted struct {
@@ -8594,8 +9360,12 @@ type ManagedUser struct {
 	MfaEnrolled bool               `json:"mfaEnrolled"`
 	MfaRequired bool               `json:"mfaRequired"`
 	Name        string             `json:"name"`
-	Role        UserRole           `json:"role"`
-	Username    string             `json:"username"`
+
+	// Role Role key. The built-in roles are owner, administrator, editor, contributor, and viewer. Custom role keys start with "custom.". Decide authorization from the capabilities the server reports, not from the role key.
+	//
+	// Examples: owner, administrator, editor, contributor, viewer, custom.classroom-media
+	Role     UserRole `json:"role"`
+	Username string   `json:"username"`
 }
 
 // ManagedUserList defines model for ManagedUserList.
@@ -8603,6 +9373,77 @@ type ManagedUserList struct {
 	Items []ManagedUser `json:"items"`
 	Total int           `json:"total"`
 }
+
+// ManifestBuiltinPlugin defines model for ManifestBuiltinPlugin.
+type ManifestBuiltinPlugin struct {
+	Config  map[string]interface{} `json:"config"`
+	Id      openapi_types.UUID     `json:"id"`
+	Type    string                 `json:"type"`
+	Version int                    `json:"version"`
+}
+
+// ManifestExternalPlugin defines model for ManifestExternalPlugin.
+type ManifestExternalPlugin struct {
+	DefinitionVersion int    `json:"definitionVersion"`
+	Id                string `json:"id"`
+	Package           struct {
+		ContributionId string `json:"contributionId"`
+		Frame          struct {
+			DownloadPath string `json:"downloadPath"`
+			FileSize     int    `json:"fileSize"`
+			Sha256       string `json:"sha256"`
+		} `json:"frame"`
+		PackageDigest string `json:"packageDigest"`
+		PackageId     string `json:"packageId"`
+	} `json:"package"`
+	Runtime struct {
+		Surfaces []ManifestExternalPluginRuntimeSurfaces `json:"surfaces"`
+		Tier     ManifestExternalPluginRuntimeTier       `json:"tier"`
+	} `json:"runtime"`
+
+	// State Canonical JSON is bounded to 16 KiB, 16 nested levels, and 2048 values.
+	State      map[string]interface{}        `json:"state"`
+	Type       ManifestExternalPluginType    `json:"type"`
+	ValidUntil time.Time                     `json:"validUntil"`
+	Version    ManifestExternalPluginVersion `json:"version"`
+}
+
+// ManifestExternalPluginRuntimeSurfaces defines model for ManifestExternalPlugin.Runtime.Surfaces.
+type ManifestExternalPluginRuntimeSurfaces string
+
+// ManifestExternalPluginRuntimeTier defines model for ManifestExternalPlugin.Runtime.Tier.
+type ManifestExternalPluginRuntimeTier string
+
+// ManifestExternalPluginType defines model for ManifestExternalPlugin.Type.
+type ManifestExternalPluginType string
+
+// ManifestExternalPluginVersion defines model for ManifestExternalPlugin.Version.
+type ManifestExternalPluginVersion int
+
+// ManifestPluginState Plugin API v2 Player state for one bundled plugin. The Player Plugin Host routes it by plugin and stateType. It carries no configuration a Player does not need and is never resolved through a renderer feature list.
+type ManifestPluginState struct {
+	DefinitionVersion int                `json:"definitionVersion"`
+	Id                openapi_types.UUID `json:"id"`
+	Media             *struct {
+		AssetId   openapi_types.UUID `json:"assetId"`
+		VariantId openapi_types.UUID `json:"variantId"`
+	} `json:"media"`
+	Plugin string `json:"plugin"`
+
+	// State At most 16 KiB of JSON, sixteen nested levels, and 2048 values.
+	State        map[string]interface{}     `json:"state"`
+	StateType    string                     `json:"stateType"`
+	StateVersion int                        `json:"stateVersion"`
+	Type         ManifestPluginStateType    `json:"type"`
+	ValidUntil   *time.Time                 `json:"validUntil,omitempty"`
+	Version      ManifestPluginStateVersion `json:"version"`
+}
+
+// ManifestPluginStateType defines model for ManifestPluginState.Type.
+type ManifestPluginStateType string
+
+// ManifestPluginStateVersion defines model for ManifestPluginState.Version.
+type ManifestPluginStateVersion int
 
 // ManifestResponse defines model for ManifestResponse.
 type ManifestResponse struct {
@@ -8646,6 +9487,87 @@ type MediaDiagnostics struct {
 	WorkerCount           int  `json:"workerCount"`
 }
 
+// MosaicCategories defines model for MosaicCategories.
+type MosaicCategories struct {
+	Features     bool `json:"features"`
+	Installation bool `json:"installation"`
+	Reliability  bool `json:"reliability"`
+}
+
+// MosaicPreferencesRequest defines model for MosaicPreferencesRequest.
+type MosaicPreferencesRequest struct {
+	Categories MosaicCategories                 `json:"categories"`
+	Decision   MosaicPreferencesRequestDecision `json:"decision"`
+	Revision   int                              `json:"revision"`
+}
+
+// MosaicPreferencesRequestDecision defines model for MosaicPreferencesRequest.Decision.
+type MosaicPreferencesRequestDecision string
+
+// MosaicPreview defines model for MosaicPreview.
+type MosaicPreview struct {
+	Bytes       int    `json:"bytes"`
+	Destination string `json:"destination"`
+
+	// Report The report document exactly as it would be sent, or null when no category is selected. Its fields are defined by apps/mosaic/contract/metrics.json.
+	Report *map[string]interface{} `json:"report"`
+}
+
+// MosaicStatus defines model for MosaicStatus.
+type MosaicStatus struct {
+	Categories   MosaicCategories `json:"categories"`
+	CategoryInfo []struct {
+		Description string                     `json:"description"`
+		Id          MosaicStatusCategoryInfoId `json:"id"`
+		Metrics     int                        `json:"metrics"`
+		Required    bool                       `json:"required"`
+		Requires    *string                    `json:"requires,omitempty"`
+	} `json:"categoryInfo"`
+	Consent              MosaicStatusConsent `json:"consent"`
+	CurrentPolicyVersion int                 `json:"currentPolicyVersion"`
+	DecidedAt            *time.Time          `json:"decidedAt,omitempty"`
+	Deletion             struct {
+		CompletedAt *time.Time                 `json:"completedAt,omitempty"`
+		RequestedAt *time.Time                 `json:"requestedAt,omitempty"`
+		Status      MosaicStatusDeletionStatus `json:"status"`
+	} `json:"deletion"`
+	Documentation    string `json:"documentation"`
+	IdentityAssigned bool   `json:"identityAssigned"`
+	Metrics          struct {
+		Total int `json:"total"`
+	} `json:"metrics"`
+	PolicyVersion int              `json:"policyVersion"`
+	PromptPending bool             `json:"promptPending"`
+	Recommended   MosaicCategories `json:"recommended"`
+	Reporting     struct {
+		Availability      MosaicStatusReportingAvailability `json:"availability"`
+		Destination       string                            `json:"destination"`
+		IntervalHours     int                               `json:"intervalHours"`
+		LastAttemptAt     *time.Time                        `json:"lastAttemptAt,omitempty"`
+		LastSuccessAt     *time.Time                        `json:"lastSuccessAt,omitempty"`
+		ManualAvailableAt *time.Time                        `json:"manualAvailableAt,omitempty"`
+		NextReportAt      *time.Time                        `json:"nextReportAt,omitempty"`
+		Status            MosaicStatusReportingStatus       `json:"status"`
+	} `json:"reporting"`
+	ReviewRequired bool `json:"reviewRequired"`
+	Revision       int  `json:"revision"`
+}
+
+// MosaicStatusCategoryInfoId defines model for MosaicStatus.CategoryInfo.Id.
+type MosaicStatusCategoryInfoId string
+
+// MosaicStatusConsent defines model for MosaicStatus.Consent.
+type MosaicStatusConsent string
+
+// MosaicStatusDeletionStatus defines model for MosaicStatus.Deletion.Status.
+type MosaicStatusDeletionStatus string
+
+// MosaicStatusReportingAvailability defines model for MosaicStatus.Reporting.Availability.
+type MosaicStatusReportingAvailability string
+
+// MosaicStatusReportingStatus defines model for MosaicStatus.Reporting.Status.
+type MosaicStatusReportingStatus string
+
 // MultiFactorMethod defines model for MultiFactorMethod.
 type MultiFactorMethod string
 
@@ -8655,6 +9577,39 @@ type MultiFactorVerifyRequest struct {
 
 	// Code An authenticator code or a recovery code. The server decides which by shape; six digits are never matched against recovery codes.
 	Code string `json:"code"`
+}
+
+// MyAccess defines model for MyAccess.
+type MyAccess struct {
+	Capabilities []Capability `json:"capabilities"`
+	Content      struct {
+		LibraryMode ContentAccessMode `json:"libraryMode"`
+		TagMode     ContentAccessMode `json:"tagMode"`
+
+		// WritableFolderIds Folders the account may upload into. Absent when the account reaches the whole library, which may also use the root.
+		WritableFolderIds *[]openapi_types.UUID `json:"writableFolderIds,omitempty"`
+	} `json:"content"`
+	Role struct {
+		Builtin bool `json:"builtin"`
+
+		// Key Role key. The built-in roles are owner, administrator, editor, contributor, and viewer. Custom role keys start with "custom.". Decide authorization from the capabilities the server reports, not from the role key.
+		//
+		// Examples: owner, administrator, editor, contributor, viewer, custom.classroom-media
+		Key  UserRole `json:"key"`
+		Name string   `json:"name"`
+	} `json:"role"`
+
+	// Screens The signed-in account's screen access. An account without a stored policy reads as restricted with no grants.
+	Screens struct {
+		// GroupIds Display Groups granted directly. Empty for all screens.
+		GroupIds []openapi_types.UUID `json:"groupIds"`
+
+		// LocationIds Locations granted directly. Empty for all screens.
+		LocationIds []openapi_types.UUID `json:"locationIds"`
+
+		// Mode all reaches every screen. restricted reaches the union of the granted locations and Display Groups, and nothing without grants.
+		Mode ScreenAccessMode `json:"mode"`
+	} `json:"screens"`
 }
 
 // NotificationCategory defines model for NotificationCategory.
@@ -8811,6 +9766,29 @@ type PackageCapabilities struct {
 		Hosts []string `json:"hosts"`
 	} `json:"network,omitempty"`
 
+	// Realtime One bounded high-frequency background job, separately reviewed.
+	Realtime *struct {
+		Jobs []struct {
+			Id              string `json:"id"`
+			IntervalSeconds int    `json:"intervalSeconds"`
+		} `json:"jobs"`
+	} `json:"realtime,omitempty"`
+
+	// Services Requested Tilecast service grants with registry-resolved display metadata.
+	Services *[]struct {
+		Category    PackageCapabilitiesServicesCategory `json:"category"`
+		Description string                              `json:"description"`
+		Id          string                              `json:"id"`
+		Name        string                              `json:"name"`
+		Operations  []struct {
+			Description string `json:"description"`
+			Mutating    bool   `json:"mutating"`
+			Name        string `json:"name"`
+			Title       string `json:"title"`
+		} `json:"operations"`
+		Version int `json:"version"`
+	} `json:"services,omitempty"`
+
 	// Storage Request plugin-owned key/value storage.
 	Storage *bool `json:"storage,omitempty"`
 
@@ -8819,6 +9797,9 @@ type PackageCapabilities struct {
 		Entry string `json:"entry"`
 	} `json:"studioUI,omitempty"`
 }
+
+// PackageCapabilitiesServicesCategory defines model for PackageCapabilities.Services.Category.
+type PackageCapabilitiesServicesCategory string
 
 // PackageContribution One activated contribution: its kind, its package-qualified identity, and its path inside the package.
 type PackageContribution struct {
@@ -8854,14 +9835,21 @@ type PackageInUseErrorErrorCode string
 
 // PackageJob One declared package background job with the scheduler cursor.
 type PackageJob struct {
-	ConsecutiveFailures int        `json:"consecutiveFailures"`
-	IntervalMinutes     int        `json:"intervalMinutes"`
-	JobId               string     `json:"jobId"`
-	LastError           string     `json:"lastError"`
-	LastRunAt           *time.Time `json:"lastRunAt,omitempty"`
-	LastStatus          string     `json:"lastStatus"`
-	NextRunAt           time.Time  `json:"nextRunAt"`
+	ConsecutiveFailures int `json:"consecutiveFailures"`
+
+	// IntervalMinutes Cadence in minutes. Zero for a realtime job; use intervalSeconds.
+	IntervalMinutes int             `json:"intervalMinutes"`
+	IntervalSeconds *int            `json:"intervalSeconds,omitempty"`
+	JobId           string          `json:"jobId"`
+	Kind            *PackageJobKind `json:"kind,omitempty"`
+	LastError       string          `json:"lastError"`
+	LastRunAt       *time.Time      `json:"lastRunAt,omitempty"`
+	LastStatus      string          `json:"lastStatus"`
+	NextRunAt       time.Time       `json:"nextRunAt"`
 }
+
+// PackageJobKind defines model for PackageJob.Kind.
+type PackageJobKind string
 
 // PackageManifestSummary The human-readable face of an installed or resolved package manifest.
 type PackageManifestSummary struct {
@@ -9050,6 +10038,22 @@ type PersonalAccessTokenCreated struct {
 // PersonalAccessTokenList defines model for PersonalAccessTokenList.
 type PersonalAccessTokenList struct {
 	Pats []PersonalAccessToken `json:"pats"`
+}
+
+// PlaybackAgenda defines model for PlaybackAgenda.
+type PlaybackAgenda struct {
+	EvaluatedAt time.Time               `json:"evaluatedAt"`
+	Segments    []PlaybackAgendaSegment `json:"segments"`
+}
+
+// PlaybackAgendaSegment defines model for PlaybackAgendaSegment.
+type PlaybackAgendaSegment struct {
+	End      time.Time              `json:"end"`
+	Selected *PlaybackPlanSelection `json:"selected,omitempty"`
+	Start    time.Time              `json:"start"`
+
+	// Superseded Active schedules that did not select playback during this segment.
+	Superseded []PlaybackPlanCandidate `json:"superseded"`
 }
 
 // PlaybackPlan Exactly one of current and historical is present. Historical evidence never includes current resource names, capability profiles, or synchronization state.
@@ -9403,17 +10407,18 @@ type PlayerManifest struct {
 		Height int `json:"height"`
 		Width  int `json:"width"`
 	} `json:"canvas,omitempty"`
-	DataSources          *[]map[string]interface{} `json:"dataSources,omitempty"`
-	GeneratedAt          time.Time                 `json:"generatedAt"`
-	Layout               *map[string]interface{}   `json:"layout,omitempty"`
-	Layouts              *[]map[string]interface{} `json:"layouts,omitempty"`
-	ManifestVersion      int64                     `json:"manifestVersion"`
-	Mode                 PlayerManifestMode        `json:"mode"`
-	Playlist             *map[string]interface{}   `json:"playlist"`
-	PresentationOverride *PresentationOverride     `json:"presentationOverride,omitempty"`
-	Schedules            *[]ManifestSchedule       `json:"schedules,omitempty"`
+	DataSources          *[]map[string]interface{}      `json:"dataSources,omitempty"`
+	GeneratedAt          time.Time                      `json:"generatedAt"`
+	Layout               *map[string]interface{}        `json:"layout,omitempty"`
+	Layouts              *[]map[string]interface{}      `json:"layouts,omitempty"`
+	ManifestVersion      int64                          `json:"manifestVersion"`
+	Mode                 PlayerManifestMode             `json:"mode"`
+	Playlist             *map[string]interface{}        `json:"playlist"`
+	Plugins              *[]PlayerManifest_Plugins_Item `json:"plugins,omitempty"`
+	PresentationOverride *PresentationOverride          `json:"presentationOverride,omitempty"`
+	Schedules            *[]ManifestSchedule            `json:"schedules,omitempty"`
 
-	// SchemaVersion The Server selects a version from the Player's reported presentation capabilities. New versions do not change responses for older Players.
+	// SchemaVersion The Server selects a version from the Player's reported presentation capabilities. New versions do not change responses for older Players. Version 21 adds Plugin API v2 plugin_state entries and is sent only to a Player that reports plugin.host at version 2.
 	SchemaVersion PlayerManifestSchemaVersion `json:"schemaVersion"`
 	ScreenId      openapi_types.UUID          `json:"screenId"`
 	Viewport      *struct {
@@ -9430,7 +10435,12 @@ type PlayerManifest struct {
 // PlayerManifestMode defines model for PlayerManifest.Mode.
 type PlayerManifestMode string
 
-// PlayerManifestSchemaVersion The Server selects a version from the Player's reported presentation capabilities. New versions do not change responses for older Players.
+// PlayerManifest_Plugins_Item defines model for PlayerManifest.plugins.Item.
+type PlayerManifest_Plugins_Item struct {
+	union json.RawMessage
+}
+
+// PlayerManifestSchemaVersion The Server selects a version from the Player's reported presentation capabilities. New versions do not change responses for older Players. Version 21 adds Plugin API v2 plugin_state entries and is sent only to a Player that reports plugin.host at version 2.
 type PlayerManifestSchemaVersion int
 
 // PlayerPlatform The Player operating-system platform. The set grows with new players; clients must tolerate values they do not recognize.
@@ -10465,6 +11475,41 @@ type ReviewDecisionRequest struct {
 	Note *string `json:"note,omitempty"`
 }
 
+// Role defines model for Role.
+type Role struct {
+	// Assignable Whether the caller may place accounts on the role.
+	Assignable   bool         `json:"assignable"`
+	Builtin      bool         `json:"builtin"`
+	Capabilities []Capability `json:"capabilities"`
+	CreatedAt    time.Time    `json:"createdAt"`
+	Description  string       `json:"description"`
+
+	// Editable Whether the caller may change or delete the role.
+	Editable bool `json:"editable"`
+
+	// Key Role key. The built-in roles are owner, administrator, editor, contributor, and viewer. Custom role keys start with "custom.". Decide authorization from the capabilities the server reports, not from the role key.
+	//
+	// Examples: owner, administrator, editor, contributor, viewer, custom.classroom-media
+	Key       UserRole  `json:"key"`
+	Name      string    `json:"name"`
+	UpdatedAt time.Time `json:"updatedAt"`
+
+	// UserCount Active accounts on the role.
+	UserCount int `json:"userCount"`
+}
+
+// RoleList defines model for RoleList.
+type RoleList struct {
+	Items []Role `json:"items"`
+}
+
+// RoleRequest defines model for RoleRequest.
+type RoleRequest struct {
+	Capabilities []Capability `json:"capabilities"`
+	Description  *string      `json:"description,omitempty"`
+	Name         string       `json:"name"`
+}
+
 // Schedule defines model for Schedule.
 type Schedule struct {
 	CreatedAt   time.Time `json:"createdAt"`
@@ -10687,6 +11732,18 @@ type Screen struct {
 	UptimeSeconds         *int64              `json:"uptimeSeconds,omitempty"`
 }
 
+// ScreenAccessInput defines model for ScreenAccessInput.
+type ScreenAccessInput struct {
+	// Mode all reaches every screen. restricted reaches the union of the granted locations and Display Groups, and nothing without grants.
+	Mode ScreenAccessMode `json:"mode"`
+
+	// Scopes Grants for restricted access. Must be empty for all.
+	Scopes *[]ScreenScope `json:"scopes,omitempty"`
+}
+
+// ScreenAccessMode all reaches every screen. restricted reaches the union of the granted locations and Display Groups, and nothing without grants.
+type ScreenAccessMode string
+
 // ScreenActivity defines model for ScreenActivity.
 type ScreenActivity struct {
 	CurrentIssue *ScreenAttentionItem `json:"currentIssue,omitempty"`
@@ -10787,6 +11844,20 @@ type ScreenGroupDisplayMode string
 
 // ScreenGroupPresentationType defines model for ScreenGroup.PresentationType.
 type ScreenGroupPresentationType string
+
+// ScreenGroupCreateInput defines model for ScreenGroupCreateInput.
+type ScreenGroupCreateInput struct {
+	// ClearPresentationGateway Ignored on creation.
+	ClearPresentationGateway *bool   `json:"clearPresentationGateway,omitempty"`
+	Description              *string `json:"description,omitempty"`
+	Name                     string  `json:"name"`
+
+	// PresentationGatewayScreenId Ignored on creation. Set it with an update.
+	PresentationGatewayScreenId *openapi_types.UUID `json:"presentationGatewayScreenId,omitempty"`
+
+	// ScreenIds First members. Required, and at least one, for a caller with restricted screen access.
+	ScreenIds *[]openapi_types.UUID `json:"screenIds,omitempty"`
+}
 
 // ScreenGroupInput defines model for ScreenGroupInput.
 type ScreenGroupInput struct {
@@ -10951,8 +12022,16 @@ type ScreenScopeType string
 
 // ScreenScopeList defines model for ScreenScopeList.
 type ScreenScopeList struct {
-	Scopes     []ScreenScope `json:"scopes"`
-	WholeFleet bool          `json:"wholeFleet"`
+	// Configured False when the account has no stored policy, which reaches no screen until one is saved.
+	Configured bool `json:"configured"`
+
+	// Mode all reaches every screen. restricted reaches the union of the granted locations and Display Groups, and nothing without grants.
+	Mode   ScreenAccessMode `json:"mode"`
+	Scopes []ScreenScope    `json:"scopes"`
+
+	// WholeFleet Read mode instead. True exactly when a stored policy is in mode all; never derived from the number of grants.
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
+	WholeFleet bool `json:"wholeFleet"`
 }
 
 // ScreenSnapshot defines model for ScreenSnapshot.
@@ -11057,10 +12136,13 @@ type SemanticChange struct {
 
 // SessionCreated defines model for SessionCreated.
 type SessionCreated struct {
-	AuthMethod            AuthMethod `json:"authMethod"`
-	CsrfToken             string     `json:"csrfToken"`
-	MfaEnrollmentRequired bool       `json:"mfaEnrollmentRequired"`
-	User                  AuthUser   `json:"user"`
+	AuthMethod AuthMethod `json:"authMethod"`
+
+	// Capabilities Effective capabilities of the signed-in user's role.
+	Capabilities          *[]Capability `json:"capabilities,omitempty"`
+	CsrfToken             string        `json:"csrfToken"`
+	MfaEnrollmentRequired bool          `json:"mfaEnrollmentRequired"`
+	User                  AuthUser      `json:"user"`
 }
 
 // SettingDefinition defines model for SettingDefinition.
@@ -11378,22 +12460,26 @@ type TOTPEnrollment struct {
 	Secret          string `json:"secret"`
 }
 
-// Takeover Compact takeover row returned by the takeover list, with live per-state screen counts. The per-screen breakdown requires the detail read.
+// Takeover Compact takeover row returned by the takeover list, with live per-state screen counts. Playing, preparing, and failed counts include only screens where this Takeover is shown; a screen where a stronger, or a newer equal, Takeover is shown counts as suspended. The per-screen breakdown requires the detail read.
 type Takeover struct {
-	ActivatedAt        *time.Time         `json:"activatedAt,omitempty"`
-	ActiveCount        int                `json:"activeCount"`
-	AffectedCount      int                `json:"affectedCount"`
-	CancellationReason *string            `json:"cancellationReason,omitempty"`
-	CancelledAt        *time.Time         `json:"cancelledAt,omitempty"`
-	Description        string             `json:"description"`
-	ExpiresAt          time.Time          `json:"expiresAt"`
-	FailedCount        int                `json:"failedCount"`
-	Id                 openapi_types.UUID `json:"id"`
-	Name               string             `json:"name"`
-	PlaylistId         openapi_types.UUID `json:"playlistId"`
-	PlaylistName       string             `json:"playlistName"`
-	PreparingCount     int                `json:"preparingCount"`
-	Status             TakeoverStatus     `json:"status"`
+	ActivatedAt        *time.Time `json:"activatedAt,omitempty"`
+	ActiveCount        int        `json:"activeCount"`
+	AffectedCount      int        `json:"affectedCount"`
+	CancellationReason *string    `json:"cancellationReason,omitempty"`
+	CancelledAt        *time.Time `json:"cancelledAt,omitempty"`
+
+	// Class Orders Takeovers that share a screen, strongest first. The strongest class is shown; a weaker Takeover waits on that screen until the stronger one ends.
+	Class          TakeoverClass      `json:"class"`
+	Description    string             `json:"description"`
+	ExpiresAt      time.Time          `json:"expiresAt"`
+	FailedCount    int                `json:"failedCount"`
+	Id             openapi_types.UUID `json:"id"`
+	Name           string             `json:"name"`
+	PlaylistId     openapi_types.UUID `json:"playlistId"`
+	PlaylistName   string             `json:"playlistName"`
+	PreparingCount int                `json:"preparingCount"`
+	Status         TakeoverStatus     `json:"status"`
+	SuspendedCount int                `json:"suspendedCount"`
 }
 
 // TakeoverStatus defines model for Takeover.Status.
@@ -11401,10 +12487,16 @@ type TakeoverStatus string
 
 // TakeoverActivation defines model for TakeoverActivation.
 type TakeoverActivation struct {
-	AffectedCount int                      `json:"affectedCount"`
-	ExpiresAt     time.Time                `json:"expiresAt"`
-	Id            openapi_types.UUID       `json:"id"`
-	Status        TakeoverActivationStatus `json:"status"`
+	AffectedCount int `json:"affectedCount"`
+
+	// Class Orders Takeovers that share a screen, strongest first. The strongest class is shown; a weaker Takeover waits on that screen until the stronger one ends.
+	Class     TakeoverClass            `json:"class"`
+	ExpiresAt time.Time                `json:"expiresAt"`
+	Id        openapi_types.UUID       `json:"id"`
+	Status    TakeoverActivationStatus `json:"status"`
+
+	// SuspendedCount Target screens where a stronger, or a newer equal, Takeover is shown.
+	SuspendedCount int `json:"suspendedCount"`
 }
 
 // TakeoverActivationStatus defines model for TakeoverActivation.Status.
@@ -11419,19 +12511,25 @@ type TakeoverCancellation struct {
 // TakeoverCancellationStatus defines model for TakeoverCancellation.Status.
 type TakeoverCancellationStatus string
 
+// TakeoverClass Orders Takeovers that share a screen, strongest first. The strongest class is shown; a weaker Takeover waits on that screen until the stronger one ends.
+type TakeoverClass string
+
 // TakeoverDetail Takeover detail with the per-screen rollout states. Unlike the list row, the detail carries no aggregate counts.
 type TakeoverDetail struct {
-	ActivatedAt        *time.Time            `json:"activatedAt,omitempty"`
-	CancellationReason *string               `json:"cancellationReason,omitempty"`
-	CancelledAt        *time.Time            `json:"cancelledAt,omitempty"`
-	Description        string                `json:"description"`
-	ExpiresAt          time.Time             `json:"expiresAt"`
-	Id                 openapi_types.UUID    `json:"id"`
-	Name               string                `json:"name"`
-	PlaylistId         openapi_types.UUID    `json:"playlistId"`
-	PlaylistName       string                `json:"playlistName"`
-	Screens            []TakeoverScreenState `json:"screens"`
-	Status             TakeoverDetailStatus  `json:"status"`
+	ActivatedAt        *time.Time `json:"activatedAt,omitempty"`
+	CancellationReason *string    `json:"cancellationReason,omitempty"`
+	CancelledAt        *time.Time `json:"cancelledAt,omitempty"`
+
+	// Class Orders Takeovers that share a screen, strongest first. The strongest class is shown; a weaker Takeover waits on that screen until the stronger one ends.
+	Class        TakeoverClass         `json:"class"`
+	Description  string                `json:"description"`
+	ExpiresAt    time.Time             `json:"expiresAt"`
+	Id           openapi_types.UUID    `json:"id"`
+	Name         string                `json:"name"`
+	PlaylistId   openapi_types.UUID    `json:"playlistId"`
+	PlaylistName string                `json:"playlistName"`
+	Screens      []TakeoverScreenState `json:"screens"`
+	Status       TakeoverDetailStatus  `json:"status"`
 }
 
 // TakeoverDetailStatus defines model for TakeoverDetail.Status.
@@ -11455,6 +12553,17 @@ type TakeoverScreenState struct {
 	ScreenId        openapi_types.UUID `json:"screenId"`
 	ScreenName      string             `json:"screenName"`
 	State           string             `json:"state"`
+
+	// Suspended True while this Takeover is active on the screen but another Takeover is shown there.
+	Suspended bool `json:"suspended"`
+
+	// SuspendedBy The Takeover shown on the screen while this one is suspended.
+	SuspendedBy *struct {
+		// Class Orders Takeovers that share a screen, strongest first. The strongest class is shown; a weaker Takeover waits on that screen until the stronger one ends.
+		Class TakeoverClass      `json:"class"`
+		Id    openapi_types.UUID `json:"id"`
+		Name  string             `json:"name"`
+	} `json:"suspendedBy,omitempty"`
 }
 
 // TelemetryCondition defines model for TelemetryCondition.
@@ -11667,6 +12776,31 @@ type UpdateDeploymentList struct {
 // UpdateDeploymentMode defines model for UpdateDeploymentMode.
 type UpdateDeploymentMode string
 
+// UpdateDeploymentPreview defines model for UpdateDeploymentPreview.
+type UpdateDeploymentPreview struct {
+	AlreadyCurrentCount int                             `json:"alreadyCurrentCount"`
+	BlockedCount        int                             `json:"blockedCount"`
+	EligibleCount       int                             `json:"eligibleCount"`
+	OfflineCount        int                             `json:"offlineCount"`
+	Screens             []UpdateDeploymentPreviewScreen `json:"screens"`
+	TargetCount         int                             `json:"targetCount"`
+}
+
+// UpdateDeploymentPreviewScreen defines model for UpdateDeploymentPreviewScreen.
+type UpdateDeploymentPreviewScreen struct {
+	CurrentVersionCode *int64                               `json:"currentVersionCode"`
+	Outcome            UpdateDeploymentPreviewScreenOutcome `json:"outcome"`
+	PlayerArchitecture string                               `json:"playerArchitecture"`
+	PlayerFamily       string                               `json:"playerFamily"`
+	Reason             *string                              `json:"reason"`
+	RecentlyContacted  bool                                 `json:"recentlyContacted"`
+	ScreenId           openapi_types.UUID                   `json:"screenId"`
+	ScreenName         string                               `json:"screenName"`
+}
+
+// UpdateDeploymentPreviewScreenOutcome defines model for UpdateDeploymentPreviewScreen.Outcome.
+type UpdateDeploymentPreviewScreenOutcome string
+
 // UpdateDeploymentRequest defines model for UpdateDeploymentRequest.
 type UpdateDeploymentRequest struct {
 	CanarySize *int                  `json:"canarySize,omitempty"`
@@ -11699,20 +12833,29 @@ type UpdateDeploymentScreen struct {
 	UpdatedAt           time.Time          `json:"updatedAt"`
 }
 
+// UpdateDeploymentSelection defines model for UpdateDeploymentSelection.
+type UpdateDeploymentSelection struct {
+	GroupIds  []openapi_types.UUID `json:"groupIds"`
+	ReleaseId openapi_types.UUID   `json:"releaseId"`
+	ScreenIds []openapi_types.UUID `json:"screenIds"`
+}
+
 // UpdateDeploymentStatus defines model for UpdateDeploymentStatus.
 type UpdateDeploymentStatus string
 
 // UpdateDeploymentSummary defines model for UpdateDeploymentSummary.
 type UpdateDeploymentSummary struct {
-	Architecture string               `json:"architecture"`
-	CanarySize   int                  `json:"canarySize"`
-	CreatedAt    time.Time            `json:"createdAt"`
-	FailedCount  int                  `json:"failedCount"`
-	Id           openapi_types.UUID   `json:"id"`
-	LastFailure  *string              `json:"lastFailure"`
-	Mode         UpdateDeploymentMode `json:"mode"`
-	Name         string               `json:"name"`
-	PauseReason  *string              `json:"pauseReason"`
+	Architecture      string               `json:"architecture"`
+	CanarySize        int                  `json:"canarySize"`
+	CompletedAt       *time.Time           `json:"completedAt,omitempty"`
+	CreatedAt         time.Time            `json:"createdAt"`
+	FailedCount       int                  `json:"failedCount"`
+	Id                openapi_types.UUID   `json:"id"`
+	IncompatibleCount *int                 `json:"incompatibleCount,omitempty"`
+	LastFailure       *string              `json:"lastFailure"`
+	Mode              UpdateDeploymentMode `json:"mode"`
+	Name              string               `json:"name"`
+	PauseReason       *string              `json:"pauseReason"`
 
 	// Platform The Player operating-system platform. The set grows with new players; clients must tolerate values they do not recognize.
 	Platform PlayerPlatform `json:"platform"`
@@ -11748,9 +12891,12 @@ type UpdateStateReport struct {
 
 // UploadSession defines model for UploadSession.
 type UploadSession struct {
-	AssetId          *openapi_types.UUID `json:"assetId,omitempty"`
-	ExpiresAt        time.Time           `json:"expiresAt"`
-	Filename         string              `json:"filename"`
+	AssetId   *openapi_types.UUID `json:"assetId,omitempty"`
+	ExpiresAt time.Time           `json:"expiresAt"`
+	Filename  string              `json:"filename"`
+
+	// FolderId Destination folder; absent for the library root.
+	FolderId         *openapi_types.UUID `json:"folderId,omitempty"`
 	Id               openapi_types.UUID  `json:"id"`
 	MaximumSizeBytes int64               `json:"maximumSizeBytes"`
 	MimeType         string              `json:"mimeType"`
@@ -11818,12 +12964,32 @@ type User struct {
 	Id          openapi_types.UUID `json:"id"`
 	LastLoginAt *time.Time         `json:"lastLoginAt,omitempty"`
 	Name        string             `json:"name"`
-	Role        UserRole           `json:"role"`
-	Username    string             `json:"username"`
+
+	// Role Role key. The built-in roles are owner, administrator, editor, contributor, and viewer. Custom role keys start with "custom.". Decide authorization from the capabilities the server reports, not from the role key.
+	//
+	// Examples: owner, administrator, editor, contributor, viewer, custom.classroom-media
+	Role     UserRole `json:"role"`
+	Username string   `json:"username"`
 }
 
-// UserRole defines model for UserRole.
-type UserRole string
+// UserContentAccess defines model for UserContentAccess.
+type UserContentAccess struct {
+	// OwnerUnrestricted The account is an Owner and always reaches everything.
+	OwnerUnrestricted bool `json:"ownerUnrestricted"`
+	Policy            struct {
+		// Configured False when the account has no stored policy, which means it reaches no content until one is saved.
+		Configured  bool              `json:"configured"`
+		Folders     []ContentGrant    `json:"folders"`
+		LibraryMode ContentAccessMode `json:"libraryMode"`
+		TagMode     ContentAccessMode `json:"tagMode"`
+		Tags        []ContentGrant    `json:"tags"`
+	} `json:"policy"`
+}
+
+// UserRole Role key. The built-in roles are owner, administrator, editor, contributor, and viewer. Custom role keys start with "custom.". Decide authorization from the capabilities the server reports, not from the role key.
+//
+// Examples: owner, administrator, editor, contributor, viewer, custom.classroom-media
+type UserRole = string
 
 // VariantKind defines model for VariantKind.
 type VariantKind string
@@ -11885,11 +13051,14 @@ type WebAuthnCredentialType string
 
 // WebsiteConfig defines model for WebsiteConfig.
 type WebsiteConfig struct {
-	AllowedHosts           []string                     `json:"allowedHosts"`
-	BackgroundColor        string                       `json:"backgroundColor"`
-	CookiePolicy           WebsiteConfigCookiePolicy    `json:"cookiePolicy"`
-	CreatedAt              time.Time                    `json:"createdAt"`
-	CustomUserAgent        string                       `json:"customUserAgent"`
+	AllowedHosts    []string                  `json:"allowedHosts"`
+	BackgroundColor string                    `json:"backgroundColor"`
+	CookiePolicy    WebsiteConfigCookiePolicy `json:"cookiePolicy"`
+	CreatedAt       time.Time                 `json:"createdAt"`
+	CustomUserAgent string                    `json:"customUserAgent"`
+
+	// DataSourceId Optional Data Source whose records `{data.*}` URL variables read. Setting it requires the `datasource.read` capability.
+	DataSourceId           *openapi_types.UUID          `json:"dataSourceId,omitempty"`
 	DisplayUrl             string                       `json:"displayUrl"`
 	DomStorageEnabled      bool                         `json:"domStorageEnabled"`
 	FailureBehavior        WebsiteConfigFailureBehavior `json:"failureBehavior"`
@@ -11902,7 +13071,10 @@ type WebsiteConfig struct {
 	ScrollY                int                          `json:"scrollY"`
 	UpdatedAt              time.Time                    `json:"updatedAt"`
 	Url                    string                       `json:"url"`
-	ZoomPercent            int                          `json:"zoomPercent"`
+
+	// UrlTemplatesEnabled Expands `{screen.id}`, `{date}`, `{time}`, `{datetime}` and `{data.*}` in query parameter values. A Website that enables it requires a Player that reports `web.remote` 3. A URL that contains a placeholder is rejected unless this is true.
+	UrlTemplatesEnabled *bool `json:"urlTemplatesEnabled,omitempty"`
+	ZoomPercent         int   `json:"zoomPercent"`
 }
 
 // WebsiteConfigCookiePolicy defines model for WebsiteConfig.CookiePolicy.
@@ -12644,6 +13816,38 @@ type ResetDemoJSONBody struct {
 // ResetDemoJSONBodyScenario defines parameters for ResetDemo.
 type ResetDemoJSONBodyScenario string
 
+// SearchFontCatalogParams defines parameters for SearchFontCatalog.
+type SearchFontCatalogParams struct {
+	Q        *string                          `form:"q,omitempty" json:"q,omitempty"`
+	Category *SearchFontCatalogParamsCategory `form:"category,omitempty" json:"category,omitempty"`
+	Limit    *int                             `form:"limit,omitempty" json:"limit,omitempty"`
+	Offset   *int                             `form:"offset,omitempty" json:"offset,omitempty"`
+}
+
+// SearchFontCatalogParamsCategory defines parameters for SearchFontCatalog.
+type SearchFontCatalogParamsCategory string
+
+// ImportGoogleFontParams defines parameters for ImportGoogleFont.
+type ImportGoogleFontParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// UploadFontMultipartBody defines parameters for UploadFont.
+type UploadFontMultipartBody struct {
+	File            openapi_types.File `json:"file"`
+	RightsConfirmed bool               `json:"rightsConfirmed"`
+}
+
+// UploadFontParams defines parameters for UploadFont.
+type UploadFontParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// DeleteFontParams defines parameters for DeleteFont.
+type DeleteFontParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
 // CreateFormJSONBody defines parameters for CreateForm.
 type CreateFormJSONBody struct {
 	Description *string                `json:"description,omitempty"`
@@ -13021,6 +14225,23 @@ type DownloadPlayerVariantParams struct {
 	IfNoneMatch *string `json:"If-None-Match,omitempty"`
 }
 
+// GetPlayerLiveStreamSessionParams defines parameters for GetPlayerLiveStreamSession.
+type GetPlayerLiveStreamSessionParams struct {
+	// Profile Watch Live profile IDs this Player can produce now, repeated. Omit it to retain the legacy 640x360 at 8 FPS MJPEG profile. Unknown IDs are ignored.
+	Profile *[]string `form:"profile,omitempty" json:"profile,omitempty"`
+
+	// DegradedSession With degradedProfile, the session this Player could not sustain degradedProfile for. The server then selects a lower profile for that session only; a hint for another session is ignored.
+	DegradedSession *openapi_types.UUID `form:"degradedSession,omitempty" json:"degradedSession,omitempty"`
+	DegradedProfile *string             `form:"degradedProfile,omitempty" json:"degradedProfile,omitempty"`
+
+	// CaptureProfile Retired opt-in of older Edge Players. edge-540p10 means the profiles mjpeg-540p10 and mjpeg-360p8.
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
+	CaptureProfile *GetPlayerLiveStreamSessionParamsCaptureProfile `form:"captureProfile,omitempty" json:"captureProfile,omitempty"`
+}
+
+// GetPlayerLiveStreamSessionParamsCaptureProfile defines parameters for GetPlayerLiveStreamSession.
+type GetPlayerLiveStreamSessionParamsCaptureProfile string
+
 // PlayerLivenessJSONBody defines parameters for PlayerLiveness.
 type PlayerLivenessJSONBody = map[string]interface{}
 
@@ -13029,8 +14250,22 @@ type GetPlayerManifestParams struct {
 	IfNoneMatch *string `json:"If-None-Match,omitempty"`
 }
 
+// DownloadPackagePluginFrameParams defines parameters for DownloadPackagePluginFrame.
+type DownloadPackagePluginFrameParams struct {
+	Range       *string `json:"Range,omitempty"`
+	IfRange     *string `json:"If-Range,omitempty"`
+	IfNoneMatch *string `json:"If-None-Match,omitempty"`
+}
+
 // DownloadPackageWidgetBundleParams defines parameters for DownloadPackageWidgetBundle.
 type DownloadPackageWidgetBundleParams struct {
+	Range       *string `json:"Range,omitempty"`
+	IfRange     *string `json:"If-Range,omitempty"`
+	IfNoneMatch *string `json:"If-None-Match,omitempty"`
+}
+
+// DownloadPackageWidgetFrameParams defines parameters for DownloadPackageWidgetFrame.
+type DownloadPackageWidgetFrameParams struct {
 	Range       *string `json:"Range,omitempty"`
 	IfRange     *string `json:"If-Range,omitempty"`
 	IfNoneMatch *string `json:"If-None-Match,omitempty"`
@@ -13292,6 +14527,21 @@ type StopPresentationOverrideParams struct {
 	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
 }
 
+// CreateRoleParams defines parameters for CreateRole.
+type CreateRoleParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// DeleteRoleParams defines parameters for DeleteRole.
+type DeleteRoleParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// UpdateRoleParams defines parameters for UpdateRole.
+type UpdateRoleParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
 // ListSchedulesParams defines parameters for ListSchedules.
 type ListSchedulesParams struct {
 	Search *string `form:"search,omitempty" json:"search,omitempty"`
@@ -13475,6 +14725,12 @@ type CancelPlayerCommandParams struct {
 	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
 }
 
+// StartLiveStreamJSONBody defines parameters for StartLiveStream.
+type StartLiveStreamJSONBody struct {
+	// AcceptProfiles Watch Live profile IDs the viewer can consume. Unknown IDs are ignored.
+	AcceptProfiles *[]string `json:"acceptProfiles,omitempty"`
+}
+
 // StartLiveStreamParams defines parameters for StartLiveStream.
 type StartLiveStreamParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
@@ -13488,6 +14744,12 @@ type EndLiveStreamParams struct {
 // RenewLiveStreamParams defines parameters for RenewLiveStream.
 type RenewLiveStreamParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// GetScreenPlaybackAgendaParams defines parameters for GetScreenPlaybackAgenda.
+type GetScreenPlaybackAgendaParams struct {
+	From time.Time `form:"from" json:"from"`
+	To   time.Time `form:"to" json:"to"`
 }
 
 // GetScreenPlaybackPlanParams defines parameters for GetScreenPlaybackPlan.
@@ -13622,12 +14884,20 @@ type VerifyBackupParams struct {
 // RunSystemMaintenanceParamsAction defines parameters for RunSystemMaintenance.
 type RunSystemMaintenanceParamsAction string
 
+// PreviewMosaicReportParams defines parameters for PreviewMosaicReport.
+type PreviewMosaicReportParams struct {
+	// Categories Comma-separated categories (installation, reliability, features).
+	Categories *string `form:"categories,omitempty" json:"categories,omitempty"`
+}
+
 // CreateTakeoverJSONBody defines parameters for CreateTakeover.
 type CreateTakeoverJSONBody struct {
-	Description *string               `json:"description,omitempty"`
-	ExpiresAt   time.Time             `json:"expiresAt"`
-	GroupIds    *[]openapi_types.UUID `json:"groupIds,omitempty"`
-	Name        string                `json:"name"`
+	// Class Takeover class. life_safety and automation are not available from Studio.
+	Class       *CreateTakeoverJSONBodyClass `json:"class,omitempty"`
+	Description *string                      `json:"description,omitempty"`
+	ExpiresAt   time.Time                    `json:"expiresAt"`
+	GroupIds    *[]openapi_types.UUID        `json:"groupIds,omitempty"`
+	Name        string                       `json:"name"`
 
 	// Password Current account password, only when the organization requires reauthentication for takeovers.
 	Password   *string               `json:"password,omitempty"`
@@ -13641,6 +14911,9 @@ type CreateTakeoverParams struct {
 	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
 }
 
+// CreateTakeoverJSONBodyClass defines parameters for CreateTakeover.
+type CreateTakeoverJSONBodyClass string
+
 // CancelTakeoverJSONBody defines parameters for CancelTakeover.
 type CancelTakeoverJSONBody struct {
 	Reason *string `json:"reason,omitempty"`
@@ -13648,6 +14921,12 @@ type CancelTakeoverJSONBody struct {
 
 // CancelTakeoverParams defines parameters for CancelTakeover.
 type CancelTakeoverParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// PreviewUpdateDeploymentParams defines parameters for PreviewUpdateDeployment.
+type PreviewUpdateDeploymentParams struct {
 	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
 	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
 }
@@ -13679,20 +14958,27 @@ type CompleteUploadParams struct {
 
 // CreateUserJSONBody defines parameters for CreateUser.
 type CreateUserJSONBody struct {
-	Active   *bool                  `json:"active,omitempty"`
-	Name     string                 `json:"name"`
-	Password string                 `json:"password"`
-	Role     CreateUserJSONBodyRole `json:"role"`
-	Username string                 `json:"username"`
+	Active *bool `json:"active,omitempty"`
+
+	// ContentAccess Media library access for the new account. When omitted, the account receives the creator's own library and tag modes with no grants.
+	ContentAccess *ContentAccessInput `json:"contentAccess,omitempty"`
+	Name          string              `json:"name"`
+	Password      string              `json:"password"`
+
+	// Role Role key. The built-in roles are owner, administrator, editor, contributor, and viewer. Custom role keys start with "custom.". Decide authorization from the capabilities the server reports, not from the role key.
+	//
+	// Examples: owner, administrator, editor, contributor, viewer, custom.classroom-media
+	Role UserRole `json:"role"`
+
+	// ScreenAccess Screen access for the new account, written in the same transaction as the account. When omitted, the account is restricted with no grants and reaches no screen. An Owner always reaches every screen. A caller with restricted screen access may grant only locations and Display Groups granted to it directly (screen_scope_delegation).
+	ScreenAccess *ScreenAccessInput `json:"screenAccess,omitempty"`
+	Username     string             `json:"username"`
 }
 
 // CreateUserParams defines parameters for CreateUser.
 type CreateUserParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
 }
-
-// CreateUserJSONBodyRole defines parameters for CreateUser.
-type CreateUserJSONBodyRole string
 
 // DeleteUserParams defines parameters for DeleteUser.
 type DeleteUserParams struct {
@@ -13701,11 +14987,15 @@ type DeleteUserParams struct {
 
 // UpdateUserJSONBody defines parameters for UpdateUser.
 type UpdateUserJSONBody struct {
-	Active   *bool                   `json:"active,omitempty"`
-	Name     *string                 `json:"name,omitempty"`
-	Password *string                 `json:"password,omitempty"`
-	Role     *UpdateUserJSONBodyRole `json:"role,omitempty"`
-	Username *string                 `json:"username,omitempty"`
+	Active   *bool   `json:"active,omitempty"`
+	Name     *string `json:"name,omitempty"`
+	Password *string `json:"password,omitempty"`
+
+	// Role Role key. The built-in roles are owner, administrator, editor, contributor, and viewer. Custom role keys start with "custom.". Decide authorization from the capabilities the server reports, not from the role key.
+	//
+	// Examples: owner, administrator, editor, contributor, viewer, custom.classroom-media
+	Role     *UserRole `json:"role,omitempty"`
+	Username *string   `json:"username,omitempty"`
 }
 
 // UpdateUserParams defines parameters for UpdateUser.
@@ -13713,17 +15003,14 @@ type UpdateUserParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
 }
 
-// UpdateUserJSONBodyRole defines parameters for UpdateUser.
-type UpdateUserJSONBodyRole string
+// PutUserContentAccessParams defines parameters for PutUserContentAccess.
+type PutUserContentAccessParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
 
 // PermanentlyDeleteUserParams defines parameters for PermanentlyDeleteUser.
 type PermanentlyDeleteUserParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
-}
-
-// PutUserScreenScopesJSONBody defines parameters for PutUserScreenScopes.
-type PutUserScreenScopesJSONBody struct {
-	Scopes []ScreenScope `json:"scopes"`
 }
 
 // PutUserScreenScopesParams defines parameters for PutUserScreenScopes.
@@ -13742,6 +15029,12 @@ type CompileWidgetPreviewJSONBody struct {
 
 	// Provider Closed renderable Widget or App identifier from the release-owned content-definition catalog.
 	Provider WidgetProvider `json:"provider"`
+}
+
+// UpdateWidgetPreviewImageParams defines parameters for UpdateWidgetPreviewImage.
+type UpdateWidgetPreviewImageParams struct {
+	// RenderedUpdatedAt The Widget asset `updatedAt` the image was rendered from. When present and the Widget has changed since, the server refuses the image with 409 `widget_preview_stale`. Omit it to store unconditionally.
+	RenderedUpdatedAt *time.Time `form:"renderedUpdatedAt,omitempty" json:"renderedUpdatedAt,omitempty"`
 }
 
 // Health200JSONResponseBodyDataService defines parameters for Health.
@@ -13873,6 +15166,12 @@ type PreviewDataSourceJSONRequestBody PreviewDataSourceJSONBody
 // ResetDemoJSONRequestBody defines body for ResetDemo for application/json ContentType.
 type ResetDemoJSONRequestBody ResetDemoJSONBody
 
+// ImportGoogleFontJSONRequestBody defines body for ImportGoogleFont for application/json ContentType.
+type ImportGoogleFontJSONRequestBody = GoogleFontImport
+
+// UploadFontMultipartRequestBody defines body for UploadFont for multipart/form-data ContentType.
+type UploadFontMultipartRequestBody UploadFontMultipartBody
+
 // CreateFormJSONRequestBody defines body for CreateForm for application/json ContentType.
 type CreateFormJSONRequestBody CreateFormJSONBody
 
@@ -13966,6 +15265,9 @@ type UploadPlayerReleaseMultipartRequestBody UploadPlayerReleaseMultipartBody
 // IngestPlayerActivityEventsJSONRequestBody defines body for IngestPlayerActivityEvents for application/json ContentType.
 type IngestPlayerActivityEventsJSONRequestBody IngestPlayerActivityEventsJSONBody
 
+// LookupBrowserPlayerBindingJSONRequestBody defines body for LookupBrowserPlayerBinding for application/json ContentType.
+type LookupBrowserPlayerBindingJSONRequestBody = BrowserBindingLookupRequest
+
 // ChallengeBrowserPlayerJSONRequestBody defines body for ChallengeBrowserPlayer for application/json ContentType.
 type ChallengeBrowserPlayerJSONRequestBody = BrowserBindingRequest
 
@@ -14056,6 +15358,12 @@ type CreatePresentationOverrideJSONRequestBody = PresentationOverrideInput
 // StopPresentationOverrideJSONRequestBody defines body for StopPresentationOverride for application/json ContentType.
 type StopPresentationOverrideJSONRequestBody StopPresentationOverrideJSONBody
 
+// CreateRoleJSONRequestBody defines body for CreateRole for application/json ContentType.
+type CreateRoleJSONRequestBody = RoleRequest
+
+// UpdateRoleJSONRequestBody defines body for UpdateRole for application/json ContentType.
+type UpdateRoleJSONRequestBody = RoleRequest
+
 // CreateScheduleJSONRequestBody defines body for CreateSchedule for application/json ContentType.
 type CreateScheduleJSONRequestBody = ScheduleInput
 
@@ -14069,7 +15377,7 @@ type PreviewScheduleJSONRequestBody PreviewScheduleJSONBody
 type UpdateScheduleJSONRequestBody = ScheduleInput
 
 // CreateScreenGroupJSONRequestBody defines body for CreateScreenGroup for application/json ContentType.
-type CreateScreenGroupJSONRequestBody = ScreenGroupInput
+type CreateScreenGroupJSONRequestBody = ScreenGroupCreateInput
 
 // UpdateScreenGroupJSONRequestBody defines body for UpdateScreenGroup for application/json ContentType.
 type UpdateScreenGroupJSONRequestBody = ScreenGroupInput
@@ -14116,6 +15424,9 @@ type SetBrowserPlayerRecoveryJSONRequestBody SetBrowserPlayerRecoveryJSONBody
 // SendScreenCommandJSONRequestBody defines body for SendScreenCommand for application/json ContentType.
 type SendScreenCommandJSONRequestBody = PlayerCommandRequest
 
+// StartLiveStreamJSONRequestBody defines body for StartLiveStream for application/json ContentType.
+type StartLiveStreamJSONRequestBody StartLiveStreamJSONBody
+
 // AssignPresentationJSONRequestBody defines body for AssignPresentation for application/json ContentType.
 type AssignPresentationJSONRequestBody = PresentationReference
 
@@ -14146,6 +15457,9 @@ type ResetSettingsJSONRequestBody ResetSettingsJSONBody
 // RestoreBackupJSONRequestBody defines body for RestoreBackup for application/json ContentType.
 type RestoreBackupJSONRequestBody RestoreBackupJSONBody
 
+// PutMosaicPreferencesJSONRequestBody defines body for PutMosaicPreferences for application/json ContentType.
+type PutMosaicPreferencesJSONRequestBody = MosaicPreferencesRequest
+
 // ApplySettingsImportJSONRequestBody defines body for ApplySettingsImport for application/json ContentType.
 type ApplySettingsImportJSONRequestBody = SettingsExport
 
@@ -14161,6 +15475,9 @@ type CancelTakeoverJSONRequestBody CancelTakeoverJSONBody
 // CreateUpdateDeploymentJSONRequestBody defines body for CreateUpdateDeployment for application/json ContentType.
 type CreateUpdateDeploymentJSONRequestBody = UpdateDeploymentRequest
 
+// PreviewUpdateDeploymentJSONRequestBody defines body for PreviewUpdateDeployment for application/json ContentType.
+type PreviewUpdateDeploymentJSONRequestBody = UpdateDeploymentSelection
+
 // CreateUploadSessionJSONRequestBody defines body for CreateUploadSession for application/json ContentType.
 type CreateUploadSessionJSONRequestBody = CreateUploadRequest
 
@@ -14170,8 +15487,11 @@ type CreateUserJSONRequestBody CreateUserJSONBody
 // UpdateUserJSONRequestBody defines body for UpdateUser for application/json ContentType.
 type UpdateUserJSONRequestBody UpdateUserJSONBody
 
+// PutUserContentAccessJSONRequestBody defines body for PutUserContentAccess for application/json ContentType.
+type PutUserContentAccessJSONRequestBody = ContentAccessInput
+
 // PutUserScreenScopesJSONRequestBody defines body for PutUserScreenScopes for application/json ContentType.
-type PutUserScreenScopesJSONRequestBody PutUserScreenScopesJSONBody
+type PutUserScreenScopesJSONRequestBody = ScreenAccessInput
 
 // CreateWidgetJSONRequestBody defines body for CreateWidget for application/json ContentType.
 type CreateWidgetJSONRequestBody = WidgetInput
@@ -14442,6 +15762,94 @@ func (t LoginResult) MarshalJSON() ([]byte, error) {
 }
 
 func (t *LoginResult) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsManifestBuiltinPlugin returns the union data inside the PlayerManifest_Plugins_Item as a ManifestBuiltinPlugin
+func (t PlayerManifest_Plugins_Item) AsManifestBuiltinPlugin() (ManifestBuiltinPlugin, error) {
+	var body ManifestBuiltinPlugin
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromManifestBuiltinPlugin overwrites any union data inside the PlayerManifest_Plugins_Item as the provided ManifestBuiltinPlugin
+func (t *PlayerManifest_Plugins_Item) FromManifestBuiltinPlugin(v ManifestBuiltinPlugin) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeManifestBuiltinPlugin performs a merge with any union data inside the PlayerManifest_Plugins_Item, using the provided ManifestBuiltinPlugin
+func (t *PlayerManifest_Plugins_Item) MergeManifestBuiltinPlugin(v ManifestBuiltinPlugin) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsManifestPluginState returns the union data inside the PlayerManifest_Plugins_Item as a ManifestPluginState
+func (t PlayerManifest_Plugins_Item) AsManifestPluginState() (ManifestPluginState, error) {
+	var body ManifestPluginState
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromManifestPluginState overwrites any union data inside the PlayerManifest_Plugins_Item as the provided ManifestPluginState
+func (t *PlayerManifest_Plugins_Item) FromManifestPluginState(v ManifestPluginState) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeManifestPluginState performs a merge with any union data inside the PlayerManifest_Plugins_Item, using the provided ManifestPluginState
+func (t *PlayerManifest_Plugins_Item) MergeManifestPluginState(v ManifestPluginState) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsManifestExternalPlugin returns the union data inside the PlayerManifest_Plugins_Item as a ManifestExternalPlugin
+func (t PlayerManifest_Plugins_Item) AsManifestExternalPlugin() (ManifestExternalPlugin, error) {
+	var body ManifestExternalPlugin
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromManifestExternalPlugin overwrites any union data inside the PlayerManifest_Plugins_Item as the provided ManifestExternalPlugin
+func (t *PlayerManifest_Plugins_Item) FromManifestExternalPlugin(v ManifestExternalPlugin) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeManifestExternalPlugin performs a merge with any union data inside the PlayerManifest_Plugins_Item, using the provided ManifestExternalPlugin
+func (t *PlayerManifest_Plugins_Item) MergeManifestExternalPlugin(v ManifestExternalPlugin) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t PlayerManifest_Plugins_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *PlayerManifest_Plugins_Item) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -15353,7 +16761,7 @@ type ClientInterface interface {
 
 	// GetLoginBackgroundImage performs a GET /api/v1/auth/background (the `GetLoginBackgroundImage` operationId) request.
 	//
-	// Public. Serve the configured login background image, redirecting to the default artwork when none is configured.
+	// Public. Serve the configured login background image, or the built-in default artwork when none is configured.
 	GetLoginBackgroundImage(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// HeadLoginBackgroundImage performs a HEAD /api/v1/auth/background (the `HeadLoginBackgroundImage` operationId) request.
@@ -15996,6 +17404,54 @@ type ClientInterface interface {
 	// Registered only when TILECAST_ENV is demo. Replaces all data with a scenario and returns once its simulated players have connected. Requires the Owner role and X-CSRF-Token.
 	ResetDemo(ctx context.Context, body ResetDemoJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListFonts performs a GET /api/v1/fonts (the `ListFonts` operationId) request.
+	//
+	// List the organization font library: every family with its stored faces. Requires an authenticated dashboard user.
+	ListFonts(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SearchFontCatalog performs a GET /api/v1/fonts/catalog (the `SearchFontCatalog` operationId) request.
+	//
+	// Search the Google Fonts catalog through the server. The server reads the Fontsource catalog and caches it. Requires the settings.manage capability.
+	SearchFontCatalog(ctx context.Context, params *SearchFontCatalogParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetFontCatalogFamily performs a GET /api/v1/fonts/catalog/{sourceId} (the `GetFontCatalogFamily` operationId) request.
+	//
+	// Read one catalog family with its subsets, styles, weights, and variable weight range. Requires the settings.manage capability.
+	GetFontCatalogFamily(ctx context.Context, sourceId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetFontCatalogPreview performs a GET /api/v1/fonts/catalog/{sourceId}/preview (the `GetFontCatalogPreview` operationId) request.
+	//
+	// Serve a small regular face of one catalog family so Studio can show the family name in its own type. Requires the settings.manage capability.
+	GetFontCatalogPreview(ctx context.Context, sourceId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ImportGoogleFontWithBody performs a POST /api/v1/fonts/google (the `ImportGoogleFont` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Copy the chosen files of one Google Fonts family into the font library. The server downloads the files once; Players and Studio never contact the catalog. Requires the settings.manage capability. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	ImportGoogleFontWithBody(ctx context.Context, params *ImportGoogleFontParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ImportGoogleFont performs a POST /api/v1/fonts/google (the `ImportGoogleFont` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Copy the chosen files of one Google Fonts family into the font library. The server downloads the files once; Players and Studio never contact the catalog. Requires the settings.manage capability. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	ImportGoogleFont(ctx context.Context, params *ImportGoogleFontParams, body ImportGoogleFontJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UploadFontWithBody performs a POST /api/v1/fonts/uploads (the `UploadFont` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Upload one TrueType or OpenType face. The server reads the family name, weight, and style from the file. A face whose family matches an uploaded family joins it. Requires the settings.manage capability and a confirmation that the organization may use the font on its displays. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	UploadFontWithBody(ctx context.Context, params *UploadFontParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteFont performs a DELETE /api/v1/fonts/{id} (the `DeleteFont` operationId) request.
+	//
+	// Remove a font family that no current Layout draft or published revision, and no plugin instance, uses. Requires the settings.manage capability. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	DeleteFont(ctx context.Context, id openapi_types.UUID, params *DeleteFontParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetFontFaceFile performs a GET /api/v1/fonts/{id}/faces/{faceId}/file (the `GetFontFaceFile` operationId) request.
+	//
+	// Serve one stored font face file to Studio. Players read the same bytes through the device-authenticated asset route. Requires an authenticated dashboard user.
+	GetFontFaceFile(ctx context.Context, id openapi_types.UUID, faceId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListForms performs a GET /api/v1/forms (the `ListForms` operationId) request.
 	//
 	// Returns every Form Data Source the current user can access, each with name, description, published revision number, the caller's effective capabilities, and the caller's own submission counts (drafts, submitted, changes requested). A global Owner sees all forms; everyone else sees forms they created or hold a grant on. Backs the Forms portal and operator navigation.
@@ -16230,6 +17686,11 @@ type ClientInterface interface {
 	//
 	// Update location. Requires an authenticated dashboard user.
 	UpdateLocation(ctx context.Context, id openapi_types.UUID, body UpdateLocationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetMyAccess performs a GET /api/v1/me/access (the `GetMyAccess` operationId) request.
+	//
+	// The signed-in account's role, effective capabilities, and Media content access. Available to every enrolled account with the read scope.
+	GetMyAccess(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetPreferences performs a GET /api/v1/me/preferences (the `GetPreferences` operationId) request.
 	//
@@ -16646,6 +18107,18 @@ type ClientInterface interface {
 	// Inspect player variant. Requires an authenticated player credential.
 	InspectPlayerVariant(ctx context.Context, assetId openapi_types.UUID, variantId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// LookupBrowserPlayerBindingWithBody performs a POST /api/v1/player/browser/binding (the `LookupBrowserPlayerBinding` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Find the active slot and binding registered for a browser installation ID and device public key. A browser uses this after it loses an enrollment response. The response carries identifiers only and grants no session; a session still needs a device-key signature through challenge and renew. Rate limited; no-store.
+	LookupBrowserPlayerBindingWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// LookupBrowserPlayerBinding performs a POST /api/v1/player/browser/binding (the `LookupBrowserPlayerBinding` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Find the active slot and binding registered for a browser installation ID and device public key. A browser uses this after it loses an enrollment response. The response carries identifiers only and grants no session; a session still needs a device-key signature through challenge and renew. Rate limited; no-store.
+	LookupBrowserPlayerBinding(ctx context.Context, body LookupBrowserPlayerBindingJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ChallengeBrowserPlayerWithBody performs a POST /api/v1/player/browser/challenge (the `ChallengeBrowserPlayer` operationId) request,
 	// with any type of body and a specified content type.
 	//
@@ -16774,7 +18247,7 @@ type ClientInterface interface {
 	// GetPlayerLiveStreamSession performs a GET /api/v1/player/live-stream-session (the `GetPlayerLiveStreamSession` operationId) request.
 	//
 	// Read the screen's current live stream session, if any. Requires an authenticated player credential.
-	GetPlayerLiveStreamSession(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+	GetPlayerLiveStreamSession(ctx context.Context, params *GetPlayerLiveStreamSessionParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PlayerLivenessWithBody performs a POST /api/v1/player/liveness (the `PlayerLiveness` operationId) request,
 	// with any type of body and a specified content type.
@@ -16793,6 +18266,16 @@ type ClientInterface interface {
 	// Get player manifest. Requires an authenticated player credential.
 	GetPlayerManifest(ctx context.Context, params *GetPlayerManifestParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// DownloadPackagePluginFrame performs a GET /api/v1/player/packages/{packageId}/plugins/{pluginId}/frame (the `DownloadPackagePluginFrame` operationId) request.
+	//
+	// Download the deterministically assembled frame of an installed external Plugin API v2 contribution. Requires a device credential. Players verify exact size and SHA-256 before execution. The response confines scripts to an opaque sandbox and denies network and subresource loads.
+	DownloadPackagePluginFrame(ctx context.Context, packageId PackageID, pluginId string, params *DownloadPackagePluginFrameParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// InspectPackagePluginFrame performs a HEAD /api/v1/player/packages/{packageId}/plugins/{pluginId}/frame (the `InspectPackagePluginFrame` operationId) request.
+	//
+	// Inspect an installed external plugin frame with a device credential.
+	InspectPackagePluginFrame(ctx context.Context, packageId PackageID, pluginId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// DownloadPackageWidgetBundle performs a GET /api/v1/player/packages/{packageId}/widgets/{widgetId} (the `DownloadPackageWidgetBundle` operationId) request.
 	//
 	// Download a package Widget player bundle. Requires an authenticated player credential.
@@ -16802,6 +18285,16 @@ type ClientInterface interface {
 	//
 	// Inspect a package Widget player bundle. Requires an authenticated player credential.
 	InspectPackageWidgetBundle(ctx context.Context, packageId string, widgetId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DownloadPackageWidgetFrame performs a GET /api/v1/player/packages/{packageId}/widgets/{widgetId}/frame (the `DownloadPackageWidgetFrame` operationId) request.
+	//
+	// Download a package Widget sandbox frame. Requires an authenticated player credential.
+	DownloadPackageWidgetFrame(ctx context.Context, packageId string, widgetId string, params *DownloadPackageWidgetFrameParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// InspectPackageWidgetFrame performs a HEAD /api/v1/player/packages/{packageId}/widgets/{widgetId}/frame (the `InspectPackageWidgetFrame` operationId) request.
+	//
+	// Inspect a package Widget sandbox frame. Requires an authenticated player credential.
+	InspectPackageWidgetFrame(ctx context.Context, packageId string, widgetId string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CreatePairingSessionWithBody performs a POST /api/v1/player/pairing-sessions (the `CreatePairingSession` operationId) request,
 	// with any type of body and a specified content type.
@@ -17298,6 +18791,50 @@ type ClientInterface interface {
 	// Provider catalog. Requires an authenticated dashboard user.
 	ProviderCatalog(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListRoles performs a GET /api/v1/roles (the `ListRoles` operationId) request.
+	//
+	// List the built-in and custom roles with their capabilities and member counts. Requires users.manage or roles.manage and the admin scope.
+	ListRoles(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateRoleWithBody performs a POST /api/v1/roles (the `CreateRole` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Create a custom role. Requires the roles.manage capability and the admin scope. A caller other than the Owner may include only capabilities they hold, and never users.manage or roles.manage. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	CreateRoleWithBody(ctx context.Context, params *CreateRoleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateRole performs a POST /api/v1/roles (the `CreateRole` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Create a custom role. Requires the roles.manage capability and the admin scope. A caller other than the Owner may include only capabilities they hold, and never users.manage or roles.manage. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	CreateRole(ctx context.Context, params *CreateRoleParams, body CreateRoleJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListCapabilities performs a GET /api/v1/roles/capabilities (the `ListCapabilities` operationId) request.
+	//
+	// The closed capability vocabulary, with whether the caller may grant each capability in a custom role. Requires users.manage or roles.manage and the admin scope.
+	ListCapabilities(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteRole performs a DELETE /api/v1/roles/{key} (the `DeleteRole` operationId) request.
+	//
+	// Delete a custom role that no account holds. Requires the roles.manage capability and the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	DeleteRole(ctx context.Context, key UserRole, params *DeleteRoleParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetRole performs a GET /api/v1/roles/{key} (the `GetRole` operationId) request.
+	//
+	// Read one role. Requires users.manage or roles.manage and the admin scope.
+	GetRole(ctx context.Context, key UserRole, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateRoleWithBody performs a PATCH /api/v1/roles/{key} (the `UpdateRole` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Replace a custom role's name, description, and capabilities. Built-in roles cannot be changed. The change applies to every account on the role at its next request. Requires the roles.manage capability, the admin scope, and authority to grant both the old and the new capabilities. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	UpdateRoleWithBody(ctx context.Context, key UserRole, params *UpdateRoleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateRole performs a PATCH /api/v1/roles/{key} (the `UpdateRole` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Replace a custom role's name, description, and capabilities. Built-in roles cannot be changed. The change applies to every account on the role at its next request. Requires the roles.manage capability, the admin scope, and authority to grant both the old and the new capabilities. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	UpdateRole(ctx context.Context, key UserRole, params *UpdateRoleParams, body UpdateRoleJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListSchedules performs a GET /api/v1/schedules (the `ListSchedules` operationId) request.
 	//
 	// Requires an authenticated user with the read scope. Schedule list with optional search, facet filters, sort, and pagination. Every parameter is optional; a value outside its closed set is rejected with 400. The reported total describes the filtered result, not the whole library. Every sort is deterministic, ending in the schedule id.
@@ -17379,13 +18916,13 @@ type ClientInterface interface {
 	// CreateScreenGroupWithBody performs a POST /api/v1/screen-groups (the `CreateScreenGroup` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Create screen group. Requires an authenticated dashboard user.
+	// Create a Display Group, optionally with its first members, in one transaction. Requires screen.manage. A caller with restricted screen access must name at least one screen, and every named screen and its current group peers must be within its access: an empty group has no anchor and would be unreachable to it (403 out_of_scope).
 	CreateScreenGroupWithBody(ctx context.Context, params *CreateScreenGroupParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CreateScreenGroup performs a POST /api/v1/screen-groups (the `CreateScreenGroup` operationId) request.
 	// Takes a body of the `application/json` content type.
 	//
-	// Create screen group. Requires an authenticated dashboard user.
+	// Create a Display Group, optionally with its first members, in one transaction. Requires screen.manage. A caller with restricted screen access must name at least one screen, and every named screen and its current group peers must be within its access: an empty group has no anchor and would be unreachable to it (403 out_of_scope).
 	CreateScreenGroup(ctx context.Context, params *CreateScreenGroupParams, body CreateScreenGroupJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DeleteScreenGroup performs a DELETE /api/v1/screen-groups/{id} (the `DeleteScreenGroup` operationId) request.
@@ -17686,15 +19223,27 @@ type ClientInterface interface {
 	// Requires the Owner or Administrator role with the write scope. Cookie requests additionally require the X-CSRF-Token header. Re-enables a disabled screen.
 	EnableScreen(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// StartLiveStream performs a POST /api/v1/screens/{id}/live-stream (the `StartLiveStream` operationId) request.
+	// StartLiveStreamWithBody performs a POST /api/v1/screens/{id}/live-stream (the `StartLiveStream` operationId) request,
+	// with any type of body and a specified content type.
 	//
-	// Start a live MJPEG relay session for a screen. Requires an authenticated dashboard user with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
-	StartLiveStream(ctx context.Context, id ResourceID, params *StartLiveStreamParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// Start an ephemeral Watch Live session for a screen. The optional body lists the Watch Live profiles this viewer can consume; a request without a body is MJPEG only. The Player then selects the best profile both sides support. Requires an authenticated dashboard user with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	StartLiveStreamWithBody(ctx context.Context, id ResourceID, params *StartLiveStreamParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// StartLiveStream performs a POST /api/v1/screens/{id}/live-stream (the `StartLiveStream` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Start an ephemeral Watch Live session for a screen. The optional body lists the Watch Live profiles this viewer can consume; a request without a body is MJPEG only. The Player then selects the best profile both sides support. Requires an authenticated dashboard user with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	StartLiveStream(ctx context.Context, id ResourceID, params *StartLiveStreamParams, body StartLiveStreamJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// EndLiveStream performs a DELETE /api/v1/screens/{id}/live-stream/{sessionId} (the `EndLiveStream` operationId) request.
 	//
-	// End a live MJPEG relay session. Requires an authenticated dashboard user with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	// End a Watch Live session. Requires an authenticated dashboard user with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
 	EndLiveStream(ctx context.Context, id ResourceID, sessionId openapi_types.UUID, params *EndLiveStreamParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// WatchLiveStreamH264 performs a GET /api/v1/screens/{id}/live-stream/{sessionId}/h264 (the `WatchLiveStreamH264` operationId) request.
+	//
+	// Watch an H.264 Watch Live session. Each record is a big-endian u32 length followed by one TCLS version 2 packet (one Annex B access unit). The first record is a keyframe with its SPS and PPS. The response ends when the session ends or its profile changes. Requires an authenticated dashboard user with the read scope.
+	WatchLiveStreamH264(ctx context.Context, id ResourceID, sessionId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// WatchLiveStream performs a GET /api/v1/screens/{id}/live-stream/{sessionId}/mjpeg (the `WatchLiveStream` operationId) request.
 	//
@@ -17703,8 +19252,13 @@ type ClientInterface interface {
 
 	// RenewLiveStream performs a POST /api/v1/screens/{id}/live-stream/{sessionId}/renew (the `RenewLiveStream` operationId) request.
 	//
-	// Renew a live MJPEG relay session. Requires an authenticated dashboard user with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	// Renew a Watch Live session. Requires an authenticated dashboard user with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
 	RenewLiveStream(ctx context.Context, id ResourceID, sessionId openapi_types.UUID, params *RenewLiveStreamParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetScreenPlaybackAgenda performs a GET /api/v1/screens/{id}/playback-agenda (the `GetScreenPlaybackAgenda` operationId) request.
+	//
+	// Forecast expected presentation selection for a Screen. Requires the read scope and access to the Screen. Uses one current-configuration snapshot. Clips elapsed time to server time. Each segment includes its start and excludes its end. It does not report readiness or observed playback.
+	GetScreenPlaybackAgenda(ctx context.Context, id ResourceID, params *GetScreenPlaybackAgendaParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetScreenPlaybackPlan performs a GET /api/v1/screens/{id}/playback-plan (the `GetScreenPlaybackPlan` operationId) request.
 	//
@@ -17990,6 +19544,59 @@ type ClientInterface interface {
 	// Read media pipeline diagnostics. Requires an Owner or Administrator with the read scope.
 	GetMediaDiagnostics(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetMosaic Read Mosaic reporting status
+	//
+	// Read the installation's Mosaic consent, category choices, reporting schedule and deletion state. Requires the system.manage capability and the read scope. The response never contains the signing key.
+	//
+	// Corresponds with GET /api/v1/system/mosaic (the `GetMosaic` operationId).
+	GetMosaic(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteMosaicData Delete submitted Mosaic data
+	//
+	// Ask the collector to delete the data it retains for this installation and retire the installation's Mosaic identity. If the collector cannot be reached, the request is kept and retried. Requires the system.manage capability, the admin scope and the CSRF token.
+	//
+	// Corresponds with POST /api/v1/system/mosaic/deletion (the `DeleteMosaicData` operationId).
+	DeleteMosaicData(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutMosaicPreferencesWithBody Save Mosaic preferences
+	//
+	// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /api/v1/system/mosaic/preferences (the `PutMosaicPreferences` operationId).
+	PutMosaicPreferencesWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutMosaicPreferences Save Mosaic preferences
+	//
+	// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /api/v1/system/mosaic/preferences (the `PutMosaicPreferences` operationId).
+	PutMosaicPreferences(ctx context.Context, body PutMosaicPreferencesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PreviewMosaicReport Preview the next Mosaic report
+	//
+	// Build the exact report the next transmission would send, through the same builder and registry validation, without sending it. Pass categories to preview another selection. Requires the system.manage capability and the read scope.
+	//
+	// Corresponds with GET /api/v1/system/mosaic/preview (the `PreviewMosaicReport` operationId).
+	PreviewMosaicReport(ctx context.Context, params *PreviewMosaicReportParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ClaimMosaicPrompt Claim the one-time Mosaic consent prompt
+	//
+	// Report whether this administrator should see the one-time consent dialog. Only the first caller receives show true. Closing the dialog does not record a decision. Requires the system.manage capability, the write scope and the CSRF token.
+	//
+	// Corresponds with POST /api/v1/system/mosaic/prompt (the `ClaimMosaicPrompt` operationId).
+	ClaimMosaicPrompt(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SendMosaicReport Send a Mosaic report now
+	//
+	// Send a report immediately. Allowed once an hour and only while reporting is enabled. Requires the system.manage capability, the admin scope and the CSRF token.
+	//
+	// Corresponds with POST /api/v1/system/mosaic/report (the `SendMosaicReport` operationId).
+	SendMosaicReport(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ExportSettings Export non-secret settings
 	//
 	// Requires an authenticated dashboard user.
@@ -18052,7 +19659,7 @@ type ClientInterface interface {
 
 	// CreateTakeoverWithBody Activate a Takeover
 	//
-	// Requires an authenticated dashboard user. Activating a takeover is immediate and disruptive; when the organization requires reauthentication, the current account password travels in the body and a wrong one answers 401.
+	// Requires an authenticated dashboard user. Activating a takeover is immediate and disruptive; when the organization requires reauthentication, the current account password travels in the body and a wrong one answers 401. An activation never cancels another Takeover. On each screen the strongest class is shown, then the latest activation; a weaker Takeover waits there.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -18061,7 +19668,7 @@ type ClientInterface interface {
 
 	// CreateTakeover Activate a Takeover
 	//
-	// Requires an authenticated dashboard user. Activating a takeover is immediate and disruptive; when the organization requires reauthentication, the current account password travels in the body and a wrong one answers 401.
+	// Requires an authenticated dashboard user. Activating a takeover is immediate and disruptive; when the organization requires reauthentication, the current account password travels in the body and a wrong one answers 401. An activation never cancels another Takeover. On each screen the strongest class is shown, then the latest activation; a weaker Takeover waits there.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -18077,7 +19684,7 @@ type ClientInterface interface {
 
 	// CancelTakeoverWithBody Cancel an active Takeover
 	//
-	// Requires an authenticated dashboard user.
+	// Requires an authenticated dashboard user. Ending an emergency or life_safety Takeover needs a non-empty reason.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -18086,7 +19693,7 @@ type ClientInterface interface {
 
 	// CancelTakeover Cancel an active Takeover
 	//
-	// Requires an authenticated dashboard user.
+	// Requires an authenticated dashboard user. Ending an emergency or life_safety Takeover needs a non-empty reason.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -18118,6 +19725,24 @@ type ClientInterface interface {
 	// Corresponds with POST /api/v1/update-deployments (the `CreateUpdateDeployment` operationId).
 	CreateUpdateDeployment(ctx context.Context, body CreateUpdateDeploymentJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// PreviewUpdateDeploymentWithBody Preview resolved Player update targets
+	//
+	// Requires Owner or Administrator, write scope, and CSRF. Reads a snapshot without writes or commands. Creation repeats the same target expansion and compatibility checks. Offline screens receive a queued command. Other families appear as incompatible in preview and remain excluded from creation. Already-current screens do not receive an update.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/update-deployments/preview (the `PreviewUpdateDeployment` operationId).
+	PreviewUpdateDeploymentWithBody(ctx context.Context, params *PreviewUpdateDeploymentParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PreviewUpdateDeployment Preview resolved Player update targets
+	//
+	// Requires Owner or Administrator, write scope, and CSRF. Reads a snapshot without writes or commands. Creation repeats the same target expansion and compatibility checks. Offline screens receive a queued command. Other families appear as incompatible in preview and remain excluded from creation. Already-current screens do not receive an update.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/update-deployments/preview (the `PreviewUpdateDeployment` operationId).
+	PreviewUpdateDeployment(ctx context.Context, params *PreviewUpdateDeploymentParams, body PreviewUpdateDeploymentJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetUpdateDeployment Read the deployment header, release artifact size, and per-screen update state for the screens in the caller's scope
 	//
 	// Requires an authenticated dashboard user.
@@ -18127,7 +19752,7 @@ type ClientInterface interface {
 
 	// CancelUpdateDeployment Cancel pending update work on every screen the deployment reaches
 	//
-	// Requires an authenticated dashboard user.
+	// Requires an Owner or Administrator with CSRF and write scope. Cancels active or paused work. Installed updates stay installed.
 	//
 	// Corresponds with POST /api/v1/update-deployments/{id}/cancel (the `CancelUpdateDeployment` operationId).
 	CancelUpdateDeployment(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -18174,19 +19799,19 @@ type ClientInterface interface {
 
 	// ListUsers performs a GET /api/v1/users (the `ListUsers` operationId) request.
 	//
-	// List dashboard user accounts. Requires an Owner or Administrator with the admin scope.
+	// List dashboard user accounts. Requires the users.manage capability and the admin scope.
 	ListUsers(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CreateUserWithBody performs a POST /api/v1/users (the `CreateUser` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Create a dashboard user account. Requires an Owner or Administrator with the admin scope. Only an Owner may create Owner or Administrator accounts. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	// Create a dashboard user account. Requires the users.manage capability and the admin scope. Only an Owner may assign the Owner or Administrator role, or a role that grants a capability the caller does not hold. Cookie-authenticated unsafe requests require X-CSRF-Token.
 	CreateUserWithBody(ctx context.Context, params *CreateUserParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CreateUser performs a POST /api/v1/users (the `CreateUser` operationId) request.
 	// Takes a body of the `application/json` content type.
 	//
-	// Create a dashboard user account. Requires an Owner or Administrator with the admin scope. Only an Owner may create Owner or Administrator accounts. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	// Create a dashboard user account. Requires the users.manage capability and the admin scope. Only an Owner may assign the Owner or Administrator role, or a role that grants a capability the caller does not hold. Cookie-authenticated unsafe requests require X-CSRF-Token.
 	CreateUser(ctx context.Context, params *CreateUserParams, body CreateUserJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DeleteUser performs a DELETE /api/v1/users/{id} (the `DeleteUser` operationId) request.
@@ -18206,6 +19831,23 @@ type ClientInterface interface {
 	// Update a dashboard user account. Requires an Owner or Administrator with the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
 	UpdateUser(ctx context.Context, id openapi_types.UUID, params *UpdateUserParams, body UpdateUserJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetUserContentAccess performs a GET /api/v1/users/{id}/content-access (the `GetUserContentAccess` operationId) request.
+	//
+	// Read which part of the Media library an account reaches and which tags it may apply. Requires the users.manage capability and the admin scope.
+	GetUserContentAccess(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutUserContentAccessWithBody performs a PUT /api/v1/users/{id}/content-access (the `PutUserContentAccess` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Replace an account's content access. Requires the users.manage capability and the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token. An Owner cannot be restricted, nobody can change their own access, and nobody can grant folders or tags outside their own access.
+	PutUserContentAccessWithBody(ctx context.Context, id openapi_types.UUID, params *PutUserContentAccessParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutUserContentAccess performs a PUT /api/v1/users/{id}/content-access (the `PutUserContentAccess` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Replace an account's content access. Requires the users.manage capability and the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token. An Owner cannot be restricted, nobody can change their own access, and nobody can grant folders or tags outside their own access.
+	PutUserContentAccess(ctx context.Context, id openapi_types.UUID, params *PutUserContentAccessParams, body PutUserContentAccessJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// PermanentlyDeleteUser performs a DELETE /api/v1/users/{id}/permanent (the `PermanentlyDeleteUser` operationId) request.
 	//
 	// Permanently removes an inactive user account. Account-owned preferences, sessions, grants, and security credentials are removed; retained records keep their history with user attribution cleared.
@@ -18213,19 +19855,19 @@ type ClientInterface interface {
 
 	// GetUserScreenScopes performs a GET /api/v1/users/{id}/screen-scopes (the `GetUserScreenScopes` operationId) request.
 	//
-	// Read which locations and sync groups an account may operate screens in. Requires an Owner or Administrator with the admin scope. An empty grant list means the whole fleet.
+	// Read an account's screen access: the explicit mode and, for restricted access, the granted locations and Display Groups. Requires users.manage and the admin scope. A restricted policy with no grants reaches no screen. configured is false when the account has no stored policy, which also reaches no screen.
 	GetUserScreenScopes(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PutUserScreenScopesWithBody performs a PUT /api/v1/users/{id}/screen-scopes (the `PutUserScreenScopes` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Replace an account's screen scope grants. Requires an Owner or Administrator with the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token. An Owner cannot be scoped and nobody can change their own scope.
+	// Replace an account's screen access. Requires users.manage and the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token. mode is required: all screens is an explicit choice, never an empty grant list. An Owner cannot be restricted, nobody can change their own screen access, and a caller with restricted screen access may grant only locations and Display Groups granted to it directly.
 	PutUserScreenScopesWithBody(ctx context.Context, id openapi_types.UUID, params *PutUserScreenScopesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PutUserScreenScopes performs a PUT /api/v1/users/{id}/screen-scopes (the `PutUserScreenScopes` operationId) request.
 	// Takes a body of the `application/json` content type.
 	//
-	// Replace an account's screen scope grants. Requires an Owner or Administrator with the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token. An Owner cannot be scoped and nobody can change their own scope.
+	// Replace an account's screen access. Requires users.manage and the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token. mode is required: all screens is an explicit choice, never an empty grant list. An Owner cannot be restricted, nobody can change their own screen access, and a caller with restricted screen access may grant only locations and Display Groups granted to it directly.
 	PutUserScreenScopes(ctx context.Context, id openapi_types.UUID, params *PutUserScreenScopesParams, body PutUserScreenScopesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ResetUserSecurity performs a POST /api/v1/users/{id}/security/reset (the `ResetUserSecurity` operationId) request.
@@ -18278,7 +19920,7 @@ type ClientInterface interface {
 	// with any type of body and a specified content type.
 	//
 	// Stores the frozen image captured from the actual Widget editor render. Requires an editor-capable dashboard session and CSRF token. The server accepts only a 960 by 540 JPEG no larger than 500 KB; Widget configuration updates clear the prior snapshot so stale renders are never shown.
-	UpdateWidgetPreviewImageWithBody(ctx context.Context, id ResourceID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+	UpdateWidgetPreviewImageWithBody(ctx context.Context, id ResourceID, params *UpdateWidgetPreviewImageParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// Health performs a GET /healthz (the `Health` operationId) request.
 	Health(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -19117,7 +20759,7 @@ func (c *Client) WebsiteDiagnostics(ctx context.Context, id ResourceID, reqEdito
 
 // GetLoginBackgroundImage performs a GET /api/v1/auth/background (the `GetLoginBackgroundImage` operationId) request.
 //
-// Public. Serve the configured login background image, redirecting to the default artwork when none is configured.
+// Public. Serve the configured login background image, or the built-in default artwork when none is configured.
 func (c *Client) GetLoginBackgroundImage(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetLoginBackgroundImageRequest(c.Server)
 	if err != nil {
@@ -20930,6 +22572,144 @@ func (c *Client) ResetDemo(ctx context.Context, body ResetDemoJSONRequestBody, r
 	return c.Client.Do(req)
 }
 
+// ListFonts performs a GET /api/v1/fonts (the `ListFonts` operationId) request.
+//
+// List the organization font library: every family with its stored faces. Requires an authenticated dashboard user.
+func (c *Client) ListFonts(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListFontsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SearchFontCatalog performs a GET /api/v1/fonts/catalog (the `SearchFontCatalog` operationId) request.
+//
+// Search the Google Fonts catalog through the server. The server reads the Fontsource catalog and caches it. Requires the settings.manage capability.
+func (c *Client) SearchFontCatalog(ctx context.Context, params *SearchFontCatalogParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSearchFontCatalogRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetFontCatalogFamily performs a GET /api/v1/fonts/catalog/{sourceId} (the `GetFontCatalogFamily` operationId) request.
+//
+// Read one catalog family with its subsets, styles, weights, and variable weight range. Requires the settings.manage capability.
+func (c *Client) GetFontCatalogFamily(ctx context.Context, sourceId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetFontCatalogFamilyRequest(c.Server, sourceId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetFontCatalogPreview performs a GET /api/v1/fonts/catalog/{sourceId}/preview (the `GetFontCatalogPreview` operationId) request.
+//
+// Serve a small regular face of one catalog family so Studio can show the family name in its own type. Requires the settings.manage capability.
+func (c *Client) GetFontCatalogPreview(ctx context.Context, sourceId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetFontCatalogPreviewRequest(c.Server, sourceId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ImportGoogleFontWithBody performs a POST /api/v1/fonts/google (the `ImportGoogleFont` operationId) request,
+// with any type of body and a specified content type.
+//
+// Copy the chosen files of one Google Fonts family into the font library. The server downloads the files once; Players and Studio never contact the catalog. Requires the settings.manage capability. Cookie-authenticated unsafe requests require X-CSRF-Token.
+func (c *Client) ImportGoogleFontWithBody(ctx context.Context, params *ImportGoogleFontParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewImportGoogleFontRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ImportGoogleFont performs a POST /api/v1/fonts/google (the `ImportGoogleFont` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Copy the chosen files of one Google Fonts family into the font library. The server downloads the files once; Players and Studio never contact the catalog. Requires the settings.manage capability. Cookie-authenticated unsafe requests require X-CSRF-Token.
+func (c *Client) ImportGoogleFont(ctx context.Context, params *ImportGoogleFontParams, body ImportGoogleFontJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewImportGoogleFontRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UploadFontWithBody performs a POST /api/v1/fonts/uploads (the `UploadFont` operationId) request,
+// with any type of body and a specified content type.
+//
+// Upload one TrueType or OpenType face. The server reads the family name, weight, and style from the file. A face whose family matches an uploaded family joins it. Requires the settings.manage capability and a confirmation that the organization may use the font on its displays. Cookie-authenticated unsafe requests require X-CSRF-Token.
+func (c *Client) UploadFontWithBody(ctx context.Context, params *UploadFontParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUploadFontRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteFont performs a DELETE /api/v1/fonts/{id} (the `DeleteFont` operationId) request.
+//
+// Remove a font family that no current Layout draft or published revision, and no plugin instance, uses. Requires the settings.manage capability. Cookie-authenticated unsafe requests require X-CSRF-Token.
+func (c *Client) DeleteFont(ctx context.Context, id openapi_types.UUID, params *DeleteFontParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteFontRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetFontFaceFile performs a GET /api/v1/fonts/{id}/faces/{faceId}/file (the `GetFontFaceFile` operationId) request.
+//
+// Serve one stored font face file to Studio. Players read the same bytes through the device-authenticated asset route. Requires an authenticated dashboard user.
+func (c *Client) GetFontFaceFile(ctx context.Context, id openapi_types.UUID, faceId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetFontFaceFileRequest(c.Server, id, faceId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListForms performs a GET /api/v1/forms (the `ListForms` operationId) request.
 //
 // Returns every Form Data Source the current user can access, each with name, description, published revision number, the caller's effective capabilities, and the caller's own submission counts (drafts, submitted, changes requested). A global Owner sees all forms; everyone else sees forms they created or hold a grant on. Backs the Forms portal and operator navigation.
@@ -21585,6 +23365,21 @@ func (c *Client) UpdateLocationWithBody(ctx context.Context, id openapi_types.UU
 // Update location. Requires an authenticated dashboard user.
 func (c *Client) UpdateLocation(ctx context.Context, id openapi_types.UUID, body UpdateLocationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateLocationRequest(c.Server, id, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetMyAccess performs a GET /api/v1/me/access (the `GetMyAccess` operationId) request.
+//
+// The signed-in account's role, effective capabilities, and Media content access. Available to every enrolled account with the read scope.
+func (c *Client) GetMyAccess(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetMyAccessRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -22720,6 +24515,38 @@ func (c *Client) InspectPlayerVariant(ctx context.Context, assetId openapi_types
 	return c.Client.Do(req)
 }
 
+// LookupBrowserPlayerBindingWithBody performs a POST /api/v1/player/browser/binding (the `LookupBrowserPlayerBinding` operationId) request,
+// with any type of body and a specified content type.
+//
+// Find the active slot and binding registered for a browser installation ID and device public key. A browser uses this after it loses an enrollment response. The response carries identifiers only and grants no session; a session still needs a device-key signature through challenge and renew. Rate limited; no-store.
+func (c *Client) LookupBrowserPlayerBindingWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewLookupBrowserPlayerBindingRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// LookupBrowserPlayerBinding performs a POST /api/v1/player/browser/binding (the `LookupBrowserPlayerBinding` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Find the active slot and binding registered for a browser installation ID and device public key. A browser uses this after it loses an enrollment response. The response carries identifiers only and grants no session; a session still needs a device-key signature through challenge and renew. Rate limited; no-store.
+func (c *Client) LookupBrowserPlayerBinding(ctx context.Context, body LookupBrowserPlayerBindingJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewLookupBrowserPlayerBindingRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ChallengeBrowserPlayerWithBody performs a POST /api/v1/player/browser/challenge (the `ChallengeBrowserPlayer` operationId) request,
 // with any type of body and a specified content type.
 //
@@ -23038,8 +24865,8 @@ func (c *Client) PlayerHeartbeat(ctx context.Context, body PlayerHeartbeatJSONRe
 // GetPlayerLiveStreamSession performs a GET /api/v1/player/live-stream-session (the `GetPlayerLiveStreamSession` operationId) request.
 //
 // Read the screen's current live stream session, if any. Requires an authenticated player credential.
-func (c *Client) GetPlayerLiveStreamSession(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetPlayerLiveStreamSessionRequest(c.Server)
+func (c *Client) GetPlayerLiveStreamSession(ctx context.Context, params *GetPlayerLiveStreamSessionParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetPlayerLiveStreamSessionRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -23097,6 +24924,36 @@ func (c *Client) GetPlayerManifest(ctx context.Context, params *GetPlayerManifes
 	return c.Client.Do(req)
 }
 
+// DownloadPackagePluginFrame performs a GET /api/v1/player/packages/{packageId}/plugins/{pluginId}/frame (the `DownloadPackagePluginFrame` operationId) request.
+//
+// Download the deterministically assembled frame of an installed external Plugin API v2 contribution. Requires a device credential. Players verify exact size and SHA-256 before execution. The response confines scripts to an opaque sandbox and denies network and subresource loads.
+func (c *Client) DownloadPackagePluginFrame(ctx context.Context, packageId PackageID, pluginId string, params *DownloadPackagePluginFrameParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDownloadPackagePluginFrameRequest(c.Server, packageId, pluginId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// InspectPackagePluginFrame performs a HEAD /api/v1/player/packages/{packageId}/plugins/{pluginId}/frame (the `InspectPackagePluginFrame` operationId) request.
+//
+// Inspect an installed external plugin frame with a device credential.
+func (c *Client) InspectPackagePluginFrame(ctx context.Context, packageId PackageID, pluginId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewInspectPackagePluginFrameRequest(c.Server, packageId, pluginId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // DownloadPackageWidgetBundle performs a GET /api/v1/player/packages/{packageId}/widgets/{widgetId} (the `DownloadPackageWidgetBundle` operationId) request.
 //
 // Download a package Widget player bundle. Requires an authenticated player credential.
@@ -23117,6 +24974,36 @@ func (c *Client) DownloadPackageWidgetBundle(ctx context.Context, packageId stri
 // Inspect a package Widget player bundle. Requires an authenticated player credential.
 func (c *Client) InspectPackageWidgetBundle(ctx context.Context, packageId string, widgetId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewInspectPackageWidgetBundleRequest(c.Server, packageId, widgetId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DownloadPackageWidgetFrame performs a GET /api/v1/player/packages/{packageId}/widgets/{widgetId}/frame (the `DownloadPackageWidgetFrame` operationId) request.
+//
+// Download a package Widget sandbox frame. Requires an authenticated player credential.
+func (c *Client) DownloadPackageWidgetFrame(ctx context.Context, packageId string, widgetId string, params *DownloadPackageWidgetFrameParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDownloadPackageWidgetFrameRequest(c.Server, packageId, widgetId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// InspectPackageWidgetFrame performs a HEAD /api/v1/player/packages/{packageId}/widgets/{widgetId}/frame (the `InspectPackageWidgetFrame` operationId) request.
+//
+// Inspect a package Widget sandbox frame. Requires an authenticated player credential.
+func (c *Client) InspectPackageWidgetFrame(ctx context.Context, packageId string, widgetId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewInspectPackageWidgetFrameRequest(c.Server, packageId, widgetId)
 	if err != nil {
 		return nil, err
 	}
@@ -24422,6 +26309,130 @@ func (c *Client) ProviderCatalog(ctx context.Context, reqEditors ...RequestEdito
 	return c.Client.Do(req)
 }
 
+// ListRoles performs a GET /api/v1/roles (the `ListRoles` operationId) request.
+//
+// List the built-in and custom roles with their capabilities and member counts. Requires users.manage or roles.manage and the admin scope.
+func (c *Client) ListRoles(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListRolesRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateRoleWithBody performs a POST /api/v1/roles (the `CreateRole` operationId) request,
+// with any type of body and a specified content type.
+//
+// Create a custom role. Requires the roles.manage capability and the admin scope. A caller other than the Owner may include only capabilities they hold, and never users.manage or roles.manage. Cookie-authenticated unsafe requests require X-CSRF-Token.
+func (c *Client) CreateRoleWithBody(ctx context.Context, params *CreateRoleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateRoleRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateRole performs a POST /api/v1/roles (the `CreateRole` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Create a custom role. Requires the roles.manage capability and the admin scope. A caller other than the Owner may include only capabilities they hold, and never users.manage or roles.manage. Cookie-authenticated unsafe requests require X-CSRF-Token.
+func (c *Client) CreateRole(ctx context.Context, params *CreateRoleParams, body CreateRoleJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateRoleRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListCapabilities performs a GET /api/v1/roles/capabilities (the `ListCapabilities` operationId) request.
+//
+// The closed capability vocabulary, with whether the caller may grant each capability in a custom role. Requires users.manage or roles.manage and the admin scope.
+func (c *Client) ListCapabilities(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListCapabilitiesRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteRole performs a DELETE /api/v1/roles/{key} (the `DeleteRole` operationId) request.
+//
+// Delete a custom role that no account holds. Requires the roles.manage capability and the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
+func (c *Client) DeleteRole(ctx context.Context, key UserRole, params *DeleteRoleParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteRoleRequest(c.Server, key, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetRole performs a GET /api/v1/roles/{key} (the `GetRole` operationId) request.
+//
+// Read one role. Requires users.manage or roles.manage and the admin scope.
+func (c *Client) GetRole(ctx context.Context, key UserRole, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetRoleRequest(c.Server, key)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateRoleWithBody performs a PATCH /api/v1/roles/{key} (the `UpdateRole` operationId) request,
+// with any type of body and a specified content type.
+//
+// Replace a custom role's name, description, and capabilities. Built-in roles cannot be changed. The change applies to every account on the role at its next request. Requires the roles.manage capability, the admin scope, and authority to grant both the old and the new capabilities. Cookie-authenticated unsafe requests require X-CSRF-Token.
+func (c *Client) UpdateRoleWithBody(ctx context.Context, key UserRole, params *UpdateRoleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateRoleRequestWithBody(c.Server, key, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateRole performs a PATCH /api/v1/roles/{key} (the `UpdateRole` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Replace a custom role's name, description, and capabilities. Built-in roles cannot be changed. The change applies to every account on the role at its next request. Requires the roles.manage capability, the admin scope, and authority to grant both the old and the new capabilities. Cookie-authenticated unsafe requests require X-CSRF-Token.
+func (c *Client) UpdateRole(ctx context.Context, key UserRole, params *UpdateRoleParams, body UpdateRoleJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateRoleRequest(c.Server, key, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListSchedules performs a GET /api/v1/schedules (the `ListSchedules` operationId) request.
 //
 // Requires an authenticated user with the read scope. Schedule list with optional search, facet filters, sort, and pagination. Every parameter is optional; a value outside its closed set is rejected with 400. The reported total describes the filtered result, not the whole library. Every sort is deterministic, ending in the schedule id.
@@ -24643,7 +26654,7 @@ func (c *Client) ListScreenGroups(ctx context.Context, params *ListScreenGroupsP
 // CreateScreenGroupWithBody performs a POST /api/v1/screen-groups (the `CreateScreenGroup` operationId) request,
 // with any type of body and a specified content type.
 //
-// Create screen group. Requires an authenticated dashboard user.
+// Create a Display Group, optionally with its first members, in one transaction. Requires screen.manage. A caller with restricted screen access must name at least one screen, and every named screen and its current group peers must be within its access: an empty group has no anchor and would be unreachable to it (403 out_of_scope).
 func (c *Client) CreateScreenGroupWithBody(ctx context.Context, params *CreateScreenGroupParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCreateScreenGroupRequestWithBody(c.Server, params, contentType, body)
 	if err != nil {
@@ -24659,7 +26670,7 @@ func (c *Client) CreateScreenGroupWithBody(ctx context.Context, params *CreateSc
 // CreateScreenGroup performs a POST /api/v1/screen-groups (the `CreateScreenGroup` operationId) request.
 // Takes a body of the `application/json` content type.
 //
-// Create screen group. Requires an authenticated dashboard user.
+// Create a Display Group, optionally with its first members, in one transaction. Requires screen.manage. A caller with restricted screen access must name at least one screen, and every named screen and its current group peers must be within its access: an empty group has no anchor and would be unreachable to it (403 out_of_scope).
 func (c *Client) CreateScreenGroup(ctx context.Context, params *CreateScreenGroupParams, body CreateScreenGroupJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCreateScreenGroupRequest(c.Server, params, body)
 	if err != nil {
@@ -25470,11 +27481,28 @@ func (c *Client) EnableScreen(ctx context.Context, id openapi_types.UUID, reqEdi
 	return c.Client.Do(req)
 }
 
-// StartLiveStream performs a POST /api/v1/screens/{id}/live-stream (the `StartLiveStream` operationId) request.
+// StartLiveStreamWithBody performs a POST /api/v1/screens/{id}/live-stream (the `StartLiveStream` operationId) request,
+// with any type of body and a specified content type.
 //
-// Start a live MJPEG relay session for a screen. Requires an authenticated dashboard user with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
-func (c *Client) StartLiveStream(ctx context.Context, id ResourceID, params *StartLiveStreamParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewStartLiveStreamRequest(c.Server, id, params)
+// Start an ephemeral Watch Live session for a screen. The optional body lists the Watch Live profiles this viewer can consume; a request without a body is MJPEG only. The Player then selects the best profile both sides support. Requires an authenticated dashboard user with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
+func (c *Client) StartLiveStreamWithBody(ctx context.Context, id ResourceID, params *StartLiveStreamParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewStartLiveStreamRequestWithBody(c.Server, id, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// StartLiveStream performs a POST /api/v1/screens/{id}/live-stream (the `StartLiveStream` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Start an ephemeral Watch Live session for a screen. The optional body lists the Watch Live profiles this viewer can consume; a request without a body is MJPEG only. The Player then selects the best profile both sides support. Requires an authenticated dashboard user with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
+func (c *Client) StartLiveStream(ctx context.Context, id ResourceID, params *StartLiveStreamParams, body StartLiveStreamJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewStartLiveStreamRequest(c.Server, id, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -25487,9 +27515,24 @@ func (c *Client) StartLiveStream(ctx context.Context, id ResourceID, params *Sta
 
 // EndLiveStream performs a DELETE /api/v1/screens/{id}/live-stream/{sessionId} (the `EndLiveStream` operationId) request.
 //
-// End a live MJPEG relay session. Requires an authenticated dashboard user with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
+// End a Watch Live session. Requires an authenticated dashboard user with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
 func (c *Client) EndLiveStream(ctx context.Context, id ResourceID, sessionId openapi_types.UUID, params *EndLiveStreamParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewEndLiveStreamRequest(c.Server, id, sessionId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// WatchLiveStreamH264 performs a GET /api/v1/screens/{id}/live-stream/{sessionId}/h264 (the `WatchLiveStreamH264` operationId) request.
+//
+// Watch an H.264 Watch Live session. Each record is a big-endian u32 length followed by one TCLS version 2 packet (one Annex B access unit). The first record is a keyframe with its SPS and PPS. The response ends when the session ends or its profile changes. Requires an authenticated dashboard user with the read scope.
+func (c *Client) WatchLiveStreamH264(ctx context.Context, id ResourceID, sessionId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewWatchLiveStreamH264Request(c.Server, id, sessionId)
 	if err != nil {
 		return nil, err
 	}
@@ -25517,9 +27560,24 @@ func (c *Client) WatchLiveStream(ctx context.Context, id ResourceID, sessionId o
 
 // RenewLiveStream performs a POST /api/v1/screens/{id}/live-stream/{sessionId}/renew (the `RenewLiveStream` operationId) request.
 //
-// Renew a live MJPEG relay session. Requires an authenticated dashboard user with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
+// Renew a Watch Live session. Requires an authenticated dashboard user with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
 func (c *Client) RenewLiveStream(ctx context.Context, id ResourceID, sessionId openapi_types.UUID, params *RenewLiveStreamParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewRenewLiveStreamRequest(c.Server, id, sessionId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetScreenPlaybackAgenda performs a GET /api/v1/screens/{id}/playback-agenda (the `GetScreenPlaybackAgenda` operationId) request.
+//
+// Forecast expected presentation selection for a Screen. Requires the read scope and access to the Screen. Uses one current-configuration snapshot. Clips elapsed time to server time. Each segment includes its start and excludes its end. It does not report readiness or observed playback.
+func (c *Client) GetScreenPlaybackAgenda(ctx context.Context, id ResourceID, params *GetScreenPlaybackAgendaParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetScreenPlaybackAgendaRequest(c.Server, id, params)
 	if err != nil {
 		return nil, err
 	}
@@ -26294,6 +28352,129 @@ func (c *Client) GetMediaDiagnostics(ctx context.Context, reqEditors ...RequestE
 	return c.Client.Do(req)
 }
 
+// GetMosaic Read Mosaic reporting status
+//
+// Read the installation's Mosaic consent, category choices, reporting schedule and deletion state. Requires the system.manage capability and the read scope. The response never contains the signing key.
+//
+// Corresponds with GET /api/v1/system/mosaic (the `GetMosaic` operationId).
+func (c *Client) GetMosaic(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetMosaicRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteMosaicData Delete submitted Mosaic data
+//
+// Ask the collector to delete the data it retains for this installation and retire the installation's Mosaic identity. If the collector cannot be reached, the request is kept and retried. Requires the system.manage capability, the admin scope and the CSRF token.
+//
+// Corresponds with POST /api/v1/system/mosaic/deletion (the `DeleteMosaicData` operationId).
+func (c *Client) DeleteMosaicData(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteMosaicDataRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PutMosaicPreferencesWithBody Save Mosaic preferences
+//
+// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /api/v1/system/mosaic/preferences (the `PutMosaicPreferences` operationId).
+func (c *Client) PutMosaicPreferencesWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutMosaicPreferencesRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PutMosaicPreferences Save Mosaic preferences
+//
+// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /api/v1/system/mosaic/preferences (the `PutMosaicPreferences` operationId).
+func (c *Client) PutMosaicPreferences(ctx context.Context, body PutMosaicPreferencesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutMosaicPreferencesRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PreviewMosaicReport Preview the next Mosaic report
+//
+// Build the exact report the next transmission would send, through the same builder and registry validation, without sending it. Pass categories to preview another selection. Requires the system.manage capability and the read scope.
+//
+// Corresponds with GET /api/v1/system/mosaic/preview (the `PreviewMosaicReport` operationId).
+func (c *Client) PreviewMosaicReport(ctx context.Context, params *PreviewMosaicReportParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPreviewMosaicReportRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ClaimMosaicPrompt Claim the one-time Mosaic consent prompt
+//
+// Report whether this administrator should see the one-time consent dialog. Only the first caller receives show true. Closing the dialog does not record a decision. Requires the system.manage capability, the write scope and the CSRF token.
+//
+// Corresponds with POST /api/v1/system/mosaic/prompt (the `ClaimMosaicPrompt` operationId).
+func (c *Client) ClaimMosaicPrompt(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewClaimMosaicPromptRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SendMosaicReport Send a Mosaic report now
+//
+// Send a report immediately. Allowed once an hour and only while reporting is enabled. Requires the system.manage capability, the admin scope and the CSRF token.
+//
+// Corresponds with POST /api/v1/system/mosaic/report (the `SendMosaicReport` operationId).
+func (c *Client) SendMosaicReport(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSendMosaicReportRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ExportSettings Export non-secret settings
 //
 // Requires an authenticated dashboard user.
@@ -26436,7 +28617,7 @@ func (c *Client) ListTakeovers(ctx context.Context, reqEditors ...RequestEditorF
 
 // CreateTakeoverWithBody Activate a Takeover
 //
-// Requires an authenticated dashboard user. Activating a takeover is immediate and disruptive; when the organization requires reauthentication, the current account password travels in the body and a wrong one answers 401.
+// Requires an authenticated dashboard user. Activating a takeover is immediate and disruptive; when the organization requires reauthentication, the current account password travels in the body and a wrong one answers 401. An activation never cancels another Takeover. On each screen the strongest class is shown, then the latest activation; a weaker Takeover waits there.
 //
 // Takes any type of body and a specified content type.
 //
@@ -26455,7 +28636,7 @@ func (c *Client) CreateTakeoverWithBody(ctx context.Context, params *CreateTakeo
 
 // CreateTakeover Activate a Takeover
 //
-// Requires an authenticated dashboard user. Activating a takeover is immediate and disruptive; when the organization requires reauthentication, the current account password travels in the body and a wrong one answers 401.
+// Requires an authenticated dashboard user. Activating a takeover is immediate and disruptive; when the organization requires reauthentication, the current account password travels in the body and a wrong one answers 401. An activation never cancels another Takeover. On each screen the strongest class is shown, then the latest activation; a weaker Takeover waits there.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -26491,7 +28672,7 @@ func (c *Client) GetTakeover(ctx context.Context, id openapi_types.UUID, reqEdit
 
 // CancelTakeoverWithBody Cancel an active Takeover
 //
-// Requires an authenticated dashboard user.
+// Requires an authenticated dashboard user. Ending an emergency or life_safety Takeover needs a non-empty reason.
 //
 // Takes any type of body and a specified content type.
 //
@@ -26510,7 +28691,7 @@ func (c *Client) CancelTakeoverWithBody(ctx context.Context, id openapi_types.UU
 
 // CancelTakeover Cancel an active Takeover
 //
-// Requires an authenticated dashboard user.
+// Requires an authenticated dashboard user. Ending an emergency or life_safety Takeover needs a non-empty reason.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -26582,6 +28763,44 @@ func (c *Client) CreateUpdateDeployment(ctx context.Context, body CreateUpdateDe
 	return c.Client.Do(req)
 }
 
+// PreviewUpdateDeploymentWithBody Preview resolved Player update targets
+//
+// Requires Owner or Administrator, write scope, and CSRF. Reads a snapshot without writes or commands. Creation repeats the same target expansion and compatibility checks. Offline screens receive a queued command. Other families appear as incompatible in preview and remain excluded from creation. Already-current screens do not receive an update.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/update-deployments/preview (the `PreviewUpdateDeployment` operationId).
+func (c *Client) PreviewUpdateDeploymentWithBody(ctx context.Context, params *PreviewUpdateDeploymentParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPreviewUpdateDeploymentRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PreviewUpdateDeployment Preview resolved Player update targets
+//
+// Requires Owner or Administrator, write scope, and CSRF. Reads a snapshot without writes or commands. Creation repeats the same target expansion and compatibility checks. Offline screens receive a queued command. Other families appear as incompatible in preview and remain excluded from creation. Already-current screens do not receive an update.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/update-deployments/preview (the `PreviewUpdateDeployment` operationId).
+func (c *Client) PreviewUpdateDeployment(ctx context.Context, params *PreviewUpdateDeploymentParams, body PreviewUpdateDeploymentJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPreviewUpdateDeploymentRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // GetUpdateDeployment Read the deployment header, release artifact size, and per-screen update state for the screens in the caller's scope
 //
 // Requires an authenticated dashboard user.
@@ -26601,7 +28820,7 @@ func (c *Client) GetUpdateDeployment(ctx context.Context, id ResourceID, reqEdit
 
 // CancelUpdateDeployment Cancel pending update work on every screen the deployment reaches
 //
-// Requires an authenticated dashboard user.
+// Requires an Owner or Administrator with CSRF and write scope. Cancels active or paused work. Installed updates stay installed.
 //
 // Corresponds with POST /api/v1/update-deployments/{id}/cancel (the `CancelUpdateDeployment` operationId).
 func (c *Client) CancelUpdateDeployment(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -26728,7 +28947,7 @@ func (c *Client) CompleteUpload(ctx context.Context, id ResourceID, params *Comp
 
 // ListUsers performs a GET /api/v1/users (the `ListUsers` operationId) request.
 //
-// List dashboard user accounts. Requires an Owner or Administrator with the admin scope.
+// List dashboard user accounts. Requires the users.manage capability and the admin scope.
 func (c *Client) ListUsers(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListUsersRequest(c.Server)
 	if err != nil {
@@ -26744,7 +28963,7 @@ func (c *Client) ListUsers(ctx context.Context, reqEditors ...RequestEditorFn) (
 // CreateUserWithBody performs a POST /api/v1/users (the `CreateUser` operationId) request,
 // with any type of body and a specified content type.
 //
-// Create a dashboard user account. Requires an Owner or Administrator with the admin scope. Only an Owner may create Owner or Administrator accounts. Cookie-authenticated unsafe requests require X-CSRF-Token.
+// Create a dashboard user account. Requires the users.manage capability and the admin scope. Only an Owner may assign the Owner or Administrator role, or a role that grants a capability the caller does not hold. Cookie-authenticated unsafe requests require X-CSRF-Token.
 func (c *Client) CreateUserWithBody(ctx context.Context, params *CreateUserParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCreateUserRequestWithBody(c.Server, params, contentType, body)
 	if err != nil {
@@ -26760,7 +28979,7 @@ func (c *Client) CreateUserWithBody(ctx context.Context, params *CreateUserParam
 // CreateUser performs a POST /api/v1/users (the `CreateUser` operationId) request.
 // Takes a body of the `application/json` content type.
 //
-// Create a dashboard user account. Requires an Owner or Administrator with the admin scope. Only an Owner may create Owner or Administrator accounts. Cookie-authenticated unsafe requests require X-CSRF-Token.
+// Create a dashboard user account. Requires the users.manage capability and the admin scope. Only an Owner may assign the Owner or Administrator role, or a role that grants a capability the caller does not hold. Cookie-authenticated unsafe requests require X-CSRF-Token.
 func (c *Client) CreateUser(ctx context.Context, params *CreateUserParams, body CreateUserJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCreateUserRequest(c.Server, params, body)
 	if err != nil {
@@ -26820,6 +29039,53 @@ func (c *Client) UpdateUser(ctx context.Context, id openapi_types.UUID, params *
 	return c.Client.Do(req)
 }
 
+// GetUserContentAccess performs a GET /api/v1/users/{id}/content-access (the `GetUserContentAccess` operationId) request.
+//
+// Read which part of the Media library an account reaches and which tags it may apply. Requires the users.manage capability and the admin scope.
+func (c *Client) GetUserContentAccess(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetUserContentAccessRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PutUserContentAccessWithBody performs a PUT /api/v1/users/{id}/content-access (the `PutUserContentAccess` operationId) request,
+// with any type of body and a specified content type.
+//
+// Replace an account's content access. Requires the users.manage capability and the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token. An Owner cannot be restricted, nobody can change their own access, and nobody can grant folders or tags outside their own access.
+func (c *Client) PutUserContentAccessWithBody(ctx context.Context, id openapi_types.UUID, params *PutUserContentAccessParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutUserContentAccessRequestWithBody(c.Server, id, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PutUserContentAccess performs a PUT /api/v1/users/{id}/content-access (the `PutUserContentAccess` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Replace an account's content access. Requires the users.manage capability and the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token. An Owner cannot be restricted, nobody can change their own access, and nobody can grant folders or tags outside their own access.
+func (c *Client) PutUserContentAccess(ctx context.Context, id openapi_types.UUID, params *PutUserContentAccessParams, body PutUserContentAccessJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutUserContentAccessRequest(c.Server, id, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // PermanentlyDeleteUser performs a DELETE /api/v1/users/{id}/permanent (the `PermanentlyDeleteUser` operationId) request.
 //
 // Permanently removes an inactive user account. Account-owned preferences, sessions, grants, and security credentials are removed; retained records keep their history with user attribution cleared.
@@ -26837,7 +29103,7 @@ func (c *Client) PermanentlyDeleteUser(ctx context.Context, id openapi_types.UUI
 
 // GetUserScreenScopes performs a GET /api/v1/users/{id}/screen-scopes (the `GetUserScreenScopes` operationId) request.
 //
-// Read which locations and sync groups an account may operate screens in. Requires an Owner or Administrator with the admin scope. An empty grant list means the whole fleet.
+// Read an account's screen access: the explicit mode and, for restricted access, the granted locations and Display Groups. Requires users.manage and the admin scope. A restricted policy with no grants reaches no screen. configured is false when the account has no stored policy, which also reaches no screen.
 func (c *Client) GetUserScreenScopes(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetUserScreenScopesRequest(c.Server, id)
 	if err != nil {
@@ -26853,7 +29119,7 @@ func (c *Client) GetUserScreenScopes(ctx context.Context, id openapi_types.UUID,
 // PutUserScreenScopesWithBody performs a PUT /api/v1/users/{id}/screen-scopes (the `PutUserScreenScopes` operationId) request,
 // with any type of body and a specified content type.
 //
-// Replace an account's screen scope grants. Requires an Owner or Administrator with the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token. An Owner cannot be scoped and nobody can change their own scope.
+// Replace an account's screen access. Requires users.manage and the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token. mode is required: all screens is an explicit choice, never an empty grant list. An Owner cannot be restricted, nobody can change their own screen access, and a caller with restricted screen access may grant only locations and Display Groups granted to it directly.
 func (c *Client) PutUserScreenScopesWithBody(ctx context.Context, id openapi_types.UUID, params *PutUserScreenScopesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPutUserScreenScopesRequestWithBody(c.Server, id, params, contentType, body)
 	if err != nil {
@@ -26869,7 +29135,7 @@ func (c *Client) PutUserScreenScopesWithBody(ctx context.Context, id openapi_typ
 // PutUserScreenScopes performs a PUT /api/v1/users/{id}/screen-scopes (the `PutUserScreenScopes` operationId) request.
 // Takes a body of the `application/json` content type.
 //
-// Replace an account's screen scope grants. Requires an Owner or Administrator with the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token. An Owner cannot be scoped and nobody can change their own scope.
+// Replace an account's screen access. Requires users.manage and the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token. mode is required: all screens is an explicit choice, never an empty grant list. An Owner cannot be restricted, nobody can change their own screen access, and a caller with restricted screen access may grant only locations and Display Groups granted to it directly.
 func (c *Client) PutUserScreenScopes(ctx context.Context, id openapi_types.UUID, params *PutUserScreenScopesParams, body PutUserScreenScopesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPutUserScreenScopesRequest(c.Server, id, params, body)
 	if err != nil {
@@ -27012,8 +29278,8 @@ func (c *Client) DuplicateWidget(ctx context.Context, id ResourceID, reqEditors 
 // with any type of body and a specified content type.
 //
 // Stores the frozen image captured from the actual Widget editor render. Requires an editor-capable dashboard session and CSRF token. The server accepts only a 960 by 540 JPEG no larger than 500 KB; Widget configuration updates clear the prior snapshot so stale renders are never shown.
-func (c *Client) UpdateWidgetPreviewImageWithBody(ctx context.Context, id ResourceID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewUpdateWidgetPreviewImageRequestWithBody(c.Server, id, contentType, body)
+func (c *Client) UpdateWidgetPreviewImageWithBody(ctx context.Context, id ResourceID, params *UpdateWidgetPreviewImageParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateWidgetPreviewImageRequestWithBody(c.Server, id, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -34159,6 +36425,374 @@ func NewResetDemoRequestWithBody(server string, contentType string, body io.Read
 	return req, nil
 }
 
+// NewListFontsRequest constructs an http.Request for the ListFonts method
+func NewListFontsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/fonts")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSearchFontCatalogRequest constructs an http.Request for the SearchFontCatalog method
+func NewSearchFontCatalogRequest(server string, params *SearchFontCatalogParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/fonts/catalog")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Q != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "q", *params.Q, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Category != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "category", *params.Category, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Offset != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "offset", *params.Offset, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetFontCatalogFamilyRequest constructs an http.Request for the GetFontCatalogFamily method
+func NewGetFontCatalogFamilyRequest(server string, sourceId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "sourceId", sourceId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/fonts/catalog/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetFontCatalogPreviewRequest constructs an http.Request for the GetFontCatalogPreview method
+func NewGetFontCatalogPreviewRequest(server string, sourceId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "sourceId", sourceId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/fonts/catalog/%s/preview", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewImportGoogleFontRequest calls the generic ImportGoogleFont builder with application/json body
+func NewImportGoogleFontRequest(server string, params *ImportGoogleFontParams, body ImportGoogleFontJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewImportGoogleFontRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewImportGoogleFontRequestWithBody constructs an http.Request for the ImportGoogleFont method, with any body, and a specified content type
+func NewImportGoogleFontRequestWithBody(server string, params *ImportGoogleFontParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/fonts/google")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewUploadFontRequestWithBody constructs an http.Request for the UploadFont method, with any body, and a specified content type
+func NewUploadFontRequestWithBody(server string, params *UploadFontParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/fonts/uploads")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewDeleteFontRequest constructs an http.Request for the DeleteFont method
+func NewDeleteFontRequest(server string, id openapi_types.UUID, params *DeleteFontParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/fonts/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewGetFontFaceFileRequest constructs an http.Request for the GetFontFaceFile method
+func NewGetFontFaceFileRequest(server string, id openapi_types.UUID, faceId openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "faceId", faceId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/fonts/%s/faces/%s/file", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListFormsRequest constructs an http.Request for the ListForms method
 func NewListFormsRequest(server string) (*http.Request, error) {
 	var err error
@@ -35529,6 +38163,33 @@ func NewUpdateLocationRequestWithBody(server string, id openapi_types.UUID, cont
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetMyAccessRequest constructs an http.Request for the GetMyAccess method
+func NewGetMyAccessRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/me/access")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -37841,6 +40502,46 @@ func NewInspectPlayerVariantRequest(server string, assetId openapi_types.UUID, v
 	return req, nil
 }
 
+// NewLookupBrowserPlayerBindingRequest calls the generic LookupBrowserPlayerBinding builder with application/json body
+func NewLookupBrowserPlayerBindingRequest(server string, body LookupBrowserPlayerBindingJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewLookupBrowserPlayerBindingRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewLookupBrowserPlayerBindingRequestWithBody constructs an http.Request for the LookupBrowserPlayerBinding method, with any body, and a specified content type
+func NewLookupBrowserPlayerBindingRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/player/browser/binding")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewChallengeBrowserPlayerRequest calls the generic ChallengeBrowserPlayer builder with application/json body
 func NewChallengeBrowserPlayerRequest(server string, body ChallengeBrowserPlayerJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -38271,7 +40972,7 @@ func NewPlayerHeartbeatRequestWithBody(server string, contentType string, body i
 }
 
 // NewGetPlayerLiveStreamSessionRequest constructs an http.Request for the GetPlayerLiveStreamSession method
-func NewGetPlayerLiveStreamSessionRequest(server string) (*http.Request, error) {
+func NewGetPlayerLiveStreamSessionRequest(server string, params *GetPlayerLiveStreamSessionParams) (*http.Request, error) {
 	var err error
 
 	serverURL, err := url.Parse(server)
@@ -38287,6 +40988,69 @@ func NewGetPlayerLiveStreamSessionRequest(server string) (*http.Request, error) 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Profile != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "profile", *params.Profile, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.DegradedSession != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "degradedSession", *params.DegradedSession, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.DegradedProfile != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "degradedProfile", *params.DegradedProfile, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.CaptureProfile != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "captureProfile", *params.CaptureProfile, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -38374,6 +41138,125 @@ func NewGetPlayerManifestRequest(server string, params *GetPlayerManifestParams)
 			req.Header.Set("If-None-Match", headerParam0)
 		}
 
+	}
+
+	return req, nil
+}
+
+// NewDownloadPackagePluginFrameRequest constructs an http.Request for the DownloadPackagePluginFrame method
+func NewDownloadPackagePluginFrameRequest(server string, packageId PackageID, pluginId string, params *DownloadPackagePluginFrameParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "packageId", packageId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "pluginId", pluginId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/player/packages/%s/plugins/%s/frame", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.Range != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Range", *params.Range, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("Range", headerParam0)
+		}
+
+		if params.IfRange != nil {
+			var headerParam1 string
+
+			headerParam1, err = runtime.StyleParamWithOptions("simple", false, "If-Range", *params.IfRange, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("If-Range", headerParam1)
+		}
+
+		if params.IfNoneMatch != nil {
+			var headerParam2 string
+
+			headerParam2, err = runtime.StyleParamWithOptions("simple", false, "If-None-Match", *params.IfNoneMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("If-None-Match", headerParam2)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewInspectPackagePluginFrameRequest constructs an http.Request for the InspectPackagePluginFrame method
+func NewInspectPackagePluginFrameRequest(server string, packageId PackageID, pluginId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "packageId", packageId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "pluginId", pluginId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/player/packages/%s/plugins/%s/frame", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodHead, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
 	}
 
 	return req, nil
@@ -38481,6 +41364,125 @@ func NewInspectPackageWidgetBundleRequest(server string, packageId string, widge
 	}
 
 	operationPath := fmt.Sprintf("/api/v1/player/packages/%s/widgets/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodHead, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDownloadPackageWidgetFrameRequest constructs an http.Request for the DownloadPackageWidgetFrame method
+func NewDownloadPackageWidgetFrameRequest(server string, packageId string, widgetId string, params *DownloadPackageWidgetFrameParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "packageId", packageId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "widgetId", widgetId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/player/packages/%s/widgets/%s/frame", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.Range != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Range", *params.Range, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("Range", headerParam0)
+		}
+
+		if params.IfRange != nil {
+			var headerParam1 string
+
+			headerParam1, err = runtime.StyleParamWithOptions("simple", false, "If-Range", *params.IfRange, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("If-Range", headerParam1)
+		}
+
+		if params.IfNoneMatch != nil {
+			var headerParam2 string
+
+			headerParam2, err = runtime.StyleParamWithOptions("simple", false, "If-None-Match", *params.IfNoneMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("If-None-Match", headerParam2)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewInspectPackageWidgetFrameRequest constructs an http.Request for the InspectPackageWidgetFrame method
+func NewInspectPackageWidgetFrameRequest(server string, packageId string, widgetId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "packageId", packageId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "widgetId", widgetId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/player/packages/%s/widgets/%s/frame", pathParam0, pathParam1)
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -41136,6 +44138,254 @@ func NewProviderCatalogRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewListRolesRequest constructs an http.Request for the ListRoles method
+func NewListRolesRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/roles")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateRoleRequest calls the generic CreateRole builder with application/json body
+func NewCreateRoleRequest(server string, params *CreateRoleParams, body CreateRoleJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateRoleRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewCreateRoleRequestWithBody constructs an http.Request for the CreateRole method, with any body, and a specified content type
+func NewCreateRoleRequestWithBody(server string, params *CreateRoleParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/roles")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewListCapabilitiesRequest constructs an http.Request for the ListCapabilities method
+func NewListCapabilitiesRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/roles/capabilities")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDeleteRoleRequest constructs an http.Request for the DeleteRole method
+func NewDeleteRoleRequest(server string, key UserRole, params *DeleteRoleParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "key", key, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/roles/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewGetRoleRequest constructs an http.Request for the GetRole method
+func NewGetRoleRequest(server string, key UserRole) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "key", key, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/roles/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdateRoleRequest calls the generic UpdateRole builder with application/json body
+func NewUpdateRoleRequest(server string, key UserRole, params *UpdateRoleParams, body UpdateRoleJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateRoleRequestWithBody(server, key, params, "application/json", bodyReader)
+}
+
+// NewUpdateRoleRequestWithBody constructs an http.Request for the UpdateRole method, with any body, and a specified content type
+func NewUpdateRoleRequestWithBody(server string, key UserRole, params *UpdateRoleParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "key", key, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/roles/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
 // NewListSchedulesRequest constructs an http.Request for the ListSchedules method
 func NewListSchedulesRequest(server string, params *ListSchedulesParams) (*http.Request, error) {
 	var err error
@@ -43192,8 +46442,19 @@ func NewEnableScreenRequest(server string, id openapi_types.UUID) (*http.Request
 	return req, nil
 }
 
-// NewStartLiveStreamRequest constructs an http.Request for the StartLiveStream method
-func NewStartLiveStreamRequest(server string, id ResourceID, params *StartLiveStreamParams) (*http.Request, error) {
+// NewStartLiveStreamRequest calls the generic StartLiveStream builder with application/json body
+func NewStartLiveStreamRequest(server string, id ResourceID, params *StartLiveStreamParams, body StartLiveStreamJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewStartLiveStreamRequestWithBody(server, id, params, "application/json", bodyReader)
+}
+
+// NewStartLiveStreamRequestWithBody constructs an http.Request for the StartLiveStream method, with any body, and a specified content type
+func NewStartLiveStreamRequestWithBody(server string, id ResourceID, params *StartLiveStreamParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -43218,10 +46479,12 @@ func NewStartLiveStreamRequest(server string, id ResourceID, params *StartLiveSt
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	if params != nil {
 
@@ -43288,6 +46551,47 @@ func NewEndLiveStreamRequest(server string, id ResourceID, sessionId openapi_typ
 
 		req.Header.Set("X-CSRF-Token", headerParam0)
 
+	}
+
+	return req, nil
+}
+
+// NewWatchLiveStreamH264Request constructs an http.Request for the WatchLiveStreamH264 method
+func NewWatchLiveStreamH264Request(server string, id ResourceID, sessionId openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "sessionId", sessionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/screens/%s/live-stream/%s/h264", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
 	}
 
 	return req, nil
@@ -43383,6 +46687,71 @@ func NewRenewLiveStreamRequest(server string, id ResourceID, sessionId openapi_t
 
 		req.Header.Set("X-CSRF-Token", headerParam0)
 
+	}
+
+	return req, nil
+}
+
+// NewGetScreenPlaybackAgendaRequest constructs an http.Request for the GetScreenPlaybackAgenda method
+func NewGetScreenPlaybackAgendaRequest(server string, id ResourceID, params *GetScreenPlaybackAgendaParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/screens/%s/playback-agenda", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
 	}
 
 	return req, nil
@@ -45018,6 +48387,208 @@ func NewGetMediaDiagnosticsRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewGetMosaicRequest constructs an http.Request for the GetMosaic method
+func NewGetMosaicRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/mosaic")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDeleteMosaicDataRequest constructs an http.Request for the DeleteMosaicData method
+func NewDeleteMosaicDataRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/mosaic/deletion")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPutMosaicPreferencesRequest calls the generic PutMosaicPreferences builder with application/json body
+func NewPutMosaicPreferencesRequest(server string, body PutMosaicPreferencesJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPutMosaicPreferencesRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewPutMosaicPreferencesRequestWithBody constructs an http.Request for the PutMosaicPreferences method, with any body, and a specified content type
+func NewPutMosaicPreferencesRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/mosaic/preferences")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewPreviewMosaicReportRequest constructs an http.Request for the PreviewMosaicReport method
+func NewPreviewMosaicReportRequest(server string, params *PreviewMosaicReportParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/mosaic/preview")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Categories != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "categories", *params.Categories, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewClaimMosaicPromptRequest constructs an http.Request for the ClaimMosaicPrompt method
+func NewClaimMosaicPromptRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/mosaic/prompt")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSendMosaicReportRequest constructs an http.Request for the SendMosaicReport method
+func NewSendMosaicReportRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/mosaic/report")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewExportSettingsRequest constructs an http.Request for the ExportSettings method
 func NewExportSettingsRequest(server string) (*http.Request, error) {
 	var err error
@@ -45420,6 +48991,61 @@ func NewCreateUpdateDeploymentRequestWithBody(server string, contentType string,
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewPreviewUpdateDeploymentRequest calls the generic PreviewUpdateDeployment builder with application/json body
+func NewPreviewUpdateDeploymentRequest(server string, params *PreviewUpdateDeploymentParams, body PreviewUpdateDeploymentJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPreviewUpdateDeploymentRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewPreviewUpdateDeploymentRequestWithBody constructs an http.Request for the PreviewUpdateDeployment method, with any body, and a specified content type
+func NewPreviewUpdateDeploymentRequestWithBody(server string, params *PreviewUpdateDeploymentParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/update-deployments/preview")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
 
 	return req, nil
 }
@@ -45967,6 +49593,100 @@ func NewUpdateUserRequestWithBody(server string, id openapi_types.UUID, params *
 	return req, nil
 }
 
+// NewGetUserContentAccessRequest constructs an http.Request for the GetUserContentAccess method
+func NewGetUserContentAccessRequest(server string, id openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/users/%s/content-access", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPutUserContentAccessRequest calls the generic PutUserContentAccess builder with application/json body
+func NewPutUserContentAccessRequest(server string, id openapi_types.UUID, params *PutUserContentAccessParams, body PutUserContentAccessJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPutUserContentAccessRequestWithBody(server, id, params, "application/json", bodyReader)
+}
+
+// NewPutUserContentAccessRequestWithBody constructs an http.Request for the PutUserContentAccess method, with any body, and a specified content type
+func NewPutUserContentAccessRequestWithBody(server string, id openapi_types.UUID, params *PutUserContentAccessParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/users/%s/content-access", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
 // NewPermanentlyDeleteUserRequest constructs an http.Request for the PermanentlyDeleteUser method
 func NewPermanentlyDeleteUserRequest(server string, id openapi_types.UUID, params *PermanentlyDeleteUserParams) (*http.Request, error) {
 	var err error
@@ -46317,7 +50037,7 @@ func NewDuplicateWidgetRequest(server string, id ResourceID) (*http.Request, err
 }
 
 // NewUpdateWidgetPreviewImageRequestWithBody constructs an http.Request for the UpdateWidgetPreviewImage method, with any body, and a specified content type
-func NewUpdateWidgetPreviewImageRequestWithBody(server string, id ResourceID, contentType string, body io.Reader) (*http.Request, error) {
+func NewUpdateWidgetPreviewImageRequestWithBody(server string, id ResourceID, params *UpdateWidgetPreviewImageParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -46340,6 +50060,33 @@ func NewUpdateWidgetPreviewImageRequestWithBody(server string, id ResourceID, co
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.RenderedUpdatedAt != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "renderedUpdatedAt", *params.RenderedUpdatedAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
@@ -46904,7 +50651,7 @@ type ClientWithResponsesInterface interface {
 
 	// GetLoginBackgroundImageWithResponse performs a GET /api/v1/auth/background (the `GetLoginBackgroundImage` operationId) request.
 	//
-	// Public. Serve the configured login background image, redirecting to the default artwork when none is configured.
+	// Public. Serve the configured login background image, or the built-in default artwork when none is configured.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	GetLoginBackgroundImageWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetLoginBackgroundImageResponse, error)
@@ -47721,6 +51468,70 @@ type ClientWithResponsesInterface interface {
 	// Registered only when TILECAST_ENV is demo. Replaces all data with a scenario and returns once its simulated players have connected. Requires the Owner role and X-CSRF-Token.
 	ResetDemoWithResponse(ctx context.Context, body ResetDemoJSONRequestBody, reqEditors ...RequestEditorFn) (*ResetDemoResponse, error)
 
+	// ListFontsWithResponse performs a GET /api/v1/fonts (the `ListFonts` operationId) request.
+	//
+	// List the organization font library: every family with its stored faces. Requires an authenticated dashboard user.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListFontsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListFontsResponse, error)
+
+	// SearchFontCatalogWithResponse performs a GET /api/v1/fonts/catalog (the `SearchFontCatalog` operationId) request.
+	//
+	// Search the Google Fonts catalog through the server. The server reads the Fontsource catalog and caches it. Requires the settings.manage capability.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	SearchFontCatalogWithResponse(ctx context.Context, params *SearchFontCatalogParams, reqEditors ...RequestEditorFn) (*SearchFontCatalogResponse, error)
+
+	// GetFontCatalogFamilyWithResponse performs a GET /api/v1/fonts/catalog/{sourceId} (the `GetFontCatalogFamily` operationId) request.
+	//
+	// Read one catalog family with its subsets, styles, weights, and variable weight range. Requires the settings.manage capability.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetFontCatalogFamilyWithResponse(ctx context.Context, sourceId string, reqEditors ...RequestEditorFn) (*GetFontCatalogFamilyResponse, error)
+
+	// GetFontCatalogPreviewWithResponse performs a GET /api/v1/fonts/catalog/{sourceId}/preview (the `GetFontCatalogPreview` operationId) request.
+	//
+	// Serve a small regular face of one catalog family so Studio can show the family name in its own type. Requires the settings.manage capability.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetFontCatalogPreviewWithResponse(ctx context.Context, sourceId string, reqEditors ...RequestEditorFn) (*GetFontCatalogPreviewResponse, error)
+
+	// ImportGoogleFontWithBodyWithResponse performs a POST /api/v1/fonts/google (the `ImportGoogleFont` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Copy the chosen files of one Google Fonts family into the font library. The server downloads the files once; Players and Studio never contact the catalog. Requires the settings.manage capability. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ImportGoogleFontWithBodyWithResponse(ctx context.Context, params *ImportGoogleFontParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ImportGoogleFontResponse, error)
+
+	// ImportGoogleFontWithResponse performs a POST /api/v1/fonts/google (the `ImportGoogleFont` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Copy the chosen files of one Google Fonts family into the font library. The server downloads the files once; Players and Studio never contact the catalog. Requires the settings.manage capability. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	ImportGoogleFontWithResponse(ctx context.Context, params *ImportGoogleFontParams, body ImportGoogleFontJSONRequestBody, reqEditors ...RequestEditorFn) (*ImportGoogleFontResponse, error)
+
+	// UploadFontWithBodyWithResponse performs a POST /api/v1/fonts/uploads (the `UploadFont` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Upload one TrueType or OpenType face. The server reads the family name, weight, and style from the file. A face whose family matches an uploaded family joins it. Requires the settings.manage capability and a confirmation that the organization may use the font on its displays. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	UploadFontWithBodyWithResponse(ctx context.Context, params *UploadFontParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UploadFontResponse, error)
+
+	// DeleteFontWithResponse performs a DELETE /api/v1/fonts/{id} (the `DeleteFont` operationId) request.
+	//
+	// Remove a font family that no current Layout draft or published revision, and no plugin instance, uses. Requires the settings.manage capability. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	DeleteFontWithResponse(ctx context.Context, id openapi_types.UUID, params *DeleteFontParams, reqEditors ...RequestEditorFn) (*DeleteFontResponse, error)
+
+	// GetFontFaceFileWithResponse performs a GET /api/v1/fonts/{id}/faces/{faceId}/file (the `GetFontFaceFile` operationId) request.
+	//
+	// Serve one stored font face file to Studio. Players read the same bytes through the device-authenticated asset route. Requires an authenticated dashboard user.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetFontFaceFileWithResponse(ctx context.Context, id openapi_types.UUID, faceId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetFontFaceFileResponse, error)
+
 	// ListFormsWithResponse performs a GET /api/v1/forms (the `ListForms` operationId) request.
 	//
 	// Returns every Form Data Source the current user can access, each with name, description, published revision number, the caller's effective capabilities, and the caller's own submission counts (drafts, submitted, changes requested). A global Owner sees all forms; everyone else sees forms they created or hold a grant on. Backs the Forms portal and operator navigation.
@@ -48021,6 +51832,13 @@ type ClientWithResponsesInterface interface {
 	//
 	// Update location. Requires an authenticated dashboard user.
 	UpdateLocationWithResponse(ctx context.Context, id openapi_types.UUID, body UpdateLocationJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateLocationResponse, error)
+
+	// GetMyAccessWithResponse performs a GET /api/v1/me/access (the `GetMyAccess` operationId) request.
+	//
+	// The signed-in account's role, effective capabilities, and Media content access. Available to every enrolled account with the read scope.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetMyAccessWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetMyAccessResponse, error)
 
 	// GetPreferencesWithResponse performs a GET /api/v1/me/preferences (the `GetPreferences` operationId) request.
 	//
@@ -48535,6 +52353,20 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	InspectPlayerVariantWithResponse(ctx context.Context, assetId openapi_types.UUID, variantId openapi_types.UUID, reqEditors ...RequestEditorFn) (*InspectPlayerVariantResponse, error)
 
+	// LookupBrowserPlayerBindingWithBodyWithResponse performs a POST /api/v1/player/browser/binding (the `LookupBrowserPlayerBinding` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Find the active slot and binding registered for a browser installation ID and device public key. A browser uses this after it loses an enrollment response. The response carries identifiers only and grants no session; a session still needs a device-key signature through challenge and renew. Rate limited; no-store.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	LookupBrowserPlayerBindingWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*LookupBrowserPlayerBindingResponse, error)
+
+	// LookupBrowserPlayerBindingWithResponse performs a POST /api/v1/player/browser/binding (the `LookupBrowserPlayerBinding` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Find the active slot and binding registered for a browser installation ID and device public key. A browser uses this after it loses an enrollment response. The response carries identifiers only and grants no session; a session still needs a device-key signature through challenge and renew. Rate limited; no-store.
+	LookupBrowserPlayerBindingWithResponse(ctx context.Context, body LookupBrowserPlayerBindingJSONRequestBody, reqEditors ...RequestEditorFn) (*LookupBrowserPlayerBindingResponse, error)
+
 	// ChallengeBrowserPlayerWithBodyWithResponse performs a POST /api/v1/player/browser/challenge (the `ChallengeBrowserPlayer` operationId) request,
 	// with any type of body and a specified content type.
 	//
@@ -48687,7 +52519,7 @@ type ClientWithResponsesInterface interface {
 	// Read the screen's current live stream session, if any. Requires an authenticated player credential.
 	//
 	// Returns a wrapper object for the known response body format(s).
-	GetPlayerLiveStreamSessionWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetPlayerLiveStreamSessionResponse, error)
+	GetPlayerLiveStreamSessionWithResponse(ctx context.Context, params *GetPlayerLiveStreamSessionParams, reqEditors ...RequestEditorFn) (*GetPlayerLiveStreamSessionResponse, error)
 
 	// PlayerLivenessWithBodyWithResponse performs a POST /api/v1/player/liveness (the `PlayerLiveness` operationId) request,
 	// with any type of body and a specified content type.
@@ -48710,6 +52542,20 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	GetPlayerManifestWithResponse(ctx context.Context, params *GetPlayerManifestParams, reqEditors ...RequestEditorFn) (*GetPlayerManifestResponse, error)
 
+	// DownloadPackagePluginFrameWithResponse performs a GET /api/v1/player/packages/{packageId}/plugins/{pluginId}/frame (the `DownloadPackagePluginFrame` operationId) request.
+	//
+	// Download the deterministically assembled frame of an installed external Plugin API v2 contribution. Requires a device credential. Players verify exact size and SHA-256 before execution. The response confines scripts to an opaque sandbox and denies network and subresource loads.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	DownloadPackagePluginFrameWithResponse(ctx context.Context, packageId PackageID, pluginId string, params *DownloadPackagePluginFrameParams, reqEditors ...RequestEditorFn) (*DownloadPackagePluginFrameResponse, error)
+
+	// InspectPackagePluginFrameWithResponse performs a HEAD /api/v1/player/packages/{packageId}/plugins/{pluginId}/frame (the `InspectPackagePluginFrame` operationId) request.
+	//
+	// Inspect an installed external plugin frame with a device credential.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	InspectPackagePluginFrameWithResponse(ctx context.Context, packageId PackageID, pluginId string, reqEditors ...RequestEditorFn) (*InspectPackagePluginFrameResponse, error)
+
 	// DownloadPackageWidgetBundleWithResponse performs a GET /api/v1/player/packages/{packageId}/widgets/{widgetId} (the `DownloadPackageWidgetBundle` operationId) request.
 	//
 	// Download a package Widget player bundle. Requires an authenticated player credential.
@@ -48723,6 +52569,20 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	InspectPackageWidgetBundleWithResponse(ctx context.Context, packageId string, widgetId string, reqEditors ...RequestEditorFn) (*InspectPackageWidgetBundleResponse, error)
+
+	// DownloadPackageWidgetFrameWithResponse performs a GET /api/v1/player/packages/{packageId}/widgets/{widgetId}/frame (the `DownloadPackageWidgetFrame` operationId) request.
+	//
+	// Download a package Widget sandbox frame. Requires an authenticated player credential.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	DownloadPackageWidgetFrameWithResponse(ctx context.Context, packageId string, widgetId string, params *DownloadPackageWidgetFrameParams, reqEditors ...RequestEditorFn) (*DownloadPackageWidgetFrameResponse, error)
+
+	// InspectPackageWidgetFrameWithResponse performs a HEAD /api/v1/player/packages/{packageId}/widgets/{widgetId}/frame (the `InspectPackageWidgetFrame` operationId) request.
+	//
+	// Inspect a package Widget sandbox frame. Requires an authenticated player credential.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	InspectPackageWidgetFrameWithResponse(ctx context.Context, packageId string, widgetId string, reqEditors ...RequestEditorFn) (*InspectPackageWidgetFrameResponse, error)
 
 	// CreatePairingSessionWithBodyWithResponse performs a POST /api/v1/player/pairing-sessions (the `CreatePairingSession` operationId) request,
 	// with any type of body and a specified content type.
@@ -49323,6 +53183,62 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	ProviderCatalogWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ProviderCatalogResponse, error)
 
+	// ListRolesWithResponse performs a GET /api/v1/roles (the `ListRoles` operationId) request.
+	//
+	// List the built-in and custom roles with their capabilities and member counts. Requires users.manage or roles.manage and the admin scope.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListRolesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListRolesResponse, error)
+
+	// CreateRoleWithBodyWithResponse performs a POST /api/v1/roles (the `CreateRole` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Create a custom role. Requires the roles.manage capability and the admin scope. A caller other than the Owner may include only capabilities they hold, and never users.manage or roles.manage. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	CreateRoleWithBodyWithResponse(ctx context.Context, params *CreateRoleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateRoleResponse, error)
+
+	// CreateRoleWithResponse performs a POST /api/v1/roles (the `CreateRole` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Create a custom role. Requires the roles.manage capability and the admin scope. A caller other than the Owner may include only capabilities they hold, and never users.manage or roles.manage. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	CreateRoleWithResponse(ctx context.Context, params *CreateRoleParams, body CreateRoleJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateRoleResponse, error)
+
+	// ListCapabilitiesWithResponse performs a GET /api/v1/roles/capabilities (the `ListCapabilities` operationId) request.
+	//
+	// The closed capability vocabulary, with whether the caller may grant each capability in a custom role. Requires users.manage or roles.manage and the admin scope.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListCapabilitiesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListCapabilitiesResponse, error)
+
+	// DeleteRoleWithResponse performs a DELETE /api/v1/roles/{key} (the `DeleteRole` operationId) request.
+	//
+	// Delete a custom role that no account holds. Requires the roles.manage capability and the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	DeleteRoleWithResponse(ctx context.Context, key UserRole, params *DeleteRoleParams, reqEditors ...RequestEditorFn) (*DeleteRoleResponse, error)
+
+	// GetRoleWithResponse performs a GET /api/v1/roles/{key} (the `GetRole` operationId) request.
+	//
+	// Read one role. Requires users.manage or roles.manage and the admin scope.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetRoleWithResponse(ctx context.Context, key UserRole, reqEditors ...RequestEditorFn) (*GetRoleResponse, error)
+
+	// UpdateRoleWithBodyWithResponse performs a PATCH /api/v1/roles/{key} (the `UpdateRole` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Replace a custom role's name, description, and capabilities. Built-in roles cannot be changed. The change applies to every account on the role at its next request. Requires the roles.manage capability, the admin scope, and authority to grant both the old and the new capabilities. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	UpdateRoleWithBodyWithResponse(ctx context.Context, key UserRole, params *UpdateRoleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateRoleResponse, error)
+
+	// UpdateRoleWithResponse performs a PATCH /api/v1/roles/{key} (the `UpdateRole` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Replace a custom role's name, description, and capabilities. Built-in roles cannot be changed. The change applies to every account on the role at its next request. Requires the roles.manage capability, the admin scope, and authority to grant both the old and the new capabilities. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	UpdateRoleWithResponse(ctx context.Context, key UserRole, params *UpdateRoleParams, body UpdateRoleJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateRoleResponse, error)
+
 	// ListSchedulesWithResponse performs a GET /api/v1/schedules (the `ListSchedules` operationId) request.
 	//
 	// Requires an authenticated user with the read scope. Schedule list with optional search, facet filters, sort, and pagination. Every parameter is optional; a value outside its closed set is rejected with 400. The reported total describes the filtered result, not the whole library. Every sort is deterministic, ending in the schedule id.
@@ -49424,7 +53340,7 @@ type ClientWithResponsesInterface interface {
 	// CreateScreenGroupWithBodyWithResponse performs a POST /api/v1/screen-groups (the `CreateScreenGroup` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Create screen group. Requires an authenticated dashboard user.
+	// Create a Display Group, optionally with its first members, in one transaction. Requires screen.manage. A caller with restricted screen access must name at least one screen, and every named screen and its current group peers must be within its access: an empty group has no anchor and would be unreachable to it (403 out_of_scope).
 	//
 	// Returns a wrapper object for the known response body format(s).
 	CreateScreenGroupWithBodyWithResponse(ctx context.Context, params *CreateScreenGroupParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateScreenGroupResponse, error)
@@ -49432,7 +53348,7 @@ type ClientWithResponsesInterface interface {
 	// CreateScreenGroupWithResponse performs a POST /api/v1/screen-groups (the `CreateScreenGroup` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Create screen group. Requires an authenticated dashboard user.
+	// Create a Display Group, optionally with its first members, in one transaction. Requires screen.manage. A caller with restricted screen access must name at least one screen, and every named screen and its current group peers must be within its access: an empty group has no anchor and would be unreachable to it (403 out_of_scope).
 	CreateScreenGroupWithResponse(ctx context.Context, params *CreateScreenGroupParams, body CreateScreenGroupJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateScreenGroupResponse, error)
 
 	// DeleteScreenGroupWithResponse performs a DELETE /api/v1/screen-groups/{id} (the `DeleteScreenGroup` operationId) request.
@@ -49799,19 +53715,33 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	EnableScreenWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*EnableScreenResponse, error)
 
-	// StartLiveStreamWithResponse performs a POST /api/v1/screens/{id}/live-stream (the `StartLiveStream` operationId) request.
+	// StartLiveStreamWithBodyWithResponse performs a POST /api/v1/screens/{id}/live-stream (the `StartLiveStream` operationId) request,
+	// with any type of body and a specified content type.
 	//
-	// Start a live MJPEG relay session for a screen. Requires an authenticated dashboard user with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	// Start an ephemeral Watch Live session for a screen. The optional body lists the Watch Live profiles this viewer can consume; a request without a body is MJPEG only. The Player then selects the best profile both sides support. Requires an authenticated dashboard user with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
 	//
 	// Returns a wrapper object for the known response body format(s).
-	StartLiveStreamWithResponse(ctx context.Context, id ResourceID, params *StartLiveStreamParams, reqEditors ...RequestEditorFn) (*StartLiveStreamResponse, error)
+	StartLiveStreamWithBodyWithResponse(ctx context.Context, id ResourceID, params *StartLiveStreamParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*StartLiveStreamResponse, error)
+
+	// StartLiveStreamWithResponse performs a POST /api/v1/screens/{id}/live-stream (the `StartLiveStream` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Start an ephemeral Watch Live session for a screen. The optional body lists the Watch Live profiles this viewer can consume; a request without a body is MJPEG only. The Player then selects the best profile both sides support. Requires an authenticated dashboard user with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	StartLiveStreamWithResponse(ctx context.Context, id ResourceID, params *StartLiveStreamParams, body StartLiveStreamJSONRequestBody, reqEditors ...RequestEditorFn) (*StartLiveStreamResponse, error)
 
 	// EndLiveStreamWithResponse performs a DELETE /api/v1/screens/{id}/live-stream/{sessionId} (the `EndLiveStream` operationId) request.
 	//
-	// End a live MJPEG relay session. Requires an authenticated dashboard user with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	// End a Watch Live session. Requires an authenticated dashboard user with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	EndLiveStreamWithResponse(ctx context.Context, id ResourceID, sessionId openapi_types.UUID, params *EndLiveStreamParams, reqEditors ...RequestEditorFn) (*EndLiveStreamResponse, error)
+
+	// WatchLiveStreamH264WithResponse performs a GET /api/v1/screens/{id}/live-stream/{sessionId}/h264 (the `WatchLiveStreamH264` operationId) request.
+	//
+	// Watch an H.264 Watch Live session. Each record is a big-endian u32 length followed by one TCLS version 2 packet (one Annex B access unit). The first record is a keyframe with its SPS and PPS. The response ends when the session ends or its profile changes. Requires an authenticated dashboard user with the read scope.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	WatchLiveStreamH264WithResponse(ctx context.Context, id ResourceID, sessionId openapi_types.UUID, reqEditors ...RequestEditorFn) (*WatchLiveStreamH264Response, error)
 
 	// WatchLiveStreamWithResponse performs a GET /api/v1/screens/{id}/live-stream/{sessionId}/mjpeg (the `WatchLiveStream` operationId) request.
 	//
@@ -49822,10 +53752,17 @@ type ClientWithResponsesInterface interface {
 
 	// RenewLiveStreamWithResponse performs a POST /api/v1/screens/{id}/live-stream/{sessionId}/renew (the `RenewLiveStream` operationId) request.
 	//
-	// Renew a live MJPEG relay session. Requires an authenticated dashboard user with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	// Renew a Watch Live session. Requires an authenticated dashboard user with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	RenewLiveStreamWithResponse(ctx context.Context, id ResourceID, sessionId openapi_types.UUID, params *RenewLiveStreamParams, reqEditors ...RequestEditorFn) (*RenewLiveStreamResponse, error)
+
+	// GetScreenPlaybackAgendaWithResponse performs a GET /api/v1/screens/{id}/playback-agenda (the `GetScreenPlaybackAgenda` operationId) request.
+	//
+	// Forecast expected presentation selection for a Screen. Requires the read scope and access to the Screen. Uses one current-configuration snapshot. Clips elapsed time to server time. Each segment includes its start and excludes its end. It does not report readiness or observed playback.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetScreenPlaybackAgendaWithResponse(ctx context.Context, id ResourceID, params *GetScreenPlaybackAgendaParams, reqEditors ...RequestEditorFn) (*GetScreenPlaybackAgendaResponse, error)
 
 	// GetScreenPlaybackPlanWithResponse performs a GET /api/v1/screens/{id}/playback-plan (the `GetScreenPlaybackPlan` operationId) request.
 	//
@@ -50181,6 +54118,69 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	GetMediaDiagnosticsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetMediaDiagnosticsResponse, error)
 
+	// GetMosaicWithResponse Read Mosaic reporting status
+	//
+	// Read the installation's Mosaic consent, category choices, reporting schedule and deletion state. Requires the system.manage capability and the read scope. The response never contains the signing key.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/system/mosaic (the `GetMosaic` operationId).
+	GetMosaicWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetMosaicResponse, error)
+
+	// DeleteMosaicDataWithResponse Delete submitted Mosaic data
+	//
+	// Ask the collector to delete the data it retains for this installation and retire the installation's Mosaic identity. If the collector cannot be reached, the request is kept and retried. Requires the system.manage capability, the admin scope and the CSRF token.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/system/mosaic/deletion (the `DeleteMosaicData` operationId).
+	DeleteMosaicDataWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*DeleteMosaicDataResponse, error)
+
+	// PutMosaicPreferencesWithBodyWithResponse Save Mosaic preferences
+	//
+	// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /api/v1/system/mosaic/preferences (the `PutMosaicPreferences` operationId).
+	PutMosaicPreferencesWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutMosaicPreferencesResponse, error)
+
+	// PutMosaicPreferencesWithResponse Save Mosaic preferences
+	//
+	// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /api/v1/system/mosaic/preferences (the `PutMosaicPreferences` operationId).
+	PutMosaicPreferencesWithResponse(ctx context.Context, body PutMosaicPreferencesJSONRequestBody, reqEditors ...RequestEditorFn) (*PutMosaicPreferencesResponse, error)
+
+	// PreviewMosaicReportWithResponse Preview the next Mosaic report
+	//
+	// Build the exact report the next transmission would send, through the same builder and registry validation, without sending it. Pass categories to preview another selection. Requires the system.manage capability and the read scope.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/system/mosaic/preview (the `PreviewMosaicReport` operationId).
+	PreviewMosaicReportWithResponse(ctx context.Context, params *PreviewMosaicReportParams, reqEditors ...RequestEditorFn) (*PreviewMosaicReportResponse, error)
+
+	// ClaimMosaicPromptWithResponse Claim the one-time Mosaic consent prompt
+	//
+	// Report whether this administrator should see the one-time consent dialog. Only the first caller receives show true. Closing the dialog does not record a decision. Requires the system.manage capability, the write scope and the CSRF token.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/system/mosaic/prompt (the `ClaimMosaicPrompt` operationId).
+	ClaimMosaicPromptWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ClaimMosaicPromptResponse, error)
+
+	// SendMosaicReportWithResponse Send a Mosaic report now
+	//
+	// Send a report immediately. Allowed once an hour and only while reporting is enabled. Requires the system.manage capability, the admin scope and the CSRF token.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/system/mosaic/report (the `SendMosaicReport` operationId).
+	SendMosaicReportWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SendMosaicReportResponse, error)
+
 	// ExportSettingsWithResponse Export non-secret settings
 	//
 	// Requires an authenticated dashboard user.
@@ -50251,7 +54251,7 @@ type ClientWithResponsesInterface interface {
 
 	// CreateTakeoverWithBodyWithResponse Activate a Takeover
 	//
-	// Requires an authenticated dashboard user. Activating a takeover is immediate and disruptive; when the organization requires reauthentication, the current account password travels in the body and a wrong one answers 401.
+	// Requires an authenticated dashboard user. Activating a takeover is immediate and disruptive; when the organization requires reauthentication, the current account password travels in the body and a wrong one answers 401. An activation never cancels another Takeover. On each screen the strongest class is shown, then the latest activation; a weaker Takeover waits there.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -50260,7 +54260,7 @@ type ClientWithResponsesInterface interface {
 
 	// CreateTakeoverWithResponse Activate a Takeover
 	//
-	// Requires an authenticated dashboard user. Activating a takeover is immediate and disruptive; when the organization requires reauthentication, the current account password travels in the body and a wrong one answers 401.
+	// Requires an authenticated dashboard user. Activating a takeover is immediate and disruptive; when the organization requires reauthentication, the current account password travels in the body and a wrong one answers 401. An activation never cancels another Takeover. On each screen the strongest class is shown, then the latest activation; a weaker Takeover waits there.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -50278,7 +54278,7 @@ type ClientWithResponsesInterface interface {
 
 	// CancelTakeoverWithBodyWithResponse Cancel an active Takeover
 	//
-	// Requires an authenticated dashboard user.
+	// Requires an authenticated dashboard user. Ending an emergency or life_safety Takeover needs a non-empty reason.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -50287,7 +54287,7 @@ type ClientWithResponsesInterface interface {
 
 	// CancelTakeoverWithResponse Cancel an active Takeover
 	//
-	// Requires an authenticated dashboard user.
+	// Requires an authenticated dashboard user. Ending an emergency or life_safety Takeover needs a non-empty reason.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -50321,6 +54321,24 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /api/v1/update-deployments (the `CreateUpdateDeployment` operationId).
 	CreateUpdateDeploymentWithResponse(ctx context.Context, body CreateUpdateDeploymentJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateUpdateDeploymentResponse, error)
 
+	// PreviewUpdateDeploymentWithBodyWithResponse Preview resolved Player update targets
+	//
+	// Requires Owner or Administrator, write scope, and CSRF. Reads a snapshot without writes or commands. Creation repeats the same target expansion and compatibility checks. Offline screens receive a queued command. Other families appear as incompatible in preview and remain excluded from creation. Already-current screens do not receive an update.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/update-deployments/preview (the `PreviewUpdateDeployment` operationId).
+	PreviewUpdateDeploymentWithBodyWithResponse(ctx context.Context, params *PreviewUpdateDeploymentParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PreviewUpdateDeploymentResponse, error)
+
+	// PreviewUpdateDeploymentWithResponse Preview resolved Player update targets
+	//
+	// Requires Owner or Administrator, write scope, and CSRF. Reads a snapshot without writes or commands. Creation repeats the same target expansion and compatibility checks. Offline screens receive a queued command. Other families appear as incompatible in preview and remain excluded from creation. Already-current screens do not receive an update.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/update-deployments/preview (the `PreviewUpdateDeployment` operationId).
+	PreviewUpdateDeploymentWithResponse(ctx context.Context, params *PreviewUpdateDeploymentParams, body PreviewUpdateDeploymentJSONRequestBody, reqEditors ...RequestEditorFn) (*PreviewUpdateDeploymentResponse, error)
+
 	// GetUpdateDeploymentWithResponse Read the deployment header, release artifact size, and per-screen update state for the screens in the caller's scope
 	//
 	// Requires an authenticated dashboard user.
@@ -50332,7 +54350,7 @@ type ClientWithResponsesInterface interface {
 
 	// CancelUpdateDeploymentWithResponse Cancel pending update work on every screen the deployment reaches
 	//
-	// Requires an authenticated dashboard user.
+	// Requires an Owner or Administrator with CSRF and write scope. Cancels active or paused work. Installed updates stay installed.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -50393,7 +54411,7 @@ type ClientWithResponsesInterface interface {
 
 	// ListUsersWithResponse performs a GET /api/v1/users (the `ListUsers` operationId) request.
 	//
-	// List dashboard user accounts. Requires an Owner or Administrator with the admin scope.
+	// List dashboard user accounts. Requires the users.manage capability and the admin scope.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	ListUsersWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListUsersResponse, error)
@@ -50401,7 +54419,7 @@ type ClientWithResponsesInterface interface {
 	// CreateUserWithBodyWithResponse performs a POST /api/v1/users (the `CreateUser` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Create a dashboard user account. Requires an Owner or Administrator with the admin scope. Only an Owner may create Owner or Administrator accounts. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	// Create a dashboard user account. Requires the users.manage capability and the admin scope. Only an Owner may assign the Owner or Administrator role, or a role that grants a capability the caller does not hold. Cookie-authenticated unsafe requests require X-CSRF-Token.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	CreateUserWithBodyWithResponse(ctx context.Context, params *CreateUserParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateUserResponse, error)
@@ -50409,7 +54427,7 @@ type ClientWithResponsesInterface interface {
 	// CreateUserWithResponse performs a POST /api/v1/users (the `CreateUser` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Create a dashboard user account. Requires an Owner or Administrator with the admin scope. Only an Owner may create Owner or Administrator accounts. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	// Create a dashboard user account. Requires the users.manage capability and the admin scope. Only an Owner may assign the Owner or Administrator role, or a role that grants a capability the caller does not hold. Cookie-authenticated unsafe requests require X-CSRF-Token.
 	CreateUserWithResponse(ctx context.Context, params *CreateUserParams, body CreateUserJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateUserResponse, error)
 
 	// DeleteUserWithResponse performs a DELETE /api/v1/users/{id} (the `DeleteUser` operationId) request.
@@ -50433,6 +54451,27 @@ type ClientWithResponsesInterface interface {
 	// Update a dashboard user account. Requires an Owner or Administrator with the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
 	UpdateUserWithResponse(ctx context.Context, id openapi_types.UUID, params *UpdateUserParams, body UpdateUserJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateUserResponse, error)
 
+	// GetUserContentAccessWithResponse performs a GET /api/v1/users/{id}/content-access (the `GetUserContentAccess` operationId) request.
+	//
+	// Read which part of the Media library an account reaches and which tags it may apply. Requires the users.manage capability and the admin scope.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetUserContentAccessWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetUserContentAccessResponse, error)
+
+	// PutUserContentAccessWithBodyWithResponse performs a PUT /api/v1/users/{id}/content-access (the `PutUserContentAccess` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Replace an account's content access. Requires the users.manage capability and the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token. An Owner cannot be restricted, nobody can change their own access, and nobody can grant folders or tags outside their own access.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	PutUserContentAccessWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, params *PutUserContentAccessParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutUserContentAccessResponse, error)
+
+	// PutUserContentAccessWithResponse performs a PUT /api/v1/users/{id}/content-access (the `PutUserContentAccess` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Replace an account's content access. Requires the users.manage capability and the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token. An Owner cannot be restricted, nobody can change their own access, and nobody can grant folders or tags outside their own access.
+	PutUserContentAccessWithResponse(ctx context.Context, id openapi_types.UUID, params *PutUserContentAccessParams, body PutUserContentAccessJSONRequestBody, reqEditors ...RequestEditorFn) (*PutUserContentAccessResponse, error)
+
 	// PermanentlyDeleteUserWithResponse performs a DELETE /api/v1/users/{id}/permanent (the `PermanentlyDeleteUser` operationId) request.
 	//
 	// Permanently removes an inactive user account. Account-owned preferences, sessions, grants, and security credentials are removed; retained records keep their history with user attribution cleared.
@@ -50442,7 +54481,7 @@ type ClientWithResponsesInterface interface {
 
 	// GetUserScreenScopesWithResponse performs a GET /api/v1/users/{id}/screen-scopes (the `GetUserScreenScopes` operationId) request.
 	//
-	// Read which locations and sync groups an account may operate screens in. Requires an Owner or Administrator with the admin scope. An empty grant list means the whole fleet.
+	// Read an account's screen access: the explicit mode and, for restricted access, the granted locations and Display Groups. Requires users.manage and the admin scope. A restricted policy with no grants reaches no screen. configured is false when the account has no stored policy, which also reaches no screen.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	GetUserScreenScopesWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetUserScreenScopesResponse, error)
@@ -50450,7 +54489,7 @@ type ClientWithResponsesInterface interface {
 	// PutUserScreenScopesWithBodyWithResponse performs a PUT /api/v1/users/{id}/screen-scopes (the `PutUserScreenScopes` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Replace an account's screen scope grants. Requires an Owner or Administrator with the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token. An Owner cannot be scoped and nobody can change their own scope.
+	// Replace an account's screen access. Requires users.manage and the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token. mode is required: all screens is an explicit choice, never an empty grant list. An Owner cannot be restricted, nobody can change their own screen access, and a caller with restricted screen access may grant only locations and Display Groups granted to it directly.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	PutUserScreenScopesWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, params *PutUserScreenScopesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutUserScreenScopesResponse, error)
@@ -50458,7 +54497,7 @@ type ClientWithResponsesInterface interface {
 	// PutUserScreenScopesWithResponse performs a PUT /api/v1/users/{id}/screen-scopes (the `PutUserScreenScopes` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Replace an account's screen scope grants. Requires an Owner or Administrator with the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token. An Owner cannot be scoped and nobody can change their own scope.
+	// Replace an account's screen access. Requires users.manage and the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token. mode is required: all screens is an explicit choice, never an empty grant list. An Owner cannot be restricted, nobody can change their own screen access, and a caller with restricted screen access may grant only locations and Display Groups granted to it directly.
 	PutUserScreenScopesWithResponse(ctx context.Context, id openapi_types.UUID, params *PutUserScreenScopesParams, body PutUserScreenScopesJSONRequestBody, reqEditors ...RequestEditorFn) (*PutUserScreenScopesResponse, error)
 
 	// ResetUserSecurityWithResponse performs a POST /api/v1/users/{id}/security/reset (the `ResetUserSecurity` operationId) request.
@@ -50523,7 +54562,7 @@ type ClientWithResponsesInterface interface {
 	// Stores the frozen image captured from the actual Widget editor render. Requires an editor-capable dashboard session and CSRF token. The server accepts only a 960 by 540 JPEG no larger than 500 KB; Widget configuration updates clear the prior snapshot so stale renders are never shown.
 	//
 	// Returns a wrapper object for the known response body format(s).
-	UpdateWidgetPreviewImageWithBodyWithResponse(ctx context.Context, id ResourceID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateWidgetPreviewImageResponse, error)
+	UpdateWidgetPreviewImageWithBodyWithResponse(ctx context.Context, id ResourceID, params *UpdateWidgetPreviewImageParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateWidgetPreviewImageResponse, error)
 
 	// HealthWithResponse performs a GET /healthz (the `Health` operationId) request.
 	//
@@ -55948,6 +59987,333 @@ func (r ResetDemoResponse) ContentType() string {
 	return ""
 }
 
+type ListFontsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data FontFamilyList `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListFontsResponse) GetJSON200() *struct {
+	Data FontFamilyList `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ListFontsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListFontsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListFontsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListFontsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SearchFontCatalogResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data FontCatalogPage `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SearchFontCatalogResponse) GetJSON200() *struct {
+	Data FontCatalogPage `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r SearchFontCatalogResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SearchFontCatalogResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SearchFontCatalogResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SearchFontCatalogResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetFontCatalogFamilyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data FontCatalogFamily `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetFontCatalogFamilyResponse) GetJSON200() *struct {
+	Data FontCatalogFamily `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetFontCatalogFamilyResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetFontCatalogFamilyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetFontCatalogFamilyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetFontCatalogFamilyResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetFontCatalogPreviewResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r GetFontCatalogPreviewResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetFontCatalogPreviewResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetFontCatalogPreviewResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetFontCatalogPreviewResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ImportGoogleFontResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *struct {
+		Data FontFamily `json:"data"`
+	}
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r ImportGoogleFontResponse) GetJSON201() *struct {
+	Data FontFamily `json:"data"`
+} {
+	return r.JSON201
+}
+
+// GetBody returns the raw response body bytes
+func (r ImportGoogleFontResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ImportGoogleFontResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ImportGoogleFontResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ImportGoogleFontResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UploadFontResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *struct {
+		Data FontUploadResult `json:"data"`
+	}
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r UploadFontResponse) GetJSON201() *struct {
+	Data FontUploadResult `json:"data"`
+} {
+	return r.JSON201
+}
+
+// GetBody returns the raw response body bytes
+func (r UploadFontResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UploadFontResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UploadFontResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UploadFontResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeleteFontResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteFontResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteFontResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteFontResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteFontResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetFontFaceFileResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r GetFontFaceFileResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetFontFaceFileResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetFontFaceFileResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetFontFaceFileResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListFormsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -57266,6 +61632,51 @@ func (r UpdateLocationResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r UpdateLocationResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetMyAccessResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data MyAccess `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetMyAccessResponse) GetJSON200() *struct {
+	Data MyAccess `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetMyAccessResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetMyAccessResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetMyAccessResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetMyAccessResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -59535,6 +63946,51 @@ func (r InspectPlayerVariantResponse) ContentType() string {
 	return ""
 }
 
+type LookupBrowserPlayerBindingResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data BrowserBindingRequest `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r LookupBrowserPlayerBindingResponse) GetJSON200() *struct {
+	Data BrowserBindingRequest `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r LookupBrowserPlayerBindingResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r LookupBrowserPlayerBindingResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r LookupBrowserPlayerBindingResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r LookupBrowserPlayerBindingResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ChallengeBrowserPlayerResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -60192,6 +64648,74 @@ func (r GetPlayerManifestResponse) ContentType() string {
 	return ""
 }
 
+type DownloadPackagePluginFrameResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r DownloadPackagePluginFrameResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DownloadPackagePluginFrameResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DownloadPackagePluginFrameResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DownloadPackagePluginFrameResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type InspectPackagePluginFrameResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r InspectPackagePluginFrameResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r InspectPackagePluginFrameResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r InspectPackagePluginFrameResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r InspectPackagePluginFrameResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type DownloadPackageWidgetBundleResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -60254,6 +64778,74 @@ func (r InspectPackageWidgetBundleResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r InspectPackageWidgetBundleResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DownloadPackageWidgetFrameResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r DownloadPackageWidgetFrameResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DownloadPackageWidgetFrameResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DownloadPackageWidgetFrameResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DownloadPackageWidgetFrameResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type InspectPackageWidgetFrameResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r InspectPackageWidgetFrameResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r InspectPackageWidgetFrameResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r InspectPackageWidgetFrameResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r InspectPackageWidgetFrameResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -62765,6 +67357,269 @@ func (r ProviderCatalogResponse) ContentType() string {
 	return ""
 }
 
+type ListRolesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data RoleList `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListRolesResponse) GetJSON200() *struct {
+	Data RoleList `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ListRolesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListRolesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListRolesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListRolesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreateRoleResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *struct {
+		Data Role `json:"data"`
+	}
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateRoleResponse) GetJSON201() *struct {
+	Data Role `json:"data"`
+} {
+	return r.JSON201
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateRoleResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateRoleResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateRoleResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateRoleResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListCapabilitiesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Items []CapabilityDefinition `json:"items"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListCapabilitiesResponse) GetJSON200() *struct {
+	Data struct {
+		Items []CapabilityDefinition `json:"items"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ListCapabilitiesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListCapabilitiesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListCapabilitiesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListCapabilitiesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeleteRoleResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteRoleResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteRoleResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteRoleResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteRoleResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetRoleResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data Role `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetRoleResponse) GetJSON200() *struct {
+	Data Role `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetRoleResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetRoleResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetRoleResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetRoleResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UpdateRoleResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data Role `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r UpdateRoleResponse) GetJSON200() *struct {
+	Data Role `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdateRoleResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateRoleResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateRoleResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdateRoleResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListSchedulesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -64833,6 +69688,40 @@ func (r EndLiveStreamResponse) ContentType() string {
 	return ""
 }
 
+type WatchLiveStreamH264Response struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r WatchLiveStreamH264Response) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r WatchLiveStreamH264Response) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r WatchLiveStreamH264Response) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r WatchLiveStreamH264Response) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type WatchLiveStreamResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -64906,6 +69795,51 @@ func (r RenewLiveStreamResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r RenewLiveStreamResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetScreenPlaybackAgendaResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data PlaybackAgenda `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetScreenPlaybackAgendaResponse) GetJSON200() *struct {
+	Data PlaybackAgenda `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetScreenPlaybackAgendaResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetScreenPlaybackAgendaResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetScreenPlaybackAgendaResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetScreenPlaybackAgendaResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -66572,6 +71506,280 @@ func (r GetMediaDiagnosticsResponse) ContentType() string {
 	return ""
 }
 
+type GetMosaicResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data MosaicStatus `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetMosaicResponse) GetJSON200() *struct {
+	Data MosaicStatus `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetMosaicResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetMosaicResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetMosaicResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetMosaicResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeleteMosaicDataResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *struct {
+		Data MosaicStatus `json:"data"`
+	}
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r DeleteMosaicDataResponse) GetJSON202() *struct {
+	Data MosaicStatus `json:"data"`
+} {
+	return r.JSON202
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteMosaicDataResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteMosaicDataResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteMosaicDataResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteMosaicDataResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PutMosaicPreferencesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data MosaicStatus `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PutMosaicPreferencesResponse) GetJSON200() *struct {
+	Data MosaicStatus `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r PutMosaicPreferencesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PutMosaicPreferencesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PutMosaicPreferencesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PutMosaicPreferencesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PreviewMosaicReportResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data MosaicPreview `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PreviewMosaicReportResponse) GetJSON200() *struct {
+	Data MosaicPreview `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r PreviewMosaicReportResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PreviewMosaicReportResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PreviewMosaicReportResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PreviewMosaicReportResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ClaimMosaicPromptResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Show bool `json:"show"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ClaimMosaicPromptResponse) GetJSON200() *struct {
+	Data struct {
+		Show bool `json:"show"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ClaimMosaicPromptResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ClaimMosaicPromptResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ClaimMosaicPromptResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ClaimMosaicPromptResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SendMosaicReportResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data MosaicStatus `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SendMosaicReportResponse) GetJSON200() *struct {
+	Data MosaicStatus `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r SendMosaicReportResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SendMosaicReportResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SendMosaicReportResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SendMosaicReportResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ExportSettingsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -67065,6 +72273,51 @@ func (r CreateUpdateDeploymentResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r CreateUpdateDeploymentResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PreviewUpdateDeploymentResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data UpdateDeploymentPreview `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PreviewUpdateDeploymentResponse) GetJSON200() *struct {
+	Data UpdateDeploymentPreview `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r PreviewUpdateDeploymentResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PreviewUpdateDeploymentResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PreviewUpdateDeploymentResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PreviewUpdateDeploymentResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -67571,6 +72824,96 @@ func (r UpdateUserResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r UpdateUserResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetUserContentAccessResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data UserContentAccess `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetUserContentAccessResponse) GetJSON200() *struct {
+	Data UserContentAccess `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetUserContentAccessResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetUserContentAccessResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetUserContentAccessResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetUserContentAccessResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PutUserContentAccessResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data UserContentAccess `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PutUserContentAccessResponse) GetJSON200() *struct {
+	Data UserContentAccess `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r PutUserContentAccessResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PutUserContentAccessResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PutUserContentAccessResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PutUserContentAccessResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -68842,7 +74185,7 @@ func (c *ClientWithResponses) WebsiteDiagnosticsWithResponse(ctx context.Context
 
 // GetLoginBackgroundImageWithResponse performs a GET /api/v1/auth/background (the `GetLoginBackgroundImage` operationId) request.
 //
-// Public. Serve the configured login background image, redirecting to the default artwork when none is configured.
+// Public. Serve the configured login background image, or the built-in default artwork when none is configured.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) GetLoginBackgroundImageWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetLoginBackgroundImageResponse, error) {
@@ -70361,6 +75704,124 @@ func (c *ClientWithResponses) ResetDemoWithResponse(ctx context.Context, body Re
 	return ParseResetDemoResponse(rsp)
 }
 
+// ListFontsWithResponse performs a GET /api/v1/fonts (the `ListFonts` operationId) request.
+//
+// List the organization font library: every family with its stored faces. Requires an authenticated dashboard user.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListFontsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListFontsResponse, error) {
+	rsp, err := c.ListFonts(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListFontsResponse(rsp)
+}
+
+// SearchFontCatalogWithResponse performs a GET /api/v1/fonts/catalog (the `SearchFontCatalog` operationId) request.
+//
+// Search the Google Fonts catalog through the server. The server reads the Fontsource catalog and caches it. Requires the settings.manage capability.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) SearchFontCatalogWithResponse(ctx context.Context, params *SearchFontCatalogParams, reqEditors ...RequestEditorFn) (*SearchFontCatalogResponse, error) {
+	rsp, err := c.SearchFontCatalog(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSearchFontCatalogResponse(rsp)
+}
+
+// GetFontCatalogFamilyWithResponse performs a GET /api/v1/fonts/catalog/{sourceId} (the `GetFontCatalogFamily` operationId) request.
+//
+// Read one catalog family with its subsets, styles, weights, and variable weight range. Requires the settings.manage capability.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetFontCatalogFamilyWithResponse(ctx context.Context, sourceId string, reqEditors ...RequestEditorFn) (*GetFontCatalogFamilyResponse, error) {
+	rsp, err := c.GetFontCatalogFamily(ctx, sourceId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetFontCatalogFamilyResponse(rsp)
+}
+
+// GetFontCatalogPreviewWithResponse performs a GET /api/v1/fonts/catalog/{sourceId}/preview (the `GetFontCatalogPreview` operationId) request.
+//
+// Serve a small regular face of one catalog family so Studio can show the family name in its own type. Requires the settings.manage capability.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetFontCatalogPreviewWithResponse(ctx context.Context, sourceId string, reqEditors ...RequestEditorFn) (*GetFontCatalogPreviewResponse, error) {
+	rsp, err := c.GetFontCatalogPreview(ctx, sourceId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetFontCatalogPreviewResponse(rsp)
+}
+
+// ImportGoogleFontWithBodyWithResponse performs a POST /api/v1/fonts/google (the `ImportGoogleFont` operationId) request,
+// with any type of body and a specified content type.
+//
+// Copy the chosen files of one Google Fonts family into the font library. The server downloads the files once; Players and Studio never contact the catalog. Requires the settings.manage capability. Cookie-authenticated unsafe requests require X-CSRF-Token.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ImportGoogleFontWithBodyWithResponse(ctx context.Context, params *ImportGoogleFontParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ImportGoogleFontResponse, error) {
+	rsp, err := c.ImportGoogleFontWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseImportGoogleFontResponse(rsp)
+}
+
+// ImportGoogleFontWithResponse performs a POST /api/v1/fonts/google (the `ImportGoogleFont` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Copy the chosen files of one Google Fonts family into the font library. The server downloads the files once; Players and Studio never contact the catalog. Requires the settings.manage capability. Cookie-authenticated unsafe requests require X-CSRF-Token.
+func (c *ClientWithResponses) ImportGoogleFontWithResponse(ctx context.Context, params *ImportGoogleFontParams, body ImportGoogleFontJSONRequestBody, reqEditors ...RequestEditorFn) (*ImportGoogleFontResponse, error) {
+	rsp, err := c.ImportGoogleFont(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseImportGoogleFontResponse(rsp)
+}
+
+// UploadFontWithBodyWithResponse performs a POST /api/v1/fonts/uploads (the `UploadFont` operationId) request,
+// with any type of body and a specified content type.
+//
+// Upload one TrueType or OpenType face. The server reads the family name, weight, and style from the file. A face whose family matches an uploaded family joins it. Requires the settings.manage capability and a confirmation that the organization may use the font on its displays. Cookie-authenticated unsafe requests require X-CSRF-Token.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) UploadFontWithBodyWithResponse(ctx context.Context, params *UploadFontParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UploadFontResponse, error) {
+	rsp, err := c.UploadFontWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUploadFontResponse(rsp)
+}
+
+// DeleteFontWithResponse performs a DELETE /api/v1/fonts/{id} (the `DeleteFont` operationId) request.
+//
+// Remove a font family that no current Layout draft or published revision, and no plugin instance, uses. Requires the settings.manage capability. Cookie-authenticated unsafe requests require X-CSRF-Token.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) DeleteFontWithResponse(ctx context.Context, id openapi_types.UUID, params *DeleteFontParams, reqEditors ...RequestEditorFn) (*DeleteFontResponse, error) {
+	rsp, err := c.DeleteFont(ctx, id, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteFontResponse(rsp)
+}
+
+// GetFontFaceFileWithResponse performs a GET /api/v1/fonts/{id}/faces/{faceId}/file (the `GetFontFaceFile` operationId) request.
+//
+// Serve one stored font face file to Studio. Players read the same bytes through the device-authenticated asset route. Requires an authenticated dashboard user.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetFontFaceFileWithResponse(ctx context.Context, id openapi_types.UUID, faceId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetFontFaceFileResponse, error) {
+	rsp, err := c.GetFontFaceFile(ctx, id, faceId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetFontFaceFileResponse(rsp)
+}
+
 // ListFormsWithResponse performs a GET /api/v1/forms (the `ListForms` operationId) request.
 //
 // Returns every Form Data Source the current user can access, each with name, description, published revision number, the caller's effective capabilities, and the caller's own submission counts (drafts, submitted, changes requested). A global Owner sees all forms; everyone else sees forms they created or hold a grant on. Backs the Forms portal and operator navigation.
@@ -70918,6 +76379,19 @@ func (c *ClientWithResponses) UpdateLocationWithResponse(ctx context.Context, id
 		return nil, err
 	}
 	return ParseUpdateLocationResponse(rsp)
+}
+
+// GetMyAccessWithResponse performs a GET /api/v1/me/access (the `GetMyAccess` operationId) request.
+//
+// The signed-in account's role, effective capabilities, and Media content access. Available to every enrolled account with the read scope.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetMyAccessWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetMyAccessResponse, error) {
+	rsp, err := c.GetMyAccess(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetMyAccessResponse(rsp)
 }
 
 // GetPreferencesWithResponse performs a GET /api/v1/me/preferences (the `GetPreferences` operationId) request.
@@ -71859,6 +77333,32 @@ func (c *ClientWithResponses) InspectPlayerVariantWithResponse(ctx context.Conte
 	return ParseInspectPlayerVariantResponse(rsp)
 }
 
+// LookupBrowserPlayerBindingWithBodyWithResponse performs a POST /api/v1/player/browser/binding (the `LookupBrowserPlayerBinding` operationId) request,
+// with any type of body and a specified content type.
+//
+// Find the active slot and binding registered for a browser installation ID and device public key. A browser uses this after it loses an enrollment response. The response carries identifiers only and grants no session; a session still needs a device-key signature through challenge and renew. Rate limited; no-store.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) LookupBrowserPlayerBindingWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*LookupBrowserPlayerBindingResponse, error) {
+	rsp, err := c.LookupBrowserPlayerBindingWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseLookupBrowserPlayerBindingResponse(rsp)
+}
+
+// LookupBrowserPlayerBindingWithResponse performs a POST /api/v1/player/browser/binding (the `LookupBrowserPlayerBinding` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Find the active slot and binding registered for a browser installation ID and device public key. A browser uses this after it loses an enrollment response. The response carries identifiers only and grants no session; a session still needs a device-key signature through challenge and renew. Rate limited; no-store.
+func (c *ClientWithResponses) LookupBrowserPlayerBindingWithResponse(ctx context.Context, body LookupBrowserPlayerBindingJSONRequestBody, reqEditors ...RequestEditorFn) (*LookupBrowserPlayerBindingResponse, error) {
+	rsp, err := c.LookupBrowserPlayerBinding(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseLookupBrowserPlayerBindingResponse(rsp)
+}
+
 // ChallengeBrowserPlayerWithBodyWithResponse performs a POST /api/v1/player/browser/challenge (the `ChallengeBrowserPlayer` operationId) request,
 // with any type of body and a specified content type.
 //
@@ -72125,8 +77625,8 @@ func (c *ClientWithResponses) PlayerHeartbeatWithResponse(ctx context.Context, b
 // Read the screen's current live stream session, if any. Requires an authenticated player credential.
 //
 // Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) GetPlayerLiveStreamSessionWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetPlayerLiveStreamSessionResponse, error) {
-	rsp, err := c.GetPlayerLiveStreamSession(ctx, reqEditors...)
+func (c *ClientWithResponses) GetPlayerLiveStreamSessionWithResponse(ctx context.Context, params *GetPlayerLiveStreamSessionParams, reqEditors ...RequestEditorFn) (*GetPlayerLiveStreamSessionResponse, error) {
+	rsp, err := c.GetPlayerLiveStreamSession(ctx, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -72172,6 +77672,32 @@ func (c *ClientWithResponses) GetPlayerManifestWithResponse(ctx context.Context,
 	return ParseGetPlayerManifestResponse(rsp)
 }
 
+// DownloadPackagePluginFrameWithResponse performs a GET /api/v1/player/packages/{packageId}/plugins/{pluginId}/frame (the `DownloadPackagePluginFrame` operationId) request.
+//
+// Download the deterministically assembled frame of an installed external Plugin API v2 contribution. Requires a device credential. Players verify exact size and SHA-256 before execution. The response confines scripts to an opaque sandbox and denies network and subresource loads.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) DownloadPackagePluginFrameWithResponse(ctx context.Context, packageId PackageID, pluginId string, params *DownloadPackagePluginFrameParams, reqEditors ...RequestEditorFn) (*DownloadPackagePluginFrameResponse, error) {
+	rsp, err := c.DownloadPackagePluginFrame(ctx, packageId, pluginId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDownloadPackagePluginFrameResponse(rsp)
+}
+
+// InspectPackagePluginFrameWithResponse performs a HEAD /api/v1/player/packages/{packageId}/plugins/{pluginId}/frame (the `InspectPackagePluginFrame` operationId) request.
+//
+// Inspect an installed external plugin frame with a device credential.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) InspectPackagePluginFrameWithResponse(ctx context.Context, packageId PackageID, pluginId string, reqEditors ...RequestEditorFn) (*InspectPackagePluginFrameResponse, error) {
+	rsp, err := c.InspectPackagePluginFrame(ctx, packageId, pluginId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseInspectPackagePluginFrameResponse(rsp)
+}
+
 // DownloadPackageWidgetBundleWithResponse performs a GET /api/v1/player/packages/{packageId}/widgets/{widgetId} (the `DownloadPackageWidgetBundle` operationId) request.
 //
 // Download a package Widget player bundle. Requires an authenticated player credential.
@@ -72196,6 +77722,32 @@ func (c *ClientWithResponses) InspectPackageWidgetBundleWithResponse(ctx context
 		return nil, err
 	}
 	return ParseInspectPackageWidgetBundleResponse(rsp)
+}
+
+// DownloadPackageWidgetFrameWithResponse performs a GET /api/v1/player/packages/{packageId}/widgets/{widgetId}/frame (the `DownloadPackageWidgetFrame` operationId) request.
+//
+// Download a package Widget sandbox frame. Requires an authenticated player credential.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) DownloadPackageWidgetFrameWithResponse(ctx context.Context, packageId string, widgetId string, params *DownloadPackageWidgetFrameParams, reqEditors ...RequestEditorFn) (*DownloadPackageWidgetFrameResponse, error) {
+	rsp, err := c.DownloadPackageWidgetFrame(ctx, packageId, widgetId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDownloadPackageWidgetFrameResponse(rsp)
+}
+
+// InspectPackageWidgetFrameWithResponse performs a HEAD /api/v1/player/packages/{packageId}/widgets/{widgetId}/frame (the `InspectPackageWidgetFrame` operationId) request.
+//
+// Inspect a package Widget sandbox frame. Requires an authenticated player credential.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) InspectPackageWidgetFrameWithResponse(ctx context.Context, packageId string, widgetId string, reqEditors ...RequestEditorFn) (*InspectPackageWidgetFrameResponse, error) {
+	rsp, err := c.InspectPackageWidgetFrame(ctx, packageId, widgetId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseInspectPackageWidgetFrameResponse(rsp)
 }
 
 // CreatePairingSessionWithBodyWithResponse performs a POST /api/v1/player/pairing-sessions (the `CreatePairingSession` operationId) request,
@@ -73277,6 +78829,110 @@ func (c *ClientWithResponses) ProviderCatalogWithResponse(ctx context.Context, r
 	return ParseProviderCatalogResponse(rsp)
 }
 
+// ListRolesWithResponse performs a GET /api/v1/roles (the `ListRoles` operationId) request.
+//
+// List the built-in and custom roles with their capabilities and member counts. Requires users.manage or roles.manage and the admin scope.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListRolesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListRolesResponse, error) {
+	rsp, err := c.ListRoles(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListRolesResponse(rsp)
+}
+
+// CreateRoleWithBodyWithResponse performs a POST /api/v1/roles (the `CreateRole` operationId) request,
+// with any type of body and a specified content type.
+//
+// Create a custom role. Requires the roles.manage capability and the admin scope. A caller other than the Owner may include only capabilities they hold, and never users.manage or roles.manage. Cookie-authenticated unsafe requests require X-CSRF-Token.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) CreateRoleWithBodyWithResponse(ctx context.Context, params *CreateRoleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateRoleResponse, error) {
+	rsp, err := c.CreateRoleWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateRoleResponse(rsp)
+}
+
+// CreateRoleWithResponse performs a POST /api/v1/roles (the `CreateRole` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Create a custom role. Requires the roles.manage capability and the admin scope. A caller other than the Owner may include only capabilities they hold, and never users.manage or roles.manage. Cookie-authenticated unsafe requests require X-CSRF-Token.
+func (c *ClientWithResponses) CreateRoleWithResponse(ctx context.Context, params *CreateRoleParams, body CreateRoleJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateRoleResponse, error) {
+	rsp, err := c.CreateRole(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateRoleResponse(rsp)
+}
+
+// ListCapabilitiesWithResponse performs a GET /api/v1/roles/capabilities (the `ListCapabilities` operationId) request.
+//
+// The closed capability vocabulary, with whether the caller may grant each capability in a custom role. Requires users.manage or roles.manage and the admin scope.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListCapabilitiesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListCapabilitiesResponse, error) {
+	rsp, err := c.ListCapabilities(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListCapabilitiesResponse(rsp)
+}
+
+// DeleteRoleWithResponse performs a DELETE /api/v1/roles/{key} (the `DeleteRole` operationId) request.
+//
+// Delete a custom role that no account holds. Requires the roles.manage capability and the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) DeleteRoleWithResponse(ctx context.Context, key UserRole, params *DeleteRoleParams, reqEditors ...RequestEditorFn) (*DeleteRoleResponse, error) {
+	rsp, err := c.DeleteRole(ctx, key, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteRoleResponse(rsp)
+}
+
+// GetRoleWithResponse performs a GET /api/v1/roles/{key} (the `GetRole` operationId) request.
+//
+// Read one role. Requires users.manage or roles.manage and the admin scope.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetRoleWithResponse(ctx context.Context, key UserRole, reqEditors ...RequestEditorFn) (*GetRoleResponse, error) {
+	rsp, err := c.GetRole(ctx, key, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetRoleResponse(rsp)
+}
+
+// UpdateRoleWithBodyWithResponse performs a PATCH /api/v1/roles/{key} (the `UpdateRole` operationId) request,
+// with any type of body and a specified content type.
+//
+// Replace a custom role's name, description, and capabilities. Built-in roles cannot be changed. The change applies to every account on the role at its next request. Requires the roles.manage capability, the admin scope, and authority to grant both the old and the new capabilities. Cookie-authenticated unsafe requests require X-CSRF-Token.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) UpdateRoleWithBodyWithResponse(ctx context.Context, key UserRole, params *UpdateRoleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateRoleResponse, error) {
+	rsp, err := c.UpdateRoleWithBody(ctx, key, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateRoleResponse(rsp)
+}
+
+// UpdateRoleWithResponse performs a PATCH /api/v1/roles/{key} (the `UpdateRole` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Replace a custom role's name, description, and capabilities. Built-in roles cannot be changed. The change applies to every account on the role at its next request. Requires the roles.manage capability, the admin scope, and authority to grant both the old and the new capabilities. Cookie-authenticated unsafe requests require X-CSRF-Token.
+func (c *ClientWithResponses) UpdateRoleWithResponse(ctx context.Context, key UserRole, params *UpdateRoleParams, body UpdateRoleJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateRoleResponse, error) {
+	rsp, err := c.UpdateRole(ctx, key, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateRoleResponse(rsp)
+}
+
 // ListSchedulesWithResponse performs a GET /api/v1/schedules (the `ListSchedules` operationId) request.
 //
 // Requires an authenticated user with the read scope. Schedule list with optional search, facet filters, sort, and pagination. Every parameter is optional; a value outside its closed set is rejected with 400. The reported total describes the filtered result, not the whole library. Every sort is deterministic, ending in the schedule id.
@@ -73462,7 +79118,7 @@ func (c *ClientWithResponses) ListScreenGroupsWithResponse(ctx context.Context, 
 // CreateScreenGroupWithBodyWithResponse performs a POST /api/v1/screen-groups (the `CreateScreenGroup` operationId) request,
 // with any type of body and a specified content type.
 //
-// Create screen group. Requires an authenticated dashboard user.
+// Create a Display Group, optionally with its first members, in one transaction. Requires screen.manage. A caller with restricted screen access must name at least one screen, and every named screen and its current group peers must be within its access: an empty group has no anchor and would be unreachable to it (403 out_of_scope).
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) CreateScreenGroupWithBodyWithResponse(ctx context.Context, params *CreateScreenGroupParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateScreenGroupResponse, error) {
@@ -73476,7 +79132,7 @@ func (c *ClientWithResponses) CreateScreenGroupWithBodyWithResponse(ctx context.
 // CreateScreenGroupWithResponse performs a POST /api/v1/screen-groups (the `CreateScreenGroup` operationId) request.
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Create screen group. Requires an authenticated dashboard user.
+// Create a Display Group, optionally with its first members, in one transaction. Requires screen.manage. A caller with restricted screen access must name at least one screen, and every named screen and its current group peers must be within its access: an empty group has no anchor and would be unreachable to it (403 out_of_scope).
 func (c *ClientWithResponses) CreateScreenGroupWithResponse(ctx context.Context, params *CreateScreenGroupParams, body CreateScreenGroupJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateScreenGroupResponse, error) {
 	rsp, err := c.CreateScreenGroup(ctx, params, body, reqEditors...)
 	if err != nil {
@@ -74149,13 +79805,26 @@ func (c *ClientWithResponses) EnableScreenWithResponse(ctx context.Context, id o
 	return ParseEnableScreenResponse(rsp)
 }
 
-// StartLiveStreamWithResponse performs a POST /api/v1/screens/{id}/live-stream (the `StartLiveStream` operationId) request.
+// StartLiveStreamWithBodyWithResponse performs a POST /api/v1/screens/{id}/live-stream (the `StartLiveStream` operationId) request,
+// with any type of body and a specified content type.
 //
-// Start a live MJPEG relay session for a screen. Requires an authenticated dashboard user with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
+// Start an ephemeral Watch Live session for a screen. The optional body lists the Watch Live profiles this viewer can consume; a request without a body is MJPEG only. The Player then selects the best profile both sides support. Requires an authenticated dashboard user with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
 //
 // Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) StartLiveStreamWithResponse(ctx context.Context, id ResourceID, params *StartLiveStreamParams, reqEditors ...RequestEditorFn) (*StartLiveStreamResponse, error) {
-	rsp, err := c.StartLiveStream(ctx, id, params, reqEditors...)
+func (c *ClientWithResponses) StartLiveStreamWithBodyWithResponse(ctx context.Context, id ResourceID, params *StartLiveStreamParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*StartLiveStreamResponse, error) {
+	rsp, err := c.StartLiveStreamWithBody(ctx, id, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseStartLiveStreamResponse(rsp)
+}
+
+// StartLiveStreamWithResponse performs a POST /api/v1/screens/{id}/live-stream (the `StartLiveStream` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Start an ephemeral Watch Live session for a screen. The optional body lists the Watch Live profiles this viewer can consume; a request without a body is MJPEG only. The Player then selects the best profile both sides support. Requires an authenticated dashboard user with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
+func (c *ClientWithResponses) StartLiveStreamWithResponse(ctx context.Context, id ResourceID, params *StartLiveStreamParams, body StartLiveStreamJSONRequestBody, reqEditors ...RequestEditorFn) (*StartLiveStreamResponse, error) {
+	rsp, err := c.StartLiveStream(ctx, id, params, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -74164,7 +79833,7 @@ func (c *ClientWithResponses) StartLiveStreamWithResponse(ctx context.Context, i
 
 // EndLiveStreamWithResponse performs a DELETE /api/v1/screens/{id}/live-stream/{sessionId} (the `EndLiveStream` operationId) request.
 //
-// End a live MJPEG relay session. Requires an authenticated dashboard user with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
+// End a Watch Live session. Requires an authenticated dashboard user with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) EndLiveStreamWithResponse(ctx context.Context, id ResourceID, sessionId openapi_types.UUID, params *EndLiveStreamParams, reqEditors ...RequestEditorFn) (*EndLiveStreamResponse, error) {
@@ -74173,6 +79842,19 @@ func (c *ClientWithResponses) EndLiveStreamWithResponse(ctx context.Context, id 
 		return nil, err
 	}
 	return ParseEndLiveStreamResponse(rsp)
+}
+
+// WatchLiveStreamH264WithResponse performs a GET /api/v1/screens/{id}/live-stream/{sessionId}/h264 (the `WatchLiveStreamH264` operationId) request.
+//
+// Watch an H.264 Watch Live session. Each record is a big-endian u32 length followed by one TCLS version 2 packet (one Annex B access unit). The first record is a keyframe with its SPS and PPS. The response ends when the session ends or its profile changes. Requires an authenticated dashboard user with the read scope.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) WatchLiveStreamH264WithResponse(ctx context.Context, id ResourceID, sessionId openapi_types.UUID, reqEditors ...RequestEditorFn) (*WatchLiveStreamH264Response, error) {
+	rsp, err := c.WatchLiveStreamH264(ctx, id, sessionId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseWatchLiveStreamH264Response(rsp)
 }
 
 // WatchLiveStreamWithResponse performs a GET /api/v1/screens/{id}/live-stream/{sessionId}/mjpeg (the `WatchLiveStream` operationId) request.
@@ -74190,7 +79872,7 @@ func (c *ClientWithResponses) WatchLiveStreamWithResponse(ctx context.Context, i
 
 // RenewLiveStreamWithResponse performs a POST /api/v1/screens/{id}/live-stream/{sessionId}/renew (the `RenewLiveStream` operationId) request.
 //
-// Renew a live MJPEG relay session. Requires an authenticated dashboard user with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
+// Renew a Watch Live session. Requires an authenticated dashboard user with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) RenewLiveStreamWithResponse(ctx context.Context, id ResourceID, sessionId openapi_types.UUID, params *RenewLiveStreamParams, reqEditors ...RequestEditorFn) (*RenewLiveStreamResponse, error) {
@@ -74199,6 +79881,19 @@ func (c *ClientWithResponses) RenewLiveStreamWithResponse(ctx context.Context, i
 		return nil, err
 	}
 	return ParseRenewLiveStreamResponse(rsp)
+}
+
+// GetScreenPlaybackAgendaWithResponse performs a GET /api/v1/screens/{id}/playback-agenda (the `GetScreenPlaybackAgenda` operationId) request.
+//
+// Forecast expected presentation selection for a Screen. Requires the read scope and access to the Screen. Uses one current-configuration snapshot. Clips elapsed time to server time. Each segment includes its start and excludes its end. It does not report readiness or observed playback.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetScreenPlaybackAgendaWithResponse(ctx context.Context, id ResourceID, params *GetScreenPlaybackAgendaParams, reqEditors ...RequestEditorFn) (*GetScreenPlaybackAgendaResponse, error) {
+	rsp, err := c.GetScreenPlaybackAgenda(ctx, id, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetScreenPlaybackAgendaResponse(rsp)
 }
 
 // GetScreenPlaybackPlanWithResponse performs a GET /api/v1/screens/{id}/playback-plan (the `GetScreenPlaybackPlan` operationId) request.
@@ -74843,6 +80538,111 @@ func (c *ClientWithResponses) GetMediaDiagnosticsWithResponse(ctx context.Contex
 	return ParseGetMediaDiagnosticsResponse(rsp)
 }
 
+// GetMosaicWithResponse Read Mosaic reporting status
+//
+// Read the installation's Mosaic consent, category choices, reporting schedule and deletion state. Requires the system.manage capability and the read scope. The response never contains the signing key.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/system/mosaic (the `GetMosaic` operationId).
+func (c *ClientWithResponses) GetMosaicWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetMosaicResponse, error) {
+	rsp, err := c.GetMosaic(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetMosaicResponse(rsp)
+}
+
+// DeleteMosaicDataWithResponse Delete submitted Mosaic data
+//
+// Ask the collector to delete the data it retains for this installation and retire the installation's Mosaic identity. If the collector cannot be reached, the request is kept and retried. Requires the system.manage capability, the admin scope and the CSRF token.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/system/mosaic/deletion (the `DeleteMosaicData` operationId).
+func (c *ClientWithResponses) DeleteMosaicDataWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*DeleteMosaicDataResponse, error) {
+	rsp, err := c.DeleteMosaicData(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteMosaicDataResponse(rsp)
+}
+
+// PutMosaicPreferencesWithBodyWithResponse Save Mosaic preferences
+//
+// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /api/v1/system/mosaic/preferences (the `PutMosaicPreferences` operationId).
+func (c *ClientWithResponses) PutMosaicPreferencesWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutMosaicPreferencesResponse, error) {
+	rsp, err := c.PutMosaicPreferencesWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutMosaicPreferencesResponse(rsp)
+}
+
+// PutMosaicPreferencesWithResponse Save Mosaic preferences
+//
+// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /api/v1/system/mosaic/preferences (the `PutMosaicPreferences` operationId).
+func (c *ClientWithResponses) PutMosaicPreferencesWithResponse(ctx context.Context, body PutMosaicPreferencesJSONRequestBody, reqEditors ...RequestEditorFn) (*PutMosaicPreferencesResponse, error) {
+	rsp, err := c.PutMosaicPreferences(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutMosaicPreferencesResponse(rsp)
+}
+
+// PreviewMosaicReportWithResponse Preview the next Mosaic report
+//
+// Build the exact report the next transmission would send, through the same builder and registry validation, without sending it. Pass categories to preview another selection. Requires the system.manage capability and the read scope.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/system/mosaic/preview (the `PreviewMosaicReport` operationId).
+func (c *ClientWithResponses) PreviewMosaicReportWithResponse(ctx context.Context, params *PreviewMosaicReportParams, reqEditors ...RequestEditorFn) (*PreviewMosaicReportResponse, error) {
+	rsp, err := c.PreviewMosaicReport(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePreviewMosaicReportResponse(rsp)
+}
+
+// ClaimMosaicPromptWithResponse Claim the one-time Mosaic consent prompt
+//
+// Report whether this administrator should see the one-time consent dialog. Only the first caller receives show true. Closing the dialog does not record a decision. Requires the system.manage capability, the write scope and the CSRF token.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/system/mosaic/prompt (the `ClaimMosaicPrompt` operationId).
+func (c *ClientWithResponses) ClaimMosaicPromptWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ClaimMosaicPromptResponse, error) {
+	rsp, err := c.ClaimMosaicPrompt(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseClaimMosaicPromptResponse(rsp)
+}
+
+// SendMosaicReportWithResponse Send a Mosaic report now
+//
+// Send a report immediately. Allowed once an hour and only while reporting is enabled. Requires the system.manage capability, the admin scope and the CSRF token.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/system/mosaic/report (the `SendMosaicReport` operationId).
+func (c *ClientWithResponses) SendMosaicReportWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SendMosaicReportResponse, error) {
+	rsp, err := c.SendMosaicReport(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSendMosaicReportResponse(rsp)
+}
+
 // ExportSettingsWithResponse Export non-secret settings
 //
 // Requires an authenticated dashboard user.
@@ -74961,7 +80761,7 @@ func (c *ClientWithResponses) ListTakeoversWithResponse(ctx context.Context, req
 
 // CreateTakeoverWithBodyWithResponse Activate a Takeover
 //
-// Requires an authenticated dashboard user. Activating a takeover is immediate and disruptive; when the organization requires reauthentication, the current account password travels in the body and a wrong one answers 401.
+// Requires an authenticated dashboard user. Activating a takeover is immediate and disruptive; when the organization requires reauthentication, the current account password travels in the body and a wrong one answers 401. An activation never cancels another Takeover. On each screen the strongest class is shown, then the latest activation; a weaker Takeover waits there.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -74976,7 +80776,7 @@ func (c *ClientWithResponses) CreateTakeoverWithBodyWithResponse(ctx context.Con
 
 // CreateTakeoverWithResponse Activate a Takeover
 //
-// Requires an authenticated dashboard user. Activating a takeover is immediate and disruptive; when the organization requires reauthentication, the current account password travels in the body and a wrong one answers 401.
+// Requires an authenticated dashboard user. Activating a takeover is immediate and disruptive; when the organization requires reauthentication, the current account password travels in the body and a wrong one answers 401. An activation never cancels another Takeover. On each screen the strongest class is shown, then the latest activation; a weaker Takeover waits there.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -75006,7 +80806,7 @@ func (c *ClientWithResponses) GetTakeoverWithResponse(ctx context.Context, id op
 
 // CancelTakeoverWithBodyWithResponse Cancel an active Takeover
 //
-// Requires an authenticated dashboard user.
+// Requires an authenticated dashboard user. Ending an emergency or life_safety Takeover needs a non-empty reason.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -75021,7 +80821,7 @@ func (c *ClientWithResponses) CancelTakeoverWithBodyWithResponse(ctx context.Con
 
 // CancelTakeoverWithResponse Cancel an active Takeover
 //
-// Requires an authenticated dashboard user.
+// Requires an authenticated dashboard user. Ending an emergency or life_safety Takeover needs a non-empty reason.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -75079,6 +80879,36 @@ func (c *ClientWithResponses) CreateUpdateDeploymentWithResponse(ctx context.Con
 	return ParseCreateUpdateDeploymentResponse(rsp)
 }
 
+// PreviewUpdateDeploymentWithBodyWithResponse Preview resolved Player update targets
+//
+// Requires Owner or Administrator, write scope, and CSRF. Reads a snapshot without writes or commands. Creation repeats the same target expansion and compatibility checks. Offline screens receive a queued command. Other families appear as incompatible in preview and remain excluded from creation. Already-current screens do not receive an update.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/update-deployments/preview (the `PreviewUpdateDeployment` operationId).
+func (c *ClientWithResponses) PreviewUpdateDeploymentWithBodyWithResponse(ctx context.Context, params *PreviewUpdateDeploymentParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PreviewUpdateDeploymentResponse, error) {
+	rsp, err := c.PreviewUpdateDeploymentWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePreviewUpdateDeploymentResponse(rsp)
+}
+
+// PreviewUpdateDeploymentWithResponse Preview resolved Player update targets
+//
+// Requires Owner or Administrator, write scope, and CSRF. Reads a snapshot without writes or commands. Creation repeats the same target expansion and compatibility checks. Offline screens receive a queued command. Other families appear as incompatible in preview and remain excluded from creation. Already-current screens do not receive an update.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/update-deployments/preview (the `PreviewUpdateDeployment` operationId).
+func (c *ClientWithResponses) PreviewUpdateDeploymentWithResponse(ctx context.Context, params *PreviewUpdateDeploymentParams, body PreviewUpdateDeploymentJSONRequestBody, reqEditors ...RequestEditorFn) (*PreviewUpdateDeploymentResponse, error) {
+	rsp, err := c.PreviewUpdateDeployment(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePreviewUpdateDeploymentResponse(rsp)
+}
+
 // GetUpdateDeploymentWithResponse Read the deployment header, release artifact size, and per-screen update state for the screens in the caller's scope
 //
 // Requires an authenticated dashboard user.
@@ -75096,7 +80926,7 @@ func (c *ClientWithResponses) GetUpdateDeploymentWithResponse(ctx context.Contex
 
 // CancelUpdateDeploymentWithResponse Cancel pending update work on every screen the deployment reaches
 //
-// Requires an authenticated dashboard user.
+// Requires an Owner or Administrator with CSRF and write scope. Cancels active or paused work. Installed updates stay installed.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -75205,7 +81035,7 @@ func (c *ClientWithResponses) CompleteUploadWithResponse(ctx context.Context, id
 
 // ListUsersWithResponse performs a GET /api/v1/users (the `ListUsers` operationId) request.
 //
-// List dashboard user accounts. Requires an Owner or Administrator with the admin scope.
+// List dashboard user accounts. Requires the users.manage capability and the admin scope.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) ListUsersWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListUsersResponse, error) {
@@ -75219,7 +81049,7 @@ func (c *ClientWithResponses) ListUsersWithResponse(ctx context.Context, reqEdit
 // CreateUserWithBodyWithResponse performs a POST /api/v1/users (the `CreateUser` operationId) request,
 // with any type of body and a specified content type.
 //
-// Create a dashboard user account. Requires an Owner or Administrator with the admin scope. Only an Owner may create Owner or Administrator accounts. Cookie-authenticated unsafe requests require X-CSRF-Token.
+// Create a dashboard user account. Requires the users.manage capability and the admin scope. Only an Owner may assign the Owner or Administrator role, or a role that grants a capability the caller does not hold. Cookie-authenticated unsafe requests require X-CSRF-Token.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) CreateUserWithBodyWithResponse(ctx context.Context, params *CreateUserParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateUserResponse, error) {
@@ -75233,7 +81063,7 @@ func (c *ClientWithResponses) CreateUserWithBodyWithResponse(ctx context.Context
 // CreateUserWithResponse performs a POST /api/v1/users (the `CreateUser` operationId) request.
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Create a dashboard user account. Requires an Owner or Administrator with the admin scope. Only an Owner may create Owner or Administrator accounts. Cookie-authenticated unsafe requests require X-CSRF-Token.
+// Create a dashboard user account. Requires the users.manage capability and the admin scope. Only an Owner may assign the Owner or Administrator role, or a role that grants a capability the caller does not hold. Cookie-authenticated unsafe requests require X-CSRF-Token.
 func (c *ClientWithResponses) CreateUserWithResponse(ctx context.Context, params *CreateUserParams, body CreateUserJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateUserResponse, error) {
 	rsp, err := c.CreateUser(ctx, params, body, reqEditors...)
 	if err != nil {
@@ -75281,6 +81111,45 @@ func (c *ClientWithResponses) UpdateUserWithResponse(ctx context.Context, id ope
 	return ParseUpdateUserResponse(rsp)
 }
 
+// GetUserContentAccessWithResponse performs a GET /api/v1/users/{id}/content-access (the `GetUserContentAccess` operationId) request.
+//
+// Read which part of the Media library an account reaches and which tags it may apply. Requires the users.manage capability and the admin scope.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetUserContentAccessWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetUserContentAccessResponse, error) {
+	rsp, err := c.GetUserContentAccess(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetUserContentAccessResponse(rsp)
+}
+
+// PutUserContentAccessWithBodyWithResponse performs a PUT /api/v1/users/{id}/content-access (the `PutUserContentAccess` operationId) request,
+// with any type of body and a specified content type.
+//
+// Replace an account's content access. Requires the users.manage capability and the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token. An Owner cannot be restricted, nobody can change their own access, and nobody can grant folders or tags outside their own access.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) PutUserContentAccessWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, params *PutUserContentAccessParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutUserContentAccessResponse, error) {
+	rsp, err := c.PutUserContentAccessWithBody(ctx, id, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutUserContentAccessResponse(rsp)
+}
+
+// PutUserContentAccessWithResponse performs a PUT /api/v1/users/{id}/content-access (the `PutUserContentAccess` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Replace an account's content access. Requires the users.manage capability and the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token. An Owner cannot be restricted, nobody can change their own access, and nobody can grant folders or tags outside their own access.
+func (c *ClientWithResponses) PutUserContentAccessWithResponse(ctx context.Context, id openapi_types.UUID, params *PutUserContentAccessParams, body PutUserContentAccessJSONRequestBody, reqEditors ...RequestEditorFn) (*PutUserContentAccessResponse, error) {
+	rsp, err := c.PutUserContentAccess(ctx, id, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutUserContentAccessResponse(rsp)
+}
+
 // PermanentlyDeleteUserWithResponse performs a DELETE /api/v1/users/{id}/permanent (the `PermanentlyDeleteUser` operationId) request.
 //
 // Permanently removes an inactive user account. Account-owned preferences, sessions, grants, and security credentials are removed; retained records keep their history with user attribution cleared.
@@ -75296,7 +81165,7 @@ func (c *ClientWithResponses) PermanentlyDeleteUserWithResponse(ctx context.Cont
 
 // GetUserScreenScopesWithResponse performs a GET /api/v1/users/{id}/screen-scopes (the `GetUserScreenScopes` operationId) request.
 //
-// Read which locations and sync groups an account may operate screens in. Requires an Owner or Administrator with the admin scope. An empty grant list means the whole fleet.
+// Read an account's screen access: the explicit mode and, for restricted access, the granted locations and Display Groups. Requires users.manage and the admin scope. A restricted policy with no grants reaches no screen. configured is false when the account has no stored policy, which also reaches no screen.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) GetUserScreenScopesWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetUserScreenScopesResponse, error) {
@@ -75310,7 +81179,7 @@ func (c *ClientWithResponses) GetUserScreenScopesWithResponse(ctx context.Contex
 // PutUserScreenScopesWithBodyWithResponse performs a PUT /api/v1/users/{id}/screen-scopes (the `PutUserScreenScopes` operationId) request,
 // with any type of body and a specified content type.
 //
-// Replace an account's screen scope grants. Requires an Owner or Administrator with the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token. An Owner cannot be scoped and nobody can change their own scope.
+// Replace an account's screen access. Requires users.manage and the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token. mode is required: all screens is an explicit choice, never an empty grant list. An Owner cannot be restricted, nobody can change their own screen access, and a caller with restricted screen access may grant only locations and Display Groups granted to it directly.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) PutUserScreenScopesWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, params *PutUserScreenScopesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutUserScreenScopesResponse, error) {
@@ -75324,7 +81193,7 @@ func (c *ClientWithResponses) PutUserScreenScopesWithBodyWithResponse(ctx contex
 // PutUserScreenScopesWithResponse performs a PUT /api/v1/users/{id}/screen-scopes (the `PutUserScreenScopes` operationId) request.
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Replace an account's screen scope grants. Requires an Owner or Administrator with the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token. An Owner cannot be scoped and nobody can change their own scope.
+// Replace an account's screen access. Requires users.manage and the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token. mode is required: all screens is an explicit choice, never an empty grant list. An Owner cannot be restricted, nobody can change their own screen access, and a caller with restricted screen access may grant only locations and Display Groups granted to it directly.
 func (c *ClientWithResponses) PutUserScreenScopesWithResponse(ctx context.Context, id openapi_types.UUID, params *PutUserScreenScopesParams, body PutUserScreenScopesJSONRequestBody, reqEditors ...RequestEditorFn) (*PutUserScreenScopesResponse, error) {
 	rsp, err := c.PutUserScreenScopes(ctx, id, params, body, reqEditors...)
 	if err != nil {
@@ -75443,8 +81312,8 @@ func (c *ClientWithResponses) DuplicateWidgetWithResponse(ctx context.Context, i
 // Stores the frozen image captured from the actual Widget editor render. Requires an editor-capable dashboard session and CSRF token. The server accepts only a 960 by 540 JPEG no larger than 500 KB; Widget configuration updates clear the prior snapshot so stale renders are never shown.
 //
 // Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) UpdateWidgetPreviewImageWithBodyWithResponse(ctx context.Context, id ResourceID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateWidgetPreviewImageResponse, error) {
-	rsp, err := c.UpdateWidgetPreviewImageWithBody(ctx, id, contentType, body, reqEditors...)
+func (c *ClientWithResponses) UpdateWidgetPreviewImageWithBodyWithResponse(ctx context.Context, id ResourceID, params *UpdateWidgetPreviewImageParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateWidgetPreviewImageResponse, error) {
+	rsp, err := c.UpdateWidgetPreviewImageWithBody(ctx, id, params, contentType, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -78955,6 +84824,266 @@ func ParseResetDemoResponse(rsp *http.Response) (*ResetDemoResponse, error) {
 	return response, nil
 }
 
+// ParseListFontsResponse parses an HTTP response from a ListFontsWithResponse call
+func ParseListFontsResponse(rsp *http.Response) (*ListFontsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListFontsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data FontFamilyList `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseSearchFontCatalogResponse parses an HTTP response from a SearchFontCatalogWithResponse call
+func ParseSearchFontCatalogResponse(rsp *http.Response) (*SearchFontCatalogResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SearchFontCatalogResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data FontCatalogPage `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 502:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseGetFontCatalogFamilyResponse parses an HTTP response from a GetFontCatalogFamilyWithResponse call
+func ParseGetFontCatalogFamilyResponse(rsp *http.Response) (*GetFontCatalogFamilyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetFontCatalogFamilyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data FontCatalogFamily `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 502:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseGetFontCatalogPreviewResponse parses an HTTP response from a GetFontCatalogPreviewWithResponse call
+func ParseGetFontCatalogPreviewResponse(rsp *http.Response) (*GetFontCatalogPreviewResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetFontCatalogPreviewResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseImportGoogleFontResponse parses an HTTP response from a ImportGoogleFontWithResponse call
+func ParseImportGoogleFontResponse(rsp *http.Response) (*ImportGoogleFontResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ImportGoogleFontResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data FontFamily `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 413:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	case rsp.StatusCode == 502:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseUploadFontResponse parses an HTTP response from a UploadFontWithResponse call
+func ParseUploadFontResponse(rsp *http.Response) (*UploadFontResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UploadFontResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data FontUploadResult `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 413:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseDeleteFontResponse parses an HTTP response from a DeleteFontWithResponse call
+func ParseDeleteFontResponse(rsp *http.Response) (*DeleteFontResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteFontResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseGetFontFaceFileResponse parses an HTTP response from a GetFontFaceFileWithResponse call
+func ParseGetFontFaceFileResponse(rsp *http.Response) (*GetFontFaceFileResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetFontFaceFileResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
 // ParseListFormsResponse parses an HTTP response from a ListFormsWithResponse call
 func ParseListFormsResponse(rsp *http.Response) (*ListFormsResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -79305,6 +85434,9 @@ func ParseReplaceDataSourceRowsResponse(rsp *http.Response) (*ReplaceDataSourceR
 		break // No content-type
 
 	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
 		break // No content-type
 
 	case rsp.StatusCode == 422:
@@ -79772,6 +85904,37 @@ func ParseUpdateLocationResponse(rsp *http.Response) (*UpdateLocationResponse, e
 		response.JSON200 = &dest
 
 	case rsp.StatusCode == 409:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseGetMyAccessResponse parses an HTTP response from a GetMyAccessWithResponse call
+func ParseGetMyAccessResponse(rsp *http.Response) (*GetMyAccessResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetMyAccessResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data MyAccess `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
 		break // No content-type
 
 	}
@@ -81427,6 +87590,43 @@ func ParseInspectPlayerVariantResponse(rsp *http.Response) (*InspectPlayerVarian
 	return response, nil
 }
 
+// ParseLookupBrowserPlayerBindingResponse parses an HTTP response from a LookupBrowserPlayerBindingWithResponse call
+func ParseLookupBrowserPlayerBindingResponse(rsp *http.Response) (*LookupBrowserPlayerBindingResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &LookupBrowserPlayerBindingResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data BrowserBindingRequest `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 429:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
 // ParseChallengeBrowserPlayerResponse parses an HTTP response from a ChallengeBrowserPlayerWithResponse call
 func ParseChallengeBrowserPlayerResponse(rsp *http.Response) (*ChallengeBrowserPlayerResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -81925,6 +88125,38 @@ func ParseGetPlayerManifestResponse(rsp *http.Response) (*GetPlayerManifestRespo
 	return response, nil
 }
 
+// ParseDownloadPackagePluginFrameResponse parses an HTTP response from a DownloadPackagePluginFrameWithResponse call
+func ParseDownloadPackagePluginFrameResponse(rsp *http.Response) (*DownloadPackagePluginFrameResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DownloadPackagePluginFrameResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseInspectPackagePluginFrameResponse parses an HTTP response from a InspectPackagePluginFrameWithResponse call
+func ParseInspectPackagePluginFrameResponse(rsp *http.Response) (*InspectPackagePluginFrameResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &InspectPackagePluginFrameResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
 // ParseDownloadPackageWidgetBundleResponse parses an HTTP response from a DownloadPackageWidgetBundleWithResponse call
 func ParseDownloadPackageWidgetBundleResponse(rsp *http.Response) (*DownloadPackageWidgetBundleResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -81950,6 +88182,38 @@ func ParseInspectPackageWidgetBundleResponse(rsp *http.Response) (*InspectPackag
 	}
 
 	response := &InspectPackageWidgetBundleResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseDownloadPackageWidgetFrameResponse parses an HTTP response from a DownloadPackageWidgetFrameWithResponse call
+func ParseDownloadPackageWidgetFrameResponse(rsp *http.Response) (*DownloadPackageWidgetFrameResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DownloadPackageWidgetFrameResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseInspectPackageWidgetFrameResponse parses an HTTP response from a InspectPackageWidgetFrameWithResponse call
+func ParseInspectPackageWidgetFrameResponse(rsp *http.Response) (*InspectPackageWidgetFrameResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &InspectPackageWidgetFrameResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
@@ -83711,6 +89975,218 @@ func ParseProviderCatalogResponse(rsp *http.Response) (*ProviderCatalogResponse,
 	return response, nil
 }
 
+// ParseListRolesResponse parses an HTTP response from a ListRolesWithResponse call
+func ParseListRolesResponse(rsp *http.Response) (*ListRolesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListRolesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data RoleList `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateRoleResponse parses an HTTP response from a CreateRoleWithResponse call
+func ParseCreateRoleResponse(rsp *http.Response) (*CreateRoleResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateRoleResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data Role `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseListCapabilitiesResponse parses an HTTP response from a ListCapabilitiesWithResponse call
+func ParseListCapabilitiesResponse(rsp *http.Response) (*ListCapabilitiesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListCapabilitiesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Items []CapabilityDefinition `json:"items"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseDeleteRoleResponse parses an HTTP response from a DeleteRoleWithResponse call
+func ParseDeleteRoleResponse(rsp *http.Response) (*DeleteRoleResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteRoleResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseGetRoleResponse parses an HTTP response from a GetRoleWithResponse call
+func ParseGetRoleResponse(rsp *http.Response) (*GetRoleResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetRoleResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data Role `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdateRoleResponse parses an HTTP response from a UpdateRoleWithResponse call
+func ParseUpdateRoleResponse(rsp *http.Response) (*UpdateRoleResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateRoleResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data Role `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
 // ParseListSchedulesResponse parses an HTTP response from a ListSchedulesWithResponse call
 func ParseListSchedulesResponse(rsp *http.Response) (*ListSchedulesResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -85140,6 +91616,22 @@ func ParseEndLiveStreamResponse(rsp *http.Response) (*EndLiveStreamResponse, err
 	return response, nil
 }
 
+// ParseWatchLiveStreamH264Response parses an HTTP response from a WatchLiveStreamH264WithResponse call
+func ParseWatchLiveStreamH264Response(rsp *http.Response) (*WatchLiveStreamH264Response, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &WatchLiveStreamH264Response{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
 // ParseWatchLiveStreamResponse parses an HTTP response from a WatchLiveStreamWithResponse call
 func ParseWatchLiveStreamResponse(rsp *http.Response) (*WatchLiveStreamResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -85186,6 +91678,49 @@ func ParseRenewLiveStreamResponse(rsp *http.Response) (*RenewLiveStreamResponse,
 		break // No content-type
 
 	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseGetScreenPlaybackAgendaResponse parses an HTTP response from a GetScreenPlaybackAgendaWithResponse call
+func ParseGetScreenPlaybackAgendaResponse(rsp *http.Response) (*GetScreenPlaybackAgendaResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetScreenPlaybackAgendaResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data PlaybackAgenda `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
 		break // No content-type
 
 	}
@@ -86410,6 +92945,233 @@ func ParseGetMediaDiagnosticsResponse(rsp *http.Response) (*GetMediaDiagnosticsR
 	return response, nil
 }
 
+// ParseGetMosaicResponse parses an HTTP response from a GetMosaicWithResponse call
+func ParseGetMosaicResponse(rsp *http.Response) (*GetMosaicResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetMosaicResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data MosaicStatus `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseDeleteMosaicDataResponse parses an HTTP response from a DeleteMosaicDataWithResponse call
+func ParseDeleteMosaicDataResponse(rsp *http.Response) (*DeleteMosaicDataResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteMosaicDataResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest struct {
+			Data MosaicStatus `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParsePutMosaicPreferencesResponse parses an HTTP response from a PutMosaicPreferencesWithResponse call
+func ParsePutMosaicPreferencesResponse(rsp *http.Response) (*PutMosaicPreferencesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PutMosaicPreferencesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data MosaicStatus `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParsePreviewMosaicReportResponse parses an HTTP response from a PreviewMosaicReportWithResponse call
+func ParsePreviewMosaicReportResponse(rsp *http.Response) (*PreviewMosaicReportResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PreviewMosaicReportResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data MosaicPreview `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseClaimMosaicPromptResponse parses an HTTP response from a ClaimMosaicPromptWithResponse call
+func ParseClaimMosaicPromptResponse(rsp *http.Response) (*ClaimMosaicPromptResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ClaimMosaicPromptResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Show bool `json:"show"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseSendMosaicReportResponse parses an HTTP response from a SendMosaicReportWithResponse call
+func ParseSendMosaicReportResponse(rsp *http.Response) (*SendMosaicReportResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SendMosaicReportResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data MosaicStatus `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 429:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
 // ParseExportSettingsResponse parses an HTTP response from a ExportSettingsWithResponse call
 func ParseExportSettingsResponse(rsp *http.Response) (*ExportSettingsResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -86698,6 +93460,9 @@ func ParseCancelTakeoverResponse(rsp *http.Response) (*CancelTakeoverResponse, e
 	case rsp.StatusCode == 409:
 		break // No content-type
 
+	case rsp.StatusCode == 422:
+		break // No content-type
+
 	}
 
 	return response, nil
@@ -86753,6 +93518,40 @@ func ParseCreateUpdateDeploymentResponse(rsp *http.Response) (*CreateUpdateDeplo
 			return nil, err
 		}
 		response.JSON201 = &dest
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParsePreviewUpdateDeploymentResponse parses an HTTP response from a PreviewUpdateDeploymentWithResponse call
+func ParsePreviewUpdateDeploymentResponse(rsp *http.Response) (*PreviewUpdateDeploymentResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PreviewUpdateDeploymentResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data UpdateDeploymentPreview `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
 
 	case rsp.StatusCode == 403:
 		break // No content-type
@@ -86890,7 +93689,16 @@ func ParseCreateUploadSessionResponse(rsp *http.Response) (*CreateUploadSessionR
 		}
 		response.JSON201 = &dest
 
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
 	case rsp.StatusCode == 413:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
 		break // No content-type
 
 	case rsp.StatusCode == 507:
@@ -87146,6 +93954,86 @@ func ParseUpdateUserResponse(rsp *http.Response) (*UpdateUserResponse, error) {
 		break // No content-type
 
 	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseGetUserContentAccessResponse parses an HTTP response from a GetUserContentAccessWithResponse call
+func ParseGetUserContentAccessResponse(rsp *http.Response) (*GetUserContentAccessResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetUserContentAccessResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data UserContentAccess `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParsePutUserContentAccessResponse parses an HTTP response from a PutUserContentAccessWithResponse call
+func ParsePutUserContentAccessResponse(rsp *http.Response) (*PutUserContentAccessResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PutUserContentAccessResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data UserContentAccess `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
 		break // No content-type
 
 	case rsp.StatusCode == 422:

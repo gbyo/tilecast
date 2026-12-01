@@ -35,6 +35,11 @@ type Host struct {
 	DataSources          DataSources
 	Users                Users
 	PluginAssets         PluginAssets
+	Fonts                Fonts
+	// ScreenAccess decides a Studio operator's screen access for plugin
+	// routes that store or act on screen targets. It is the host's
+	// decision, the same one the dashboard routes use.
+	ScreenAccess ScreenAccess
 }
 
 // DB is the Tilecast PostgreSQL database. Plugins own their tables and query
@@ -100,6 +105,41 @@ type ScreenTargets struct {
 
 // Targets checks screen targeting against the organization's screens, sync
 // groups, and locations. See Target for the shape and the pure validation.
+// ScreenAccess decides what a Studio operator may target. A plugin route
+// that stores screen targets, or changes a stored target, calls it inside
+// the same transaction as the write, for the old and the new targets.
+// Background work that acts for the installation does not call it.
+//
+// Groups and locations in a stored target can gain members later, so a
+// restricted operator may name them only when they are granted to it
+// directly. "All screens" needs access to every screen. An empty target is
+// refused for a restricted operator, because it has nothing to anchor the
+// decision. A refusal wraps ErrOutOfScope.
+type ScreenAccess interface {
+	AuthorizeTargetInTx(ctx context.Context, tx pgx.Tx, principal Principal, target Target) error
+	AuthorizeScreenTargetsInTx(ctx context.Context, tx pgx.Tx, principal Principal, targets ScreenTargets) error
+}
+
+// Fonts is the organization font library as a plugin uses it. A plugin
+// that lets a person pick a family stores the family ID in its own tables
+// and tells the library which of its instances use it, so the library
+// refuses to remove a family that is still in use. The Server resolves the
+// ID to verified font files when it projects Player state (PlayerState.Fonts).
+//
+// Studio reads the library through its own font picker; a plugin never
+// reads the font tables.
+type Fonts interface {
+	// UseInTx replaces the families one owner of this plugin, normally an
+	// instance, uses. It locks each family so a concurrent removal waits for
+	// the transaction, and reports ErrInvalid when a family does not exist or
+	// was removed. The label names the owner when a person tries to remove a
+	// family it uses. No families releases the owner.
+	UseInTx(ctx context.Context, tx pgx.Tx, ownerID uuid.UUID, label string, fontIDs ...uuid.UUID) error
+	// ReleaseInTx releases everything the owner uses. Call it when the
+	// instance is deleted.
+	ReleaseInTx(ctx context.Context, tx pgx.Tx, ownerID uuid.UUID) error
+}
+
 type Targets interface {
 	// ValidateInTx reports ErrInvalid when a target does not exist, is an
 	// archived screen, or is a deleted group.
@@ -109,7 +149,59 @@ type Targets interface {
 	AppliesToScreen(ctx context.Context, screenID uuid.UUID, targets ScreenTargets) (bool, error)
 }
 
+// TakeoverClass orders Takeovers that share a screen. On each screen the
+// strongest class is shown; a weaker Takeover waits there until the stronger
+// one ends. An activation never cancels another Takeover.
+type TakeoverClass string
+
+// The classes, strongest first.
+const (
+	// TakeoverLifeSafety is for lockdown, shelter, evacuation, and fire
+	// instructions. No plugin may request it yet: it needs an
+	// Owner-enabled life-safety integration, which does not exist.
+	TakeoverLifeSafety TakeoverClass = "life_safety"
+	// TakeoverEmergency is for severe weather and other public warnings.
+	TakeoverEmergency TakeoverClass = "emergency"
+	// TakeoverOperator is a Takeover an operator starts in Studio.
+	TakeoverOperator TakeoverClass = "operator"
+	// TakeoverAutomation is a routine Takeover a plugin, package, or rule
+	// starts. It is the class a plugin request gets when it names none.
+	TakeoverAutomation TakeoverClass = "automation"
+)
+
+// TakeoverClasses lists every class, strongest first.
+var TakeoverClasses = []TakeoverClass{TakeoverLifeSafety, TakeoverEmergency, TakeoverOperator, TakeoverAutomation}
+
+// Rank is the class position, 0 for the strongest. An unknown class answers
+// false.
+func (c TakeoverClass) Rank() (int, bool) {
+	for index, class := range TakeoverClasses {
+		if class == c {
+			return index, true
+		}
+	}
+	return 0, false
+}
+
+// Valid reports whether c is a known class.
+func (c TakeoverClass) Valid() bool {
+	_, ok := c.Rank()
+	return ok
+}
+
+// StrongerThan reports whether c outranks other. Unknown classes outrank
+// nothing.
+func (c TakeoverClass) StrongerThan(other TakeoverClass) bool {
+	left, okLeft := c.Rank()
+	right, okRight := other.Rank()
+	return okLeft && okRight && left < right
+}
+
 type TakeoverRequest struct {
+	// Class orders this Takeover against others on the same screen. A plugin
+	// that leaves it empty gets TakeoverAutomation; a request above the
+	// plugin's TakeoverClassCeiling is refused with ErrInvalid.
+	Class         TakeoverClass
 	Name          string
 	Description   string
 	PlaylistID    uuid.UUID
@@ -125,12 +217,15 @@ type TakeoverResult struct {
 	ID            uuid.UUID
 	AffectedCount int
 	ScreenIDs     []uuid.UUID
+	// SuspendedScreenIDs are the target screens where a stronger, or a
+	// newer equal, Takeover is shown. The new Takeover waits there.
+	SuspendedScreenIDs []uuid.UUID
 }
 
 // ErrTakeoverInactive is returned by Takeovers.CancelInTx when the takeover
 // is already inactive. Reconcilers tolerate it: a poll clearing an alert
-// whose takeover another Takeover already replaced still has to mark the
-// alert cleared, and the desired end state already holds.
+// whose takeover an operator already cancelled still has to mark the alert
+// cleared, and the desired end state already holds.
 var ErrTakeoverInactive = errors.New("takeover is no longer active")
 
 type Takeovers interface {
@@ -167,17 +262,77 @@ type ManagedPresentations interface {
 }
 
 type BackgroundJobs interface{ Allowed() bool }
-type Instance interface{ PublicURL() string }
+
+// Instance answers installation questions: the public address Studio and
+// players use, and the running release version.
+type Instance interface {
+	PublicURL() string
+	Version() string
+}
+
+// ScreenCapabilities are the versions a player reported about itself:
+// the presentation schemas and native capabilities it understands, and
+// the web runtime it hosts. Facts, never credentials.
+type ScreenCapabilities struct {
+	PresentationSchemaVersions []int          `json:"presentationSchemaVersions,omitempty"`
+	Native                     map[string]int `json:"native,omitempty"`
+	WebRuntimeVersion          int            `json:"webRuntimeVersion,omitempty"`
+	WebBundleLimitBytes        int64          `json:"webBundleLimitBytes,omitempty"`
+}
+
+// ScreenFacts are the non-secret facts about one live screen: identity,
+// name, state, platform and family, and reported player capabilities.
+// The projection never carries credentials, tokens, or network addresses.
+type ScreenFacts struct {
+	ID            uuid.UUID          `json:"id"`
+	Name          string             `json:"name"`
+	Enabled       bool               `json:"enabled"`
+	Status        string             `json:"status"`
+	LastContactAt *time.Time         `json:"lastContactAt,omitempty"`
+	Platform      string             `json:"platform"`
+	PlayerFamily  string             `json:"playerFamily,omitempty"`
+	PlayerVersion string             `json:"playerVersion,omitempty"`
+	Capabilities  ScreenCapabilities `json:"capabilities"`
+}
+
+// ScreenListQuery bounds a screen listing. Page starts at 1; the host
+// clamps page size.
+type ScreenListQuery struct {
+	Search   string
+	Page     int
+	PageSize int
+}
+
+// ScreenListResult is one page of screen facts.
+type ScreenListResult struct {
+	Items    []ScreenFacts `json:"items"`
+	Page     int           `json:"page"`
+	PageSize int           `json:"pageSize"`
+	Total    int           `json:"total"`
+}
 
 // Screens answers fleet questions plugins ask for status and advice.
 type Screens interface {
 	// PairedPlatforms counts screens that are not archived, by platform.
 	PairedPlatforms(ctx context.Context) (map[string]int, error)
+	// List returns one page of non-secret screen facts.
+	List(ctx context.Context, query ScreenListQuery) (ScreenListResult, error)
+	// Get returns one screen's non-secret facts, or an error when the
+	// screen is unknown or archived.
+	Get(ctx context.Context, id uuid.UUID) (ScreenFacts, error)
+}
+
+// OrganizationFacts are the installation's single organization.
+type OrganizationFacts struct {
+	ID   uuid.UUID `json:"id"`
+	Name string    `json:"name"`
 }
 
 type Organization interface {
 	// ID is the installation's single organization.
 	ID(ctx context.Context) (uuid.UUID, error)
+	// Get reads the organization's identifier and name.
+	Get(ctx context.Context) (OrganizationFacts, error)
 }
 
 // Clock is the server clock. Tests replace it.

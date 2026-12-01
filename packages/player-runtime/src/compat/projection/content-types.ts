@@ -231,6 +231,21 @@ export interface ComponentPresentation {
   media?: { assetId: string; variantId: string }[];
   /** Present in component presentation schema 3. */
   empty?: "render" | "skip-eligible";
+  /**
+   * Library families the component's font fields chose, with their faces.
+   * Each face file is in the manifest's assets. Bundled components only.
+   */
+  fonts?: ManifestLayoutFont[];
+  /**
+   * Present only for package-contributed Widgets (manifest v18/v19):
+   * the verified package claim. A v19 claim carries the executable
+   * `frame`; anything else leaves the component unprojected.
+   */
+  package?: {
+    packageId: string;
+    digest: string;
+    frame?: { sha256: string; fileSize: number; downloadPath: string };
+  };
 }
 
 export interface WidgetPresentation {
@@ -259,6 +274,8 @@ export interface LayoutPrimitive {
   kind: string; // text|rectangle|circle|line|group
   text?: string;
   fontFamily?: string;
+  /** Organization library family; fontFamily stays the bundled fallback. */
+  fontId?: string | null;
   fontSize?: number;
   fontWeight?: number;
   textAlign?: string;
@@ -327,10 +344,27 @@ export interface LayoutDocument {
   placements: LayoutPlacement[];
 }
 
+export interface ManifestLayoutFontFace {
+  assetId: string;
+  variantId: string;
+  style: string;
+  weightMin: number;
+  weightMax: number;
+  unicodeRange?: string;
+}
+
+/** A library family the Layout's text uses; each face is a manifest asset. */
+export interface ManifestLayoutFont {
+  id: string;
+  family: string;
+  faces: ManifestLayoutFontFace[];
+}
+
 export interface ManifestLayout {
   id: string;
   revisionId: string;
   revision: number;
   documentSha256: string;
   document: LayoutDocument;
+  fonts?: ManifestLayoutFont[];
 }

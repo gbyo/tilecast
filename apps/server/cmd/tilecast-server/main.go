@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/tilecast/tilecast/apps/server/internal/approvals"
 	"github.com/tilecast/tilecast/apps/server/internal/auth"
+	"github.com/tilecast/tilecast/apps/server/internal/authz"
 	"github.com/tilecast/tilecast/apps/server/internal/backup"
 	"github.com/tilecast/tilecast/apps/server/internal/campaigns"
 	"github.com/tilecast/tilecast/apps/server/internal/config"
@@ -31,15 +32,20 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/installer"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/pipeline"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/registry"
+	"github.com/tilecast/tilecast/apps/server/internal/extensions/services"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/trust"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/wasm"
+	"github.com/tilecast/tilecast/apps/server/internal/externalplugins"
 	"github.com/tilecast/tilecast/apps/server/internal/fleetops"
+	"github.com/tilecast/tilecast/apps/server/internal/fonts"
 	"github.com/tilecast/tilecast/apps/server/internal/httpapi"
 	"github.com/tilecast/tilecast/apps/server/internal/integrations"
 	"github.com/tilecast/tilecast/apps/server/internal/layouts"
 	"github.com/tilecast/tilecast/apps/server/internal/managedpresentations"
 	"github.com/tilecast/tilecast/apps/server/internal/media"
+	"github.com/tilecast/tilecast/apps/server/internal/mosaic"
 	"github.com/tilecast/tilecast/apps/server/internal/notify"
+	"github.com/tilecast/tilecast/apps/server/internal/playbackplan"
 	"github.com/tilecast/tilecast/apps/server/internal/playlists"
 	"github.com/tilecast/tilecast/apps/server/internal/plugins"
 	"github.com/tilecast/tilecast/apps/server/internal/presentations"
@@ -133,6 +139,7 @@ func serve() {
 		SourceFetch:       media.SourceFetchPolicy{AllowPrivateNetworks: cfg.Sources.AllowPrivateNetworks, Timeout: time.Duration(cfg.Sources.TimeoutSeconds) * time.Second, MaximumBytes: cfg.Sources.MaximumResponseBytes, MaximumRedirects: cfg.Sources.MaximumRedirects, MinimumRefresh: time.Duration(cfg.Sources.MinimumRefreshSeconds) * time.Second, MaximumRefresh: time.Duration(cfg.Sources.MaximumRefreshSeconds) * time.Second},
 		AirQualityBaseURL: cfg.Sources.AirQualityBaseURL,
 	})
+	fontService := fonts.NewService(db, mediaStorage, fonts.NewCatalog(!cfg.FontCatalogEnabled))
 	playlistService := playlists.NewService(db, deviceService)
 	spanService := span.NewService(db, mediaStorage, span.Config{FFmpegPath: cfg.Media.FFmpegPath, FFprobePath: cfg.Media.FFprobePath}, deviceService)
 	playlistService.SetSpanProjector(spanService)
@@ -142,7 +149,7 @@ func serve() {
 	backupGuard := backup.NewGuard()
 	takeoverService := takeovers.NewService(db, playlistService, deviceService, time.Duration(cfg.Operations.MaxTakeoverDurationHours)*time.Hour)
 	managedPresentationService := managedpresentations.NewService(db)
-	pluginService := plugins.NewService(db, deviceService, plugins.WithLogger(logger), plugins.WithTakeovers(takeoverService), plugins.WithManagedPresentations(managedPresentationService), plugins.WithBackgroundJobsAllowed(backupGuard.BackgroundJobsAllowed), plugins.WithPublicURL(cfg.PublicURL), plugins.WithDataSourceInvalidator(playlistService), plugins.WithAttachments(mediaService))
+	pluginService := plugins.NewService(db, deviceService, plugins.WithLogger(logger), plugins.WithTakeovers(takeoverService), plugins.WithManagedPresentations(managedPresentationService), plugins.WithBackgroundJobsAllowed(backupGuard.BackgroundJobsAllowed), plugins.WithPublicURL(cfg.PublicURL), plugins.WithScreens(deviceService), plugins.WithDataSourceInvalidator(playlistService), plugins.WithAttachments(mediaService))
 	// The marketplace joins cached catalog listings into the plugin
 	// store. The server knows the official catalog address itself, so the
 	// marketplace is always on and needs no operator configuration.
@@ -156,15 +163,15 @@ func serve() {
 	})
 	// Extension packages install through the installer and pipeline
 	// services. Release identities are reserved so a package can never
-	// shadow bundled behavior, and unsigned packages stay disabled on
-	// stable releases even when the development flag is set. Reservation
+	// shadow bundled behavior, and unsigned packages stay disabled on release
+	// builds even when the development flag is set. Reservation
 	// checks the release catalog only: the effective catalog also holds
 	// installed packages' own contributions, which an update, rollback,
 	// or reinstall of the same package must not collide with.
 	reservedIdentities := releaseReservedIdentities(releaseDefinitions)
 	allowUnsigned := cfg.Packages.AllowUnsigned
-	if allowUnsigned && version.Channel == version.ChannelStable {
-		logger.Warn("unsigned extension packages are disabled on stable releases", "flag", "TILECAST_ALLOW_UNSIGNED_EXTENSIONS")
+	if allowUnsigned && version.IsRelease() {
+		logger.Warn("unsigned extension packages are disabled on release builds", "flag", "TILECAST_ALLOW_UNSIGNED_EXTENSIONS")
 		allowUnsigned = false
 	}
 	installerOptions := []installer.Option{installer.WithReserved(reservedIdentities)}
@@ -187,17 +194,24 @@ func serve() {
 	}
 	pipelineService := pipeline.NewService(db, installService, cfg.Packages.Root, version.Display(), pipelineOptions...)
 	wasmStore := wasm.NewPostgresKV(db)
-	wasmService, err := wasm.NewService(ctx, installService, pipelineService.ContentDir, wasmStore, logger)
+	wasmService, err := wasm.NewService(ctx, installService, pipelineService.ContentDir, wasmStore, logger,
+		wasm.WithVerifiedModuleReader(func(ctx context.Context, ref, digest, module string) ([]byte, error) {
+			return pipelineService.PluginFile(ctx, ref, digest, ".", module, wasm.MaxModuleBytes)
+		}))
 	if err != nil {
 		fail("wasm execution host failed", err)
 	}
 	defer wasmService.Close(ctx) //nolint:errcheck
 	pipelineService.SetWASM(wasmService, wasmStore)
+	defer pipelineService.Close()
 	contributionService := contributions.NewService(db, installService, releaseDefinitions, contentDefinitions,
 		pipelineService.ContentDir, media.RegisteredDataSourceAdapter, media.ValidateContentAdapters,
 		contributions.WithLogger(logger),
+		contributions.WithVerifiedPluginFiles(pipelineService.PluginFile),
 		contributions.WithLocalContentDir(pipelineService.LocalContentDir))
 	pipelineService.SetContributions(contributionService)
+	externalPluginService := externalplugins.NewService(db, contributionService, deviceService)
+	playlistService.SetExternalPluginProjector(externalPluginService)
 	// Startup composes from retained bytes only. A package whose bytes are
 	// missing is skipped with a warning instead of pulling from the
 	// registry, so an unreachable network cannot block the server from
@@ -247,6 +261,7 @@ func serve() {
 	pluginService.SetContentDefinitions(contentDefinitions)
 	managedPresentationService.SetContentDefinitions(contentDefinitions)
 	layoutService := layouts.NewService(db)
+	layoutService.SetContentDefinitions(contentDefinitions)
 	layoutService.SetNotifier(deviceService)
 	layoutService.SetManifestInvalidator(playlistService)
 	mediaService.SetAssetInvalidator(playlistService)
@@ -257,6 +272,14 @@ func serve() {
 	playlistService.SetScheduling(schedulingService)
 	settingsService := settings.NewService(db, deviceService, settings.HardLimits{MaxUploadBytes: cfg.Media.MaxUploadBytes, MaxTakeoverMinutes: cfg.Operations.MaxTakeoverDurationHours * 60, MaxWebsiteTimeout: cfg.Website.MaxTimeoutSeconds, MaxPrefetchDays: cfg.Scheduling.PrefetchDays, PrivateHTTPAllowed: cfg.Website.AllowPrivateHTTP})
 	schedulingService.SetOrganizationSettingsProvider(settingsService)
+	wasmService.SetServiceCaller(services.NewDispatcher(services.Dependencies{
+		DB: db, Devices: deviceService, Playlists: playlistService,
+		Layouts: layoutService, Media: mediaService, Scheduling: schedulingService,
+		Takeovers: takeoverService, Managed: managedPresentationService,
+		Settings: settingsService, Shared: pluginService.Shared(),
+		ExternalPlugins: externalPluginService,
+		Limits:          services.Limits{MaxTakeoverTargets: cfg.Operations.MaxTakeoverTargets, MaxPendingCommands: cfg.Operations.MaxPendingCommands, DefaultCommandExpiryMinutes: cfg.Operations.DefaultCommandExpiryMinutes},
+	}))
 	// Presentation Networks seal Wi-Fi credentials with an environment-backed
 	// key. A missing key must not stop the server: signage, AirPlay without a
 	// Presentation Network, and every other feature keep working, and Studio
@@ -366,12 +389,29 @@ func serve() {
 	// nothing, and the apply that follows goes through the assignment path.
 	playlistService.SetApprovalGate(approvalService.GateTx)
 	fleetService.SetApprovalGate(approvalService.Gate)
-	fleetService.SetScopeAuthorizer(deviceService)
+	fleetService.SetScopeAuthorizer(authz.New(db))
 	notifyWorker := notify.NewWorker(notifyService, logger)
 	notifyWorker.AddSweeper(contentHealthService)
 	notifyWorker.SetGate(backupGuard.BackgroundJobsAllowed)
 	notifyWorker.Start(ctx)
 	defer notifyWorker.Stop()
+	// Mosaic is the opt-in project usage and reliability reporting. It sends
+	// nothing until an administrator confirms a choice, never on development
+	// or demo builds, and never when TILECAST_MOSAIC_DISABLED is set. Its
+	// failures stay inside its own worker.
+	mosaicService := mosaic.NewService(db, mosaic.Config{
+		Disabled: cfg.Mosaic.Disabled, Endpoint: cfg.Mosaic.Endpoint,
+		Release: version.IsRelease(), Demo: cfg.DemoMode(),
+		Version: version.Version, Channel: version.Channel, Started: time.Now(),
+		Settings: settingsService.OrganizationValues,
+		Listed: func(ctx context.Context, packageID string) bool {
+			_, _, err := marketplaceCatalog.ListingFor(ctx, packageID)
+			return err == nil
+		},
+	}, logger)
+	mosaicService.SetGate(backupGuard.BackgroundJobsAllowed)
+	mosaicService.Start(ctx)
+	defer mosaicService.Stop()
 	workerCtx, stopWorkers := context.WithCancel(ctx)
 	workersDone := make(chan struct{})
 	go func() { defer close(workersDone); pluginService.RunWorkers(workerCtx) }()
@@ -398,7 +438,8 @@ func serve() {
 		demoRuntime = startDemo(ctx, cfg, logger, demo.Services{
 			DB: db, Auth: authService, Devices: deviceService, Presence: presence, Media: mediaService,
 			Playlists: playlistService, Layouts: layoutService, Scheduling: schedulingService, Approvals: approvalService,
-			Plugins: pluginService, Campaigns: campaignService, Settings: settingsService,
+			Plugins: pluginService, Campaigns: campaignService, Settings: settingsService, Fonts: fontService,
+			Planner: playbackplan.NewSnapshotCurrent(db, playlistService, schedulingService, presentationService),
 		})
 		defer demoRuntime.Stop()
 	}
@@ -407,6 +448,7 @@ func serve() {
 		PublicURL:            cfg.PublicURL,
 		Devices:              deviceService,
 		Media:                mediaService,
+		Fonts:                fontService,
 		Playlists:            playlistService,
 		Campaigns:            campaignService,
 		Presentations:        presentationService,
@@ -426,6 +468,7 @@ func serve() {
 		Integrations:         integrationService,
 		Approvals:            approvalService,
 		Snapshots:            snapshotService,
+		Mosaic:               mosaicService,
 		Span:                 spanService,
 		PresentationNetworks: presentationNetworkService,
 		DB:                   db,
@@ -461,6 +504,7 @@ func serve() {
 	// External package background jobs run on their declared intervals;
 	// the first overdue pass runs at startup so a restart loses no jobs.
 	go wasm.NewScheduler(db, wasmService.InvokeJob, time.Minute, logger).Run(shutdownCtx)
+	go wasm.NewRealtimeScheduler(db, wasmService.InvokeJob, logger).Run(shutdownCtx)
 	// Refresh the marketplace in the background at startup so a fresh
 	// boot picks up the current catalog without delaying traffic. The
 	// bundled snapshot serves until the refresh lands.
@@ -490,6 +534,12 @@ func serve() {
 				}
 				deviceService.ExpireAirplaySessions(shutdownCtx)
 				handler.ReconcileAirplaySessions(shutdownCtx)
+				if err := authService.PurgeExpiredSessions(shutdownCtx); err != nil {
+					logger.Error("session purge failed", "error", err)
+				}
+				if err := authService.PurgeExpiredChallenges(shutdownCtx); err != nil {
+					logger.Error("challenge purge failed", "error", err)
+				}
 				updateService.Cleanup(shutdownCtx, cfg.Updates.RetentionDays)
 				// The catalog refreshes itself while stale; an
 				// operator's manual refresh stays available for

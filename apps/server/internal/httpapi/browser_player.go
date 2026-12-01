@@ -7,6 +7,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"github.com/tilecast/tilecast/apps/server/internal/authz"
 	"github.com/tilecast/tilecast/apps/server/internal/devices"
 )
 
@@ -72,6 +73,7 @@ func browserPlayerRoute(path string) bool {
 	}
 	return strings.HasPrefix(path, "/api/v1/player/assets/") || strings.HasPrefix(path, "/api/v1/player/span-panels/") ||
 		strings.HasPrefix(path, "/api/v1/player/browser/") ||
+		strings.HasPrefix(path, "/api/v1/player/packages/") ||
 		strings.HasPrefix(path, "/api/v1/player/commands/") && (strings.HasSuffix(path, "/acknowledge") || strings.HasSuffix(path, "/result"))
 }
 
@@ -156,6 +158,22 @@ func (s *server) browserEnroll(w http.ResponseWriter, r *http.Request) {
 	writeBrowserSession(w, session, http.StatusCreated)
 }
 
+func (s *server) browserBinding(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Registration devices.BrowserRegistration `json:"registration"`
+	}
+	if err := decodeJSON(w, r, &body); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
+		return
+	}
+	binding, err := s.devices.LookupBrowserBinding(r.Context(), body.Registration)
+	if err != nil {
+		s.writeDeviceError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"data": binding})
+}
+
 func (s *server) browserChallenge(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		SlotID    uuid.UUID `json:"slotId"`
@@ -227,8 +245,19 @@ func (s *server) createBrowserSlot(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
 		return
 	}
-	principal, _ := principalOf(r)
-	launch, err := s.devices.CreateBrowserSlot(r.Context(), principal.User.ID, devices.PairingApproval{Name: body.Name, LocationID: body.LocationID, RoomName: body.RoomName, RoomNumber: body.RoomNumber, Description: body.Description})
+	principal, ok := principalOf(r)
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "authentication_required", "Authentication is required.")
+		return
+	}
+	launch, err := s.devices.CreateBrowserSlot(r.Context(), principal.User.ID, devices.PairingApproval{
+		Name: body.Name, LocationID: body.LocationID, RoomName: body.RoomName, RoomNumber: body.RoomNumber, Description: body.Description,
+		Authorize: s.pairingDecision(authz.ActorFor(principal)),
+	})
+	if isAuthzError(err) {
+		s.writeAuthzError(w, r, err, notFoundAnswer{"not_found", "The requested location was not found."})
+		return
+	}
 	if err != nil {
 		s.writeDeviceError(w, r, err)
 		return
@@ -292,6 +321,7 @@ func (s *server) mountBrowserPlayer(api chi.Router) {
 		browser.Use(s.browserBoundary)
 		browser.With(s.pairingRateLimit).Post("/recover", s.browserRecover)
 		browser.With(s.pairingRateLimit).Post("/enroll", s.browserEnroll)
+		browser.With(s.authRateLimit).Post("/binding", s.browserBinding)
 		browser.With(s.authRateLimit).Post("/challenge", s.browserChallenge)
 		browser.With(s.authRateLimit).Post("/renew", s.browserRenew)
 		browser.Get("/session", s.browserSession)

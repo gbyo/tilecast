@@ -11,15 +11,19 @@ import { LinkButton, Steps } from "@astrojs/starlight/components";
 
 Follow this path to start Tilecast Server and pair one display. After that, use Studio to assign content.
 
-One Tilecast installation represents one organization.
+One Tilecast installation represents one organization. Find the Server and Player installation options on the [download page](../download/).
 
 Not sure where to run the server or how your displays will reach it? [Find the right setup for you](../setup/) first. The Setup Advisor asks a few questions and gives you a checklist of guides.
+
+If you still need to choose a TV, PC, or other Player device, see the [hardware and setup guides](../guides/).
 
 ## Before you start
 
 - A host that can run Docker Engine and Docker Compose v2.
-- A display that can run Tilecast Player on Android TV, Google TV, Fire TV, or Linux x86_64.
+- A display that can run Tilecast Player on Android TV, Google TV, Fire TV, Linux (x86_64 or aarch64), or Windows.
 - A network path between the display and the server.
+
+Windows 10/11 (x64 or ARM64) also runs a native Player. See [Install Tilecast Player on Windows](../players/install-windows/) for prerequisites.
 
 Use an HTTPS address when a Player connects over the public internet. A private LAN can use a local address over HTTP.
 
@@ -28,7 +32,7 @@ Use an HTTPS address when a Player connects over the public internet. A private 
 <Steps>
 
 1. [Install Tilecast Server](../installation/). On first visit, enter your organization name and create the first Owner account.
-2. [Install Tilecast Player](../players/). Choose the Android or Linux guide for your display.
+2. [Install Tilecast Player](../players/). Choose the Android or Linux guide for a production setup, or the Windows guide for preview testing when a release becomes available.
 3. [Pair the display](../players/pair-a-display/). An Owner or Administrator approves the request in **Screens** > **Fleet**.
 4. [Put content on a screen](../studio/). A new screen waits for a playlist or published Layout assignment.
 
@@ -36,7 +40,7 @@ Use an HTTPS address when a Player connects over the public internet. A private 
 
 A pairing code expires after ten minutes. If it expires before approval, request a new code from the Player.
 
-The Android Player opens a required commissioning checklist after its first enrollment. Finish that checklist before expecting normal playback; the [Android Player guide](../players/install-android/) explains the steps.
+The Android Player starts playback right after approval. The [Android Player guide](../players/install-android/) covers optional permissions and the maintenance menu.
 
 <Screenshot
   src={screenshot}

@@ -1,23 +1,37 @@
 package httpapi
 
 import (
+	"bytes"
+	_ "embed"
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/tilecast/tilecast/apps/server/internal/auth"
 )
 
-const defaultLoginBackgroundURL = "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&fm=jpg&q=82&w=2400"
+// defaultLoginBackground is built-in artwork, so the sign-in page needs no
+// external host when no background is configured.
+//
+//go:embed assets/login-background.webp
+var defaultLoginBackground []byte
+
+func serveDefaultLoginBackground(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "image/webp")
+	w.Header().Set("Cache-Control", "public, max-age=300")
+	http.ServeContent(w, r, "login-background.webp", time.Time{}, bytes.NewReader(defaultLoginBackground))
+}
 
 func (s *server) loginBackgroundRoutes(next http.Handler) http.Handler {
 	router := chi.NewRouter()
 	router.Get("/api/v1/auth/background", s.loginBackgroundImage)
 	router.Head("/api/v1/auth/background", s.loginBackgroundImage)
 	router.With(s.requireSession).Get("/api/v1/settings/login-background", s.getLoginBackground)
-	router.With(s.requireSession, s.requireRoles("owner", "administrator"), s.requireCSRF).Put("/api/v1/settings/login-background", s.putLoginBackground)
-	router.With(s.requireSession, s.requireRoles("owner", "administrator"), s.requireCSRF).Delete("/api/v1/settings/login-background", s.deleteLoginBackground)
+	router.With(s.requireSession, s.requireCapability(auth.CapSettingsManage), s.requireCSRF).Put("/api/v1/settings/login-background", s.putLoginBackground)
+	router.With(s.requireSession, s.requireCapability(auth.CapSettingsManage), s.requireCSRF).Delete("/api/v1/settings/login-background", s.deleteLoginBackground)
 	router.NotFound(next.ServeHTTP)
 	router.MethodNotAllowed(next.ServeHTTP)
 	return router
@@ -27,7 +41,7 @@ func (s *server) loginBackgroundImage(w http.ResponseWriter, r *http.Request) {
 	var assetID uuid.UUID
 	err := s.db.QueryRow(r.Context(), `SELECT background_asset_id FROM organization_login_branding WHERE background_asset_id IS NOT NULL LIMIT 1`).Scan(&assetID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		http.Redirect(w, r, defaultLoginBackgroundURL, http.StatusTemporaryRedirect)
+		serveDefaultLoginBackground(w, r)
 		return
 	}
 	if err != nil {
@@ -36,7 +50,7 @@ func (s *server) loginBackgroundImage(w http.ResponseWriter, r *http.Request) {
 	}
 	delivery, err := s.media.Preview(r.Context(), assetID)
 	if err != nil {
-		http.Redirect(w, r, defaultLoginBackgroundURL, http.StatusTemporaryRedirect)
+		serveDefaultLoginBackground(w, r)
 		return
 	}
 	w.Header().Set("Cache-Control", "public, max-age=300")

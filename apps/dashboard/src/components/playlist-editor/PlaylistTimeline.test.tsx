@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   cleanup,
+  createEvent,
   fireEvent,
   render,
   screen,
@@ -11,7 +12,10 @@ import {
 import type { PlaylistItem } from "../../api/types";
 import { PlaylistTimeline } from "./PlaylistTimeline";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 function item(
   id: string,
@@ -68,10 +72,13 @@ const row = (name: string) =>
     .getByRole("button", { name: `Inspect ${name}` })
     .closest("[data-playlist-item]") as HTMLElement;
 
-const menuLabels = () =>
+const menuLabels = (): [string, boolean][] =>
   screen
     .getAllByRole("menuitem")
-    .map((entry) => [entry.textContent, entry.hasAttribute("data-disabled")]);
+    .map((entry) => [
+      entry.textContent ?? "",
+      entry.hasAttribute("data-disabled"),
+    ]);
 
 describe("PlaylistTimeline rows", () => {
   it("renders each entry as a list item with quiet one-line metadata", () => {
@@ -123,11 +130,23 @@ describe("PlaylistTimeline rows", () => {
 
 describe("PlaylistTimeline row actions", () => {
   it("offers the same commands from the overflow menu and the context menu", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(any-hover: hover) and (any-pointer: fine)",
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
     const handlers = renderTimeline();
 
     fireEvent.click(screen.getByRole("button", { name: "Actions for Alpha" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Move" }));
     await screen.findByRole("menuitem", { name: /Move to bottom/ });
-    const dropdown = menuLabels();
+    const dropdown = menuLabels()
+      .filter(([, disabled]) => !disabled)
+      .map(([label]) => label.replace(/Alt\+.*$/, ""));
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: "Escape",
+    });
     fireEvent.keyDown(document.activeElement ?? document.body, {
       key: "Escape",
     });
@@ -136,12 +155,15 @@ describe("PlaylistTimeline row actions", () => {
     );
 
     fireEvent.contextMenu(row("Alpha"));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Move" }));
     await screen.findByRole("menuitem", { name: /Move to bottom/ });
-    expect(menuLabels()).toEqual(dropdown);
-    // The first row cannot move further up.
-    expect(screen.getByRole("menuitem", { name: /Move up/ })).toHaveAttribute(
-      "data-disabled",
-    );
+    expect(
+      menuLabels().map(([label]) => label.replace(/Alt\+.*$/, "")),
+    ).toEqual(dropdown);
+    // The context menu omits commands that cannot run on the first row.
+    expect(
+      screen.queryByRole("menuitem", { name: /Move up/ }),
+    ).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("menuitem", { name: /Move to bottom/ }));
     expect(handlers.onMoveToEdge).toHaveBeenCalledWith("a", "bottom");
@@ -150,14 +172,19 @@ describe("PlaylistTimeline row actions", () => {
   it("moves and removes from the visible overflow menu", async () => {
     const handlers = renderTimeline();
     fireEvent.click(screen.getByRole("button", { name: "Actions for Beta" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Move" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: /Move up/ }));
     expect(handlers.onMove).toHaveBeenCalledWith("b", -1);
+    // Reopening while the first menu is still closing can hit a stale item.
+    await vi.waitFor(() =>
+      expect(screen.queryByRole("menuitem")).not.toBeInTheDocument(),
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Actions for Beta" }));
     fireEvent.click(
       await screen.findByRole("menuitem", { name: /Remove from playlist/ }),
     );
-    expect(handlers.onRemove).toHaveBeenCalledWith("b");
+    await vi.waitFor(() => expect(handlers.onRemove).toHaveBeenCalledWith("b"));
   });
 
   it("only offers Inspect when the timeline cannot be edited", async () => {
@@ -192,20 +219,60 @@ describe("PlaylistTimeline row actions", () => {
     expect(handlers.onMoveToEdge).not.toHaveBeenCalled();
   });
 
-  it("reorders by dragging the handle onto another row", () => {
+  it("shows and commits an explicit before/after drop position", () => {
     const handlers = renderTimeline();
     const data = new Map<string, string>();
     const dataTransfer = {
       setData: (type: string, value: string) => data.set(type, value),
       getData: (type: string) => data.get(type) ?? "",
       effectAllowed: "",
+      dropEffect: "",
     };
+    const alpha = row("Alpha");
+    vi.spyOn(alpha, "getBoundingClientRect").mockReturnValue({
+      x: 0,
+      y: 100,
+      top: 100,
+      left: 0,
+      right: 400,
+      bottom: 140,
+      width: 400,
+      height: 40,
+      toJSON: () => ({}),
+    });
+
     fireEvent.dragStart(screen.getByRole("button", { name: "Reorder Gamma" }), {
       dataTransfer,
     });
     expect(handlers.onDragStart).toHaveBeenCalledWith("c");
-    fireEvent.drop(row("Alpha"), { dataTransfer });
-    expect(handlers.onDrop).toHaveBeenCalledWith(expect.anything(), "a");
+    expect(data.get("application/x-tilecast-playlist-item")).toBe("c");
+
+    const fireDragAt = (type: "dragOver" | "drop", clientY: number) => {
+      const event = createEvent[type](alpha, { dataTransfer });
+      Object.defineProperty(event, "clientY", { value: clientY });
+      fireEvent(alpha, event);
+    };
+
+    fireDragAt("dragOver", 105);
+    expect(alpha.className).toContain("before:top-0");
+    fireDragAt("drop", 105);
+    expect(handlers.onDrop).toHaveBeenCalledWith(
+      expect.anything(),
+      "a",
+      "before",
+    );
+
+    fireEvent.dragStart(screen.getByRole("button", { name: "Reorder Gamma" }), {
+      dataTransfer,
+    });
+    fireDragAt("dragOver", 135);
+    expect(alpha.className).toContain("after:bottom-0");
+    fireDragAt("drop", 135);
+    expect(handlers.onDrop).toHaveBeenLastCalledWith(
+      expect.anything(),
+      "a",
+      "after",
+    );
   });
 });
 

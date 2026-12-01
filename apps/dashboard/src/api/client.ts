@@ -1,5 +1,17 @@
-import type { ScreenScope, ScreenScopes, PlayerReleaseImport } from "./types";
+import type { PlayerReleaseImport } from "./types";
 import { ApiError } from "./errors";
+import {
+  createRole,
+  deleteRole,
+  getMyAccess,
+  getUserScreenScopes,
+  putUserScreenScopes,
+  getUserContentAccess,
+  listCapabilities,
+  listRoles,
+  putUserContentAccess,
+  updateRole,
+} from "./domains/access";
 import {
   createBrowserPlayer,
   browserPlayerSlot,
@@ -25,6 +37,7 @@ import {
   renewScreenPreview,
   resolvePairing,
   revokeScreen,
+  screenLiveStreamH264Url,
   screenLiveStreamUrl,
   screenPreviewImageUrl,
   setScreenEnabled,
@@ -146,6 +159,7 @@ import {
   createIntegrationToken,
   createNotificationWebhook,
   createUpdateDeployment,
+  previewUpdateDeployment,
   deleteBackup,
   deleteNotificationWebhook,
   deletePlayerRelease,
@@ -398,9 +412,15 @@ export const api = {
     image: Blob,
     csrfToken: string,
     signal?: AbortSignal,
+    // The asset updatedAt the image was rendered from. The server refuses the image when the
+    // Widget has been edited since, so a stale capture is never stored as current.
+    options?: { renderedUpdatedAt?: string },
   ) => {
+    const query = options?.renderedUpdatedAt
+      ? `?${new URLSearchParams({ renderedUpdatedAt: options.renderedUpdatedAt })}`
+      : "";
     const response = await fetch(
-      `/api/v1/widgets/${encodeURIComponent(id)}/preview-image`,
+      `/api/v1/widgets/${encodeURIComponent(id)}/preview-image${query}`,
       {
         method: "PUT",
         credentials: "same-origin",
@@ -511,6 +531,7 @@ export const api = {
     }),
   updateDeployments: listUpdateDeployments,
   updateDeployment: getUpdateDeployment,
+  previewUpdateDeployment,
   retryUpdateScreen,
   createUpdateDeployment,
   cancelUpdateDeployment,
@@ -558,20 +579,16 @@ export const api = {
   restoreCampaignRelease,
   publishCampaign,
   archiveCampaign,
-  // Per-user screen scopes stay on the raw request: the server exposes no
-  // screen-scopes route for them, so they cannot enter the typed contract.
-  userScreenScopes: (userId: string) =>
-    request<ScreenScopes>(`/users/${userId}/screen-scopes`),
-  putUserScreenScopes: (
-    userId: string,
-    scopes: ScreenScope[],
-    csrfToken: string,
-  ) =>
-    request<ScreenScopes>(`/users/${userId}/screen-scopes`, {
-      method: "PUT",
-      headers: { "X-CSRF-Token": csrfToken },
-      body: JSON.stringify({ scopes }),
-    }),
+  userScreenScopes: getUserScreenScopes,
+  putUserScreenScopes,
+  roles: listRoles,
+  capabilityCatalog: listCapabilities,
+  createRole,
+  updateRole,
+  deleteRole,
+  userContentAccess: getUserContentAccess,
+  putUserContentAccess,
+  myAccess: getMyAccess,
   integrationTokens: listIntegrationTokens,
   createIntegrationToken,
   revokeIntegrationToken,
@@ -662,6 +679,7 @@ export const api = {
   screenPreviewImageUrl,
   startLiveStream,
   renewLiveStream,
+  screenLiveStreamH264Url,
   screenLiveStreamUrl,
   screenReliability: getScreenReliability,
   screenPlayerHistory: listScreenPlayerHistory,

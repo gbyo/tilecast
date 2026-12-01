@@ -1,7 +1,9 @@
 {
   "media": {
     "action": {
-      "deletePermanently": "Eliminar de forma permanente"
+      "deletePermanently": "Eliminar de forma permanente",
+      "editDetails": "Editar detalles",
+      "organize": "Organizar…"
     },
     "archiveDialog": {
       "description": "Los elementos archivados permanecen disponibles hasta que los restaures o los elimines de forma permanente.",
@@ -251,7 +253,12 @@
       "queueLabel": "Cola de subidas",
       "resumePrompt": "Selecciona el mismo archivo para reanudar la subida.",
       "retryResume": "Reintentar o reanudar {{name}}",
-      "title": "Subidas"
+      "title": "Subidas",
+      "destinationLabel": "Subir a",
+      "chooseFolder": "Elige una carpeta",
+      "destinationOption": "Subir a {{name}}",
+      "chooseFolderFirst": "Elige primero una carpeta de destino.",
+      "noWritableFolder": "No hay ninguna carpeta disponible para subir archivos. Pide a un administrador que te dé acceso a una."
     },
     "website": {
       "advancedSettings": "Ajustes avanzados del sitio web",
@@ -631,7 +638,9 @@
       "noResults": "Ningún widget coincide con esta búsqueda.",
       "noMatch": "Ninguna app o widget coincide con “{{search}}”.",
       "sourcePlugin": "Plugin · {{name}}",
-      "requiresPlugin": "Requiere {{name}}"
+      "requiresPlugin": "Requiere {{name}}",
+      "pluginChecking": "Comprobando si {{name}} está instalado",
+      "pluginUnknown": "No se puede confirmar que {{name}} esté instalado"
     },
     "preview": {
       "webUnavailable": "URL de presentación web no disponible.",
@@ -942,7 +951,8 @@
         "listEntry": "{{label}} {{index}}",
         "removeEntry": "Quitar {{label}} {{index}}",
         "addEntry": "Añadir entrada",
-        "noEntries": "Ninguna"
+        "noEntries": "Ninguna",
+        "tilecastFont": "Fuente de Tilecast"
       },
       "data": {
         "none": "Sin datos conectados",
@@ -1033,6 +1043,9 @@
         "configurationProblem": "La vista previa todavía no puede mostrar esta configuración.",
         "renderFailed": "Este widget no se pudo mostrar en la vista previa.",
         "webInvalid": "Studio no puede previsualizar esta dirección.",
+        "canvaUnverified": "URL validada; no se pudo verificar la vista previa. Si está vacía o bloqueada, abre Canva y publica una inserción pública desde Compartir > Ver todo > Insertar. Los diseños privados requieren iniciar sesión y no pueden reproducirse sin supervisión. Prueba en el Player de destino antes de asignar.",
+        "openCanva": "Abrir en Canva",
+        "canvaRestricted": "La política de seguridad de Studio bloquea los marcos de Canva. Abre Canva para comprobar la inserción pública. Los Players compatibles usan vistas web aisladas; prueba la reproducción en el Player de destino. También puedes exportar una imagen, un vídeo o un PDF y subirlo como contenido multimedia.",
         "webNoAddress": "Introduce una dirección web para verla aquí.",
         "webUnavailable": "Vista previa no disponible. Las pantallas muestran esta integración en una vista aislada del reproductor.",
         "webViewOnly": "Las vistas previas web en vivo requieren permiso para editar widgets. Las pantallas muestran esta página en una vista aislada del reproductor."
@@ -1078,6 +1091,11 @@
   },
   "dataSources": {
     "deleteSuccess": "Fuente de datos eliminada.",
+    "saved": {
+      "created": "Fuente de datos creada.",
+      "updated": "Fuente de datos actualizada."
+    },
+    "duplicated": "Fuente de datos duplicada.",
     "calendar": {
       "addCalendar": "Agregar calendario",
       "calendarsLegend": "Calendarios",
@@ -1130,6 +1148,8 @@
       "setupGuidance": "Guía de configuración de la fuente de datos",
       "sourcePlugin": "Plugin · {{name}}",
       "requiresPlugin": "Requiere {{name}}",
+      "pluginChecking": "Comprobando si {{name}} está instalado",
+      "pluginUnknown": "No se puede confirmar que {{name}} esté instalado",
       "sourcePackage": "Paquete · {{name}}"
     },
     "detail": {
@@ -1270,19 +1290,28 @@
       "columnFallback": "columna {{index}}",
       "columnKey": "Clave",
       "columnLabel": "Etiqueta",
-      "columnsLegend": "Columnas",
       "columnType": "Tipo",
+      "columnsLegend": "Columnas",
       "currency": "Moneda",
       "currencyHint": "Introduce un código ISO 4217 de tres letras, como EUR, GBP o JPY.",
       "dateAware": "Selección por fecha",
       "dateField": "Campo de fecha",
       "description": "Mantén un pequeño conjunto de datos tipado directamente en Tilecast Studio.",
+      "entryMode": "Modo de entrada",
       "removeColumn": "Quitar",
       "removeRow": "Quitar fila {{index}}",
       "rowsLegend": "Filas ({{rows}}/200)",
       "selectByLocalDate": "Seleccionar filas según la fecha local del reproductor",
       "selectDateColumn": "Selecciona una columna de fecha",
       "selection": "Selección",
+      "simpleList": "Lista simple",
+      "simpleListUnavailable": "La lista simple solo está disponible con una columna de texto y sin celdas multilínea.",
+      "tableMode": "Tabla",
+      "textListCount": "Entradas: {{count}}/200",
+      "textListHint": "Escribe o pega una entrada por línea. Se omiten las líneas vacías y se conserva el orden.",
+      "textListLabel": "Entradas de texto",
+      "textListTooLong": "Cada entrada puede tener como máximo 500 caracteres.",
+      "textListTooMany": "La lista admite como máximo 200 líneas no vacías.",
       "titleCreate": "Crear fuente de datos de tabla manual",
       "titleEdit": "Editar fuente de datos de tabla manual",
       "typeForColumn": "Tipo para {{label}}"

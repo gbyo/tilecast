@@ -321,6 +321,10 @@
       "outside_active_hours_text": {
         "title": "Texto personalizado",
         "description": "Texto centrado mostrado fuera del horario activo. Si está vacío, Tilecast usa el texto del pie de marca."
+      },
+      "outside_active_hours_wake_animation": {
+        "title": "Reproducir la animación de inicio cuando empieza el horario activo",
+        "description": "Cuando el reproductor vuelve de la pantalla de fuera de horario, reproduce la animación de inicio de Tilecast antes de mostrar el contenido. Se aplica al logotipo animado, al texto personalizado y a la pantalla negra."
       }
     },
     "managed_kiosk": {
@@ -647,6 +651,7 @@
     "items": {
       "general": "General",
       "branding": "Marca",
+      "fonts": "Fuentes",
       "users": "Usuarios",
       "security": "Seguridad de inicio de sesión",
       "locations": "Ubicaciones",
@@ -669,7 +674,8 @@
       "integrations": "Tokens de integración",
       "import-export": "Importar y exportar",
       "dependency-graph": "Explorador de dependencias",
-      "preferences": "Preferencias"
+      "preferences": "Preferencias",
+      "roles": "Roles"
     },
     "sections": {
       "general": {
@@ -679,6 +685,10 @@
       "branding": {
         "title": "Marca",
         "description": "Identidad de la organización y la apariencia alternativa que muestran los reproductores."
+      },
+      "fonts": {
+        "title": "Fuentes",
+        "description": "Tipografías que su organización puede elegir para el texto de los diseños. Los reproductores descargan una fuente solo cuando el contenido publicado la usa."
       },
       "users": {
         "title": "Usuarios",
@@ -771,6 +781,10 @@
       "preferences": {
         "title": "Preferencias",
         "description": "Preferencias de apariencia y flujo de trabajo para tu cuenta de Studio."
+      },
+      "roles": {
+        "title": "Roles",
+        "description": "Decide qué puede hacer cada persona. Usa los roles integrados o crea los tuyos y asígnalos en la página Usuarios."
       }
     }
   },
@@ -1061,6 +1075,7 @@
     }
   },
   "retention": {
+    "saved": "Ajustes de retención de actividad guardados.",
     "title": "Retención de actividad",
     "description": "La limpieza se ejecuta en lotes acotados en segundo plano y respeta los límites estrictos del despliegue.",
     "save": "Guardar retención",
@@ -1084,6 +1099,8 @@
     }
   },
   "branding": {
+    "loginBackgroundSaved": "Fondo de inicio de sesión guardado.",
+    "loginBackgroundRemoved": "Fondo de inicio de sesión eliminado.",
     "title": "Imágenes de la organización",
     "description": "Sube imágenes desde este dispositivo. Tilecast guarda el recurso elegido internamente.",
     "logo": {
@@ -1109,6 +1126,47 @@
     "remove": "Quitar"
   },
   "backups": {
+    "kinds": {
+      "manual": "Manual",
+      "scheduled": "Programada",
+      "preRestore": "Antes de restaurar",
+      "imported": "Importada"
+    },
+    "verification": {
+      "unverified": "Sin verificar",
+      "failed": "Verificación fallida"
+    },
+    "jobKinds": {
+      "backup": "Copia de seguridad",
+      "verify": "Verificación",
+      "restore": "Restauración"
+    },
+    "jobStatuses": {
+      "queued": "En cola",
+      "running": "En curso",
+      "succeeded": "Completada",
+      "failed": "Fallida",
+      "cancelled": "Cancelada"
+    },
+    "phases": {
+      "checking_disk_space": "Comprobando el espacio en disco",
+      "database_snapshot": "Guardando la base de datos",
+      "pre_restore_backup": "Creando copia previa a la restauración",
+      "finalizing_archive": "Finalizando el archivo",
+      "verifying": "Verificando",
+      "verifying_archive": "Verificando el archivo",
+      "staging_files": "Preparando archivos",
+      "restoring_database": "Restaurando la base de datos",
+      "activating_files": "Activando archivos",
+      "validating": "Validando",
+      "finalizing": "Finalizando",
+      "complete": "Completado"
+    },
+    "triggers": {
+      "manual": "Manual",
+      "scheduled": "Programada",
+      "preRestore": "Antes de restaurar"
+    },
     "ownerOnly": "Solo el propietario puede gestionar las copias.",
     "loading": "Cargando copias…",
     "loadError": "No se pudieron cargar las copias.",
@@ -1234,6 +1292,119 @@
     }
   },
   "updates": {
+    "console": {
+      "incompatibleTargets": "Pantallas incompatibles: {{count}}.",
+      "playerFamily": "Familia de reproductor",
+      "families": {
+        "android": "Android",
+        "linux": "Linux heredado",
+        "edge": "Tilecast Edge",
+        "windows": "Windows"
+      },
+      "status": {
+        "active": "Activo",
+        "paused": "En pausa",
+        "completed": "Completado",
+        "cancelled": "Cancelado"
+      },
+      "deployments": "Despliegues",
+      "releases": "Versiones",
+      "workspaceViews": "Vistas de actualizaciones",
+      "fleetCount": "{{count}} pantallas",
+      "fleetCount_one": "{{count}} pantalla",
+      "fleetCount_other": "{{count}} pantallas",
+      "fleetCount_many": "{{count}} pantallas",
+      "targetCount": "{{count}} pantallas",
+      "targetCount_one": "{{count}} pantalla",
+      "targetCount_other": "{{count}} pantallas",
+      "targetCount_many": "{{count}} pantallas",
+      "selectedCount": "{{count}} pantallas seleccionadas",
+      "selectedCount_one": "{{count}} pantalla seleccionada",
+      "selectedCount_other": "{{count}} pantallas seleccionadas",
+      "selectedCount_many": "{{count}} pantallas seleccionadas",
+      "activeDeployments": "Despliegues activos y pendientes de atención",
+      "recentDeployments": "Despliegues recientes",
+      "noHistory": "No hay despliegues completados",
+      "noHistoryHint": "Los despliegues completados aparecen aquí.",
+      "viewRollout": "Ver despliegue",
+      "sync": "Sincronizar versiones",
+      "synced": "Catálogo de versiones sincronizado.",
+      "more": "Más acciones",
+      "continue": "Continuar",
+      "step": "{{stage}} de 3 — {{title}}",
+      "steps": {
+        "release": "Versión",
+        "targets": "Destinos",
+        "rollout": "Despliegue"
+      },
+      "stepHints": {
+        "release": "Elige un archivo verificado. Su arquitectura debe coincidir con las pantallas.",
+        "targets": "Busca pantallas o Grupos de pantallas. Tilecast comprueba cada pantalla incluida.",
+        "rollout": "Elige cuándo instalar y revisa el despliegue antes de iniciarlo."
+      },
+      "noReadyRelease": "Prepara una versión en la vista Versiones antes de desplegarla.",
+      "prepareFirst": "Preparar y verificar antes de desplegar",
+      "screens": "Pantallas",
+      "noTargetMatch": "No hay destinos coincidentes",
+      "groupMembers": "{{count}} miembros · {{eligible}} compatibles",
+      "checkingCompatibility": "Comprobando compatibilidad…",
+      "selectEligible": "Seleccionar todos los aptos",
+      "removeTarget": "Quitar {{name}}",
+      "modeHints": {
+        "install_now": "Descargar, verificar y solicitar la instalación ahora.",
+        "download_only": "Preparar la actualización en cada pantalla sin instalarla.",
+        "maintenance_window": "Descargar ahora e instalar a partir de la hora elegida."
+      },
+      "windowHint": "Hora local de este navegador. Los reproductores instalan a partir de ese momento.",
+      "futureWindow": "Elige una fecha y hora futuras.",
+      "canaryRollout": "Despliegue canario",
+      "canaryHint": "Actualiza primero un grupo pequeño. Continúa solo cuando todos tengan éxito.",
+      "invalidCanary": "Usa entre 1 y 50 pantallas canarias, menos que los destinos aptos. Quita las pantallas ya actualizadas antes de usar canarios.",
+      "canarySummary": "{{count}} pantallas canarias",
+      "canarySummary_one": "{{count}} pantalla canaria",
+      "canarySummary_other": "{{count}} pantallas canarias",
+      "canarySummary_many": "{{count}} pantallas canarias",
+      "canaryPhase": "Etapa del despliegue: {{phase}}",
+      "waitingCanary": "Esperando al canario",
+      "review": "Revisión del despliegue",
+      "blockedTitle": "Las pantallas seleccionadas no pueden recibir esta versión",
+      "offlineWarning": "{{count}} pantallas no tienen latido reciente. Las órdenes esperan la reconexión y caducan a los siete días.",
+      "offlineWarning_one": "{{count}} pantalla no tiene latido reciente. La orden espera la reconexión y caduca a los siete días.",
+      "offlineWarning_other": "{{count}} pantallas no tienen latido reciente. Las órdenes esperan la reconexión y caducan a los siete días.",
+      "offlineWarning_many": "{{count}} pantallas no tienen latido reciente. Las órdenes esperan la reconexión y caducan a los siete días.",
+      "currentWarning": "{{count}} pantallas ya tienen esta versión o una posterior. No reciben una orden de actualización.",
+      "currentWarning_one": "{{count}} pantalla ya tiene esta versión o una posterior. No recibe una orden de actualización.",
+      "currentWarning_other": "{{count}} pantallas ya tienen esta versión o una posterior. No reciben una orden de actualización.",
+      "currentWarning_many": "{{count}} pantallas ya tienen esta versión o una posterior. No reciben una orden de actualización.",
+      "configureSource": "Configurar origen",
+      "sourceHint": "El acceso a GitHub es opcional. Las cargas firmadas funcionan sin GitHub.",
+      "deviceFlowHint": "Activa Device Flow en la aplicación OAuth. GitHub también requiere una URL de retorno; sirve la del repositorio Tilecast.",
+      "uploadHint": "Selecciona el archivo, su manifiesto firmado y la firma separada. El servidor debe verificarlos.",
+      "fileTooLarge": "{{name}} no debe superar {{size}}.",
+      "verifyingRelease": "Verificando la versión firmada…",
+      "artifact": "Archivo del reproductor",
+      "manifest": "Manifiesto",
+      "signature": "Firma",
+      "releaseLibrary": "Biblioteca de versiones",
+      "checked": "Comprobado {{time}}",
+      "noReleases": "No hay versiones disponibles",
+      "noReleasesHint": "Sincroniza GitHub o carga una versión firmada desde Más acciones.",
+      "prepareRequested": "Descarga del archivo solicitada.",
+      "prepareArtifact": "Preparar archivo",
+      "deployArtifact": "Desplegar {{architecture}}",
+      "releaseCommands": "Acciones para {{version}} {{architecture}}",
+      "deploymentUsage": "{{count}} despliegues · {{active}} activos",
+      "technicalDetails": "Detalles técnicos",
+      "versionCode": "Código de versión",
+      "sha256": "SHA-256",
+      "verification": "Verificación",
+      "fullyVerified": "Archivo y manifiesto verificados",
+      "manifestVerified": "Firma del manifiesto verificada",
+      "certificate": "SHA-256 del certificado de firma",
+      "releaseNotes": "Notas de la versión",
+      "noNotes": "No hay notas de la versión.",
+      "trustedKeyMissing": "Configura la clave pública de confianza en el servidor antes de importar versiones."
+    },
     "states": {
       "held": {
         "label": "En espera de canarias",
@@ -1295,7 +1466,7 @@
       },
       "incompatible": {
         "label": "Incompatible",
-        "detail": "Esta versión no puede ejecutarse en la versión de Android de esta pantalla."
+        "detail": "Esta versión no es compatible con los requisitos del dispositivo de esta pantalla."
       },
       "unknown": {
         "label": "Desconocido",
@@ -1655,7 +1826,7 @@
     "saved": "Red de presentación guardada.",
     "deleted": "Red de presentación eliminada.",
     "saveError": "No se pudo guardar la red de presentación.",
-    "manageOnly": "Solo propietarios y administradores pueden gestionar las redes de presentación.",
+    "manageOnly": "Para gestionar las redes de presentación se necesita la capacidad Administrar redes de presentación y acceso a todas las pantallas.",
     "title": "Wi-Fi temporal para presentaciones locales",
     "description": "Las redes de presentación permiten que reproductores Linux compatibles se unan a Wi-Fi solo mientras una sesión de AirPlay lo necesita. Ethernet sigue siendo la vía normal para el tráfico de Tilecast, descargas y distribución de video en grupo.",
     "credentialsUnavailable": "Las credenciales no están disponibles en este servidor.",
@@ -1850,6 +2021,200 @@
       "imported": "Ajustes importados.",
       "noDocument": "Elija un archivo de ajustes antes de validar.",
       "invalidDocument": "Ese archivo no es una exportación de ajustes de Tilecast."
+    }
+  },
+  "fonts": {
+    "addGoogle": "Agregar desde Google Fonts",
+    "upload": "Subir archivos de fuente",
+    "loading": "Cargando fuentes…",
+    "empty": "Todavía no hay fuentes de la organización",
+    "emptyHint": "Agregue una familia desde Google Fonts o suba sus propios archivos TTF u OTF. Luego el texto de los diseños podrá usarla.",
+    "sourceGoogle": "Google Fonts",
+    "sourceUpload": "Subida",
+    "sample": "El veloz murciélago hindú comía feliz cardillo y kiwi 0123456789",
+    "licenseAttested": "Derechos confirmados al subir",
+    "files_one": "{{count}} archivo",
+    "files_many": "{{count}} archivos",
+    "files_other": "{{count}} archivos",
+    "deleteFamily": "Quitar {{family}}",
+    "deleteTitle": "¿Quitar {{family}}?",
+    "deleteDescription": "Los diseños que usan esta fuente deben elegir otra primero. Las pantallas conservan su copia hasta su próxima actualización.",
+    "deleted": "Se quitó {{family}}",
+    "added": "Se agregó {{family}}",
+    "offlineNote": "Tilecast guarda todas las fuentes en este servidor. Los reproductores descargan una fuente junto con el contenido que la usa y la conservan para reproducir sin conexión. Ni los reproductores ni Studio se conectan con Google.",
+    "categories": {
+      "all": "Todas las categorías",
+      "sans-serif": "Sans serif",
+      "serif": "Serif",
+      "display": "Decorativa",
+      "handwriting": "Manuscrita",
+      "monospace": "Monoespaciada",
+      "icons": "Iconos"
+    },
+    "google": {
+      "title": "Agregar desde Google Fonts",
+      "description": "Elija una familia. Este servidor copia los archivos una sola vez; después nada depende de Google.",
+      "searchLabel": "Buscar familias",
+      "searchPlaceholder": "Nombre de la familia",
+      "categoryLabel": "Categoría",
+      "loading": "Cargando el catálogo…",
+      "results_one": "{{count}} familia",
+      "results_many": "{{count}} familias",
+      "results_other": "{{count}} familias",
+      "more": "Mostrar más",
+      "variable": "Variable",
+      "styles_one": "{{count}} grosor",
+      "styles_many": "{{count}} grosores",
+      "styles_other": "{{count}} grosores",
+      "back": "Volver al catálogo",
+      "license": "Licencia: {{license}}",
+      "weightRange": "Grosores {{min}}–{{max}} en un solo archivo",
+      "subsets": "Conjuntos de caracteres",
+      "stylesLabel": "Estilos",
+      "style": {
+        "normal": "Normal",
+        "italic": "Cursiva"
+      },
+      "weights": "Grosores",
+      "copyNote": "Elija solo los conjuntos de caracteres que su contenido necesita. Cada uno agrega un archivo que descarga cada pantalla que usa esta fuente.",
+      "add": "Agregar a la organización",
+      "adding": "Agregando…"
+    },
+    "uploadDialog": {
+      "title": "Subir archivos de fuente",
+      "description": "Suba un archivo TrueType (.ttf) u OpenType (.otf) por cada estilo, como Normal, Negrita y Cursiva. Los archivos con el mismo nombre de familia se unen en una familia.",
+      "filesLabel": "Archivos de fuente",
+      "filesHint": "Hasta 15 MB cada uno. No se aceptan colecciones de fuentes ni fuentes web (WOFF, WOFF2).",
+      "rights": "Mi organización tiene derecho a mostrar estas fuentes en sus pantallas.",
+      "submit_one": "Subir {{count}} archivo",
+      "submit_many": "Subir {{count}} archivos",
+      "submit_other": "Subir {{count}} archivos",
+      "uploading": "Subiendo…",
+      "stored": "Se agregó a {{family}}.",
+      "restricted": "Se agregó a {{family}}. Los indicadores de licencia de la fuente dicen que no se puede incrustar; confirme que su licencia permite mostrarla en pantallas."
+    },
+    "picker": {
+      "libraryGroup": "Fuentes de la organización",
+      "builtInGroup": "Fuentes integradas",
+      "add": "Agregar fuentes",
+      "manage": "Agregar o quitar fuentes de la organización",
+      "missing": "Fuente eliminada (usa la alternativa)",
+      "loadingFont": "Cargando fuente…"
+    }
+  },
+  "mosaic": {
+    "title": "Mosaic",
+    "summary": "Mosaic es el sistema de informes de uso y fiabilidad de Tilecast. Cuando está activado, este servidor envía un informe al día con estadísticas limitadas al proyecto Tilecast.",
+    "loading": "Cargando el estado de Mosaic…",
+    "loadError": "No se pudo cargar el estado de Mosaic. {{error}}",
+    "privacyLink": "Cómo trata Mosaic los datos",
+    "categories": {
+      "legend": "Información que se compartirá",
+      "requiresInstallation": "Requiere las estadísticas de instalación.",
+      "installation": {
+        "title": "Estadísticas de instalación",
+        "description": "Versiones de software, número de pantallas y plataformas."
+      },
+      "reliability": {
+        "title": "Fiabilidad y rendimiento",
+        "description": "Estabilidad de reproducción, compatibilidad de hardware y resultados de actualizaciones."
+      },
+      "features": {
+        "title": "Uso de funciones",
+        "description": "Recuentos agregados de widgets, plugins y otras funciones."
+      }
+    },
+    "preview": {
+      "toggle": "Mostrar el informe que se enviaría",
+      "nothing": "No hay categorías seleccionadas, así que no se enviaría nada.",
+      "error": "No se pudo generar la vista previa. {{error}}",
+      "loading": "Generando la vista previa…",
+      "summary": "{{size}}, enviado a {{destination}}. Es el informe exacto, generado por el mismo código que lo envía.",
+      "label": "Vista previa del informe de Mosaic"
+    },
+    "dialog": {
+      "title": "Ayude a mejorar Tilecast",
+      "description": "Mosaic comparte estadísticas limitadas de la instalación con el proyecto Tilecast para ayudarnos a mejorar la fiabilidad, la compatibilidad de hardware y las próximas versiones.",
+      "privacy": "Nunca se incluyen su contenido, credenciales, nombres de pantallas ni información personal.",
+      "decline": "No compartir",
+      "continue": "Compartir datos seleccionados",
+      "savedSharing": "Preferencias de Mosaic guardadas.",
+      "savedDeclined": "Mosaic está desactivado. No se compartirá nada.",
+      "conflict": "Otro administrador ya guardó las preferencias de Mosaic. Se muestra su elección.",
+      "saveFailed": "No se guardaron las preferencias. {{error}}"
+    },
+    "state": {
+      "enabled": "Compartiendo",
+      "declined": "Sin compartir",
+      "pending": "Sin elegir",
+      "disabled": "Desactivado por la implementación"
+    },
+    "availability": {
+      "disabledTitle": "Desactivado por la política de implementación",
+      "disabledBody": "TILECAST_MOSAIC_DISABLED está definido en este servidor. Mosaic no envía nada y esta configuración no puede cambiarlo.",
+      "developmentTitle": "Esta compilación no envía informes",
+      "developmentBody": "Las compilaciones de desarrollo nunca contactan con el recopilador de Mosaic. Su elección se guarda y se aplica a las versiones publicadas.",
+      "demoTitle": "El modo demo no envía informes",
+      "demoBody": "Las instalaciones de demostración nunca contactan con el recopilador de Mosaic."
+    },
+    "pending": {
+      "title": "Mosaic espera una decisión",
+      "body": "No se comparte nada hasta que un administrador elija. Puede decidir ahora o más tarde.",
+      "action": "Revisar y elegir"
+    },
+    "review": {
+      "title": "Mosaic ha cambiado",
+      "body": "Los informes más recientes pueden incluir información que no ha revisado. No se envía hasta que la revise.",
+      "action": "Revisar los cambios"
+    },
+    "actions": {
+      "save": "Guardar preferencias de Mosaic",
+      "discard": "Descartar cambios",
+      "saved": "Preferencias de Mosaic guardadas.",
+      "failed": "La solicitud no se completó. {{error}}",
+      "reportSent": "Informe enviado.",
+      "sendNow": "Enviar informe ahora",
+      "sendLater": "Puede enviar otro informe después de {{time}}.",
+      "disable": "Desactivar los informes",
+      "disableConfirmTitle": "¿Desactivar Mosaic?",
+      "disableConfirmBody": "Este servidor deja de enviar informes. Los informes ya enviados se eliminan del recopilador después de 30 días, o ahora si también elimina los datos enviados."
+    },
+    "details": {
+      "frequency": "Frecuencia",
+      "daily": "Aproximadamente una vez al día",
+      "everyHours": "Aproximadamente cada {{hours}} horas",
+      "status": "Último resultado",
+      "lastSuccess": "Último informe correcto",
+      "never": "Nunca",
+      "next": "Próximo informe",
+      "notScheduled": "No programado",
+      "destination": "Destino",
+      "deletion": "Eliminación de datos"
+    },
+    "status": {
+      "idle": "Sin informes",
+      "scheduled": "Programado",
+      "sent": "Enviado",
+      "collector_unavailable": "Recopilador inaccesible; se reintentará",
+      "rate_limited": "Recopilador ocupado; se reintentará",
+      "paused_by_collector": "Recopilador en pausa; se reintentará",
+      "rejected": "El recopilador rechazó el informe",
+      "clock_skew": "El reloj del servidor es incorrecto; se reintentará",
+      "identity_reset": "Identidad sustituida; se reintentará",
+      "report_invalid": "El informe no superó la validación y no se envió",
+      "cancelled": "Cancelado tras un cambio de preferencias"
+    },
+    "deletion": {
+      "action": "Eliminar los datos enviados",
+      "completed": "Datos enviados eliminados.",
+      "pending": "Eliminación solicitada. Se reintentará hasta que el recopilador la confirme.",
+      "confirmTitle": "¿Eliminar los datos enviados?",
+      "confirmBody": "El recopilador elimina los informes que conserva de esta instalación y este servidor recibe una nueva identidad de Mosaic. Los totales publicados del proyecto que ya incluyen esta instalación no se pueden modificar.",
+      "state": {
+        "none": "No solicitada",
+        "pending": "Pendiente",
+        "completed": "Completada"
+      }
     }
   }
 }

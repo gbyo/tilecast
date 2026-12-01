@@ -65,6 +65,40 @@ const playing = (
 });
 
 describe("playback controller", () => {
+  it("reports current Layout zone failures through the playback-error reporter", () => {
+    const h = harness();
+    h.controller.present({
+      type: "presentation",
+      presentation: playing([
+        item("layout", {
+          kind: "layout",
+          layout: {
+            canvasWidth: 100,
+            canvasHeight: 100,
+            background: "#000",
+            zones: [],
+          },
+        }),
+      ]),
+    });
+    h.ready();
+    const mount = h.stage()!.mount;
+    h.controller.surface({
+      type: "ZONE_FAILED",
+      mount: mount - 1,
+      zoneId: "stale",
+      message: "failed",
+    });
+    expect(h.log).not.toContain("error:layout:zone stale: failed");
+    h.controller.surface({
+      type: "ZONE_FAILED",
+      mount,
+      zoneId: "clip",
+      message: "video failed",
+    });
+    expect(h.log).toContain("error:layout:zone clip: video failed");
+    expect(h.stage()!.item.id).toBe("layout");
+  });
   it("routes status and sleep surfaces and reports them once painted", () => {
     const h = harness();
     h.controller.present({
@@ -120,6 +154,58 @@ describe("playback controller", () => {
     h.clock.advance(60_000);
     expect(h.log.some((entry) => entry.includes(":b"))).toBe(false);
     expect(h.log).toContain("a2:item-started:t");
+  });
+
+  it("stops the replaced presentation's heartbeats and deadlines", () => {
+    const h = harness();
+    h.controller.present({
+      type: "presentation",
+      presentation: playing([item("a", { durationMs: 600_000 })]),
+      activation: { activationId: "a1", generation: 1 },
+    });
+    h.ready();
+    h.controller.present({
+      type: "presentation",
+      presentation: playing([item("t", { durationMs: 600_000 })]),
+      activation: { activationId: "a2", generation: 2 },
+    });
+    h.ready();
+    h.log.length = 0;
+    h.clock.advance(95_000);
+    // Only the takeover's own heartbeat remains; nothing is credited to "a".
+    expect(h.log.some((entry) => entry.endsWith(":a"))).toBe(false);
+    expect(h.log).toContain("a2:image-shown:t");
+    h.controller.stop();
+    expect(h.clock.pendingTimers).toBe(0);
+  });
+
+  it("skips a component widget that turns empty after it is shown", () => {
+    const h = harness();
+    const widget = item("w", {
+      kind: "widget",
+      durationMs: null,
+      widget: {
+        component: {
+          type: "tilecast.test",
+          version: 1,
+          config: {},
+          dataSources: [],
+          media: [],
+          empty: "skip-eligible",
+        },
+        documents: {},
+        media: {},
+        regional: { locale: "en", timeZone: "UTC", hourCycle: "h23" },
+      },
+    });
+    h.controller.present({
+      type: "presentation",
+      presentation: playing([widget, item("b")]),
+    });
+    h.ready();
+    h.controller.surface({ type: "WIDGET_EMPTY", mount: h.stage()!.mount });
+    h.clock.advance(1_000);
+    expect(h.stage()!.item.id).toBe("b");
   });
 
   it("rejects a presentation it cannot project and keeps the previous one", () => {
@@ -248,5 +334,127 @@ describe("playback controller", () => {
     it("treats a non-finite slot the same way", () => {
       expect(run([Number.NaN])).toBeLessThanOrEqual(61);
     });
+  });
+});
+
+describe("shared occurrence boundaries", () => {
+  const anchored = (h: ReturnType<typeof harness>, items: RuntimeItem[]) =>
+    h.controller.present({
+      type: "presentation",
+      presentation: playing(items, { synchronized: true }),
+      timing: {
+        groupId: "g",
+        anchorMs: T0,
+        durationsMs: items.map((entry) => entry.durationMs ?? 10_000),
+        clockOffsetMs: 0,
+      },
+    });
+  const actor = (h: ReturnType<typeof harness>) =>
+    (h.controller as unknown as { childRef: unknown }).childRef;
+  const counters = (h: ReturnType<typeof harness>) =>
+    h.controller.diagnostics.snapshot().counters;
+
+  it("keeps the presentation actor across a looping single video", () => {
+    const h = harness();
+    anchored(h, [item("v", { kind: "video", durationMs: 10_000 })]);
+    const first = actor(h);
+    h.ready();
+    const mount = h.stage()!.mount;
+    for (let lap = 1; lap <= 4; lap += 1) {
+      h.clock.advance(10_000);
+      expect(actor(h)).toBe(first);
+      expect(h.stage()!.mount).toBe(mount + lap);
+      expect(h.stage()!.sharedBoundary).toBe(true);
+      h.ready();
+    }
+    expect(counters(h)["presentation-actors"]).toBe(1);
+    expect(counters(h)["occurrence-boundaries"]).toBe(4);
+  });
+
+  it("replaces the actor when the host presents something new", () => {
+    const h = harness();
+    anchored(h, [item("v", { kind: "video", durationMs: 10_000 })]);
+    const first = actor(h);
+    h.clock.advance(10_000);
+    expect(actor(h)).toBe(first);
+    anchored(h, [item("v", { kind: "video", durationMs: 10_000 })]);
+    expect(actor(h)).not.toBe(first);
+    expect(h.stage()!.sharedBoundary).toBeUndefined();
+    expect(counters(h)["presentation-actors"]).toBe(2);
+  });
+
+  it("reports the transition before the start, once per boundary", () => {
+    const h = harness();
+    anchored(h, [item("v", { kind: "video", durationMs: 10_000 })]);
+    h.clock.advance(20_000);
+    expect(h.log).toEqual([
+      "-:item-started:v",
+      "-:item-transition:v",
+      "-:item-started:v",
+      "-:item-transition:v",
+      "-:item-started:v",
+    ]);
+  });
+
+  it("publishes the position after the occurrence is mounted", () => {
+    const h = harness();
+    anchored(h, [item("v", { kind: "video", durationMs: 10_000 })]);
+    const seen: { occurrence: number; mount: number }[] = [];
+    h.controller.onSyncPosition((position) => {
+      if (position) {
+        seen.push({ occurrence: position.occurrence, mount: h.stage()!.mount });
+      }
+    });
+    const before = h.stage()!.mount;
+    h.clock.advance(10_500);
+    // Every position of the new occurrence is seen with the new occurrence
+    // already mounted; none can be applied to the video it replaced.
+    const lap = seen.filter((entry) => entry.occurrence === 1);
+    expect(lap.length).toBeGreaterThan(0);
+    expect(lap.every((entry) => entry.mount === before + 1)).toBe(true);
+  });
+
+  it("ignores a boundary older than the current generation", () => {
+    const h = harness();
+    anchored(h, [item("a", { durationMs: 10_000 }), item("b")]);
+    h.clock.advance(10_000);
+    const mount = h.stage()!.mount;
+    const presentation = playing([item("a")], {
+      synchronized: true,
+      generation: 1,
+    });
+    (
+      h.controller as unknown as {
+        player: { send(event: unknown): void };
+      }
+    ).player.send({ type: "OCCURRENCE", presentation });
+    expect(h.stage()!.mount).toBe(mount);
+    expect(h.stage()!.item.id).toBe("b");
+  });
+
+  it("lets a takeover replace the shared presentation and stops the boundaries", () => {
+    const h = harness();
+    anchored(h, [item("a", { durationMs: 10_000 }), item("b")]);
+    h.clock.advance(10_000);
+    h.controller.present({
+      type: "presentation",
+      presentation: playing([item("t")], { takeover: true }),
+    });
+    expect(h.stage()!.item.id).toBe("t");
+    h.clock.advance(60_000);
+    expect(h.stage()!.item.id).toBe("t");
+    expect(counters(h)["occurrence-boundaries"]).toBe(1);
+  });
+
+  it("does not let a screen skip or finish an occurrence on its own", () => {
+    const h = harness();
+    anchored(h, [item("a", { durationMs: 10_000 }), item("b")]);
+    h.clock.advance(10_000);
+    h.ready();
+    const mount = h.stage()!.mount;
+    h.controller.skip();
+    h.controller.surface({ type: "SURFACE_ENDED", mount, source: "ended" });
+    h.clock.flush();
+    expect(h.stage()!.mount).toBe(mount);
   });
 });

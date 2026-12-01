@@ -1,4 +1,5 @@
 import { contentQueries } from "../data/content";
+import { isAppleControlClick } from "../lib/pointer";
 import { cn } from "cn";
 import { layoutKeys, layoutQueries } from "../data/layouts";
 import { ContentPicker, PlaylistPicker } from "../components/content-picker";
@@ -114,6 +115,11 @@ import { PlacementInspector } from "../components/layout-editor/PlacementInspect
 import { toast } from "../components/ui/toast";
 import { LayoutPlacementView as PlacementView } from "../components/layout-editor/LayoutPlacementView";
 import {
+  playlistZoneIssue,
+  playlistZoneQueryKey,
+  usePlaylistZoneIssues,
+} from "../components/layout-editor/playlistZoneIssues";
+import {
   LayoutCaptureCoordinator,
   LAYOUT_CAPTURE_SETTLE_TIMEOUT_MS,
   layoutPreviewNeedsCapture,
@@ -133,7 +139,6 @@ import {
   AlignHorizontalDistributeCenter,
   AlignStartHorizontal,
   AlignStartVertical,
-  AlignVerticalDistributeCenter,
   AppWindow,
   Blocks,
   ChevronDown,
@@ -167,7 +172,6 @@ import {
   Maximize2,
   Minus,
   MoreHorizontal,
-  MousePointerClick,
   Pencil,
   Plus,
   Redo2,
@@ -196,6 +200,7 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { useLibraryFonts } from "../fonts/libraryFonts";
 import {
   presentationPath,
   useNativePresentationAvailable,
@@ -212,8 +217,9 @@ import type {
 } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
 import { UsedByPanel } from "../content/UsedByPanel";
-import { useFormatLocale } from "../i18n";
+import { apiErrorMessage, useFormatLocale } from "../i18n";
 import { captureLayoutPreview } from "../content/widgetPreviewCapture";
+import { hasCapability } from "../auth/capabilities";
 
 // Room the canvas keeps clear of the floating chrome: the dock on the left
 // (12px inset + 46px wide) and the zoom bar at the bottom (12px inset + 32px
@@ -283,6 +289,9 @@ export async function flushLatestLayoutDraft(
   while (true) {
     const snapshot = read();
     if (snapshot.savedChangeVersion === snapshot.changeVersion) return;
+    // Each save needs the revision the previous one returned, so they run in
+    // order.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
     const saved = await persist(snapshot.revision, clone(snapshot.document));
     applied(snapshot.changeVersion, saved.draftRevision);
   }
@@ -398,11 +407,17 @@ type LayoutMenuEntry = {
 };
 
 function LayoutEditorMenuEntries({ items }: { items: LayoutMenuEntry[] }) {
+  const visible = items.flatMap((entry) => {
+    if (entry.disabled) return [];
+    if (!entry.submenu) return [entry];
+    const submenu = entry.submenu.filter((child) => !child.disabled);
+    return submenu.length ? [{ ...entry, submenu }] : [];
+  });
   return (
     <>
-      {items.map((entry, index) => (
+      {visible.map((entry, index) => (
         <Fragment key={`${entry.label}-${index}`}>
-          {entry.separated && <ContextMenuSeparator />}
+          {index > 0 && entry.separated && <ContextMenuSeparator />}
           {entry.submenu ? (
             <ContextMenuSub>
               <ContextMenuSubTrigger disabled={entry.disabled}>
@@ -630,15 +645,17 @@ export function LayoutEditorPage() {
   const navigate = useNavigate();
   const { t } = useTranslation(["layouts", "common"]);
   const nativePresentations = useNativePresentationAvailable();
+  // Library faces must be registered before Layout text can draw in them.
+  useLibraryFonts();
   const openNativePresentation = useOpenNativePresentation();
   const { t: tContent } = useTranslation("content");
   const formatLocale = useFormatLocale();
   const auth = useAuth();
   const csrf = auth.status?.csrfToken ?? "";
-  const canPublish = ["owner", "administrator", "editor"].includes(
-    auth.status?.user?.role ?? "",
-  );
-  const canSubmit = canPublish || auth.status?.user?.role === "contributor";
+  // Publishing directly needs layout.publish; an author without it submits
+  // the draft for review instead.
+  const canPublish = hasCapability(auth.status, "layout.publish");
+  const canSubmit = canPublish || hasCapability(auth.status, "layout.edit");
   const queryClient = useQueryClient();
   const layoutQuery = useQuery(layoutQueries.detail(id));
   const contentQuery = useQuery({
@@ -727,6 +744,9 @@ export function LayoutEditorPage() {
     [contentQuery.data?.items, definitionsQuery.data],
   );
   const [document, setDocument] = useState<LayoutDocument>();
+  // Playlist zones whose Playlist holds items a zone cannot play. Checked
+  // against the Playlist as it is now, so a later Playlist edit shows up too.
+  const zoneIssues = usePlaylistZoneIssues(document);
   const [selection, setSelection] = useState(new Set<string>());
   const [past, setPast] = useState<LayoutDocument[]>([]);
   const [future, setFuture] = useState<LayoutDocument[]>([]);
@@ -780,7 +800,7 @@ export function LayoutEditorPage() {
   // History opens from a menu item that unmounts, so focus returns to the
   // menu's trigger when the dialog closes.
   const fileMenuTrigger = useRef<HTMLButtonElement>(null);
-  const canvasWidth = document?.canvas.width;
+  const canvasWidth = document ? document.canvas.width : undefined;
   const canvasHeight = document?.canvas.height;
   const getViewport = useCallback(
     () =>
@@ -906,7 +926,9 @@ export function LayoutEditorPage() {
   const fitZoom = useCallback(
     (animate = true) => {
       const viewport = getViewport();
-      if (!viewport || !canvasWidth || !canvasHeight) return;
+      const canvas = document?.canvas;
+      if (!viewport || !canvas?.width || !canvas.height) return;
+      const { width, height } = canvas;
       if (!viewport.clientWidth || !viewport.clientHeight) return;
       const availW = Math.max(
         1,
@@ -918,17 +940,17 @@ export function LayoutEditorPage() {
       );
       const fitValue = Math.max(
         MIN_ZOOM,
-        Math.min(1, availW / canvasWidth, availH / canvasHeight),
+        Math.min(1, availW / width, availH / height),
       );
       const next = {
         zoom: fitValue,
-        panX: STAGE_PADDING.left + (availW - canvasWidth * fitValue) / 2,
-        panY: STAGE_PADDING.top + (availH - canvasHeight * fitValue) / 2,
+        panX: STAGE_PADDING.left + (availW - width * fitValue) / 2,
+        panY: STAGE_PADDING.top + (availH - height * fitValue) / 2,
       };
       if (animate) animateViewport(next);
       else setViewport(next);
     },
-    [canvasWidth, canvasHeight, animateViewport, setViewport, getViewport],
+    [document?.canvas, animateViewport, setViewport, getViewport],
   );
   // Fit on load, when the pane or window resizes, and when the canvas
   // orientation or size changes.
@@ -1087,6 +1109,19 @@ export function LayoutEditorPage() {
   const clipboard = useRef<LayoutPlacement[]>([]);
   const initialized = useRef(false);
   const documentRef = useRef<LayoutDocument | undefined>(undefined);
+  // History lives in refs as well as state so undo, redo, and commit read the
+  // latest stacks without nesting state updates inside an updater function.
+  const pastRef = useRef<LayoutDocument[]>([]);
+  const futureRef = useRef<LayoutDocument[]>([]);
+  const replaceHistory = useCallback(
+    (nextPast: LayoutDocument[], nextFuture: LayoutDocument[]) => {
+      pastRef.current = nextPast;
+      futureRef.current = nextFuture;
+      setPast(nextPast);
+      setFuture(nextFuture);
+    },
+    [],
+  );
   const activeToolRef = useRef<LayoutPrimitive["kind"] | null>(null);
   const revisionRef = useRef(0);
   const savingRef = useRef(false);
@@ -1201,15 +1236,18 @@ export function LayoutEditorPage() {
   }, []);
   const commit = useCallback(
     (next: LayoutDocument) => {
+      const previous = documentRef.current;
       documentRef.current = next;
-      setDocument((current) => {
-        if (current) setPast((items) => [...items.slice(-79), clone(current)]);
-        return next;
-      });
-      setFuture([]);
+      setDocument(next);
+      replaceHistory(
+        previous
+          ? [...pastRef.current.slice(-79), clone(previous)]
+          : pastRef.current,
+        [],
+      );
       markUnsaved();
     },
-    [markUnsaved],
+    [markUnsaved, replaceHistory],
   );
   const update = useCallback(
     (change: (draft: LayoutDocument) => void) => {
@@ -1221,33 +1259,31 @@ export function LayoutEditorPage() {
     [commit],
   );
   const undo = useCallback(() => {
-    setPast((items) => {
-      const prior = items.at(-1);
-      if (!prior) return items;
-      setDocument((current) => {
-        if (current) setFuture((next) => [clone(current), ...next]);
-        const restored = clone(prior);
-        documentRef.current = restored;
-        return restored;
-      });
-      markUnsaved();
-      return items.slice(0, -1);
-    });
-  }, [markUnsaved]);
+    const prior = pastRef.current.at(-1);
+    if (!prior) return;
+    const current = documentRef.current;
+    const restored = clone(prior);
+    documentRef.current = restored;
+    setDocument(restored);
+    replaceHistory(
+      pastRef.current.slice(0, -1),
+      current ? [clone(current), ...futureRef.current] : futureRef.current,
+    );
+    markUnsaved();
+  }, [markUnsaved, replaceHistory]);
   const redo = useCallback(() => {
-    setFuture((items) => {
-      const next = items[0];
-      if (!next) return items;
-      setDocument((current) => {
-        if (current) setPast((previous) => [...previous, clone(current)]);
-        const restored = clone(next);
-        documentRef.current = restored;
-        return restored;
-      });
-      markUnsaved();
-      return items.slice(1);
-    });
-  }, [markUnsaved]);
+    const next = futureRef.current[0];
+    if (!next) return;
+    const current = documentRef.current;
+    const restored = clone(next);
+    documentRef.current = restored;
+    setDocument(restored);
+    replaceHistory(
+      current ? [...pastRef.current, clone(current)] : pastRef.current,
+      futureRef.current.slice(1),
+    );
+    markUnsaved();
+  }, [markUnsaved, replaceHistory]);
   const save = useCallback(async () => {
     if (!documentRef.current) return false;
     if (savingRef.current) return false;
@@ -1361,6 +1397,15 @@ export function LayoutEditorPage() {
         queryKey: ["content-history", "layout", id],
       });
     },
+    onError: (error) => {
+      toast.add({
+        title: canPublish
+          ? t("editor.toastPublishFailed")
+          : t("editor.toastSubmitFailed"),
+        description: apiErrorMessage(error),
+        type: "error",
+      });
+    },
   });
   const rename = useMutation({
     mutationFn: (name: string) =>
@@ -1372,6 +1417,13 @@ export function LayoutEditorPage() {
     onSuccess: () => {
       toast.add({ title: t("editor.toastRenamed"), type: "success" });
       void queryClient.invalidateQueries({ queryKey: layoutKeys.all });
+    },
+    onError: (error) => {
+      toast.add({
+        title: t("editor.toastRenameFailed"),
+        description: apiErrorMessage(error),
+        type: "error",
+      });
     },
   });
   const restore = useMutation({
@@ -1389,10 +1441,21 @@ export function LayoutEditorPage() {
       revisionRef.current = saved.draftRevision;
       changeVersionRef.current = 0;
       savedChangeVersionRef.current = 0;
-      setPast([]);
-      setFuture([]);
+      replaceHistory([], []);
+      void queryClient.invalidateQueries({ queryKey: layoutKeys.all });
       setSaveState("saved");
       setHistoryOpen(false);
+      // The cached Layout still holds the pre-restore draft. Replace it
+      // before refetching so a remounted editor cannot initialize from it.
+      queryClient.setQueryData(layoutKeys.detail(id), saved);
+      void queryClient.invalidateQueries({ queryKey: layoutKeys.all });
+    },
+    onError: (error) => {
+      toast.add({
+        title: t("editor.toastRestoreFailed"),
+        description: apiErrorMessage(error),
+        type: "error",
+      });
     },
   });
   const selected = useMemo(
@@ -1435,6 +1498,8 @@ export function LayoutEditorPage() {
   const addPrimitive = (kind: LayoutPrimitive["kind"]) => {
     if (!document) return;
     const item = createPrimitivePlacement(kind, document.canvas);
+    // update() runs this once, outside React; it is not a state updater.
+    // react-doctor-disable-next-line react-doctor/no-impure-state-updater
     update((draft) => {
       item.layer = Math.max(0, ...draft.placements.map((x) => x.layer)) + 1;
       draft.placements.push(item);
@@ -1492,6 +1557,8 @@ export function LayoutEditorPage() {
         0,
         Math.min(current.canvas.height - item.height, item.y),
       );
+      // update() runs this once, outside React; it is not a state updater.
+      // react-doctor-disable-next-line react-doctor/no-impure-state-updater
       update((draft) => {
         item.layer = Math.max(0, ...draft.placements.map((x) => x.layer)) + 1;
         draft.placements.push(item);
@@ -1518,6 +1585,8 @@ export function LayoutEditorPage() {
       ...playlists,
     ]);
   const stack = (item: LayoutPlacement) =>
+    // update() runs this once, outside React; it is not a state updater.
+    // react-doctor-disable-next-line react-doctor/no-impure-state-updater
     update((draft) => {
       item.layer = Math.max(0, ...draft.placements.map((x) => x.layer)) + 1;
       draft.placements.push(item);
@@ -1575,17 +1644,47 @@ export function LayoutEditorPage() {
         : t("editor.addedMany", { count: assets.length }),
     );
   };
-  const addPlaylistZone = (
+  const addPlaylistZone = async (
     playlist: Playlist,
     position?: { x: number; y: number },
   ) => {
     if (!document) return;
-    rememberPlaylists([playlist]);
-    const item = createPlaylistZonePlacement(
-      playlist,
-      document.canvas,
-      position,
-    );
+    // The library list carries no item detail; the zone rule needs it.
+    let detail: Playlist;
+    try {
+      detail = await queryClient.fetchQuery({
+        queryKey: playlistZoneQueryKey(playlist.id),
+        queryFn: () => api.playlist(playlist.id),
+        staleTime: 10_000,
+      });
+    } catch {
+      // Without the items the zone rule can't be checked, so don't add it unchecked.
+      toast.add({
+        title: t("zoneIssue.checkFailedTitle"),
+        description: t("zoneIssue.checkFailedDescription", {
+          playlist: playlist.name,
+        }),
+        type: "error",
+      });
+      return;
+    }
+    const issue = playlistZoneIssue({ id: "", name: playlist.name }, detail);
+    if (issue) {
+      toast.add({
+        title: t("zoneIssue.addRefusedTitle"),
+        description: t("zoneIssue.addRefusedDescription", {
+          playlist: playlist.name,
+          items: issue.items
+            .slice(0, 5)
+            .map((item) => `${item.name} (${t(`zoneIssue.kind.${item.kind}`)})`)
+            .join(", "),
+        }),
+        type: "error",
+      });
+      return;
+    }
+    rememberPlaylists([detail]);
+    const item = createPlaylistZonePlacement(detail, document.canvas, position);
     stack(item);
     setSelection(new Set([item.id]));
     announceAdded(playlist.name);
@@ -1636,6 +1735,8 @@ export function LayoutEditorPage() {
       selected.filter((i) => i.primitive?.kind === "group").map((i) => i.id),
     );
     if (!groups.size) return;
+    // update() runs this once, outside React; it is not a state updater.
+    // react-doctor-disable-next-line react-doctor/no-impure-state-updater
     update((draft) => {
       draft.placements = draft.placements.filter(
         (item) => !groups.has(item.id),
@@ -1648,6 +1749,8 @@ export function LayoutEditorPage() {
   }, [selected, update]);
   const deleteSelection = useCallback(() => {
     if (!selection.size) return;
+    // update() runs this once, outside React; it is not a state updater.
+    // react-doctor-disable-next-line react-doctor/no-impure-state-updater
     update((draft) => {
       draft.placements = draft.placements.filter(
         (item) => !selection.has(item.id),
@@ -1812,6 +1915,11 @@ export function LayoutEditorPage() {
   // Right-click target for the canvas menu. Capture-phase handlers set this
   // before the Base UI trigger opens, so the content always matches the pointer.
   const [menuTarget, setMenuTarget] = useState<LayoutMenuTarget | null>(null);
+  const openContextMenus = useRef(new Set<string>());
+  const trackContextMenu = (id: string, open: boolean) => {
+    if (open) openContextMenus.current.add(id);
+    else openContextMenus.current.delete(id);
+  };
   const openPlacementMenu = (
     _event: ReactMouseEvent<HTMLElement>,
     item: LayoutPlacement,
@@ -1840,12 +1948,6 @@ export function LayoutEditorPage() {
         label: t("editor.menuCopy"),
         icon: <Copy size={14} />,
         onSelect: copySelection,
-      },
-      {
-        label: t("editor.menuPaste"),
-        icon: <ClipboardPaste size={14} />,
-        disabled: !clipboard.current.length,
-        onSelect: pasteClipboard,
       },
       {
         label: t("editor.menuDuplicate"),
@@ -1916,19 +2018,6 @@ export function LayoutEditorPage() {
             onSelect: () => alignSelection("bottom"),
           },
           {
-            label: t("editor.menuDistributeH"),
-            icon: <AlignHorizontalDistributeCenter size={14} />,
-            separated: true,
-            disabled: alignable < 3,
-            onSelect: () => distributeSelection("horizontal"),
-          },
-          {
-            label: t("editor.menuDistributeV"),
-            icon: <AlignVerticalDistributeCenter size={14} />,
-            disabled: alignable < 3,
-            onSelect: () => distributeSelection("vertical"),
-          },
-          {
             label: t("editor.menuFillCanvas"),
             icon: <Maximize2 size={14} />,
             separated: true,
@@ -1937,9 +2026,26 @@ export function LayoutEditorPage() {
         ],
       },
       {
+        label: t("editor.menuDistribute"),
+        icon: <AlignHorizontalDistributeCenter size={14} />,
+        disabled: alignable < 3,
+        submenu: [
+          {
+            label: t("editor.menuDistributeH"),
+            onSelect: () => distributeSelection("horizontal"),
+          },
+          {
+            label: t("editor.menuDistributeV"),
+            onSelect: () => distributeSelection("vertical"),
+          },
+        ],
+      },
+      {
         label: t("editor.menuGroup"),
         icon: <Group size={14} />,
-        disabled: selection.size < 2,
+        disabled:
+          scope.length < 2 ||
+          scope.some((item) => item.primitive?.kind === "group"),
         onSelect: groupSelection,
       },
       {
@@ -2016,38 +2122,6 @@ export function LayoutEditorPage() {
       onSelect: selectAll,
     },
     {
-      label: t("editor.menuDeselect"),
-      icon: <MousePointerClick size={14} />,
-      disabled: !selection.size,
-      onSelect: () => setSelection(new Set()),
-    },
-    {
-      label: t("editor.menuUndo"),
-      icon: <Undo2 size={14} />,
-      separated: true,
-      disabled: !past.length,
-      onSelect: undo,
-    },
-    {
-      label: t("editor.menuRedo"),
-      icon: <Redo2 size={14} />,
-      disabled: !future.length,
-      onSelect: redo,
-    },
-    {
-      label: snap ? t("editor.menuSnapOff") : t("editor.menuSnapOn"),
-      icon: <Magnet size={14} />,
-      separated: true,
-      onSelect: () => setSnap((value) => !value),
-    },
-    {
-      label: safeArea
-        ? t("editor.menuSafeAreaHide")
-        : t("editor.menuSafeAreaShow"),
-      icon: <Scan size={14} />,
-      onSelect: () => setSafeArea((value) => !value),
-    },
-    {
       label: t("editor.sectionSettings"),
       icon: <Settings size={14} />,
       separated: true,
@@ -2059,6 +2133,7 @@ export function LayoutEditorPage() {
     item: LayoutPlacement,
     resize = false,
   ) => {
+    if (isAppleControlClick(event)) return;
     if (beginPan(event)) return;
     event.stopPropagation();
     if (activeTool) {
@@ -2160,8 +2235,7 @@ export function LayoutEditorPage() {
       window.removeEventListener("blur", cancel);
       setGuides({});
       if (!changed) return;
-      setPast((items) => [...items.slice(-79), beforeDocument]);
-      setFuture([]);
+      replaceHistory([...pastRef.current.slice(-79), beforeDocument], []);
       markUnsaved();
     };
     const cancel = () => {
@@ -2181,6 +2255,8 @@ export function LayoutEditorPage() {
   };
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
+      // Base UI owns the keyboard for the lifetime of an open context menu.
+      if (openContextMenus.current.size > 0) return;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
         event.preventDefault();
         void save();
@@ -2194,9 +2270,6 @@ export function LayoutEditorPage() {
         (isInteractiveShortcutTarget(event.target) && !controlCommand)
       )
         return;
-      // While a context menu is up its own keys own the keyboard, so arrowing through
-      // the items does not also nudge or delete the selection behind it.
-      if (window.document.querySelector(".context-menu-layer")) return;
       if (event.key === "Escape" && activeToolRef.current) {
         setActiveTool(null);
         return;
@@ -2275,6 +2348,8 @@ export function LayoutEditorPage() {
         ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)
       ) {
         event.preventDefault();
+        // update() runs this once, outside React; it is not a state updater.
+        // react-doctor-disable-next-line react-doctor/no-impure-state-updater
         mutateSelected((item) => {
           const current = documentRef.current;
           if (!current) return;
@@ -2354,7 +2429,7 @@ export function LayoutEditorPage() {
     position?: { x: number; y: number },
   ) => {
     if (item.kind === "asset") addContent(item.asset, position);
-    else addPlaylistZone(item.playlist, position);
+    else void addPlaylistZone(item.playlist, position);
   };
 
   const dropLibraryItem = (event: ReactDragEvent<HTMLDivElement>) => {
@@ -2463,6 +2538,7 @@ export function LayoutEditorPage() {
       playlist={
         primary.playlistId ? playlistByID.get(primary.playlistId) : undefined
       }
+      zoneIssue={zoneIssues.byPlacement.get(primary.id)}
       dataSources={dataSources}
       update={(change) => mutateSelected(change)}
       duplicate={duplicateSelection}
@@ -2488,11 +2564,18 @@ export function LayoutEditorPage() {
         title={t("editor.sectionLayers")}
         meta={String(document.placements.length)}
       />
-      <ItemGroup className="gap-0.5 p-2" aria-label={t("editor.sectionLayers")}>
+      <ItemGroup
+        data-density-surface="collection"
+        className="gap-0.5 p-2"
+        aria-label={t("editor.sectionLayers")}
+      >
         {[...document.placements]
           .sort((a, b) => b.layer - a.layer)
           .map((item) => (
-            <ContextMenu key={item.id}>
+            <ContextMenu
+              key={item.id}
+              onOpenChange={(open) => trackContextMenu(item.id, open)}
+            >
               <ContextMenuTrigger
                 render={
                   <Item
@@ -3109,6 +3192,8 @@ export function LayoutEditorPage() {
             aria-label={t("editor.toolbarCenter")}
             title={t("editor.toolbarCenter")}
             onClick={() =>
+              // update() runs this once, outside React; it is not a state updater.
+              // react-doctor-disable-next-line react-doctor/no-impure-state-updater
               mutateSelected((item) => {
                 if (!item.locked)
                   item.x = (document.canvas.width - item.width) / 2;
@@ -3183,9 +3268,9 @@ export function LayoutEditorPage() {
                 <Ellipsis aria-hidden="true" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="min-w-48">
-                {placementMenuItems(primary).map((entry, index) =>
+                {placementMenuItems(primary).map((entry) =>
                   entry.submenu ? null : (
-                    <Fragment key={`${entry.label}-${index}`}>
+                    <Fragment key={entry.label}>
                       {entry.separated && <DropdownMenuSeparator />}
                       <DropdownMenuItem
                         variant={entry.danger ? "destructive" : "default"}
@@ -3248,9 +3333,9 @@ export function LayoutEditorPage() {
                   <Ellipsis aria-hidden="true" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="min-w-48">
-                  {placementMenuItems(primary).map((entry, index) =>
+                  {placementMenuItems(primary).map((entry) =>
                     entry.submenu ? null : (
-                      <Fragment key={`${entry.label}-mobile-${index}`}>
+                      <Fragment key={`${entry.label}-mobile`}>
                         {entry.separated && <DropdownMenuSeparator />}
                         <DropdownMenuItem
                           variant={entry.danger ? "destructive" : "default"}
@@ -3572,7 +3657,7 @@ export function LayoutEditorPage() {
           </ButtonGroup>
         </div>
       )}
-      <ContextMenu>
+      <ContextMenu onOpenChange={(open) => trackContextMenu("canvas", open)}>
         <ContextMenuTrigger
           render={
             <div
@@ -3584,6 +3669,7 @@ export function LayoutEditorPage() {
                 panMode === "dragging" && "cursor-grabbing",
               )}
               onPointerDown={(event) => {
+                if (isAppleControlClick(event)) return;
                 if (beginPan(event, true)) return;
                 if (activeTool) {
                   beginToolDraw(event);
@@ -3597,6 +3683,8 @@ export function LayoutEditorPage() {
         >
           <div
             ref={worldRef}
+            // The stage moves on every pan and zoom step, so its layer is kept.
+            // react-doctor-disable-next-line react-doctor/no-permanent-will-change
             className="absolute top-0 left-0 will-change-transform"
             style={
               {
@@ -3681,6 +3769,7 @@ export function LayoutEditorPage() {
                         ? playlistByID.get(item.playlistId)
                         : undefined
                     }
+                    zoneIssue={zoneIssues.byPlacement.get(item.id)}
                     assetsById={contentByID}
                     canvas={document.canvas}
                     captureCoordinator={captureCoordinator}
@@ -3830,7 +3919,9 @@ export function LayoutEditorPage() {
                           <MenubarSeparator />
                           <MenubarItem
                             disabled={
-                              saveState !== "saved" || publish.isPending
+                              saveState !== "saved" ||
+                              publish.isPending ||
+                              zoneIssues.issues.length > 0
                             }
                             onClick={() => publish.mutate()}
                           >
@@ -4138,7 +4229,11 @@ export function LayoutEditorPage() {
                     </DropdownMenuItem>
                     {canSubmit && (
                       <DropdownMenuItem
-                        disabled={saveState !== "saved" || publish.isPending}
+                        disabled={
+                          saveState !== "saved" ||
+                          publish.isPending ||
+                          zoneIssues.issues.length > 0
+                        }
                         onClick={() => publish.mutate()}
                       >
                         {publish.isPending && <Spinner aria-hidden="true" />}
@@ -4220,7 +4315,11 @@ export function LayoutEditorPage() {
                 <Button
                   type="button"
                   size="sm"
-                  disabled={saveState !== "saved" || publish.isPending}
+                  disabled={
+                    saveState !== "saved" ||
+                    publish.isPending ||
+                    zoneIssues.issues.length > 0
+                  }
                   aria-busy={publish.isPending || undefined}
                   onClick={() => publish.mutate()}
                 >
@@ -4258,6 +4357,43 @@ export function LayoutEditorPage() {
               {t("editor.conflictReload")}
             </Button>
           </AlertAction>
+        </Alert>
+      )}
+      {zoneIssues.issues.length > 0 && (
+        <Alert
+          variant="destructive"
+          className="shrink-0 rounded-none border-x-0 border-t-0"
+        >
+          <TriangleAlert aria-hidden="true" />
+          <AlertTitle>
+            {t("zoneIssue.bannerTitle", { count: zoneIssues.issues.length })}
+          </AlertTitle>
+          <AlertDescription>
+            {t("zoneIssue.bannerDescription")}
+            <ul className="mt-1 list-disc ps-5">
+              {zoneIssues.issues.map((issue) => (
+                <li key={issue.placementId}>
+                  <button
+                    type="button"
+                    className="underline underline-offset-2"
+                    onClick={() => setSelection(new Set([issue.placementId]))}
+                  >
+                    {issue.placementName}
+                  </button>
+                  {" — "}
+                  {issue.items
+                    .slice(0, 3)
+                    .map(
+                      (item) =>
+                        `${item.name} (${t(`zoneIssue.kind.${item.kind}`)})`,
+                    )
+                    .join(", ")}
+                  {issue.items.length > 3 &&
+                    ` ${t("zoneIssue.more", { count: issue.items.length - 3 })}`}
+                </li>
+              ))}
+            </ul>
+          </AlertDescription>
         </Alert>
       )}
       <div className={cn("min-h-0 flex-1", !desktop && "min-h-[70vh]")}>
@@ -4302,7 +4438,8 @@ export function LayoutEditorPage() {
           description={t("editor.pickerPlaylistDescription")}
           confirmLabel={t("editor.pickerConfirm")}
           onConfirm={(choice) => {
-            if (choice.kind === "playlist") addPlaylistZone(choice.playlist);
+            if (choice.kind === "playlist")
+              void addPlaylistZone(choice.playlist);
             setPickerOpen(false);
           }}
           onClose={() => setPickerOpen(false)}

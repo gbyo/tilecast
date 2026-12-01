@@ -19,6 +19,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tilecast/tilecast/apps/server/internal/auth"
+	"github.com/tilecast/tilecast/apps/server/internal/authz"
 	"github.com/tilecast/tilecast/apps/server/internal/database"
 	"github.com/tilecast/tilecast/apps/server/internal/devices"
 )
@@ -211,6 +212,40 @@ func TestConcurrentHTTPAndWebSocketHeartbeatTransitionsStayAtomic(t *testing.T) 
 	})
 }
 
+func TestFirstConnectionActivitySurvivesReorderedHeartbeatDerivation(t *testing.T) {
+	withActivityDatabase(t, func(env activityTestEnvironment) {
+		ctx := context.Background()
+		first := env.server.captureHeartbeatActivity(ctx, env.screenID)
+		if first.previousHeartbeat != nil {
+			t.Fatal("new screen already has a heartbeat")
+		}
+		if err := env.server.devices.MarkHeartbeatContact(ctx, env.screenID, "192.168.1.42:1234"); err != nil {
+			t.Fatal(err)
+		}
+		// A second transport sees the contact update before the first request
+		// reaches the activity lock, then derives activity ahead of it.
+		second := env.server.captureHeartbeatActivity(ctx, env.screenID)
+		if second.previousHeartbeat == nil {
+			t.Fatal("second request did not observe the first contact")
+		}
+		r := httptest.NewRequest(http.MethodPost, "/api/v1/player/heartbeat", nil)
+		now := time.Now().UTC()
+		env.server.recordHeartbeatActivity(r, env.screenID, second, now)
+		env.server.recordHeartbeatActivity(r, env.screenID, first, now.Add(time.Millisecond))
+		env.server.recordHeartbeatActivity(r, env.screenID, second, now.Add(2*time.Millisecond))
+		var connected, intervals int
+		if err := env.pool.QueryRow(ctx, `SELECT count(*) FROM player_activity_events WHERE screen_id=$1 AND event_type='player.connected'`, env.screenID).Scan(&connected); err != nil {
+			t.Fatal(err)
+		}
+		if err := env.pool.QueryRow(ctx, `SELECT count(*) FROM screen_state_intervals WHERE screen_id=$1 AND ended_at IS NULL`, env.screenID).Scan(&intervals); err != nil {
+			t.Fatal(err)
+		}
+		if connected != 1 || intervals != 1 {
+			t.Fatalf("connected=%d open intervals=%d", connected, intervals)
+		}
+	})
+}
+
 func TestReplacedSocketCannotMarkActiveReplacementDisconnected(t *testing.T) {
 	withActivityDatabase(t, func(env activityTestEnvironment) {
 		principal := devices.DevicePrincipal{ScreenID: env.screenID, ScreenName: "Cafeteria TV", Enabled: true}
@@ -364,6 +399,10 @@ func TestPlaybackGapAppearsInOverviewAndClosesProofUnknown(t *testing.T) {
 		lastContact := now.Add(-5 * time.Minute)
 		postActivityBatch(t, env, playerActivityBatchInput{Events: []playerActivityEventInput{
 			{ID: uuid.New(), Sequence: 1, EventType: "presentation.started", OccurredAt: now.Add(-10 * time.Minute), PlayerTimezone: "UTC", PresentationType: "playlist", PresentationID: "morning-announcements", ActivitySessionID: "gap-root", Result: "playing"},
+			// Flushed after the outage, before the first heartbeat: this
+			// playback began after the last confirmed contact and is not part
+			// of the gap.
+			{ID: uuid.New(), Sequence: 2, EventType: "content.started", OccurredAt: now.Add(-time.Minute), PlayerTimezone: "UTC", PresentationType: "playlist", PresentationID: "morning-announcements", ContentType: "image", ContentID: "lunch-menu", ActivitySessionID: "after-gap", ParentSessionID: "gap-root", Result: "playing"},
 		}}, http.StatusAccepted)
 		if _, err := env.pool.Exec(context.Background(), `UPDATE screens SET last_heartbeat_at=$2 WHERE id=$1`, env.screenID, lastContact); err != nil {
 			t.Fatal(err)
@@ -384,6 +423,13 @@ func TestPlaybackGapAppearsInOverviewAndClosesProofUnknown(t *testing.T) {
 		}
 		if result != "unknown" || !endedAt.Equal(lastContact) {
 			t.Fatalf("gap session result=%q endedAt=%v", result, endedAt)
+		}
+		var afterGapEnded *time.Time
+		if err := env.pool.QueryRow(context.Background(), `SELECT ended_at FROM playback_sessions WHERE activity_session_id='after-gap'`).Scan(&afterGapEnded); err != nil {
+			t.Fatal(err)
+		}
+		if afterGapEnded != nil {
+			t.Fatalf("a session that started after the gap was closed at %v", *afterGapEnded)
 		}
 
 		request := httptest.NewRequest(http.MethodGet, "/api/v1/activity/overview?range=24h", nil)
@@ -606,7 +652,7 @@ func TestOverlappingZonesDoNotInflateScreenPlaybackTime(t *testing.T) {
 		// a replacement starts before the outgoing session is closed.
 		insertSession("presentation", "root-b", 5*time.Minute, 10*time.Minute, "")
 
-		durations, err := env.server.playbackDurations(ctx, start.Add(-time.Minute), start.Add(time.Hour), uuid.Nil, false)
+		durations, err := env.server.playbackDurations(ctx, start.Add(-time.Minute), start.Add(time.Hour), authz.ScreenAccess{All: true})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -618,7 +664,7 @@ func TestOverlappingZonesDoNotInflateScreenPlaybackTime(t *testing.T) {
 		}
 
 		// Clipping: a window covering only the first five minutes sees only that.
-		clipped, err := env.server.playbackDurations(ctx, start, start.Add(5*time.Minute), uuid.Nil, false)
+		clipped, err := env.server.playbackDurations(ctx, start, start.Add(5*time.Minute), authz.ScreenAccess{All: true})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -740,7 +786,7 @@ func TestFleetHealthMeasuresOnlyTheOperationalFleet(t *testing.T) {
 			}
 		}
 
-		health, err := env.server.fleetHealth(ctx, now, uuid.Nil, false)
+		health, err := env.server.fleetHealth(ctx, now, authz.ScreenAccess{All: true})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -756,7 +802,7 @@ func TestFleetHealthMeasuresOnlyTheOperationalFleet(t *testing.T) {
 		if _, err := env.pool.Exec(ctx, `UPDATE screen_player_status SET safe_mode=TRUE WHERE screen_id=$1`, env.screenID); err != nil {
 			t.Fatal(err)
 		}
-		health, err = env.server.fleetHealth(ctx, now, uuid.Nil, false)
+		health, err = env.server.fleetHealth(ctx, now, authz.ScreenAccess{All: true})
 		if err != nil {
 			t.Fatal(err)
 		}

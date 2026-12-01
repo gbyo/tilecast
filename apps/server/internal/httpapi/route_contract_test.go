@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"github.com/tilecast/tilecast/apps/server/internal/fonts"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -16,6 +17,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/demo"
 	"github.com/tilecast/tilecast/apps/server/internal/fleetops"
 	"github.com/tilecast/tilecast/apps/server/internal/integrations"
+	"github.com/tilecast/tilecast/apps/server/internal/mosaic"
 	"github.com/tilecast/tilecast/apps/server/internal/notify"
 	"github.com/tilecast/tilecast/apps/server/internal/plugins"
 	"github.com/tilecast/tilecast/apps/server/internal/snapshots"
@@ -90,8 +92,10 @@ func productionServerForRoutes() *server {
 		contentHealthService: &contenthealth.Service{},
 		notifications:        &notify.Service{},
 		snapshots:            &snapshots.Service{},
+		mosaic:               &mosaic.Service{},
 		backups:              &backup.Service{},
 		demo:                 &demo.Runtime{},
+		fonts:                &fonts.Service{},
 	}
 	s.plugins = plugins.NewService(nil, nil, plugins.WithPlugins(bundled.Bundled()...))
 	return s

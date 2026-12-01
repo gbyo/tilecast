@@ -21,7 +21,25 @@ pub struct EdgeConfig {
     pub display: DisplayConfig,
     pub log: LogConfig,
     pub legacy: LegacyConfig,
+    pub pairing: PairingConfig,
     pub dev: DevConfig,
+}
+
+/// Phone setup (docs/phone-setup.md): while the node has no server, the setup
+/// surface shows a QR code a phone can use to send the server address.
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields, default)]
+pub struct PairingConfig {
+    /// `false` shows discovery and manual entry only.
+    pub phone_setup: bool,
+    /// The setup relay. Default: the public Tilecast relay.
+    pub setup_relay_url: Option<String>,
+}
+
+impl Default for PairingConfig {
+    fn default() -> Self {
+        Self { phone_setup: true, setup_relay_url: None }
+    }
 }
 
 #[derive(Debug, Clone, Default, Deserialize, PartialEq)]
@@ -170,6 +188,14 @@ pub struct DevConfig {
     /// The update helper's socket. Default
     /// `/run/tilecast-edge-update/update.sock`.
     pub update_helper_socket: Option<PathBuf>,
+    /// The AirPlay supervisor's control socket. Default
+    /// `/run/tilecast-airplay/control.sock`.
+    pub airplay_socket: Option<PathBuf>,
+    /// `true` opens the AirPlay qualification gate on this screen, for the
+    /// hardware qualification run and for CI. Without it the release decides
+    /// (`qualification::RELEASE_QUALIFIED`); see docs/tilecast-edge-airplay.md
+    /// section 12.
+    pub airplay_qualified: Option<bool>,
     /// `false` keeps the daemon from taking a systemd-logind idle inhibitor
     /// lock, so a test never changes the host it runs on.
     pub idle_inhibit: Option<bool>,
@@ -212,6 +238,7 @@ impl EdgeConfig {
             ("dev.hardware_sys_dir", self.dev.hardware_sys_dir.as_ref()),
             ("dev.networkd_socket", self.dev.networkd_socket.as_ref()),
             ("dev.update_helper_socket", self.dev.update_helper_socket.as_ref()),
+            ("dev.airplay_socket", self.dev.airplay_socket.as_ref()),
         ] {
             if let Some(path) = path
                 && !path.is_absolute()

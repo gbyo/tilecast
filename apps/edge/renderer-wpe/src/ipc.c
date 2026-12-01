@@ -37,6 +37,8 @@ disconnect (TcHost *host, const char *reason)
   /* host->payload is freed by the read callback, which always runs (with
    * G_IO_ERROR_CANCELLED) after cancellation. */
   host->welcomed = FALSE;
+  /* An encoder stream belongs to the daemon session that started it. */
+  tc_live_encoder_stop_all (host);
   /* Pending page requests will never be answered by this session. */
   GHashTableIter iter;
   gpointer key, value;
@@ -128,7 +130,7 @@ tc_ipc_send_request (TcHost *host, const char *method, JsonNode *params, char **
 static void
 send_hello (TcHost *host)
 {
-  static const char *const features[] = { NULL };
+  static const char *const features[] = { "widget-frames-v1", "plugin-frames-v1", NULL };
   g_autoptr (JsonBuilder) builder = json_builder_new ();
   json_builder_begin_object (builder);
   json_builder_set_member_name (builder, "type");
@@ -193,6 +195,7 @@ handle_payload (TcHost *host)
 #endif
       if (host->runtime_ready)
         tc_protocol_send_ready (host);
+      tc_live_encoder_welcomed (host);
       return;
     }
     if (g_strcmp0 (type, "rejected") == 0) {
