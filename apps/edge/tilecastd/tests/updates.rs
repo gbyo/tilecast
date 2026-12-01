@@ -299,6 +299,8 @@ struct HelperFaults {
     lose_answer_to: Mutex<Option<&'static str>>,
     /// The next activation request never reaches the helper.
     drop_activation: AtomicBool,
+    /// The Wayland renderer has no active session for the candidate trial.
+    desktop_unavailable: AtomicBool,
     /// The helper still serving the socket is older than the prerequisite.
     stale_updater: AtomicBool,
 }
@@ -343,6 +345,9 @@ impl Helper for Bridge {
         };
         if kind == "activate" && self.faults.drop_activation.swap(false, Ordering::SeqCst) {
             return Err(HelperError::Unavailable);
+        }
+        if kind == "activate" && self.faults.desktop_unavailable.load(Ordering::SeqCst) {
+            return Ok(HelperResponse::refused("desktop_session_unavailable"));
         }
         if kind == "stage" && self.faults.stale_updater.load(Ordering::SeqCst) {
             return Ok(HelperResponse::refused("update_bootstrap_required"));
@@ -804,6 +809,31 @@ async fn activation_waits_for_the_window_a_takeover_and_the_server_but_staging_d
     assert_eq!(world.pass(&old, &takeover).await, Pass::Waiting("takeover_active"));
     assert_eq!(world.pass(&old, &world.observe(false, true)).await, Pass::Waiting("server_not_connected"));
     assert_eq!(world.current(), OLD);
+    assert_eq!(world.pass(&old, &healthy(&world)).await, Pass::Waiting("activating"));
+    assert_eq!(world.current(), NEW);
+}
+
+#[tokio::test]
+async fn a_missing_desktop_session_keeps_the_release_staged_until_the_helper_can_activate() {
+    let world = World::new();
+    world.accept("install_now").await;
+    world.bridge.faults.desktop_unavailable.store(true, Ordering::SeqCst);
+    let old = world.daemon(OLD).await;
+    let waiting = Pass::Waiting("desktop_session_unavailable");
+    assert_eq!(world.passes(&old, 10, healthy, |pass| pass == waiting).await, waiting);
+    let job = world.job().await;
+    assert_eq!(job.state, JobState::Staged);
+    assert_eq!(job.reason_code.as_deref(), Some("desktop_session_unavailable"));
+    assert!(job.activation_requested_at_ms.is_none());
+    assert_eq!(world.current(), OLD);
+    assert!(world.bridge.store.load().unwrap().is_none());
+    let calls = world.bridge.calls.load(Ordering::SeqCst);
+    let mut disconnected = healthy(&world);
+    disconnected.renderer_ready = false;
+    assert_eq!(world.pass(&old, &disconnected).await, waiting);
+    assert_eq!(world.bridge.calls.load(Ordering::SeqCst), calls);
+
+    world.bridge.faults.desktop_unavailable.store(false, Ordering::SeqCst);
     assert_eq!(world.pass(&old, &healthy(&world)).await, Pass::Waiting("activating"));
     assert_eq!(world.current(), NEW);
 }

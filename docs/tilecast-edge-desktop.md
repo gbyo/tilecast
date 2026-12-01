@@ -181,6 +181,14 @@ It does not count as a renderer crash or a software update failure by itself.
   Resume only when the session is available and the operator or rollout
   policy authorizes another attempt. The same unavailable condition does
   not trigger a loop of activation and rollback.
+
+  The helper requires a connected Wayland renderer before it writes an
+  activation intent. It stops the desktop socket before switching releases
+  and starts the socket for the next authorized handoff. During a trial,
+  an environmental renderer exit keeps the daemon running. If the session
+  stays unavailable through the deadline, the guard rolls back with the
+  desktop session reason. After a reboot the existing boot rollback takes
+  precedence.
 - **Evidence.** Runtime ready and media progress prove rendering work. Use
   a qualified compositor signal to establish presentation on the selected
   output. A suspended toplevel, locked or inactive session, missing

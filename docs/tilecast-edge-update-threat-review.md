@@ -178,6 +178,17 @@ A phase is written durably before the side effects that it names, and every step
 7. `Provisional`, with the boot ID and a 600 s deadline.
 8. It starts the daemon and then the renderer. `start` clears the unit's failed state, which also sets systemd's `NRestarts` to zero, so the candidate's restarts count from zero.
 
+The [desktop profile](tilecast-edge-desktop.md) uses the same transaction.
+The helper reads a local root-owned profile and checks that both release
+trees carry the signed desktop units. It waits for a connected Wayland
+renderer before it writes the activation intent. An unavailable session
+leaves the daemon's update job staged. Activation and rollback stop the
+fixed `tilecast-renderer.socket` before they stop the renderer. After the
+release switch the helper starts that socket and clears the renderer's
+restart count. Only a new authenticated handoff starts the renderer.
+Neither the daemon's request nor the Server can choose the socket or
+change the local profile.
+
 ### 5.3 The guard, and why it runs the previous release
 
 The guard is `tilecast-edge-update-guard.service` (enabled for `multi-user.target`, `Before=tilecast-edge.service tilecast-renderer.service`, `ConditionPathExists=/var/lib/tilecast-edge-update/transaction.json`) and `tilecast-edge-update-guard.timer` (every 30 s). The helper that starts the activation writes both from constants in `guard_units.rs`, and the only variable is the validated version name in `ExecStart=/opt/tilecast-edge/<previous>/bin/tilecast-edge-update guard`.

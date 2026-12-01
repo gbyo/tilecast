@@ -130,6 +130,7 @@ class DesktopUnitsTests(unittest.TestCase):
         self.assertIn("--platform=wayland", desktop["ExecStart"][0])
         self.assertIn("--desktop-uid=${TILECAST_DESKTOP_UID}", desktop["ExecStart"][0])
         self.assertEqual(desktop["EnvironmentFile"], ["/etc/tilecast-edge/desktop-session.conf"])
+        self.assertEqual(desktop["SuccessExitStatus"], ["4"])
 
     def test_socket_and_user_connector_follow_their_own_managers(self):
         endpoint = DESKTOP / "tilecast-renderer.socket"
