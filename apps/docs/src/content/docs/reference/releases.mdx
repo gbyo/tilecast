@@ -5,6 +5,8 @@ description: Find the Stable and Beta releases of Tilecast, see where each platf
 
 Every Tilecast version is one release. It can hold the Server, Tilecast Edge, the Windows Player, and the Android Player, all built from the same code. A Beta may leave out the Windows Player. Download links, update files, and container images for a version all carry that version number.
 
+For installation links by platform, use the [Download center](../../download/).
+
 ## Pick a channel
 
 | Channel         | Version example | Choose it when                                                             |
@@ -48,7 +50,7 @@ The notes of each release list every platform in groups and say which ones the r
 
 ## Server images
 
-`TILECAST_VERSION` in `deploy/docker/.env` picks the Server version:
+`TILECAST_VERSION` in the deployment's `.env` picks the Server version:
 
 - `stable` follows the newest Stable release.
 - `beta` follows the newest release of either kind, so it moves to Stable when Stable catches up.
