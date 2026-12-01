@@ -4,8 +4,15 @@
 // recording cannot play, the chapter's poster is the tour.
 
 type Theme = "light" | "dark";
-type Chapter = { id: string; recordings: Record<Theme, string>; durations: Record<Theme, number> };
-type Manifest = { viewport: { width: number; height: number }; chapters: Chapter[] };
+type Chapter = {
+  id: string;
+  recordings: Record<Theme, string>;
+  durations: Record<Theme, number>;
+};
+type Manifest = {
+  viewport: { width: number; height: number };
+  chapters: Chapter[];
+};
 type Replayer = {
   play(offset?: number): void;
   pause(offset?: number): void;
@@ -14,19 +21,28 @@ type Replayer = {
   getMetaData(): { totalTime: number };
   on(event: string, handler: () => void): void;
 };
-type ReplayModule = { Replayer: new (events: unknown[], options: Record<string, unknown>) => Replayer };
+type ReplayModule = {
+  Replayer: new (
+    events: unknown[],
+    options: Record<string, unknown>,
+  ) => Replayer;
+};
 
 const base = "/product-tour/";
 
 export function createTour(root: HTMLElement) {
   const tabs = [...root.querySelectorAll<HTMLButtonElement>("[data-tab]")];
+  const tabList = root.querySelector<HTMLElement>('[role="tablist"]')!;
   const panel = root.querySelector<HTMLElement>("#tour-panel")!;
   const stage = root.querySelector<HTMLElement>("[data-stage]")!;
   const host = root.querySelector<HTMLElement>("[data-replay]")!;
   const play = root.querySelector<HTMLButtonElement>("[data-play]")!;
   const posters = [...root.querySelectorAll<HTMLElement>("[data-poster]")];
-  const descriptions = [...root.querySelectorAll<HTMLElement>("[data-description]")];
+  const descriptions = [
+    ...root.querySelectorAll<HTMLElement>("[data-description]"),
+  ];
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const narrow = matchMedia("(max-width: 35rem)");
   const manifestUrl = root.dataset.manifest;
 
   let index = 0;
@@ -36,19 +52,28 @@ export function createTour(root: HTMLElement) {
   let running = false;
   let token = 0;
   let manifest: Manifest | null = null;
-  let current: { replayer: Replayer; frame: HTMLElement; duration: number } | null = null;
+  let current: {
+    replayer: Replayer;
+    frame: HTMLElement;
+    duration: number;
+  } | null = null;
   let replayModule: Promise<ReplayModule> | null = null;
   const recordings = new Map<string, Promise<unknown[]>>();
 
-  const theme = (): Theme => (document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+  const theme = (): Theme =>
+    document.documentElement.dataset.theme === "dark" ? "dark" : "light";
 
   function syncPosterTheme() {
     const media = theme() === "dark" ? "all" : "not all";
-    root.querySelectorAll<HTMLSourceElement>("[data-dark-source]").forEach((source) => (source.media = media));
+    root
+      .querySelectorAll<HTMLSourceElement>("[data-dark-source]")
+      .forEach((source) => (source.media = media));
   }
 
   function loadReplay() {
-    replayModule ??= import("@rrweb/replay").then((module) => module as unknown as ReplayModule);
+    replayModule ??= import("@rrweb/replay").then(
+      (module) => module as unknown as ReplayModule,
+    );
     return replayModule;
   }
 
@@ -67,7 +92,8 @@ export function createTour(root: HTMLElement) {
 
   function scale(frame: HTMLElement) {
     const wrapper = frame.querySelector<HTMLElement>(".replayer-wrapper");
-    if (wrapper && manifest) wrapper.style.transform = `scale(${stage.clientWidth / manifest.viewport.width})`;
+    if (wrapper && manifest)
+      wrapper.style.transform = `scale(${stage.clientWidth / manifest.viewport.width})`;
   }
 
   function renderControls() {
@@ -77,11 +103,35 @@ export function createTour(root: HTMLElement) {
       if (i !== index) tab.style.setProperty("--progress", "0");
     });
     posters.forEach((poster, i) => (poster.hidden = i !== index));
-    descriptions.forEach((description, i) => (description.hidden = i !== index));
+    descriptions.forEach(
+      (description, i) => (description.hidden = i !== index),
+    );
     panel.setAttribute("aria-labelledby", tabs[index].id);
-    play.setAttribute("aria-label", playing ? "Pause product tour" : "Play product tour");
-    play.querySelector("[data-pause-icon]")!.toggleAttribute("data-icon-hidden", !playing);
-    play.querySelector("[data-play-icon]")!.toggleAttribute("data-icon-hidden", playing);
+    play.setAttribute(
+      "aria-label",
+      playing ? "Pause product tour" : "Play product tour",
+    );
+    play
+      .querySelector("[data-pause-icon]")!
+      .toggleAttribute("data-icon-hidden", !playing);
+    play
+      .querySelector("[data-play-icon]")!
+      .toggleAttribute("data-icon-hidden", playing);
+  }
+
+  // Keep the active tab visible without moving the page itself.
+  function revealActiveTab() {
+    if (tabList.scrollWidth <= tabList.clientWidth) return;
+    const list = tabList.getBoundingClientRect();
+    const tab = tabs[index].getBoundingClientRect();
+    const left = tab.left - list.left - 4;
+    const right = tab.right - list.right + 4;
+    const delta = left < 0 ? left : right > 0 ? right : 0;
+    if (delta)
+      tabList.scrollBy({
+        left: delta,
+        behavior: motion.matches ? "auto" : "smooth",
+      });
   }
 
   function shouldRun() {
@@ -101,28 +151,52 @@ export function createTour(root: HTMLElement) {
 
   // Mounts a chapter at an offset. A newer request wins: every await checks
   // the token, so rapid switching never stacks replays.
-  async function show(next: number, offset = 0) {
+  async function show(
+    next: number,
+    offset = 0,
+    direction = Math.sign(next - index),
+  ) {
     const request = ++token;
     index = next;
     renderControls();
+    revealActiveTab();
     if (!manifest) return;
     const chapter = manifest.chapters[index];
     try {
-      const [module, events] = await Promise.all([loadReplay(), recording(chapter)]);
+      const [module, events] = await Promise.all([
+        loadReplay(),
+        recording(chapter),
+      ]);
       if (request !== token) return;
       const frame = document.createElement("div");
       frame.className = "tour-frame";
+      if (current && direction)
+        frame.style.setProperty(
+          "--tour-slide-from",
+          direction > 0 ? "100%" : "-100%",
+        );
       host.append(frame);
       const replayer = new module.Replayer(events, {
-        root: frame, mouseTail: false, triggerFocus: false, pauseAnimation: true, skipInactive: false, showWarning: false, UNSAFE_replayCanvas: false,
+        root: frame,
+        mouseTail: false,
+        triggerFocus: false,
+        pauseAnimation: true,
+        skipInactive: false,
+        showWarning: false,
+        UNSAFE_replayCanvas: false,
       });
       replayer.on("finish", () => {
-        if (request === token && playing) void show((index + 1) % tabs.length);
+        if (request === token && playing)
+          void show((index + 1) % tabs.length, 0, 1);
       });
       scale(frame);
       replayer.pause(offset);
       const previous = current;
-      current = { replayer, frame, duration: Math.max(1, replayer.getMetaData().totalTime) };
+      current = {
+        replayer,
+        frame,
+        duration: Math.max(1, replayer.getMetaData().totalTime),
+      };
       running = false;
       refresh();
       requestAnimationFrame(() => frame.setAttribute("data-ready", ""));
@@ -132,7 +206,9 @@ export function createTour(root: HTMLElement) {
         previous?.frame.remove();
       }, 320);
       // The next chapter is usually watched next.
-      void recording(manifest.chapters[(index + 1) % manifest.chapters.length]).catch(() => undefined);
+      void recording(
+        manifest.chapters[(index + 1) % manifest.chapters.length],
+      ).catch(() => undefined);
     } catch (error) {
       // The poster stays; the tour remains a still overview of Studio.
       root.dataset.tourState = "unavailable";
@@ -142,7 +218,10 @@ export function createTour(root: HTMLElement) {
 
   function tick() {
     if (current && visible) {
-      const progress = Math.min(1, current.replayer.getCurrentTime() / current.duration);
+      const progress = Math.min(
+        1,
+        current.replayer.getCurrentTime() / current.duration,
+      );
       tabs[index].style.setProperty("--progress", String(progress));
     }
     requestAnimationFrame(tick);
@@ -167,19 +246,54 @@ export function createTour(root: HTMLElement) {
   tabs.forEach((tab, i) => {
     tab.addEventListener("click", () => void show(i));
     tab.addEventListener("keydown", (event) => {
-      const next = event.key === "ArrowRight" ? (i + 1) % tabs.length
-        : event.key === "ArrowLeft" ? (i + tabs.length - 1) % tabs.length
-        : event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : -1;
+      const next =
+        event.key === "ArrowRight"
+          ? (i + 1) % tabs.length
+          : event.key === "ArrowLeft"
+            ? (i + tabs.length - 1) % tabs.length
+            : event.key === "Home"
+              ? 0
+              : event.key === "End"
+                ? tabs.length - 1
+                : -1;
       if (next < 0) return;
       event.preventDefault();
       tabs[next].focus();
       void show(next);
     });
   });
+
+  // A horizontal swipe on the mobile preview selects the next chapter.
+  // Vertical gestures and pinch-to-zoom remain native browser interactions.
+  let swipe: { id: number; x: number; y: number } | null = null;
+  stage.addEventListener("pointerdown", (event) => {
+    if (!narrow.matches || event.pointerType !== "touch" || !event.isPrimary) {
+      swipe = null;
+      return;
+    }
+    swipe = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  });
+  stage.addEventListener("pointercancel", () => {
+    swipe = null;
+  });
+  stage.addEventListener("pointerup", (event) => {
+    if (!swipe || swipe.id !== event.pointerId) return;
+    const dx = event.clientX - swipe.x;
+    const dy = event.clientY - swipe.y;
+    swipe = null;
+    if (Math.abs(dx) < 40 || Math.abs(dx) <= Math.abs(dy) * 1.5) return;
+    const direction = dx < 0 ? 1 : -1;
+    void show((index + direction + tabs.length) % tabs.length, 0, direction);
+  });
   play.addEventListener("click", () => {
     playing = !playing;
     renderControls();
-    if (playing && current && current.replayer.getCurrentTime() >= current.duration) void show(index);
+    if (
+      playing &&
+      current &&
+      current.replayer.getCurrentTime() >= current.duration
+    )
+      void show(index);
     else refresh();
   });
   motion.addEventListener("change", () => {
@@ -188,17 +302,26 @@ export function createTour(root: HTMLElement) {
     refresh();
   });
   document.addEventListener("visibilitychange", refresh);
-  new ResizeObserver(() => host.querySelectorAll<HTMLElement>(".tour-frame").forEach(scale)).observe(stage);
+  new ResizeObserver(() => {
+    host.querySelectorAll<HTMLElement>(".tour-frame").forEach(scale);
+    revealActiveTab();
+  }).observe(stage);
   new MutationObserver(() => {
     syncPosterTheme();
     // Each Studio theme has its own recording; continue at the same moment.
     if (current) void show(index, current.replayer.getCurrentTime());
-  }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    if (visible) void start();
-    refresh();
-  }, { threshold: 0.25 }).observe(stage);
+  }).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-theme"],
+  });
+  new IntersectionObserver(
+    ([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) void start();
+      refresh();
+    },
+    { threshold: 0.25 },
+  ).observe(stage);
 
   syncPosterTheme();
   renderControls();

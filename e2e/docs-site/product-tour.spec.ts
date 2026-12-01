@@ -116,3 +116,66 @@ test("respects reduced motion and keeps the stage stable", async ({ page }) => {
     panel.getByRole("heading", { name: "Manage", exact: true }),
   ).toBeVisible();
 });
+
+test("mobile tour keeps chapters in one row and supports horizontal swipes", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const tour = page.locator("[data-tour]");
+  const tabList = tour.getByRole("tablist");
+  const tabs = tabList.getByRole("tab");
+  const stage = tour.locator("[data-stage]");
+  await stage.scrollIntoViewIfNeeded();
+  await expect(
+    tour.getByRole("button", { name: "Play product tour" }),
+  ).toBeVisible();
+  const rows = await tabs.evaluateAll((buttons) =>
+    buttons.map((button) => Math.round(button.getBoundingClientRect().top)),
+  );
+  expect(new Set(rows).size).toBe(1);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+    ),
+  ).toBe(true);
+
+  const swipe = async (dx: number, dy: number, cancel = false) => {
+    const touch = { pointerId: 1, pointerType: "touch", isPrimary: true };
+    await stage.dispatchEvent("pointerdown", {
+      ...touch,
+      clientX: 150,
+      clientY: 100,
+    });
+    if (cancel) await stage.dispatchEvent("pointercancel", touch);
+    await stage.dispatchEvent("pointerup", {
+      ...touch,
+      clientX: 150 + dx,
+      clientY: 100 + dy,
+    });
+  };
+  await swipe(-90, 5);
+  await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
+  await swipe(90, 5);
+  await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true");
+  await swipe(-10, 100);
+  await swipe(-90, 5, true);
+  await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true");
+  await swipe(90, 5);
+  await expect(tabs.nth(3)).toHaveAttribute("aria-selected", "true");
+  await expect
+    .poll(() =>
+      tabList.evaluate((list) => {
+        const tab = list
+          .querySelector('[aria-selected="true"]')!
+          .getBoundingClientRect();
+        const bounds = list.getBoundingClientRect();
+        return tab.left >= bounds.left - 1 && tab.right <= bounds.right + 1;
+      }),
+    )
+    .toBe(true);
+  await expect(
+    tour.getByRole("heading", { name: "Manage", exact: true }),
+  ).toBeVisible();
+});
