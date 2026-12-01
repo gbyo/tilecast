@@ -1,7 +1,9 @@
 {
   "media": {
     "action": {
-      "deletePermanently": "Delete permanently"
+      "deletePermanently": "Delete permanently",
+      "editDetails": "Edit details",
+      "organize": "Organize…"
     },
     "archiveDialog": {
       "description": "Archived items stay available until you restore or permanently delete them.",
@@ -613,7 +615,9 @@
       "noResults": "No Widgets match this search.",
       "noMatch": "No Apps or Widgets match “{{search}}”.",
       "sourcePlugin": "Plugin · {{name}}",
-      "requiresPlugin": "Requires {{name}}"
+      "requiresPlugin": "Requires {{name}}",
+      "pluginChecking": "Checking whether {{name}} is installed",
+      "pluginUnknown": "Can't confirm that {{name}} is installed"
     },
     "preview": {
       "webUnavailable": "Web presentation URL is unavailable.",
@@ -916,7 +920,8 @@
         "listEntry": "{{label}} {{index}}",
         "removeEntry": "Remove {{label}} {{index}}",
         "addEntry": "Add entry",
-        "noEntries": "None"
+        "noEntries": "None",
+        "tilecastFont": "Tilecast font"
       },
       "data": {
         "none": "No data connected",
@@ -1051,6 +1056,10 @@
   },
   "dataSources": {
     "deleteSuccess": "Data Source deleted.",
+    "saved": {
+      "created": "Data Source created.",
+      "updated": "Data Source updated."
+    },
     "duplicated": "Data Source duplicated.",
     "calendar": {
       "addCalendar": "Add calendar",
@@ -1104,6 +1113,8 @@
       "setupGuidance": "Data Source setup guidance",
       "sourcePlugin": "Plugin · {{name}}",
       "requiresPlugin": "Requires {{name}}",
+      "pluginChecking": "Checking whether {{name}} is installed",
+      "pluginUnknown": "Can't confirm that {{name}} is installed",
       "sourcePackage": "Package · {{name}}"
     },
     "detail": {
@@ -1241,19 +1252,28 @@
       "columnFallback": "column {{index}}",
       "columnKey": "Key",
       "columnLabel": "Label",
-      "columnsLegend": "Columns",
       "columnType": "Type",
+      "columnsLegend": "Columns",
       "currency": "Currency",
       "currencyHint": "Enter a three-letter ISO 4217 code, such as EUR, GBP, or JPY.",
       "dateAware": "Date-aware selection",
       "dateField": "Date field",
       "description": "Maintain a small typed dataset directly in Tilecast Studio.",
+      "entryMode": "Entry mode",
       "removeColumn": "Remove",
       "removeRow": "Remove row {{index}}",
       "rowsLegend": "Rows ({{rows}}/200)",
       "selectByLocalDate": "Select rows from the Player’s local date",
       "selectDateColumn": "Select a date column",
       "selection": "Selection",
+      "simpleList": "Simple list",
+      "simpleListUnavailable": "Simple list is available only for a table with exactly one text column and no multiline cells.",
+      "tableMode": "Table",
+      "textListCount": "Entries: {{count}}/200",
+      "textListHint": "Enter or paste one entry per line. Empty lines are ignored; order is preserved.",
+      "textListLabel": "Text entries",
+      "textListTooLong": "Each list entry must be at most 500 characters.",
+      "textListTooMany": "A list can contain at most 200 non-empty lines.",
       "titleCreate": "Create Manual Table Data Source",
       "titleEdit": "Edit Manual Table Data Source",
       "typeForColumn": "Type for {{label}}"

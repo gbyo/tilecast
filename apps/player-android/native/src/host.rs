@@ -177,6 +177,7 @@ pub struct AndroidHost {
     renderer: Arc<tokio::sync::Mutex<PresentationEngine>>,
     renderer_broker: Arc<player_core::CaptureBroker>,
     renderer_snapshot: Arc<Mutex<RendererSnapshot>>,
+    resume: Arc<Mutex<crate::resume::ResumeState>>,
 }
 
 impl std::fmt::Debug for AndroidHost {
@@ -205,6 +206,7 @@ impl AndroidHost {
             .build()
             .map_err(|_| HostError::Runtime)?;
         let state = StateDb::open(paths.state_db.clone(), OpenOptions::default()).map_err(|_| HostError::State)?;
+        let resume = Arc::new(Mutex::new(crate::resume::load_resume_state(&state)));
         let clock: SharedClock = Arc::new(SystemClock);
         let core = PlayerCore::new(Dependencies { state: state.clone(), clock: clock.clone() });
         let policy = StorePolicy { limit_bytes: CAS_LIMIT_BYTES, reserved_free_bytes: CAS_RESERVED_FREE_BYTES };
@@ -256,6 +258,7 @@ impl AndroidHost {
                 renderer_broker: renderer_broker.clone(),
                 renderer_snapshot: renderer_snapshot.clone(),
                 signals: signals.clone(),
+                resume: resume.clone(),
             },
         );
         // The engine reports through the same Activity channel the
@@ -278,6 +281,7 @@ impl AndroidHost {
             renderer,
             renderer_broker,
             renderer_snapshot,
+            resume,
         })
     }
 
@@ -303,12 +307,28 @@ impl AndroidHost {
         let last_contact = *signals.last_server_contact.lock().unwrap_or_else(|error| error.into_inner());
         let renderer = self.renderer_snapshot.lock().unwrap_or_else(|error| error.into_inner()).clone();
         let activation = self.runtime.block_on(self.renderer.lock()).current_activation();
-        let next_transition = activation
-            .as_ref()
-            .and_then(|active| active.identity.as_ref())
-            .and_then(|identity| identity.next_transition_ms)
-            .and_then(player_types::Timestamp::from_unix_millis)
-            .map(|at| at.to_string());
+        let rest_gate = signals
+            .gate
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .is_some_and(|state| state.gate == crate::server_link::ActivationGateName::Rest);
+        // The Rest surface is shown without a content identity, so while it
+        // is up the wake scheduler needs the next active window instead.
+        let next_transition_ms = if rest_gate {
+            self.config.effective().and_then(|config| {
+                crate::server_link::next_active_start_ms(
+                    config.native.active_hours.as_ref(),
+                    self.clock.now().unix_millis(),
+                )
+            })
+        } else {
+            activation
+                .as_ref()
+                .and_then(|active| active.identity.as_ref())
+                .and_then(|identity| identity.next_transition_ms)
+        };
+        let next_transition =
+            next_transition_ms.and_then(player_types::Timestamp::from_unix_millis).map(|at| at.to_string());
         serde_json::json!({
             "bridge": 3,
             "ok": true,
@@ -324,22 +344,14 @@ impl AndroidHost {
             "organizationName": bound.as_ref().and_then(|bound| bound.organization_name.clone()),
             "screenId": bound.as_ref().and_then(|bound| bound.screen_id.map(|id| id.to_string())),
             "screenName": bound.as_ref().and_then(|bound| bound.screen_name.clone()),
-            "activeHoursState": if signals
-                .gate
-                .lock()
-                .unwrap_or_else(|error| error.into_inner())
-                .is_some_and(|state| state.gate == crate::server_link::ActivationGateName::Rest)
-            {
-                "off_hours"
-            } else {
-                "active"
-            },
+            "activeHoursState": if rest_gate { "off_hours" } else { "active" },
             "takeoverActive": activation
                 .as_ref()
                 .and_then(|active| active.identity.as_ref())
                 .is_some_and(|identity| identity.takeover_id.is_some()),
-            // The committed selection's next transition, for the
-            // platform wake scheduler. Absent when nothing is committed.
+            // The committed selection's next transition, or the next active
+            // window while the Rest gate shows, for the platform wake
+            // scheduler. Absent when nothing is committed.
             "nextTransitionAt": next_transition,
             "configRevision": self.config.accepted_revision(),
             "cachedFallbackAvailable": signals
@@ -642,6 +654,7 @@ impl AndroidHost {
     fn unbind_link(&self) {
         let signals = self.drivers.link_signals();
         *signals.link_state.lock().unwrap_or_else(|error| error.into_inner()) = player_core::ServerLinkState::Unbound;
+        crate::resume::clear_binding(&self.resume);
     }
 
     /// Issues a presentation activation from a projected host message.
@@ -723,6 +736,44 @@ impl AndroidHost {
         };
         let activation = report.get("activationId").and_then(serde_json::Value::as_str).unwrap_or("");
         let activation_generation = report.get("activationGeneration").and_then(serde_json::Value::as_u64).unwrap_or(0);
+        if kind == "progress" {
+            let Some(progress_kind) = report.get("kind").and_then(serde_json::Value::as_str) else {
+                return MALFORMED;
+            };
+            let item_id = report.get("itemId").and_then(serde_json::Value::as_str).map(str::to_owned);
+            let zone_id = report.get("zoneId").and_then(serde_json::Value::as_str).map(str::to_owned);
+            return self.runtime.block_on(async {
+                let (current, meaningful, identity, now) = {
+                    let mut engine = self.renderer.lock().await;
+                    let now = engine.clock().now();
+                    let (current, meaningful) = engine.progress(
+                        generation,
+                        activation,
+                        activation_generation,
+                        progress_kind,
+                        item_id.as_deref(),
+                        zone_id.as_deref(),
+                        now,
+                    );
+                    let identity = if current && meaningful {
+                        engine
+                            .current_activation()
+                            .filter(|active| active.timing.is_none())
+                            .and_then(|active| active.identity.clone())
+                    } else {
+                        None
+                    };
+                    (current, meaningful, identity, now)
+                };
+                if current
+                    && meaningful
+                    && let (Some(item_id), Some(identity)) = (item_id.as_deref(), identity.as_ref())
+                {
+                    crate::resume::note_item_evidence(&self.state, &self.resume, item_id, identity, now).await;
+                }
+                if current { APPLIED } else { IGNORED }
+            });
+        }
         self.runtime.block_on(async {
             let mut engine = self.renderer.lock().await;
             let now = engine.clock().now();
@@ -743,22 +794,6 @@ impl AndroidHost {
                     activation_generation,
                     report.get("code").and_then(serde_json::Value::as_str),
                 ),
-                "progress" => {
-                    let Some(kind) = report.get("kind").and_then(serde_json::Value::as_str) else {
-                        return MALFORMED;
-                    };
-                    engine
-                        .progress(
-                            generation,
-                            activation,
-                            activation_generation,
-                            kind,
-                            report.get("itemId").and_then(serde_json::Value::as_str),
-                            report.get("zoneId").and_then(serde_json::Value::as_str),
-                            now,
-                        )
-                        .0
-                }
                 "error" => {
                     let (Some(code), Some(message)) = (
                         report.get("code").and_then(serde_json::Value::as_str),

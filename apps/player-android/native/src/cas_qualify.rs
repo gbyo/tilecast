@@ -376,7 +376,8 @@ async fn check_space_reserve(store: &ContentStore, partial_dir: &Path) -> QualCh
         let available = StatvfsProbe.available_bytes(partial_dir).map_err(|_| "probe failed")?;
         store.set_policy(StorePolicy {
             limit_bytes: u64::MAX,
-            reserved_free_bytes: available.saturating_add(1024 * 1024),
+            // A fixed impossible reserve avoids races with other host writes or cleanup.
+            reserved_free_bytes: u64::MAX,
         });
         let bytes = payload("reserve", 1024);
         let digest = Sha256Digest::of(&bytes);

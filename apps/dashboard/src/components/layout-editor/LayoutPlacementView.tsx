@@ -38,6 +38,8 @@ export function LayoutPlacementView({
   assetsById,
   previewValues,
   playbackPreview = false,
+  paused,
+  muted,
   previewDate,
   captureCoordinator,
   selected = false,
@@ -58,6 +60,8 @@ export function LayoutPlacementView({
   assetsById?: Map<string, Asset>;
   previewValues?: Record<string, Record<string, string>>;
   playbackPreview?: boolean;
+  paused?: boolean;
+  muted?: boolean;
   /** Layout-selected preview date (YYYY-MM-DD) for V2 Widget zones. */
   previewDate?: string;
   /**
@@ -115,6 +119,8 @@ export function LayoutPlacementView({
             playlist={playlist}
             assetsById={assetsById ?? new Map()}
             previewDate={previewDate}
+            paused={paused}
+            muted={muted}
           />
         ) : playlistPreviewItem?.thumbnailUrl ? (
           <img
@@ -140,7 +146,12 @@ export function LayoutPlacementView({
         )
       ) : item.type === "asset" ? (
         playbackPreview && content ? (
-          <AssetPlaybackPreview asset={content} placement={item} />
+          <AssetPlaybackPreview
+            asset={content}
+            placement={item}
+            paused={paused}
+            muted={muted}
+          />
         ) : content?.thumbnailUrl ? (
           <img
             className="layout-asset-placement"
@@ -177,7 +188,7 @@ export function LayoutPlacementView({
         <div
           className="layout-text-primitive"
           style={{
-            fontFamily: layoutFontStack(primitive.fontFamily),
+            fontFamily: layoutFontStack(primitive.fontFamily, primitive.fontId),
             fontSize:
               String(((primitive.fontSize ?? 48) / canvas.width) * 100) + "cqw",
             fontWeight: primitive.fontWeight,

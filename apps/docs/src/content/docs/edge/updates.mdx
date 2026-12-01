@@ -22,7 +22,7 @@ An Edge screen that runs `0.2.1` or older can't install a unified release (`0.26
 
 ## How it differs from the AppImage Player
 
-|                            | Stable Linux Player                              | Tilecast Edge                                            |
+|                            | AppImage Player                                  | Tilecast Edge                                            |
 | -------------------------- | ------------------------------------------------ | -------------------------------------------------------- |
 | Release                    | One AppImage                                     | One archive for each architecture, `x86_64` or `aarch64` |
 | Install                    | Replaces the running AppImage                    | Installs beside the current release, then switches to it |
@@ -58,6 +58,8 @@ The two Linux Players never receive each other's releases. An Edge release reach
 3. A small update helper checks every file again and installs the release in its own directory. The release that is playing doesn't change. A **Download only** deployment stops here.
 4. At the deployment's maintenance window, and when no Takeover is running and the server is reachable, the helper stops Edge, switches to the new release, and starts it. The new release is now **provisional**.
 5. The new release must stay connected to the server, keep its renderer ready and out of safe mode, and keep playing the current presentation for two minutes without a break. Then it confirms, and the screen reports the update as succeeded.
+
+Edge installs new systemd units and creates service accounts from the signed release. If your screen needs a bootstrap update, Studio names the minimum Edge version in the deployment preview. Deploy that version first and wait for the screen to confirm it. Then deploy the release you originally selected.
 
 Until the new release confirms, the previous one stays installed:
 

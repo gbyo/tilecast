@@ -16,8 +16,6 @@ pub enum ManifestSyncError {
     Server(#[from] ServerError),
     #[error("the server manifest is invalid: {0}")]
     Invalid(NativeManifestError),
-    #[error("the server manifest version is older than the committed presentation")]
-    Regressed,
     #[error("local state failed")]
     State,
     #[error("the server manifest exceeds its size bound")]
@@ -29,7 +27,6 @@ impl ManifestSyncError {
         match self {
             Self::Server(error) => error.reason_code(),
             Self::Invalid(error) => error.reason_code(),
-            Self::Regressed => "manifest_version_regressed",
             Self::State => "state_error",
             Self::Bound => "manifest_bound_exceeded",
         }
@@ -95,15 +92,15 @@ impl ManifestCoordinator {
             fetched_at: self.dependencies.clock.now(),
         };
         let stored = target.clone();
-        let accepted = self
-            .dependencies
+        // The digest identifies the server's answer. A lower version than
+        // the committed one (a restored server database) is still the
+        // server's current manifest; refusing it would strand the screen on
+        // superseded content until the server's counter caught up.
+        self.dependencies
             .state
             .run(move |connection| manifests::put_target(connection, &stored))
             .await
             .map_err(|_| ManifestSyncError::State)?;
-        if !accepted {
-            return Err(ManifestSyncError::Regressed);
-        }
         tracing::info!(component = "manifest", event = "target", manifest = %digest.short(), version);
         Ok(Some(target))
     }
@@ -172,22 +169,42 @@ impl ManifestCoordinator {
                 // verify it again; the stage is unchanged, and activation pins
                 // and shows the manifest once it is whole.
                 let prepared = candidate.prepare_content(store, plan).await?;
-                let reason =
-                    if stage == Stage::Active { PinReason::ActivePresentation } else { PinReason::PendingPresentation };
-                store
-                    .replace_pins(reason, &crate::manifest_pin_holder(&candidate.digest), prepared.verified)
+                let digest = candidate.digest;
+                let binding = binding.clone();
+                let now = self.dependencies.clock.now();
+                let repaired = db
+                    .run(move |c| {
+                        let _lease = prepared.lease;
+                        for stage in [Stage::Active, Stage::Pending] {
+                            if manifests::get_for(c, stage, &binding)?.is_some_and(|stored| stored.digest == digest) {
+                                let reason = if stage == Stage::Active {
+                                    PinReason::ActivePresentation
+                                } else {
+                                    PinReason::PendingPresentation
+                                };
+                                player_state::repo::cas::replace_pins(
+                                    c,
+                                    reason,
+                                    &crate::manifest_pin_holder(&digest),
+                                    &prepared.verified,
+                                    now,
+                                )?;
+                                return Ok(true);
+                            }
+                        }
+                        Ok(false)
+                    })
                     .await
-                    .map_err(crate::ManifestPreparationError::from)?;
+                    .map_err(|_| crate::ManifestPreparationError::State)?;
+                if !repaired {
+                    return Ok(ManifestPrepared::Superseded);
+                }
                 tracing::info!(component = "manifest", event = "repaired", manifest = %candidate.digest.short());
                 return Ok(ManifestPrepared::Repaired);
             }
         }
         let prepared = candidate.prepare_content(store, plan).await?;
         let holder = crate::manifest_pin_holder(&candidate.digest);
-        store
-            .replace_pins(PinReason::PendingPresentation, &holder, prepared.verified)
-            .await
-            .map_err(crate::ManifestPreparationError::from)?;
         let stored = StoredManifest {
             binding,
             digest: candidate.digest,
@@ -196,11 +213,15 @@ impl ManifestCoordinator {
             stored_at: self.dependencies.clock.now(),
         };
         let accepted = db
-            .run(move |c| manifests::put_pending_for_target(c, &stored))
+            .run(move |c| {
+                // The closure owns the lease even if the worker is cancelled
+                // while the blocking database operation is in flight.
+                let _lease = prepared.lease;
+                manifests::put_pending_for_target_pinned(c, &stored, &holder, &prepared.verified)
+            })
             .await
             .map_err(|_| crate::ManifestPreparationError::State)?;
         if !accepted {
-            let _ = store.replace_pins(PinReason::PendingPresentation, &holder, Vec::new()).await;
             tracing::info!(component = "manifest", event = "preparation_superseded", manifest = %candidate.digest.short());
             return Ok(ManifestPrepared::Superseded);
         }
@@ -363,6 +384,43 @@ mod tests {
                 .await
                 .unwrap()
         );
+    }
+
+    #[tokio::test]
+    async fn sweep_preserves_atomically_committed_pending_pins() {
+        let (dir, core, binding) = fixture();
+        let store = content_store(&dir, &core).await;
+        let offline = crate::OfflineActivationCoordinator::new(core.dependencies.clone(), Some(store.clone()));
+        let bytes = b"widget frame fixture";
+        let path = dir.path().join("source");
+        std::fs::write(&path, bytes).unwrap();
+        let sources = Sources { path, supersede: None };
+        let target = core
+            .reconcile_with(&Api::modified(with_frame(&binding, 1, bytes), "one"), &binding)
+            .await
+            .unwrap()
+            .unwrap();
+        let candidate = NativeManifest::parse(target.document.clone(), binding.screen_id, target.digest).unwrap();
+        assert!(
+            core.dependencies
+                .state
+                .run({
+                    let binding = binding.clone();
+                    move |c| manifests::get_for(c, Stage::Pending, &binding)
+                })
+                .await
+                .unwrap()
+                .is_none()
+        );
+        assert_eq!(
+            core.prepare_target(&store, &sources, &target, &candidate).await.unwrap(),
+            ManifestPrepared::Pending
+        );
+        // An activation tick may have observed no pending manifest before
+        // preparation. Sweep now reads the current durable stages itself.
+        offline.sweep_pins(&binding, None).await;
+        assert_eq!(store.evict(u64::MAX).await.unwrap(), 0);
+        assert!(candidate.verify_content(&store).await.is_ok());
     }
 
     #[tokio::test]
@@ -605,7 +663,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn invalid_bounded_and_regressed_answers_keep_the_last_target() {
+    async fn invalid_and_bounded_answers_keep_the_last_target_but_a_restored_server_is_followed() {
         let (_dir, core, binding) = fixture();
         let first = document(&binding, 10);
         let target = core.reconcile_with(&Api::modified(first.clone(), "ten"), &binding).await.unwrap().unwrap();
@@ -629,20 +687,23 @@ mod tests {
             core.reconcile_with(&Api::modified(json!({"manifestVersion":11}), "invalid"), &binding).await,
             Err(ManifestSyncError::Invalid(_))
         ));
-        assert!(matches!(
-            core.reconcile_with(&Api::modified(document(&binding, 9), "old"), &binding).await,
-            Err(ManifestSyncError::Regressed)
-        ));
         let oversized = json!({"unknown":"x".repeat(MAX_MANIFEST_BYTES)});
         assert!(matches!(
             core.reconcile_with(&Api::modified(oversized, "large"), &binding).await,
             Err(ManifestSyncError::Bound)
         ));
         assert_eq!(core.persisted_target(&binding).await.unwrap().digest, target.digest);
+        // The server's database was restored from a backup taken at version 9.
+        // That answer is the server's current manifest: the player converges
+        // to it without waiting for the counter to pass 10 again.
+        let restored =
+            core.reconcile_with(&Api::modified(document(&binding, 9), "old"), &binding).await.unwrap().unwrap();
+        assert_eq!(restored.version, 9);
+        assert_eq!(core.persisted_target(&binding).await.unwrap().digest, restored.digest);
     }
 
     #[tokio::test]
-    async fn storage_failures_are_state_errors_not_version_regressions() {
+    async fn storage_failures_are_state_errors() {
         let (_dir, core, binding) = fixture();
         let oversized_etag = "e".repeat(201);
         assert!(matches!(

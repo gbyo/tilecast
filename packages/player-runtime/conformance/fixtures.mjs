@@ -754,7 +754,7 @@ export const fixtures = [
     description:
       "A real image → component Widget → decoded video → compatibility Widget rotation, with a neighboring Widget held independently.",
     legacy: false,
-    requiresVideo: true,
+    video: true,
     steps: [
       {
         present: {
@@ -889,6 +889,16 @@ export const fixtures = [
           kind: "layout-zone-rendered",
           zoneId: "rotation",
           count: 3,
+        },
+      },
+      // A decoded first frame marks the zone rendered, but actual video
+      // progress is reported separately. Wait for both before comparing
+      // the engines' evidence at this checkpoint.
+      {
+        waitForEvidence: {
+          kind: "video-progress",
+          itemId: "mixed-layout",
+          zoneId: "rotation",
         },
       },
       {

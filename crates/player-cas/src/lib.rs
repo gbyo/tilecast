@@ -56,4 +56,4 @@ pub use open::{RegularOpen, SecureOpener};
 pub use player_types::Sha256Digest;
 pub use policy::{EvictionPolicy, LruByDomain};
 pub use source::{BlobSource, SourceError, SourceKind, SourceStream};
-pub use store::{CasError, ContentStore, IngestMeta, StorePolicy, WriteSession};
+pub use store::{CasError, ContentLease, ContentStore, IngestMeta, StorePolicy, WriteSession};
