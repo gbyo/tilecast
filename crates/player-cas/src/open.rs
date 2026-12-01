@@ -78,7 +78,7 @@ impl SecureOpener for UnixSecureOpener {
 /// A portable opener for tests in this crate and in player-core, which run on
 /// every host OS. It checks for a link and then opens, so it is not race-free,
 /// and a FIFO blocks it. A Player host never passes it: Unix hosts pass
-/// [`UnixSecureOpener`] and Windows passes its own adapter.
+/// `UnixSecureOpener` and Windows passes its own adapter.
 #[cfg(any(test, feature = "test-util"))]
 #[derive(Debug, Default, Clone, Copy)]
 pub struct TestOpener;
