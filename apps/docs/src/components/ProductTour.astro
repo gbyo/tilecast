@@ -1,172 +1,113 @@
 ---
-import Screenshot from "./Screenshot.astro";
-import layout from "../assets/screenshots/layout-editor.png";
-import layoutDark from "../assets/screenshots/layout-editor-dark.png";
-import schedule from "../assets/screenshots/schedule-editor.png";
-import scheduleDark from "../assets/screenshots/schedule-editor-dark.png";
-import fleet from "../assets/screenshots/fleet.png";
-import fleetDark from "../assets/screenshots/fleet-dark.png";
-import overview from "../assets/screenshots/studio-overview.png";
-import overviewDark from "../assets/screenshots/studio-overview-dark.png";
+import { getImage } from "astro:assets";
+import overviewLight from "../assets/product-tour/overview-light.png";
+import overviewDark from "../assets/product-tour/overview-dark.png";
+import createLight from "../assets/product-tour/create-light.png";
+import createDark from "../assets/product-tour/create-dark.png";
+import scheduleLight from "../assets/product-tour/schedule-light.png";
+import scheduleDark from "../assets/product-tour/schedule-dark.png";
+import manageLight from "../assets/product-tour/manage-light.png";
+import manageDark from "../assets/product-tour/manage-dark.png";
 
-const slides = [
-  { title: "Overview", text: "See your fleet status, screens that need attention and upcoming schedules.", href: "/operations/overview/", image: overview, dark: overviewDark, alt: "Studio Overview with fleet status and upcoming schedules." },
-  { title: "Create", text: "Arrange media, websites and Widgets in a reusable Layout.", href: "/layouts/", image: layout, dark: layoutDark, alt: "Tilecast Studio Layout editor with a canvas and editing controls." },
-  { title: "Schedule", text: "Choose what plays, where it plays and when it changes.", href: "/schedules/", image: schedule, dark: scheduleDark, alt: "Studio Schedule editor showing presentation and timing controls." },
-  { title: "Manage", text: "See connected screens, their status and assigned content.", href: "/screens/groups-and-walls/", image: fleet, dark: fleetDark, alt: "Studio Fleet view with connected screens and status information." },
+// The tour replays real Tilecast Studio sessions recorded from the Ninety Six
+// showcase (e2e/product-tour/README.md). The posters are each recording's
+// first frame: they hold the stage's size, show before the replay runs, and
+// remain the tour when JavaScript or the replay is unavailable.
+const chapters = [
+  { id: "overview", title: "Overview", text: "See your whole fleet at a glance: what is online, what is playing now, and what comes next.", href: "/operations/overview/", light: overviewLight, dark: overviewDark, alt: "Tilecast Studio Overview with nine healthy screens, current presentations, and upcoming schedules." },
+  { id: "create", title: "Create", text: "Design a Layout with your own photos and fonts, then publish it to every screen that shows it.", href: "/layouts/", light: createLight, dark: createDark, alt: "The Tilecast Layout editor with a Friday Night Lights football promotion." },
+  { id: "schedule", title: "Schedule", text: "Choose what plays, where it plays, and when. Every screen follows the schedule on its own.", href: "/schedules/", light: scheduleLight, dark: scheduleDark, alt: "The Tilecast schedule editor creating a breakfast menu schedule for the cafeterias." },
+  { id: "manage", title: "Manage", text: "Check any screen's health and watch exactly what it is showing, live.", href: "/screens/groups-and-walls/", light: manageLight, dark: manageDark, alt: "A Tilecast Edge screen's details with a live preview of its hallway Layout." },
 ];
+
+const posters = await Promise.all(
+  chapters.map(async (chapter) => ({
+    light: await getImage({ src: chapter.light, width: 1440, layout: "constrained", format: "webp" }),
+    dark: await getImage({ src: chapter.dark, width: 1440, layout: "constrained", format: "webp" }),
+  })),
+);
 ---
-<section class="tour not-content" aria-label="Explore Tilecast Studio" data-tour>
-  <div class="tour-controls" data-controls hidden>
+<section class="tour not-content" aria-label="Explore Tilecast Studio" data-tour data-manifest="/product-tour/manifest.json">
+  <div class="tour-controls">
     <div class="tour-tabs" role="tablist" aria-label="Studio features">
-      {slides.map((slide, index) => (
-        <button type="button" role="tab" id={`tour-tab-${index}`} aria-controls={`tour-panel-${index}`} aria-selected={index === 0} tabindex={index === 0 ? 0 : -1} data-tab>
-          <span>{slide.title}</span>
+      {chapters.map((chapter, index) => (
+        <button type="button" role="tab" id={`tour-tab-${index}`} aria-controls="tour-panel" aria-selected={index === 0 ? "true" : "false"} tabindex={index === 0 ? 0 : -1} data-tab={chapter.id}>
+          <span>{chapter.title}</span>
           <span class="track" aria-hidden="true"><span></span></span>
         </button>
       ))}
     </div>
-    <button type="button" class="playback" data-play aria-label="Pause product tour">
-      <svg data-pause-icon width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>
-      <svg data-play-icon data-icon-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 12 7-12 7z"/></svg>
+    <button type="button" class="playback" data-play aria-label="Pause product tour" hidden>
+      <svg data-pause-icon width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>
+      <svg data-play-icon data-icon-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 12 7-12 7z"/></svg>
     </button>
   </div>
-  <div class="tour-stage">
-    {slides.map((slide, index) => (
-      <div id={`tour-panel-${index}`} data-panel class="tour-panel">
-        <Screenshot src={slide.image} darkSrc={slide.dark} alt={slide.alt} priority={index === 0} />
-        <div class="tour-description">
-          <div><h2>{slide.title}</h2><p>{slide.text}</p></div>
-          <a href={slide.href}>Learn more <span aria-hidden="true">→</span></a>
-        </div>
+  <div id="tour-panel" class="tour-panel" role="tabpanel" aria-labelledby="tour-tab-0">
+    <div class="tour-stage" data-stage>
+      {chapters.map((chapter, index) => (
+        <picture class="tour-poster" data-poster={chapter.id} hidden={index !== 0}>
+          <source srcset={posters[index].dark.srcSet.attribute} sizes="(min-width: 72rem) 72rem, 100vw" type="image/webp" media="(prefers-color-scheme: dark)" data-dark-source />
+          <img src={posters[index].light.src} srcset={posters[index].light.srcSet.attribute} sizes="(min-width: 72rem) 72rem, 100vw" width="1440" height="900" alt={chapter.alt} loading={index === 0 ? "eager" : "lazy"} decoding="async" fetchpriority={index === 0 ? "high" : "auto"} />
+        </picture>
+      ))}
+      <div class="tour-replay" data-replay aria-hidden="true" inert></div>
+    </div>
+    {chapters.map((chapter, index) => (
+      <div class="tour-description" data-description={chapter.id} hidden={index !== 0}>
+        <div><h2>{chapter.title}</h2><p>{chapter.text}</p></div>
+        <a href={chapter.href}>Learn more <span aria-hidden="true">→</span></a>
       </div>
     ))}
   </div>
 </section>
 
 <script>
+  import { createTour } from "../scripts/product-tour";
+
   const root = document.querySelector<HTMLElement>("[data-tour]");
-  if (root) {
-    const controls = root.querySelector<HTMLElement>("[data-controls]")!;
-    const tabs = [...root.querySelectorAll<HTMLButtonElement>("[data-tab]")];
-    const panels = [...root.querySelectorAll<HTMLElement>("[data-panel]")];
-    const play = root.querySelector<HTMLButtonElement>("[data-play]")!;
-    const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    const duration = 7500;
-    let index = 0;
-    let elapsed = 0;
-    let previous = 0;
-    let frame = 0;
-    let playing = !motion.matches;
-    let visible = false;
-    let hovering = false;
-
-    function render() {
-      tabs.forEach((tab, i) => {
-        tab.setAttribute("aria-selected", String(i === index));
-        tab.tabIndex = i === index ? 0 : -1;
-        tab.style.setProperty("--progress", i === index ? String(playing ? elapsed / duration : 1) : "0");
-        panels[i].hidden = i !== index;
-      });
-      play.setAttribute("aria-label", playing ? "Pause product tour" : "Play product tour");
-      play.querySelector("[data-pause-icon]")!.toggleAttribute("data-icon-hidden", !playing);
-      play.querySelector("[data-play-icon]")!.toggleAttribute("data-icon-hidden", playing);
-    }
-
-    function tick(now: number) {
-      frame = 0;
-      if (!playing || !visible || hovering || document.hidden) { previous = 0; return; }
-      if (previous) elapsed += Math.min(now - previous, 100);
-      previous = now;
-      if (elapsed >= duration) {
-        index = (index + 1) % slidesCount;
-        elapsed = 0;
-        render();
-      }
-      tabs[index].style.setProperty("--progress", String(elapsed / duration));
-      frame = requestAnimationFrame(tick);
-    }
-
-    const slidesCount = tabs.length;
-    function refresh() {
-      if (frame) cancelAnimationFrame(frame);
-      frame = 0;
-      previous = 0;
-      if (playing && visible && !hovering && !document.hidden) frame = requestAnimationFrame(tick);
-    }
-
-    function select(next: number, focus = false) {
-      index = next;
-      elapsed = 0;
-      playing = false;
-      render();
-      refresh();
-      if (focus) tabs[index].focus();
-    }
-
-    panels.forEach((panel, i) => {
-      panel.setAttribute("role", "tabpanel");
-      panel.setAttribute("aria-labelledby", tabs[i].id);
-    });
-    tabs.forEach((tab, i) => {
-      tab.addEventListener("click", () => select(i));
-      tab.addEventListener("keydown", (event) => {
-        const next = event.key === "ArrowRight" ? (i + 1) % slidesCount
-          : event.key === "ArrowLeft" ? (i + slidesCount - 1) % slidesCount
-          : event.key === "Home" ? 0 : event.key === "End" ? slidesCount - 1 : -1;
-        if (next < 0) return;
-        event.preventDefault();
-        select(next, true);
-      });
-    });
-    root.addEventListener("focusin", (event) => {
-      if (event.target === play) return;
-      playing = false;
-      render();
-      refresh();
-    });
-    root.addEventListener("pointerenter", (event) => {
-      if (event.pointerType !== "touch") { hovering = true; refresh(); }
-    });
-    root.addEventListener("pointerleave", () => { hovering = false; refresh(); });
-    play.addEventListener("click", () => { playing = !playing; render(); refresh(); });
-    motion.addEventListener("change", () => { if (motion.matches) playing = false; render(); refresh(); });
-    document.addEventListener("visibilitychange", refresh);
-    if ("IntersectionObserver" in window) {
-      new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; refresh(); }, { threshold: 0.15 }).observe(root);
-    } else {
-      visible = true;
-      refresh();
-    }
-    render();
-    controls.hidden = false;
-  }
+  if (root) createTour(root);
 </script>
 
 <style>
   .tour { margin-block: 1.5rem 0; color: var(--tc-site-ink); }
   .tour [hidden], .playback [data-icon-hidden] { display: none !important; }
-  .tour-controls { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
+  .tour-controls { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.9rem; }
   .tour-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(0.5rem, 2vw, 1.5rem); flex: 1; min-width: 0; }
-  .tour-tabs button { display: grid; gap: 0.65rem; text-align: start; border: 0; background: transparent; color: var(--tc-site-muted); padding: 0.4rem 0; font: inherit; font-size: clamp(0.875rem, 1.5vw, 1rem); font-weight: 500; cursor: pointer; min-height: 44px; }
+  .tour-tabs button { display: grid; gap: 0.6rem; text-align: start; border: 0; background: transparent; color: var(--tc-site-muted); padding: 0.4rem 0; font: inherit; font-size: clamp(0.875rem, 1.5vw, 1rem); font-weight: 500; cursor: pointer; min-height: 44px; }
   .tour-tabs button[aria-selected="true"] { color: var(--tc-site-ink); font-weight: 600; }
   .tour-tabs button:hover { color: var(--tc-site-ink); }
+  .tour-tabs button:focus-visible, .playback:focus-visible { outline: 2px solid var(--tc-site-accent); outline-offset: 2px; border-radius: 4px; }
   .track { height: 3px; border-radius: 2px; background: var(--tc-site-border); overflow: hidden; }
   .track > span { display: block; width: 100%; height: 100%; transform: scaleX(var(--progress, 0)); transform-origin: left; background: var(--tc-site-accent); }
-  button[aria-selected="true"] .track { background: color-mix(in srgb, var(--tc-site-accent) 30%, var(--tc-site-border)); }
-  .playback { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: var(--tc-radius-control); border: 1px solid var(--tc-site-border); background: var(--tc-site-surface); color: var(--tc-site-ink); cursor: pointer; }
-  .playback:hover { background: var(--tc-site-subtle); }
-  .tour-stage { border: 1px solid var(--tc-site-border); border-radius: var(--tc-site-radius); padding: clamp(0.65rem, 2vw, 1.25rem); background: var(--tc-site-surface); }
-  .tour-panel :global(figure) { margin: 0; }
-  .tour-panel :global(img) { width: 100%; aspect-ratio: 16 / 10; object-fit: contain; object-position: top center; background: var(--tc-site-canvas); }
-  .tour-description { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.15rem 0.25rem 0.25rem; min-height: 5.5rem; }
+  button[aria-selected="true"] .track { background: color-mix(in srgb, var(--tc-site-accent) 28%, var(--tc-site-border)); }
+  .playback { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border: 0; border-radius: 999px; background: transparent; color: var(--tc-site-muted); cursor: pointer; }
+  .playback:hover { color: var(--tc-site-ink); background: var(--tc-site-subtle); }
+
+  /* One product surface: the recorded Studio fills a softly rounded stage. */
+  .tour-stage { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border-radius: var(--tc-site-radius); background: var(--tc-site-canvas); box-shadow: 0 0 0 1px var(--tc-site-border); isolation: isolate; }
+  .tour-poster, .tour-poster img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+  .tour-poster img { object-fit: cover; object-position: top left; }
+  .tour-replay { position: absolute; inset: 0; pointer-events: none; user-select: none; }
+  .tour-replay :global(.tour-frame) { position: absolute; inset: 0; opacity: 0; transition: opacity 280ms ease; }
+  .tour-replay :global(.tour-frame[data-ready]) { opacity: 1; }
+  .tour-replay :global(.replayer-wrapper) { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .tour-replay :global(.replayer-wrapper iframe) { display: block; border: 0; pointer-events: none; }
+  .tour-replay :global(.replayer-mouse) { position: absolute; background-size: contain; background-repeat: no-repeat; width: 22px; height: 22px; z-index: 2; transition: left 0.05s linear, top 0.05s linear; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4.5 2.8v17.3l4.6-4.4 2.9 6.6 3-1.3-2.9-6.5h6.4z' fill='white' stroke='%23111827' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E"); filter: drop-shadow(0 1px 2px rgb(0 0 0 / 35%)); }
+  .tour-replay :global(.replayer-mouse::after) { content: ""; position: absolute; left: 0; top: 0; border-radius: 999px; transform: translate(-50%, -50%); width: 26px; height: 26px; background: var(--tc-site-accent); opacity: 0; }
+  .tour-replay :global(.replayer-mouse.active::after) { animation: tour-click 0.36s ease-out 1; }
+  .tour-replay :global(.replayer-mouse-tail) { display: none; }
+  @keyframes tour-click { from { opacity: 0.45; transform: translate(-50%, -50%) scale(0.4); } to { opacity: 0; transform: translate(-50%, -50%) scale(1.6); } }
+
+  .tour-description { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.1rem 0.25rem 0.25rem; min-height: 5.25rem; }
   .tour-description h2 { font-size: 1rem; margin: 0 0 0.25rem; font-weight: 600; }
   .tour-description p { font-size: 0.95rem; color: var(--tc-site-muted); margin: 0; line-height: 1.5; }
   .tour-description a { color: var(--tc-site-link); white-space: nowrap; font-size: 0.9rem; text-decoration: none; }
   .tour-description a:hover { text-decoration: underline; }
   @media (max-width: 35rem) {
-    .tour-controls { gap: 0.5rem; }
     .tour-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.25rem 0.75rem; }
     .tour-description { align-items: flex-start; flex-direction: column; gap: 0.5rem; min-height: 8rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tour-replay :global(.tour-frame) { transition: none; }
   }
 </style>

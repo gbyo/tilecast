@@ -45,6 +45,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/media"
 	"github.com/tilecast/tilecast/apps/server/internal/mosaic"
 	"github.com/tilecast/tilecast/apps/server/internal/notify"
+	"github.com/tilecast/tilecast/apps/server/internal/playbackplan"
 	"github.com/tilecast/tilecast/apps/server/internal/playlists"
 	"github.com/tilecast/tilecast/apps/server/internal/plugins"
 	"github.com/tilecast/tilecast/apps/server/internal/presentations"
@@ -437,7 +438,8 @@ func serve() {
 		demoRuntime = startDemo(ctx, cfg, logger, demo.Services{
 			DB: db, Auth: authService, Devices: deviceService, Presence: presence, Media: mediaService,
 			Playlists: playlistService, Layouts: layoutService, Scheduling: schedulingService, Approvals: approvalService,
-			Plugins: pluginService, Campaigns: campaignService, Settings: settingsService,
+			Plugins: pluginService, Campaigns: campaignService, Settings: settingsService, Fonts: fontService,
+			Planner: playbackplan.NewSnapshotCurrent(db, playlistService, schedulingService, presentationService),
 		})
 		defer demoRuntime.Stop()
 	}

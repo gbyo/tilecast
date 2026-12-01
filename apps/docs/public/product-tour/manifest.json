@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "capturedAt": "2026-12-01T01:14:26.149Z",
+  "scenario": "ninety-six",
+  "studioCommit": "830dfe79b",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "chapters": [
+    {
+      "id": "overview",
+      "recordings": {
+        "light": "overview.light.json",
+        "dark": "overview.dark.json"
+      },
+      "durations": {
+        "light": 10397,
+        "dark": 9879
+      }
+    },
+    {
+      "id": "create",
+      "recordings": {
+        "light": "create.light.json",
+        "dark": "create.dark.json"
+      },
+      "durations": {
+        "light": 20002,
+        "dark": 20415
+      }
+    },
+    {
+      "id": "schedule",
+      "recordings": {
+        "light": "schedule.light.json",
+        "dark": "schedule.dark.json"
+      },
+      "durations": {
+        "light": 17362,
+        "dark": 17327
+      }
+    },
+    {
+      "id": "manage",
+      "recordings": {
+        "light": "manage.light.json",
+        "dark": "manage.dark.json"
+      },
+      "durations": {
+        "light": 14925,
+        "dark": 13517
+      }
+    }
+  ]
+}
