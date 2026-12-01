@@ -189,7 +189,13 @@ test("the tour leads directly into the homepage sections", async ({ page }) => {
   await expect(
     page.getByRole("link", { name: "Download Tilecast", exact: true }),
   ).toHaveCount(0);
-  await expect(page.locator("[data-tour] + #features")).toContainText(
-    "How Tilecast works",
-  );
+  // Astro may emit a non-rendering script next to the tour component.
+  expect(
+    await tour.evaluate((element) => {
+      let next = element.nextElementSibling;
+      while (next?.tagName === "SCRIPT") next = next.nextElementSibling;
+      return next?.id;
+    }),
+  ).toBe("features");
+  await expect(page.locator("#features")).toContainText("How Tilecast works");
 });
