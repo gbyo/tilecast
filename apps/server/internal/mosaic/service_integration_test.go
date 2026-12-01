@@ -365,7 +365,7 @@ func TestReportIsSentOnceSignedAndSanitized(t *testing.T) {
 			return map[string]any{
 				"security.mfa_required_scope": "administrators",
 				"backups.schedule_enabled":    true,
-				"snapshots.enabled":          true,
+				"snapshots.enabled":           true,
 			}, nil
 		}
 	})

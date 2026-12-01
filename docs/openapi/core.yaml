@@ -9637,7 +9637,8 @@ paths:
                   data: { $ref: "#/components/schemas/MosaicPreview" }
         "401": { description: Dashboard authentication required }
         "403": { description: Missing capability }
-        "422": { description: Unknown category, or a dependent category without installation statistics }
+        "422":
+          description: "Unknown category, or a dependent category without installation statistics"
   /api/v1/system/mosaic/preferences:
     put:
       operationId: putMosaicPreferences
@@ -9666,7 +9667,8 @@ paths:
         "400": { description: Invalid request }
         "401": { description: Dashboard authentication required }
         "403": { description: Missing capability or CSRF token }
-        "409": { description: Preferences changed since they were read, or Mosaic is disabled by deployment policy }
+        "409":
+          description: "Preferences changed since they were read, or Mosaic is disabled by deployment policy"
         "422": { description: Invalid decision or category combination }
   /api/v1/system/mosaic/prompt:
     post:
@@ -9737,7 +9739,8 @@ paths:
                   data: { $ref: "#/components/schemas/MosaicStatus" }
         "401": { description: Dashboard authentication required }
         "403": { description: Missing capability or CSRF token }
-        "409": { description: Nothing was submitted, or an earlier deletion is still pending }
+        "409":
+          description: "Nothing was submitted, or an earlier deletion is still pending"
   /api/v1/system/settings/export:
     get:
       description: Requires an authenticated dashboard user.

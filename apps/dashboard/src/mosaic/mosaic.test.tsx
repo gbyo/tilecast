@@ -183,7 +183,9 @@ describe("Mosaic consent prompt", () => {
     await user.click(
       within(dialog).getByRole("checkbox", { name: "Feature usage" }),
     );
-    await user.click(within(dialog).getByRole("button", { name: "Share selected data" }));
+    await user.click(
+      within(dialog).getByRole("button", { name: "Share selected data" }),
+    );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     const put = calls.find((call) => call.method === "PUT");
     expect(put?.body).toEqual({
@@ -249,9 +251,14 @@ describe("Mosaic consent prompt", () => {
     const user = userEvent.setup();
     const calls = stubServer(status(), {
       "PUT /api/v1/system/mosaic/preferences": () =>
-        json({ error: { code: "mosaic_preferences_changed", message: "changed" } }, 409),
+        json(
+          { error: { code: "mosaic_preferences_changed", message: "changed" } },
+          409,
+        ),
     });
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
     const onOpenChange = vi.fn();
     const dialog = (value: MosaicStatus) => (
       <QueryClientProvider client={client}>
@@ -261,9 +268,13 @@ describe("Mosaic consent prompt", () => {
     const { rerender } = render(dialog(status()));
     await screen.findByRole("dialog");
     rerender(dialog(status({ revision: 4, consent: "declined" })));
-    await user.click(screen.getByRole("button", { name: "Share selected data" }));
+    await user.click(
+      screen.getByRole("button", { name: "Share selected data" }),
+    );
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
-    expect(calls.find((call) => call.method === "PUT")?.body).toMatchObject({ revision: 3 });
+    expect(calls.find((call) => call.method === "PUT")?.body).toMatchObject({
+      revision: 3,
+    });
   });
 
   it("shows a decision made elsewhere instead of overwriting it", async () => {
@@ -277,7 +288,9 @@ describe("Mosaic consent prompt", () => {
     });
     renderWithClient(<MosaicPrompt suppressed={false} />);
     const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "Share selected data" }));
+    await user.click(
+      within(dialog).getByRole("button", { name: "Share selected data" }),
+    );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(calls.filter((call) => call.method === "PUT")).toHaveLength(1);
   });
@@ -321,7 +334,8 @@ describe("Mosaic settings panel", () => {
       screen.getByRole("button", { name: "Review and choose" }),
     ).toBeTruthy();
     expect(
-      screen.getByRole("button", { name: "Send report now" }).disabled,
+      screen.getByRole<HTMLButtonElement>("button", { name: "Send report now" })
+        .disabled,
     ).toBe(true);
   });
 
@@ -360,7 +374,9 @@ describe("Mosaic settings panel", () => {
     const preview = await screen.findByLabelText("Mosaic report preview");
     expect(preview.textContent).toContain('"schema": 1');
     expect(
-      screen.getByRole("button", { name: "Delete submitted data" }).disabled,
+      screen.getByRole<HTMLButtonElement>("button", {
+        name: "Delete submitted data",
+      }).disabled,
     ).toBe(false);
   });
 
