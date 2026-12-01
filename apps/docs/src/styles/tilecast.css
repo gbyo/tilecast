@@ -381,7 +381,9 @@ header:has(> .home-header) {
   color: var(--tc-site-muted);
 }
 
-.home-header :is(.home-nav, .home-menu) a:is([aria-current="page"], :focus-visible, :active) {
+.home-header
+  :is(.home-nav, .home-menu)
+  a:is([aria-current="page"], :focus-visible, :active) {
   color: var(--tc-site-link);
 }
 
@@ -396,13 +398,21 @@ header:has(> .home-header) {
   border-color: var(--tc-site-border);
 }
 
-.home-header .home-actions :is(a, button[data-open-modal], .home-menu-button):is(:focus-visible, :active, [aria-expanded="true"]) {
+.home-header
+  .home-actions
+  :is(a, button[data-open-modal], .home-menu-button):is(
+    :focus-visible,
+    :active,
+    [aria-expanded="true"]
+  ) {
   color: var(--tc-site-link);
   background-color: var(--tc-site-selected);
 }
 
 @media (hover: hover) {
-  .home-header .home-actions :is(a, button[data-open-modal], .home-menu-button):hover {
+  .home-header
+    .home-actions
+    :is(a, button[data-open-modal], .home-menu-button):hover {
     color: var(--tc-site-link);
     background-color: var(--tc-site-selected);
   }

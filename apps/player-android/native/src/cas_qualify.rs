@@ -373,7 +373,7 @@ async fn check_pins_survive_eviction(store: &ContentStore) -> QualCheck {
 async fn check_space_reserve(store: &ContentStore, partial_dir: &Path) -> QualCheck {
     let name = "space_reserve";
     let outcome: Result<String, String> = async {
-        let _ = StatvfsProbe.available_bytes(partial_dir).map_err(|_| "probe failed")?;
+        let available = StatvfsProbe.available_bytes(partial_dir).map_err(|_| "probe failed")?;
         store.set_policy(StorePolicy {
             limit_bytes: u64::MAX,
             // A fixed impossible reserve avoids races with other host writes or cleanup.

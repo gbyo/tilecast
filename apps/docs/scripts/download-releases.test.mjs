@@ -8,8 +8,11 @@ function release(tag, names, extra = {}) {
     draft: false,
     prerelease: tag.includes("-beta."),
     published_at: "2026-11-18T00:00:00Z",
-    assets: names.map(name => ({
-      name, state: "uploaded", size: 1000, digest: "sha256:" + "a".repeat(64),
+    assets: names.map((name) => ({
+      name,
+      state: "uploaded",
+      size: 1000,
+      digest: "sha256:" + "a".repeat(64),
       browser_download_url: `${repository}/releases/download/${tag}/${name}`,
     })),
     ...extra,
@@ -37,14 +40,23 @@ test("omits superseded beta and missing packages", () => {
   assert.equal(data.beta, null);
   assert.equal(data.stable.assets.android, undefined);
   assert.equal(data.stable.assets.edgeArm64, undefined);
-  assert.match(data.stable.assets.edgeX64.url, /v2\.0\.0\/tilecast-edge-2\.0\.0-x86_64\.tar\.zst$/);
+  assert.match(
+    data.stable.assets.edgeX64.url,
+    /v2\.0\.0\/tilecast-edge-2\.0\.0-x86_64\.tar\.zst$/,
+  );
 });
 test("rejects mismatched download URLs and unpublished assets", () => {
-  const row = release("v2.0.0", ["tilecast-player.apk", "tilecast-windows-2.0.0-x86_64.msix"]);
+  const row = release("v2.0.0", [
+    "tilecast-player.apk",
+    "tilecast-windows-2.0.0-x86_64.msix",
+  ]);
   row.assets[0].browser_download_url = "https://example.org/evil.apk";
   row.assets[1].state = "new";
   assert.deepEqual(selectDownloads([row]).stable.assets, {});
 });
 test("requires a published stable release", () => {
-  assert.throws(() => selectDownloads([release("v2.0.0-beta.1", [])]), /No published/);
+  assert.throws(
+    () => selectDownloads([release("v2.0.0-beta.1", [])]),
+    /No published/,
+  );
 });

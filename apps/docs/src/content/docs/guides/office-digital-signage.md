@@ -9,11 +9,11 @@ An office screen in reception should help visitors find their destination. A scr
 
 Create [Display Groups](../../screens/display-groups/) for reception and staff areas. Choose a fallback presentation for each group so the screen has useful content outside scheduled campaigns.
 
-| Screen | Suitable content |
-| --- | --- |
-| Reception | Opening hours, visitor instructions, public events |
-| Break room | Staff notices, training dates, cafeteria information |
-| Department area | Team announcements and approved operational metrics |
+| Screen          | Suitable content                                     |
+| --------------- | ---------------------------------------------------- |
+| Reception       | Opening hours, visitor instructions, public events   |
+| Break room      | Staff notices, training dates, cafeteria information |
+| Department area | Team announcements and approved operational metrics  |
 
 A meeting schedule visible from reception should omit private meeting titles and attendee names. Do not display information merely because a dashboard is accessible from a staff computer.
 
