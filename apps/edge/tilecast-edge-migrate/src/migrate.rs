@@ -361,6 +361,9 @@ impl<'a, H: Host> Migrator<'a, H> {
     }
 
     async fn preflight(&self, attempt: &mut Attempt, options: &Options) -> Result<(), Stop> {
+        if self.host.desktop_profile_selected().map_err(|e| refuse(host_reason("desktop_profile", &e)))? {
+            return Err(refuse("desktop_profile_requires_wayland_cutover"));
+        }
         for unit in EDGE_UNITS {
             let state = self.host.unit(unit).await.map_err(|e| refuse(host_reason("unit_state_unreadable", &e)))?;
             if state.enabled || state.active {

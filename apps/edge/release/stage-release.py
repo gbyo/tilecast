@@ -41,7 +41,10 @@ SYSTEM_FILES = [
     ("udev/70-tilecast-display.rules", "packaging/udev/70-tilecast-display.rules"),
     ("modules-load.d/tilecast-edge.conf", "packaging/modules-load.d/tilecast-edge.conf"),
 ]
-DESKTOP_UNITS = ("tilecast-renderer.service", "tilecast-renderer.socket", "tilecast-wayland-connector.service")
+DESKTOP_UNITS = (
+    "tilecast-renderer.service", "tilecast-renderer.socket", "tilecast-wayland-connector.service",
+    "tilecast-renderer-wayland-probe.service", "tilecast-renderer-wayland-probe.socket",
+)
 
 
 def version_code(version):

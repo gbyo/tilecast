@@ -30,6 +30,8 @@ use edge_ipc::client::{ClientOptions, IpcClient};
 use edge_protocol::ipc::Role;
 use edge_protocol::ipc::method::{Empty, Method};
 use edge_protocol::ipc::status::DaemonStatus;
+use edge_release::desktop::{CONNECTOR_UNIT, DesktopProfile, PROBE_SOCKET, PROBE_UNIT, SOCKET_UNIT};
+use edge_release::install::{prepare_desktop_profile, verify_desktop_probe};
 use rustix::fs::{Mode, OFlags, ResolveFlags};
 use serde_json::Value;
 use sha2::{Digest as _, Sha256};
@@ -113,6 +115,7 @@ pub struct LinuxHost {
 fn stderr_file(run_dir: &Path, unit: &str) -> Option<PathBuf> {
     let name = match unit {
         DRM_PROBE_UNIT => DRM_PROBE_STDERR,
+        PROBE_UNIT => WAYLAND_PROBE_STDERR,
         SELFTEST_HOST_UNIT => SELFTEST_STDERR,
         SELFTEST_RENDERER_UNIT => SELFTEST_RENDERER_STDERR,
         _ => return None,
@@ -154,6 +157,79 @@ impl LinuxHost {
             edge_state_dir: PathBuf::from(EDGE_STATE_DIR),
             tilecast,
         })
+    }
+
+    /// Checks a prepared but inactive desktop profile without running Edge.
+    pub async fn check_desktop(&self) -> Result<Value, HostError> {
+        let profile = verify_desktop_probe(&self.layout).map_err(HostError::failed)?;
+        if self.unit(SOCKET_UNIT).await?.active || self.unit(EDGE_RENDERER).await?.active {
+            return Err(HostError::failed("desktop_preflight_in_use: Tilecast Edge already owns the playback handoff"));
+        }
+        let uid = profile.uid();
+        let user = desktop_account_for_uid(uid)?;
+        let machine = format!("--machine={user}@.host");
+        let mut started = false;
+        if self.unit(&format!("user@{uid}.service")).await.is_ok_and(|unit| unit.active) {
+            let running = run_fixed(SYSTEMCTL, &["--user", &machine, "is-active", "--quiet", CONNECTOR_UNIT]).await;
+            if running.is_err() && run_fixed(SYSTEMCTL, &["--user", &machine, "daemon-reload"]).await.is_ok() {
+                started = run_fixed(SYSTEMCTL, &["--user", &machine, "start", CONNECTOR_UNIT]).await.is_ok();
+            }
+        }
+        let result = self.run_task(PROBE_UNIT, WAYLAND_PROBE_OUTPUT, Duration::from_secs(20)).await;
+        let stopped = self.stop(PROBE_SOCKET).await;
+        if started {
+            run_fixed(SYSTEMCTL, &["--user", &machine, "stop", CONNECTOR_UNIT]).await?;
+        }
+        stopped?;
+        let result = result?;
+        if result.exit_status != 0 || result.signaled {
+            return Err(HostError::failed(format!("desktop_preflight_failed: {}", result.describe())));
+        }
+        result
+            .output
+            .filter(|report| {
+                report.get("usable").and_then(Value::as_bool) == Some(true)
+                    && report.get("outputs").and_then(Value::as_u64).is_some_and(|count| count > 0)
+            })
+            .ok_or_else(|| {
+                // systemd may unload an inactive oneshot after the socket
+                // closes. Its stderr report persists after its exit status.
+                let detail = result.diagnostic.as_deref().unwrap_or("no usable output report");
+                HostError::failed(format!("desktop_preflight_failed: {detail}"))
+            })
+    }
+
+    pub async fn prepare_desktop(&self, user: &str, seat: String) -> Result<(), HostError> {
+        if !is_account_name(user) {
+            return Err(HostError::failed("not a valid desktop account name"));
+        }
+        let entry = passwd_entry(user)?.ok_or_else(|| HostError::failed("no such local desktop account"))?;
+        if entry.uid < 1000 || entry.uid == 65534 || !is_clean_absolute(&entry.home) {
+            return Err(HostError::failed("select a local desktop login account"));
+        }
+        if desktop_account_for_uid(entry.uid)? != user {
+            return Err(HostError::failed("the selected desktop account changed during preparation"));
+        }
+        for name in ["tilecast", "tilecast-web", "tilecast-airplay"] {
+            if passwd_entry(name)?.is_some_and(|reserved| reserved.uid == entry.uid) {
+                return Err(HostError::failed("select a desktop account separate from the Tilecast service accounts"));
+            }
+        }
+        for unit in EDGE_ENABLED_UNITS {
+            let state = self.unit(unit).await?;
+            if state.enabled || state.active {
+                return Err(HostError::failed("Edge is already enabled or running"));
+            }
+        }
+        if self.layout.unit_dir.join(SOCKET_UNIT).exists() {
+            let socket = self.unit(SOCKET_UNIT).await?;
+            if socket.enabled || socket.active {
+                return Err(HostError::failed("the desktop playback handoff is already enabled or running"));
+            }
+        }
+        let profile = DesktopProfile::new(entry.uid, seat).map_err(HostError::failed)?;
+        prepare_desktop_profile(&self.layout, &profile).map_err(HostError::failed)?;
+        self.reload().await
     }
 
     /// After `install`: creates the tilecast account, its display group and
@@ -421,18 +497,41 @@ struct PasswdEntry {
 /// `name` in `/etc/passwd` (local accounts: kiosks do not use a directory
 /// service for their login).
 fn passwd_entry(name: &str) -> Result<Option<PasswdEntry>, HostError> {
+    Ok(parse_passwd(&read_passwd()?, name))
+}
+
+fn read_passwd() -> Result<String, HostError> {
     let bytes = edge_platform::fs::read_regular(Path::new("/etc/passwd"), 4 * 1024 * 1024)
         .map_err(|e| failed("/etc/passwd", e))?
         .unwrap_or_default();
-    Ok(parse_passwd(&String::from_utf8_lossy(&bytes), name))
+    Ok(String::from_utf8_lossy(&bytes).into_owned())
 }
 
 fn parse_passwd(text: &str, name: &str) -> Option<PasswdEntry> {
-    text.lines().find_map(|line| {
+    passwd_entries(text).find_map(|(user, entry)| (name == user).then_some(entry))
+}
+
+fn passwd_entries(text: &str) -> impl Iterator<Item = (&str, PasswdEntry)> {
+    text.lines().filter_map(|line| {
         let fields: Vec<&str> = line.split(':').collect();
-        (fields.len() == 7 && fields[0] == name).then_some(())?;
-        Some(PasswdEntry { uid: fields[2].parse().ok()?, gid: fields[3].parse().ok()?, home: PathBuf::from(fields[5]) })
+        (fields.len() == 7).then_some(())?;
+        Some((
+            fields[0],
+            PasswdEntry { uid: fields[2].parse().ok()?, gid: fields[3].parse().ok()?, home: PathBuf::from(fields[5]) },
+        ))
     })
+}
+
+fn desktop_account_for_uid(uid: u32) -> Result<String, HostError> {
+    let passwd = read_passwd()?;
+    let mut matches = passwd_entries(&passwd).filter(|(name, entry)| entry.uid == uid && is_account_name(name));
+    let Some((name, _)) = matches.next() else {
+        return Err(HostError::failed("the selected desktop account no longer exists"));
+    };
+    if matches.next().is_some() {
+        return Err(HostError::failed("the selected desktop UID belongs to multiple local accounts"));
+    }
+    Ok(name.to_owned())
 }
 
 /// A POSIX-style login name.
@@ -932,6 +1031,10 @@ impl Host for LinuxHost {
             version_code: release.manifest.version_code,
             manifest_sha256: release.manifest_sha256,
         })
+    }
+
+    fn desktop_profile_selected(&self) -> Result<bool, HostError> {
+        self.layout.desktop_profile().map(|profile| profile.is_some()).map_err(HostError::failed)
     }
 
     async fn edge_status(&self) -> Option<DaemonStatus> {

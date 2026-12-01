@@ -283,7 +283,7 @@ main (int argc, char **argv)
 
   if (desktop.uid) {
     const char *reason = NULL;
-    int display = tc_desktop_session_open (&desktop, &reason);
+    int display = tc_desktop_session_open (&desktop, probe_wayland ? TC_WAYLAND_PROBE : TC_WAYLAND_PLAYBACK, &reason);
     if (display < 0) {
       g_printerr ("wayland: %s\n", reason);
       tc_desktop_session_close (&desktop);

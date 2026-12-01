@@ -93,6 +93,7 @@ pub struct World {
     daemon_started_ms: i64,
     pub has_display_manager: bool,
     pub legacy_installed: bool,
+    pub desktop_selected: bool,
 }
 
 pub struct FakeHost {
@@ -137,6 +138,7 @@ impl FakeHost {
                 daemon_started_ms: 0,
                 has_display_manager: true,
                 legacy_installed: true,
+                desktop_selected: false,
             }),
         }
     }
@@ -486,6 +488,10 @@ impl Host for FakeHost {
 
     fn verify_release(&self) -> Result<ReleaseRef, HostError> {
         Ok(ReleaseRef { version_name: "0.1.0".into(), version_code: 1000, manifest_sha256: "ab".repeat(32) })
+    }
+
+    fn desktop_profile_selected(&self) -> Result<bool, HostError> {
+        Ok(self.world.lock().unwrap().desktop_selected)
     }
 
     async fn edge_status(&self) -> Option<DaemonStatus> {

@@ -125,10 +125,10 @@ acceptance gates.
 
 ### Signed unit files
 
-The release stores the desktop renderer, handoff socket, and user connector
-units under `share/tilecast/desktop/`. The direct-display renderer stays
-under `packaging/systemd/`. If the manifest carries desktop units, it must
-list all three fixed paths and the executable connector. The verifier bounds
+The release stores the desktop renderer, user connector, and the playback
+and preflight handoff units under `share/tilecast/desktop/`. The direct-display
+renderer stays under `packaging/systemd/`. If the manifest carries desktop
+units, it must list the complete fixed set and the executable connector. The verifier bounds
 the unit files and requires mode `0644`. Existing installers leave the
 desktop units in the signed release tree. The desktop installer must select
 the renderer source explicitly before it installs the canonical system unit.
@@ -140,6 +140,15 @@ release must carry the complete set of signed desktop units. An installed
 desktop socket with missing local configuration blocks activation and keeps
 the current renderer unit in place.
 
+`tilecast-edge-migrate prepare-desktop` records an administrator's explicit
+local account and seat choice after the release is verified. It applies
+only the desktop units from that release and refuses unrelated files at
+their fixed destinations. It refuses to change the profile of an accepted
+or running Edge installation. The selector and socket ownership files
+have root-owned parents. Provisioning writes the socket ownership files
+before it commits the selector. A retry for the same profile can finish
+the unit copies. Neither preparation nor a probe enables a playback unit.
+
 The socket uses mode `0600` in a directory owned by the system manager.
 Local provisioning must set its `SocketUser` to the selected UID in a
 root-owned drop-in. The renderer reads that UID and the seat from
@@ -149,11 +158,22 @@ Only the selected user should enable it. A missing compositor does not
 activate the renderer. A rejected offer closes the connector lease so a
 later attempt can obtain a fresh connection.
 
-The renderer's `--probe-wayland` option uses the same authorized socket
-handoff. It connects to WPEPlatform and reports the number of outputs the
-compositor exposes. It requires the same live lease and unlocked session
-as the production renderer. The probe opens no window, starts no WebKit
-page, and provides no presentation evidence. The migrator still needs the
+The renderer's `--probe-wayland` option uses the same handoff checks. A
+separate signed task unit starts it with a short timeout and a private
+report. The system manager listens at the fixed
+`/run/tilecast-edge-desktop/probe.sock` address for this task. A second
+root-owned socket drop-in assigns the same local UID. The connector first
+tries the playback socket, then the probe socket. The renderer checks the
+expected path and socket activation descriptor name for its role. An
+operator can check a prepared profile while Legacy keeps its display and
+credential. `tilecast-edge-migrate check-desktop` can start the signed
+connector in the selected account's existing user manager. It leaves an
+already active connector running. A compositor-managed connector can supply the
+same handoff when the graphical session has no user manager. The probe
+socket and task have no boot enablement and no
+dependency on the daemon, remote website renderer, display manager or
+console. The probe opens no window and starts no WebKit page. Its report
+counts the outputs that WPEPlatform sees. The migrator still needs the
 offline playback self-test and fresh evidence during settlement.
 
 ## Readiness, settlement, and Activity

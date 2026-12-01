@@ -84,6 +84,8 @@ pub(crate) const DESKTOP_UNITS: &[&str] = &[
     "share/tilecast/desktop/tilecast-renderer.service",
     "share/tilecast/desktop/tilecast-renderer.socket",
     "share/tilecast/desktop/tilecast-wayland-connector.service",
+    "share/tilecast/desktop/tilecast-renderer-wayland-probe.service",
+    "share/tilecast/desktop/tilecast-renderer-wayland-probe.socket",
 ];
 pub(crate) const DESKTOP_CONNECTOR: &str = "bin/tilecast-wayland-connector";
 
@@ -117,7 +119,15 @@ fn validate_system_file(file: &ReleaseFile) -> Result<(), ReleaseError> {
         return if file.path == "packaging" { Err(ReleaseError::Invalid("invalid system file path")) } else { Ok(()) };
     };
     let valid = match path.split_once('/') {
-        Some(("systemd", "tilecast-renderer.socket") | ("systemd-user", "tilecast-wayland-connector.service")) => false,
+        Some(
+            (
+                "systemd",
+                "tilecast-renderer.socket"
+                | "tilecast-renderer-wayland-probe.service"
+                | "tilecast-renderer-wayland-probe.socket",
+            )
+            | ("systemd-user", "tilecast-wayland-connector.service"),
+        ) => false,
         Some(("systemd" | "systemd-user", name)) => valid_unit_name(name),
         _ => matches!(
             path,
