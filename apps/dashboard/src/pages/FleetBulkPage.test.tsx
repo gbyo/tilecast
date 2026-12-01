@@ -275,7 +275,7 @@ describe("Fleet bulk changes", () => {
     await waitFor(() => expect(build).toHaveBeenCalledTimes(1));
     await user.click(screen.getByRole("checkbox", { name: /Cafeteria/ }));
     await user.click(screen.getByRole("checkbox", { name: /Gym/ }));
-    await act(async () => {
+    await act(() => {
       finish(preview);
     });
     const previewButton = await screen.findByRole("button", {

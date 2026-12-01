@@ -579,7 +579,9 @@ function FleetBulkWorkspace({
           open={pickerOpen}
           allowedKinds={[picker]}
           title={
-            picker === "playlist" ? t("bulk.pickPlaylist") : t("bulk.pickLayout")
+            picker === "playlist"
+              ? t("bulk.pickPlaylist")
+              : t("bulk.pickLayout")
           }
           confirmLabel={t("common:actions.confirm")}
           selectedId={picker === "playlist" ? playlistId : layoutId}
@@ -919,11 +921,7 @@ function PreviewSection({
           >
             {t("common:actions.cancel")}
           </Button>
-          <Button
-            type="button"
-            disabled={cannotApply}
-            onClick={onApply}
-          >
+          <Button type="button" disabled={cannotApply} onClick={onApply}>
             {applying
               ? t("bulk.applying")
               : t("bulk.applyAction", { count: preview.changeCount })}
