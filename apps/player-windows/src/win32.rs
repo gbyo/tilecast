@@ -869,6 +869,9 @@ mod imp {
         variant
     }
 
+    /// An encoded access unit: Annex B bytes, keyframe flag, and timestamp in 100 ns.
+    pub type EncodedMftUnit = (Vec<u8>, bool, i64);
+
     /// A configured Media Foundation H.264 encoder of one size: low
     /// latency, Baseline, CBR, no B-frames, an IDR every `fps` frames.
     pub struct MfH264Encoder {
@@ -920,7 +923,7 @@ mod imp {
                 MFVideoInterlace_Progressive, eAVEncCommonRateControlMode_CBR, eAVEncH264VProfile_Base,
             };
             use windows::core::Interface as _;
-            if width == 0 || height == 0 || width % 2 != 0 || height % 2 != 0 || fps == 0 {
+            if width == 0 || height == 0 || !width.is_multiple_of(2) || !height.is_multiple_of(2) || fps == 0 {
                 return Err("encoder_config");
             }
             // SAFETY: activation of an enumerated MFT on this MF thread.
@@ -1021,7 +1024,7 @@ mod imp {
             nv12: &[u8],
             timestamp_hns: i64,
             force_keyframe: bool,
-        ) -> Result<Vec<(Vec<u8>, bool, i64)>, &'static str> {
+        ) -> Result<Vec<EncodedMftUnit>, &'static str> {
             use windows::Win32::Media::MediaFoundation::{
                 CODECAPI_AVEncVideoForceKeyFrame, METransformHaveOutput, METransformNeedInput, MF_EVENT_FLAG_NO_WAIT,
                 MFCreateMemoryBuffer, MFCreateSample,
@@ -1098,7 +1101,7 @@ mod imp {
             }
         }
 
-        fn pull_output(&mut self) -> Result<Option<(Vec<u8>, bool, i64)>, &'static str> {
+        fn pull_output(&mut self) -> Result<Option<EncodedMftUnit>, &'static str> {
             use windows::Win32::Media::MediaFoundation::{
                 MF_E_TRANSFORM_NEED_MORE_INPUT, MF_E_TRANSFORM_STREAM_CHANGE, MFCreateMemoryBuffer, MFCreateSample,
                 MFSampleExtension_CleanPoint, MFT_OUTPUT_DATA_BUFFER,
