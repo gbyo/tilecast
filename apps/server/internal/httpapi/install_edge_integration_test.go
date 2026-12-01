@@ -56,6 +56,23 @@ func TestEdgeInstallScriptUsesCanonicalURLKeyAndDependencies(t *testing.T) {
 	if output, err := parser.CombinedOutput(); err != nil {
 		t.Fatalf("served script has invalid Bash syntax: %v\n%s", err, output)
 	}
+	for _, tc := range []struct {
+		args []string
+		want string
+		ok   bool
+	}{
+		{[]string{"--help"}, "--desktop NAME", true},
+		{[]string{"--seat", "seat1"}, "--seat requires --desktop", false},
+		{[]string{"--desktop", "signage", "--take-display"}, "mutually exclusive", false},
+		{[]string{"--desktop", "../root"}, "--desktop needs a local account name", false},
+	} {
+		cmd := exec.Command("bash", append([]string{"-s", "--"}, tc.args...)...)
+		cmd.Stdin = strings.NewReader(raw)
+		output, err := cmd.CombinedOutput()
+		if (err == nil) != tc.ok || !strings.Contains(string(output), tc.want) {
+			t.Errorf("script args %v: %v: %s", tc.args, err, output)
+		}
+	}
 }
 
 func TestEdgeInstallReleasePinsVerifiedStableAssets(t *testing.T) {

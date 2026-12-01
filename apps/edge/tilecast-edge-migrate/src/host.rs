@@ -16,7 +16,7 @@ use async_trait::async_trait;
 use edge_protocol::ipc::status::DaemonStatus;
 use serde_json::Value;
 
-use crate::state::{FileDigest, KioskRecord, ReleaseRef};
+use crate::state::{Backend, FileDigest, KioskRecord, ReleaseRef};
 
 pub const EDGE_DAEMON: &str = "tilecast-edge.service";
 pub const EDGE_RENDERER: &str = "tilecast-renderer.service";
@@ -30,6 +30,12 @@ pub const EDGE_UNITS: [&str; 3] = [EDGE_DAEMON, EDGE_WEB, EDGE_RENDERER];
 pub const UPDATE_SOCKET: &str = "tilecast-edge-update.socket";
 /// Everything the cutover enables.
 pub const EDGE_ENABLED_UNITS: [&str; 4] = [EDGE_DAEMON, EDGE_WEB, EDGE_RENDERER, UPDATE_SOCKET];
+pub const DESKTOP_SOCKET: &str = edge_release::desktop::SOCKET_UNIT;
+pub const DESKTOP_ENABLED_UNITS: [&str; 4] = [EDGE_DAEMON, EDGE_WEB, DESKTOP_SOCKET, UPDATE_SOCKET];
+
+pub fn enabled_units(backend: Backend) -> &'static [&'static str] {
+    if backend == Backend::Wayland { &DESKTOP_ENABLED_UNITS } else { &EDGE_ENABLED_UNITS }
+}
 pub const RECOVER_UNIT: &str = "tilecast-edge-migrate-recover.service";
 pub const MIGRATE_UNIT: &str = "tilecast-edge-migrate.service";
 pub const SELFTEST_HOST_UNIT: &str = "tilecast-edge-selftest.service";
@@ -78,7 +84,7 @@ pub struct UnitState {
     pub id: String,
     /// `UnitFileState` is `enabled` (or `enabled-runtime`, `alias`).
     pub enabled: bool,
-    /// `ActiveState` is `active`, `activating` or `reloading`.
+    /// `ActiveState` can still own resources (including while deactivating).
     pub active: bool,
 }
 
@@ -177,7 +183,7 @@ pub trait Host: Send + Sync {
     async fn start(&self, unit: &str) -> Result<(), HostError>;
     /// Enables the boot recovery and makes the Edge units require it, so an
     /// unaccepted Edge never starts at boot without the recovery.
-    async fn arm_recovery(&self) -> Result<(), HostError>;
+    async fn arm_recovery(&self, backend: Backend) -> Result<(), HostError>;
     /// Disables the boot recovery, which also removes the Edge units'
     /// dependency on it.
     async fn disarm_recovery(&self) -> Result<(), HostError>;
@@ -229,6 +235,16 @@ pub trait Host: Send + Sync {
     fn set_probation(&self, on: bool) -> Result<(), HostError>;
     fn verify_release(&self) -> Result<ReleaseRef, HostError>;
     fn desktop_profile_selected(&self) -> Result<bool, HostError>;
+    /// Recheck the signed profile, live session and compositor without displaying content.
+    async fn check_desktop(&self) -> Result<Value, HostError>;
+    /// A desktop migration must be able to restore Legacy even when its
+    /// selected login session has gone away.
+    fn validate_desktop_rollback_account(&self, kiosk: &KioskRecord) -> Result<(), HostError>;
+    /// Ask the explicitly selected user's manager to start its signed connector.
+    async fn start_desktop_connector(&self) -> Result<(), HostError>;
+    /// Stop the connector where possible. An absent user manager is harmless:
+    /// disabled playback/probe sockets cannot activate Edge.
+    async fn stop_desktop_connector(&self) -> Result<(), HostError>;
     /// The daemon's status over its socket, or `None` if it is unreachable.
     async fn edge_status(&self) -> Option<DaemonStatus>;
 

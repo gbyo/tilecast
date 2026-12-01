@@ -42,6 +42,7 @@ def signed_install():
     (PROFILE.parent / "release-signing-key").write_bytes(base64.b64encode(public))
     stage_tree("0.1.0", f"{m.TARGET}/debug", m.RELEASE)
     m.run(f"{m.RELEASE}/bin/tilecast-edge-migrate", "install", "--from", m.RELEASE)
+    return public
 
 
 def refuse(*arguments, reason):
@@ -54,6 +55,7 @@ def check_playback_evidence(address, state):
     drop_in.mkdir()
     (drop_in / "10-logind-fixture.conf").write_text(f"[Service]\nEnvironment=DBUS_SYSTEM_BUS_ADDRESS={address}\n")
     m.run("systemctl", "daemon-reload")
+    m.run("systemctl", "enable", PLAYBACK_SOCKET)
     m.run("systemctl", "start", "tilecast-edge.service", PLAYBACK_SOCKET)
 
     def status():
@@ -74,12 +76,83 @@ def check_playback_evidence(address, state):
         until(has_evidence, 18)
     finally:
         m.run(*USER_CTL, "stop", CONNECTOR, check=False)
+        m.run("systemctl", "disable", PLAYBACK_SOCKET)
         m.run("systemctl", "stop", PLAYBACK_SOCKET, RENDERER_UNIT, "tilecast-web-renderer.service",
               "tilecast-edge.service", check=False)
 
 
-def main():
-    signed_install()
+def assert_desktop_stopped():
+    for unit in ("tilecast-edge.service", "tilecast-web-renderer.service", RENDERER_UNIT, PLAYBACK_SOCKET,
+                 PROBE_UNIT, "tilecast-edge-update.socket"):
+        enabled, active = m.unit_state(unit)
+        assert enabled not in ("enabled", "enabled-runtime") and active in ("inactive", "failed"), (unit, enabled, active)
+    assert not Path("/run/tilecast-edge-desktop/wayland.sock").exists()
+    assert not SOCKET.exists()
+
+
+def wait_migrator_idle():
+    until(lambda: m.unit_state("tilecast-edge-migrate.service")[1] in ("inactive", "failed"), 30)
+
+
+def check_migration(public, state, display_pid):
+    """Exercise real import, rollback after evidence loss, then acceptance."""
+    m.setup_server_and_legacy(public, reuse_server=True)
+    arguments = (m.MIGRATE, "migrate", "--kiosk", m.KIOSK, "--desktop", USER, "--settle-seconds", "120")
+    before = m.legacy_digests()
+    state.touch()
+    try:
+        result = m.run(*arguments, check=False, capture_output=True, text=True, timeout=300)
+        assert result.returncode != 0 and m.attempt()["phase"] == "refused", result.stdout
+        assert "desktop_session_locked" in m.attempt()["reason"], m.attempt()
+        assert m.legacy_state() == ("enabled", "active")
+        assert_desktop_stopped()
+    finally:
+        state.unlink()
+    wait_migrator_idle()
+    process = subprocess.Popen(arguments, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    try:
+        until(lambda: m.attempt()["phase"] == "settling" or process.poll() is not None, 180)
+        assert process.poll() is None, process.communicate()[0] if process.poll() is not None else ""
+        state.touch()
+        output, _ = process.communicate(timeout=300)
+        assert process.returncode != 0 and m.attempt()["phase"] == "rolled_back", output
+        assert m.attempt()["reason"].startswith("settlement_timeout:"), m.attempt()
+        assert_desktop_stopped()
+        assert m.legacy_state() == ("enabled", "active")
+        assert m.legacy_digests() == before
+    finally:
+        if process.poll() is None:
+            process.kill()
+            process.wait()
+        state.unlink(missing_ok=True)
+    wait_migrator_idle()
+    result = m.run(*arguments, check=False, capture_output=True, text=True, timeout=300)
+    assert result.returncode == 0 and m.attempt()["phase"] == "accepted", result.stdout + result.stderr
+    attempt = m.attempt()
+    assert attempt["backend"] == "wayland" and not attempt["displayUnits"], attempt
+    assert attempt["settlement"]["presentation"]["evidence"], attempt
+    assert attempt["settlement"]["renderer"]["platform"] == "wayland", attempt
+    assert m.legacy_state() == ("disabled", "inactive")
+    assert m.legacy_digests() == before
+    assert m.unit_state(PLAYBACK_SOCKET) == ("enabled", "active")
+    assert m.unit_state(RENDERER_UNIT) == ("static", "active")
+    assert m.output("systemctl", "show", "--property=MainPID", "--value", "display-manager.service").strip() == display_pid
+
+
+def check_clean_install(display_pid):
+    result = m.run(m.MIGRATE, "clean-install", "--desktop", USER, "--settle-seconds", "120",
+                   check=False, capture_output=True, text=True, timeout=300)
+    assert result.returncode == 0 and m.attempt()["phase"] == "accepted", result.stdout + result.stderr
+    attempt = m.attempt()
+    assert attempt["backend"] == "wayland" and not attempt["displayUnits"], attempt
+    assert attempt["settlement"]["presentation"]["evidence"], attempt
+    assert attempt["settlement"]["renderer"]["platform"] == "wayland", attempt
+    assert m.unit_state(PLAYBACK_SOCKET) == ("enabled", "active")
+    assert m.output("systemctl", "show", "--property=MainPID", "--value", "display-manager.service").strip() == display_pid
+
+
+def main(clean=False):
+    public = signed_install()
     m.run("useradd", "--create-home", "--uid", "1001", USER)
     account = pwd.getpwnam(USER)
     runtime = Path(f"/run/user/{account.pw_uid}")
@@ -152,25 +225,34 @@ def main():
         assert not SOCKET.exists()
         assert m.run(*USER_CTL, "is-active", CONNECTOR, check=False, capture_output=True).stdout.strip() == b"inactive"
 
-        m.run(*USER_CTL, "start", CONNECTOR)
-        connector_pid = m.output(*USER_CTL, "show", "--property=MainPID", "--value", CONNECTOR).strip()
+        # A compositor-managed connector can be running before the probe.
+        # Use a transient user service so its lifecycle is independent of
+        # the signed unit's playback/probe conditions.
+        manual = start(stack, ["/opt/tilecast-edge/current/bin/tilecast-wayland-connector"],
+                       env=env, **identity(account))
         state.touch()
         refuse("check-desktop", reason="desktop_session_locked")
-        assert m.output(*USER_CTL, "show", "--property=MainPID", "--value", CONNECTOR).strip() == connector_pid
+        assert manual.poll() is None
         assert not SOCKET.exists()
-        m.run(*USER_CTL, "stop", CONNECTOR)
+        manual.terminate()
+        manual.wait(timeout=10)
         state.unlink()
         check_playback_evidence(address, state)
+        direct = m.run(m.MIGRATE, "clean-install", check=False, capture_output=True, text=True, timeout=30)
+        assert direct.returncode != 0, direct.stdout
+        assert m.attempt()["reason"] == "desktop_profile_requires_wayland_cutover"
+        assert_desktop_stopped()
+        assert m.output(*USER_CTL, "show", "--property=MainPID", "--value", legacy.name).strip() == legacy_pid
+        m.run(*USER_CTL, "stop", legacy.name)
+        wait_migrator_idle()
+        if clean:
+            check_clean_install(display_pid)
+        else:
+            check_migration(public, state, display_pid)
 
-    direct = m.run(m.MIGRATE, "clean-install", check=False, capture_output=True, text=True, timeout=20)
-    assert direct.returncode != 0, direct.stdout
-    assert m.attempt()["reason"] == "desktop_profile_requires_wayland_cutover"
-    for unit in ("tilecast-edge.service", "tilecast-renderer.service", "tilecast-renderer.socket", PROBE_UNIT):
-        assert m.run("systemctl", "is-active", unit, check=False, capture_output=True).stdout.strip() == b"inactive"
-    assert m.output(*USER_CTL, "show", "--property=MainPID", "--value", legacy.name).strip() == legacy_pid
-    assert m.output("systemctl", "show", "--property=MainPID", "--value", "display-manager.service").strip() == display_pid
-    print("Wayland preflight passed signed preparation, repeat and conflict handling, no-window check, lock refusal, and signed playback evidence")
+    print("Wayland preflight and real daemon evidence passed; " +
+          ("clean installation accepted" if clean else "Legacy import, session-loss rollback and migration acceptance passed"))
 
 
 if __name__ == "__main__":
-    main()
+    main(clean="--clean" in sys.argv[1:])

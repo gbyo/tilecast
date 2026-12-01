@@ -39,7 +39,7 @@ use zbus::zvariant::OwnedObjectPath;
 
 use crate::host::*;
 use crate::release::{Layout, verify_installed};
-use crate::state::{FileDigest, KioskRecord, RUN_DIR, ReleaseRef};
+use crate::state::{Backend, FileDigest, KioskRecord, RUN_DIR, ReleaseRef};
 
 const SYSTEMCTL: &str = "/usr/bin/systemctl";
 const EDGE_STATE_DIR: &str = "/var/lib/tilecast-edge";
@@ -168,14 +168,28 @@ impl LinuxHost {
         let uid = profile.uid();
         let user = desktop_account_for_uid(uid)?;
         let machine = format!("--machine={user}@.host");
-        let mut started = false;
-        if self.unit(&format!("user@{uid}.service")).await.is_ok_and(|unit| unit.active) {
-            let running = run_fixed(SYSTEMCTL, &["--user", &machine, "is-active", "--quiet", CONNECTOR_UNIT]).await;
-            if running.is_err() && run_fixed(SYSTEMCTL, &["--user", &machine, "daemon-reload"]).await.is_ok() {
-                started = run_fixed(SYSTEMCTL, &["--user", &machine, "start", CONNECTOR_UNIT]).await.is_ok();
-            }
-        }
-        let result = self.run_task(PROBE_UNIT, WAYLAND_PROBE_OUTPUT, Duration::from_secs(20)).await;
+        // The task starts its listener before the user connector. Starting
+        // the socket separately could let a connector activate the probe
+        // before run_task has cleared the old report.
+        let (result, started) =
+            tokio::join!(self.run_task(PROBE_UNIT, WAYLAND_PROBE_OUTPUT, Duration::from_secs(20)), async {
+                if !self.unit(&format!("user@{uid}.service")).await.is_ok_and(|unit| unit.active) {
+                    return false;
+                }
+                if run_fixed(SYSTEMCTL, &["--user", &machine, "is-active", "--quiet", CONNECTOR_UNIT]).await.is_ok() {
+                    return false;
+                }
+                if run_fixed(SYSTEMCTL, &["--user", &machine, "daemon-reload"]).await.is_err() {
+                    return false;
+                }
+                for _ in 0..50 {
+                    if self.unit(PROBE_SOCKET).await.is_ok_and(|unit| unit.active) {
+                        return run_fixed(SYSTEMCTL, &["--user", &machine, "start", CONNECTOR_UNIT]).await.is_ok();
+                    }
+                    tokio::time::sleep(Duration::from_millis(100)).await;
+                }
+                false
+            });
         let stopped = self.stop(PROBE_SOCKET).await;
         if started {
             run_fixed(SYSTEMCTL, &["--user", &machine, "stop", CONNECTOR_UNIT]).await?;
@@ -609,7 +623,7 @@ fn is_enabled(state: &str) -> bool {
 }
 
 fn is_active(state: &str) -> bool {
-    matches!(state, "active" | "activating" | "reloading" | "refreshing")
+    matches!(state, "active" | "activating" | "reloading" | "refreshing" | "deactivating")
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -643,7 +657,15 @@ fn is_plain_id(value: &str) -> bool {
 #[async_trait]
 impl Host for LinuxHost {
     async fn unit(&self, name: &str) -> Result<UnitState, HostError> {
-        let path = self.unit_path(name).await?;
+        let path = match self.manager().await?.load_unit(name).await {
+            Ok(path) => path,
+            Err(zbus::Error::MethodError(name_error, _, _))
+                if name_error.as_str() == "org.freedesktop.systemd1.NoSuchUnit" =>
+            {
+                return Ok(UnitState { id: name.to_owned(), ..UnitState::default() });
+            }
+            Err(error) => return Err(failed(name, error)),
+        };
         let unit = "org.freedesktop.systemd1.Unit";
         let load: String = self.property(&path, unit, "LoadState").await?;
         if load != "loaded" {
@@ -679,10 +701,10 @@ impl Host for LinuxHost {
         Ok(())
     }
 
-    async fn arm_recovery(&self) -> Result<(), HostError> {
+    async fn arm_recovery(&self, backend: Backend) -> Result<(), HostError> {
         let manager = self.manager().await?;
         manager.enable_unit_files(&[RECOVER_UNIT], false, false).await.map_err(|e| failed("enable recovery", e))?;
-        for unit in EDGE_UNITS {
+        for unit in EDGE_UNITS.into_iter().chain((backend == Backend::Wayland).then_some(DESKTOP_SOCKET)) {
             manager
                 .add_dependency_unit_files(&[RECOVER_UNIT], unit, "Requires", false, false)
                 .await
@@ -1036,6 +1058,48 @@ impl Host for LinuxHost {
 
     fn desktop_profile_selected(&self) -> Result<bool, HostError> {
         self.layout.desktop_profile().map(|profile| profile.is_some()).map_err(HostError::failed)
+    }
+
+    async fn check_desktop(&self) -> Result<Value, HostError> {
+        LinuxHost::check_desktop(self).await
+    }
+
+    fn validate_desktop_rollback_account(&self, kiosk: &KioskRecord) -> Result<(), HostError> {
+        // This is logind's root-owned marker, not a setting from the user
+        // or the Server. Never change lingering as a side effect of migration.
+        let path = Path::new("/var/lib/systemd/linger").join(&kiosk.user);
+        let metadata = path.symlink_metadata().map_err(|_| {
+            HostError::failed("enable lingering for the Legacy account before migrating so rollback works after logout")
+        })?;
+        if !metadata.is_file() || metadata.uid() != 0 || metadata.mode() & 0o022 != 0 {
+            return Err(HostError::failed("the Legacy account has no trusted logind linger marker"));
+        }
+        Ok(())
+    }
+
+    async fn start_desktop_connector(&self) -> Result<(), HostError> {
+        let profile = self
+            .layout
+            .desktop_profile()
+            .map_err(HostError::failed)?
+            .ok_or_else(|| HostError::failed("desktop profile is missing"))?;
+        let user = desktop_account_for_uid(profile.uid())?;
+        if !self.unit(&format!("user@{}.service", profile.uid())).await?.active {
+            return Err(HostError::failed("desktop user manager is not running"));
+        }
+        let machine = format!("--machine={user}@.host");
+        run_fixed(SYSTEMCTL, &["--user", &machine, "daemon-reload"]).await?;
+        run_fixed(SYSTEMCTL, &["--user", &machine, "start", CONNECTOR_UNIT]).await
+    }
+
+    async fn stop_desktop_connector(&self) -> Result<(), HostError> {
+        let Some(profile) = self.layout.desktop_profile().map_err(HostError::failed)? else { return Ok(()) };
+        let user = desktop_account_for_uid(profile.uid())?;
+        if self.unit(&format!("user@{}.service", profile.uid())).await?.active {
+            let machine = format!("--machine={user}@.host");
+            run_fixed(SYSTEMCTL, &["--user", &machine, "stop", CONNECTOR_UNIT]).await?;
+        }
+        Ok(())
     }
 
     async fn edge_status(&self) -> Option<DaemonStatus> {

@@ -1,8 +1,8 @@
 # Tilecast Edge desktop-session profile design
 
-Status: proposed architecture. The packaged direct-display profile remains
-the default. The existing development Wayland renderer does not qualify a
-packaged desktop session.
+Status: experimental implementation. The packaged direct-display profile remains
+the recommended default. Test-signed software evidence does not qualify physical
+compositors or a stock signed release. See the [release gates](tilecast-edge-desktop-release-checklist.md).
 
 ## Profile and ownership
 
@@ -154,8 +154,11 @@ Local provisioning must set its `SocketUser` to the selected UID in a
 root-owned drop-in. The renderer reads that UID and the seat from
 `/etc/tilecast-edge/desktop-session.conf`, under the same local provisioning
 authority. The connector's user unit stops with `graphical-session.target`.
-Only the selected user should enable it. A missing compositor does not
-activate the renderer. A rejected offer closes the connector lease so a
+The installer creates a root-owned graphical-session target link and a
+fixed ConditionUser drop-in for the selected UID; it neither edits a user
+home nor changes lingering. The connector is inert unless the playback
+socket is enabled or the transient probe endpoint exists. A missing
+compositor does not activate the renderer. A rejected offer closes the connector lease so a
 later attempt can obtain a fresh connection.
 
 The renderer's `--probe-wayland` option uses the same handoff checks. A
@@ -176,6 +179,30 @@ console. The probe opens no window and starts no WebKit page. Its report
 counts the outputs that WPEPlatform sees and confirms that the compositor
 advertises `presentation-time`. The migrator still needs the offline
 playback self-test and fresh evidence during settlement.
+
+### Explicit installation and migration
+
+The signed migrator accepts `clean-install --desktop USER` and
+`migrate --kiosk LEGACY --desktop USER` with an optional `--seat`
+(default `seat0`). The Server bootstrap passes the same explicit flags
+through only if the verified release supports them. Never combine
+`--desktop` with `--take-display` or a direct backend. Dedicated
+DRM remains the default. The profile is not an automatic desktop
+detection or a fallback. Legacy rollback requires the existing kiosk
+user manager to have lingering enabled before migration.
+
+Under the migration lock, prepare and verify the profile, probe the
+session, and run the existing sandboxed offline self-test before
+cutover. Enable the daemon, isolated web helper, update socket, and
+desktop listener (not the socket-activated renderer directly).
+The listener is ordered behind the migration and update recovery guards.
+Start the existing desktop user manager's connector; it also attaches
+on future graphical-session starts. During rollback disable and stop
+the listener before the renderer and confirm all Edge playback units
+are disabled/inactive before restoring Legacy. Keep the signed files,
+root-owned profile, and Legacy files intact; the same profile can be
+retried using the installed migrator. A different profile is not
+silently selected on failure.
 
 ## Readiness, settlement, and Activity
 

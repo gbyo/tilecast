@@ -454,9 +454,13 @@ pub fn verify_desktop_probe(layout: &Layout) -> Result<DesktopProfile, ReleaseEr
     let version = current_version(layout).ok_or(ReleaseError::DesktopProfile("no active signed release"))?;
     let release = verify_installed(&layout.version_dir(&version), &layout.key()?)?;
     require_profile_files(true, &release)?;
-    for (dir, name) in
-        [(&layout.unit_dir, PROBE_UNIT), (&layout.unit_dir, PROBE_SOCKET), (&layout.user_unit_dir, CONNECTOR_UNIT)]
-    {
+    for (dir, name) in [
+        (&layout.unit_dir, PROBE_UNIT),
+        (&layout.unit_dir, PROBE_SOCKET),
+        (&layout.unit_dir, RENDERER_UNIT),
+        (&layout.unit_dir, SOCKET_UNIT),
+        (&layout.user_unit_dir, CONNECTOR_UNIT),
+    ] {
         let path = format!("{DESKTOP_UNITS_DIR}/{name}");
         let file = release.manifest.file(&path).ok_or(ReleaseError::FileUnavailable(path))?;
         let destination = dir.join(name);
@@ -468,6 +472,25 @@ pub fn verify_desktop_probe(layout: &Layout) -> Result<DesktopProfile, ReleaseEr
         {
             return Err(ReleaseError::DesktopProfile("a preflight unit differs from the signed release"));
         }
+    }
+    let path = layout.user_unit_dir.join(format!("{CONNECTOR_UNIT}.d/10-tilecast-desktop-user.conf"));
+    let expected = format!("[Unit]\nConditionUser={}\n", profile.uid());
+    let (file, _) = edge_platform::fs::open_regular_no_links(&path, expected.len() as u64)?
+        .ok_or(ReleaseError::DesktopProfile("desktop connector UID drop-in is missing or invalid"))?;
+    let metadata = file.metadata()?;
+    let mut bytes = Vec::new();
+    file.take(expected.len() as u64 + 1).read_to_end(&mut bytes)?;
+    if metadata.uid() != 0 || metadata.mode() & 0o7777 != 0o644 || bytes != expected.as_bytes() {
+        return Err(ReleaseError::DesktopProfile("desktop connector UID drop-in is inconsistent with the profile"));
+    }
+    let wants = layout.user_unit_dir.join("graphical-session.target.wants");
+    let link = wants.join(CONNECTOR_UNIT);
+    let metadata = link.symlink_metadata()?;
+    if !metadata.file_type().is_symlink()
+        || metadata.uid() != 0
+        || std::fs::read_link(&link)? != Path::new("..").join(CONNECTOR_UNIT)
+    {
+        return Err(ReleaseError::DesktopProfile("desktop connector autostart link is inconsistent with the profile"));
     }
     Ok(profile)
 }
@@ -518,6 +541,33 @@ pub fn prepare_desktop_profile(layout: &Layout, selected: &DesktopProfile) -> Re
     let version_dir = layout.version_dir(&version);
     for (file, dir, name) in desktop_units() {
         install_system_file(&version_dir, file, dir, name)?;
+    }
+    // Global user-manager configuration, restricted to the selected UID.
+    // Do not write into an untrusted user's home or enable lingering for them.
+    // The signed connector's socket conditions make this inert after rollback.
+    let connector_drop_in = layout.user_unit_dir.join(format!("{CONNECTOR_UNIT}.d"));
+    ensure_profile_directory(&connector_drop_in)?;
+    write_profile_file(
+        &connector_drop_in,
+        "10-tilecast-desktop-user.conf",
+        format!("[Unit]\nConditionUser={}\n", selected.uid()).as_bytes(),
+        0o644,
+    )?;
+    let wants = layout.user_unit_dir.join("graphical-session.target.wants");
+    ensure_profile_directory(&wants)?;
+    let link = wants.join(CONNECTOR_UNIT);
+    let target = Path::new("..").join(CONNECTOR_UNIT);
+    match link.symlink_metadata() {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            std::os::unix::fs::symlink(&target, &link)?;
+            sync_dir(&wants)?;
+        }
+        Err(error) => return Err(error.into()),
+        Ok(metadata)
+            if metadata.file_type().is_symlink() && metadata.uid() == 0 && std::fs::read_link(&link)? == target => {}
+        Ok(_) => {
+            return Err(ReleaseError::DesktopProfile("a local connector autostart file conflicts with the profile"));
+        }
     }
     Ok(())
 }
@@ -908,6 +958,17 @@ mod tests {
             assert_eq!(std::fs::read(dir.join(name)).unwrap(), std::fs::read(signed_desktop.join(name)).unwrap());
         }
         write_file(&directory, "no-key-override", signer.public_base64().as_bytes(), 0o600).unwrap();
+        prepare_desktop_profile(&layout, &DesktopProfile::new(1001, "seat0".into()).unwrap()).unwrap();
+        assert_eq!(
+            std::fs::read_link(layout.user_unit_dir.join(format!("graphical-session.target.wants/{CONNECTOR_UNIT}")))
+                .unwrap(),
+            Path::new("..").join(CONNECTOR_UNIT)
+        );
+        verify_desktop_probe(&layout).unwrap();
+        let connector_dir = layout.user_unit_dir.join(format!("{CONNECTOR_UNIT}.d"));
+        write_file(&connector_dir, "10-tilecast-desktop-user.conf", b"[Unit]\nConditionUser=1002\n", 0o644).unwrap();
+        assert!(matches!(verify_desktop_probe(&layout), Err(ReleaseError::DesktopProfile(_))));
+        write_file(&connector_dir, "10-tilecast-desktop-user.conf", b"[Unit]\nConditionUser=1001\n", 0o644).unwrap();
         verify_desktop_probe(&layout).unwrap();
         write_file(&layout.unit_dir, PROBE_SOCKET, b"[Socket]\n# local change\n", 0o644).unwrap();
         assert!(matches!(verify_desktop_probe(&layout), Err(ReleaseError::DesktopProfile(_))));

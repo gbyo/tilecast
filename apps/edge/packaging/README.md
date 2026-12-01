@@ -173,10 +173,17 @@ A candidate that migrated the state database to a schema the previous release ca
 
 ## Output
 
-The migrator uses the DRM backend: the renderer owns the display on tty1 without a desktop session. A machine that must keep its desktop compositor cannot migrate with this release.
+The migrator defaults to DRM: the renderer owns the display on tty1 without a desktop session. The experimental Wayland mode is an explicit local choice, only with a signed release containing the full desktop profile:
+
+```sh
+sudo /opt/tilecast-edge/current/bin/tilecast-edge-migrate clean-install --desktop SIGNAGE
+sudo /opt/tilecast-edge/current/bin/tilecast-edge-migrate migrate --kiosk KIOSK --desktop SIGNAGE
+```
+
+These are alternatives, not sequential steps. The existing graphical session must be active and unlocked. Specify `--seat` for a non-default seat. For migration, the Legacy account must already have lingering enabled. A refusal leaves Legacy running; rollback first stops the handoff listener and restores the original Legacy unit state without removing the desktop. Retry using the installed migrator with the same explicit profile. The root-owned autostart link is gated by the selected UID and playback listener enablement; the renderer is socket-activated, not enabled directly. See the [desktop design and qualification gates](../../../docs/tilecast-edge-desktop.md).
 
 ## Removing Edge
 
-1. `systemctl disable --now tilecast-edge.service tilecast-renderer.service`.
+1. If the desktop profile is selected, first disable and stop `tilecast-renderer.socket`, then stop the connector in the selected user manager. Remove the installer-owned connector link and UID drop-in after stopping the services. For either profile, disable and stop the Edge daemon, web renderer, and update socket; stop the renderer (disable it only on direct-display installs).
 2. Delete `/var/lib/tilecast-edge`, `/var/lib/tilecast-edge-migrate`, `/var/lib/tilecast-edge-update` and `/opt/tilecast-edge`, and the unit files listed above. Disable `tilecast-edge-update.socket` first.
 3. Revoke or delete the screen in Studio if the machine will not play again.

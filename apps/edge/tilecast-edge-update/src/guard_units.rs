@@ -22,7 +22,7 @@ Description=Tilecast Edge update guard
 Documentation=https://github.com/gbyo/tilecast/blob/main/docs/tilecast-edge.md
 ConditionPathExists=/var/lib/tilecast-edge-update/transaction.json
 After=dbus.service local-fs.target
-Before=tilecast-edge.service tilecast-web-renderer.service tilecast-renderer.service
+Before=tilecast-edge.service tilecast-web-renderer.service tilecast-renderer.service tilecast-renderer.socket
 StartLimitIntervalSec=0
 
 [Service]
