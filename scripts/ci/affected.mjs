@@ -32,6 +32,8 @@ export const graph = {
   dashboard: ["container", "e2e"],
   server: ["container", "e2e"],
   cli: [],
+  // Tilecast Managed runs the Server image; nothing builds against it.
+  supervisor: [],
   plugins: [],
   ci: [],
   widgets: ["dashboard", "runtime", "server", "docs"],
@@ -96,6 +98,7 @@ const rules = [
   [/^apps\/dashboard\//, ["dashboard"]],
   [/^apps\/server\//, ["server"]],
   [/^(apps\/cli|packages\/api-client)\//, ["cli"]],
+  [/^apps\/supervisor\//, ["supervisor"]],
   [/^apps\/player-android\//, ["android"]],
   // Browser Player and the server code that authenticates and serves it.
   [/^apps\/player-web\//, ["browser_player"]],
@@ -369,6 +372,9 @@ const rules = [
   ],
   [/^docs\/player-core\.md$/, ["ci"]],
   [/^deploy\/docker\/(install\.sh|compose\.yml)$/, ["docs"]],
+  // The Managed layout test reads the Container Compose file so that adoption
+  // keeps the same volumes and mount points.
+  [/^deploy\/docker\/compose\.yml$/, ["supervisor"]],
   [/^deploy\/docker\//, ["container", "e2e"]],
   [/^\.dockerignore$/, ["container", "e2e"]],
   [/^\.(prettierignore|prettierrc(?:\.[^/]+)?)$/, ["dashboard", "docs"]],

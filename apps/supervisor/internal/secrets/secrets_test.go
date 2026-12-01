@@ -1,0 +1,115 @@
+package secrets
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func newStore(t *testing.T) (*Store, string) {
+	t.Helper()
+	dir := filepath.Join(t.TempDir(), "secrets")
+	store, err := Create(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { store.Close() })
+	return store, dir
+}
+
+func TestEnsureCreatesOnceAndNeverReplaces(t *testing.T) {
+	store, dir := newStore(t)
+	created, err := store.Ensure(PresentationNetworkKey, 32)
+	if err != nil || !created {
+		t.Fatalf("Ensure = %v, %v", created, err)
+	}
+	first, err := store.Read(PresentationNetworkKey)
+	if err != nil || len(first) != 64 {
+		t.Fatalf("Read = %d bytes, %v", len(first), err)
+	}
+	created, err = store.Ensure(PresentationNetworkKey, 32)
+	if err != nil || created {
+		t.Fatalf("second Ensure = %v, %v", created, err)
+	}
+	second, _ := store.Read(PresentationNetworkKey)
+	if string(first) != string(second) {
+		t.Fatal("Ensure replaced an existing secret")
+	}
+	info, err := os.Stat(filepath.Join(dir, PresentationNetworkKey))
+	if err != nil || info.Mode().Perm() != 0o600 {
+		t.Fatalf("secret mode = %v, %v", info.Mode(), err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "."+PresentationNetworkKey+".new")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("temporary file was left behind")
+	}
+}
+
+func TestOpenRefusesUnsafeDirectories(t *testing.T) {
+	parent := t.TempDir()
+	open := filepath.Join(parent, "open")
+	if err := os.Mkdir(open, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(open, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Open(open); !errors.Is(err, ErrUnsafeDirectory) {
+		t.Fatalf("Open(0755) = %v", err)
+	}
+	private := filepath.Join(parent, "private")
+	if err := os.Mkdir(private, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(parent, "link")
+	if err := os.Symlink(private, link); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Open(link); !errors.Is(err, ErrUnsafeDirectory) {
+		t.Fatalf("Open(symlink) = %v", err)
+	}
+}
+
+func TestReadRefusesSymlinksAndLooseFiles(t *testing.T) {
+	store, dir := newStore(t)
+	outside := filepath.Join(t.TempDir(), "outside")
+	if err := os.WriteFile(outside, []byte("stolen"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, filepath.Join(dir, PostgresPassword)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Read(PostgresPassword); !errors.Is(err, ErrUnsafeFile) {
+		t.Fatalf("Read(symlink) = %v", err)
+	}
+	// Ensure must not follow the link and must not replace it.
+	if _, err := store.Ensure(PostgresPassword, 32); !errors.Is(err, ErrUnsafeFile) {
+		t.Fatalf("Ensure(symlink) = %v", err)
+	}
+	if content, _ := os.ReadFile(outside); string(content) != "stolen" {
+		t.Fatal("Ensure wrote through a symbolic link")
+	}
+
+	loose := filepath.Join(dir, "loose")
+	if err := os.WriteFile(loose, []byte("value"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(loose, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Read("loose"); !errors.Is(err, ErrUnsafeFile) {
+		t.Fatalf("Read(0644) = %v", err)
+	}
+}
+
+func TestNamesCannotTraverse(t *testing.T) {
+	store, _ := newStore(t)
+	for _, name := range []string{"../passwd", "a/b", "", ".hidden", "UPPER"} {
+		if _, err := store.Read(name); err == nil {
+			t.Fatalf("Read(%q) succeeded", name)
+		}
+		if _, err := store.Ensure(name, 32); err == nil {
+			t.Fatalf("Ensure(%q) succeeded", name)
+		}
+	}
+}

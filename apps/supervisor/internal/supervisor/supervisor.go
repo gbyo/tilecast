@@ -1,0 +1,301 @@
+// Package supervisor holds the Supervisor operations that the management
+// API exposes. It joins the desired state, the secret store, the Docker
+// Engine, and the job manager. It is the only place that turns a request
+// into a host change, and every request names one of a closed set of
+// operations.
+package supervisor
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/compose-spec/compose-go/v2/types"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/deployment"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/jobs"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/runtime"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/secrets"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/state"
+)
+
+// Version is the Supervisor build version. Release builds set it.
+var Version = "0.0.0-dev"
+
+// Job kinds.
+const (
+	JobReconcile = "reconcile"
+	JobStart     = "start"
+	JobStop      = "stop"
+	JobRestart   = "restart"
+)
+
+// Checkpoints recorded by a reconcile job.
+const (
+	CheckpointRendered  = "rendered"
+	CheckpointPulledUp  = "services-up"
+	CheckpointVerified  = "verified"
+	CheckpointCommitted = "committed"
+)
+
+// ErrNoDeployment answers an operation before a desired state exists.
+var ErrNoDeployment = errors.New("no managed deployment is configured")
+
+// Engine is the part of the Docker runtime the Supervisor uses.
+type Engine interface {
+	Info(ctx context.Context) (runtime.EngineInfo, error)
+	Apply(ctx context.Context, project *types.Project, progress runtime.Progress, timeout time.Duration) error
+	Start(ctx context.Context, project *types.Project, services []string, progress runtime.Progress, timeout time.Duration) error
+	Stop(ctx context.Context, project *types.Project, services []string, progress runtime.Progress) error
+	Restart(ctx context.Context, project *types.Project, services []string, progress runtime.Progress) error
+	Services(ctx context.Context, projectName string) ([]runtime.ServiceStatus, error)
+	Logs(ctx context.Context, projectName, service string, options runtime.LogOptions, w io.Writer) error
+	ProjectContainers(ctx context.Context, projectName string) (managed, foreign []string, err error)
+}
+
+// Paths are the host locations the Supervisor uses.
+type Paths struct {
+	StateDir   string
+	SecretsDir string
+	RuntimeDir string
+}
+
+// Supervisor is the running service.
+type Supervisor struct {
+	store   *state.Store
+	secrets *secrets.Store
+	engine  Engine
+	jobs    *jobs.Manager
+	logger  *slog.Logger
+	paths   Paths
+	probe   ReadinessProbe
+	policy  deployment.Policy
+	// ApplyTimeout bounds how long a reconcile waits for healthy services.
+	ApplyTimeout time.Duration
+}
+
+// New returns a Supervisor.
+func New(store *state.Store, secretStore *secrets.Store, engine Engine, manager *jobs.Manager, logger *slog.Logger, paths Paths) *Supervisor {
+	return &Supervisor{
+		store: store, secrets: secretStore, engine: engine, jobs: manager, logger: logger, paths: paths,
+		probe: httpReadiness, policy: deployment.DefaultPolicy(), ApplyTimeout: 5 * time.Minute,
+	}
+}
+
+// SetPolicy replaces the deployment policy. Integration tests use it to
+// approve a local registry.
+func (s *Supervisor) SetPolicy(policy deployment.Policy) { s.policy = policy }
+
+// SetReadinessProbe replaces the Server readiness probe. Tests use it.
+func (s *Supervisor) SetReadinessProbe(probe ReadinessProbe) { s.probe = probe }
+
+// project renders the managed project for a generation with its secrets.
+func (s *Supervisor) project(ctx context.Context, generation state.Generation) (*types.Project, error) {
+	password, err := s.secrets.Read(secrets.PostgresPassword)
+	if err != nil {
+		return nil, err
+	}
+	key, err := s.secrets.Read(secrets.PresentationNetworkKey)
+	if err != nil {
+		return nil, err
+	}
+	return deployment.Render(ctx, generation.Desired, deployment.Secrets{
+		PostgresPassword:       strings.TrimSpace(string(password)),
+		PresentationNetworkKey: strings.TrimSpace(string(key)),
+	}, s.policy, s.paths.StateDir)
+}
+
+// Reconcile starts a job that makes the host match the desired generation.
+// The job is idempotent: it changes only what differs.
+func (s *Supervisor) Reconcile(requester string) (state.Job, error) {
+	generation, err := s.store.Desired()
+	if errors.Is(err, state.ErrNotFound) {
+		return state.Job{}, ErrNoDeployment
+	}
+	if err != nil {
+		return state.Job{}, err
+	}
+	return s.jobs.Start(jobs.Request{Kind: JobReconcile, Requester: requester, Generation: generation.Number}, func(ctx context.Context, report *jobs.Reporter) error {
+		return s.reconcile(ctx, report, generation)
+	})
+}
+
+func (s *Supervisor) reconcile(ctx context.Context, report *jobs.Reporter, generation state.Generation) error {
+	report.Phase("render", 5)
+	project, err := s.project(ctx, generation)
+	if err != nil {
+		return &jobs.CodedError{Code: "render_failed", Message: "The managed deployment could not be prepared", Err: err}
+	}
+	if err := s.checkOwnership(ctx, project.Name); err != nil {
+		return err
+	}
+	if err := report.Checkpoint(CheckpointRendered); err != nil {
+		return err
+	}
+
+	report.Phase("apply", 10)
+	if err := s.engine.Apply(ctx, project, progressReporter{report: report}, s.ApplyTimeout); err != nil {
+		_ = s.store.MarkApplied(generation.Number, false)
+		return &jobs.CodedError{Code: "apply_failed", Message: "The managed services did not start", Err: err}
+	}
+	if err := report.Checkpoint(CheckpointPulledUp); err != nil {
+		return err
+	}
+
+	report.Phase("verify", 90)
+	if err := s.verify(ctx, generation.Desired); err != nil {
+		_ = s.store.MarkApplied(generation.Number, false)
+		return &jobs.CodedError{Code: "verify_failed", Message: "Tilecast Server did not become ready", Err: err}
+	}
+	if err := report.Checkpoint(CheckpointVerified); err != nil {
+		return err
+	}
+	if err := s.store.MarkApplied(generation.Number, true); err != nil {
+		return err
+	}
+	return report.Checkpoint(CheckpointCommitted)
+}
+
+// checkOwnership refuses to act when a container that the Supervisor does
+// not own claims the managed project name. Adoption is the only supported
+// way to take over such a deployment.
+func (s *Supervisor) checkOwnership(ctx context.Context, projectName string) error {
+	_, foreign, err := s.engine.ProjectContainers(ctx, projectName)
+	if err != nil {
+		return &jobs.CodedError{Code: "docker_unavailable", Message: "The Docker Engine is not available", Err: err}
+	}
+	if len(foreign) > 0 {
+		return &jobs.CodedError{
+			Code:    "project_conflict",
+			Message: fmt.Sprintf("%d container(s) in Compose project %q are not managed by Tilecast. Adopt the existing installation or remove those containers first", len(foreign), projectName),
+		}
+	}
+	return nil
+}
+
+func (s *Supervisor) verify(ctx context.Context, desired deployment.DesiredState) error {
+	deadline := time.Now().Add(2 * time.Minute)
+	var last error
+	for {
+		last = s.probe(ctx, probeURL(desired))
+		if last == nil {
+			return nil
+		}
+		if time.Now().After(deadline) {
+			return last
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(2 * time.Second):
+		}
+	}
+}
+
+// ServiceAction starts a start, stop, or restart job for managed services.
+// An empty list selects every managed service.
+func (s *Supervisor) ServiceAction(kind, requester string, services []string) (state.Job, error) {
+	if !slices.Contains([]string{JobStart, JobStop, JobRestart}, kind) {
+		return state.Job{}, fmt.Errorf("unknown service action %q", kind)
+	}
+	for _, service := range services {
+		if !slices.Contains(deployment.Services, service) {
+			return state.Job{}, fmt.Errorf("%w: service %q", runtime.ErrNotManaged, service)
+		}
+	}
+	generation, err := s.store.Desired()
+	if errors.Is(err, state.ErrNotFound) {
+		return state.Job{}, ErrNoDeployment
+	}
+	if err != nil {
+		return state.Job{}, err
+	}
+	return s.jobs.Start(jobs.Request{Kind: kind, Requester: requester, Generation: generation.Number, Services: services}, func(ctx context.Context, report *jobs.Reporter) error {
+		report.Phase("render", 5)
+		project, err := s.project(ctx, generation)
+		if err != nil {
+			return &jobs.CodedError{Code: "render_failed", Message: "The managed deployment could not be prepared", Err: err}
+		}
+		if err := s.checkOwnership(ctx, project.Name); err != nil {
+			return err
+		}
+		report.Phase(kind, 20)
+		progress := progressReporter{report: report}
+		switch kind {
+		case JobStart:
+			err = s.engine.Start(ctx, project, services, progress, s.ApplyTimeout)
+		case JobStop:
+			err = s.engine.Stop(ctx, project, services, progress)
+		case JobRestart:
+			err = s.engine.Restart(ctx, project, services, progress)
+		}
+		if err != nil {
+			return &jobs.CodedError{Code: kind + "_failed", Message: "The service operation failed", Err: err}
+		}
+		return report.Checkpoint(kind + "-done")
+	})
+}
+
+// Logs copies service output to w.
+func (s *Supervisor) Logs(ctx context.Context, service string, options runtime.LogOptions, w io.Writer) error {
+	generation, err := s.store.Desired()
+	if errors.Is(err, state.ErrNotFound) {
+		return ErrNoDeployment
+	}
+	if err != nil {
+		return err
+	}
+	return s.engine.Logs(ctx, generation.Desired.ProjectName, service, options, w)
+}
+
+// Job returns one job.
+func (s *Supervisor) Job(id string) (state.Job, error) { return s.store.Job(id) }
+
+// Jobs returns recent jobs.
+func (s *Supervisor) Jobs(limit int) ([]state.Job, error) { return s.store.Jobs(limit) }
+
+// Recover runs once at start. It marks jobs that a crash interrupted and,
+// when a deployment exists, starts a reconcile so the host converges again.
+func (s *Supervisor) Recover(ctx context.Context) {
+	interrupted, err := s.store.InterruptUnfinished()
+	if err != nil {
+		s.logger.Error("mark interrupted jobs", "error", err)
+	}
+	for _, job := range interrupted {
+		s.logger.Warn("job was interrupted", "job", job.ID, "kind", job.Kind, "phase", job.Phase)
+	}
+	if _, err := s.store.Desired(); err != nil {
+		return
+	}
+	backoff := 5 * time.Second
+	for {
+		if _, err := s.engine.Info(ctx); err == nil {
+			break
+		} else {
+			s.logger.Warn("Docker Engine is not available; reconcile waits", "error", err, "retry", backoff)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(backoff):
+		}
+		backoff = min(backoff*2, 5*time.Minute)
+	}
+	if _, err := s.Reconcile("supervisor"); err != nil {
+		s.logger.Error("start recovery reconcile", "error", err)
+	}
+}
+
+type progressReporter struct{ report *jobs.Reporter }
+
+func (p progressReporter) Operation(name string) {
+	p.report.Logger().Debug("compose operation", "operation", name)
+}
+
+func (p progressReporter) Resource(id, parent, text, details, status string, percent int) {
+	p.report.Resource(state.Resource{ID: id, Parent: parent, Text: text, Details: details, State: status, Percent: percent})
+}

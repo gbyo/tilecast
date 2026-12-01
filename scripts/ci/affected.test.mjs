@@ -148,6 +148,9 @@ test("the native bridge contract selects Studio and the iOS host", () => {
 });
 test("CLI and MCP select their module without a server image", () => {
   assert.deepEqual(selected(["apps/cli/internal/cli/mcp.go"]), ["cli"]);
+  assert.deepEqual(selected(["apps/supervisor/internal/api/server.go"]), [
+    "supervisor",
+  ]);
 });
 test("installer runs Rust and migration without Studio", () => {
   assert.deepEqual(selected(["apps/edge/packaging/tilecastd.service"]), [

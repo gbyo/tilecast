@@ -35,6 +35,7 @@ jobs:
       plugins: ${{ steps.paths.outputs.plugins }}
       widgets: ${{ steps.paths.outputs.widgets }}
       cli: ${{ steps.paths.outputs.cli }}
+      supervisor: ${{ steps.paths.outputs.supervisor }}
       sources: ${{ steps.paths.outputs.sources }}
       ci: ${{ steps.paths.outputs.ci }}
       player_core: ${{ steps.paths.outputs.player_core }}
@@ -154,6 +155,11 @@ jobs:
     if: needs.changes.outputs.cli == 'true'
     uses: ./.github/workflows/validate-cli.yml
 
+  supervisor_ci:
+    needs: changes
+    if: needs.changes.outputs.supervisor == 'true'
+    uses: ./.github/workflows/validate-supervisor.yml
+
   sources_ci:
     needs: changes
     if: needs.changes.outputs.sources == 'true'
@@ -179,6 +185,7 @@ jobs:
       - plugins_ci
       - widgets_ci
       - cli_ci
+      - supervisor_ci
       - sources_ci
     runs-on: ubuntu-latest
     steps:
@@ -215,6 +222,8 @@ jobs:
           WIDGETS_CI_RESULT: ${{ needs.widgets_ci.result }}
           CLI_CI_SELECTED: ${{ needs.changes.outputs.cli == 'true' }}
           CLI_CI_RESULT: ${{ needs.cli_ci.result }}
+          SUPERVISOR_CI_SELECTED: ${{ needs.changes.outputs.supervisor == 'true' }}
+          SUPERVISOR_CI_RESULT: ${{ needs.supervisor_ci.result }}
           SOURCES_CI_SELECTED: ${{ needs.changes.outputs.sources == 'true' }}
           SOURCES_CI_RESULT: ${{ needs.sources_ci.result }}
         run: |
@@ -251,4 +260,5 @@ jobs:
           check plugins_ci "$PLUGINS_CI_SELECTED" "$PLUGINS_CI_RESULT"
           check widgets_ci "$WIDGETS_CI_SELECTED" "$WIDGETS_CI_RESULT"
           check cli_ci "$CLI_CI_SELECTED" "$CLI_CI_RESULT"
+          check supervisor_ci "$SUPERVISOR_CI_SELECTED" "$SUPERVISOR_CI_RESULT"
           check sources_ci "$SOURCES_CI_SELECTED" "$SOURCES_CI_RESULT"

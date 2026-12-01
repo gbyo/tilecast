@@ -1,0 +1,113 @@
+# Tilecast Managed deployment template.
+#
+# The Supervisor compiles this file into its binary and is the only reader.
+# Interpolation comes from a closed, validated variable set: the process
+# environment is never consulted. Published ports, the image platform, and
+# secret content are added as typed values after loading. Administrators do
+# not edit this file; Tilecast Container (deploy/docker/compose.yml) remains
+# the supported method for a self-managed Compose project.
+name: ${TILECAST_PROJECT}
+
+services:
+  postgres:
+    image: ${TILECAST_POSTGRES_IMAGE}
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: tilecast
+      POSTGRES_USER: tilecast
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets:
+      # The official image reads the file as root and again as uid 70.
+      - source: postgres_password
+        target: postgres_password
+        uid: "70"
+        gid: "70"
+        mode: 0400
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - backend
+    security_opt:
+      - no-new-privileges:true
+    labels:
+      org.tilecast.managed: "true"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tilecast -d tilecast"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  server:
+    image: ${TILECAST_SERVER_IMAGE}
+    restart: unless-stopped
+    environment:
+      TILECAST_ENV: production
+      TILECAST_HTTP_ADDR: ":8080"
+      TILECAST_DATABASE_URL_FILE: /run/secrets/database_url
+      TILECAST_PRESENTATION_NETWORK_KEY_FILE: /run/secrets/presentation_network_key
+      TILECAST_PUBLIC_URL: ${TILECAST_PUBLIC_URL}
+      TILECAST_COOKIE_SECURE: ${TILECAST_COOKIE_SECURE}
+      # The host owns discovery in Managed installations.
+      TILECAST_MDNS_ENABLED: "false"
+      TILECAST_MEDIA_ROOT: /data/media
+      TILECAST_UPDATE_ROOT: /data/updates
+      TILECAST_BACKUP_ROOT: /data/backups
+    secrets:
+      # The Server image runs as tilecast (uid 100, gid 101).
+      - source: database_url
+        target: database_url
+        uid: "100"
+        gid: "101"
+        mode: 0400
+      - source: presentation_network_key
+        target: presentation_network_key
+        uid: "100"
+        gid: "101"
+        mode: 0400
+    volumes:
+      - tilecast_data:/data
+    networks:
+      - backend
+      - egress
+    depends_on:
+      postgres:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    labels:
+      org.tilecast.managed: "true"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/readyz"]
+      interval: 15s
+      timeout: 4s
+      retries: 5
+      start_period: 10s
+
+networks:
+  # PostgreSQL has no route outside the project.
+  backend:
+    internal: true
+    labels:
+      org.tilecast.managed: "true"
+  # The Server reaches the marketplace, font catalog, and data sources.
+  egress:
+    labels:
+      org.tilecast.managed: "true"
+
+volumes:
+  # Names match Tilecast Container so that adoption keeps existing data.
+  postgres_data:
+  tilecast_data:
+
+secrets:
+  # Each value lives only in the in-memory project environment, which Compose
+  # uses to copy the secret into the container with the owner and mode above.
+  # The variables are never part of a container environment.
+  postgres_password:
+    environment: TILECAST_SECRET_POSTGRES_PASSWORD
+  database_url:
+    environment: TILECAST_SECRET_DATABASE_URL
+  presentation_network_key:
+    environment: TILECAST_SECRET_PRESENTATION_NETWORK_KEY

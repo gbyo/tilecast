@@ -1,0 +1,413 @@
+// Package integration runs the Supervisor against a real Docker Engine.
+//
+// The test is opt-in because it pulls and runs real images:
+//
+//	TILECAST_SUPERVISOR_DOCKER=1 \
+//	TILECAST_IT_SERVER_IMAGE=tilecast/server:managed-it \
+//	go test ./internal/integration/ -v -timeout 20m
+//
+// TILECAST_IT_SERVER_IMAGE is a local Server image built from the same
+// branch (docker build -f deploy/docker/Dockerfile -t tilecast/server:managed-it .).
+// The test pushes it to a disposable registry so that the Supervisor runs it
+// by digest, exactly as a release would.
+package integration
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/base64"
+	"encoding/hex"
+	"fmt"
+	"io"
+	"log/slog"
+	"math/big"
+	"net"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/docker/compose/v5/pkg/api"
+	"github.com/moby/moby/client"
+	"github.com/testcontainers/testcontainers-go"
+	"github.com/testcontainers/testcontainers-go/wait"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/deployment"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/jobs"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/runtime"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/secrets"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/state"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/supervisor"
+)
+
+// postgresImage is the PostgreSQL 17 Alpine index digest qualified with this
+// change. Release inventories approve later digests.
+const postgresImage = "docker.io/library/postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73"
+
+type harness struct {
+	t          *testing.T
+	ctx        context.Context
+	docker     *client.Client
+	engine     *runtime.Engine
+	store      *state.Store
+	supervisor *supervisor.Supervisor
+	manager    *jobs.Manager
+	desired    deployment.DesiredState
+	secrets    *secrets.Store
+}
+
+func TestManagedLifecycleOnDocker(t *testing.T) {
+	if os.Getenv("TILECAST_SUPERVISOR_DOCKER") != "1" {
+		t.Skip("set TILECAST_SUPERVISOR_DOCKER=1 to run against a Docker Engine")
+	}
+	sourceImage := os.Getenv("TILECAST_IT_SERVER_IMAGE")
+	if sourceImage == "" {
+		t.Skip("set TILECAST_IT_SERVER_IMAGE to a Server image built from this branch")
+	}
+	testcontainers.SkipIfProviderIsNotHealthy(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 18*time.Minute)
+	defer cancel()
+
+	docker, err := client.New(client.FromEnv, client.WithAPIVersionNegotiation())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer docker.Close()
+
+	// A disposable registry lets the Supervisor run the branch image by digest.
+	registry, err := testcontainers.Run(ctx, "registry:3",
+		testcontainers.WithExposedPorts("5000/tcp"),
+		testcontainers.WithWaitStrategy(wait.ForHTTP("/v2/").WithPort("5000/tcp").WithStartupTimeout(time.Minute)),
+	)
+	testcontainers.CleanupContainer(t, registry)
+	if err != nil {
+		t.Fatal(err)
+	}
+	registryPort, err := registry.MappedPort(ctx, "5000/tcp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	serverImage := pushToRegistry(t, ctx, docker, sourceImage, fmt.Sprintf("localhost:%d/tilecast-server", registryPort.Num()))
+
+	// An unrelated Compose application on the same host must be untouched.
+	unrelated, err := testcontainers.Run(ctx, "postgres:17-alpine",
+		testcontainers.WithLabels(map[string]string{api.ProjectLabel: "unrelated-app", api.ServiceLabel: "db"}),
+		testcontainers.WithEnv(map[string]string{"POSTGRES_PASSWORD": "unrelated"}),
+		testcontainers.WithWaitStrategy(wait.ForLog("ready to accept connections").WithOccurrence(2).WithStartupTimeout(2*time.Minute)),
+	)
+	testcontainers.CleanupContainer(t, unrelated)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	h := newHarness(t, ctx, docker, serverImage, fmt.Sprintf("localhost:%d/tilecast-server", registryPort.Num()))
+
+	t.Run("reconcile installs and verifies the deployment", func(t *testing.T) {
+		job := h.run(t, func() (state.Job, error) { return h.supervisor.Reconcile("integration") })
+		for _, checkpoint := range []string{supervisor.CheckpointRendered, supervisor.CheckpointPulledUp, supervisor.CheckpointVerified, supervisor.CheckpointCommitted} {
+			if !job.Reached(checkpoint) {
+				t.Fatalf("checkpoint %s missing: %+v", checkpoint, job.Checkpoints)
+			}
+		}
+		if !slices.ContainsFunc(job.Resources, func(r state.Resource) bool { return strings.Contains(r.ID, "server") }) {
+			t.Fatalf("Compose events did not reach the job: %+v", job.Resources)
+		}
+		pointers, _ := h.store.Pointers()
+		if pointers.KnownGood != pointers.Desired {
+			t.Fatalf("pointers = %+v", pointers)
+		}
+		status := h.supervisor.Status(ctx)
+		if len(status.Issues) != 0 {
+			t.Fatalf("issues after install = %+v", status.Issues)
+		}
+		for _, service := range status.Services {
+			if service.State != "running" || service.Health != "healthy" {
+				t.Fatalf("service = %+v", service)
+			}
+			if service.Service == deployment.ServiceServer && service.ImageDigest != deployment.Digest(serverImage) {
+				t.Fatalf("server digest %s, want %s", service.ImageDigest, deployment.Digest(serverImage))
+			}
+		}
+	})
+
+	t.Run("secrets stay out of the container environment", func(t *testing.T) {
+		password, err := h.secrets.Read(secrets.PostgresPassword)
+		if err != nil {
+			t.Fatal(err)
+		}
+		list, err := docker.ContainerList(ctx, client.ContainerListOptions{All: true, Filters: make(client.Filters).Add("label", api.ProjectLabel+"="+h.desired.ProjectName)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, summary := range list.Items {
+			inspect, err := docker.ContainerInspect(ctx, summary.ID, client.ContainerInspectOptions{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, entry := range inspect.Container.Config.Env {
+				if strings.Contains(entry, string(password)) {
+					t.Fatalf("container %s exposes a secret in its environment", summary.Names)
+				}
+			}
+			for label, value := range inspect.Container.Config.Labels {
+				if strings.Contains(value, string(password)) {
+					t.Fatalf("container label %s exposes a secret", label)
+				}
+			}
+		}
+	})
+
+	t.Run("logs are available", func(t *testing.T) {
+		var output strings.Builder
+		if err := h.supervisor.Logs(ctx, deployment.ServiceServer, runtime.LogOptions{Tail: 50}, &output); err != nil {
+			t.Fatal(err)
+		}
+		if output.Len() == 0 {
+			t.Fatal("no server logs")
+		}
+		if err := h.supervisor.Logs(ctx, "db", runtime.LogOptions{Tail: 5}, io.Discard); err == nil {
+			t.Fatal("logs of an unmanaged service were returned")
+		}
+	})
+
+	t.Run("reconcile is idempotent", func(t *testing.T) {
+		before := containerIDs(t, ctx, docker, h.desired.ProjectName)
+		h.run(t, func() (state.Job, error) { return h.supervisor.Reconcile("integration") })
+		after := containerIDs(t, ctx, docker, h.desired.ProjectName)
+		if !slices.Equal(before, after) {
+			t.Fatalf("an unchanged deployment recreated containers: %v -> %v", before, after)
+		}
+	})
+
+	t.Run("stop, start, and restart", func(t *testing.T) {
+		h.run(t, func() (state.Job, error) { return h.supervisor.ServiceAction(supervisor.JobStop, "integration", nil) })
+		status := h.supervisor.Status(ctx)
+		if !slices.ContainsFunc(status.Issues, func(i supervisor.Issue) bool { return i.Key == "server-not-ready" }) {
+			t.Fatalf("issues while stopped = %+v", status.Issues)
+		}
+		h.run(t, func() (state.Job, error) { return h.supervisor.ServiceAction(supervisor.JobStart, "integration", nil) })
+		h.run(t, func() (state.Job, error) {
+			return h.supervisor.ServiceAction(supervisor.JobRestart, "integration", []string{deployment.ServiceServer})
+		})
+		waitReady(t, ctx, h)
+	})
+
+	t.Run("a foreign container in the project blocks changes", func(t *testing.T) {
+		foreign, err := testcontainers.Run(ctx, "postgres:17-alpine",
+			testcontainers.WithLabels(map[string]string{api.ProjectLabel: h.desired.ProjectName, api.ServiceLabel: "intruder"}),
+			testcontainers.WithEnv(map[string]string{"POSTGRES_PASSWORD": "foreign"}),
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+		job, err := h.supervisor.Reconcile("integration")
+		if err != nil {
+			t.Fatal(err)
+		}
+		job = h.wait(t, job.ID)
+		testcontainers.CleanupContainer(t, foreign)
+		if err := foreign.Terminate(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if job.Status != state.JobFailed || job.Error.Code != "project_conflict" {
+			t.Fatalf("job = %+v", job)
+		}
+	})
+
+	t.Run("the unrelated application is untouched", func(t *testing.T) {
+		inspect, err := docker.ContainerInspect(ctx, unrelated.GetContainerID(), client.ContainerInspectOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !inspect.Container.State.Running || inspect.Container.RestartCount != 0 {
+			t.Fatalf("unrelated container state = %+v", inspect.Container.State)
+		}
+	})
+}
+
+func newHarness(t *testing.T, ctx context.Context, docker *client.Client, serverImage, repository string) *harness {
+	t.Helper()
+	root := t.TempDir()
+	host := os.Getenv("DOCKER_HOST")
+	engine, err := runtime.New(runtime.Options{Host: host, ConfigDir: filepath.Join(root, "docker")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	store, err := state.Open(filepath.Join(root, "supervisor.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	secretStore, err := secrets.Create(filepath.Join(root, "secrets"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{secrets.PostgresPassword, secrets.PresentationNetworkKey} {
+		if _, err := secretStore.Ensure(name, 32); err != nil {
+			t.Fatal(err)
+		}
+	}
+	suffix := make([]byte, 4)
+	_, _ = rand.Read(suffix)
+	port := freePort(t)
+	desired := deployment.DesiredState{
+		SchemaVersion: deployment.SchemaVersion,
+		ProjectName:   "tcit-" + hex.EncodeToString(suffix),
+		Channel:       deployment.ChannelStable,
+		ServerVersion: "0.0.1",
+		Images:        deployment.Images{Server: serverImage, Postgres: postgresImage},
+		PublicURL:     fmt.Sprintf("http://127.0.0.1:%d", port),
+		Bindings:      []deployment.Binding{{Address: "127.0.0.1", Port: port}},
+	}
+	if _, _, err := store.Initialize("managed"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.PutDesired(desired, "integration"); err != nil {
+		t.Fatal(err)
+	}
+	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
+	jobContext, stopJobs := context.WithCancel(ctx)
+	manager := jobs.NewManager(jobContext, store, logger)
+	service := supervisor.New(store, secretStore, engine, manager, logger, supervisor.Paths{StateDir: root})
+	policy := deployment.DefaultPolicy()
+	policy.Repositories[deployment.ServiceServer] = repository
+	service.SetPolicy(policy)
+	service.ApplyTimeout = 8 * time.Minute
+
+	t.Cleanup(func() {
+		stopJobs()
+		manager.Wait()
+		cleanupProject(t, docker, engine, desired.ProjectName)
+		store.Close()
+		secretStore.Close()
+		engine.Close()
+	})
+	return &harness{t: t, ctx: ctx, docker: docker, engine: engine, store: store, supervisor: service, manager: manager, desired: desired, secrets: secretStore}
+}
+
+func (h *harness) run(t *testing.T, start func() (state.Job, error)) state.Job {
+	t.Helper()
+	job, err := start()
+	if err != nil {
+		t.Fatal(err)
+	}
+	job = h.wait(t, job.ID)
+	if job.Status != state.JobSucceeded {
+		t.Fatalf("job %s %s: %+v", job.Kind, job.Status, job.Error)
+	}
+	return job
+}
+
+func (h *harness) wait(t *testing.T, id string) state.Job {
+	t.Helper()
+	for {
+		job, err := h.store.Job(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if job.Finished() {
+			return job
+		}
+		select {
+		case <-h.ctx.Done():
+			t.Fatalf("job %s did not finish: %+v", id, job)
+		case <-time.After(time.Second):
+		}
+	}
+}
+
+func waitReady(t *testing.T, ctx context.Context, h *harness) {
+	t.Helper()
+	deadline := time.Now().Add(3 * time.Minute)
+	for time.Now().Before(deadline) {
+		status := h.supervisor.Status(ctx)
+		if len(status.Issues) == 0 {
+			return
+		}
+		time.Sleep(2 * time.Second)
+	}
+	t.Fatalf("deployment did not recover: %+v", h.supervisor.Status(ctx).Issues)
+}
+
+func pushToRegistry(t *testing.T, ctx context.Context, docker *client.Client, source, repository string) string {
+	t.Helper()
+	target := repository + ":it"
+	if _, err := docker.ImageTag(ctx, client.ImageTagOptions{Source: source, Target: target}); err != nil {
+		t.Fatalf("tag %s: %v", source, err)
+	}
+	auth := base64.URLEncoding.EncodeToString([]byte("{}"))
+	response, err := docker.ImagePush(ctx, target, client.ImagePushOptions{RegistryAuth: auth})
+	if err != nil {
+		t.Fatalf("push %s: %v", target, err)
+	}
+	for message, err := range response.JSONMessages(ctx) {
+		if err != nil {
+			t.Fatalf("push %s: %v", target, err)
+		}
+		if message.Error != nil {
+			t.Fatalf("push %s: %s", target, message.Error.Message)
+		}
+	}
+	response.Close()
+	inspect, err := docker.ImageInspect(ctx, target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, candidate := range inspect.RepoDigests {
+		if strings.HasPrefix(candidate, repository+"@") {
+			return candidate
+		}
+	}
+	t.Fatalf("no digest for %s in %v", repository, inspect.RepoDigests)
+	return ""
+}
+
+func containerIDs(t *testing.T, ctx context.Context, docker *client.Client, project string) []string {
+	t.Helper()
+	list, err := docker.ContainerList(ctx, client.ContainerListOptions{All: true, Filters: make(client.Filters).Add("label", api.ProjectLabel+"="+project)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ids := make([]string, 0, len(list.Items))
+	for _, item := range list.Items {
+		ids = append(ids, item.ID)
+	}
+	slices.Sort(ids)
+	return ids
+}
+
+// cleanupProject removes the test project. The Supervisor itself never
+// removes volumes; only this test does.
+func cleanupProject(t *testing.T, docker *client.Client, engine *runtime.Engine, project string) {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	ids, _ := docker.ContainerList(ctx, client.ContainerListOptions{All: true, Filters: make(client.Filters).Add("label", api.ProjectLabel+"="+project)})
+	for _, item := range ids.Items {
+		_, _ = docker.ContainerRemove(ctx, item.ID, client.ContainerRemoveOptions{Force: true})
+	}
+	_ = engine // networks are removed with the project containers below
+	networks, _ := docker.NetworkList(ctx, client.NetworkListOptions{Filters: make(client.Filters).Add("label", api.ProjectLabel+"="+project)})
+	for _, network := range networks.Items {
+		_, _ = docker.NetworkRemove(ctx, network.ID, client.NetworkRemoveOptions{})
+	}
+	for _, volume := range []string{project + "_postgres_data", project + "_tilecast_data"} {
+		if _, err := docker.VolumeRemove(ctx, volume, client.VolumeRemoveOptions{Force: true}); err != nil {
+			t.Logf("remove volume %s: %v", volume, err)
+		}
+	}
+}
+
+func freePort(t *testing.T) int {
+	t.Helper()
+	for range 20 {
+		n, _ := rand.Int(rand.Reader, big.NewInt(20000))
+		port := 20000 + int(n.Int64())
+		listener, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
+		if err == nil {
+			listener.Close()
+			return port
+		}
+	}
+	t.Fatal("no free port")
+	return 0
+}

@@ -1,0 +1,125 @@
+package admincli
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"net"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/tilecast/tilecast/apps/supervisor/internal/api"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/supervisor"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/supervisor/supervisortest"
+)
+
+func serve(t *testing.T) (*supervisortest.Fixture, string) {
+	t.Helper()
+	fixture := supervisortest.New(t)
+	dir, err := os.MkdirTemp("/tmp", "tca")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(dir) })
+	socket := filepath.Join(dir, "s.sock")
+	listener, err := net.Listen("unix", socket)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	server := api.NewServer(fixture.Supervisor, api.Authorizer{AllowUIDs: []int{os.Getuid()}}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	done := make(chan struct{})
+	go func() { _ = server.Serve(ctx, listener); close(done) }()
+	t.Cleanup(func() { cancel(); <-done })
+	return fixture, socket
+}
+
+func run(args ...string) (int, string, string) {
+	var stdout, stderr bytes.Buffer
+	code := Main(args, strings.NewReader(""), &stdout, &stderr)
+	return code, stdout.String(), stderr.String()
+}
+
+func TestUnreachableSupervisor(t *testing.T) {
+	code, _, stderr := run("status", "--socket", "/tmp/tilecast-missing-socket.sock")
+	if code != ExitUnreachable || !strings.Contains(stderr, "systemctl status tilecast-supervisor") {
+		t.Fatalf("code = %d, stderr = %q", code, stderr)
+	}
+}
+
+func TestStatusJSONAndUnhealthyExit(t *testing.T) {
+	_, socket := serve(t)
+	code, stdout, _ := run("status", "--json", "--socket", socket)
+	if code != ExitUnhealthy {
+		t.Fatalf("code = %d before services run", code)
+	}
+	var status supervisor.Status
+	if err := json.Unmarshal([]byte(stdout), &status); err != nil {
+		t.Fatalf("stdout is not JSON: %v\n%s", err, stdout)
+	}
+	if status.Deployment == nil || len(status.Issues) == 0 {
+		t.Fatalf("status = %+v", status)
+	}
+}
+
+func TestRepairWaitsAndSucceeds(t *testing.T) {
+	_, socket := serve(t)
+	code, stdout, stderr := run("repair", "--socket", socket)
+	if code != ExitOK {
+		t.Fatalf("code = %d, stderr = %q", code, stderr)
+	}
+	if !strings.Contains(stdout, "succeeded") || !strings.Contains(stderr, "started") {
+		t.Fatalf("stdout = %q, stderr = %q", stdout, stderr)
+	}
+	code, stdout, _ = run("status", "--socket", socket)
+	if code != ExitOK || !strings.Contains(stdout, "No issues.") || !strings.Contains(stdout, "server") {
+		t.Fatalf("status after repair: code %d\n%s", code, stdout)
+	}
+}
+
+func TestDisruptiveCommandsNeedConfirmationWithoutTerminal(t *testing.T) {
+	fixture, socket := serve(t)
+	code, _, stderr := run("stop", "--socket", socket)
+	if code != ExitUsage || !strings.Contains(stderr, "--yes") {
+		t.Fatalf("code = %d, stderr = %q", code, stderr)
+	}
+	if len(fixture.Engine.CallList()) != 0 {
+		t.Fatal("stop ran without confirmation")
+	}
+	code, _, stderr = run("stop", "server", "--yes", "--socket", socket)
+	if code != ExitOK {
+		t.Fatalf("code = %d, stderr = %q", code, stderr)
+	}
+	if calls := fixture.Engine.CallList(); len(calls) != 1 || calls[0] != "stop server" {
+		t.Fatalf("calls = %v", calls)
+	}
+}
+
+func TestUsageErrors(t *testing.T) {
+	if code, _, _ := run("frobnicate"); code != ExitUsage {
+		t.Fatalf("unknown command code = %d", code)
+	}
+	if code, _, _ := run("status", "--bogus"); code != ExitUsage {
+		t.Fatalf("unknown flag code = %d", code)
+	}
+}
+
+func TestLogsAndJobs(t *testing.T) {
+	_, socket := serve(t)
+	code, stdout, _ := run("logs", "postgres", "--socket", socket)
+	if code != ExitOK || stdout != "postgres log line\n" {
+		t.Fatalf("logs: code %d, %q", code, stdout)
+	}
+	if code, _, _ := run("repair", "--quiet", "--socket", socket); code != ExitOK {
+		t.Fatal("repair failed")
+	}
+	code, stdout, _ = run("jobs", "--json", "--socket", socket)
+	var list []map[string]any
+	if code != ExitOK || json.Unmarshal([]byte(stdout), &list) != nil || len(list) != 1 || list[0]["kind"] != "reconcile" {
+		t.Fatalf("jobs: code %d, %s", code, stdout)
+	}
+}

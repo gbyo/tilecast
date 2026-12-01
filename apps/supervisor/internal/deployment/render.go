@@ -1,0 +1,139 @@
+package deployment
+
+import (
+	"context"
+	_ "embed"
+	"errors"
+	"fmt"
+	"net/url"
+	"strconv"
+
+	"github.com/compose-spec/compose-go/v2/loader"
+	"github.com/compose-spec/compose-go/v2/types"
+	"github.com/docker/compose/v5/pkg/api"
+)
+
+//go:embed managed-compose.yml
+var managedTemplate []byte
+
+// TemplateName is the file name that Compose reports for the template.
+const TemplateName = "tilecast-managed.yml"
+
+// Secrets is the secret content that Render places in the project. Each
+// value comes from the protected secret store and lives only in memory.
+type Secrets struct {
+	PostgresPassword       string
+	PresentationNetworkKey string
+}
+
+func (s Secrets) validate() error {
+	if len(s.PostgresPassword) < 32 {
+		return errors.New("postgres password is missing or too short")
+	}
+	if len(s.PresentationNetworkKey) != 64 {
+		return errors.New("presentation network key must be 64 hexadecimal characters")
+	}
+	return nil
+}
+
+// Render produces the Compose project for a desired state. The working
+// directory is used only for relative paths that Compose resolves; the
+// template has none that reach the host file system.
+func Render(ctx context.Context, desired DesiredState, secrets Secrets, policy Policy, workingDir string) (*types.Project, error) {
+	if err := desired.Validate(); err != nil {
+		return nil, err
+	}
+	if err := secrets.validate(); err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrInvalid, err)
+	}
+	environment := types.Mapping{
+		"TILECAST_PROJECT":        desired.ProjectName,
+		"TILECAST_SERVER_IMAGE":   desired.Images.Server,
+		"TILECAST_POSTGRES_IMAGE": desired.Images.Postgres,
+		"TILECAST_PUBLIC_URL":     desired.PublicURL,
+		"TILECAST_COOKIE_SECURE":  strconv.FormatBool(desired.CookieSecure()),
+	}
+	details := types.ConfigDetails{
+		WorkingDir:  workingDir,
+		ConfigFiles: []types.ConfigFile{{Filename: TemplateName, Content: managedTemplate}},
+		Environment: environment,
+	}
+	project, err := loader.LoadWithContext(ctx, details, func(options *loader.Options) {
+		options.SetProjectName(desired.ProjectName, true)
+		// The template is a single trusted document. Nothing may pull in a
+		// second file, a remote resource, or an extended service.
+		options.SkipInclude = true
+		options.SkipExtends = true
+		options.ResourceLoaders = nil
+		options.Profiles = nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("load managed template: %w", err)
+	}
+
+	server, ok := project.Services[ServiceServer]
+	if !ok {
+		return nil, errors.New("managed template has no server service")
+	}
+	server.Ports = nil
+	for _, binding := range desired.Bindings {
+		server.Ports = append(server.Ports, types.ServicePortConfig{
+			Mode:      "ingress",
+			HostIP:    binding.Address,
+			Target:    ServerPort,
+			Published: strconv.Itoa(binding.Port),
+			Protocol:  "tcp",
+		})
+	}
+	if desired.Platform != "" {
+		server.Platform = desired.Platform
+	}
+	project.Services[ServiceServer] = server
+	if desired.Platform != "" {
+		postgres := project.Services[ServicePostgres]
+		postgres.Platform = desired.Platform
+		project.Services[ServicePostgres] = postgres
+	}
+
+	databaseURL := (&url.URL{
+		Scheme:   "postgres",
+		User:     url.UserPassword("tilecast", secrets.PostgresPassword),
+		Host:     "postgres:5432",
+		Path:     "/tilecast",
+		RawQuery: "sslmode=disable",
+	}).String()
+	// Compose copies environment-sourced secrets into the container and
+	// applies the uid, gid, and mode of the reference. Compose 5.8 also
+	// bind-mounts content-sourced secrets, so content is not used.
+	project.Environment = types.Mapping{
+		secretVariables["postgres_password"]:        secrets.PostgresPassword,
+		secretVariables["database_url"]:             databaseURL,
+		secretVariables["presentation_network_key"]: secrets.PresentationNetworkKey,
+	}
+
+	// The Compose SDK loader labels every service with its project and
+	// service. Compose finds its own containers by these labels.
+	for name, service := range project.Services {
+		service.CustomLabels = map[string]string{
+			api.ProjectLabel:     project.Name,
+			api.ServiceLabel:     name,
+			api.VersionLabel:     api.ComposeVersion,
+			api.WorkingDirLabel:  project.WorkingDir,
+			api.ConfigFilesLabel: TemplateName,
+			api.OneoffLabel:      "False",
+		}
+		project.Services[name] = service
+	}
+
+	if err := CheckProject(project, desired, policy); err != nil {
+		return nil, err
+	}
+	return project, nil
+}
+
+// secretVariables names the in-memory variable of each secret.
+var secretVariables = map[string]string{
+	"postgres_password":        "TILECAST_SECRET_POSTGRES_PASSWORD",
+	"database_url":             "TILECAST_SECRET_DATABASE_URL",
+	"presentation_network_key": "TILECAST_SECRET_PRESENTATION_NETWORK_KEY",
+}
