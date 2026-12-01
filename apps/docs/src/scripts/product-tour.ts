@@ -38,9 +38,6 @@ export function createTour(root: HTMLElement) {
   const host = root.querySelector<HTMLElement>("[data-replay]")!;
   const play = root.querySelector<HTMLButtonElement>("[data-play]")!;
   const posters = [...root.querySelectorAll<HTMLElement>("[data-poster]")];
-  const descriptions = [
-    ...root.querySelectorAll<HTMLElement>("[data-description]"),
-  ];
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const narrow = matchMedia("(max-width: 35rem)");
   const manifestUrl = root.dataset.manifest;
@@ -103,9 +100,6 @@ export function createTour(root: HTMLElement) {
       if (i !== index) tab.style.setProperty("--progress", "0");
     });
     posters.forEach((poster, i) => (poster.hidden = i !== index));
-    descriptions.forEach(
-      (description, i) => (description.hidden = i !== index),
-    );
     panel.setAttribute("aria-labelledby", tabs[index].id);
     play.setAttribute(
       "aria-label",
