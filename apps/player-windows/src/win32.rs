@@ -705,8 +705,7 @@ mod imp {
             let mut mapped: D3D11_MAPPED_SUBRESOURCE = unsafe { std::mem::zeroed() };
             // SAFETY: the staging texture is CPU-readable; the map out-slot
             // is valid for the call.
-            unsafe { self.context.Map(&target, 0, D3D11_MAP_READ, 0, Some(&mut mapped)) }
-                .map_err(|_| "readback")?;
+            unsafe { self.context.Map(&target, 0, D3D11_MAP_READ, 0, Some(&mut mapped)) }.map_err(|_| "readback")?;
             let row_pitch = mapped.RowPitch as usize;
             let row_len = width as usize * 4;
             if mapped.pData.is_null() || row_pitch < row_len {
@@ -796,10 +795,9 @@ mod imp {
     /// merit order. Needs an [`MfSession`] on this thread.
     pub fn enumerate_encoders() -> Result<Vec<MfCandidate>, &'static str> {
         use windows::Win32::Media::MediaFoundation::{
-            IMFActivate, MFMediaType_Video, MFT_CATEGORY_VIDEO_ENCODER, MFT_ENUM_FLAG_ASYNCMFT,
-            MFT_ENUM_FLAG_HARDWARE, MFT_ENUM_FLAG_SORTANDFILTER, MFT_ENUM_FLAG_SYNCMFT,
-            MFT_ENUM_HARDWARE_URL_Attribute, MFT_FRIENDLY_NAME_Attribute, MFT_REGISTER_TYPE_INFO, MFTEnumEx,
-            MFVideoFormat_H264, MFVideoFormat_NV12,
+            IMFActivate, MFMediaType_Video, MFT_CATEGORY_VIDEO_ENCODER, MFT_ENUM_FLAG_ASYNCMFT, MFT_ENUM_FLAG_HARDWARE,
+            MFT_ENUM_FLAG_SORTANDFILTER, MFT_ENUM_FLAG_SYNCMFT, MFT_ENUM_HARDWARE_URL_Attribute,
+            MFT_FRIENDLY_NAME_Attribute, MFT_REGISTER_TYPE_INFO, MFTEnumEx, MFVideoFormat_H264, MFVideoFormat_NV12,
         };
         let input = MFT_REGISTER_TYPE_INFO { guidMajorType: MFMediaType_Video, guidSubtype: MFVideoFormat_NV12 };
         let output = MFT_REGISTER_TYPE_INFO { guidMajorType: MFMediaType_Video, guidSubtype: MFVideoFormat_H264 };
@@ -903,14 +901,20 @@ mod imp {
     }
 
     impl MfH264Encoder {
-        pub fn new(candidate: &MfCandidate, width: u32, height: u32, fps: u32, bitrate: u32) -> Result<Self, &'static str> {
+        pub fn new(
+            candidate: &MfCandidate,
+            width: u32,
+            height: u32,
+            fps: u32,
+            bitrate: u32,
+        ) -> Result<Self, &'static str> {
             use windows::Win32::Media::MediaFoundation::{
                 CODECAPI_AVEncCommonMeanBitRate, CODECAPI_AVEncCommonRateControlMode,
-                CODECAPI_AVEncMPVDefaultBPictureCount, CODECAPI_AVEncMPVGOPSize, CODECAPI_AVLowLatencyMode,
-                ICodecAPI, IMFMediaEventGenerator, IMFTransform, MF_MT_AVG_BITRATE, MF_MT_FRAME_RATE,
-                MF_MT_FRAME_SIZE, MF_MT_INTERLACE_MODE, MF_MT_MAJOR_TYPE, MF_MT_MPEG_SEQUENCE_HEADER,
-                MF_MT_MPEG2_PROFILE, MF_MT_PIXEL_ASPECT_RATIO, MF_MT_SUBTYPE, MF_TRANSFORM_ASYNC,
-                MF_TRANSFORM_ASYNC_UNLOCK, MFCreateMediaType, MFMediaType_Video, MFT_MESSAGE_NOTIFY_BEGIN_STREAMING,
+                CODECAPI_AVEncMPVDefaultBPictureCount, CODECAPI_AVEncMPVGOPSize, CODECAPI_AVLowLatencyMode, ICodecAPI,
+                IMFMediaEventGenerator, IMFTransform, MF_MT_AVG_BITRATE, MF_MT_FRAME_RATE, MF_MT_FRAME_SIZE,
+                MF_MT_INTERLACE_MODE, MF_MT_MAJOR_TYPE, MF_MT_MPEG_SEQUENCE_HEADER, MF_MT_MPEG2_PROFILE,
+                MF_MT_PIXEL_ASPECT_RATIO, MF_MT_SUBTYPE, MF_TRANSFORM_ASYNC, MF_TRANSFORM_ASYNC_UNLOCK,
+                MFCreateMediaType, MFMediaType_Video, MFT_MESSAGE_NOTIFY_BEGIN_STREAMING,
                 MFT_MESSAGE_NOTIFY_START_OF_STREAM, MFT_OUTPUT_STREAM_CAN_PROVIDE_SAMPLES,
                 MFT_OUTPUT_STREAM_PROVIDES_SAMPLES, MFVideoFormat_H264, MFVideoFormat_NV12,
                 MFVideoInterlace_Progressive, eAVEncCommonRateControlMode_CBR, eAVEncH264VProfile_Base,
@@ -920,7 +924,8 @@ mod imp {
                 return Err("encoder_config");
             }
             // SAFETY: activation of an enumerated MFT on this MF thread.
-            let transform: IMFTransform = unsafe { candidate.activate.ActivateObject() }.map_err(|_| "encoder_activate")?;
+            let transform: IMFTransform =
+                unsafe { candidate.activate.ActivateObject() }.map_err(|_| "encoder_activate")?;
             // SAFETY: attribute reads and writes on the live transform.
             let events = unsafe {
                 match transform.GetAttributes() {
@@ -938,7 +943,10 @@ mod imp {
                 // SAFETY: each VARIANT outlives its call.
                 unsafe {
                     let _ = codec.SetValue(&CODECAPI_AVLowLatencyMode, &variant_bool(true));
-                    let _ = codec.SetValue(&CODECAPI_AVEncCommonRateControlMode, &variant_u32(eAVEncCommonRateControlMode_CBR.0 as u32));
+                    let _ = codec.SetValue(
+                        &CODECAPI_AVEncCommonRateControlMode,
+                        &variant_u32(eAVEncCommonRateControlMode_CBR.0 as u32),
+                    );
                     let _ = codec.SetValue(&CODECAPI_AVEncCommonMeanBitRate, &variant_u32(bitrate));
                     let _ = codec.SetValue(&CODECAPI_AVEncMPVGOPSize, &variant_u32(fps));
                     let _ = codec.SetValue(&CODECAPI_AVEncMPVDefaultBPictureCount, &variant_u32(0));
@@ -1008,7 +1016,12 @@ mod imp {
 
         /// Encodes one NV12 frame; returns the access units that are ready
         /// as (Annex B bytes, keyframe, time in 100 ns).
-        pub fn encode(&mut self, nv12: &[u8], timestamp_hns: i64, force_keyframe: bool) -> Result<Vec<(Vec<u8>, bool, i64)>, &'static str> {
+        pub fn encode(
+            &mut self,
+            nv12: &[u8],
+            timestamp_hns: i64,
+            force_keyframe: bool,
+        ) -> Result<Vec<(Vec<u8>, bool, i64)>, &'static str> {
             use windows::Win32::Media::MediaFoundation::{
                 CODECAPI_AVEncVideoForceKeyFrame, METransformHaveOutput, METransformNeedInput, MF_EVENT_FLAG_NO_WAIT,
                 MFCreateMemoryBuffer, MFCreateSample,
@@ -1112,7 +1125,10 @@ mod imp {
             let result = unsafe { self.transform.ProcessOutput(0, &mut output, &mut status) };
             // SAFETY: each ManuallyDrop field is taken exactly once.
             let (sample, _events) = unsafe {
-                (std::mem::ManuallyDrop::take(&mut output[0].pSample), std::mem::ManuallyDrop::take(&mut output[0].pEvents))
+                (
+                    std::mem::ManuallyDrop::take(&mut output[0].pSample),
+                    std::mem::ManuallyDrop::take(&mut output[0].pEvents),
+                )
             };
             match result {
                 Err(error) if error.code() == MF_E_TRANSFORM_NEED_MORE_INPUT => return Ok(None),
@@ -1134,7 +1150,11 @@ mod imp {
                 let mut data: *mut u8 = std::ptr::null_mut();
                 let mut length = 0u32;
                 buffer.Lock(&mut data, None, Some(&mut length)).map_err(|_| "encoder_output")?;
-                let bytes = if data.is_null() { Vec::new() } else { std::slice::from_raw_parts(data, length as usize).to_vec() };
+                let bytes = if data.is_null() {
+                    Vec::new()
+                } else {
+                    std::slice::from_raw_parts(data, length as usize).to_vec()
+                };
                 let _ = buffer.Unlock();
                 let clean = sample.GetUINT32(&MFSampleExtension_CleanPoint).unwrap_or(0) == 1;
                 let time = sample.GetSampleTime().unwrap_or(0);
