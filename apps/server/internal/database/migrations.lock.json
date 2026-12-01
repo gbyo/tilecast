@@ -814,5 +814,11 @@
     "file": "00137_nws_takeover_class.sql",
     "owner": "emergency_alerts",
     "sha256": "fb4d2d356f3dca8c02b3dc6a2c2349a237cdbefaa800bdfd905e8643a422d806"
+  },
+  {
+    "version": 138,
+    "file": "00138_mosaic.sql",
+    "owner": "core",
+    "sha256": "be81606ba3df90e575f5b8d5a3ae0633eb6688abaa8c7c1d170911b55161fe64"
   }
 ]

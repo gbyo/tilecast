@@ -2080,5 +2080,120 @@
       "missing": "Lettertype verwijderd (gebruikt de fallback)",
       "loadingFont": "Lettertype laden…"
     }
+  },
+  "mosaic": {
+    "title": "Mosaic",
+    "summary": "Mosaic is het gebruiks- en betrouwbaarheidsrapportagesysteem van Tilecast. Als het aan staat, stuurt deze server één keer per dag een rapport met beperkte statistieken naar het Tilecast-project.",
+    "loading": "Mosaic-status laden…",
+    "loadError": "De Mosaic-status kon niet worden geladen. {{error}}",
+    "privacyLink": "Hoe Mosaic met gegevens omgaat",
+    "categories": {
+      "legend": "Te delen informatie",
+      "requiresInstallation": "Vereist installatiestatistieken.",
+      "installation": {
+        "title": "Installatiestatistieken",
+        "description": "Softwareversies, aantallen schermen en platforms."
+      },
+      "reliability": {
+        "title": "Betrouwbaarheid en prestaties",
+        "description": "Afspeelstabiliteit, hardwarecompatibiliteit en resultaten van updates."
+      },
+      "features": {
+        "title": "Gebruik van functies",
+        "description": "Totale aantallen widgets, plug-ins en andere functies."
+      }
+    },
+    "preview": {
+      "toggle": "Het rapport tonen dat zou worden verstuurd",
+      "nothing": "Er zijn geen categorieën geselecteerd, dus er wordt niets verstuurd.",
+      "error": "Het voorbeeld kon niet worden gemaakt. {{error}}",
+      "loading": "Voorbeeld maken…",
+      "summary": "{{size}}, verstuurd naar {{destination}}. Dit is het exacte rapport, gemaakt door dezelfde code die het verstuurt.",
+      "label": "Voorbeeld van het Mosaic-rapport"
+    },
+    "dialog": {
+      "title": "Help Tilecast te verbeteren",
+      "description": "Mosaic deelt beperkte installatiestatistieken met het Tilecast-project, zodat wij de betrouwbaarheid, hardwareondersteuning en toekomstige releases kunnen verbeteren.",
+      "privacy": "Uw content, inloggegevens, schermnamen en persoonlijke gegevens worden nooit meegestuurd.",
+      "decline": "Niet delen",
+      "continue": "Geselecteerde gegevens delen",
+      "savedSharing": "Mosaic-voorkeuren opgeslagen.",
+      "savedDeclined": "Mosaic staat uit. Er wordt niets gedeeld.",
+      "conflict": "Een andere beheerder heeft de Mosaic-voorkeuren al opgeslagen. Hun keuze wordt getoond.",
+      "saveFailed": "De voorkeuren zijn niet opgeslagen. {{error}}"
+    },
+    "state": {
+      "enabled": "Delen",
+      "declined": "Niet delen",
+      "pending": "Nog geen keuze",
+      "disabled": "Uitgeschakeld door implementatie"
+    },
+    "availability": {
+      "disabledTitle": "Uitgeschakeld door implementatiebeleid",
+      "disabledBody": "TILECAST_MOSAIC_DISABLED is ingesteld op deze server. Mosaic verstuurt niets en deze instellingen kunnen dat niet wijzigen.",
+      "developmentTitle": "Deze build verstuurt geen rapporten",
+      "developmentBody": "Ontwikkelbuilds nemen nooit contact op met de Mosaic-collector. Uw keuze wordt opgeslagen en geldt voor releasebuilds.",
+      "demoTitle": "De demomodus verstuurt geen rapporten",
+      "demoBody": "Demo-installaties nemen nooit contact op met de Mosaic-collector."
+    },
+    "pending": {
+      "title": "Mosaic wacht op een keuze",
+      "body": "Er wordt niets gedeeld totdat een beheerder kiest. U kunt nu of later beslissen.",
+      "action": "Bekijken en kiezen"
+    },
+    "review": {
+      "title": "Mosaic is gewijzigd",
+      "body": "Nieuwere rapporten kunnen informatie bevatten die u nog niet hebt bekeken. Die wordt pas verstuurd nadat u ze hebt bekeken.",
+      "action": "Wijzigingen bekijken"
+    },
+    "actions": {
+      "save": "Mosaic-voorkeuren opslaan",
+      "discard": "Wijzigingen verwerpen",
+      "saved": "Mosaic-voorkeuren opgeslagen.",
+      "failed": "Het verzoek is niet voltooid. {{error}}",
+      "reportSent": "Rapport verstuurd.",
+      "sendNow": "Nu een rapport versturen",
+      "sendLater": "U kunt na {{time}} een volgend rapport versturen.",
+      "disable": "Rapportage uitschakelen",
+      "disableConfirmTitle": "Mosaic uitschakelen?",
+      "disableConfirmBody": "Deze server stopt met het versturen van rapporten. Al verstuurde rapporten worden na 30 dagen uit de collector verwijderd, of nu als u ook de verstuurde gegevens verwijdert."
+    },
+    "details": {
+      "frequency": "Frequentie",
+      "daily": "Ongeveer eens per dag",
+      "everyHours": "Ongeveer elke {{hours}} uur",
+      "status": "Laatste resultaat",
+      "lastSuccess": "Laatste geslaagde rapport",
+      "never": "Nooit",
+      "next": "Volgende rapport",
+      "notScheduled": "Niet gepland",
+      "destination": "Bestemming",
+      "deletion": "Verwijderen van gegevens"
+    },
+    "status": {
+      "idle": "Geen rapportage",
+      "scheduled": "Gepland",
+      "sent": "Verstuurd",
+      "collector_unavailable": "Collector onbereikbaar, wordt opnieuw geprobeerd",
+      "rate_limited": "Collector bezet, wordt opnieuw geprobeerd",
+      "paused_by_collector": "Collector gepauzeerd, wordt opnieuw geprobeerd",
+      "rejected": "Rapport geweigerd door de collector",
+      "clock_skew": "Serverklok klopt niet, wordt opnieuw geprobeerd",
+      "identity_reset": "Identiteit vervangen, wordt opnieuw geprobeerd",
+      "report_invalid": "Rapport is niet door de validatie gekomen en niet verstuurd",
+      "cancelled": "Geannuleerd na een wijziging van voorkeuren"
+    },
+    "deletion": {
+      "action": "Verstuurde gegevens verwijderen",
+      "completed": "Verstuurde gegevens verwijderd.",
+      "pending": "Verwijdering aangevraagd. Dit wordt herhaald totdat de collector het bevestigt.",
+      "confirmTitle": "Verstuurde gegevens verwijderen?",
+      "confirmBody": "De collector verwijdert de rapporten die hij voor deze installatie bewaart en deze server krijgt een nieuwe Mosaic-identiteit. Al gepubliceerde projecttotalen waarin deze installatie meetelt, kunnen niet worden aangepast.",
+      "state": {
+        "none": "Niet aangevraagd",
+        "pending": "In behandeling",
+        "completed": "Voltooid"
+      }
+    }
   }
 }

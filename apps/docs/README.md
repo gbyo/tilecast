@@ -224,3 +224,7 @@ npx playwright test -c e2e/docs-site/playwright.config.ts
 Lighthouse reports are advisory until a baseline is established. Run them in
 `apps/docs` with `npx --yes @lhci/cli@0.14.0 autorun`. Check both screenshot
 variants and verify the preview image before publishing a design change.
+
+## Download catalog
+
+The download center uses a checked-in snapshot of published GitHub release metadata for deterministic offline builds. The Pages workflow refreshes the catalog before deployment, on release publication and every six hours (including releases published by automation that do not trigger another workflow). A refresh failure stops deployment rather than publishing stale data over the current site. To refresh locally, run `npm run refresh:downloads --workspace @tilecast/docs`. The catalog excludes drafts, legacy release tags and superseded Betas; missing packages link to release notes instead of guessing URLs. No visitor-side requests to the GitHub API are needed.

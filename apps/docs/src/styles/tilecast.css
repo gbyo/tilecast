@@ -393,9 +393,14 @@ header:has(> .home-header) {
   color: var(--tc-site-muted);
 }
 
-.home-header .home-nav a:hover,
-.home-header .home-menu a:hover {
+.home-header :is(.home-nav, .home-menu) a:is([aria-current="page"], :focus-visible, :active) {
   color: var(--tc-site-link);
+}
+
+@media (hover: hover) {
+  .home-header :is(.home-nav, .home-menu) a:hover {
+    color: var(--tc-site-link);
+  }
 }
 
 .home-header .home-menu {
@@ -403,11 +408,16 @@ header:has(> .home-header) {
   border-color: var(--tc-site-border);
 }
 
-.home-header
-  .home-actions
-  :is(a, button[data-open-modal], .home-menu-button):hover {
+.home-header .home-actions :is(a, button[data-open-modal], .home-menu-button):is(:focus-visible, :active, [aria-expanded="true"]) {
   color: var(--tc-site-link);
   background-color: var(--tc-site-selected);
+}
+
+@media (hover: hover) {
+  .home-header .home-actions :is(a, button[data-open-modal], .home-menu-button):hover {
+    color: var(--tc-site-link);
+    background-color: var(--tc-site-selected);
+  }
 }
 
 /* Documentation navigation: quieter sections and readable blue active states. */
@@ -609,14 +619,58 @@ html:has(.home-hero-cta) .sl-link-card {
   background-color: var(--tc-site-action-hover);
 }
 
+/* Shared interaction feedback. Keep geometry stable; only explicit button
+ * presses receive a tiny scale change, never the logo or navigation links. */
+.hero .actions .home-hero-cta.secondary:active,
+.home-sections .task:active,
+.home-sections .task:focus-visible,
+.sl-link-card:active {
+  background-color: var(--tc-site-selected);
+}
+
+.home-sections .task:is(:focus-visible, :active) h3,
+.home-sections .task:is(:focus-visible, :active) .arrow {
+  color: var(--tc-site-link);
+}
+
+.home-sections .setup-button:active {
+  background-color: var(--tc-site-action-hover);
+}
+
+@media (hover: hover) {
+  .home-sections .task:hover {
+    background-color: var(--tc-site-subtle);
+  }
+
+  .home-sections .task:hover .arrow {
+    color: var(--tc-site-link);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .sl-link-card,
-  .home-header .home-nav a,
-  .home-header .home-menu a {
+  .home-header :is(.home-nav, .home-menu) a,
+  .home-header .home-actions :is(a, button[data-open-modal], .home-menu-button),
+  .home-sections :is(.task, .task h3, .arrow, .setup-button),
+  .product-footer a {
     transition:
       color var(--tc-motion-fast) var(--tc-ease-standard),
       background-color var(--tc-motion-fast) var(--tc-ease-standard),
       border-color var(--tc-motion-fast) var(--tc-ease-standard);
+  }
+
+  .hero .actions .home-hero-cta,
+  .home-sections .setup-button {
+    transition:
+      color var(--tc-motion-fast) var(--tc-ease-standard),
+      background-color var(--tc-motion-fast) var(--tc-ease-standard),
+      border-color var(--tc-motion-fast) var(--tc-ease-standard),
+      transform var(--tc-motion-fast) var(--tc-ease-standard);
+  }
+
+  .hero .actions .home-hero-cta:active,
+  .home-sections .setup-button:active {
+    transform: scale(0.98);
   }
 }
 

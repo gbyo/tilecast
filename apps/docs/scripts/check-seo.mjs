@@ -34,7 +34,14 @@ const jsonLd = (html) =>
       /<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g,
     ),
   ].map(([, json]) => JSON.parse(json));
-const required = new Set(["/", "/features/", "/setup/", "/guides/", "/news/"]);
+const required = new Set([
+  "/",
+  "/features/",
+  "/setup/",
+  "/guides/",
+  "/news/",
+  "/download/",
+]);
 const titles = new Map();
 const warnings = [];
 const routes = new Set();

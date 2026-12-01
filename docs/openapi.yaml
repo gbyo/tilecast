@@ -9114,6 +9114,143 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/MaintenanceResult" }
         "422": { description: Unsupported action }
+  /api/v1/system/mosaic:
+    get:
+      operationId: getMosaic
+      summary: Read Mosaic reporting status
+      description: >-
+        Read the installation's Mosaic consent, category choices, reporting schedule and deletion state. Requires the system.manage capability and the read scope. The response never contains the signing key.
+      responses:
+        "200":
+          description: Mosaic status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/MosaicStatus" }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Missing capability }
+  /api/v1/system/mosaic/preview:
+    get:
+      operationId: previewMosaicReport
+      summary: Preview the next Mosaic report
+      description: >-
+        Build the exact report the next transmission would send, through the same builder and registry validation, without sending it. Pass categories to preview another selection. Requires the system.manage capability and the read scope.
+      parameters:
+        - in: query
+          name: categories
+          required: false
+          description: Comma-separated categories (installation, reliability, features).
+          schema: { type: string, maxLength: 64 }
+      responses:
+        "200":
+          description: Report preview
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/MosaicPreview" }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Missing capability }
+        "422":
+          description: "Unknown category, or a dependent category without installation statistics"
+  /api/v1/system/mosaic/preferences:
+    put:
+      operationId: putMosaicPreferences
+      summary: Save Mosaic preferences
+      description: >-
+        Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MosaicPreferencesRequest" }
+      responses:
+        "200":
+          description: Saved preferences
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/MosaicStatus" }
+        "400": { description: Invalid request }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Missing capability or CSRF token }
+        "409":
+          description: "Preferences changed since they were read, or Mosaic is disabled by deployment policy"
+        "422": { description: Invalid decision or category combination }
+  /api/v1/system/mosaic/prompt:
+    post:
+      operationId: claimMosaicPrompt
+      summary: Claim the one-time Mosaic consent prompt
+      description: >-
+        Report whether this administrator should see the one-time consent dialog. Only the first caller receives show true. Closing the dialog does not record a decision. Requires the system.manage capability, the write scope and the CSRF token.
+      responses:
+        "200":
+          description: Prompt decision
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [show]
+                    properties:
+                      show: { type: boolean }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Missing capability or CSRF token }
+  /api/v1/system/mosaic/report:
+    post:
+      operationId: sendMosaicReport
+      summary: Send a Mosaic report now
+      description: >-
+        Send a report immediately. Allowed once an hour and only while reporting is enabled. Requires the system.manage capability, the admin scope and the CSRF token.
+      responses:
+        "200":
+          description: Status after the attempt
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/MosaicStatus" }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Missing capability or CSRF token }
+        "409":
+          {
+            description: Reporting is not enabled or not available on this server,
+          }
+        "429": { description: A report was sent in the last hour }
+  /api/v1/system/mosaic/deletion:
+    post:
+      operationId: deleteMosaicData
+      summary: Delete submitted Mosaic data
+      description: >-
+        Ask the collector to delete the data it retains for this installation and retire the installation's Mosaic identity. If the collector cannot be reached, the request is kept and retried. Requires the system.manage capability, the admin scope and the CSRF token.
+      responses:
+        "202":
+          description: Deletion requested
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/MosaicStatus" }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Missing capability or CSRF token }
+        "409":
+          description: "Nothing was submitted, or an earlier deletion is still pending"
   /api/v1/system/settings/export:
     get:
       description: Requires an authenticated dashboard user.
@@ -12245,6 +12382,125 @@ components:
         workerCount: { type: integer, minimum: 1 }
         ffmpegAvailable: { type: boolean }
         ffprobeAvailable: { type: boolean }
+    MosaicCategories:
+      type: object
+      additionalProperties: false
+      required: [installation, reliability, features]
+      properties:
+        installation: { type: boolean }
+        reliability: { type: boolean }
+        features: { type: boolean }
+    MosaicPreferencesRequest:
+      type: object
+      additionalProperties: false
+      required: [revision, decision, categories]
+      properties:
+        revision: { type: integer, minimum: 1 }
+        decision: { type: string, enum: [share, decline] }
+        categories: { $ref: "#/components/schemas/MosaicCategories" }
+    MosaicStatus:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          consent,
+          categories,
+          recommended,
+          policyVersion,
+          currentPolicyVersion,
+          reviewRequired,
+          revision,
+          promptPending,
+          reporting,
+          deletion,
+          documentation,
+          categoryInfo,
+          identityAssigned,
+          metrics,
+        ]
+      properties:
+        consent: { type: string, enum: [pending, enabled, declined] }
+        categories: { $ref: "#/components/schemas/MosaicCategories" }
+        recommended: { $ref: "#/components/schemas/MosaicCategories" }
+        policyVersion: { type: integer, minimum: 0 }
+        currentPolicyVersion: { type: integer, minimum: 1 }
+        reviewRequired: { type: boolean }
+        revision: { type: integer, minimum: 1 }
+        decidedAt: { type: string, format: date-time }
+        promptPending: { type: boolean }
+        identityAssigned: { type: boolean }
+        documentation: { type: string, format: uri }
+        metrics:
+          type: object
+          additionalProperties: false
+          required: [total]
+          properties:
+            total: { type: integer, minimum: 0 }
+        categoryInfo:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, required, description, metrics]
+            properties:
+              id: { type: string, enum: [installation, reliability, features] }
+              required: { type: boolean }
+              requires: { type: string }
+              description: { type: string }
+              metrics: { type: integer, minimum: 0 }
+        reporting:
+          type: object
+          additionalProperties: false
+          required: [availability, status, destination, intervalHours]
+          properties:
+            availability:
+              {
+                type: string,
+                enum:
+                  [available, disabled_by_deployment, development_build, demo],
+              }
+            status:
+              type: string
+              enum:
+                [
+                  idle,
+                  scheduled,
+                  sent,
+                  collector_unavailable,
+                  rate_limited,
+                  paused_by_collector,
+                  rejected,
+                  clock_skew,
+                  identity_reset,
+                  report_invalid,
+                  cancelled,
+                ]
+            destination: { type: string, format: uri }
+            intervalHours: { type: integer, minimum: 24, maximum: 720 }
+            lastSuccessAt: { type: string, format: date-time }
+            lastAttemptAt: { type: string, format: date-time }
+            nextReportAt: { type: string, format: date-time }
+            manualAvailableAt: { type: string, format: date-time }
+        deletion:
+          type: object
+          additionalProperties: false
+          required: [status]
+          properties:
+            status: { type: string, enum: [none, pending, completed] }
+            requestedAt: { type: string, format: date-time }
+            completedAt: { type: string, format: date-time }
+    MosaicPreview:
+      type: object
+      additionalProperties: false
+      required: [report, bytes, destination]
+      properties:
+        report:
+          description: >-
+            The report document exactly as it would be sent, or null when no category is selected. Its fields are defined by apps/mosaic/contract/metrics.json.
+          type: [object, "null"]
+          additionalProperties: true
+        bytes: { type: integer, minimum: 0 }
+        destination: { type: string, format: uri }
     SnapshotUsage:
       type: object
       additionalProperties: false
