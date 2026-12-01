@@ -74,6 +74,53 @@ def offer_bad_descriptor():
         channel.sendmsg([marker], [(socket.SOL_SOCKET, socket.SCM_RIGHTS, rights)])
 
 
+def offer_probe_descriptor():
+    # Keep the same lease as the real connector and identify the offered
+    # open file description so the test can check WebKit's inherited FDs.
+    with socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET) as channel:
+        channel.connect(str(ADDRESS))
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as display:
+            display.connect(sys.argv[2])
+            rights = array.array("i", [display.fileno()])
+            channel.sendmsg([bytes.fromhex(OFFER.read_text())], [(socket.SOL_SOCKET, socket.SCM_RIGHTS, rights)])
+            print(os.fstat(display.fileno()).st_ino, flush=True)
+        channel.recv(1)
+
+
+def sandboxed_web_processes(renderer_pid):
+    table = {}
+    for process in Path("/proc").glob("[0-9]*"):
+        try:
+            stat = (process / "stat").read_text()
+        except FileNotFoundError:
+            continue
+        _, _, command = stat.partition("(")
+        name, _, status = command.rpartition(")")
+        table[int(process.name)] = (name, int(status.split()[1]))
+    children = []
+    for pid, (name, parent) in table.items():
+        if name != "WPEWebProcess":
+            continue
+        sandboxed = False
+        while parent in table and parent != renderer_pid:
+            name, parent = table[parent]
+            sandboxed |= name == "bwrap"
+        if parent == renderer_pid:
+            assert sandboxed, f"WebKit process {pid} ran outside bubblewrap"
+            children.append(Path(f"/proc/{pid}"))
+    return children
+
+
+def descriptor_targets(process):
+    targets = []
+    for fd in (process / "fd").iterdir():
+        try:
+            targets.append(os.readlink(fd))
+        except FileNotFoundError:
+            continue
+    return targets
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for arg in ("renderer", "connector", "logind", "runtime", "gst"):
@@ -155,8 +202,15 @@ def main():
             until(lambda: "set_fullscreen(" in trace.read_text() or process.poll() is not None)
             assert process.poll() is None, trace.read_text()
 
+        def offer_probe():
+            return start(stack, [sys.executable, __file__, "--probe-rights", str(runtime / "wayland-test")],
+                         stdout=subprocess.PIPE, text=True, **identity(desktop))
+
         state.mkdir()
-        rejected(*launch("ambiguous"), "desktop_session_ambiguous")
+        receiver, trace = launch("ambiguous")
+        probe = offer_probe()
+        rejected(receiver, trace, "desktop_session_ambiguous")
+        assert probe.wait(timeout=5) == 0, "a rejected session left its connector queued"
         state.rmdir()
         receiver, trace = launch("wrong-uid")
         with socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET) as wrong:
@@ -167,6 +221,22 @@ def main():
             subprocess.run([sys.executable, __file__, "--bad-rights", str(count)], check=True, timeout=5,
                            **identity(desktop))
             rejected(receiver, trace, "desktop_handoff_unavailable")
+
+        receiver, trace = launch("descriptor-lifetime")
+        probe = offer_probe()
+        inode = int(read_line(probe))
+        fullscreen(receiver, trace)
+        until(lambda: sandboxed_web_processes(receiver.pid) or receiver.poll() is not None)
+        children = sandboxed_web_processes(receiver.pid)
+        assert children, trace.read_text()
+        descriptor = f"socket:[{inode}]"
+        assert descriptor in descriptor_targets(Path(f"/proc/{receiver.pid}"))
+        for child in children:
+            assert descriptor not in descriptor_targets(child)
+            assert not any(entry.startswith(b"WAYLAND_SOCKET=")
+                           for entry in (child / "environ").read_bytes().split(b"\0"))
+        stop(probe)
+        rejected(receiver, trace, "desktop_handoff_closed")
 
         connector = start(stack, [args.connector], env=dict(env, WAYLAND_DISPLAY="wayland-test"), **identity(desktop))
         receiver, trace = launch("active")
@@ -185,7 +255,7 @@ def main():
         stop(connector)
         rejected(receiver, trace, "desktop_handoff_closed")
         stop(compositor)
-        print("Wayland desktop transport passed UID, descriptor, lock, logout, reconnect and lease checks")
+        print("Wayland desktop transport passed UID, descriptor, WebKit inheritance, lock, logout, reconnect and lease checks")
 
 
 if __name__ == "__main__":
@@ -193,5 +263,7 @@ if __name__ == "__main__":
         launch_renderer()
     elif len(sys.argv) > 1 and sys.argv[1] == "--bad-rights":
         offer_bad_descriptor()
+    elif len(sys.argv) > 1 and sys.argv[1] == "--probe-rights":
+        offer_probe_descriptor()
     else:
         main()

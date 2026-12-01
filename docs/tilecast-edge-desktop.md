@@ -117,8 +117,11 @@ the renderer and connector test with
 container. Weston runs as a different UID from the renderer. A fixture
 provides logind session transitions on a private D-Bus. The test exercises
 descriptor and peer rejection, ambiguous sessions, fullscreen requests,
-locking, logout, and recovery through a new handoff. Packaged session activation
-and physical qualification have separate acceptance gates.
+locking, logout, and recovery through a new handoff. It checks that the
+renderer retains the compositor descriptor and that its WebKit processes
+run under bubblewrap without the descriptor or `WAYLAND_SOCKET`.
+Packaged session activation and physical qualification have separate
+acceptance gates.
 
 ## Readiness, settlement, and Activity
 

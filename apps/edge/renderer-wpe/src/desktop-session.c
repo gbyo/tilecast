@@ -94,22 +94,22 @@ tc_desktop_session_open (TcDesktopSession *desktop, const char **reason)
     *reason = "desktop_listener_unavailable";
     return -1;
   }
+  /* Always drain the offer that woke the service. Leaving it queued would
+   * keep that connector waiting for a lease and retrigger the service. */
+  int display = tc_wayland_accept_offer (listener, desktop->uid, &desktop->channel);
+  close (listener);
+  if (display < 0) {
+    *reason = "desktop_handoff_unavailable";
+    return -1;
+  }
   desktop->bus = g_bus_get_sync (G_BUS_TYPE_SYSTEM, NULL, NULL);
   if (!desktop->bus) {
     *reason = "desktop_logind_unavailable";
-    close (listener);
+    close (display);
     return -1;
   }
   desktop->session = resolve_session (desktop, reason);
-  int display = -1;
-  if (desktop->session) {
-    display = tc_wayland_accept_offer (listener, desktop->uid, &desktop->channel);
-    *reason = "desktop_handoff_unavailable";
-  }
-  close (listener);
-  if (display < 0)
-    return -1;
-  if (!tc_desktop_session_current (desktop, reason)) {
+  if (!desktop->session) {
     close (display);
     return -1;
   }

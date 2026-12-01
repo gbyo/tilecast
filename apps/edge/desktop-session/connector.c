@@ -24,18 +24,18 @@ main (int argc, char **argv)
   /* The control socket is an ownership lease. A renderer can restart and
    * receive a fresh connection. Session shutdown kills this user process. */
   for (;;) {
-    int channel = tc_wayland_connect_endpoint ();
-    if (channel >= 0) {
-      int display = tc_wayland_connect_display (uid, display_name);
-      if (display >= 0) {
-        int offered = tc_wayland_offer_display (channel, display);
-        close (display);
+    int display = tc_wayland_connect_display (uid, display_name);
+    if (display >= 0) {
+      int channel = tc_wayland_connect_endpoint ();
+      int offered = channel >= 0 ? tc_wayland_offer_display (channel, display) : -1;
+      close (display);
+      if (channel >= 0) {
         if (offered == 0) {
           struct pollfd lease = { .fd = channel, .events = POLLIN };
           (void) poll (&lease, 1, -1);
         }
+        close (channel);
       }
-      close (channel);
     }
     sleep (1);
   }
