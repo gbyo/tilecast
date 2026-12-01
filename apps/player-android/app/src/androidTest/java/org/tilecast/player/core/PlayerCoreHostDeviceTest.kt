@@ -1,6 +1,8 @@
 package org.tilecast.player.core
 
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.work.WorkManager
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -16,8 +18,13 @@ class PlayerCoreHostDeviceTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Test fun nativeHostStartsAndStopsOnDevice() = runBlocking {
-        CoreTestFixtures.resetCoreFiles(context)
+        // Application startup may already have scheduled the background
+        // liveness worker. Stop it and close any open host before wiping
+        // its SQLite files; otherwise it can race this boot/stop test.
+        WorkManager.getInstance(context).cancelUniqueWork("tilecast-heartbeat").result.get(10, TimeUnit.SECONDS)
         val host = PlayerCoreHost.get(context)
+        host.stop()
+        CoreTestFixtures.resetCoreFiles(context)
         try {
             host.startDrivers()
             val state = host.state.value
@@ -26,7 +33,7 @@ class PlayerCoreHostDeviceTest {
             assertTrue(state.version.isNotEmpty())
             assertTrue(state.status.ok)
             assertEquals(3, state.status.bridge)
-            assertTrue(state.coreRunning)
+            assertTrue("Core drivers did not start: $state", state.coreRunning)
             assertFalse(state.status.paired)
             assertTrue(
                 "stateDb ${state.status.stateDb}",

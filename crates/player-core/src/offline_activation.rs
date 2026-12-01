@@ -9,8 +9,8 @@
 //!   trial as failed after a restart;
 //! * a failed trial holds the manifest back on a bounded backoff, then tries
 //!   it again, instead of retrying at once or never;
-//! * only a refusal of the whole activation, or no content evidence before
-//!   the deadline, fails a trial. An item failure is a diagnostic: the
+//! * a refusal, lack of evidence, or failed promotion at the deadline fails
+//!   a trial. An item failure is a diagnostic: the
 //!   Runtime isolates the item and keeps rotating.
 use crate::{Dependencies, ManifestPreparationError, NativeConfiguration, NativeManifest, manifest_pin_holder};
 use player_cas::ContentStore;
@@ -48,6 +48,8 @@ pub enum TrialFailure {
     NoEvidence,
     /// The host could not issue the activation.
     ActivationRejected,
+    /// Evidence arrived, but the verified durable commit did not succeed.
+    PromotionFailed,
     /// The process ended while the trial was running.
     Interrupted,
 }
@@ -58,6 +60,7 @@ impl TrialFailure {
             Self::Refused => "renderer_refused",
             Self::NoEvidence => "no_content_evidence",
             Self::ActivationRejected => "activation_rejected",
+            Self::PromotionFailed => "promotion_failed",
             Self::Interrupted => "trial_interrupted",
         }
     }
@@ -214,7 +217,16 @@ impl OfflineActivationCoordinator {
             let reread = binding.clone();
             trial = db.run(move |connection| manifests::trial(connection, &reread)).await.ok()?;
         }
-        let flags = db.run(|connection| playback::get(connection)).await.unwrap_or_default();
+        let (offset_ms, playback_disabled) = match db.run(|connection| playback::get(connection)).await {
+            Ok(flags) => (flags.server_clock_offset_ms.unwrap_or_default(), flags.playback_disabled),
+            Err(error) => {
+                // A row that cannot be decoded must not lift an administrative
+                // disable. Keep the flag when it is readable, else stay disabled.
+                tracing::warn!(component = "activation", event = "playback_state_unreadable", error = %error);
+                let disabled = db.run(|connection| playback::disabled(connection)).await.unwrap_or(true);
+                (0, disabled)
+            }
+        };
         Some(OfflineManifestState {
             binding,
             active,
@@ -222,8 +234,8 @@ impl OfflineActivationCoordinator {
             target,
             trial,
             local_now_ms,
-            offset_ms: flags.server_clock_offset_ms.unwrap_or_default(),
-            playback_disabled: flags.playback_disabled,
+            offset_ms,
+            playback_disabled,
         })
     }
 
@@ -285,7 +297,7 @@ impl OfflineActivationCoordinator {
         if self.trial.is_some_and(|(digest, _)| state.pending.as_ref().is_none_or(|pending| pending.digest != digest)) {
             self.trial = None;
         }
-        self.sweep_pins(&state.active, &state.pending, on_screen).await;
+        self.sweep_pins(&state.binding, on_screen).await;
     }
 
     pub(crate) fn plugin_refresh_matches(&self, base: Sha256Digest, on_screen: Option<Sha256Digest>) -> bool {
@@ -371,10 +383,36 @@ impl OfflineActivationCoordinator {
         }
     }
 
+    pub(crate) fn trial_deadline_ms(&self, digest: Sha256Digest) -> Option<i64> {
+        self.trial
+            .filter(|(running, _)| *running == digest)
+            .map(|(_, start)| start.saturating_add(ACTIVATION_TRIAL_TIMEOUT_MS))
+    }
+
     pub async fn pin(&self, reason: PinReason, candidate: &NativeManifest) -> Result<(), ManifestPreparationError> {
         let store = self.store.as_ref().ok_or(ManifestPreparationError::StoreUnavailable)?;
+        let lease = store
+            .protect(
+                candidate
+                    .required_downloads
+                    .iter()
+                    .map(|asset| asset.digest)
+                    .chain(candidate.required_bundles.iter().map(|bundle| bundle.digest))
+                    .chain(candidate.required_frames.iter().map(|frame| frame.digest))
+                    .collect(),
+            )
+            .await;
         let digests = candidate.verify_content(store).await?;
-        store.replace_pins(reason, &manifest_pin_holder(&candidate.digest), digests).await?;
+        let holder = manifest_pin_holder(&candidate.digest);
+        let now = self.dependencies.clock.now();
+        self.dependencies
+            .state
+            .run(move |c| {
+                let _lease = lease;
+                cas::replace_pins(c, reason, &holder, &digests, now)
+            })
+            .await
+            .map_err(|_| ManifestPreparationError::State)?;
         Ok(())
     }
 
@@ -387,23 +425,33 @@ impl OfflineActivationCoordinator {
         candidate.verify_content(store).await.map(|_| ())
     }
 
-    pub async fn sweep_pins(
-        &self,
-        active: &Option<StoredManifest>,
-        pending: &Option<StoredManifest>,
-        on_screen: Option<Sha256Digest>,
-    ) {
-        let keep: Vec<String> = active
-            .iter()
-            .chain(pending.iter())
-            .map(|stored| stored.digest)
-            .chain(on_screen)
-            .map(|digest| manifest_pin_holder(&digest))
-            .collect();
+    pub async fn sweep_pins(&self, binding: &Binding, on_screen: Option<Sha256Digest>) {
+        let binding = binding.clone();
         let result = self
             .dependencies
             .state
             .run(move |connection| {
+                if let Some(current) = binding::get(connection)?
+                    && (current.installation_id != binding.installation_id
+                        || current.screen_id != Some(binding.screen_id)
+                        || current.server_url != binding.server_url)
+                {
+                    // This activation tick belongs to an earlier relationship.
+                    return Ok(0);
+                }
+                // Read the live stages under the same database lock as the
+                // sweep. A worker can commit Pending after a tick's snapshot.
+                let mut keep: Vec<String> = on_screen.iter().map(manifest_pin_holder).collect();
+                for stage in [Stage::Active, Stage::Pending] {
+                    if let Some(stored) = manifests::get_for(connection, stage, &binding)? {
+                        keep.push(manifest_pin_holder(&stored.digest));
+                    }
+                }
+                // Legacy importers and plugin-refresh paths can pin the
+                // current target before its stage is committed.
+                if let Some(target) = manifests::target(connection, &binding)? {
+                    keep.push(manifest_pin_holder(&target.digest));
+                }
                 let mut released = 0;
                 for reason in [PinReason::ActivePresentation, PinReason::PendingPresentation] {
                     released += cas::retain_holders(connection, reason, crate::MANIFEST_PIN_PREFIX, &keep)?;
@@ -441,11 +489,12 @@ impl OfflineActivationCoordinator {
             return false;
         }
         let binding = binding.clone();
+        let write = binding.clone();
         let digest = candidate.digest;
         let Ok(true) = self
             .dependencies
             .state
-            .run(move |connection| manifests::promote_pending(connection, &binding, &digest))
+            .run(move |connection| manifests::promote_pending(connection, &write, &digest))
             .await
         else {
             return false;
@@ -459,7 +508,7 @@ impl OfflineActivationCoordinator {
             }
         }
         self.trial = None;
-        self.sweep_pins(&Some(pending.clone()), &None, Some(digest)).await;
+        self.sweep_pins(&binding, Some(digest)).await;
         tracing::info!(component = "activation", event = "activated", manifest = %digest.short(), manifest_version = pending.version);
         true
     }
@@ -593,6 +642,32 @@ mod tests {
     async fn trial_row(core: &OfflineActivationCoordinator, binding: &Binding) -> Option<ActivationTrial> {
         let binding = binding.clone();
         core.dependencies.state.run(move |connection| manifests::trial(connection, &binding)).await.unwrap()
+    }
+
+    #[tokio::test]
+    async fn unreadable_playback_state_keeps_the_disable_flag() {
+        let (dir, mut core, _) = fixture().await;
+        let db = core.dependencies.state.clone();
+        let write = |disabled: i64| {
+            db.run(move |connection| {
+                connection.execute("DELETE FROM playback_state", [])?;
+                connection.execute(
+                    "INSERT INTO playback_state (id, playback_disabled, server_clock_offset_ms,
+                                                 server_clock_synchronized_at_ms, updated_at_ms)
+                     VALUES (1, ?1, 5000, ?2, 0)",
+                    [disabled, i64::MAX],
+                )?;
+                Ok(())
+            })
+        };
+        write(1).await.unwrap();
+        let state = core.load().await.unwrap();
+        assert!(state.playback_disabled, "a decode failure must not lift the administrative disable");
+        assert_eq!(state.offset_ms, 0);
+        write(0).await.unwrap();
+        let state = core.load().await.unwrap();
+        assert!(!state.playback_disabled);
+        drop(dir);
     }
 
     #[tokio::test]

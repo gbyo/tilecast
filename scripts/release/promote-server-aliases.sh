@@ -74,7 +74,7 @@ if [ -z "$new_version" ]; then
   echo "The image $digest carries no version annotation, so its place in the release order cannot be proven." >&2
   exit 1
 fi
-if ! python3 "$here/release_version.py" code "$new_version" > /dev/null 2>&1; then
+if ! python3 "$here/release_version.py" tag "v$new_version" > /dev/null 2>&1; then
   echo "The image $digest names '$new_version', which is not a release version, so it cannot own an alias." >&2
   exit 1
 fi

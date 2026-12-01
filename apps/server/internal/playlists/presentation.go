@@ -167,6 +167,8 @@ type PresentationCondition struct {
 type WebSandboxPresentation struct {
 	Mode                  string     `json:"mode"`
 	URL                   string     `json:"url,omitempty"`
+	DataSourceID          string     `json:"dataSourceId,omitempty"`
+	URLTemplatesEnabled   bool       `json:"urlTemplatesEnabled,omitempty"`
 	BundleID              string     `json:"bundleId,omitempty"`
 	EntryPoint            string     `json:"entryPoint,omitempty"`
 	IntegritySHA256       string     `json:"integritySha256,omitempty"`
@@ -535,9 +537,13 @@ func compileDefinitionWebPresentation(definition contentdefs.WidgetDefinition, c
 			descriptor.Reload = &WebReload{Mode: "periodic", IntervalSeconds: interval}
 		}
 	}
+	capabilities := make(map[string]int, len(definition.RequiredCapabilities))
+	for name, version := range definition.RequiredCapabilities {
+		capabilities[name] = version
+	}
 	return &WidgetPresentation{
 		SchemaVersion: definition.PresentationSchemaVersion, Kind: "web",
-		RequiredCapabilities: definition.RequiredCapabilities, Web: descriptor,
+		RequiredCapabilities: capabilities, Web: descriptor,
 	}, nil
 }
 
@@ -705,11 +711,15 @@ func compileWebPresentation(provider string, c map[string]any, allowPrivateHTTP 
 	if lifecycle != "keep_warm" {
 		lifecycle = "destroy_on_hide"
 	}
+	requiredVersion := 1
+	if provider == "website" && c["urlTemplatesEnabled"] == true {
+		requiredVersion = 3
+	}
 	return &WidgetPresentation{
 		SchemaVersion: PresentationSchemaVersion, Kind: "web",
-		RequiredCapabilities: map[string]int{"web.remote": 1},
+		RequiredCapabilities: map[string]int{"web.remote": requiredVersion},
 		Web: &WebSandboxPresentation{
-			Mode: "remote", URL: rawURL, AllowedHosts: hosts, ExternalNetworkAccess: true, OnlineOnly: true,
+			Mode: "remote", URL: rawURL, DataSourceID: stringValue(c, "dataSourceId", ""), URLTemplatesEnabled: c["urlTemplatesEnabled"] == true, AllowedHosts: hosts, ExternalNetworkAccess: true, OnlineOnly: true,
 			FallbackBehavior: stringValue(c, "failureBehavior", "placeholder"), LoadTimeoutSeconds: timeout,
 			Lifecycle: lifecycle, WarmSeconds: min(intValue(c["warmSeconds"], 0), 300),
 		},
@@ -717,7 +727,7 @@ func compileWebPresentation(provider string, c map[string]any, allowPrivateHTTP 
 }
 
 func compileNativeRoot(provider string, c map[string]any) (PresentationNode, map[string]int, error) {
-	background := stringValue(c, "backgroundColor", "#0E141B")
+	background := withBackgroundOpacity(stringValue(c, "backgroundColor", "#0E141B"), c["backgroundOpacity"])
 	foreground := stringValue(c, "foregroundColor", "#F5F7FA")
 	// contentPadding and textScale are author percentages, not absolute units:
 	// padding is a fraction of each edge (10 gives the content the center 80
@@ -1009,6 +1019,27 @@ func fieldFormat(c map[string]any, field string) string {
 		return stringValue(c, "format", "")
 	}
 	return ""
+}
+
+var opaqueHexColor = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
+
+// withBackgroundOpacity carries a Widget's background opacity (0-100) into
+// the compatibility surface as an #RRGGBBAA color, which the shared Player
+// Runtime accepts. A Player that predates eight-digit colors falls back to
+// its opaque default surface. Fully opaque, missing, and theme (empty)
+// backgrounds stay unchanged.
+func withBackgroundOpacity(background string, opacity any) string {
+	value, ok := opacity.(float64)
+	if !ok {
+		if integer, isInt := opacity.(int); isInt {
+			value, ok = float64(integer), true
+		}
+	}
+	if !ok || value >= 100 || !opaqueHexColor.MatchString(background) {
+		return background
+	}
+	alpha := int(math.Round(math.Max(0, value) * 255 / 100))
+	return fmt.Sprintf("%s%02x", strings.ToLower(background), alpha)
 }
 
 func stringValue(values map[string]any, key, fallback string) string {

@@ -16,6 +16,7 @@ const mounts = vi.hoisted(
       item: PlaylistItem;
       frame: { width: number; height: number };
       previewDate?: string;
+      transparentBackdrop?: boolean;
       onReady: () => void;
       onError: () => void;
     }[],
@@ -114,6 +115,7 @@ it("shares zone timing and the existing Widget preview at zone dimensions while 
   ).toBe("1");
   expect(mounts.at(-1)?.frame).toEqual({ width: 333, height: 222 });
   expect(mounts.at(-1)?.previewDate).toBe("2026-10-13");
+  expect(mounts.at(-1)?.transparentBackdrop).toBe(true);
   await act(() => vi.advanceTimersByTime(1000));
   expect(section.querySelector("video")).toBeNull();
   const stale = mounts.at(-1)!;
