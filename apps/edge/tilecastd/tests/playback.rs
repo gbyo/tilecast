@@ -1428,6 +1428,17 @@ async fn external_plugin_surface_changes_leave_synchronized_video_playback_untou
     assert_eq!(plugin_frame_digests(&renderer), vec![Sha256Digest::of(&second).to_hex()]);
     assert_presentation_untouched(&player, &renderer, &initial, activations, &item).await;
 
+    // Restore the same server resource without publishing a new manifest.
+    // Preparation must recover this exact target after its retry delay.
+    harness.fake.add_frame(PLUGIN_FRAME_PATH, &third, AssetMode::Serve);
+    wait_until("the same manifest recovers after its frame is restored", || async {
+        player.push();
+        player.stage(&binding, Stage::Active).await.is_some_and(|active| active.version == 7)
+    })
+    .await;
+    assert_eq!(plugin_frame_digests(&renderer), vec![Sha256Digest::of(&third).to_hex()]);
+    assert_presentation_untouched(&player, &renderer, &initial, activations, &item).await;
+
     // Remove: only the plugin surface goes away.
     promote(8, json!([])).await;
     assert_presentation_untouched(&player, &renderer, &initial, activations, &item).await;
@@ -4216,11 +4227,11 @@ async fn an_airplay_receiver_that_fails_to_start_leaves_nothing_behind() {
     let (player, renderer) = harness.committed(&asset, 3).await;
     renderer.stop();
     let renderer = airplay_renderer(&player, &asset).await;
-    // No supervisor: the unit is not installed yet.
+    // No supervisor is listening.
     let missing = harness.fake.offer("prepare_airplay_session", uuid::Uuid::new_v4(), airplay_payload(3_600_000));
     let result = command_result(&harness, &missing).await;
     assert_eq!(result["code"], "airplay_not_ready");
-    assert!(result["message"].as_str().unwrap().contains("not installed yet"), "{result}");
+    assert_eq!(result["message"], "The Tilecast Edge AirPlay receiver service is unavailable.");
     assert_eq!(heartbeat(&player.context).await["airplaySupported"], false);
 
     let supervisor = FakeSupervisor::start(&harness.dir.path().join("airplay.sock"));

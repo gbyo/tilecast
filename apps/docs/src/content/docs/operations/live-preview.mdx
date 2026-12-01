@@ -35,6 +35,8 @@ import { Steps } from "@astrojs/starlight/components";
 
 </Steps>
 
+The window opens on the latest preview while it connects, and the live stream fades in when its first frame arrives. The **Live** badge shows only when the stream is playing.
+
 Watch live is separate from the periodic preview. The stream runs only while the window is open, and closing it ends the session. Tilecast does not save the stream frames to previews, Activity, or backups.
 
 If the stream connection ends, select **Retry stream** in the window to reconnect to the current session.
@@ -45,6 +47,8 @@ Watch live picks the best format that the Player, your browser, and the server a
 | ------ | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | H.264  | Up to 1280 × 720 at 30 frames per second, or 1280 × 720 at 15, or 960 × 540 at 15 or 10 | A Tilecast Edge Player with a working H.264 encoder and a browser that can decode the stream through WebCodecs |
 | MJPEG  | 960 × 540 at 10, or 640 × 360 at 8                                                      | When the Player or browser cannot use H.264                                                                    |
+
+For portrait screens, MJPEG capture uses rotation-independent bounds (up to 360 × 640 or 540 × 960). Studio preserves the native orientation of still images and live frames without cropping to 16:9. H.264 currently keeps its negotiated landscape-shaped limits; the preview still fits decoded portrait frames to their actual proportions.
 
 H.264 needs a secure connection: open Studio over HTTPS (or on `localhost`). Over plain HTTP the browser cannot decode H.264, so Watch live uses MJPEG. If H.264 stops working in your browser, Watch live switches to MJPEG by itself.
 

@@ -3,7 +3,8 @@ info:
   title: Countdown Bar plugin API
   version: "1"
   license:
-    name: AGPL-3.0-only
+    name: Apache-2.0
+    identifier: Apache-2.0
 paths:
   /api/v1/plugins/countdown-bar/instances:
     get:
