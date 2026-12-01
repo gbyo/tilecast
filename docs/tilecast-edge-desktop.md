@@ -220,14 +220,18 @@ It does not count as a renderer crash or a software update failure by itself.
   window focus, frame scheduling, or a screenshot. Playback evidence
   still follows the [Activity event contract](activity-event-contract.md).
   Edge reads the presence of the root-owned desktop profile at startup.
-  Runtime progress drives local playback health and recovery. Until Edge
-  has qualified compositor feedback, desktop mode withholds playback
-  Activity, heartbeat playback claims, and settlement evidence. The Wayland
-  renderer can diagnose presentation of its own surface using the stable
-  `presentation-time` protocol. This diagnostic requires both `presented`
-  and `sync_output` for the same commit. The separate display probe still
-  opens no window. The diagnostic does not establish which activation the
-  renderer presented.
+  Runtime progress drives local playback health and recovery. On Wayland,
+  settlement also requires a native `renderer.output` sample for the current
+  accepted activation. The renderer requests feedback after the Runtime has
+  reported that activation's paint or content progress. A sample requires
+  `presented` and `sync_output` for the same commit on the mapped WPE view.
+  The renderer requests another sample every ten seconds, including for
+  static content. The daemon expires a sample after 25 seconds. Session
+  loss, a new activation, an item transition, or a withdrawn sample clears
+  it sooner. A sample records that the compositor presented a commit of the
+  current view. It does not establish continuous visibility or identify its
+  pixels. Playback Activity and heartbeat playback claims remain gated
+  until the compositor's visibility behavior is qualified.
 - **Preview and Watch Live.** Continue to capture Edge's own presentation.
   Mark capture unavailable when session loss makes the renderer
   unavailable. A capture cannot prove that another person saw the window.

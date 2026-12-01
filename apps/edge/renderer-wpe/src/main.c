@@ -365,6 +365,7 @@ main (int argc, char **argv)
   g_clear_pointer (&host.runtime_support, json_node_unref);
 
   tc_preview_detach_view (&host);
+  g_clear_handle_id (&host.wayland_output_timer, g_source_remove);
   g_clear_pointer (&host.wayland_presentation, tc_wayland_presentation_free);
   g_clear_object (&host.view);
   g_clear_object (&host.network_session);

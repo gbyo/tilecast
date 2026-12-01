@@ -15,6 +15,14 @@ struct TcWaylandPresentation {
   uint32_t presentation_global;
   gboolean output_seen;
   gboolean observed;
+  gboolean requested;
+  gboolean current_request;
+  gboolean output_reported;
+  WPEScreen *requested_screen;
+  TcWaylandOutputCallback callback;
+  gpointer callback_data;
+  gulong mapped_handler;
+  gulong screen_handler;
 };
 
 static void watch_next_commit (TcWaylandPresentation *watch);
@@ -43,11 +51,22 @@ on_presented (void *data, struct wp_presentation_feedback *feedback, uint32_t se
   TcWaylandPresentation *watch = data;
   g_clear_pointer (&watch->feedback, wp_presentation_feedback_destroy);
   if (watch->presentation != NULL && watch->output_seen && nsec < 1000000000u) {
-    watch->observed = TRUE;
-    g_message ("wayland: compositor presented the renderer surface on an output");
-  } else {
-    watch_next_commit (watch);
+    if (!watch->observed) {
+      watch->observed = TRUE;
+      g_message ("wayland: compositor presented the renderer surface on an output");
+    }
+    gboolean mapped = FALSE;
+    g_object_get (watch->view, "mapped", &mapped, NULL);
+    WPEScreen *screen = wpe_view_get_screen (WPE_VIEW (watch->view));
+    if (watch->current_request && mapped && screen != NULL
+        && (watch->requested_screen == NULL || screen == watch->requested_screen)) {
+      watch->requested = FALSE;
+      watch->output_reported = TRUE;
+      watch->callback (TRUE, watch->callback_data);
+    }
   }
+  g_clear_object (&watch->requested_screen);
+  watch_next_commit (watch);
 }
 
 static void
@@ -56,6 +75,7 @@ on_discarded (void *data, struct wp_presentation_feedback *feedback)
   (void) feedback;
   TcWaylandPresentation *watch = data;
   g_clear_pointer (&watch->feedback, wp_presentation_feedback_destroy);
+  g_clear_object (&watch->requested_screen);
   watch_next_commit (watch);
 }
 
@@ -68,12 +88,15 @@ static const struct wp_presentation_feedback_listener feedback_listener = {
 static void
 watch_next_commit (TcWaylandPresentation *watch)
 {
-  if (watch->view == NULL || watch->presentation == NULL || watch->observed || watch->feedback != NULL)
+  if (watch->view == NULL || watch->presentation == NULL || watch->feedback != NULL
+      || (watch->observed && !watch->requested))
     return;
   struct wl_surface *surface = wpe_view_wayland_get_wl_surface (watch->view);
   if (surface == NULL)
     return;
   watch->output_seen = FALSE;
+  watch->current_request = watch->requested;
+  g_set_object (&watch->requested_screen, wpe_view_get_screen (WPE_VIEW (watch->view)));
   watch->feedback = wp_presentation_feedback (watch->presentation, surface);
   if (watch->feedback != NULL)
     wp_presentation_feedback_add_listener (watch->feedback, &feedback_listener, watch);
@@ -93,7 +116,7 @@ static void
 on_global (void *data, struct wl_registry *registry, uint32_t name, const char *interface, uint32_t version)
 {
   TcWaylandPresentation *watch = data;
-  if (watch->observed || watch->presentation != NULL || version < 1
+  if (watch->presentation != NULL || version < 1
       || !g_str_equal (interface, wp_presentation_interface.name))
     return;
   watch->presentation = wl_registry_bind (registry, name, &wp_presentation_interface, 1);
@@ -110,6 +133,7 @@ on_global_remove (void *data, struct wl_registry *registry, uint32_t name)
   (void) registry;
   TcWaylandPresentation *watch = data;
   if (watch->presentation != NULL && name == watch->presentation_global) {
+    tc_wayland_presentation_reset (watch);
     g_clear_pointer (&watch->feedback, wp_presentation_feedback_destroy);
     g_clear_pointer (&watch->presentation, wp_presentation_destroy);
   }
@@ -156,17 +180,68 @@ watch_registry (WPEDisplay *display, WPEViewWayland *view)
   return watch;
 }
 
+static void
+on_surface_changed (WPEView *view, GParamSpec *property, gpointer data)
+{
+  (void) view;
+  (void) property;
+  TcWaylandPresentation *watch = data;
+  if (watch->output_reported)
+    tc_wayland_presentation_reset (watch);
+}
+
 TcWaylandPresentation *
-tc_wayland_presentation_watch (WPEView *view)
+tc_wayland_presentation_watch (WPEView *view, TcWaylandOutputCallback callback, gpointer data)
 {
   if (!WPE_IS_VIEW_WAYLAND (view))
     return NULL;
-  return watch_registry (wpe_view_get_display (view), WPE_VIEW_WAYLAND (view));
+  TcWaylandPresentation *watch = watch_registry (wpe_view_get_display (view), WPE_VIEW_WAYLAND (view));
+  if (watch != NULL) {
+    watch->callback = callback;
+    watch->callback_data = data;
+    watch->mapped_handler = g_signal_connect (view, "notify::mapped", G_CALLBACK (on_surface_changed), watch);
+    watch->screen_handler = g_signal_connect (view, "notify::screen", G_CALLBACK (on_surface_changed), watch);
+  }
+  return watch;
+}
+
+gboolean
+tc_wayland_presentation_request (TcWaylandPresentation *watch)
+{
+  if (watch == NULL)
+    return FALSE;
+  watch->requested = TRUE;
+  watch_next_commit (watch);
+  /* A static surface may need to submit another frame even when the last
+   * request is still waiting. Only repaint a view with a current output. */
+  gboolean mapped = FALSE;
+  g_object_get (watch->view, "mapped", &mapped, NULL);
+  return watch->presentation != NULL && mapped && wpe_view_get_screen (WPE_VIEW (watch->view)) != NULL;
+}
+
+void
+tc_wayland_presentation_reset (TcWaylandPresentation *watch)
+{
+  if (watch == NULL)
+    return;
+  /* A feedback object has no server-side cancel request. Keep at most one
+   * until its terminal event, but clear its association with the activation. */
+  watch->requested = FALSE;
+  watch->current_request = FALSE;
+  if (watch->output_reported) {
+    watch->output_reported = FALSE;
+    watch->callback (FALSE, watch->callback_data);
+  }
 }
 
 void
 tc_wayland_presentation_free (TcWaylandPresentation *watch)
 {
+  if (watch->mapped_handler != 0)
+    g_signal_handler_disconnect (watch->view, watch->mapped_handler);
+  if (watch->screen_handler != 0)
+    g_signal_handler_disconnect (watch->view, watch->screen_handler);
+  g_clear_object (&watch->requested_screen);
   g_clear_pointer (&watch->feedback, wp_presentation_feedback_destroy);
   g_clear_pointer (&watch->presentation, wp_presentation_destroy);
   g_clear_pointer (&watch->registry_sync, wl_callback_destroy);

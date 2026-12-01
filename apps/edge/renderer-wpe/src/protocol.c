@@ -278,6 +278,7 @@ handle_activate (TcHost *host, JsonObject *data, JsonNode *data_node)
     copy->mime_type = g_strdup (source->mime_type);
     g_ptr_array_add (host->frames, copy);
   }
+  tc_view_reset_wayland_output (host);
   g_free (host->current_activation_id);
   host->current_activation_id = g_strdup (activation_id);
   host->current_generation = generation;
@@ -401,6 +402,8 @@ handle_event (TcHost *host, const char *name, JsonNode *data_node)
   } else if (g_strcmp0 (name, "presentation.clear") == 0 || g_strcmp0 (name, "presentation.identify") == 0
              || g_strcmp0 (name, "renderer.command") == 0 || g_strcmp0 (name, "sync.position") == 0) {
     const char *command = json_object_get_string_member_with_default (data, "command", "");
+    if (g_strcmp0 (name, "presentation.clear") == 0)
+      tc_view_reset_wayland_output (host);
     if (g_strcmp0 (name, "presentation.clear") == 0 && tc_present_relay_active (host->present)) {
       /* The clear ends the external presentation. Stopping the relay makes a
        * grant check that is still waiting drop its answer, so the activation

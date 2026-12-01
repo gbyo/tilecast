@@ -10,6 +10,7 @@ from pathlib import Path
 import pwd
 import selectors
 import socket
+import struct
 import subprocess
 import sys
 import tempfile
@@ -20,7 +21,8 @@ from wayland_handoff_probe import identity
 
 ADDRESS = Path("/run/tilecast-edge-desktop/wayland.sock")
 PROBE_ADDRESS = ADDRESS.with_name("probe.sock")
-OFFER = Path(__file__).resolve().parents[4] / "packages/edge-protocol/fixtures/wayland/offer-v1.hex"
+FIXTURES = Path(__file__).resolve().parents[4] / "packages/edge-protocol/fixtures"
+OFFER = FIXTURES / "wayland/offer-v1.hex"
 PRESENTATION = "wayland: compositor presented the renderer surface on an output"
 
 
@@ -124,6 +126,70 @@ def descriptor_targets(process):
     return targets
 
 
+def ipc_fixture(name):
+    return json.loads((FIXTURES / "ipc/valid" / f"{name}.json").read_text())["frame"]
+
+
+def read_frame(stream):
+    header = stream.read(4)
+    assert len(header) == 4, "renderer closed its test IPC session"
+    size = struct.unpack(">I", header)[0]
+    assert 0 < size <= 4 * 1024 * 1024, size
+    return json.loads(stream.read(size))
+
+
+def send_frame(channel, frame):
+    payload = json.dumps(frame).encode()
+    channel.sendall(struct.pack(">I", len(payload)) + payload)
+
+
+def wait_for_frame(stream, predicate):
+    for _ in range(30):
+        frame = read_frame(stream)
+        if predicate(frame):
+            return frame
+    raise AssertionError("renderer did not report the expected frame")
+
+
+def check_activation_output(channel):
+    with channel, channel.makefile("rb") as stream:
+        channel.settimeout(5)
+        hello = read_frame(stream)
+        assert hello["type"] == "hello" and "wayland-output-v1" in hello["features"], hello
+        welcome = ipc_fixture("welcome")
+        welcome["features"] = ["wayland-output-v1"]
+        send_frame(channel, welcome)
+        wait_for_frame(stream, lambda frame: frame.get("event") == "renderer.ready")
+        fixture = ipc_fixture("event-renderer-output")
+        activate = ipc_fixture("event-activate-idle")
+        for sequence in (1, 2):
+            generation = sequence + 1
+            activate["seq"] = sequence
+            activate["data"]["generation"] = generation
+            activate["data"]["presentation"]["message"] = f"Proof for generation {generation}"
+            send_frame(channel, activate)
+            events = []
+
+            def presented(frame):
+                events.append(frame)
+                return frame.get("event") == "renderer.output" and frame["data"]["state"] == "presented"
+
+            result = wait_for_frame(stream, presented)
+            expected = fixture["data"]
+            expected["activation"]["generation"] = generation
+            assert result["data"] == expected, result
+            assert any(frame.get("event") == "renderer.progress" and frame["data"]["kind"] == "surface_shown"
+                       and frame["data"]["activation"] == expected["activation"] for frame in events), events
+
+        # No content changes. A fresh receipt proves the compositor really
+        # presented another commit of this static activation.
+        channel.settimeout(14)
+        assert wait_for_frame(stream, presented)["data"] == expected
+        send_frame(channel, {"type": "event", "seq": 3, "event": "presentation.clear", "data": {"reason": "test"}})
+        withdrawn = wait_for_frame(stream, lambda frame: frame.get("event") == "renderer.output")
+        assert withdrawn["data"] == {**expected, "state": "unavailable"}, withdrawn
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for arg in ("renderer", "connector", "logind", "runtime", "gst"):
@@ -185,7 +251,7 @@ def main():
         until(lambda: (runtime / "wayland-test").exists() or compositor.poll() is not None)
         assert compositor.poll() is None, (root / "weston.log").read_text()
 
-        def launch(label, *renderer_options, endpoint=None):
+        def launch(label, *renderer_options, endpoint=None, daemon_socket=None):
             home = root / "renderer"
             if not home.exists():
                 home.mkdir(mode=0o700)
@@ -199,7 +265,7 @@ def main():
                 process = start(
                     stack, [sys.executable, __file__, "--launch", str(endpoint.fileno()), descriptor_name, args.renderer,
                             "--platform=wayland", f"--desktop-uid={desktop.pw_uid}",
-                            f"--socket={root / 'no-daemon.sock'}", f"--media-socket={root / 'media.sock'}",
+                            f"--socket={daemon_socket or root / 'no-daemon.sock'}", f"--media-socket={root / 'media.sock'}",
                             f"--runtime-dir={args.runtime}", f"--gst-plugin-dir={args.gst}", "--exit-after=15",
                             *renderer_options],
                     env=dict(env, HOME=str(home), XDG_RUNTIME_DIR=str(home), WAYLAND_DEBUG="client"),
@@ -296,6 +362,23 @@ def main():
         fullscreen(receiver, trace)
         stop(connector)
         rejected(receiver, trace, "desktop_handoff_closed")
+
+        proof_socket = root / "proof.sock"
+        daemon = stack.enter_context(socket.socket(socket.AF_UNIX, socket.SOCK_STREAM))
+        daemon.bind(str(proof_socket))
+        proof_socket.chmod(0o666)
+        daemon.listen(1)
+        daemon.settimeout(8)
+        receiver, trace = launch("activation-output", "--exit-after=35", daemon_socket=proof_socket)
+        probe = offer_probe()
+        read_line(probe)
+        try:
+            check_activation_output(daemon.accept()[0])
+        except (AssertionError, OSError) as error:
+            raise AssertionError(trace.read_text()) from error
+        stop(probe)
+        rejected(receiver, trace, "desktop_handoff_closed")
+
         receiver, trace = launch("compositor-loss")
         probe = offer_probe()
         read_line(probe)
@@ -303,7 +386,7 @@ def main():
         stop(compositor)
         rejected(receiver, trace, "compositor disconnected")
         assert probe.wait(timeout=5) == 0
-        print("Wayland desktop transport passed UID, descriptor, WebKit inheritance, preflight, presentation, lock, logout, reconnect, lease and compositor-loss checks")
+        print("Wayland desktop transport passed UID, descriptor, WebKit inheritance, preflight, activation output, lock, logout, reconnect, lease and compositor-loss checks")
 
 
 if __name__ == "__main__":
