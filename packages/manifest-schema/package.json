@@ -2,5 +2,5 @@
   "name": "@tilecast/manifest-schema",
   "version": "0.7.0",
   "private": true,
-  "license": "AGPL-3.0-only"
+  "license": "Apache-2.0"
 }

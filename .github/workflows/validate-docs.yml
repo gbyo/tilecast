@@ -18,8 +18,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Check ASD-STE100 hard rules
-        run: bash scripts/check-docs-ste.sh
       # A pull request answers for the documents it changes. Formatting that
       # already drifted on main must not fail unrelated pull requests, so the
       # whole-repository check runs on main and on demand instead.

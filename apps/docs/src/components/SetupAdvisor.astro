@@ -40,12 +40,12 @@ const topologies = Object.values(TOPOLOGIES).filter(
     </ul>
   </noscript>
 
-  <div class="advisor-app" data-app hidden>
-    <ol class="stages" aria-label="Setup stages" data-stages>
+  <div class="advisor-app not-content" data-app hidden>
+    <ol class="stages" role="list" aria-label="Setup progress" data-stages>
       {
         [...STAGES, "Recommendation"].map((stage) => (
           <li data-stage={stage}>
-            <span class="stage-name">{stage}</span>
+            <span class="stage-name">{stage === "Recommendation" ? "Your setup" : stage}</span>
           </li>
         ))
       }
@@ -94,8 +94,8 @@ const topologies = Object.values(TOPOLOGIES).filter(
       </p>
       <div class="buttons" data-nav>
         <button type="button" class="btn secondary" data-back>Back</button>
-        <button type="submit" class="btn primary" data-continue>Continue</button>
         <button type="button" class="btn minimal" data-restart>Start over</button>
+        <button type="submit" class="btn primary" data-continue>Continue <span aria-hidden="true">→</span></button>
       </div>
     </form>
 
@@ -112,9 +112,9 @@ const topologies = Object.values(TOPOLOGIES).filter(
     effectiveAnswers,
     encodeAnswers,
     flow,
+    groupConsiderations,
     recommend,
     type Answers,
-    type Consideration,
     type QuestionId,
     type Recommendation,
     type Step,
@@ -128,6 +128,8 @@ const topologies = Object.values(TOPOLOGIES).filter(
     const result = app.querySelector<HTMLElement>("[data-result]")!;
     const errorBox = app.querySelector<HTMLElement>("[data-error]")!;
     const backButton = app.querySelector<HTMLButtonElement>("[data-back]")!;
+    const continueButton = app.querySelector<HTMLButtonElement>("[data-continue]")!;
+    const restartButton = app.querySelector<HTMLButtonElement>("[data-restart]")!;
     const stageItems = [
       ...app.querySelectorAll<HTMLElement>("[data-stages] [data-stage]"),
     ];
@@ -137,7 +139,8 @@ const topologies = Object.values(TOPOLOGIES).filter(
       ),
     );
 
-    let answers: Answers = decodeAnswers(location.search);
+    // Fragments are not sent to the hosting server. Keep old query links working.
+    let answers: Answers = decodeAnswers(location.hash.slice(1) || location.search);
     let current: QuestionId | "result" = "players";
 
     // Wrap setting names and sample values in <code> so they read as literals.
@@ -172,7 +175,7 @@ const topologies = Object.values(TOPOLOGIES).filter(
       history.replaceState(
         null,
         "",
-        `${location.pathname}${query ? `?${query}` : ""}`,
+        `${location.pathname}${query ? `#${query}` : ""}`,
       );
     }
 
@@ -182,7 +185,10 @@ const topologies = Object.values(TOPOLOGIES).filter(
         if (active) item.setAttribute("aria-current", "step");
         else item.removeAttribute("aria-current");
         const order = stageItems.indexOf(item);
-        item.classList.toggle("done", order < stageItems.findIndex((s) => s.dataset.stage === stage));
+        const done = order < stageItems.findIndex((s) => s.dataset.stage === stage);
+        item.classList.toggle("done", done);
+        if (done) item.setAttribute("aria-label", `${item.dataset.stage}, completed`);
+        else item.removeAttribute("aria-label");
       }
     }
 
@@ -205,12 +211,23 @@ const topologies = Object.values(TOPOLOGIES).filter(
             input.checked = input.value === saved;
           }
           const progress = fieldset.querySelector<HTMLElement>("[data-progress]")!;
-          progress.textContent = `Question ${position} · ${fieldset.dataset.stage}`;
+          progress.textContent = `Question ${position}`;
         }
       }
       backButton.hidden = position <= 1;
+      restartButton.hidden = position <= 1 && Object.keys(answers).length === 0;
+      updateContinueLabel();
       setStage(fieldsets.get(id)!.dataset.stage!);
       if (moveFocus) focusHeading(fieldsets.get(id)!);
+    }
+
+    function updateContinueLabel() {
+      if (current === "result") return;
+      const { path, complete } = flow(answers);
+      const isLast = complete && path[path.length - 1]?.id === current;
+      const arrow = el("span", undefined, "→");
+      arrow.setAttribute("aria-hidden", "true");
+      continueButton.replaceChildren(isLast ? "See my setup " : "Continue ", arrow);
     }
 
     function chosenValue(id: QuestionId) {
@@ -219,17 +236,24 @@ const topologies = Object.values(TOPOLOGIES).filter(
         .querySelector<HTMLInputElement>("input:checked")?.value;
     }
 
-    function step(item: Step) {
+    function step(item: Step, guidance: string[]) {
       const li = el("li");
       const link = el("a", undefined, item.title);
       link.href = `${base}${item.href}`;
       li.append(link, el("p", "step-summary", item.summary));
+      for (const message of guidance) {
+        li.append(text(el("p", "step-guidance"), message));
+      }
       return li;
     }
 
-    function stepList(steps: Step[]) {
+    function stepList(plan: Recommendation) {
+      const { byStep } = groupConsiderations(plan);
       const list = el("ol", "steps");
-      for (const item of steps) list.append(step(item));
+      list.setAttribute("role", "list");
+      for (const item of plan.steps) {
+        list.append(step(item, (byStep.get(item.id) ?? []).map((note) => note.text)));
+      }
       return list;
     }
 
@@ -239,21 +263,13 @@ const topologies = Object.values(TOPOLOGIES).filter(
       return list;
     }
 
-    function note(item: Consideration) {
-      const box = el("div", `note ${item.tone}`);
-      box.append(
-        el("strong", "note-label", item.tone === "caution" ? "Warning. " : "Note. "),
-      );
-      text(box, item.text);
-      return box;
-    }
-
     function diagram(plan: Recommendation) {
       const figure = el("figure", "topology");
       for (const route of plan.topology.routes) {
         const group = el("div", "route-group");
         group.append(el("p", "route-label", route.label));
         const list = el("ol", "route");
+        list.setAttribute("role", "list");
         route.nodes.forEach((node, index) => {
           const item = el("li", undefined, node);
           if (index === 0 || index === route.nodes.length - 1) {
@@ -282,13 +298,29 @@ const topologies = Object.values(TOPOLOGIES).filter(
       );
       columns.append(skip);
       parts.push(columns);
-      if (plan.considerations.length) {
-        const wrap = el("div", "notes");
-        wrap.append(el(headingLevel, undefined, "Before you start"));
-        for (const item of plan.considerations) wrap.append(note(item));
-        parts.push(wrap);
-      }
       return parts;
+    }
+
+    function planPrerequisites(plan: Recommendation, headingLevel: "h3" | "h4") {
+      const { prerequisites } = groupConsiderations(plan);
+      if (!prerequisites.length) return [];
+      const wrap = el("div", "prerequisites");
+      wrap.append(
+        el(headingLevel, undefined, "Before you start"),
+        bulletList(prerequisites.map((item) => item.text)),
+      );
+      return [wrap];
+    }
+
+    function planDetails(plan: Recommendation) {
+      const { details } = groupConsiderations(plan);
+      if (!details.length) return [];
+      const disclosure = el("details", "plan-details");
+      disclosure.append(
+        el("summary", undefined, "More about this setup"),
+        bulletList(details.map((item) => item.text)),
+      );
+      return [disclosure];
     }
 
     function answerList() {
@@ -322,40 +354,45 @@ const topologies = Object.values(TOPOLOGIES).filter(
       result.replaceChildren();
       setStage("Recommendation");
 
-      const title = el("h2", undefined, `Recommended setup: ${plan.topology.title}`);
+      const title = el("h2", undefined, plan.topology.title);
       title.id = "result-title";
       title.tabIndex = -1;
       title.dataset.focus = "";
-      result.append(title, text(el("p", "lead"), plan.topology.summary));
+      const intro = el("div", "result-intro");
+      intro.append(el("p", "progress", "Your recommended setup"), title, text(el("p", "lead"), plan.topology.summary));
+      result.append(intro);
 
       if (plan.then) {
         // No server yet: the server guide is the first job, and the plan that
         // fits the network comes second.
-        result.append(el("h3", undefined, "Your setup path"), stepList(plan.steps));
+        result.append(...planPrerequisites(plan, "h3"), el("h3", undefined, "Your setup path"), stepList(plan));
         const later = el("section", "later");
         later.append(
           el("h3", undefined, `After you have a server: ${plan.then.topology.title}`),
           text(el("p"), plan.then.topology.summary),
-          ...planSections(plan.then, "h4"),
+          ...planPrerequisites(plan.then, "h4"),
           el("h4", undefined, "Then follow this path"),
-          stepList(plan.then.steps),
+          stepList(plan.then),
+          ...planSections(plan.then, "h4"),
+          ...planDetails(plan.then),
         );
-        result.append(...planSections(plan, "h3"), later);
+        result.append(...planSections(plan, "h3"), ...planDetails(plan), later);
       } else {
-        result.append(...planSections(plan, "h3"));
-        result.append(el("h3", undefined, "Your setup path"), stepList(plan.steps));
+        result.append(...planPrerequisites(plan, "h3"));
+        result.append(el("h3", undefined, "Your setup path"), stepList(plan));
+        result.append(...planSections(plan, "h3"), ...planDetails(plan));
       }
 
-      const answersSection = el("section", "your-answers");
-      answersSection.append(el("h3", undefined, "Your answers"), answerList());
+      const answersSection = el("details", "your-answers");
+      answersSection.append(el("summary", undefined, "Review or change your answers"), answerList());
       result.append(answersSection);
 
       const actions = el("div", "buttons");
-      const copy = el("button", "btn primary", "Copy my setup");
+      const copy = el("button", "btn secondary", "Copy my setup");
       copy.type = "button";
-      const startOver = el("button", "btn secondary", "Start over");
+      const startOver = el("button", "btn minimal", "Start over");
       startOver.type = "button";
-      const back = el("button", "btn secondary", "Back to the questions");
+      const back = el("button", "btn minimal", "Back to questions");
       back.type = "button";
       back.addEventListener("click", () => {
         const { path } = flow(answers);
@@ -420,7 +457,12 @@ const topologies = Object.values(TOPOLOGIES).filter(
     form.addEventListener("change", () => {
       if (current === "result") return;
       const value = chosenValue(current);
-      if (value) answers = { ...answers, [current]: value };
+      if (value) {
+        answers = { ...answers, [current]: value };
+        syncUrl();
+        restartButton.hidden = false;
+        updateContinueLabel();
+      }
       errorBox.hidden = true;
     });
 
@@ -439,7 +481,7 @@ const topologies = Object.values(TOPOLOGIES).filter(
     if (initial.complete && QUESTIONS.some((q) => answers[q.id])) showResult();
     else showQuestion(initial.path[initial.path.length - 1].id, false);
     // Drop answers from the URL that the flow no longer uses.
-    if (location.search) syncUrl();
+    if (location.search || location.hash) syncUrl();
   }
 </script>
 
@@ -447,33 +489,51 @@ const topologies = Object.values(TOPOLOGIES).filter(
   .advisor {
     margin-block: var(--tc-space-6);
   }
+  .advisor .advisor-app {
+    color: var(--sl-color-white);
+    line-height: 1.5;
+  }
+  .advisor [hidden] {
+    display: none !important;
+  }
   .advisor .stages {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--tc-space-2) var(--tc-space-4);
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--tc-space-2);
     list-style: none;
     padding: 0;
-    margin: 0 0 var(--tc-space-6);
+    margin: 0 0 var(--tc-space-5);
     font-size: var(--sl-text-sm);
     color: var(--sl-color-gray-3);
   }
   .advisor .stages li {
-    display: flex;
-    align-items: center;
-    gap: var(--tc-space-2);
+    min-width: 0;
+    padding-top: var(--tc-space-2);
+    border-top: 3px solid var(--tc-border-default);
+    overflow-wrap: anywhere;
   }
-  .advisor .stages li + li::before {
-    content: "→";
-    content: "→" / "";
-    color: var(--sl-color-gray-4);
-  }
-  .advisor .stages li[aria-current="step"] .stage-name {
-    color: var(--sl-color-white);
-    font-weight: 600;
-    border-bottom: 2px solid var(--tc-accent);
+  .advisor .stages li.done {
+    border-color: var(--tc-accent);
   }
   .advisor .stages li.done .stage-name::after {
-    content: " (done)";
+    content: " ✓";
+    content: " ✓" / "";
+  }
+  .advisor .stages li[aria-current="step"] {
+    border-color: var(--tc-accent);
+    color: var(--sl-color-white);
+    font-weight: 600;
+  }
+  .advisor .advisor-app button,
+  .advisor .advisor-app input {
+    box-sizing: border-box;
+  }
+  .advisor .question-form {
+    margin: 0;
+    padding: clamp(1rem, 3vw, 1.75rem);
+    border: 1px solid var(--tc-border-default);
+    border-radius: var(--tc-radius-card);
+    background: var(--tc-bg-surface);
   }
   .advisor .question {
     border: 0;
@@ -483,7 +543,7 @@ const topologies = Object.values(TOPOLOGIES).filter(
   }
   .advisor .question legend {
     padding: 0;
-    margin-bottom: var(--tc-space-3);
+    margin-bottom: var(--tc-space-2);
     inline-size: 100%;
   }
   .advisor .progress {
@@ -495,8 +555,10 @@ const topologies = Object.values(TOPOLOGIES).filter(
   .advisor .question h2,
   .advisor .result h2 {
     margin: 0;
-    font-size: var(--sl-text-2xl);
-    line-height: 1.25;
+    font-size: clamp(1.25rem, 3vw, 1.625rem);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    line-height: 1.3;
   }
   .advisor .help {
     margin: 0 0 var(--tc-space-4);
@@ -510,11 +572,11 @@ const topologies = Object.values(TOPOLOGIES).filter(
     display: flex;
     align-items: center;
     gap: var(--tc-space-3);
-    min-height: 3rem;
-    padding: var(--tc-space-3) var(--tc-space-4);
+    min-height: 2.75rem;
+    padding: var(--tc-space-2) var(--tc-space-3);
     border: 1px solid var(--tc-border-default);
     border-radius: var(--tc-radius-card);
-    background: var(--tc-bg-surface);
+    background: var(--tc-bg-canvas);
     cursor: pointer;
   }
   .advisor .choice:hover {
@@ -523,15 +585,14 @@ const topologies = Object.values(TOPOLOGIES).filter(
   .advisor .choice:has(input:checked) {
     border-color: var(--tc-accent);
     background: var(--sl-color-accent-low);
-    outline: 1px solid var(--tc-accent);
   }
   .advisor .choice:has(input:focus-visible) {
     outline: 2px solid var(--tc-focus-ring);
     outline-offset: 2px;
   }
   .advisor .choice input {
-    inline-size: 1.25rem;
-    block-size: 1.25rem;
+    inline-size: 1rem;
+    block-size: 1rem;
     margin: 0;
     accent-color: var(--tc-accent);
     flex: none;
@@ -551,16 +612,24 @@ const topologies = Object.values(TOPOLOGIES).filter(
   .advisor .buttons {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--tc-space-3);
+    align-items: center;
+    gap: var(--tc-space-2);
     margin-top: var(--tc-space-5);
+  }
+  .advisor .question-form .buttons {
+    padding-top: var(--tc-space-4);
+    border-top: 1px solid var(--tc-border-default);
+  }
+  .advisor [data-continue] {
+    margin-inline-start: auto;
   }
   .advisor .btn {
     min-height: 2.75rem;
-    padding: 0 var(--tc-space-5);
+    padding: 0 var(--tc-space-4);
     border: 1px solid transparent;
     border-radius: var(--tc-radius-control);
     font: inherit;
-    font-weight: 600;
+    font-weight: 500;
     cursor: pointer;
   }
   .advisor .btn.primary {
@@ -581,6 +650,9 @@ const topologies = Object.values(TOPOLOGIES).filter(
   .advisor .btn.minimal {
     background: transparent;
     color: var(--sl-color-text-accent);
+    text-decoration: none;
+  }
+  .advisor .btn.minimal:hover {
     text-decoration: underline;
   }
   .advisor .btn.small {
@@ -588,20 +660,46 @@ const topologies = Object.values(TOPOLOGIES).filter(
     padding: 0 var(--tc-space-2);
     font-weight: 400;
   }
+  .advisor .result-intro {
+    padding: clamp(1rem, 3vw, 1.75rem);
+    border: 1px solid var(--tc-border-default);
+    border-radius: var(--tc-radius-card);
+    background: var(--tc-bg-surface);
+  }
+  .advisor .result-intro .progress {
+    margin: 0 0 var(--tc-space-1);
+  }
   .advisor .result .lead {
-    font-size: var(--sl-text-lg);
-    margin-block: var(--tc-space-3) var(--tc-space-5);
+    font-size: var(--sl-text-base);
+    color: var(--sl-color-gray-2);
+    margin: var(--tc-space-2) 0 0;
+  }
+  .advisor .result code {
+    font-family: var(--sl-font-mono);
+    font-size: 0.9em;
+    background: var(--sl-color-bg-inline-code);
+    padding: 0.1em 0.2em;
+    border-radius: 0.2em;
+    overflow-wrap: anywhere;
+  }
+  .advisor .result a {
+    color: var(--sl-color-text-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
   }
   .advisor .result h3 {
     margin: var(--tc-space-6) 0 var(--tc-space-2);
     font-size: var(--sl-text-xl);
+    font-weight: 600;
+    line-height: 1.35;
   }
   .advisor .result h4 {
     margin: var(--tc-space-4) 0 var(--tc-space-2);
     font-size: var(--sl-text-lg);
+    font-weight: 600;
   }
   .advisor .topology {
-    margin: 0 0 var(--tc-space-5);
+    margin: var(--tc-space-5) 0;
     padding: var(--tc-space-4);
     border: 1px solid var(--tc-border-default);
     border-radius: var(--tc-radius-card);
@@ -618,17 +716,20 @@ const topologies = Object.values(TOPOLOGIES).filter(
   }
   .advisor .route {
     display: flex;
-    flex-wrap: wrap;
     align-items: stretch;
-    gap: var(--tc-space-2);
+    gap: 1.5rem;
     list-style: none;
     padding: 0;
     margin: 0;
   }
   .advisor .route li {
-    display: flex;
-    align-items: center;
-    gap: var(--tc-space-2);
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-align: center;
     margin: 0;
     padding: var(--tc-space-2) var(--tc-space-3);
     border: 1px dashed var(--tc-border-strong);
@@ -643,7 +744,11 @@ const topologies = Object.values(TOPOLOGIES).filter(
   .advisor .route li:not(:last-child)::after {
     content: "→";
     content: "→" / "";
-    margin-inline-start: var(--tc-space-2);
+    position: absolute;
+    inset-inline-start: calc(100% + 1px);
+    inline-size: 1.5rem;
+    top: 50%;
+    transform: translateY(-50%);
     color: var(--sl-color-gray-3);
   }
   .advisor .topology figcaption {
@@ -653,7 +758,7 @@ const topologies = Object.values(TOPOLOGIES).filter(
   }
   .advisor .columns {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
     gap: var(--tc-space-4) var(--tc-space-6);
   }
   .advisor .columns > * {
@@ -666,31 +771,65 @@ const topologies = Object.values(TOPOLOGIES).filter(
   .advisor .plain {
     margin: 0;
     padding-inline-start: 1.25rem;
+    list-style: disc;
   }
   .advisor .plain li + li {
     margin-top: var(--tc-space-2);
   }
-  .advisor .note {
-    margin-top: var(--tc-space-3);
+  .advisor .prerequisites {
     padding: var(--tc-space-3) var(--tc-space-4);
-    border: 1px solid var(--tc-status-info-border);
-    border-inline-start-width: 4px;
+    border: 1px solid var(--tc-border-default);
     border-radius: var(--tc-radius-card);
-    background: var(--tc-status-info-bg);
+    background: var(--tc-bg-surface);
   }
-  .advisor .note.caution {
-    border-color: var(--tc-status-warning-border);
-    background: var(--tc-status-warning-bg);
+  .advisor .prerequisites > :first-child {
+    margin-top: 0;
+    margin-bottom: var(--tc-space-2);
+    font-size: var(--sl-text-base);
   }
-  .advisor .note-label {
-    font-weight: 700;
+  .advisor .plan-details {
+    padding-block: var(--tc-space-3);
+    border-block-start: 1px solid var(--tc-border-default);
+  }
+  .advisor .plan-details summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .advisor .plan-details .plain {
+    margin-top: var(--tc-space-3);
+    color: var(--sl-color-gray-2);
   }
   .advisor .steps {
     margin: 0;
-    padding-inline-start: 1.5rem;
+    padding: 0;
+    list-style: none;
+    counter-reset: setup-step;
+    border: 1px solid var(--tc-border-default);
+    border-radius: var(--tc-radius-card);
+  }
+  .advisor .steps li {
+    position: relative;
+    counter-increment: setup-step;
+    padding: var(--tc-space-3) var(--tc-space-4) var(--tc-space-3) 3.25rem;
+  }
+  .advisor .steps li::before {
+    content: counter(setup-step);
+    position: absolute;
+    inset-inline-start: var(--tc-space-3);
+    top: var(--tc-space-3);
+    display: grid;
+    place-items: center;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    border: 1px solid var(--tc-border-default);
+    border-radius: 50%;
+    font-size: var(--sl-text-sm);
+    font-weight: 600;
+    color: var(--sl-color-white);
+    background: var(--tc-bg-surface);
   }
   .advisor .steps li + li {
-    margin-top: var(--tc-space-3);
+    border-top: 1px solid var(--tc-border-default);
   }
   .advisor .steps a {
     font-weight: 600;
@@ -699,14 +838,33 @@ const topologies = Object.values(TOPOLOGIES).filter(
     margin: var(--tc-space-1) 0 0;
     color: var(--sl-color-gray-2);
   }
+  .advisor .step-guidance {
+    margin: var(--tc-space-2) 0 0;
+    padding-inline-start: var(--tc-space-3);
+    border-inline-start: 2px solid var(--tc-border-strong);
+    color: var(--sl-color-white);
+    font-size: var(--sl-text-sm);
+  }
   .advisor .later {
     margin-top: var(--tc-space-6);
     padding: var(--tc-space-4);
     border: 1px solid var(--tc-border-default);
     border-radius: var(--tc-radius-card);
   }
+  .advisor .later > h3 {
+    margin-top: 0;
+  }
+  .advisor .your-answers {
+    margin-top: var(--tc-space-6);
+    border-block: 1px solid var(--tc-border-default);
+    padding: var(--tc-space-3) 0;
+  }
+  .advisor .your-answers summary {
+    font-weight: 600;
+    cursor: pointer;
+  }
   .advisor .answers {
-    margin: 0;
+    margin: var(--tc-space-2) 0 0;
   }
   .advisor .answers > div {
     padding-block: var(--tc-space-2);
@@ -722,7 +880,9 @@ const topologies = Object.values(TOPOLOGIES).filter(
   }
   .advisor .copy-status {
     margin-top: var(--tc-space-3);
-    min-height: 1.5rem;
+  }
+  .advisor .copy-status:empty {
+    margin: 0;
   }
   .advisor .copy-fallback {
     inline-size: 100%;
@@ -738,17 +898,28 @@ const topologies = Object.values(TOPOLOGIES).filter(
     .advisor .route {
       flex-direction: column;
     }
+    .advisor .route li {
+      flex: none;
+    }
     .advisor .route li:not(:last-child)::after {
       content: "↓";
       content: "↓" / "";
+      inset-inline-start: 50%;
+      top: calc(100% + 1px);
+      inline-size: 1.5rem;
+      transform: translateX(-50%);
     }
-    .advisor .btn {
-      flex: 1 1 100%;
+    .advisor .stages {
+      font-size: 0.75rem;
+      gap: var(--tc-space-1);
+    }
+    .advisor .question-form .btn {
+      padding-inline: var(--tc-space-3);
     }
   }
   @media (prefers-reduced-motion: no-preference) {
     .advisor .choice {
-      transition: border-color var(--tc-motion-fast, 120ms);
+      transition: border-color var(--tc-motion-fast, 120ms), background-color var(--tc-motion-fast, 120ms);
     }
   }
 </style>

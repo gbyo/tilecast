@@ -276,6 +276,9 @@ contract instead of restating it.
 info:
   title: ${name} plugin API
   version: "1"
+  license:
+    name: Apache-2.0
+    identifier: Apache-2.0
 paths: {}
 `,
     );
