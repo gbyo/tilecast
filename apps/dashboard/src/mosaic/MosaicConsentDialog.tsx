@@ -25,7 +25,7 @@ import { mosaicKeys } from "@/data/mosaic";
 import { apiErrorMessage } from "@/i18n";
 import { MosaicCategoryFields } from "./MosaicCategoryFields";
 import { MosaicReportPreview } from "./MosaicReportPreview";
-import { MosaicMark } from "./MosaicMark";
+import { MosaicLogo } from "./MosaicLogo";
 import { Spinner } from "@/components/ui/spinner";
 
 /**
@@ -100,11 +100,9 @@ export function MosaicConsentDialog({
       <DialogContent className="flex max-h-[calc(100dvh-2rem)] max-w-lg flex-col gap-0 overflow-hidden p-0">
         <div className="min-h-0 overflow-y-auto overscroll-contain">
           <DialogHeader className="gap-2 bg-linear-to-b from-violet-100/60 to-popover px-5 pt-5 pb-2 sm:px-6 sm:pt-6 dark:from-violet-950/40">
-            <div className="flex items-center gap-2 pe-10">
-              <MosaicMark className="size-8" />
-              <span className="text-sm font-medium text-violet-800 dark:text-violet-300">
-                {t("mosaic.title")}
-              </span>
+            <div className="flex items-center pe-10">
+              <MosaicLogo className="w-36" />
+              <span className="sr-only">{t("mosaic.title")}</span>
             </div>
             <DialogTitle className="text-xl leading-snug font-semibold">
               {t("mosaic.dialog.title")}
