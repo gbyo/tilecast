@@ -11,6 +11,8 @@ import android.provider.Settings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Job
@@ -65,12 +67,13 @@ object PlayerUpdateInstallPolicy {
  */
 internal suspend fun <T> blockingIo(block:()->T):T=withContext(Dispatchers.IO+NonCancellable){block()}
 
-/** Lets one install handoff run at a time; a second approval while one runs is refused. */
+/** Lets one install handoff finish once started; a second approval while one runs is refused. */
 internal class InstallHandoffGate {
     private val busy=java.util.concurrent.atomic.AtomicBoolean(false)
     suspend fun <T> runExclusive(block:suspend()->T):T?{
+        currentCoroutineContext().ensureActive()
         if(!busy.compareAndSet(false,true))return null
-        try{return block()}finally{busy.set(false)}
+        try{return withContext(NonCancellable){block()}}finally{busy.set(false)}
     }
 }
 
@@ -214,10 +217,11 @@ class PlayerUpdateManager(private val app:Application,private val api:TilecastAp
             if(server!=null&&credential!=null)runCatching{api.updateStatus(server,credential,state.deploymentId,"ready",state.downloadedBytes,"granted","delayed_by_takeover")}
             return@runExclusive delayed
         }
-        announce(state.copy(state="installing",message="Preparing the update for Android",installReady=false))
-        if(!install(state)){announce(state);return@runExclusive null}
+        val preparing=state.copy(state="installing",message="Preparing the update for Android",installReady=false)
+        announce(preparing)
+        if(!install(preparing)){announce(state);return@runExclusive null}
 
-        val installing=state.copy(state="installing",message="Complete installation in the Android prompt")
+        val installing=preparing.copy(message="Complete installation in the Android prompt")
         persist(installing)
         if(server!=null&&credential!=null)runCatching{api.updateStatus(server,credential,state.deploymentId,"installing",state.downloadedBytes,"granted","system_installer_started")}
         installing
@@ -292,7 +296,7 @@ class PlayerUpdateManager(private val app:Application,private val api:TilecastAp
             reliability.edit().putBoolean("update-active",true).putBoolean("update-relaunch-requested",true).putInt("update-relaunch-attempts",0).apply()
             installer.openSession(sessionId).use{session->apk.inputStream().use{input->session.openWrite("tilecast-player.apk",0,apk.length()).use{output->input.copyTo(output);session.fsync(output)}};val intent=Intent(app,UpdateInstallReceiver::class.java);val pending=PendingIntent.getBroadcast(app,sessionId,intent,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE);session.commit(pending.intentSender)}
             store.edit().remove("staging").remove("staging-session").apply()
-            persist(state.copy(state="installing",message="Android installer is preparing the update"));true
+            persist(state.copy(state="installing",message="Android installer is preparing the update",installReady=false));true
         }.getOrDefault(false)
         if(!started){
             store.edit().remove("staging").remove("staging-session").apply()

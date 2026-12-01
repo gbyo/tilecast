@@ -7,6 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -59,6 +60,20 @@ class PlayerUpdateManagerTest {
         assertEquals(null,gate.runExclusive{"second"})
         finish.complete(Unit)
         assertEquals("first",first.await())
+        assertEquals("third",gate.runExclusive{"third"})
+    }
+    @Test fun cancelledApprovalFinishesHandoffBeforeReleasingTheGate()=runBlocking{
+        val gate=InstallHandoffGate()
+        val started=CompletableDeferred<Unit>()
+        val finish=CompletableDeferred<Unit>()
+        val reported=CompletableDeferred<Unit>()
+        val approval=launch{gate.runExclusive{started.complete(Unit);finish.await();reported.complete(Unit)}}
+        started.await()
+        approval.cancel()
+        assertEquals(null,gate.runExclusive{"second"})
+        finish.complete(Unit)
+        approval.join()
+        assertTrue(reported.isCompleted)
         assertEquals("third",gate.runExclusive{"third"})
     }
     private val interrupted=UpdateUiState("deployment","0.8.0","0.9.0","installing",100,100,"Installing verified player update",releaseId="release",artifactId="artifact",expectedSha256="a".repeat(64),expectedVersionCode=9,exactPath="/updates/release-artifact.apk")
