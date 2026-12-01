@@ -37,6 +37,7 @@ import (
 	"github.com/tilecast/tilecast/apps/supervisor/internal/jobs"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/runtime"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/secrets"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/setupcode"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/state"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/supervisor"
 )
@@ -246,6 +247,13 @@ func newHarness(t *testing.T, ctx context.Context, docker *client.Client, server
 		if _, err := secretStore.Ensure(name, 32); err != nil {
 			t.Fatal(err)
 		}
+	}
+	_, setupCode, err := setupcode.Issue(time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := secretStore.Put(secrets.SetupCode, setupCode); err != nil {
+		t.Fatal(err)
 	}
 	suffix := make([]byte, 4)
 	_, _ = rand.Read(suffix)

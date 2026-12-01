@@ -1,0 +1,394 @@
+#!/usr/bin/env bash
+# Tilecast Managed installer.
+#
+# This script prepares a supported Debian or Ubuntu host, installs the
+# tilecast-supervisor package of one Tilecast release, and hands the
+# installation to the Supervisor. The Supervisor verifies the release
+# against the signed Tilecast Managed release metadata (TUF) and the Server
+# image against its Sigstore attestation before anything runs.
+#
+# The release workflow writes the release version and the SHA-256 of each
+# package into the values below. Every Tilecast release publishes its own
+# copy of this script with a Sigstore attestation; see
+# https://tilecast.org/administration/managed/ for download-and-inspect
+# instructions.
+#
+# Running this script again is safe: it resumes an interrupted
+# installation and never replaces existing secrets, data, or a working
+# Docker Engine.
+set -euo pipefail
+
+TILECAST_VERSION='@TILECAST_VERSION@'
+TILECAST_PACKAGE_SHA256_AMD64='@TILECAST_PACKAGE_SHA256_AMD64@'
+TILECAST_PACKAGE_SHA256_ARM64='@TILECAST_PACKAGE_SHA256_ARM64@'
+TILECAST_RELEASES='https://github.com/gbyo/tilecast/releases/download'
+
+MIN_MEMORY_MB=1800
+MIN_DISK_GB=10
+DOCKER_MIN_API=1.44
+
+say() { printf '\033[1m==>\033[0m %s\n' "$*"; }
+note() { printf '    %s\n' "$*"; }
+warn() { printf 'Tilecast: warning: %s\n' "$*" >&2; }
+fail() {
+  printf 'Tilecast: %s\n' "$*" >&2
+  exit 1
+}
+
+usage() {
+  cat <<'HELP'
+Install Tilecast Managed on this Debian or Ubuntu host.
+
+Usage: curl -fsSL https://tilecast.org/install.sh | sudo bash -s -- [options]
+       sudo bash install.sh [options]
+
+  --channel CHANNEL   Updates follow stable (default) or beta.
+  --port PORT         Host port for Tilecast (default: 8080).
+  --bind ADDR:PORT    Publish Tilecast on this host address. Repeat for more.
+                      Default: 127.0.0.1 and the private LAN address of the
+                      default route. A public address is never chosen.
+  --public-url URL    Address that browsers and Players use.
+  --install-docker    Install Docker Engine from Docker's official repository
+                      when it is missing, without asking.
+  --yes               Do not ask questions. Without --install-docker, a
+                      missing Docker Engine stops the installation.
+  --help              Show this help.
+
+Supported: Debian 12 and 13, Ubuntu 22.04 and 24.04, on amd64 or arm64.
+The installer never replaces a working Docker installation, never adds an
+account to the docker group, never changes firewall rules, and never
+modifies other Docker projects.
+HELP
+}
+
+# --- host checks ---------------------------------------------------------
+
+require_root() {
+  [[ ${EUID:-$(id -u)} -eq 0 ]] || fail "Run the installer as root, for example with sudo."
+}
+
+detect_host() {
+  [[ -r /etc/os-release ]] || fail "This host has no /etc/os-release. Tilecast Managed supports Debian and Ubuntu."
+  # shellcheck disable=SC1091
+  . /etc/os-release
+  OS_ID=${ID:-}
+  OS_VERSION=${VERSION_ID:-}
+  OS_CODENAME=${VERSION_CODENAME:-}
+  case "$OS_ID:$OS_VERSION" in
+    debian:12 | debian:13 | ubuntu:22.04 | ubuntu:24.04) ;;
+    *) fail "${PRETTY_NAME:-This system} is not supported. Tilecast Managed supports Debian 12 and 13 and Ubuntu 22.04 and 24.04. Tilecast Container works on other hosts: https://tilecast.org/installation/" ;;
+  esac
+  command -v dpkg >/dev/null || fail "dpkg is missing."
+  ARCH=$(dpkg --print-architecture)
+  case "$ARCH" in
+    amd64) PACKAGE_SHA256=$TILECAST_PACKAGE_SHA256_AMD64 ;;
+    arm64) PACKAGE_SHA256=$TILECAST_PACKAGE_SHA256_ARM64 ;;
+    *) fail "The $ARCH architecture is not supported. Tilecast Managed supports amd64 and arm64." ;;
+  esac
+  [[ -d /run/systemd/system ]] || fail "systemd is not running as the init system. Tilecast Managed needs systemd."
+  say "Host: ${PRETTY_NAME:-$OS_ID $OS_VERSION} ($ARCH)"
+}
+
+check_resources() {
+  local memory_kb disk_kb
+  memory_kb=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
+  ((memory_kb / 1024 >= MIN_MEMORY_MB)) || fail "This host has $((memory_kb / 1024)) MB of memory. Tilecast needs at least 2 GB."
+  mkdir -p /var/lib
+  disk_kb=$(df -Pk /var/lib | awk 'NR == 2 {print $4}')
+  ((disk_kb / 1024 / 1024 >= MIN_DISK_GB)) || fail "Only $((disk_kb / 1024 / 1024)) GB is free in /var/lib. Tilecast needs at least $MIN_DISK_GB GB for images, the database, and media."
+  local url
+  for url in https://ghcr.io/v2/ https://github.com/; do
+    curl -fsS -o /dev/null --max-time 20 -I "$url" 2>/dev/null ||
+      curl -sS -o /dev/null --max-time 20 -w '%{http_code}' "$url" 2>/dev/null | grep -qE '^(2|3|401)' ||
+      fail "This host cannot reach $url. Check the network, proxy, and DNS settings."
+  done
+}
+
+# --- Docker Engine -------------------------------------------------------
+
+version_at_least() {
+  [[ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | head -n1)" == "$2" ]]
+}
+
+ensure_docker() {
+  if command -v docker >/dev/null 2>&1; then
+    local api
+    if ! api=$(docker version --format '{{.Server.APIVersion}}' 2>/dev/null); then
+      fail "Docker is installed, but its Engine does not answer. Start it (systemctl start docker) and run the installer again. The installer does not replace an existing Docker installation."
+    fi
+    version_at_least "$api" "$DOCKER_MIN_API" ||
+      fail "Docker Engine API $api is older than $DOCKER_MIN_API (Docker 25). Update Docker with your package manager, then run the installer again."
+    say "Docker Engine: API $api"
+    return
+  fi
+  if [[ $INSTALL_DOCKER != yes ]]; then
+    if [[ $ASSUME_YES == yes ]] || ! { : </dev/tty; } 2>/dev/null; then
+      fail "Docker Engine is not installed. Run the installer again with --install-docker to install it from Docker's official repository."
+    fi
+    local answer
+    printf 'Docker Engine is not installed. Install it from download.docker.com now? [y/N] ' >/dev/tty
+    read -r answer </dev/tty || answer=
+    [[ $answer == y || $answer == Y || $answer == yes ]] || fail "Install Docker Engine, then run the installer again."
+  fi
+  install_docker
+}
+
+# Docker's documented apt repository installation. The repository key is
+# checked against Docker's published fingerprint before apt trusts it.
+install_docker() {
+  local keyring=/etc/apt/keyrings/docker.asc fingerprint=9DC858229FC7DD38854AE2D88D81803C0EBFCD88
+  say "Installing Docker Engine from download.docker.com"
+  export DEBIAN_FRONTEND=noninteractive
+  apt-get update -qq
+  apt-get install -y -qq ca-certificates curl gnupg >/dev/null
+  install -m 0755 -d /etc/apt/keyrings
+  curl -fsSL "https://download.docker.com/linux/$OS_ID/gpg" -o "$keyring.new"
+  if ! gpg --show-keys --with-colons "$keyring.new" 2>/dev/null | grep -q "^fpr:::::::::$fingerprint:"; then
+    rm -f "$keyring.new"
+    fail "The Docker repository key does not have Docker's published fingerprint. Nothing was installed."
+  fi
+  mv "$keyring.new" "$keyring"
+  chmod a+r "$keyring"
+  printf 'Types: deb\nURIs: https://download.docker.com/linux/%s\nSuites: %s\nComponents: stable\nSigned-By: %s\n' \
+    "$OS_ID" "$OS_CODENAME" "$keyring" >/etc/apt/sources.list.d/docker.sources
+  apt-get update -qq
+  apt-get install -y -qq docker-ce docker-ce-cli containerd.io >/dev/null
+  systemctl enable --now docker.service >/dev/null
+  docker version --format '{{.Server.APIVersion}}' >/dev/null || fail "Docker Engine did not start."
+  note "Docker Engine installed. No account was added to the docker group."
+}
+
+# --- existing installations ----------------------------------------------
+
+STATE_FILE=/var/lib/tilecast/supervisor.db
+
+check_existing() {
+  if [[ -f $STATE_FILE ]]; then
+    RESUME=yes
+    say "Found an existing Tilecast Managed installation. Resuming it."
+    return
+  fi
+  local foreign
+  foreign=$(docker ps -aq --filter label=com.docker.compose.project=tilecast 2>/dev/null || true)
+  if [[ -n $foreign ]] || docker volume inspect tilecast_postgres_data >/dev/null 2>&1; then
+    fail "This host already runs Tilecast in Docker Compose project \"tilecast\" (Tilecast Container). The installer does not change it. Moving it to Tilecast Managed needs adoption, which is not available yet; keep using Tilecast Container."
+  fi
+}
+
+# --- network --------------------------------------------------------------
+
+private_ipv4() {
+  local a b c d
+  [[ $1 =~ ^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$ ]] || return 1
+  a=${BASH_REMATCH[1]} b=${BASH_REMATCH[2]} c=${BASH_REMATCH[3]} d=${BASH_REMATCH[4]}
+  ((a <= 255 && b <= 255 && c <= 255 && d <= 255)) || return 1
+  ((a == 10 || (a == 172 && b >= 16 && b <= 31) || (a == 192 && b == 168) || (a == 100 && b >= 64 && b <= 127)))
+}
+
+choose_bindings() {
+  if ((${#BINDINGS[@]} > 0)); then
+    return
+  fi
+  BINDINGS=("127.0.0.1:$PORT")
+  local lan
+  lan=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "src") {print $(i + 1); exit}}')
+  if [[ -n $lan ]] && private_ipv4 "$lan"; then
+    BINDINGS+=("$lan:$PORT")
+    LAN_ADDRESS=$lan
+  elif [[ -n $lan ]]; then
+    warn "$lan is a public address. Tilecast stays on 127.0.0.1 until you finish setup and configure access."
+  fi
+}
+
+check_ports() {
+  [[ $RESUME == yes ]] && return
+  local binding address port listeners
+  listeners=$(ss -Hltn 2>/dev/null | awk '{print $4}')
+  for binding in "${BINDINGS[@]}"; do
+    address=${binding%:*}
+    port=${binding##*:}
+    if grep -qE "^(\\*|0\\.0\\.0\\.0|\\[::\\]|${address//./\\.}):${port}\$" <<<"$listeners"; then
+      fail "Port $port on $address is already in use. Choose another port with --port."
+    fi
+  done
+}
+
+# --- package --------------------------------------------------------------
+
+install_package() {
+  local installed
+  installed=$(dpkg-query -W -f '${Status} ${Version}' tilecast-supervisor 2>/dev/null || true)
+  if [[ -n $PACKAGE_FILE ]]; then
+    warn "Installing the local package $PACKAGE_FILE without release verification (development only)."
+    apt_install "$PACKAGE_FILE"
+    return
+  fi
+  [[ $TILECAST_VERSION != @* && $PACKAGE_SHA256 != @* ]] ||
+    fail "This copy of the installer has no release values. Download the installer of a published release."
+  if [[ $installed == "install ok installed ${TILECAST_VERSION/-/\~}" ]]; then
+    say "tilecast-supervisor $TILECAST_VERSION is already installed"
+    return
+  fi
+  local name="tilecast-supervisor_${TILECAST_VERSION}_${ARCH}.deb"
+  DOWNLOAD_DIR=$(mktemp -d)
+  trap 'rm -rf "$DOWNLOAD_DIR"' EXIT
+  say "Downloading tilecast-supervisor $TILECAST_VERSION"
+  curl -fsSL --proto '=https' --tlsv1.2 -o "$DOWNLOAD_DIR/$name" "$TILECAST_RELEASES/v$TILECAST_VERSION/$name"
+  echo "$PACKAGE_SHA256  $DOWNLOAD_DIR/$name" | sha256sum --check --status ||
+    fail "The downloaded package does not match this release. Nothing was installed."
+  apt_install "$DOWNLOAD_DIR/$name"
+}
+
+apt_install() {
+  say "Installing the Tilecast Supervisor package"
+  DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "$(realpath "$1")" >/dev/null
+}
+
+# --- provisioning ---------------------------------------------------------
+
+provision() {
+  local arguments=(init --channel "$CHANNEL")
+  local binding
+  for binding in "${BINDINGS[@]}"; do
+    arguments+=(--bind "$binding")
+  done
+  [[ -n $PUBLIC_URL ]] && arguments+=(--public-url "$PUBLIC_URL")
+  if [[ -n $DEVELOPMENT_IMAGES ]]; then
+    arguments+=(--allow-unverified-images --version "$TILECAST_VERSION"
+      --server-image "${DEVELOPMENT_IMAGES%%,*}" --postgres-image "${DEVELOPMENT_IMAGES#*,}")
+  else
+    arguments+=(--version "$TILECAST_VERSION")
+  fi
+  say "Verifying the release and provisioning the deployment"
+  # The setup code exists only in this output. It is kept in memory and
+  # shown again at the end.
+  local output
+  if ! output=$(tilecast-supervisor "${arguments[@]}" 2>&1); then
+    printf '%s\n' "$output" >&2
+    fail "Provisioning failed. Fix the problem above and run the installer again."
+  fi
+  printf '%s\n' "$output" | grep -v '^Setup code:' | sed 's/^/    /'
+  SETUP_CODE=$(printf '%s\n' "$output" | sed -n 's/^Setup code: //p')
+}
+
+start_and_wait() {
+  say "Starting Tilecast"
+  systemctl enable --now tilecast-supervisor.socket tilecast-supervisor.service >/dev/null
+  local deadline=$((SECONDS + 1200)) status output
+  while :; do
+    status=0
+    output=$(tilecast-admin --quiet --timeout 30s repair 2>&1) || status=$?
+    case $status in
+      0) break ;;
+      3 | 4) ;; # Supervisor starting, or its startup reconcile is running.
+      *)
+        printf '%s\n' "$output" >&2
+        tilecast-admin doctor || true
+        fail "Tilecast did not become ready. The details are above; see also: journalctl -u tilecast-supervisor"
+        ;;
+    esac
+    ((SECONDS < deadline)) || fail "Tilecast did not become ready in 20 minutes. Check: tilecast-admin status"
+    sleep 5
+  done
+  note "Tilecast Server is ready."
+}
+
+ensure_setup_code() {
+  [[ -n $SETUP_CODE ]] && return
+  local output status=0
+  output=$(tilecast-admin --quiet setup-code --yes 2>&1) || status=$?
+  if ((status == 0)); then
+    SETUP_CODE=$(printf '%s\n' "$output" | sed -n 's/^Setup code: //p')
+  elif grep -q 'already complete' <<<"$output"; then
+    SETUP_DONE=yes
+  else
+    warn "Could not issue a setup code: $output"
+  fi
+}
+
+summary() {
+  local origin
+  if [[ -n $PUBLIC_URL ]]; then
+    origin=$PUBLIC_URL
+  elif [[ -n $LAN_ADDRESS ]]; then
+    origin="http://$LAN_ADDRESS:$PORT"
+  else
+    origin="http://127.0.0.1:$PORT"
+  fi
+  echo
+  say "Tilecast is installed."
+  echo
+  if [[ $SETUP_DONE == yes ]]; then
+    note "Open $origin and sign in."
+  else
+    note "Open $origin to create your organization and Owner account."
+    [[ -n $SETUP_CODE ]] && note "Setup code: $SETUP_CODE   (valid for 24 hours, used once)"
+    note "Lost the code? Run: sudo tilecast-admin setup-code"
+  fi
+  if [[ -z $LAN_ADDRESS && -z $PUBLIC_URL ]]; then
+    note "Tilecast listens only on this host. From another computer, open an SSH tunnel:"
+    note "  ssh -L $PORT:127.0.0.1:$PORT <user>@<this-host>   then open http://localhost:$PORT"
+  fi
+  echo
+  note "Status: sudo tilecast-admin status    Diagnostics: sudo tilecast-admin doctor"
+}
+
+main() {
+  CHANNEL=stable PORT=8080 PUBLIC_URL='' INSTALL_DOCKER=no ASSUME_YES=no RESUME=no
+  PACKAGE_FILE='' DEVELOPMENT_IMAGES='' SETUP_CODE='' SETUP_DONE=no LAN_ADDRESS='' DOWNLOAD_DIR=''
+  BINDINGS=()
+  while (($#)); do
+    case "$1" in
+      --help | -h)
+        usage
+        return 0
+        ;;
+      --install-docker) INSTALL_DOCKER=yes ;;
+      --yes | -y) ASSUME_YES=yes ;;
+      --channel | --port | --bind | --public-url | --package-file | --development-images)
+        [[ $# -ge 2 && -n $2 && $2 != --* ]] || fail "Missing value for $1."
+        case "$1" in
+          --channel) CHANNEL=$2 ;;
+          --port) PORT=$2 ;;
+          --bind) BINDINGS+=("$2") ;;
+          --public-url) PUBLIC_URL=$2 ;;
+          --package-file) PACKAGE_FILE=$2 ;;
+          --development-images) DEVELOPMENT_IMAGES=$2 ;;
+        esac
+        shift
+        ;;
+      *) fail "Unknown option $1. Run with --help." ;;
+    esac
+    shift
+  done
+  [[ $CHANNEL == stable || $CHANNEL == beta ]] || fail "--channel must be stable or beta."
+  if ! [[ $PORT =~ ^[1-9][0-9]{0,4}$ ]] || ((10#$PORT > 65535)); then
+    fail "--port must be a port number."
+  fi
+  if [[ -n $DEVELOPMENT_IMAGES && ( -z $PACKAGE_FILE || $DEVELOPMENT_IMAGES != *,* ) ]]; then
+    fail "--development-images SERVER,POSTGRES is for development and needs --package-file."
+  fi
+  if [[ -n $PACKAGE_FILE && $TILECAST_VERSION == @* ]]; then
+    TILECAST_VERSION=${TILECAST_DEVELOPMENT_VERSION:-0.0.0}
+  fi
+
+  require_root
+  detect_host
+  check_resources
+  ensure_docker
+  check_existing
+  choose_bindings
+  check_ports
+  install_package
+  if [[ $RESUME == yes ]]; then
+    # init holds the state file lock. The containers keep running while
+    # the Supervisor is stopped.
+    systemctl stop tilecast-supervisor.socket tilecast-supervisor.service 2>/dev/null || true
+  fi
+  provision
+  start_and_wait
+  ensure_setup_code
+  summary
+}
+
+main "$@"

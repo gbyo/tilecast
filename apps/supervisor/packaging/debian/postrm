@@ -1,0 +1,23 @@
+#!/bin/sh
+# Tilecast Supervisor package: post-removal.
+#
+# Purge removes only caches that the Supervisor can download again. It
+# keeps /etc/tilecast (the database password and the Presentation Network
+# key), /var/lib/tilecast/supervisor.db, and the Docker volumes, because
+# the Tilecast database and media cannot be read without them. See
+# https://tilecast.org/administration/managed/ to remove Tilecast and its
+# data completely.
+set -e
+
+case "$1" in
+purge)
+	rm -rf /var/lib/tilecast/release
+	if [ -d /etc/tilecast ] || [ -d /var/lib/tilecast ]; then
+		echo "tilecast-supervisor: kept /etc/tilecast, /var/lib/tilecast, and the Tilecast Docker volumes. They hold your Tilecast data and its keys." >&2
+	fi
+	;;
+esac
+if [ -d /run/systemd/system ]; then
+	systemctl daemon-reload >/dev/null 2>&1 || true
+fi
+exit 0

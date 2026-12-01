@@ -1,0 +1,74 @@
+# nFPM definition of the tilecast-supervisor Debian package.
+# build-deb.sh supplies VERSION and DEB_ARCH and runs nFPM in a staging
+# directory that holds bin/, the files below, and LICENSE.
+#
+# The package owns the binaries, the systemd units, and the sysusers and
+# tmpfiles definitions. It never owns mutable installation state:
+# /etc/tilecast and /var/lib/tilecast hold data that the Supervisor writes,
+# and package removal keeps them. Supervisor self-upgrades install this
+# same package with dpkg, so there is one owner for every file.
+name: tilecast-supervisor
+arch: ${DEB_ARCH}
+platform: linux
+version: ${VERSION}
+version_schema: semver
+section: admin
+priority: optional
+maintainer: Tilecast <hello@tilecast.org>
+vendor: Tilecast
+homepage: https://tilecast.org
+license: AGPL-3.0-only
+description: |-
+  Host service for Tilecast Managed
+  The Tilecast Supervisor installs, runs, verifies, and repairs a Tilecast
+  Server and its PostgreSQL database on this host through the Docker
+  Engine. tilecast-admin is its local administration command.
+
+depends:
+  - systemd
+  - ca-certificates
+recommends:
+  - docker-ce | docker.io
+
+contents:
+  - src: ./bin/tilecast-supervisor
+    dst: /usr/bin/tilecast-supervisor
+    file_info:
+      mode: 0755
+  - src: ./bin/tilecast-admin
+    dst: /usr/bin/tilecast-admin
+    file_info:
+      mode: 0755
+  - src: ./systemd/tilecast-supervisor.service
+    dst: /usr/lib/systemd/system/tilecast-supervisor.service
+    file_info:
+      mode: 0644
+  - src: ./systemd/tilecast-supervisor.socket
+    dst: /usr/lib/systemd/system/tilecast-supervisor.socket
+    file_info:
+      mode: 0644
+  - src: ./sysusers.d/tilecast.conf
+    dst: /usr/lib/sysusers.d/tilecast.conf
+    file_info:
+      mode: 0644
+  - src: ./tmpfiles.d/tilecast.conf
+    dst: /usr/lib/tmpfiles.d/tilecast.conf
+    file_info:
+      mode: 0644
+  - src: ./bin/completions/tilecast-admin.bash
+    dst: /usr/share/bash-completion/completions/tilecast-admin
+    file_info:
+      mode: 0644
+  - src: ./LICENSE
+    dst: /usr/share/doc/tilecast-supervisor/copyright
+    file_info:
+      mode: 0644
+
+scripts:
+  postinstall: ./debian/postinst
+  preremove: ./debian/prerm
+  postremove: ./debian/postrm
+
+deb:
+  fields:
+    Bugs: https://github.com/gbyo/tilecast/issues
