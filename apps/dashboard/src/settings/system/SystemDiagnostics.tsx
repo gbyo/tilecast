@@ -14,6 +14,7 @@ import {
   installationKeys,
   installationQueries,
   isReconnecting,
+  jobBusy,
   jobFinished,
 } from "../../data/installation";
 import { apiErrorMessage, useFormatLocale } from "../../i18n";
@@ -430,9 +431,7 @@ export function SystemDiagnostics() {
   const busy =
     operation.pending ||
     (data?.maintenance ?? false) ||
-    (watched !== undefined &&
-      !jobFinished(watchedQuery.data) &&
-      (!watchedQuery.error || isReconnecting(watchedQuery.error)));
+    jobBusy(watched, watchedQuery.data, watchedQuery.error);
   const issues = sortIssues(data?.issues ?? []);
 
   const startRepair = async (kind: Repair, issue?: ManagedIssue) => {

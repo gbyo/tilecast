@@ -286,7 +286,7 @@
     "errors": {
       "apply_failed": "Les services n’ont pas commencé.",
       "verify_failed": "Tilecast n'est pas prêt à temps.",
-      "change_rolled_back": "Tilecast n'est pas prêt avec les nouvelles paramètres, donc les paramètres antérieurs ont été restaurés.",
+      "change_rolled_back": "La modification n’a pas abouti ; les paramètres précédents ont été restaurés.",
       "rollback_failed": "Le changement a échoué et les paramètres antérieurs ne pouvaient pas être restaurés.",
       "interrupted": "La police s'est arrêtée avant que cette opération ne soit terminée.",
       "docker_unavailable": "Le conteneur n’a pas répondu.",

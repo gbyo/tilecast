@@ -120,11 +120,12 @@ func run(parent context.Context, options *globalOptions) error {
 	service := supervisor.New(store, secretStore, engine, manager, logger, supervisor.Paths{
 		StateDir: options.stateDir, SecretsDir: options.secretsDir(), RuntimeDir: filepath.Dir(options.socket),
 	})
-	if _, err := service.RecoverEmailChange(); err != nil {
-		return fmt.Errorf("recover email configuration: %w", err)
-	}
 	if err := service.InterruptUnfinished(); err != nil {
 		return err
+	}
+	if err := service.RecoverSettings(); err != nil {
+		// Keep the local management socket available for repair.
+		logger.Error("recover uncommitted settings", "error", err)
 	}
 
 	serverSocketDir := ""

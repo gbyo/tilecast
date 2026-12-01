@@ -61,8 +61,8 @@ func (s *Supervisor) IssueSetupCode(ctx context.Context, requester string) (Issu
 	// The secret is replaced inside the job, so a busy Supervisor changes
 	// nothing and the old code keeps working.
 	job, err := s.jobs.Start(jobs.Request{Kind: JobSetupCode, Requester: requester, Generation: generation.Number}, func(ctx context.Context, report *jobs.Reporter) error {
-		if s.secrets.Exists(secrets.SMTPRollback) {
-			return &jobs.CodedError{Code: "rollback_failed", Message: "A previous email change needs repair"}
+		if err := s.requireRecoveredSettings(); err != nil {
+			return err
 		}
 		report.Phase("setup-code", 1)
 		if err := s.secrets.Replace(secrets.SetupCode, document); err != nil {

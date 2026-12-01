@@ -109,7 +109,7 @@ func (c EmailChange) prepare(current deployment.DesiredState) (deployment.Desire
 // the password secret, then a new generation, then reconciles and waits
 // for the Server to be ready. When the Server does not become ready, the
 // job restores the previous password and generation and reconciles again,
-// so a failed change never leaves Tilecast down.
+// so a failed change does not intentionally leave the new settings active.
 func (s *Supervisor) UpdateEmail(origin Origin, change EmailChange) (state.Job, error) {
 	current, err := s.store.Desired()
 	if errors.Is(err, state.ErrNotFound) {
@@ -121,36 +121,31 @@ func (s *Supervisor) UpdateEmail(origin Origin, change EmailChange) (state.Job, 
 	if current.Number != change.Revision {
 		return state.Job{}, fmt.Errorf("%w: the request was based on generation %d, the current one is %d", ErrRevisionConflict, change.Revision, current.Number)
 	}
-	next, err := change.prepare(current.Desired)
+	_, err = change.prepare(current.Desired)
 	if err != nil {
 		return state.Job{}, err
 	}
 	return s.jobs.Start(jobs.Request{Kind: JobEmailSettings, Requester: origin.Requester, Actor: origin.Actor, Generation: current.Number}, func(ctx context.Context, report *jobs.Reporter) error {
+		if err := s.requireRecoveredSettings(); err != nil {
+			return err
+		}
+		current, err := s.store.Desired()
+		if err != nil {
+			return err
+		}
+		if current.Number != change.Revision {
+			return &jobs.CodedError{Code: "revision_conflict", Message: "The installation configuration changed while this change was waiting"}
+		}
+		next, err := change.prepare(current.Desired)
+		if err != nil {
+			return err
+		}
 		report.Phase("prepare", 5)
-		// The maintenance slot is now held. Recheck the revision before
-		// touching any secret, and never overwrite an unfinished rollback.
-		pointers, err := s.store.Pointers()
+		rollback, err := s.beginSettingsChange(secrets.SMTPPassword, current.Number)
 		if err != nil {
 			return err
 		}
-		if pointers.Desired != current.Number {
-			return ErrRevisionConflict
-		}
-		if s.secrets.Exists(secrets.SMTPRollback) {
-			return &jobs.CodedError{Code: "rollback_failed", Message: "A previous email change needs repair"}
-		}
-		previousPassword, hadPassword, err := s.readOptionalSecret(secrets.SMTPPassword)
-		if err != nil {
-			return &jobs.CodedError{Code: "secret_read_failed", Message: "The current mail password could not be read", Err: err}
-		}
-		journal, err := json.Marshal(emailRollback{Generation: current.Number, Password: previousPassword, HadPassword: hadPassword})
-		if err != nil {
-			return err
-		}
-		if err := s.secrets.Put(secrets.SMTPRollback, journal); err != nil {
-			return &jobs.CodedError{Code: "secret_write_failed", Message: "The email recovery record could not be stored", Err: err}
-		}
-		applyErr := func() error {
+		apply := func() error {
 			switch change.Password {
 			case PasswordReplace:
 				err = s.secrets.Replace(secrets.SMTPPassword, []byte(change.NewPassword))
@@ -168,106 +163,137 @@ func (s *Supervisor) UpdateEmail(origin Origin, change EmailChange) (state.Job, 
 			}
 			generation, err := s.store.PutDesiredAt(current.Number, next, "email settings changed")
 			if err != nil {
-				return err
+				if errors.Is(err, state.ErrRevisionConflict) {
+					return &jobs.CodedError{Code: "revision_conflict", Message: "The installation configuration changed while this change was waiting", Err: err}
+				}
+				return &jobs.CodedError{Code: "state_write_failed", Message: "The new configuration could not be stored", Err: err}
 			}
 			if err := report.Checkpoint(CheckpointGenerationSet); err != nil {
 				return err
 			}
 			return s.reconcile(ctx, report, generation)
-		}()
-		if applyErr == nil {
-			return s.secrets.Remove(secrets.SMTPRollback)
 		}
-		// Keep the journal on shutdown; startup recovers it before it
-		// accepts requests. Otherwise restore both the secret and desired
-		// state, then apply the recovered generation.
-		if ctx.Err() != nil {
-			return applyErr
-		}
-		report.Phase("rollback", 95)
-		rolledBack, err := s.RecoverEmailChange()
-		if err == nil && rolledBack {
-			var restored state.Generation
-			restored, err = s.store.Desired()
-			if err == nil {
-				err = s.reconcile(ctx, report, restored)
-			}
-		}
-		if err != nil {
-			_ = report.Checkpoint(CheckpointRollbackFailed)
-			return &jobs.CodedError{Code: "rollback_failed", Message: "The change failed and the previous configuration could not be restored. Run repair from Studio or tilecast-admin repair", Err: errors.Join(applyErr, err)}
-		}
-		if !rolledBack {
-			// Readiness was already committed; only recording the final
-			// checkpoint failed. The new configuration is valid.
-			return applyErr
-		}
-		_ = report.Checkpoint(CheckpointRolledBack)
-		return &jobs.CodedError{Code: "change_rolled_back", Message: "The previous email settings were restored", Err: applyErr}
+		return s.finishSettingsChange(ctx, report, rollback, apply())
 	})
 }
 
-func (s *Supervisor) readOptionalSecret(name string) ([]byte, bool, error) {
+func (s *Supervisor) readOptionalSecret(name string) ([]byte, error) {
 	value, err := s.secrets.Read(name)
 	if errors.Is(err, secrets.ErrNotFound) {
-		return nil, false, nil
+		return nil, nil
 	}
 	if err != nil {
-		return nil, false, err
+		return nil, err
 	}
-	return value, true, nil
+	return value, nil
 }
 
-// emailRollback is stored in the protected secret directory, not in bbolt.
-// It exists only until the new generation is known good or both the old
-// password and desired configuration are restored.
-type emailRollback struct {
-	Generation  uint64 `json:"generation"`
-	Password    []byte `json:"password,omitempty"`
-	HadPassword bool   `json:"hadPassword"`
+// settingsRollback is stored only in the protected secret directory, before
+// either the desired generation or the active secret changes.
+type settingsRollback struct {
+	Name       string `json:"name"`
+	Value      []byte `json:"value"`
+	Generation uint64 `json:"generation"`
 }
 
-// RecoverEmailChange resolves an interrupted email transaction before any
-// maintenance operation can apply its configuration. Call only at startup
-// before serving requests, or with the maintenance slot held.
-func (s *Supervisor) RecoverEmailChange() (bool, error) {
-	raw, exists, err := s.readOptionalSecret(secrets.SMTPRollback)
-	if err != nil || !exists {
-		return false, err
-	}
-	var rollback emailRollback
-	if err := json.Unmarshal(raw, &rollback); err != nil || rollback.Generation == 0 ||
-		rollback.HadPassword != (len(rollback.Password) > 0) {
-		return false, errors.New("invalid email recovery record")
-	}
-	pointers, err := s.store.Pointers()
+func (s *Supervisor) beginSettingsChange(name string, generation uint64) (settingsRollback, error) {
+	value, err := s.readOptionalSecret(name)
 	if err != nil {
-		return false, err
+		return settingsRollback{}, &jobs.CodedError{Code: "secret_read_failed", Message: "The current secret could not be read", Err: err}
 	}
-	// Only a NEW generation committed after this record was written can
-	// make the transaction successful. The previous generation may still
-	// be known good even though its password has already been replaced.
-	if pointers.Desired != rollback.Generation && pointers.KnownGood == pointers.Desired {
-		return false, s.secrets.Remove(secrets.SMTPRollback)
+	rollback := settingsRollback{Name: name, Value: value, Generation: generation}
+	raw, err := json.Marshal(rollback)
+	if err != nil {
+		return settingsRollback{}, err
+	}
+	if err := s.secrets.Put(secrets.SettingsRollback, raw); err != nil {
+		return settingsRollback{}, &jobs.CodedError{Code: "secret_write_failed", Message: "The recovery record could not be stored", Err: err}
+	}
+	return rollback, nil
+}
+
+// Other maintenance operations must not change the host while a prior
+// transaction needs recovery. Repair is the operation that restores it and
+// applies the recovered generation.
+func (s *Supervisor) requireRecoveredSettings() error {
+	_, err := s.secrets.Read(secrets.SettingsRollback)
+	if errors.Is(err, secrets.ErrNotFound) {
+		return nil
+	}
+	return &jobs.CodedError{Code: "rollback_failed", Message: "A previous change needs recovery. Run repair before making another change", Err: err}
+}
+
+// RecoverSettings restores an uncommitted change before accepting new work.
+// Startup reconcile then applies the restored generation.
+func (s *Supervisor) RecoverSettings() error {
+	raw, err := s.secrets.Read(secrets.SettingsRollback)
+	if errors.Is(err, secrets.ErrNotFound) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	var rollback settingsRollback
+	if err := json.Unmarshal(raw, &rollback); err != nil {
+		return errors.New("invalid settings recovery record")
+	}
+	return s.restoreSettings(rollback)
+}
+
+func (s *Supervisor) restoreSettings(rollback settingsRollback) error {
+	if rollback.Name != secrets.SMTPPassword && rollback.Name != secrets.ServerCredential {
+		return errors.New("invalid settings recovery secret")
 	}
 	previous, err := s.store.Generation(rollback.Generation)
 	if err != nil {
-		return false, err
+		return err
 	}
-	if rollback.HadPassword {
-		err = s.secrets.Replace(secrets.SMTPPassword, rollback.Password)
+	current, err := s.store.Desired()
+	if err != nil {
+		return err
+	}
+	if len(rollback.Value) != 0 {
+		err = s.secrets.Replace(rollback.Name, rollback.Value)
 	} else {
-		err = s.secrets.Remove(secrets.SMTPPassword)
+		err = s.secrets.Remove(rollback.Name)
 	}
 	if err != nil {
-		return false, err
+		return err
 	}
-	if pointers.Desired != rollback.Generation {
-		if _, err := s.store.PutDesiredAt(pointers.Desired, previous.Desired, "recover interrupted email change"); err != nil {
-			return false, err
+	if current.Number != previous.Number {
+		if _, err := s.store.PutDesiredAt(current.Number, previous.Desired, fmt.Sprintf("rollback of generation %d", current.Number)); err != nil {
+			return err
 		}
 	}
-	return true, s.secrets.Remove(secrets.SMTPRollback)
+	return s.secrets.Remove(secrets.SettingsRollback)
+}
+
+func (s *Supervisor) finishSettingsChange(ctx context.Context, report *jobs.Reporter, rollback settingsRollback, applyErr error) error {
+	if applyErr == nil {
+		// Readiness and all checkpoints succeeded. Removing the durable
+		// record commits the change.
+		// If unlink or directory sync fails after readiness, do not
+		// attempt a new rollback without a durable recovery record.
+		return s.secrets.Remove(secrets.SettingsRollback)
+	}
+	report.Phase("rollback", 95)
+	err := s.restoreSettings(rollback)
+	if err == nil && ctx.Err() == nil {
+		var restored state.Generation
+		restored, err = s.store.Desired()
+		if err == nil {
+			err = s.reconcile(ctx, report, restored)
+		}
+	}
+	if err != nil {
+		_ = report.Checkpoint(CheckpointRollbackFailed)
+		return &jobs.CodedError{Code: "rollback_failed", Message: "The change failed and the previous configuration could not be restored. Run repair from Studio or tilecast-admin repair", Err: errors.Join(applyErr, err)}
+	}
+	if ctx.Err() != nil {
+		return ctx.Err() // Startup will reconcile the restored generation.
+	}
+	_ = report.Checkpoint(CheckpointRolledBack)
+	return &jobs.CodedError{Code: "change_rolled_back", Message: "The change failed, so the previous settings were restored", Err: applyErr}
 }
 
 // RotateServerCredential replaces the Server credential and recreates the
@@ -282,49 +308,37 @@ func (s *Supervisor) RotateServerCredential(origin Origin) (state.Job, error) {
 		return state.Job{}, err
 	}
 	return s.jobs.Start(jobs.Request{Kind: JobServerCredential, Requester: origin.Requester, Actor: origin.Actor, Generation: generation.Number}, func(ctx context.Context, report *jobs.Reporter) error {
-		if s.secrets.Exists(secrets.SMTPRollback) {
-			return &jobs.CodedError{Code: "rollback_failed", Message: "A previous email change needs repair"}
+		if err := s.requireRecoveredSettings(); err != nil {
+			return err
 		}
-		report.Phase("server-credential", 1)
-		// A newer desired generation may have been committed just before
-		// this job acquired the maintenance slot. Never apply stale settings.
-		current, err := s.store.Desired()
+		generation, err := s.store.Desired()
 		if err != nil {
 			return err
 		}
-		if current.Number != generation.Number {
-			return &jobs.CodedError{Code: "revision_conflict", Message: "The deployment changed; retry credential rotation"}
+		if err := report.Generation(generation.Number); err != nil {
+			return err
 		}
-		previous, err := s.secrets.Read(secrets.ServerCredential)
-		if err != nil {
+		report.Phase("server-credential", 1)
+		if _, err := s.secrets.Ensure(secrets.ServerCredential, 32); err != nil {
 			return err
 		}
 		token, err := secrets.NewToken(32)
 		if err != nil {
 			return err
 		}
-		if err := s.secrets.Replace(secrets.ServerCredential, token); err != nil {
-			return &jobs.CodedError{Code: "secret_write_failed", Message: "The Server credential could not be stored", Err: err}
+		rollback, err := s.beginSettingsChange(secrets.ServerCredential, generation.Number)
+		if err != nil {
+			return err
 		}
-		applyErr := report.Checkpoint(CheckpointSecretStored)
-		if applyErr == nil {
-			applyErr = s.reconcile(ctx, report, current)
-		}
-		if applyErr == nil {
-			return nil
-		}
-		// A failed rotation must not permanently revoke the credential
-		// that the running Server was given. Restore it and converge the
-		// deployment to the old fingerprint, if the runtime is reachable.
-		if err := s.secrets.Replace(secrets.ServerCredential, previous); err != nil {
-			return &jobs.CodedError{Code: "rollback_failed", Message: "The previous Server credential could not be restored", Err: errors.Join(applyErr, err)}
-		}
-		if ctx.Err() == nil {
-			if err := s.reconcile(ctx, report, current); err != nil {
-				return &jobs.CodedError{Code: "rollback_failed", Message: "Credential restored but the Server could not be reconciled", Err: errors.Join(applyErr, err)}
+		apply := func() error {
+			if err := s.secrets.Replace(secrets.ServerCredential, token); err != nil {
+				return &jobs.CodedError{Code: "secret_write_failed", Message: "The Server credential could not be stored", Err: err}
 			}
+			if err := report.Checkpoint(CheckpointSecretStored); err != nil {
+				return err
+			}
+			return s.reconcile(ctx, report, generation)
 		}
-		_ = report.Checkpoint(CheckpointRolledBack)
-		return &jobs.CodedError{Code: "change_rolled_back", Message: "The previous Server credential was restored", Err: applyErr}
+		return s.finishSettingsChange(ctx, report, rollback, apply())
 	})
 }

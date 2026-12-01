@@ -241,6 +241,12 @@ type Reporter struct {
 // Logger returns the job logger.
 func (r *Reporter) Logger() *slog.Logger { return r.logger }
 
+// Generation records the generation selected after acquiring maintenance.
+func (r *Reporter) Generation(number uint64) error {
+	_, err := r.store.UpdateJob(r.jobID, func(j *state.Job) { j.Generation = number })
+	return err
+}
+
 // Phase records the current phase and its progress percentage.
 func (r *Reporter) Phase(name string, progress int) {
 	r.flush(true)

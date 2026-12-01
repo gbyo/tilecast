@@ -3,6 +3,8 @@ package supervisor_test
 import (
 	"encoding/json"
 	"errors"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/compose-spec/compose-go/v2/types"
@@ -151,7 +153,7 @@ func TestRotateServerCredential(t *testing.T) {
 // A crash can occur after the new password is durable but before the
 // desired generation or its readiness checkpoint is committed.
 func TestEmailRecoveryRestoresPasswordAfterCrash(t *testing.T) {
-	for _, stage := range []string{"secret-only", "desired-unverified", "committed"} {
+	for _, stage := range []string{"secret-only", "desired-unverified", "ready-before-commit"} {
 		t.Run(stage, func(t *testing.T) {
 			fixture := supervisortest.New(t)
 			job, err := fixture.Supervisor.UpdateEmail(supervisor.Local("test"), emailChange(t, fixture, "old.example.org", supervisor.PasswordReplace, "old password"))
@@ -167,11 +169,11 @@ func TestEmailRecoveryRestoresPasswordAfterCrash(t *testing.T) {
 			}
 			// This is the protected record that UpdateEmail writes before
 			// changing either the password or the generation.
-			recovery, err := json.Marshal(map[string]any{"generation": old.Number, "password": []byte("old password"), "hadPassword": true})
+			recovery, err := json.Marshal(map[string]any{"generation": old.Number, "name": secrets.SMTPPassword, "value": []byte("old password")})
 			if err != nil {
 				t.Fatal(err)
 			}
-			if err := fixture.Secrets.Put(secrets.SMTPRollback, recovery); err != nil {
+			if err := fixture.Secrets.Put(secrets.SettingsRollback, recovery); err != nil {
 				t.Fatal(err)
 			}
 			if err := fixture.Secrets.Replace(secrets.SMTPPassword, []byte("new password")); err != nil {
@@ -186,20 +188,16 @@ func TestEmailRecoveryRestoresPasswordAfterCrash(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if stage == "committed" {
+				if stage == "ready-before-commit" {
 					if err := fixture.Store.MarkApplied(generation.Number, true); err != nil {
 						t.Fatal(err)
 					}
 				}
 			}
-			rolledBack, err := fixture.Supervisor.RecoverEmailChange()
-			if err != nil || rolledBack != (stage != "committed") {
-				t.Fatalf("recovery = %v, %v", rolledBack, err)
+			if err := fixture.Supervisor.RecoverSettings(); err != nil {
+				t.Fatalf("recovery = %v", err)
 			}
 			wantPassword, wantHost := "old password", "old.example.org"
-			if stage == "committed" {
-				wantPassword, wantHost = "new password", "new.example.org"
-			}
 			password, err := fixture.Secrets.Read(secrets.SMTPPassword)
 			if err != nil || string(password) != wantPassword {
 				t.Fatal("recovery did not preserve the matching password")
@@ -208,11 +206,11 @@ func TestEmailRecoveryRestoresPasswordAfterCrash(t *testing.T) {
 			if err != nil || view.Email == nil || view.Email.Host != wantHost {
 				t.Fatalf("recovered view = %+v, %v", view, err)
 			}
-			if fixture.Secrets.Exists(secrets.SMTPRollback) {
+			if fixture.Secrets.Exists(secrets.SettingsRollback) {
 				t.Fatal("the recovery record was not removed")
 			}
-			if again, err := fixture.Supervisor.RecoverEmailChange(); again || err != nil {
-				t.Fatalf("repeated recovery = %v, %v", again, err)
+			if err := fixture.Supervisor.RecoverSettings(); err != nil {
+				t.Fatalf("repeated recovery = %v", err)
 			}
 		})
 	}
@@ -252,5 +250,68 @@ func TestFailedCredentialRotationRestoresPreviousToken(t *testing.T) {
 	current, err := fixture.Secrets.Read(secrets.ServerCredential)
 	if err != nil || string(current) != string(old) {
 		t.Fatal("previous credential was not restored")
+	}
+}
+
+func TestInterruptedCredentialRotationRestoresToken(t *testing.T) {
+	fixture := supervisortest.New(t)
+	job, err := fixture.Supervisor.Reconcile(supervisor.Local("test"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if done := fixture.WaitJob(t, job.ID); done.Status != state.JobSucceeded {
+		t.Fatalf("initial reconcile: %+v", done)
+	}
+	old, err := fixture.Secrets.Read(secrets.ServerCredential)
+	if err != nil {
+		t.Fatal(err)
+	}
+	generation, err := fixture.Store.Desired()
+	if err != nil {
+		t.Fatal(err)
+	}
+	record, err := json.Marshal(map[string]any{"generation": generation.Number, "name": secrets.ServerCredential, "value": old})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := fixture.Secrets.Put(secrets.SettingsRollback, record); err != nil {
+		t.Fatal(err)
+	}
+	if err := fixture.Secrets.Replace(secrets.ServerCredential, []byte("uncommitted")); err != nil {
+		t.Fatal(err)
+	}
+	if err := fixture.Supervisor.RecoverSettings(); err != nil {
+		t.Fatal(err)
+	}
+	current, err := fixture.Secrets.Read(secrets.ServerCredential)
+	if err != nil || string(current) != string(old) || fixture.Secrets.Exists(secrets.SettingsRollback) {
+		t.Fatal("the previous credential was not recovered")
+	}
+}
+
+func TestEmailRollbackReportsSecretRestorationFailure(t *testing.T) {
+	fixture := supervisortest.New(t)
+	job, err := fixture.Supervisor.UpdateEmail(supervisor.Local("test"), emailChange(t, fixture, "good.example.org", supervisor.PasswordReplace, "old"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	fixture.WaitJob(t, job.ID)
+	path := filepath.Join(filepath.Dir(fixture.StateDir), "secrets", secrets.SMTPPassword)
+	fixture.Engine.ApplyHook = func(_ *types.Project) error {
+		if err := os.Remove(path); err != nil {
+			return err
+		}
+		if err := os.Mkdir(path, 0o700); err != nil {
+			return err
+		}
+		return errors.New("apply failed")
+	}
+	job, err = fixture.Supervisor.UpdateEmail(supervisor.Local("test"), emailChange(t, fixture, "bad.example.org", supervisor.PasswordReplace, "new"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	result := fixture.WaitJob(t, job.ID)
+	if result.Error == nil || result.Error.Code != "rollback_failed" || !fixture.Secrets.Exists(secrets.SettingsRollback) {
+		t.Fatalf("rollback result = %+v", result)
 	}
 }

@@ -286,7 +286,7 @@
     "errors": {
       "apply_failed": "Os serviços não começaram.",
       "verify_failed": "Tilecast não se tornou pronto no tempo.",
-      "change_rolled_back": "Tilecast não se tornou pronto com as novas configurações, então as configurações anteriores foram restauradas.",
+      "change_rolled_back": "A alteração não foi concluída; as configurações anteriores foram restauradas.",
       "rollback_failed": "A mudança falhou e as configurações anteriores não poderiam ser restauradas.",
       "interrupted": "O supervisor parou antes que a operação terminasse.",
       "docker_unavailable": "O container não respondeu.",

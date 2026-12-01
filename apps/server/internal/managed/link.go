@@ -248,7 +248,9 @@ func (l *Link) Status(ctx context.Context) (Status, error) {
 	cancel()
 
 	l.statusMu.Lock()
-	l.statusPending = nil
+	if l.statusPending == pending {
+		l.statusPending = nil
+	}
 	pending.value, pending.err = value, err
 	if err == nil && l.statusGen == gen {
 		l.statusValue, l.statusAt = &value, l.now()
@@ -265,6 +267,7 @@ func (l *Link) ForgetStatus() {
 	}
 	l.statusMu.Lock()
 	l.statusGen++
+	l.statusPending = nil
 	l.statusValue = nil
 	l.statusAt = time.Time{}
 	l.statusMu.Unlock()

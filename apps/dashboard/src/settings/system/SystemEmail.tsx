@@ -13,9 +13,10 @@ import { useCapabilities } from "../../auth/capabilities";
 import {
   installationKeys,
   installationQueries,
-  isReconnecting,
+  jobBusy,
   jobFinished,
 } from "../../data/installation";
+import { notificationStatusKey } from "../../data/notifications";
 import { apiErrorMessage } from "../../i18n";
 import { Alert, AlertDescription } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
@@ -149,7 +150,7 @@ function ManagedEmailForm({
       void client.invalidateQueries({
         queryKey: installationKeys.configuration,
       });
-      void client.invalidateQueries({ queryKey: ["notification-status"] });
+      void client.invalidateQueries({ queryKey: notificationStatusKey });
     }
   }, [finished, job.data?.kind, client]);
   useEffect(() => form.reset(defaults(view)), [view, form]);
@@ -188,9 +189,7 @@ function ManagedEmailForm({
   const busy =
     maintenance ||
     operation.pending ||
-    (operation.jobId !== undefined &&
-      !finished &&
-      (!job.error || isReconnecting(job.error)));
+    jobBusy(operation.jobId, job.data, job.error);
 
   return (
     <form
@@ -392,7 +391,7 @@ function TestEmail() {
   const auth = useAuth();
   const [sentTo, setSentTo] = useState<string>();
   const status = useQuery({
-    queryKey: ["notification-status"],
+    queryKey: notificationStatusKey,
     queryFn: api.notificationStatus,
   });
   const send = useMutation({

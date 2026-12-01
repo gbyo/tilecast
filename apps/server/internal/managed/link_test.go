@@ -161,6 +161,8 @@ func TestValidateEmailChange(t *testing.T) {
 		"scheme":             func(c *managed.EmailChange) { c.Email.Host = "smtps://smtp.example.org" },
 		"port in host":       func(c *managed.EmailChange) { c.Email.Host = "smtp.example.org:465" },
 		"newline":            func(c *managed.EmailChange) { c.Email.Host = "smtp.example.org\nX=1" },
+		"zoned IPv6":         func(c *managed.EmailChange) { c.Email.Host = "fe80::1%eth0" },
+		"zoned IPv6 newline": func(c *managed.EmailChange) { c.Email.Host = "fe80::1%eth0\nX=1" },
 		"port":               func(c *managed.EmailChange) { c.Email.Port = 70000 },
 		"tls":                func(c *managed.EmailChange) { c.Email.TLS = "ssl" },
 		"plaintext over tls": func(c *managed.EmailChange) { c.Email.AllowPlaintextAuth = true },

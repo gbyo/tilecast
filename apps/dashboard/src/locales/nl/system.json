@@ -285,7 +285,7 @@
     "errors": {
       "apply_failed": "De diensten zijn niet gestart.",
       "verify_failed": "Tilecast werd niet op tijd klaar.",
-      "change_rolled_back": "Tilecast werd niet klaar met de nieuwe instellingen, dus de vorige instellingen werden hersteld.",
+      "change_rolled_back": "De wijziging kon niet worden voltooid; de vorige instellingen zijn hersteld.",
       "rollback_failed": "De wijziging mislukt en de vorige instellingen konden niet worden hersteld.",
       "interrupted": "De inspecteur stopte voordat deze operatie is voltooid.",
       "docker_unavailable": "De container runtime reageerde niet.",

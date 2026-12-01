@@ -37,6 +37,17 @@ export function jobFinished(job: Pick<ManagedJob, "status"> | undefined) {
   );
 }
 
+/** A posted job stays busy until a final result or a non-reconnecting error. */
+export function jobBusy(
+  id: string | undefined,
+  job: ManagedJob | undefined,
+  error: unknown,
+) {
+  return (
+    id !== undefined && !jobFinished(job) && (!error || isReconnecting(error))
+  );
+}
+
 /**
  * The Server itself is unreachable, usually because a maintenance job is
  * restarting it. Studio says it is reconnecting instead of failing. A

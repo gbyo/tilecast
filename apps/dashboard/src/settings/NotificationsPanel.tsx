@@ -8,6 +8,7 @@ import { Link } from "react-router";
 import { useAuth } from "../auth/AuthProvider";
 import { useCapabilities } from "../auth/capabilities";
 import { installationQueries } from "../data/installation";
+import { notificationStatusKey } from "../data/notifications";
 import { apiErrorMessage, useFormatLocale } from "../i18n";
 import { useConfirm } from "../components/ConfirmDialog";
 import { Alert, AlertAction, AlertDescription } from "../components/ui/alert";
@@ -56,7 +57,7 @@ export function NotificationsPanel({ manageable }: { manageable: boolean }) {
   const { can } = useCapabilities();
   const csrf = auth.status?.csrfToken ?? "";
   const status = useQuery({
-    queryKey: ["notification-status"],
+    queryKey: notificationStatusKey,
     queryFn: api.notificationStatus,
   });
   const webhooks = useQuery({
@@ -75,7 +76,7 @@ export function NotificationsPanel({ manageable }: { manageable: boolean }) {
   const refresh = () => {
     void client.invalidateQueries({ queryKey: ["notification-webhooks"] });
     void client.invalidateQueries({ queryKey: ["notification-deliveries"] });
-    void client.invalidateQueries({ queryKey: ["notification-status"] });
+    void client.invalidateQueries({ queryKey: notificationStatusKey });
   };
 
   const sendTest = useMutation({

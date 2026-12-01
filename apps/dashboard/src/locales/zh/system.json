@@ -284,7 +284,7 @@
     "errors": {
       "apply_failed": "服务并没有开始。",
       "verify_failed": "Tilecast 未能及时完成。",
-      "change_rolled_back": "Tilecast 未完成新设置,因此以前的设置已恢复。",
+      "change_rolled_back": "更改未完成，已恢复以前的设置。",
       "rollback_failed": "更改失败了,以前的设置无法恢复。",
       "interrupted": "监察员在这次行动结束之前停止了。",
       "docker_unavailable": "容器运行时间没有回应。",

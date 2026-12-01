@@ -219,15 +219,16 @@ verification is on by default. Skipping verification or permitting
 plaintext authentication is an explicit, insecure option.
 
 Before changing the password or generation, the Supervisor stores a
-root-only recovery record `smtp_rollback` in the secret directory. It
-contains the previous generation number and password, if present.
+root-only recovery record `settings_rollback` in the secret directory. It
+contains the previous generation number and password, if present. The
+same mechanism protects Server credential rotation.
 It is never mounted into a container. The Supervisor recreates the Server
 and waits for readiness. On failure it restores the former configuration
 and password and reconciles again. At startup it resolves an interrupted
-change before serving requests: a new known-good generation keeps the
-new settings; otherwise it restores the old password and desired state.
-A repair can retry recovery. The record is removed when the new
-generation is known good or the old secret and desired state are restored.
+change before serving requests by restoring the old secret and desired
+state if the recovery record still exists. A repair can retry recovery.
+The record is removed after readiness and the final commit checkpoint
+succeed, or after the old secret and desired state are restored.
 A test email uses the existing notification test endpoint and sends to
 the signed-in user's address. Readiness does not prove SMTP delivery.
 

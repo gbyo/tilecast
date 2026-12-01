@@ -31,8 +31,8 @@ const (
 	// SMTPPassword is the mail relay password that an Owner entered in
 	// Studio. It exists only when one is configured.
 	SMTPPassword = "smtp_password"
-	// SMTPRollback is a root-only recovery record. Never mount it into a container.
-	SMTPRollback = "smtp_rollback"
+	// SettingsRollback is a root-only recovery record. Never mount it into a container.
+	SettingsRollback = "settings_rollback"
 )
 
 // maxSecretBytes caps a secret file. Every Managed secret is a short token.
@@ -184,7 +184,7 @@ func (s *Store) Put(name string, value []byte) error {
 var replaceable = map[string]bool{SetupCode: true, ServerCredential: true, SMTPPassword: true}
 
 // removable lists the optional secrets that may be deleted.
-var removable = map[string]bool{SMTPPassword: true, SMTPRollback: true}
+var removable = map[string]bool{SMTPPassword: true, SettingsRollback: true}
 
 // Replace atomically replaces a replaceable secret. A crash leaves either
 // the old or the new content, never a partial file.

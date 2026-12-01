@@ -155,12 +155,15 @@ func (s *Supervisor) Reconcile(origin Origin) (state.Job, error) {
 		return state.Job{}, err
 	}
 	return s.jobs.Start(jobs.Request{Kind: JobReconcile, Requester: origin.Requester, Actor: origin.Actor, Generation: generation.Number}, func(ctx context.Context, report *jobs.Reporter) error {
-		if _, err := s.RecoverEmailChange(); err != nil {
+		if err := s.RecoverSettings(); err != nil {
 			return err
 		}
 		// The recovery may have restored a different desired generation.
 		current, err := s.store.Desired()
 		if err != nil {
+			return err
+		}
+		if err := report.Generation(current.Number); err != nil {
 			return err
 		}
 		return s.reconcile(ctx, report, current)
@@ -258,6 +261,16 @@ func (s *Supervisor) ServiceAction(kind string, origin Origin, services []string
 		return state.Job{}, err
 	}
 	return s.jobs.Start(jobs.Request{Kind: kind, Requester: origin.Requester, Actor: origin.Actor, Generation: generation.Number, Services: services}, func(ctx context.Context, report *jobs.Reporter) error {
+		if err := s.requireRecoveredSettings(); err != nil {
+			return err
+		}
+		generation, err := s.store.Desired()
+		if err != nil {
+			return err
+		}
+		if err := report.Generation(generation.Number); err != nil {
+			return err
+		}
 		report.Phase("render", 5)
 		project, err := deployment.RenderLifecycle(ctx, generation.Desired, s.policy, s.paths.StateDir)
 		if err != nil {
