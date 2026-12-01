@@ -553,9 +553,9 @@ mod tests {
             tokio::time::sleep(std::time::Duration::from_millis(40)).await;
             self.count.active.fetch_sub(1, Ordering::SeqCst);
             use futures_util::stream::StreamExt as _;
-            let body = futures_util::stream::iter([Ok::<_, player_cas::SourceError>(
-                bytes::Bytes::from(self.bytes.clone()),
-            )]).boxed();
+            let body =
+                futures_util::stream::iter([Ok::<_, player_cas::SourceError>(bytes::Bytes::from(self.bytes.clone()))])
+                    .boxed();
             Ok(player_cas::SourceStream { start: 0, total_length: Some(size), body })
         }
     }

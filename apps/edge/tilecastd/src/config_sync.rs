@@ -108,20 +108,6 @@ fn download_limit(operator_limit: usize, server_limit: Option<u8>) -> u8 {
     server_limit.map_or(operator_limit, |limit| operator_limit.min(usize::from(limit))) as u8
 }
 
-#[cfg(test)]
-mod tests {
-    use super::download_limit;
-
-    #[test]
-    fn operator_download_limit_cannot_be_loosened_by_server() {
-        assert_eq!(download_limit(1, Some(8)), 1);
-        assert_eq!(download_limit(8, Some(2)), 2);
-        assert_eq!(download_limit(4, None), 4);
-        assert_eq!(download_limit(16, Some(8)), 8);
-        assert_eq!(download_limit(16, None), 16);
-    }
-}
-
 /// The operator's store policy narrowed by the server's: the smaller byte
 /// limit and the larger free-space floor. Operator configuration is local
 /// policy that the server can tighten but never loosen.
@@ -149,4 +135,18 @@ pub async fn reconcile(
 ) -> Result<ConfigOutcome, ServerError> {
     let Some(core) = coordinator(context) else { return Ok(ConfigOutcome::Unchanged) };
     core.reconcile(server, binding, &Projection(context)).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::download_limit;
+
+    #[test]
+    fn operator_download_limit_cannot_be_loosened_by_server() {
+        assert_eq!(download_limit(1, Some(8)), 1);
+        assert_eq!(download_limit(8, Some(2)), 2);
+        assert_eq!(download_limit(4, None), 4);
+        assert_eq!(download_limit(16, Some(8)), 8);
+        assert_eq!(download_limit(16, None), 16);
+    }
 }
