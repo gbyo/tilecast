@@ -104,7 +104,13 @@ const posters = await Promise.all(
   .tour-description a { color: var(--tc-site-link); white-space: nowrap; font-size: 0.9rem; text-decoration: none; }
   .tour-description a:hover { text-decoration: underline; }
   @media (max-width: 35rem) {
-    .tour-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.25rem 0.75rem; }
+    .tour-tabs { display: flex; flex-wrap: nowrap; gap: 0.65rem; overflow-x: auto; padding: 4px; scrollbar-width: none; }
+    .tour-tabs::-webkit-scrollbar { display: none; }
+    .tour-tabs button { flex: 1 0 auto; white-space: nowrap; }
+    .playback { width: 44px; height: 44px; }
+    .tour-stage { touch-action: pan-y pinch-zoom; }
+    .tour-replay :global(.tour-frame) { transform: translateX(var(--tour-slide-from, 0%)); transition: opacity 280ms ease, transform 280ms ease; }
+    .tour-replay :global(.tour-frame[data-ready]) { transform: translateX(0); }
     .tour-description { align-items: flex-start; flex-direction: column; gap: 0.5rem; min-height: 8rem; }
   }
   @media (prefers-reduced-motion: reduce) {
