@@ -2,6 +2,7 @@ import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../auth/AuthProvider";
+import { ManagedSetupFlow } from "./ManagedSetupFlow";
 import { makeSetupSchema } from "../auth/schemas";
 import { apiErrorMessage } from "../i18n";
 import { Alert, AlertDescription } from "../components/ui/alert";
@@ -112,13 +113,27 @@ function issuesFor(
 }
 
 /**
+ * First-run setup. A Tilecast Managed installation, which requires the
+ * setup code from the host, gets the guided Managed onboarding; Tilecast
+ * Container keeps the questionnaire below unchanged.
+ */
+export function SetupFlow() {
+  const { status } = useAuth();
+  return status?.setupCodeRequired === true ? (
+    <ManagedSetupFlow />
+  ) : (
+    <QuestionnaireSetupFlow />
+  );
+}
+
+/**
  * Guided first-install setup. Questionnaire owns the ordered questions, the
  * active item, answer state, progress, and navigation; this host owns
  * validation (the same setup schema as before), the review step, and
  * transport through `setup()`. A Tilecast Managed installation adds the
  * setup code question first; the payload carries the code only then.
  */
-export function SetupFlow() {
+function QuestionnaireSetupFlow() {
   const { setup, error, isSubmitting, status } = useAuth();
   const { t } = useTranslation(["auth", "common"]);
   const setupCodeRequired = status?.setupCodeRequired === true;

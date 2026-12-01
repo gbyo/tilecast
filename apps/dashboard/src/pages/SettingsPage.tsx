@@ -31,7 +31,6 @@ import { useConfirm } from "../components/ConfirmDialog";
 import {
   ImportExportPanel,
   PlayerUpdatesPanel,
-  SystemPanel,
 } from "../settings/SettingsOperations";
 import { UsersPage } from "./UsersPage";
 import { DependencyExplorerPage } from "./DependencyExplorerPage";
@@ -41,7 +40,13 @@ import { IntegrationTokensPanel } from "../settings/IntegrationTokensPanel";
 import { LocationsPanel } from "../settings/LocationsPanel";
 import { ActivityRetentionPanel } from "../settings/ActivityRetentionPanel";
 import { PresentationNetworksPanel } from "../settings/PresentationNetworksPanel";
-import { MosaicPanel } from "../mosaic/MosaicPanel";
+import { SystemDiagnostics } from "../settings/system/SystemDiagnostics";
+import { SystemEmail } from "../settings/system/SystemEmail";
+import { SystemNetwork } from "../settings/system/SystemNetwork";
+import { SystemOverview } from "../settings/system/SystemOverview";
+import { SystemPerformance } from "../settings/system/SystemPerformance";
+import { SystemStorage } from "../settings/system/SystemStorage";
+import { SystemUpdates } from "../settings/system/SystemUpdates";
 
 export { PlayerPolicyEditor } from "../settings/PlayerPolicyEditor";
 export {
@@ -227,15 +232,6 @@ export function SettingsPage() {
   );
 }
 
-function SystemSettingsDestination({ canManage }: { canManage: boolean }) {
-  return (
-    <div className="grid gap-4">
-      <SystemPanel canManage={canManage} />
-      {canManage ? <MosaicPanel /> : null}
-    </div>
-  );
-}
-
 function Destination({
   active,
   capabilities,
@@ -270,8 +266,13 @@ function Destination({
         canManage={can("screen.locations.manage") && wholeFleet}
       />
     );
-  if (active === "system")
-    return <SystemSettingsDestination canManage={can("system.manage")} />;
+  if (active === "system") return <SystemOverview />;
+  if (active === "system-network") return <SystemNetwork />;
+  if (active === "system-updates") return <SystemUpdates />;
+  if (active === "system-storage") return <SystemStorage />;
+  if (active === "system-performance") return <SystemPerformance />;
+  if (active === "system-email") return <SystemEmail />;
+  if (active === "system-diagnostics") return <SystemDiagnostics />;
   if (active === "fonts")
     return <FontLibraryPanel canManage={can("settings.manage")} />;
   if (active === "backups")

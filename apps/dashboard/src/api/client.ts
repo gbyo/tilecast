@@ -1,6 +1,21 @@
 import type { PlayerReleaseImport } from "./types";
 import { ApiError } from "./errors";
 import {
+  getConfiguration,
+  getInstallation,
+  getManagedDiagnostics,
+  getManagedEmail,
+  getManagedJob,
+  getManagedLogs,
+  getResources,
+  getStorage,
+  listManagedJobs,
+  repairInstallation,
+  restartServices,
+  updateManagedEmail,
+  verifySetupCode,
+} from "./domains/installation";
+import {
   createRole,
   deleteRole,
   getMyAccess,
@@ -401,6 +416,19 @@ export function playerReleaseContentType(name: string): string {
 }
 
 export const api = {
+  installation: getInstallation,
+  storage: getStorage,
+  resources: getResources,
+  configuration: getConfiguration,
+  managedDiagnostics: getManagedDiagnostics,
+  managedJobs: listManagedJobs,
+  managedJob: getManagedJob,
+  managedLogs: getManagedLogs,
+  repairInstallation,
+  restartServices,
+  managedEmail: getManagedEmail,
+  updateManagedEmail,
+  verifySetupCode,
   createBrowserPlayer,
   browserPlayerSlot,
   setBrowserRecovery,

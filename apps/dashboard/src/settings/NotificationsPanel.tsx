@@ -4,7 +4,10 @@ import { Trans, useTranslation } from "react-i18next";
 import { Send, Trash2 } from "lucide-react";
 import { api } from "../api/client";
 import type { NotificationCategory, NotificationWebhook } from "../api/types";
+import { Link } from "react-router";
 import { useAuth } from "../auth/AuthProvider";
+import { useCapabilities } from "../auth/capabilities";
+import { installationQueries } from "../data/installation";
 import { apiErrorMessage, useFormatLocale } from "../i18n";
 import { useConfirm } from "../components/ConfirmDialog";
 import { Alert, AlertAction, AlertDescription } from "../components/ui/alert";
@@ -50,6 +53,7 @@ export function NotificationsPanel({ manageable }: { manageable: boolean }) {
   const locale = useFormatLocale();
   const auth = useAuth();
   const client = useQueryClient();
+  const { can } = useCapabilities();
   const csrf = auth.status?.csrfToken ?? "";
   const status = useQuery({
     queryKey: ["notification-status"],
@@ -150,6 +154,13 @@ export function NotificationsPanel({ manageable }: { manageable: boolean }) {
   });
 
   const emailConfigured = status.data?.emailConfigured ?? false;
+  // A Managed installation configures email in System settings, not in
+  // environment variables.
+  const installation = useQuery({
+    ...installationQueries.status(),
+    enabled: can("system.manage"),
+  });
+  const managed = installation.data?.method === "managed";
 
   return (
     <>
@@ -186,17 +197,32 @@ export function NotificationsPanel({ manageable }: { manageable: boolean }) {
                 <strong>{t("notifications.emailUnavailable")}</strong>{" "}
                 {status.data?.emailUnavailableReason}
                 <br />
-                <Trans
-                  i18nKey="notifications.smtpSetup"
-                  ns="settings"
-                  // i18n-ignore: environment variable names are constants, not language text
-                  components={{
-                    smtpHost: <code>TILECAST_SMTP_HOST</code>, // i18n-ignore
-                    smtpPort: <code>TILECAST_SMTP_PORT</code>, // i18n-ignore
-                    smtpUsername: <code>TILECAST_SMTP_USERNAME</code>, // i18n-ignore
-                    smtpPassword: <code>TILECAST_SMTP_PASSWORD</code>, // i18n-ignore
-                  }}
-                />
+                {managed ? (
+                  <Trans
+                    i18nKey="notifications.smtpSetupManaged"
+                    ns="settings"
+                    components={{
+                      link: (
+                        <Link
+                          className="font-medium underline underline-offset-4"
+                          to="/settings/system/email"
+                        />
+                      ),
+                    }}
+                  />
+                ) : (
+                  <Trans
+                    i18nKey="notifications.smtpSetup"
+                    ns="settings"
+                    // i18n-ignore: environment variable names are constants, not language text
+                    components={{
+                      smtpHost: <code>TILECAST_SMTP_HOST</code>, // i18n-ignore
+                      smtpPort: <code>TILECAST_SMTP_PORT</code>, // i18n-ignore
+                      smtpUsername: <code>TILECAST_SMTP_USERNAME</code>, // i18n-ignore
+                      smtpPassword: <code>TILECAST_SMTP_PASSWORD</code>, // i18n-ignore
+                    }}
+                  />
+                )}
               </AlertDescription>
             </Alert>
           )}

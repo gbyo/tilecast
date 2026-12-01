@@ -1,0 +1,460 @@
+import { useEffect, useRef, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
+import { Link, Navigate, useNavigate } from "react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { CircleCheck, PartyPopper, RefreshCw } from "lucide-react";
+import { api } from "../api/client";
+import { useAuth } from "../auth/AuthProvider";
+import { useCapabilities } from "../auth/capabilities";
+import { Brand } from "../components/Brand";
+import { Button } from "../components/ui/button";
+import { Card, CardContent } from "../components/ui/card";
+import { Spinner } from "../components/ui/spinner";
+import { canPairScreens, screenQueries } from "../data/screens";
+import { installationQueries } from "../data/installation";
+import { PairScreenFlow } from "../pairing/PairScreenFlow";
+import { StatusText, type Tone } from "../settings/system/shared";
+import { clearSetupDraft } from "./ManagedSetupFlow";
+import { takePendingOrganizationTimezone } from "./onboardingHandoff";
+import { useOnboardingState } from "./onboardingState";
+
+const STEPS = ["check", "screen", "finish"] as const;
+type Step = (typeof STEPS)[number];
+const STEP_KEY = "tilecast.onboarding.step";
+
+function storedStep(): Step {
+  try {
+    const value = sessionStorage.getItem(STEP_KEY);
+    return STEPS.find((step) => step === value) ?? "check";
+  } catch {
+    return "check";
+  }
+}
+
+/**
+ * The guided steps after the Owner exists on a Tilecast Managed
+ * installation: a system check from real Server and Supervisor results, the
+ * existing pairing flow for a first screen, and a finish. It can be left
+ * and resumed at any time; it never blocks the rest of Studio.
+ */
+export function OnboardingPage() {
+  const auth = useAuth();
+  const { isOwner } = useCapabilities();
+  const { t } = useTranslation(["system", "auth"]);
+  const installation = useQuery({
+    ...installationQueries.status(),
+    enabled: auth.status?.authenticated === true && isOwner,
+  });
+  if (
+    auth.isLoading ||
+    (auth.status?.authenticated && isOwner && installation.isPending)
+  )
+    return (
+      <div className="flex min-h-svh items-center justify-center gap-3 bg-muted">
+        <Brand compact />
+        <Spinner aria-label={t("auth:status.loading")} />
+      </div>
+    );
+  if (!auth.status?.authenticated)
+    return <Navigate to="/login?returnTo=%2Fwelcome" replace />;
+  if (!isOwner || (installation.data && installation.data.method !== "managed"))
+    return <Navigate to="/" replace />;
+  return <Onboarding />;
+}
+
+function Onboarding() {
+  const { t } = useTranslation("system");
+  const navigate = useNavigate();
+  const [step, setStepState] = useState<Step>(storedStep);
+  const onboarding = useOnboardingState();
+  const setStep = (next: Step) => {
+    setStepState(next);
+    try {
+      sessionStorage.setItem(STEP_KEY, next);
+    } catch {
+      // The step falls back to the system check after a reload.
+    }
+  };
+  const index = STEPS.indexOf(step);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => headingRef.current?.focus(), [step]);
+  useEffect(() => clearSetupDraft(), []);
+  useApplyPendingTimezone();
+
+  return (
+    <main className="flex min-h-svh flex-col items-center bg-muted px-4 py-8 sm:py-14">
+      <div className="grid w-full max-w-2xl gap-6">
+        <div className="flex items-center justify-between gap-3">
+          <Brand compact />
+          {step !== "finish" ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => void navigate("/")}
+            >
+              {t("onboarding.skip")}
+            </Button>
+          ) : null}
+        </div>
+        <nav aria-label={t("onboarding.eyebrow")}>
+          <ol className="grid grid-cols-3 gap-2 text-xs">
+            {STEPS.map((name, position) => (
+              <li
+                key={name}
+                aria-current={name === step ? "step" : undefined}
+                className="grid gap-1.5"
+              >
+                <span
+                  className={`h-1 rounded-full ${position <= index ? "bg-primary" : "bg-border"}`}
+                />
+                <span
+                  className={
+                    position === index
+                      ? "font-medium text-foreground"
+                      : "text-muted-foreground"
+                  }
+                >
+                  {t(`onboarding.steps.${name}`)}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <Card>
+          <CardContent className="grid gap-6 py-6">
+            <header className="grid gap-1">
+              <p className="text-xs font-medium text-muted-foreground">
+                {t("onboarding.progress", {
+                  current: index + 1,
+                  total: STEPS.length,
+                })}
+              </p>
+              <h1
+                ref={headingRef}
+                tabIndex={-1}
+                className="text-xl font-semibold tracking-tight outline-none"
+              >
+                {t(`onboarding.${step}.title`)}
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                {t(`onboarding.${step}.description`)}
+              </p>
+            </header>
+            {step === "check" ? (
+              <SystemCheck onContinue={() => setStep("screen")} />
+            ) : null}
+            {step === "screen" ? (
+              <FirstScreen
+                onBack={() => setStep("check")}
+                onContinue={() => setStep("finish")}
+              />
+            ) : null}
+            {step === "finish" ? (
+              <Finish
+                onBack={() => setStep("screen")}
+                complete={() => onboarding.complete("completed")}
+                saving={onboarding.saving}
+                error={onboarding.error}
+              />
+            ) : null}
+          </CardContent>
+        </Card>
+      </div>
+    </main>
+  );
+}
+
+/** Stores the timezone chosen during setup, once, after the Owner exists. */
+function useApplyPendingTimezone() {
+  const auth = useAuth();
+  const client = useQueryClient();
+  const applied = useRef(false);
+  useEffect(() => {
+    if (applied.current) return;
+    applied.current = true;
+    const timezone = takePendingOrganizationTimezone();
+    if (!timezone || timezone === "UTC") return;
+    void (async () => {
+      try {
+        const settings = await api.settings();
+        await api.updateSettings(
+          settings.revision,
+          { "organization.timezone": timezone },
+          auth.status?.csrfToken ?? "",
+        );
+        await client.invalidateQueries({ queryKey: ["settings"] });
+      } catch {
+        // The timezone stays at its default; General settings can change it.
+      }
+    })();
+  }, [auth.status?.csrfToken, client]);
+}
+
+type CheckState = "pass" | "warn" | "fail" | "pending" | "skip";
+const tones: Record<CheckState, Tone> = {
+  pass: "success",
+  warn: "warning",
+  fail: "danger",
+  pending: "neutral",
+  skip: "neutral",
+};
+
+function SystemCheck({ onContinue }: { onContinue: () => void }) {
+  const { t } = useTranslation("system");
+  const query = useQuery(installationQueries.status());
+  const status = query.data;
+  const local = (id: "database" | "media"): CheckState => {
+    const check = status?.checks.find((item) => item.id === id);
+    return !check
+      ? "pending"
+      : check.status === "pass"
+        ? "pass"
+        : check.status === "skip"
+          ? "skip"
+          : "fail";
+  };
+  const supervisor: CheckState = !status
+    ? "pending"
+    : status.connection?.state === "connected"
+      ? "pass"
+      : "fail";
+  const release: CheckState = !status
+    ? "pending"
+    : status.release.verification === "verified"
+      ? "pass"
+      : status.release.verification === "unknown"
+        ? "skip"
+        : "warn";
+  const rows: {
+    id: string;
+    label: string;
+    state: CheckState;
+    detail?: string;
+  }[] = [
+    {
+      id: "server",
+      label: t("onboarding.check.server"),
+      state: status ? "pass" : "pending",
+    },
+    {
+      id: "database",
+      label: t("onboarding.check.database"),
+      state: local("database"),
+    },
+    { id: "media", label: t("onboarding.check.media"), state: local("media") },
+    {
+      id: "supervisor",
+      label: t("onboarding.check.supervisor"),
+      state: supervisor,
+    },
+    {
+      id: "release",
+      label: t("onboarding.check.release"),
+      state: release,
+      detail:
+        status?.release.verification === "unverified"
+          ? t("release.unverifiedHint")
+          : undefined,
+    },
+  ];
+  const problems =
+    rows.some((row) => row.state === "fail") ||
+    (status?.issues.length ?? 0) > 0;
+  return (
+    <div className="grid gap-5">
+      <ul
+        className="divide-y divide-border rounded-xl bg-muted/40 px-4"
+        aria-busy={query.isFetching}
+      >
+        {rows.map((row) => (
+          <li
+            key={row.id}
+            className="grid grid-cols-[1fr_auto] items-start gap-4 py-3 text-sm"
+          >
+            <span className="grid gap-0.5">
+              <span className="font-medium">{row.label}</span>
+              {row.detail ? (
+                <span className="text-xs text-muted-foreground">
+                  {row.detail}
+                </span>
+              ) : null}
+            </span>
+            {row.state === "pending" ? (
+              <span className="flex items-center gap-2 text-muted-foreground">
+                <Spinner aria-hidden="true" />
+                {t("onboarding.check.pending")}
+              </span>
+            ) : (
+              <StatusText tone={tones[row.state]} className="whitespace-nowrap">
+                {row.state === "warn"
+                  ? t("release.unverified")
+                  : t(`onboarding.check.${row.state}`)}
+              </StatusText>
+            )}
+          </li>
+        ))}
+      </ul>
+      {status?.deployment?.publicUrl ? (
+        <p className="text-sm text-muted-foreground">
+          {t("onboarding.check.addressValue", {
+            address: status.deployment.publicUrl,
+          })}
+        </p>
+      ) : null}
+      {problems ? (
+        <p className="text-sm">
+          <Trans
+            i18nKey="onboarding.check.problems"
+            ns="system"
+            components={{
+              link: (
+                <Link
+                  className="font-medium underline underline-offset-4"
+                  to="/settings/system/diagnostics"
+                />
+              ),
+            }}
+          />
+        </p>
+      ) : null}
+      <div className="flex flex-wrap justify-between gap-2">
+        <Button
+          variant="ghost"
+          disabled={query.isFetching}
+          onClick={() => void query.refetch()}
+        >
+          <RefreshCw aria-hidden="true" />
+          {t("onboarding.check.rerun")}
+        </Button>
+        <Button onClick={onContinue} disabled={!status}>
+          {t("onboarding.continue")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function FirstScreen({
+  onBack,
+  onContinue,
+}: {
+  onBack: () => void;
+  onContinue: () => void;
+}) {
+  const { t } = useTranslation("system");
+  const auth = useAuth();
+  const screens = useQuery(screenQueries.list());
+  const [paired, setPaired] = useState<string>();
+  const existing = screens.data?.items[0];
+  if (paired || existing)
+    return (
+      <div className="grid gap-5">
+        <div className="flex items-start gap-3 rounded-xl bg-muted/40 p-4">
+          <CircleCheck
+            aria-hidden="true"
+            className="mt-0.5 size-5 text-[var(--tc-status-success)]"
+          />
+          <div className="grid gap-0.5">
+            <p className="font-medium">{t("onboarding.screen.added")}</p>
+            <p className="text-sm text-muted-foreground">
+              {t("onboarding.screen.addedDescription", {
+                name:
+                  screens.data?.items.find((screen) => screen.id === paired)
+                    ?.name ??
+                  existing?.name ??
+                  "",
+              })}
+            </p>
+          </div>
+        </div>
+        <div className="flex justify-between gap-2">
+          <Button variant="ghost" onClick={onBack}>
+            {t("onboarding.back")}
+          </Button>
+          <Button onClick={onContinue}>{t("onboarding.continue")}</Button>
+        </div>
+      </div>
+    );
+  return (
+    <div className="grid gap-5">
+      <PairScreenFlow
+        canManage={canPairScreens(auth.status)}
+        onClose={onContinue}
+        onOpenScreen={(screenId) => {
+          setPaired(screenId);
+          void screens.refetch();
+        }}
+      />
+      <div className="flex justify-between gap-2">
+        <Button variant="ghost" onClick={onBack}>
+          {t("onboarding.back")}
+        </Button>
+        <Button variant="secondary" onClick={onContinue}>
+          {t("onboarding.screen.skip")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function Finish({
+  onBack,
+  complete,
+  saving,
+  error,
+}: {
+  onBack: () => void;
+  complete: () => Promise<boolean>;
+  saving: boolean;
+  error: string | undefined;
+}) {
+  const { t } = useTranslation("system");
+  const navigate = useNavigate();
+  const finish = useMutation({
+    mutationFn: async (target: string) => {
+      if (await complete()) {
+        try {
+          sessionStorage.removeItem(STEP_KEY);
+        } catch {
+          // Nothing stored.
+        }
+      }
+      return target;
+    },
+    onSuccess: (target) => void navigate(target),
+  });
+  return (
+    <div className="grid gap-5">
+      <div className="flex items-center gap-3 rounded-xl bg-muted/40 p-4">
+        <PartyPopper aria-hidden="true" className="size-6 shrink-0" />
+        <p className="text-sm text-muted-foreground">
+          {t("onboarding.finish.settingsHint")}
+        </p>
+      </div>
+      {error ? (
+        <p className="text-sm text-[var(--tc-status-danger)]">{error}</p>
+      ) : null}
+      <div className="flex flex-wrap justify-between gap-2">
+        <Button variant="ghost" onClick={onBack} disabled={saving}>
+          {t("onboarding.back")}
+        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="secondary"
+            disabled={saving}
+            onClick={() => finish.mutate("/settings/system")}
+          >
+            {t("onboarding.finish.settings")}
+          </Button>
+          <Button
+            disabled={saving}
+            onClick={() => finish.mutate("/")}
+            autoFocus
+          >
+            {t("onboarding.finish.open")}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

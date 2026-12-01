@@ -15,6 +15,7 @@ import {
   settingsItems,
 } from "./settings/settingsNavigation";
 import { AuthPage } from "./pages/AuthPage";
+import { OnboardingPage } from "./pages/OnboardingPage";
 import { DashboardShell, FoundationPage } from "./pages/Dashboard";
 import {
   ScreensPairRoute,
@@ -126,6 +127,7 @@ export const studioRoutes: RouteObject[] = [
   },
   { path: "/setup", element: <AuthPage mode="setup" /> },
   { path: "/login", element: <AuthPage mode="login" /> },
+  { path: "/welcome", element: <OnboardingPage /> },
   { path: "/playlists/:id/preview", element: <PlaylistPreviewPage /> },
   { path: "/layouts/:id/preview", element: <LayoutPreviewPage /> },
   {

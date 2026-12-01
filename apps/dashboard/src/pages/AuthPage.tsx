@@ -44,7 +44,15 @@ export function AuthPage({ mode }: { mode: "setup" | "login" }) {
       ? requestedReturn
       : "/";
   useEffect(() => {
-    if (auth.status?.authenticated) void navigate(returnTo, { replace: true });
+    // A Managed installation continues with the guided onboarding after
+    // the Owner account exists.
+    if (auth.status?.authenticated)
+      void navigate(
+        mode === "setup" && auth.status.setupCodeRequired
+          ? "/welcome"
+          : returnTo,
+        { replace: true },
+      );
     else if (auth.status && mode === "setup" && !auth.status.setupRequired)
       void navigate("/login", { replace: true });
     else if (auth.status?.setupRequired && mode === "login")

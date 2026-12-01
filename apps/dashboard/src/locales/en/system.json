@@ -1,0 +1,585 @@
+{
+  "common": {
+    "ownerOnly": "Only an Owner can do this.",
+    "refresh": "Refresh",
+    "dismiss": "Dismiss"
+  },
+  "connection": {
+    "reconnecting": {
+      "title": "Reconnecting to Tilecast",
+      "description": "Tilecast is restarting or briefly unreachable. This page updates when it is back. Screens keep playing."
+    },
+    "failed": "System information is not available",
+    "unavailable": {
+      "title": "System management is unavailable right now",
+      "description": "Tilecast is running, but Studio cannot reach the Tilecast Supervisor on the host. Status, repairs, and installation settings return when it is back. If this lasts, run sudo tilecast-admin status on the host."
+    },
+    "rejected": {
+      "title": "The Supervisor did not accept this Server",
+      "description": "Tilecast is running, but the Supervisor refused the credential of this Server. Run sudo tilecast-admin repair on the host to restore the connection."
+    },
+    "incompatible": {
+      "title": "The Supervisor needs an update",
+      "description": "The Tilecast Supervisor on this host uses a different management protocol than this version of Tilecast. Tilecast keeps running; update the Supervisor and Tilecast together to manage the installation from Studio."
+    },
+    "state": {
+      "connected": "Connected",
+      "unavailable": "Not reachable",
+      "incompatible": "Needs an update"
+    }
+  },
+  "health": {
+    "healthy": {
+      "title": "Tilecast is running normally",
+      "managed": "Every service is up and the Supervisor reports no problems.",
+      "container": "The Server, its database, and media storage are working."
+    },
+    "attention": {
+      "title": "Tilecast needs attention",
+      "managed": "Tilecast is running. Review the items below when you can.",
+      "container": "Tilecast is running. Review the items below when you can."
+    },
+    "critical": {
+      "title": "Tilecast has a problem",
+      "managed": "Part of Tilecast is not working. Diagnostics and repairs explains what happened and what to do.",
+      "container": "Part of Tilecast is not working. Check the database and media storage of this installation."
+    },
+    "unknown": {
+      "title": "Installation status is unavailable",
+      "managed": "Tilecast is running, but the Supervisor did not report the state of the installation.",
+      "container": "Tilecast is running, but its status could not be read."
+    }
+  },
+  "overview": {
+    "maintenanceTitle": "Maintenance in progress",
+    "maintenanceHint": "Screens keep playing. Studio may disconnect briefly if Tilecast restarts.",
+    "issuesTitle_one": "{{count}} item needs attention",
+    "issuesTitle_other": "{{count}} items need attention",
+    "reviewIssues": "Review",
+    "installationTitle": "Installation",
+    "servicesTitle": "Services",
+    "servicesHint": "The parts of Tilecast that must be running for Studio and screens to work.",
+    "storageTitle": "Storage",
+    "openStorage": "Details"
+  },
+  "method": {
+    "managed": "Tilecast Managed",
+    "managedHint": "The Tilecast Supervisor runs, checks, and repairs this installation on its host.",
+    "container": "Tilecast Container",
+    "containerHint": "You run Tilecast with your own container setup and manage its configuration."
+  },
+  "facts": {
+    "method": "Installation method",
+    "version": "Tilecast version",
+    "channel": "Release channel",
+    "verification": "Release verification",
+    "supervisorVersion": "Supervisor version",
+    "uptime": "Running for"
+  },
+  "release": {
+    "verified": "Verified",
+    "unverified": "Not verified",
+    "notApplicable": "Managed by you",
+    "unknown": "Unknown",
+    "verifiedAt": "Signed release metadata and the image attestation were checked on {{date}}.",
+    "notApplicableHint": "Tilecast Container runs the image you chose. Check its signature when you pull it.",
+    "unverifiedHint": "This installation runs development images that were not checked against signed release metadata.",
+    "channels": {
+      "stable": "Stable",
+      "beta": "Beta",
+      "development": "Development"
+    }
+  },
+  "services": {
+    "server": "Tilecast Server",
+    "database": "Database",
+    "media": "Media processing",
+    "supervisor": "Tilecast Supervisor",
+    "states": {
+      "running": "Running",
+      "ready": "Ready",
+      "unavailable": "Not available"
+    }
+  },
+  "issues": {
+    "title": "Issues",
+    "hint": "Problems the Supervisor found on this host, with what they mean and what you can do.",
+    "loading": "Checking for issues…",
+    "unavailable": "Not available while the Supervisor cannot be reached.",
+    "noneTitle": "No issues",
+    "noneDescription": "The Supervisor checked the services, storage, and release of this installation.",
+    "since": "Since {{date}}",
+    "why": "Why it matters",
+    "availability": "Tilecast",
+    "whatToDo": "What to do",
+    "unknownImpact": "The Supervisor reported a problem that this version of Studio does not describe.",
+    "unknownAction": "Run sudo tilecast-admin doctor on the host for the details.",
+    "impact": {
+      "running": "Keeps running",
+      "degraded": "May not work fully",
+      "down": "Not available"
+    },
+    "deploymentMissing": {
+      "title": "The installation is not set up",
+      "impact": "The Supervisor has no configuration to run Tilecast with.",
+      "action": "Run the Tilecast Managed installer again on the host. It keeps existing data."
+    },
+    "secretsUnavailable": {
+      "title": "A protected installation file is missing",
+      "impact": "Tilecast cannot start again without the database password and the other protected files.",
+      "action": "Restore the files in /etc/tilecast/secrets from your recovery copy. Tilecast never replaces them on its own."
+    },
+    "runtimeUnavailable": {
+      "title": "The container runtime is not responding",
+      "impact": "The Supervisor cannot check or repair Tilecast until the container runtime responds.",
+      "action": "Check the Docker service on the host, for example with sudo systemctl status docker."
+    },
+    "runtimeUnsupported": {
+      "title": "The container runtime is too old",
+      "impact": "Repairs and updates may not work with this version.",
+      "action": "Update Docker on the host to version 25 or later."
+    },
+    "serviceMissing": {
+      "title": "{{service}} is not installed",
+      "impact": "Part of Tilecast is missing on the host.",
+      "action": "Start a repair. It recreates the service and keeps your data."
+    },
+    "serviceStopped": {
+      "title": "{{service}} is stopped",
+      "impact": "Studio and screens may not get updates while it is stopped.",
+      "action": "Start a repair to run it again."
+    },
+    "serviceRestarting": {
+      "title": "{{service}} keeps restarting",
+      "impact": "It starts and then stops again, so Tilecast may be unavailable at times.",
+      "action": "Review its log below, then start a repair. If it continues, run sudo tilecast-admin doctor on the host."
+    },
+    "serviceUnhealthy": {
+      "title": "{{service}} is not responding correctly",
+      "impact": "It is running but does not pass its health check.",
+      "action": "Restart it. If that does not help, start a repair."
+    },
+    "serverNotReady": {
+      "title": "Tilecast Server is not ready",
+      "impact": "Screens may not receive new content until the Server is ready.",
+      "action": "Restart the Server. If that does not help, start a repair."
+    },
+    "projectConflict": {
+      "title": "Another Tilecast installation is on this host",
+      "impact": "Containers that the Supervisor does not manage use the Tilecast name, so it will not change anything.",
+      "action": "Remove the other installation, or move it into Tilecast Managed when adoption is available."
+    },
+    "lowDisk": {
+      "title": "Storage is running low",
+      "impact": "Only {{free}} is free. Uploads, backups, and updates need space.",
+      "action": "Delete old backups or unused media, or add storage to the host."
+    },
+    "jobInterrupted": {
+      "title": "A maintenance operation was interrupted",
+      "impact": "The Supervisor stopped before it finished, for example during a restart of the host.",
+      "action": "Start a repair to finish bringing the installation to its configuration."
+    },
+    "releaseUnverified": {
+      "title": "This installation runs unverified images",
+      "impact": "Tilecast works, but the images were not checked against signed release metadata.",
+      "action": "Use this only for development. Install from a published release for a verified installation."
+    },
+    "linkMissing": {
+      "title": "Studio lost its connection to the Supervisor",
+      "impact": "Tilecast is running, but Studio cannot show live status or start repairs.",
+      "action": "Restart Tilecast Server to connect it again."
+    },
+    "stateUnreadable": {
+      "title": "The Supervisor cannot read its records",
+      "impact": "Tilecast keeps running, but repairs and the operation history are unavailable.",
+      "action": "Run sudo tilecast-admin doctor on the host."
+    }
+  },
+  "repairs": {
+    "title": "Repairs",
+    "hint": "Safe operations that bring Tilecast back to a working state. Screens keep playing what they have.",
+    "restartServer": "Restart Tilecast Server",
+    "restartDatabase": "Restart database",
+    "hostOnly": "Stopping Tilecast is only available on the host, because a stopped Tilecast cannot be started again from Studio:",
+    "repair": {
+      "action": "Repair installation",
+      "confirmTitle": "Repair this installation?",
+      "confirmBody": "The Supervisor checks every service against the installation configuration and recreates what differs. Tilecast may restart, and Studio may disconnect for a minute."
+    },
+    "restart": {
+      "action": "Restart",
+      "confirmTitle": "Restart {{service}}?",
+      "confirmBody": "Studio and screens lose the connection for up to a minute. Screens keep playing what they have."
+    },
+    "targets": {
+      "server": "Tilecast Server",
+      "postgres": "the database",
+      "all": "Tilecast"
+    }
+  },
+  "jobs": {
+    "historyTitle": "Maintenance history",
+    "historyHint": "Operations of the Supervisor, from Studio and from the host.",
+    "loading": "Loading the operation…",
+    "loadingHistory": "Loading maintenance history…",
+    "none": "No maintenance operations yet.",
+    "reconnecting": "Tilecast is restarting. Reconnecting…",
+    "stepsLabel": "Completed steps",
+    "requestedBy": "Requested by",
+    "started": "Started",
+    "finished": "Finished",
+    "technicalDetails": "Technical details",
+    "interruptedHint": "The Supervisor stopped before this operation finished. Start a repair to finish it.",
+    "failedHint": "Nothing else changed. Review the issues on this page, then try again.",
+    "kinds": {
+      "reconcile": "Repair",
+      "start": "Start services",
+      "stop": "Stop services",
+      "restart": "Restart",
+      "setup-code": "New setup code",
+      "email-settings": "Email settings change",
+      "server-credential": "Server credential rotation",
+      "other": "Maintenance"
+    },
+    "requester": {
+      "studioUser": "{{name}} in Studio",
+      "studio": "Tilecast Studio",
+      "supervisor": "Tilecast, automatically",
+      "local": "An administrator on the host"
+    },
+    "status": {
+      "queued": "Waiting",
+      "running": "In progress",
+      "succeeded": "Done",
+      "failed": "Failed",
+      "interrupted": "Interrupted"
+    },
+    "phases": {
+      "waiting": "Waiting to start…",
+      "prepare": "Preparing the change…",
+      "render": "Preparing the configuration…",
+      "apply": "Starting the services…",
+      "verify": "Waiting for Tilecast to answer…",
+      "rollback": "Restoring the previous settings…",
+      "start": "Starting…",
+      "stop": "Stopping…",
+      "restart": "Restarting…",
+      "setup-code": "Storing the setup code…",
+      "server-credential": "Replacing the credential…"
+    },
+    "checkpoints": {
+      "rendered": "Configuration prepared",
+      "services-up": "Services started",
+      "verified": "Tilecast answered",
+      "committed": "Saved as the working configuration",
+      "secret-stored": "Protected file stored",
+      "generation-stored": "New configuration stored",
+      "rolled-back": "Previous settings restored",
+      "rollback-failed": "Previous settings could not be restored",
+      "setup-code-stored": "Setup code stored",
+      "start-done": "Services started",
+      "stop-done": "Services stopped",
+      "restart-done": "Services restarted"
+    },
+    "errors": {
+      "apply_failed": "The services did not start.",
+      "verify_failed": "Tilecast did not become ready in time.",
+      "change_rolled_back": "Tilecast did not become ready with the new settings, so the previous settings were restored.",
+      "rollback_failed": "The change failed and the previous settings could not be restored. Start a repair.",
+      "interrupted": "The Supervisor stopped before this operation finished.",
+      "docker_unavailable": "The container runtime did not respond.",
+      "project_conflict": "Another installation on this host uses the Tilecast name.",
+      "render_failed": "The configuration could not be prepared.",
+      "secret_write_failed": "A protected file could not be stored.",
+      "revision_conflict": "The configuration changed while this operation was waiting.",
+      "state_unavailable": "The Supervisor could not record the operation.",
+      "other": "The operation failed."
+    }
+  },
+  "logs": {
+    "title": "Service logs",
+    "hint": "The most recent output of a Tilecast service, shortened and with credentials removed.",
+    "show": "Show logs",
+    "service": "Service",
+    "lines": "Lines",
+    "copy": "Copy",
+    "copied": "Log copied",
+    "copyFailed": "The log could not be copied",
+    "loading": "Loading the log…",
+    "outputLabel": "Log of {{service}}",
+    "empty": "No output.",
+    "truncated": "The log is longer than Studio shows. Run sudo tilecast-admin logs on the host for all of it.",
+    "redactedHint": "Passwords, tokens, and connection strings are removed before the log reaches Studio."
+  },
+  "diagnostics": {
+    "title": "Diagnostic checks",
+    "hint": "Run every check of the Supervisor again.",
+    "run": "Run checks",
+    "running": "Running checks…",
+    "currentTitle": "Current operation",
+    "containerTitle": "Host diagnostics",
+    "containerHint": "This installation uses Tilecast Container, so Studio has no access to the host. Use your container tools to check its services and logs.",
+    "applicationTitle": "Application maintenance",
+    "applicationHint": "Checks and clean-up inside Tilecast itself. They work the same on every installation method.",
+    "results": {
+      "pass": "passed",
+      "warn": "needs attention",
+      "fail": "failed",
+      "skip": "skipped"
+    },
+    "checks": {
+      "state": "Supervisor records",
+      "deployment": "Installation configuration",
+      "release": "Release verification",
+      "secrets": "Protected files",
+      "systemd": "Host services",
+      "runtime": "Container runtime",
+      "services": "Tilecast services",
+      "readiness": "Tilecast Server readiness",
+      "link": "Studio connection",
+      "diskState": "Supervisor storage",
+      "diskRuntime": "Container storage",
+      "serviceServer": "Tilecast Server",
+      "serviceDatabase": "Database",
+      "runtimeUnit": "Docker service",
+      "supervisorUnit": "Supervisor service",
+      "other": "Check {{id}}"
+    }
+  },
+  "network": {
+    "addressTitle": "Address",
+    "addressHint": "Where browsers and screens reach Tilecast.",
+    "address": "Tilecast address",
+    "https": "HTTPS",
+    "httpsOn": "On",
+    "httpsOff": "Off",
+    "httpsOffHint": "Use HTTPS when Tilecast is reachable outside a trusted local network.",
+    "listening": "Published on",
+    "listeningHint": "The host addresses and ports where Tilecast accepts connections.",
+    "settingsTitle": "Network settings",
+    "managedReadOnly": "These were chosen when Tilecast was installed. Changing them from Studio is not available yet.",
+    "containerReadOnly": "Your container configuration sets these. Studio does not change them."
+  },
+  "updates": {
+    "installedTitle": "Installed release",
+    "installedHint": "The version of Tilecast Server on this installation.",
+    "build": "Build",
+    "howTitle": "Installing updates",
+    "managedHow": "Installing a newer Tilecast release from Studio is not available yet. When it is, the Supervisor will verify the release, take a backup, and restore it if the update fails.",
+    "containerHow": "Update this installation the way you installed it, for example by pulling a newer image of the release you want and restarting your containers.",
+    "playersTitle": "Player updates",
+    "playersHint": "Updates for the Tilecast Player on your screens are managed separately.",
+    "openPlayerUpdates": "Player updates"
+  },
+  "storage": {
+    "spaceTitle": "Space",
+    "spaceHint": "Free space where Tilecast keeps its data.",
+    "dataFilesystem": "Tilecast data",
+    "hostFilesystem": "Host container storage",
+    "hostHint": "The host storage is shared with everything else on the host. It may hold the same space as Tilecast data.",
+    "usedOfTotal": "{{used}} of {{total}} used ({{percent}})",
+    "freeAmount": "{{free}} free",
+    "freeSpace": "Free space",
+    "freeOfTotal": "{{free}} free of {{total}}",
+    "lowHint": "Space is running low.",
+    "lowTitle": "Storage is running low",
+    "lowDescription": "Uploads and backups stop when free space falls below what Tilecast keeps in reserve. Free space with the actions below.",
+    "categoriesTitle": "What uses space",
+    "measuredAt": "Measured {{date}}. Totals count the files in each folder.",
+    "notMeasured": "Not measured",
+    "incomplete": "Partly measured: the folder is too large to count quickly.",
+    "databaseHint": "Content, accounts, history, and snapshots.",
+    "filesCount_one": "{{count}} file",
+    "filesCount_other": "{{count}} files",
+    "categories": {
+      "media": "Media library",
+      "backups": "Backups",
+      "updates": "Player update files",
+      "packages": "Extension packages",
+      "database": "Database"
+    },
+    "recoveryTitle": "Free space",
+    "recoveryHint": "Tilecast never deletes files to free space on its own.",
+    "recovery": {
+      "backups": "Manage backups",
+      "media": "Review media",
+      "updates": "Manage player update files"
+    },
+    "settingsTitle": "Storage settings"
+  },
+  "performance": {
+    "tilecastTitle": "Tilecast",
+    "tilecastHint": "What Tilecast Server measures about itself.",
+    "serverMemory": "Server memory in use",
+    "serverMemoryHint": "{{reserved}} reserved by the Server process.",
+    "databaseConnections": "Database connections",
+    "connectionsInUse": "{{inUse}} in use of {{maximum}}",
+    "mediaProcessing": "Media processing",
+    "mediaJobs": "{{running}} running, {{queued}} waiting",
+    "mediaWorkers_one": "{{count}} worker processes media at a time.",
+    "mediaWorkers_other": "{{count}} workers process media at a time.",
+    "connectedScreens": "Connected screens",
+    "pendingCommands": "Screen commands waiting",
+    "containersTitle": "Tilecast services",
+    "containersHint": "What the container runtime measures for each Tilecast service, over the last second.",
+    "containerUse": "{{memory}} memory, {{cpu}} CPU",
+    "notMeasured": "not measured",
+    "memoryLimit": "Can use up to {{limit}}.",
+    "hostTitle": "Whole host",
+    "hostHint": "The capacity of the host, shared with everything else that runs on it.",
+    "hostCpus": "Processors",
+    "hostMemory": "Memory",
+    "settingsTitle": "Performance settings",
+    "settingsHint": "Tilecast reads these when it starts."
+  },
+  "configuration": {
+    "secretStored": "Stored securely",
+    "secretMissing": "Not set",
+    "notSet": "Not set",
+    "on": "On",
+    "off": "Off",
+    "owners": {
+      "editable": "Managed by Tilecast. You can change it on this page.",
+      "installation": "This setting is managed by your installation configuration.",
+      "external": "This setting is managed by your installation configuration.",
+      "externalDefault": "Set in your installation configuration, to the built-in default.",
+      "default": "Built-in default."
+    },
+    "keys": {
+      "TILECAST_PUBLIC_URL": "Public address",
+      "TILECAST_HTTP_ADDR": "Listening address",
+      "TILECAST_COOKIE_SECURE": "Secure sign-in cookies",
+      "TILECAST_MDNS_ENABLED": "Local network discovery",
+      "TILECAST_WEBAUTHN_RP_ID": "Passkey domain",
+      "TILECAST_WEBAUTHN_ORIGINS": "Passkey addresses",
+      "TILECAST_SMTP_HOST": "Mail server",
+      "TILECAST_SMTP_PORT": "Mail server port",
+      "TILECAST_SMTP_USERNAME": "Mail username",
+      "TILECAST_SMTP_TLS": "Mail connection security",
+      "TILECAST_SMTP_ALLOW_INSECURE": "Trust a private certificate",
+      "TILECAST_SMTP_ALLOW_PLAINTEXT_AUTH": "Sign in without encryption",
+      "TILECAST_SMTP_PASSWORD": "Mail password",
+      "TILECAST_MEDIA_ROOT": "Media folder",
+      "TILECAST_BACKUP_ROOT": "Backup folder",
+      "TILECAST_UPDATE_ROOT": "Player update folder",
+      "TILECAST_PACKAGES_ROOT": "Extension package folder",
+      "TILECAST_MAX_UPLOAD_BYTES": "Largest upload",
+      "TILECAST_MEDIA_RESERVED_FREE_BYTES": "Space kept free for media",
+      "TILECAST_BACKUP_RESERVED_FREE_BYTES": "Space kept free for backups",
+      "TILECAST_KEEP_ORIGINALS": "Keep original uploads",
+      "TILECAST_UPDATE_RETENTION_DAYS": "Days to keep player update files",
+      "TILECAST_MEDIA_WORKERS": "Media processing workers",
+      "TILECAST_VIDEO_MAX_WIDTH": "Largest video width",
+      "TILECAST_VIDEO_MAX_HEIGHT": "Largest video height",
+      "TILECAST_VIDEO_MAX_FRAME_RATE": "Highest video frame rate",
+      "TILECAST_ENV": "Environment",
+      "TILECAST_LOG_LEVEL": "Log detail",
+      "TILECAST_SESSION_TTL": "Sign-in session length",
+      "TILECAST_FONT_CATALOG_ENABLED": "Font catalog",
+      "TILECAST_MOSAIC_DISABLED": "Usage reporting turned off",
+      "TILECAST_DATABASE_URL": "Database connection",
+      "TILECAST_PRESENTATION_NETWORK_KEY": "Presentation Network key",
+      "TILECAST_SUPERVISOR_TOKEN": "Supervisor credential"
+    }
+  },
+  "email": {
+    "relayTitle": "Mail server",
+    "managedHint": "Tilecast sends notification email through this server. The password is stored in a protected file on the host and is never shown again.",
+    "containerHint": "Your container configuration sets the mail server. Studio shows it and does not change it.",
+    "loading": "Loading email settings…",
+    "enabled": "Send email",
+    "host": "Mail server",
+    "hostHint": "A host name or IP address, without a port.",
+    "port": "Port",
+    "security": "Connection security",
+    "tls": {
+      "starttls": "STARTTLS (usually port 587)",
+      "implicit": "TLS (usually port 465)",
+      "none": "None"
+    },
+    "tlsHint": {
+      "starttls": "Recommended. The connection is encrypted after it opens.",
+      "implicit": "The connection is encrypted from the start.",
+      "none": "Use only for a mail server inside your own network."
+    },
+    "username": "Username",
+    "password": "Password",
+    "passwordHint": "Leave empty if the mail server needs no sign-in.",
+    "passwordStoredPlaceholder": "Stored",
+    "passwordStoredHint": "A password is stored. Enter a new one to replace it.",
+    "clearPassword": "Remove the stored password",
+    "allowInsecure": "Trust a private certificate",
+    "allowInsecureHint": "For a mail server with a certificate from your own authority. The connection stays encrypted.",
+    "allowPlaintextAuth": "Allow sign-in without encryption",
+    "allowPlaintextAuthHint": "Sends the password unencrypted. Use only on a network you control.",
+    "apply": "Apply",
+    "applying": "Applying…",
+    "applyHint": "Tilecast restarts to use the new settings. Screens keep playing.",
+    "testTitle": "Test",
+    "sendTest": "Send a test email",
+    "sendingTest": "Sending…",
+    "testHint": "Sends a message to your own address.",
+    "testSent": "A test email was sent to {{address}}.",
+    "rulesTitle": "Notification rules",
+    "rulesHint": "Choose what Tilecast reports, how often, and to whom.",
+    "openNotifications": "Notifications",
+    "validation": {
+      "host": "Enter a host name or an IP address, without a port or scheme.",
+      "port": "Enter a port from 1 to 65535.",
+      "username": "Use at most 256 characters.",
+      "password": "Use one line of at most 1024 characters.",
+      "usernameNeeded": "A password needs a username."
+    }
+  },
+  "onboarding": {
+    "eyebrow": "Getting started",
+    "title": "Finish setting up Tilecast",
+    "progress": "Step {{current}} of {{total}}",
+    "skip": "Finish later",
+    "continue": "Continue",
+    "back": "Back",
+    "steps": {
+      "check": "System check",
+      "screen": "First screen",
+      "finish": "Done"
+    },
+    "check": {
+      "title": "Check that Tilecast is ready",
+      "description": "These checks come from Tilecast and the Supervisor on your host.",
+      "rerun": "Check again",
+      "server": "Tilecast Server",
+      "database": "Database",
+      "media": "Media storage and processing",
+      "supervisor": "Tilecast Supervisor",
+      "release": "Release verification",
+      "address": "Address",
+      "pass": "Ready",
+      "fail": "Not ready",
+      "pending": "Checking…",
+      "skip": "Not checked",
+      "addressValue": "Screens and browsers use {{address}}.",
+      "problems": "Tilecast found something that needs attention. You can continue now and review it later in <link>Diagnostics and repairs</link>."
+    },
+    "screen": {
+      "title": "Add your first screen",
+      "description": "Install Tilecast Player on a TV or a small computer, then enter the code it shows. You can also do this later from Screens.",
+      "skip": "Skip for now",
+      "added": "Screen added",
+      "addedDescription": "{{name}} is paired. Next, give it something to show."
+    },
+    "finish": {
+      "title": "Tilecast is ready",
+      "description": "Your installation is set up. Next, upload media, build a playlist, and assign it to a screen.",
+      "open": "Open Tilecast Studio",
+      "settings": "System settings",
+      "settingsHint": "Status, storage, email, and repairs are in Settings → System."
+    },
+    "card": {
+      "title": "Finish setting up Tilecast",
+      "description": "Check the installation and add your first screen.",
+      "continue": "Continue setup",
+      "dismiss": "Dismiss"
+    },
+    "saveFailed": "The setup progress could not be saved."
+  }
+}
