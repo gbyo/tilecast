@@ -27,7 +27,7 @@ use player_cas::ContentStore;
 use player_cas::space::SpaceProbe as _;
 use player_client::AuthenticatedServer;
 use player_core::{
-    ActivityEvent, ActivityHandle, ActivitySignal, ConfigurationHost, LiveFrame, NativeConfiguration, ServerLinkState,
+    ActivityEvent, ActivityHandle, ActivitySignal, ConfigurationHost, NativeConfiguration, ServerLinkState,
     SharedManifestPreparationStatus,
 };
 use player_state::StateDb;
@@ -65,7 +65,7 @@ pub struct LinkSignals {
     pub sync_request: Arc<AtomicU64>,
     pub sync_done: watch::Sender<(u64, bool)>,
     pub live_stream_wake: Arc<Notify>,
-    pub live_frames: watch::Sender<Option<LiveFrame>>,
+    pub live_outbox: Arc<player_core::LiveOutbox>,
     pub status_due: Arc<AtomicBool>,
     pub manifest_item_boundary: Arc<AtomicBool>,
     /// The selection gate in force, published by the selection driver:
@@ -111,7 +111,7 @@ impl Default for LinkSignals {
             sync_request: Arc::new(AtomicU64::new(0)),
             sync_done: watch::Sender::new((0, false)),
             live_stream_wake: Arc::new(Notify::new()),
-            live_frames: watch::Sender::new(None),
+            live_outbox: Arc::default(),
             status_due: Arc::new(AtomicBool::new(false)),
             manifest_item_boundary: Arc::new(AtomicBool::new(false)),
             gate: Arc::new(Mutex::new(None)),
@@ -142,6 +142,7 @@ pub struct AndroidServerLinkHost {
     manifest_facts: crate::manifest_host::SharedManifestFacts,
     clock: player_types::time::SharedClock,
     manifest_wake: Arc<Notify>,
+    pairing_wake: Arc<Notify>,
     state_dir: PathBuf,
     started_at: std::time::Instant,
 }
@@ -251,6 +252,7 @@ impl AndroidServerLinkHost {
         manifest_facts: crate::manifest_host::SharedManifestFacts,
         clock: player_types::time::SharedClock,
         manifest_wake: Arc<Notify>,
+        pairing_wake: Arc<Notify>,
         state_dir: PathBuf,
     ) -> Self {
         Self {
@@ -270,6 +272,7 @@ impl AndroidServerLinkHost {
             manifest_facts,
             clock,
             manifest_wake,
+            pairing_wake,
             state_dir,
             started_at: std::time::Instant::now(),
         }
@@ -524,6 +527,10 @@ impl player_core::ServerLinkHost for AndroidServerLinkHost {
         self.activity.record(event);
     }
 
+    fn credential_rejected(&self) {
+        self.pairing_wake.notify_one();
+    }
+
     async fn heartbeat(&self) -> serde_json::Value {
         self.build_heartbeat().await
     }
@@ -657,6 +664,7 @@ mod tests {
             signals.manifest_facts.clone(),
             clock,
             signals.manifest_wake.clone(),
+            Arc::new(Notify::new()),
             dir.to_path_buf(),
         );
         (host, signals, commands, renderer, engine, store)

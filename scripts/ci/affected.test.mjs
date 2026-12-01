@@ -175,6 +175,12 @@ test("the Windows host selects only Windows validation", () => {
     assert.deepEqual(selected([path]), ["windows"], path);
   assert.equal(affected(["apps/player-windows/src/main.rs"]).edge_rust, false);
 });
+test("the shared WebView host selects the Windows lane and the shared Rust matrix", () => {
+  const result = affected(["crates/webview-host/src/link.rs"]);
+  assert.equal(result.windows, true);
+  assert.equal(result.player_core, true);
+  assert.equal(result.dashboard, false);
+});
 test("the Presentation Model selects Studio and production runtime consumers", () => {
   assert.deepEqual(
     selected(["packages/presentation-model/src/availability.ts"]),
@@ -698,6 +704,18 @@ test("actual stacked base excludes base-only commits and retains rename/delete p
   }
 });
 
+test("the Mosaic collector has its own lane and shares its registry with the server", () => {
+  assert.deepEqual(selected(["apps/mosaic/src/index.ts"]), ["mosaic"]);
+  const registry = affected(["apps/mosaic/contract/metrics.json"]);
+  assert.equal(registry.mosaic, true);
+  assert.equal(registry.server, true);
+  assert.equal(
+    affected(["apps/server/internal/mosaic/metrics.json"]).mosaic,
+    true,
+  );
+  assert.equal(affected(["packages/design-tokens/semantic.css"]).mosaic, true);
+});
+
 test("the phone setup relay has its own lane", () => {
   assert.deepEqual(selected(["apps/setup-relay/src/rendezvous.ts"]), [
     "setup_relay",
@@ -710,6 +728,14 @@ test("the phone setup relay has its own lane", () => {
   ]);
   assert.equal(vectors.player_core, true);
   assert.equal(vectors.setup_relay, true);
+});
+
+test("the Watch Live fixture selects the server, Studio and Player Core", () => {
+  const result = affected([
+    "packages/player-contracts/fixtures/watch-live.json",
+  ]);
+  for (const area of ["server", "dashboard", "player_core"])
+    assert.equal(result[area], true, area);
 });
 
 test("Browser Player has its own lane and follows the Runtime and the server code it uses", () => {
@@ -804,4 +830,15 @@ test("a change to a build graph reruns the release input checks and nothing else
     assert.equal(affected([file]).ci, true, file);
   assert.equal(affected(["apps/player-windows/src/main.rs"]).ci, false);
   assert.equal(affected(["apps/player-windows/Cargo.toml"]).windows, true);
+});
+
+test("the docs build consumes the server installer and canonical Compose file", () => {
+  for (const path of [
+    "deploy/docker/install.sh",
+    "deploy/docker/compose.yml",
+  ]) {
+    const result = affected([path]);
+    assert.equal(result.docs, true, path);
+    assert.equal(result.container, true, path);
+  }
 });

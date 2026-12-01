@@ -8,6 +8,26 @@ A heartbeat that omits all presentation capability fields keeps the last report.
 An explicit empty schema list or capability map clears that part of the report.
 A reduced WebSocket status must not clear the stored presentation capabilities.
 
+## Website URL variables (`web.remote` 3)
+
+A Player that reports `webRuntimeVersion` 3 can expand URL variables in a Website.
+A Website that sets `urlTemplatesEnabled` requires `web.remote` 3.
+A Website that does not set it requires `web.remote` 1 and its URL is never changed.
+
+The compiled `web` descriptor carries `url`, `urlTemplatesEnabled`, and `dataSourceId`.
+The raw Widget configuration is not in a v13 manifest.
+A Player expands the variables when it shows the item, from the manifest `screenId`, its own clock, and the Data Sources in the manifest.
+
+The variables are `{screen.id}`, `{date}`, `{time}`, `{datetime}`, `{data.FIELD}`, `{data.FIELD:N}`, `{data.values}`, and `{data.json}`.
+A Player expands them only inside query parameter values.
+It percent-encodes each value like `encodeURIComponent`.
+It refuses to load the page if a variable is unknown, a value is missing, a placeholder is in the host, path, fragment, or a parameter name, or the result is longer than 2,048 characters.
+A Player that cannot apply a Data Source date selection must refuse `{data.*}` variables for that source.
+Do not choose a different record than the other Players choose.
+
+Clock variables use the Player's local time.
+The Player expands them when the Website surface starts, not when it projects the Playlist.
+
 ## Pairing
 
 1. The player reads `GET /api/v1/system/identity`.
@@ -125,6 +145,8 @@ A heartbeat may carry `playerFamily` (`android`, `electron-linux`, `edge` or `wi
 
 For a Tilecast Edge release, a new version code in the heartbeat does not settle the update. Tilecast Edge keeps the new release provisional until it has held a live server link, a ready renderer and meaningful playback evidence for 120 seconds, and then reports `succeeded` to `POST /api/v1/player/update-deployments/{deploymentId}/status`. A release that does not confirm is rolled back on the screen, which reports `failed` with `installerStatus: "rolled_back"` and a reason code.
 
+A signed Tilecast Edge update envelope can require a source version through `minimumUpdaterVersion`. The Server uses the reported Edge version and deployment status to evaluate the prerequisite. The daemon and helper refuse an older source with `update_bootstrap_required`. The release process defines the [bootstrap step](release-process.md#edge-system-unit-bootstrap).
+
 Status thresholds are centralized on the server: connected socket is `online`, contact within two minutes is `recent`, contact within fifteen minutes is `stale`, and older contact is `offline`. Administrative disable and credential revocation override those states.
 
 Display Control is optional heartbeat metadata. A Linux Player may report
@@ -154,7 +176,7 @@ Playback-relevant changes send only `{ "type": "manifest.changed", "manifestVers
 
 The manifest version is a label, not an order. A Server that restores its database from a backup reports a lower version. Native Players accept that manifest as the current target and converge to it.
 
-Native Players try a replacement on screen before they commit it. A refusal of the whole activation, or no content evidence in 30 seconds, fails the trial. A failed item does not fail the trial. After a failure, the Player shows the committed presentation and tries the replacement again after one minute, then five minutes, fifteen minutes, and one hour. While the replacement is held back, the heartbeat omits `pendingManifestVersion` and reports `lastSynchronizationError` as `activation_trial_failed:<reason>`. The reasons are `renderer_refused`, `no_content_evidence`, `activation_rejected`, and `trial_interrupted`. See [Native Player Core](player-core.md#activation-trials).
+Native Players try a replacement on screen before they commit it. A refusal of the whole activation, no content evidence in 30 seconds, or failure to promote at the deadline fails the trial. A failed item does not fail the trial. After a failure, the Player shows the committed presentation and tries the replacement again after one minute, then five minutes, fifteen minutes, and one hour. While the replacement is held back, the heartbeat omits `pendingManifestVersion` and reports `lastSynchronizationError` as `activation_trial_failed:<reason>`. The reasons are `renderer_refused`, `no_content_evidence`, `activation_rejected`, `promotion_failed`, and `trial_interrupted`. See [Native Player Core](player-core.md#activation-trials).
 
 Synchronized playlists use that same boundary rule. Their monotonic shared timeline supplies the boundary, so rapid manifest revisions coalesce without remounting the current item several times. Takeovers and root Layout presentations still activate immediately; root Layouts do not emit playlist boundaries.
 
@@ -176,6 +198,12 @@ Manifest schema 18 carries external Widget components. Each component names its 
 Manifest schema 19 carries executable external Widget components for Players reporting `widget.external-runtime@2`. Each component names its package ID, the verified package digest, and a `frame` block with the sandbox frame SHA-256, size, and download path. The Player fetches each frame from `GET /api/v1/player/packages/{packageId}/widgets/{widgetId}/frame` with its device credential, verifies the exact size and SHA-256, pins the bytes in a frame resource domain separate from raw bundles, and only then stores the pending manifest. Preparation is prepare-before-switch: a failed frame keeps the last known playable activation, and old frame bytes stay pinned while the draining activation needs them. Each frame document carries its own policy meta tag, pinned equal to the delivery response policy minus `sandbox`. Bytes-loading hosts enforce the meta tag. Navigating hosts add the iframe sandbox attribute, or navigate bare and take the served `sandbox` directive when their serving layer only sees bare navigations; see [Browser Player architecture](browser-player.md).
 
 Every host runs the same frame lifecycle. The manifest claim joins verified bytes at preparation. The port mints one grant per claim and builds the projection authorization table. The projector joins each claim to its authorized URI and rejects the activation on any mismatch. The serving layer answers only tabled URIs, as `text/html`, under the shared sandbox policy. A revision mints new grants and drains the old ones with their generation. A downgrade to a manifest without frames activates with an empty table, and the old frame URIs stop resolving. The URI shape, headers, and execution-ABI version are pinned in `packages/player-contracts/fixtures/widget-frames.json`; hosts assert that fixture in their own suites.
+
+Native Players retry a missing, corrupt or unreachable frame for the same
+manifest digest. The preparation worker applies bounded exponential backoff
+from five seconds to five minutes, subject to the next synchronization pass.
+The committed presentation stays in place. A retry never bypasses verification
+of the exact size and SHA-256 of the frame.
 
 Manifest schema 20 carries executable external Plugin surfaces for Players reporting `plugin.external-runtime@1`. This capability is separate from `widget.external-runtime@2`. A Player that reports only the Widget capability receives no external Plugin entry. A capable Player receives schema 20 even when the plugin array is empty, so the first surface can use the plugin-only refresh. Each entry names its verified package, a frame claim, its surfaces, bounded state, and a deadline at most five minutes ahead. The Player fetches the frame from `GET /api/v1/player/packages/{packageId}/plugins/{pluginId}/frame`, verifies it, and serves it under a stricter response policy than a Widget frame. Plugin frame grants are independent of presentation media grants and Widget grants. A plugin-only change does not activate a presentation. See [External Player plugins](external-player-plugins.md) for the contract and the support matrix.
 

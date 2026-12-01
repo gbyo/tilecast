@@ -70,6 +70,7 @@ pub struct ServerLinkDeps {
     pub renderer_broker: Arc<player_core::CaptureBroker>,
     pub renderer_snapshot: Arc<Mutex<crate::renderer::RendererSnapshot>>,
     pub signals: Arc<LinkSignals>,
+    pub resume: Arc<Mutex<crate::resume::ResumeState>>,
 }
 
 #[derive(Debug)]
@@ -99,6 +100,7 @@ struct RendererDriver {
     live_stream: Arc<AndroidLiveStreamHost>,
     clock: player_types::time::SharedClock,
     signals: Arc<LinkSignals>,
+    resume: Arc<Mutex<crate::resume::ResumeState>>,
     shutdown: CancellationToken,
     started: AtomicBool,
     handles: Mutex<Vec<tokio::task::JoinHandle<()>>>,
@@ -140,8 +142,14 @@ impl Drivers {
         let version = player_version(&user_agent);
         let link_user_agent = user_agent.clone();
         let signals = link.signals.clone();
-        let host =
-            AndroidPairingHost::new(meta, wake.clone(), signals.server_wake.clone(), signals.manifest_wake.clone());
+        let host = AndroidPairingHost::new(
+            meta,
+            wake.clone(),
+            signals.server_wake.clone(),
+            signals.manifest_wake.clone(),
+            link.state.clone(),
+            link.resume.clone(),
+        );
         let (activity, activity_rx) = activity_channel();
         let clock: player_types::time::SharedClock = Arc::new(crate::host::SystemClock);
         let started_at = clock.now();
@@ -172,6 +180,7 @@ impl Drivers {
             signals.manifest_facts.clone(),
             clock.clone(),
             signals.manifest_wake.clone(),
+            wake.clone(),
             link.state_dir,
         );
         let handlers = AndroidCommandHandlers::new(
@@ -235,11 +244,12 @@ impl Drivers {
                     link.renderer_engine.clone(),
                     link.renderer_broker,
                     clock.clone(),
-                    signals.live_frames.clone(),
+                    Arc::clone(&signals.live_outbox),
                 )),
                 engine: link.renderer_engine,
                 clock,
                 signals,
+                resume: link.resume,
                 shutdown: CancellationToken::new(),
                 started: AtomicBool::new(false),
                 handles: Mutex::new(Vec::new()),
@@ -290,7 +300,7 @@ impl Drivers {
                         sync_request: &signals.sync_request,
                         sync_done: &signals.sync_done,
                         live_stream_wake: &signals.live_stream_wake,
-                        live_frames: &signals.live_frames,
+                        live_outbox: &signals.live_outbox,
                         status_due: &signals.status_due,
                     },
                 })
@@ -303,11 +313,8 @@ impl Drivers {
             let signals = self.link.signals.clone();
             let shutdown = self.link.shutdown.clone();
             let commands = runtime.spawn(async move {
-                // Crash recovery first: an interrupted command re-runs or
-                // settles before any new delivery is fetched.
-                if coordinator.recover().await.is_err() {
-                    return;
-                }
+                // `run_commands` settles interrupted commands, retrying a
+                // state-store failure, before it fetches any delivery.
                 let wake = signals.command_wake.clone();
                 core.run_commands(&coordinator, server, &wake, &shutdown, |outcome| {
                     if outcome == player_core::PassOutcome::CredentialRejected {
@@ -392,6 +399,7 @@ impl Drivers {
                     self.renderer.config.clone(),
                     self.renderer.signals.manifest_wake.clone(),
                     self.renderer.signals.gate.clone(),
+                    self.renderer.resume.clone(),
                 ),
                 self.renderer.signals.manifest_wake.clone(),
                 self.renderer.signals.manifest_item_boundary.clone(),

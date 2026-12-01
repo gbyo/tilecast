@@ -1,0 +1,5 @@
+.wrangler/
+dist/
+dist-staging/
+dist-production/
+.dev.vars
