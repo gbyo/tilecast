@@ -82,6 +82,42 @@ export class Director {
     await this.page.keyboard.type(text, { delay });
   }
 
+  /**
+   * Types a time into a browser time field the way a person does: click the
+   * hour, then type each segment while the browser moves to the next one.
+   * Every keystroke leaves a complete time, so the field never blanks. The
+   * replay highlights the segment being typed, as the browser does.
+   */
+  async typeTime(
+    target: Locator,
+    segments: [segment: "hour" | "minute" | "meridiem", keys: string][],
+  ) {
+    const hour = await target.evaluate((field) => {
+      const style = getComputedStyle(field);
+      return {
+        x: parseFloat(style.paddingLeft) + parseFloat(style.borderLeftWidth),
+        width: field.getBoundingClientRect().width,
+      };
+    });
+    await this.click(target, {
+      anchor: { x: (hour.x + 8) / hour.width, y: 0.5 },
+    });
+    for (const [segment, keys] of segments) {
+      await target.evaluate(
+        (field, name) => field.setAttribute("data-tour-segment", name),
+        segment,
+      );
+      await this.pause(260);
+      for (const key of keys) {
+        await this.page.keyboard.type(key);
+        await this.pause(170);
+      }
+    }
+    await target.evaluate((field) =>
+      field.removeAttribute("data-tour-segment"),
+    );
+  }
+
   async replaceText(target: Locator, text: string) {
     await this.click(target);
     await this.page.keyboard.press("ControlOrMeta+A");

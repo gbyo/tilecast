@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "capturedAt": "2026-12-01T01:14:26.149Z",
+  "capturedAt": "2026-12-01T16:38:35.527Z",
   "scenario": "ninety-six",
-  "studioCommit": "830dfe79b",
+  "studioCommit": "c36d2b071",
   "viewport": {
     "width": 1440,
     "height": 900
@@ -15,8 +15,8 @@
         "dark": "overview.dark.json"
       },
       "durations": {
-        "light": 10397,
-        "dark": 9879
+        "light": 22036,
+        "dark": 21609
       }
     },
     {
@@ -26,8 +26,8 @@
         "dark": "create.dark.json"
       },
       "durations": {
-        "light": 20002,
-        "dark": 20415
+        "light": 19671,
+        "dark": 19654
       }
     },
     {
@@ -37,8 +37,8 @@
         "dark": "schedule.dark.json"
       },
       "durations": {
-        "light": 17362,
-        "dark": 17327
+        "light": 18832,
+        "dark": 20026
       }
     },
     {
@@ -48,8 +48,8 @@
         "dark": "manage.dark.json"
       },
       "durations": {
-        "light": 14925,
-        "dark": 13517
+        "light": 13225,
+        "dark": 13616
       }
     }
   ]
