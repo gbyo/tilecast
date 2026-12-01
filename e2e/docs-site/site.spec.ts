@@ -113,21 +113,19 @@ test("product tour has a pause control", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("download center exposes installation and official release links", async ({
-  page,
-}) => {
+test("download center exposes direct packages and native channel tabs", async ({ page }) => {
+  const requests: string[] = [];
+  page.on("request", (request) => requests.push(request.url()));
   await page.goto("/download/");
-  await expect(
-    page.getByRole("heading", { name: "Download Tilecast", exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Download Android APK" }),
-  ).toHaveAttribute(
-    "href",
-    "https://github.com/gbyo/tilecast/releases/latest/download/tilecast-player.apk",
-  );
-  await page.getByRole("tab", { name: "ARM64 (aarch64)", exact: true }).click();
-  await expect(
-    page.getByRole("tabpanel").filter({ hasText: "-aarch64.tar.zst" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Download Tilecast", exact: true })).toBeVisible();
+  const stable = page.getByRole("tab", { name: "Stable", exact: true });
+  await expect(stable).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("link", { name: "Download Android APK" })).toHaveAttribute("href", /github\.com\/gbyo\/tilecast\/releases\/download\/v[\d.]+\/tilecast-player\.apk$/);
+  await expect(page.getByRole("link", { name: "Download Linux ARM64" })).toHaveAttribute("href", /-aarch64\.tar\.zst$/);
+  await expect(page.getByRole("link", { name: "Download Windows x64" })).toHaveAttribute("href", /-x86_64\.msix$/);
+  await page.getByText("Verify downloads", { exact: true }).click();
+  await expect(page.getByRole("link", { name: "Download SHA256SUMS" })).toBeVisible();
+  await page.getByRole("tab", { name: "Beta", exact: true }).click();
+  await expect(page.getByRole("tabpanel")).toContainText("There is no published Beta newer");
+  expect(requests.some((url) => url.startsWith("https://api.github.com/"))).toBe(false);
 });
