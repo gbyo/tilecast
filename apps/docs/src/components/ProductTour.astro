@@ -14,10 +14,10 @@ import manageDark from "../assets/product-tour/manage-dark.png";
 // first frame: they hold the stage's size, show before the replay runs, and
 // remain the tour when JavaScript or the replay is unavailable.
 const chapters = [
-  { id: "overview", title: "Overview", text: "See your whole fleet at a glance: what is online, what is playing now, and what comes next.", href: "/operations/overview/", light: overviewLight, dark: overviewDark, alt: "Tilecast Studio Overview with nine healthy screens, current presentations, and upcoming schedules." },
-  { id: "create", title: "Create", text: "Design a Layout with your own photos and fonts, then publish it to every screen that shows it.", href: "/layouts/", light: createLight, dark: createDark, alt: "The Tilecast Layout editor with a Friday Night Lights football promotion." },
-  { id: "schedule", title: "Schedule", text: "Choose what plays, where it plays, and when. Every screen follows the schedule on its own.", href: "/schedules/", light: scheduleLight, dark: scheduleDark, alt: "The Tilecast schedule editor creating a breakfast menu schedule for the cafeterias." },
-  { id: "manage", title: "Manage", text: "Check any screen's health and watch exactly what it is showing, live.", href: "/screens/groups-and-walls/", light: manageLight, dark: manageDark, alt: "A Tilecast Edge screen's details with a live preview of its hallway Layout." },
+  { id: "overview", title: "Overview", light: overviewLight, dark: overviewDark, alt: "Tilecast Studio Overview with nine healthy screens, current presentations, and upcoming schedules." },
+  { id: "create", title: "Create", light: createLight, dark: createDark, alt: "The Tilecast Layout editor with a Friday Night Lights football promotion." },
+  { id: "schedule", title: "Schedule", light: scheduleLight, dark: scheduleDark, alt: "The Tilecast schedule editor creating a breakfast menu schedule for the cafeterias." },
+  { id: "manage", title: "Manage", light: manageLight, dark: manageDark, alt: "A Tilecast Edge screen's details with a live preview of its hallway Layout." },
 ];
 
 const posters = await Promise.all(
@@ -52,12 +52,6 @@ const posters = await Promise.all(
       ))}
       <div class="tour-replay" data-replay aria-hidden="true" inert></div>
     </div>
-    {chapters.map((chapter, index) => (
-      <div class="tour-description" data-description={chapter.id} hidden={index !== 0}>
-        <div><h2>{chapter.title}</h2><p>{chapter.text}</p></div>
-        <a href={chapter.href}>Learn more <span aria-hidden="true">→</span></a>
-      </div>
-    ))}
   </div>
 </section>
 
@@ -98,11 +92,6 @@ const posters = await Promise.all(
   .tour-replay :global(.replayer-mouse-tail) { display: none; }
   @keyframes tour-click { from { opacity: 0.45; transform: translate(-50%, -50%) scale(0.4); } to { opacity: 0; transform: translate(-50%, -50%) scale(1.6); } }
 
-  .tour-description { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.1rem 0.25rem 0.25rem; min-height: 5.25rem; }
-  .tour-description h2 { font-size: 1rem; margin: 0 0 0.25rem; font-weight: 600; }
-  .tour-description p { font-size: 0.95rem; color: var(--tc-site-muted); margin: 0; line-height: 1.5; }
-  .tour-description a { color: var(--tc-site-link); white-space: nowrap; font-size: 0.9rem; text-decoration: none; }
-  .tour-description a:hover { text-decoration: underline; }
   @media (max-width: 35rem) {
     .tour-tabs { display: flex; flex-wrap: nowrap; gap: 0.65rem; overflow-x: auto; padding: 4px; scrollbar-width: none; }
     .tour-tabs::-webkit-scrollbar { display: none; }
@@ -111,7 +100,6 @@ const posters = await Promise.all(
     .tour-stage { touch-action: pan-y pinch-zoom; }
     .tour-replay :global(.tour-frame) { transform: translateX(var(--tour-slide-from, 0%)); transition: opacity 280ms ease, transform 280ms ease; }
     .tour-replay :global(.tour-frame[data-ready]) { transform: translateX(0); }
-    .tour-description { align-items: flex-start; flex-direction: column; gap: 0.5rem; min-height: 8rem; }
   }
   @media (prefers-reduced-motion: reduce) {
     .tour-replay :global(.tour-frame) { transition: none; }

@@ -57,9 +57,8 @@ test("switches chapters, pauses, and resumes", async ({ page }) => {
   await expect(tour.locator(".tour-frame[data-ready]")).toHaveCount(1, {
     timeout: 20_000,
   });
-  await expect(tour.getByRole("tabpanel")).toContainText(
-    "watch exactly what it is showing",
-  );
+  await expect(tour.getByRole("tabpanel")).toHaveAccessibleName("Manage");
+  await expect(tour.locator('[data-poster="manage"]')).toBeVisible();
   await expect.poll(() => progress(page, 3)).toBeGreaterThan(0.02);
   await tour.getByRole("button", { name: "Pause product tour" }).click();
   const paused = await progress(page, 3);
@@ -100,21 +99,18 @@ test("respects reduced motion and keeps the stage stable", async ({ page }) => {
   await tabs.nth(1).click();
   await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
   await expect(panel).toHaveCount(1);
-  await expect(
-    panel.getByRole("heading", { name: "Create", exact: true }),
-  ).toBeVisible();
+  await expect(panel).toHaveAccessibleName("Create");
+  await expect(panel.locator('[data-poster="create"]')).toBeVisible();
   await tabs.nth(1).focus();
   await page.keyboard.press("ArrowRight");
   await expect(tabs.nth(2)).toBeFocused();
   await expect(tabs.nth(2)).toHaveAttribute("aria-selected", "true");
-  await expect(
-    panel.getByRole("heading", { name: "Schedule", exact: true }),
-  ).toBeVisible();
+  await expect(panel).toHaveAccessibleName("Schedule");
+  await expect(panel.locator('[data-poster="schedule"]')).toBeVisible();
   await page.keyboard.press("End");
   await expect(tabs.nth(3)).toHaveAttribute("aria-selected", "true");
-  await expect(
-    panel.getByRole("heading", { name: "Manage", exact: true }),
-  ).toBeVisible();
+  await expect(panel).toHaveAccessibleName("Manage");
+  await expect(panel.locator('[data-poster="manage"]')).toBeVisible();
 });
 
 test("mobile tour keeps chapters in one row and supports horizontal swipes", async ({
@@ -175,7 +171,25 @@ test("mobile tour keeps chapters in one row and supports horizontal swipes", asy
       }),
     )
     .toBe(true);
+  await expect(tour.getByRole("tabpanel")).toHaveAccessibleName("Manage");
+  await expect(tour.locator('[data-poster="manage"]')).toBeVisible();
+});
+
+test("the tour leads directly into the homepage sections", async ({ page }) => {
+  await page.goto("/");
+  const tour = page.locator("[data-tour]");
+  await expect(tour.getByRole("heading")).toHaveCount(0);
+  await expect(tour.getByRole("link")).toHaveCount(0);
   await expect(
-    tour.getByRole("heading", { name: "Manage", exact: true }),
-  ).toBeVisible();
+    page.getByRole("link", {
+      name: "Explore all Tilecast features",
+      exact: true,
+    }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "Download Tilecast", exact: true }),
+  ).toHaveCount(0);
+  await expect(page.locator("[data-tour] + #features")).toContainText(
+    "How Tilecast works",
+  );
 });
