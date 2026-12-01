@@ -11,11 +11,11 @@ OptiSigns documents a [free plan for up to three screens](https://support.optisi
 
 Tilecast does not charge a required subscription for additional Players or for its standard scheduling and Layout features. You supply a suitable server, storage and compatible devices.
 
-| Requirement | OptiSigns | Tilecast |
-| --- | --- | --- |
-| Hosting | Hosted platform | Your server |
-| Free use | Limited screens, hardware and features | No software subscription or screen-license fee |
-| Scheduling | Paid plan | Included in self-hosted software |
+| Requirement | OptiSigns                              | Tilecast                                       |
+| ----------- | -------------------------------------- | ---------------------------------------------- |
+| Hosting     | Hosted platform                        | Your server                                    |
+| Free use    | Limited screens, hardware and features | No software subscription or screen-license fee |
+| Scheduling  | Paid plan                              | Included in self-hosted software               |
 
 ## Check playback hardware
 

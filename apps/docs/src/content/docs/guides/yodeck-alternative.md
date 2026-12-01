@@ -7,12 +7,12 @@ Yodeck is a hosted signage service with a free option for one screen. Tilecast i
 
 ## Compare Yodeck and Tilecast
 
-| Decision | Yodeck | Tilecast |
-| --- | --- | --- |
-| Management | Online Yodeck portal | Studio on your own server |
-| Licensing | Free for one screen; paid plans for multiple screens | No required per-screen license |
-| Hardware | Supported Raspberry Pi Players, Android, Windows and other supported devices | Native Android, Windows and Linux Players |
-| Network loss | Locally stored content can play offline within documented limits | Prepared downloaded content can play when the server is unreachable |
+| Decision     | Yodeck                                                                       | Tilecast                                                            |
+| ------------ | ---------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Management   | Online Yodeck portal                                                         | Studio on your own server                                           |
+| Licensing    | Free for one screen; paid plans for multiple screens                         | No required per-screen license                                      |
+| Hardware     | Supported Raspberry Pi Players, Android, Windows and other supported devices | Native Android, Windows and Linux Players                           |
+| Network loss | Locally stored content can play offline within documented limits             | Prepared downloaded content can play when the server is unreachable |
 
 Yodeck's [pricing explanation](https://www.yodeck.com/docs/user-manual/how-is-yodeck-priced/) lists Basic at USD 8 per screen per month. Once you add a second screen, billing includes the first screen too. At that published rate, ten screens cost USD 960 per year before discounts, taxes and hardware arrangements. Annual plans can include Yodeck hardware, so compare the complete package rather than software fees alone.
 

@@ -9,11 +9,11 @@ A production-floor screen needs information that can be read at the workstation 
 
 Use one presentation for the production floor and another for a break room. A warehouse dispatch area may need a third. Group displays only when they should share content.
 
-| Area | Example content |
-| --- | --- |
+| Area             | Example content                                          |
+| ---------------- | -------------------------------------------------------- |
 | Production floor | Shift target, approved output counts, maintenance notice |
-| Dispatch | General loading instructions and dock directions |
-| Break room | Training dates, staff notices, shift reminders |
+| Dispatch         | General loading instructions and dock directions         |
+| Break room       | Training dates, staff notices, shift reminders           |
 
 Use a [Layout](../../layouts/) to keep the location, shift and data freshness information in fixed positions. Do not reproduce a full supervisor dashboard when the operator only needs two or three numbers.
 

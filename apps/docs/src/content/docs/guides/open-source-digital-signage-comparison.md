@@ -7,12 +7,12 @@ Choose an open-source signage project by the way you intend to operate it. A pro
 
 ## Compare the projects
 
-| Project | Architecture and licensing |
-| --- | --- |
-| [Tilecast](https://github.com/gbyo/tilecast) | Central self-hosted Server and native Android, Linux and Windows Players; no required per-display license fee |
-| [Xibo Community Edition](https://xibosignage.com/open-source) | Self-hosted open-source CMS and open-source Windows and Linux Players; other Player applications may require commercial licenses |
-| [Anthias](https://anthias.screenly.io/) | Self-hosted signage for Raspberry Pi and x86 PCs, with local multi-screen controller support |
-| [piSignage](https://www.pisignage.com/doc/open-source-vs-self-hosted) | Open-source server option and separate commercial offerings; check the Player license terms |
+| Project                                                               | Architecture and licensing                                                                                                       |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| [Tilecast](https://github.com/gbyo/tilecast)                          | Central self-hosted Server and native Android, Linux and Windows Players; no required per-display license fee                    |
+| [Xibo Community Edition](https://xibosignage.com/open-source)         | Self-hosted open-source CMS and open-source Windows and Linux Players; other Player applications may require commercial licenses |
+| [Anthias](https://anthias.screenly.io/)                               | Self-hosted signage for Raspberry Pi and x86 PCs, with local multi-screen controller support                                     |
+| [piSignage](https://www.pisignage.com/doc/open-source-vs-self-hosted) | Open-source server option and separate commercial offerings; check the Player license terms                                      |
 
 ## Read the individual comparisons
 

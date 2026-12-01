@@ -15,12 +15,12 @@ If you have existing paid licenses or Raspberry Pi devices configured for piSign
 
 ## Compare the piSignage server choices
 
-| Edition | Licensing and maintenance |
-| --- | --- |
-| Hosted piSignage | Vendor-hosted service with Player licenses and subscriptions |
-| Open-source server | You operate the server; connected Players still need licenses |
-| Paid self-hosted server | Commercial server with annual per-Player subscription terms |
-| Tilecast | You operate the server and native Players without required per-Player fees |
+| Edition                 | Licensing and maintenance                                                  |
+| ----------------------- | -------------------------------------------------------------------------- |
+| Hosted piSignage        | Vendor-hosted service with Player licenses and subscriptions               |
+| Open-source server      | You operate the server; connected Players still need licenses              |
+| Paid self-hosted server | Commercial server with annual per-Player subscription terms                |
+| Tilecast                | You operate the server and native Players without required per-Player fees |
 
 The [piSignage edition comparison](https://help.pisignage.com/hc/en-us/articles/360001241351-pisignage-com-vs-open-source-vs-self-hosted-server-main-differences) also distinguishes user management, reporting and integrations between its open-source and paid editions. Compare the edition you actually use, not an aggregate of every feature.
 

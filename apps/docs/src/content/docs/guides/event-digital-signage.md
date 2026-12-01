@@ -7,12 +7,12 @@ At an event, a screen needs to answer a question before the visitor moves on: wh
 
 ## Plan screens by task
 
-| Location | Information |
-| --- | --- |
-| Registration | Check-in instructions and venue map |
-| Hallway | Session times, room names and directions |
-| Stage entrance | Next session and access instructions |
-| Social area | Sponsor slides and general announcements |
+| Location       | Information                              |
+| -------------- | ---------------------------------------- |
+| Registration   | Check-in instructions and venue map      |
+| Hallway        | Session times, room names and directions |
+| Stage entrance | Next session and access instructions     |
+| Social area    | Sponsor slides and general announcements |
 
 Use a [Layout](../../layouts/) for a directory that should remain visible. Use a [Playlist](../../playlists/) for sponsor slides and less urgent announcements. Avoid rotating away from essential directions at a decision point in the hallway.
 

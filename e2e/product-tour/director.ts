@@ -19,31 +19,47 @@ export class Director {
     await this.page.waitForTimeout(milliseconds);
   }
 
-  async target(target: Locator | Point, anchor = { x: 0.5, y: 0.5 }): Promise<Point> {
+  async target(
+    target: Locator | Point,
+    anchor = { x: 0.5, y: 0.5 },
+  ): Promise<Point> {
     if ("x" in target) return target;
     await target.scrollIntoViewIfNeeded();
     const box = await target.boundingBox();
     if (!box) throw new Error(`Tour target is not visible: ${target}`);
-    return { x: box.x + box.width * anchor.x, y: box.y + box.height * anchor.y };
+    return {
+      x: box.x + box.width * anchor.x,
+      y: box.y + box.height * anchor.y,
+    };
   }
 
   // Eased travel; the duration grows gently with distance.
-  async moveTo(target: Locator | Point, options: { anchor?: Point; duration?: number } = {}) {
+  async moveTo(
+    target: Locator | Point,
+    options: { anchor?: Point; duration?: number } = {},
+  ) {
     const to = await this.target(target, options.anchor);
     const from = this.position;
     const distance = Math.hypot(to.x - from.x, to.y - from.y);
-    const duration = options.duration ?? Math.min(900, Math.max(320, distance * 0.9));
+    const duration =
+      options.duration ?? Math.min(900, Math.max(320, distance * 0.9));
     const frames = Math.max(2, Math.round(duration / 16));
     for (let frame = 1; frame <= frames; frame++) {
       const t = frame / frames;
       const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-      await this.page.mouse.move(from.x + (to.x - from.x) * eased, from.y + (to.y - from.y) * eased);
+      await this.page.mouse.move(
+        from.x + (to.x - from.x) * eased,
+        from.y + (to.y - from.y) * eased,
+      );
       await this.page.waitForTimeout(16);
     }
     this.position = to;
   }
 
-  async click(target: Locator | Point, options: { anchor?: Point; settle?: number } = {}) {
+  async click(
+    target: Locator | Point,
+    options: { anchor?: Point; settle?: number } = {},
+  ) {
     await this.moveTo(target, { anchor: options.anchor });
     await this.pause(options.settle ?? 140);
     await this.page.mouse.down();

@@ -7,11 +7,11 @@ DigitalSignage.com offers hosted signage and a commercial on-premise product. Ti
 
 ## Compare the editions
 
-| Option | Hosting and licensing |
-| --- | --- |
-| DigitalSignage.com mediaCLOUD | Hosted service with a limited free tier and paid plans |
-| DigitalSignage.com mediaSERVER | Commercial server purchase with separate Player licenses |
-| Tilecast | Self-hosted Server and native Players without required per-screen software fees |
+| Option                         | Hosting and licensing                                                           |
+| ------------------------------ | ------------------------------------------------------------------------------- |
+| DigitalSignage.com mediaCLOUD  | Hosted service with a limited free tier and paid plans                          |
+| DigitalSignage.com mediaSERVER | Commercial server purchase with separate Player licenses                        |
+| Tilecast                       | Self-hosted Server and native Players without required per-screen software fees |
 
 The [DigitalSignage.com pricing page](https://digitalsignage.com/_html/pricing.html) lists a three-screen hosted free tier and an on-premise server purchase. Its paid self-hosted offering also requires Player licenses. Check the applicable current terms rather than treating the hosted free plan as unlimited on-premise software.
 

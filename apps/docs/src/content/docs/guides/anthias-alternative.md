@@ -15,11 +15,11 @@ If you want a Raspberry Pi-based setup, check [Anthias's installation requiremen
 
 ## Compare local management
 
-| Decision | Anthias | Tilecast |
-| --- | --- | --- |
-| Management | Individual device or local controller | Central Server and Studio |
-| Shared content | Controller distributes matching playlists | Individual screens and Display Groups can have separate presentations |
-| Hardware focus | Raspberry Pi and supported x86 configurations | Native Android, Windows and qualified Linux configurations |
+| Decision       | Anthias                                       | Tilecast                                                              |
+| -------------- | --------------------------------------------- | --------------------------------------------------------------------- |
+| Management     | Individual device or local controller         | Central Server and Studio                                             |
+| Shared content | Controller distributes matching playlists     | Individual screens and Display Groups can have separate presentations |
+| Hardware focus | Raspberry Pi and supported x86 configurations | Native Android, Windows and qualified Linux configurations            |
 
 The controller can manage multiple Anthias screens, so do not assume Anthias is single-screen only. Its documentation describes copying the controller's playlist to selected managed screens. If all displays share content on one network, that may be precisely what you need.
 

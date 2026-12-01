@@ -7,11 +7,11 @@ Look Digital Signage offers both a hosted platform and a commercial on-premise d
 
 ## Compare hosting and licensing
 
-| Decision | Look | Tilecast |
-| --- | --- | --- |
-| Hosted management | Available as a subscription | You operate the Server |
-| On-premise | Commercial license, contact vendor | Open-source software |
-| Hardware | Supported third-party devices and Look Players | Native Android, Windows and Linux Players |
+| Decision          | Look                                           | Tilecast                                  |
+| ----------------- | ---------------------------------------------- | ----------------------------------------- |
+| Hosted management | Available as a subscription                    | You operate the Server                    |
+| On-premise        | Commercial license, contact vendor             | Open-source software                      |
+| Hardware          | Supported third-party devices and Look Players | Native Android, Windows and Linux Players |
 
 Look's [pricing page](https://www.lookdigitalsignage.com/pricing) describes cloud subscriptions and an on-premise licensing option. Its [on-premise product page](https://www.lookdigitalsignage.com/on-premise-digital-signage) directs buyers to request deployment details and pricing. Obtain those terms before comparing a local installation with Tilecast.
 
