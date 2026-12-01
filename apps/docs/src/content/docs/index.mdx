@@ -2,6 +2,10 @@
 title: Signage without strings.
 description: Tilecast is open-source, self-hosted digital signage for Android TV, Linux and Windows. Create, publish and manage content across your screens.
 template: splash
+editUrl: false
+lastUpdated: false
+prev: false
+next: false
 head:
   - tag: title
     content: Tilecast — Open-Source Digital Signage
@@ -32,7 +36,7 @@ head:
   - tag: meta
     attrs:
       name: twitter:card
-      content: summary
+      content: summary_large_image
   - tag: meta
     attrs:
       name: twitter:title
@@ -41,13 +45,33 @@ head:
     attrs:
       name: twitter:description
       content: Tilecast is open-source, self-hosted digital signage for Android TV, Linux and Windows. Create, publish and manage content across your screens.
+  - tag: meta
+    attrs:
+      property: og:image
+      content: https://tilecast.org/social-card.png
+  - tag: meta
+    attrs:
+      property: og:image:width
+      content: "1200"
+  - tag: meta
+    attrs:
+      property: og:image:height
+      content: "630"
+  - tag: meta
+    attrs:
+      property: og:image:alt
+      content: Tilecast logo and Studio overview
+  - tag: meta
+    attrs:
+      name: twitter:image
+      content: https://tilecast.org/social-card.png
   - tag: script
     attrs:
       type: application/ld+json
     content: >-
-      {"@context":"https://schema.org","@type":"SoftwareApplication","name":"Tilecast","url":"https://tilecast.org/","description":"Tilecast is open-source, self-hosted digital signage for Android TV, Linux and Windows. Create, publish and manage content across your screens.","applicationCategory":"BusinessApplication","operatingSystem":"Linux, Android TV, Windows","isAccessibleForFree":true,"license":"https://www.gnu.org/licenses/agpl-3.0.html","sameAs":"https://github.com/gbyo/tilecast"}
+      {"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"Tilecast","url":"https://tilecast.org/"},{"@type":"SoftwareApplication","name":"Tilecast","url":"https://tilecast.org/","description":"Tilecast is open-source, self-hosted digital signage for Android TV, Linux and Windows. Create, publish and manage content across your screens.","applicationCategory":"BusinessApplication","operatingSystem":"Linux, Android TV, Windows","isAccessibleForFree":true,"license":"https://www.gnu.org/licenses/agpl-3.0.html","sameAs":"https://github.com/gbyo/tilecast"}]}
 hero:
-  tagline: Create, publish and manage content across your screens with an open-source platform that runs on your own infrastructure.
+  tagline: Open-source, self-hosted digital signage for creating, publishing and managing content across your screens.
   actions:
     - text: Get started
       link: getting-started/
@@ -61,74 +85,16 @@ hero:
         class: home-hero-cta
 ---
 
-import Screenshot from "../../components/Screenshot.astro";
-import screenshot from "../../assets/screenshots/studio-overview.png";
-import darkScreenshot from "../../assets/screenshots/studio-overview-dark.png";
+import ProductTour from "../../components/ProductTour.astro";
+import HomeSections from "../../components/HomeSections.astro";
+import ProductFooter from "../../components/ProductFooter.astro";
 
-import { CardGrid, LinkCard } from "@astrojs/starlight/components";
+<ProductTour />
 
-<Screenshot
-  src={screenshot}
-  darkSrc={darkScreenshot}
-  alt="Tilecast Studio Overview with fleet status, screens needing attention, assigned presentations, and upcoming schedules."
-  priority
-/>
+<div id="features" />
 
-## Features
+[Explore all Tilecast features](features/)
 
-- **Create content.** Build [layouts](layouts/) and [playlists](playlists/) with media, websites and widgets.
-- **Schedule and publish.** Use [schedules](schedules/) to decide what plays on each display and when.
-- **Manage your displays.** Organize [screens and groups](screens/groups-and-walls/), monitor [fleet activity](operations/activity/) and keep playback running from the Player's local cache.
+<HomeSections />
 
-## Where to start
-
-<CardGrid>
-  <LinkCard
-    title="Start here"
-    description="Install Tilecast Server with Docker Compose, create the first Owner account, and pair one display."
-    href="getting-started/"
-  />
-  <LinkCard
-    title="Create & publish"
-    description="Add media, build playlists and layouts, and decide what plays on each screen and when."
-    href="studio/"
-  />
-  <LinkCard
-    title="Screens & players"
-    description="Install Tilecast Player on Android TV, Linux, or Windows. See the platform limits for each."
-    href="players/"
-  />
-  <LinkCard
-    title="Manage Tilecast"
-    description="Monitor your fleet, manage accounts and settings, and back up and update the server."
-    href="manage/"
-  />
-  <LinkCard
-    title="Automate & extend"
-    description="Use the command line or an MCP client, connect other systems, and add plugins."
-    href="integrations/"
-  />
-  <LinkCard
-    title="Troubleshooting"
-    description="Find the right checks when the server, Studio, a Player, or content isn't working."
-    href="troubleshooting/"
-  />
-</CardGrid>
-
-Choosing hardware or planning a rollout? See [Guides](guides/) for practical setup and hardware tutorials.
-
-## How Tilecast fits together
-
-A Tilecast installation has three parts:
-
-- **Tilecast Server** runs on hardware you control. It stores your content and settings in PostgreSQL and serves both Studio and the Player API.
-- **Tilecast Studio** is the management app. You open it in a browser to manage screens, content, and schedules.
-- **Tilecast Player** runs on each display. It downloads its content, keeps playing from its cache if the network drops, and reports its status back to the server.
-
-New to Tilecast? [Getting started](getting-started/) walks through the order to set things up.
-
-## Open source and self-hosted
-
-Tilecast's core is licensed under AGPL-3.0 and doesn't depend on a paid cloud service. Its public SDKs and selected integration contracts use Apache-2.0. The source code, releases, and issue tracker are in the [Tilecast repository on GitHub](https://github.com/gbyo/tilecast).
-
-Follow [Tilecast News](news/) for major releases, project announcements, and stories about how Tilecast is used.
+<ProductFooter />

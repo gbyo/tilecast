@@ -1,13 +1,13 @@
 ---
 import DefaultHeader from "@astrojs/starlight/components/Header.astro";
-import SiteTitle from "@astrojs/starlight/components/SiteTitle.astro";
+import Wordmark from "../../../../.github/logos/tilecast-logo-black.svg";
 import SocialIcons from "@astrojs/starlight/components/SocialIcons.astro";
 import Search from "@astrojs/starlight/components/Search.astro";
 import ThemeSelect from "@astrojs/starlight/components/ThemeSelect.astro";
 
-const isHome = Astro.url.pathname === "/";
+const isProductPage = ["/", "/features/", "/setup/"].includes(Astro.url.pathname);
 const links = [
-  { label: "Features", href: "/#features" },
+  { label: "Features", href: "/features/" },
   { label: "Docs", href: "/getting-started/" },
   { label: "Guides", href: "/guides/" },
   { label: "News", href: "/news/" },
@@ -15,13 +15,15 @@ const links = [
 ---
 
 {
-  isHome ? (
+  isProductPage ? (
     <div class="home-header">
       <div class="home-brand">
-        <SiteTitle />
+        <a class="site-title home-wordmark" href={import.meta.env.BASE_URL} aria-label="Tilecast home">
+          <Wordmark aria-hidden="true" focusable="false" />
+        </a>
       </div>
       <nav class="home-nav print:hidden" aria-label="Main navigation">
-        {links.map(({ label, href }) => <a href={href}>{label}</a>)}
+        {links.map(({ label, href }) => <a href={href} aria-current={Astro.url.pathname === href ? "page" : undefined}>{label}</a>)}
       </nav>
       <div class="home-actions print:hidden">
         <div class="home-github">
@@ -38,14 +40,19 @@ const links = [
           type="button"
           popovertarget="tilecast-home-menu"
           aria-label="Navigation menu"
+          aria-controls="tilecast-home-menu"
+          aria-expanded="false"
         >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <svg class="menu-open-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
             <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+          <svg class="menu-close-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="m6 6 12 12M18 6 6 18" />
           </svg>
         </button>
         <div id="tilecast-home-menu" class="home-menu" popover="auto">
           <nav aria-label="Mobile navigation">
-            {links.map(({ label, href }) => <a href={href}>{label}</a>)}
+            {links.map(({ label, href }) => <a href={href} aria-current={Astro.url.pathname === href ? "page" : undefined}>{label}</a>)}
           </nav>
           <div class="home-menu-theme">
             <ThemeSelect />
@@ -60,13 +67,27 @@ const links = [
 
 <script>
   const menu = document.querySelector<HTMLElement>("#tilecast-home-menu");
+  const menuButton = document.querySelector<HTMLButtonElement>(".home-menu-button");
+  menu?.addEventListener("toggle", () => {
+    menuButton?.setAttribute("aria-expanded", String(menu?.matches(":popover-open") ?? false));
+  });
   menu?.addEventListener("click", (event) => {
     if (event.target instanceof Element && event.target.closest("a")) {
       menu.hidePopover();
     }
   });
-  matchMedia("(min-width: 50rem)").addEventListener("change", (event) => {
-    if (event.matches && menu?.matches(":popover-open")) menu.hidePopover();
+  matchMedia("(min-width: 56rem)").addEventListener("change", (event) => {
+    if (!event.matches || !menu?.matches(":popover-open")) return;
+    const focused = document.activeElement;
+    const moveFocus = menu.contains(focused) || focused === menuButton;
+    menu.hidePopover();
+    if (moveFocus) {
+      const desktopLinks = [...document.querySelectorAll<HTMLAnchorElement>(".home-nav a")];
+      const matchingLink = focused instanceof HTMLAnchorElement
+        ? desktopLinks.find((link) => link.href === focused.href)
+        : undefined;
+      (matchingLink ?? desktopLinks[0])?.focus({ preventScroll: true });
+    }
   });
 </script>
 
@@ -115,12 +136,12 @@ const links = [
   .home-nav a {
     display: inline-flex;
     align-items: center;
-    min-height: 2.5rem;
+    min-height: 2.75rem;
     line-height: 1.25;
   }
 
-  .home-nav a:hover,
-  .home-menu a:hover {
+  .home-nav a[aria-current="page"],
+  .home-menu a[aria-current="page"] {
     color: var(--tc-text-primary);
   }
 
@@ -142,8 +163,8 @@ const links = [
   .home-menu-button {
     display: grid;
     place-items: center;
-    width: 2.5rem;
-    height: 2.5rem;
+    width: 2.75rem;
+    height: 2.75rem;
     padding: 0;
     margin: 0;
     border: 0;
@@ -160,13 +181,6 @@ const links = [
     display: none;
   }
 
-  .home-github :global(a:hover),
-  .home-search :global(button[data-open-modal]:hover),
-  .home-menu-button:hover {
-    background: var(--tc-bg-subtle);
-    color: var(--tc-text-primary);
-  }
-
   .home-theme {
     display: none;
     align-items: center;
@@ -176,16 +190,22 @@ const links = [
   .home-menu {
     position: fixed;
     inset: calc(var(--sl-nav-height) + 0.5rem) var(--sl-nav-pad-x) auto auto;
-    width: min(16rem, calc(100% - 2 * var(--sl-nav-pad-x)));
+    width: min(22rem, calc(100% - 2 * var(--sl-nav-pad-x)));
     max-height: calc(100dvh - var(--sl-nav-height) - 1rem);
     overflow: auto;
     margin: 0;
-    padding: 0.5rem;
+    padding: 0.625rem;
+    overscroll-behavior: contain;
     color: var(--tc-text-primary);
     background: var(--tc-bg-surface);
     border: 1px solid var(--tc-border-default);
     border-radius: var(--tc-radius-card);
     box-shadow: var(--sl-shadow-md);
+  }
+
+  .home-nav a[aria-current="page"] {
+    text-decoration: underline;
+    text-underline-offset: 0.35em;
   }
 
   .home-menu nav {
@@ -195,24 +215,52 @@ const links = [
   .home-menu a {
     display: flex;
     align-items: center;
-    min-height: 2.75rem;
-    padding-inline: 0.75rem;
+    min-height: 3rem;
+    padding-inline: 0.875rem;
     border-radius: 0.5rem;
   }
 
-  .home-menu a:hover {
-    background: var(--tc-bg-subtle);
+  .home-menu a[aria-current="page"] {
+    background: var(--tc-site-selected);
+    color: var(--tc-site-link);
+  }
+
+  .home-menu a:focus-visible,
+  .home-menu a:active {
+    background: var(--tc-site-subtle);
+  }
+
+  .menu-close-icon,
+  .home-menu-button[aria-expanded="true"] .menu-open-icon {
+    display: none;
+  }
+
+  .home-menu-button[aria-expanded="true"] .menu-close-icon {
+    display: block;
+  }
+
+  .home-menu-button[aria-expanded="true"] {
+    color: var(--tc-site-link);
+    background: var(--tc-site-selected);
+  }
+
+  @media (hover: hover) {
+    .home-menu a:hover:not([aria-current="page"]) {
+      background: var(--tc-site-subtle);
+    }
   }
 
   .home-menu-theme {
-    padding: 0.75rem;
+    margin-top: 0.5rem;
+    padding: 0.875rem 0.75rem 0.5rem;
     border-top: 1px solid var(--tc-border-default);
   }
 
-  @media (min-width: 50rem) {
+  @media (min-width: 56rem) {
     .home-header {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      /* Reserve space for the full wordmark and action buttons before sharing spare space. */
+      grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
       align-content: center;
     }
 
@@ -225,8 +273,7 @@ const links = [
       justify-self: end;
     }
 
-    .home-menu-button,
-    .home-menu {
+    .home-menu-button {
       display: none;
     }
   }

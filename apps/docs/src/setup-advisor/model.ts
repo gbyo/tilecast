@@ -836,9 +836,10 @@ function considerations(topology: TopologyId, f: Facts): Consideration[] {
     if (f.clientIsolationPossible) {
       items.push({
         id: "isolation",
-        placement: f.networkControl === "no" || f.networkControl === "limited"
-        ? "ask-network-admin"
-        : "network-readiness",
+        placement:
+          f.networkControl === "no" || f.networkControl === "limited"
+            ? "ask-network-admin"
+            : "network-readiness",
         text: "Guest and isolated Wi-Fi often stops devices from reaching anything on your own network. Move the Players to a network that can reach the server, or ask for an exception.",
       });
     }
