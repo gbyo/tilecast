@@ -531,12 +531,13 @@ mod tests {
     }
 
     /// Counts actual in-flight source opens instead of just inspecting policy.
-    #[derive(Default)]
+    #[derive(Debug, Default)]
     struct TransferCount {
         active: std::sync::atomic::AtomicUsize,
         peak: std::sync::atomic::AtomicUsize,
     }
 
+    #[derive(Debug)]
     struct CountedSource {
         bytes: Vec<u8>,
         count: Arc<TransferCount>,
