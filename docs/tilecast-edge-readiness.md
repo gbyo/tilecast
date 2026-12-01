@@ -3,11 +3,18 @@
 This record compares the legacy Electron Linux Player (`apps/player-linux`)
 with Tilecast Edge (`apps/edge`, `crates/player-*`, shared
 `packages/player-runtime`). It drives the production readiness work. It
-records code evidence, not documentation claims. Each row uses one status:
+records code evidence, not documentation claims. Edge is now
+[production-qualified for the direct-display reference profile](tilecast-edge-qualification.md#production-qualification-2026-11-30)
+based on physical field evidence and the maintainer's confirmation of
+sustained school production use (2026-11-30). The rows below track
+individual capabilities and remaining controlled tests, not whether
+the entire Player is in preview. Each row uses one status:
 
 - Implemented and verified: the code exists and tests prove it.
 - Needs physical qualification: the code exists and software tests pass.
-  Physical hardware must still confirm it.
+  Physical hardware must still confirm the specific scenario.
+- Field-validated: observed on production hardware;
+  controlled variants and other hardware remain to be qualified.
 - Partially implemented: the code covers part of the area.
 - Known defect: the code has a concrete fault. The record names the fix.
 - Intentionally unsupported: an accepted decision excludes it from Edge 1.
@@ -90,16 +97,16 @@ records code evidence, not documentation claims. Each row uses one status:
 
 ## 8. Player commands and command results
 
-| Item                                   | Status                    | Evidence and action                                                                                                                                         |
-| -------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Poll cadence, push wake, serialization | Implemented and verified  | `player-core/src/commands.rs`. No action.                                                                                                                   |
-| Durable non-replay                     | Implemented and verified  | Idempotency-keyed records with `command_interrupted` recovery. Stronger than legacy across crashes. No action.                                              |
-| Disruptive pre-report                  | Implemented and verified  | Bounded report before restart. No action.                                                                                                                   |
-| Core handler parity                    | Implemented and verified  | Same reference result codes. No action.                                                                                                                     |
-| `clear_website_data`                   | Implemented and verified  | The type is now in `plan()` with a routing-table regression test. No action.                                                                                |
-| `restart_activity`                     | Partially implemented     | Legacy relaunches the process. Edge restarts the renderer only and reports `activity_restarted`. Action: ratify the renderer-only semantic or match legacy. |
-| AirPlay commands                       | Intentionally unsupported | Edge answers `unsupported_command`. AirPlay stays out of Edge 1. Retirement must exclude AirPlay-dependent screens.                                         |
-| Autostart commands                     | Intentionally unsupported | The installer owns the system service. No action.                                                                                                           |
+| Item                                   | Status                    | Evidence and action                                                                                                                                                                                                                                                                                  |
+| -------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Poll cadence, push wake, serialization | Implemented and verified  | `player-core/src/commands.rs`. No action.                                                                                                                                                                                                                                                            |
+| Durable non-replay                     | Implemented and verified  | Idempotency-keyed records with `command_interrupted` recovery. Stronger than legacy across crashes. No action.                                                                                                                                                                                       |
+| Disruptive pre-report                  | Implemented and verified  | Bounded report before restart. No action.                                                                                                                                                                                                                                                            |
+| Core handler parity                    | Implemented and verified  | Same reference result codes. No action.                                                                                                                                                                                                                                                              |
+| `clear_website_data`                   | Implemented and verified  | The type is now in `plan()` with a routing-table regression test. No action.                                                                                                                                                                                                                         |
+| `restart_activity`                     | Partially implemented     | Legacy relaunches the process. Edge restarts the renderer only and reports `activity_restarted`. Action: ratify the renderer-only semantic or match legacy.                                                                                                                                          |
+| AirPlay commands                       | Beta, qualification open  | Single-screen AirPlay is implemented and available as an opt-in Beta per Edge screen. It is off by default (`beta_disabled`); enabling the Studio switch makes healthy players available without a restart. Physical qualification is still pending. Group roles answer `airplay_group_unsupported`. |
+| Autostart commands                     | Intentionally unsupported | The installer owns the system service. No action.                                                                                                                                                                                                                                                    |
 
 ## 9. Screenshots, previews and Watch Live
 
@@ -137,12 +144,12 @@ records code evidence, not documentation claims. Each row uses one status:
 
 ## 12. Systemd startup, shutdown and reboot
 
-| Item                             | Status                       | Evidence and action                                                                          |
-| -------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------- |
-| Boot supervision without desktop | Needs physical qualification | System units with `check-config` pre-start. Action: qualify cold boot on reference hardware. |
-| `restart_player_process`         | Implemented and verified     | Renderer holds its last frame across the daemon restart. No action.                          |
-| OS reboot and shutdown commands  | Intentionally unsupported    | Neither Player implements them. The server catalog has no such commands. No action.          |
-| Graceful shutdown                | Implemented and verified     | Task drain, CAS flush, clean-shutdown record, WAL checkpoint. Exceeds legacy. No action.     |
+| Item                             | Status                    | Evidence and action                                                                                       |
+| -------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Boot supervision without desktop | Field-validated           | October school screen recovered after reboot; cold boot and other reference hardware remain to be tested. |
+| `restart_player_process`         | Implemented and verified  | Renderer holds its last frame across the daemon restart. No action.                                       |
+| OS reboot and shutdown commands  | Intentionally unsupported | Neither Player implements them. The server catalog has no such commands. No action.                       |
+| Graceful shutdown                | Implemented and verified  | Task drain, CAS flush, clean-shutdown record, WAL checkpoint. Exceeds legacy. No action.                  |
 
 ## 13. Signed releases, updates and rollback
 
@@ -156,25 +163,25 @@ records code evidence, not documentation claims. Each row uses one status:
 
 ## 14. Legacy migration and import
 
-| Item                                    | Status                       | Evidence and action                                                                                                                  |
-| --------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Cutover state machine and rollback      | Implemented and verified     | 29 crash points, exactly-one-player recovery, legacy files untouched. No action.                                                     |
-| Compatibility pre-check                 | Implemented and verified     | Offline read-only check against the installed profile. No action.                                                                    |
-| Identity, credential and command import | Implemented and verified     | Identity gate precedes credential storage. Executed keys union safely. No action.                                                    |
-| Manifest and media import               | Implemented and verified     | Cache-identity match, verified file import, migration pins. No action.                                                               |
-| Deliberately unmigrated state           | Intentionally unsupported    | Pairing sessions, updater stage, AirPlay, radio state and website storage stay behind. No action.                                    |
-| Physical kiosk migration                | Needs physical qualification | DRM probe gate and boot recovery are proven in fakes and systemd tests only. Action: qualify migrate and rollback on kiosk hardware. |
+| Item                                    | Status                    | Evidence and action                                                                                                                        |
+| --------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Cutover state machine and rollback      | Implemented and verified  | 29 crash points, exactly-one-player recovery, legacy files untouched. No action.                                                           |
+| Compatibility pre-check                 | Implemented and verified  | Offline read-only check against the installed profile. No action.                                                                          |
+| Identity, credential and command import | Implemented and verified  | Identity gate precedes credential storage. Executed keys union safely. No action.                                                          |
+| Manifest and media import               | Implemented and verified  | Cache-identity match, verified file import, migration pins. No action.                                                                     |
+| Deliberately unmigrated state           | Intentionally unsupported | Pairing sessions, updater stage, AirPlay session state, radio state and website storage stay behind. No action.                            |
+| Physical kiosk migration                | Field-validated           | October school screen successfully imported its legacy state; stock signed-artifact migration and induced settlement rollback remain open. |
 
 ## 15. Linux hardware and display integration
 
-| Item                           | Status                       | Evidence and action                                                                                                        |
-| ------------------------------ | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| DRM and KMS output             | Needs physical qualification | DRM is the default platform. Action: qualify output, hotplug and rotation on reference hardware.                           |
-| GPU and video decode           | Needs physical qualification | WPE with GStreamer, pinned WebKit per release. Action: qualify codecs and decode performance.                              |
-| Audio routing                  | Needs physical qualification | DDC controls volume. The renderer service has access through the `audio` group. Qualify audio routing on physical outputs. |
-| Presentation Network and Wi-Fi | Implemented and verified     | Same root helper and protocol as legacy, tested with a fake `nmcli`. Wi-Fi hardware still needs M11 qualification.         |
-| System telemetry               | Implemented and verified     | Platform providers feed the same gauges. No action.                                                                        |
-| Content store integrity        | Implemented and verified     | Verified CAS with pins exceeds the legacy flat cache. No action.                                                           |
+| Item                           | Status                       | Evidence and action                                                                                                          |
+| ------------------------------ | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| DRM and KMS output             | Field-validated              | October school screen ran Intel i915 DRM/KMS over HDMI at 1080p60; hotplug, rotation and other graphics/outputs remain open. |
+| GPU and video decode           | Needs physical qualification | WPE with GStreamer, pinned WebKit per release. Action: qualify codecs and decode performance.                                |
+| Audio routing                  | Needs physical qualification | DDC controls volume. The renderer service has access through the `audio` group. Qualify audio routing on physical outputs.   |
+| Presentation Network and Wi-Fi | Implemented and verified     | Same root helper and protocol as legacy, tested with a fake `nmcli`. Wi-Fi hardware still needs M11 qualification.           |
+| System telemetry               | Implemented and verified     | Platform providers feed the same gauges. No action.                                                                          |
+| Content store integrity        | Implemented and verified     | Verified CAS with pins exceeds the legacy flat cache. No action.                                                             |
 
 ## Ranked implementation actions
 
@@ -195,9 +202,9 @@ records code evidence, not documentation claims. Each row uses one status:
 
 ## Physical qualification backlog
 
-The [0.2.1 hardening record](records/edge/0.2.1-sandbox-review.md) documents a
-limited Intel i915 field result. Signed-release qualification needs reference
-hardware for: DRM output and hotplug, video codecs and decode load, WPE snapshot
+Beyond the field-validated Intel i915 direct-display profile, the backlog
+needs reference hardware for: DRM hotplug and other outputs, video codecs
+and decode load, WPE snapshot
 fidelity, remote-web GPU frames and real-site playback, real YouTube
 playback, CEC and DDC against reference displays, logind idle inhibition on
 a VT kiosk, Presentation Network on supported Wi-Fi adapters, multi-device
@@ -207,5 +214,12 @@ rollback on a real disk.
 
 ## Notes
 
-- AirPlay remains unsupported by Edge. It is out of scope and must not be
-  presented as implemented.
+- Single-screen AirPlay is implemented in Edge software and has automated
+  qualification. Physical hardware qualification is pending. Until it is
+  recorded, single-screen AirPlay must be labeled Beta rather than
+  production-qualified. It is off by default. While its dependencies are healthy, it reports
+  `beta_disabled` until an administrator enables it for that Edge screen in
+  Studio. If a dependency fails while the Beta is off, Edge reports the
+  dependency reason instead
+  ([`tilecast-edge-airplay.md`](tilecast-edge-airplay.md) §12). Group AirPlay
+  stays unsupported.

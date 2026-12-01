@@ -3,7 +3,9 @@ title: Edge requirements
 description: Check the Linux, display, and network requirements for Tilecast Edge before you install it on a screen.
 ---
 
-These are the minimums Edge needs. A computer that meets them can still differ in graphics, codecs, and display hardware, so run a pilot screen before you roll Edge out. See [Plan your rollout](../../edge/#plan-your-rollout).
+Edge is production-qualified for dedicated Debian 13 computers using Intel i915 DRM/KMS graphics and HDMI output. The school deployment provides field evidence for that configuration. Other GPUs, boards (including ARM64), displays, and distributions need individual qualification; meeting the minimums below is not proof of compatibility.
+
+Run a pilot screen using your intended hardware and content before you roll Edge out. See [Plan your rollout](../../edge/#plan-your-rollout) and the [engineering qualification record](https://github.com/gbyo/tilecast/blob/main/docs/tilecast-edge-qualification.md).
 
 ## Linux computer
 
@@ -22,6 +24,8 @@ Edge brings its own copy of WPE WebKit and the libraries that only WebKit needs,
 - the runtime packages listed in [`system-baseline.txt`](https://github.com/gbyo/tilecast/blob/main/apps/edge/release/system-baseline.txt) (GLib, GStreamer, libsoup, Mesa's GBM and DRM libraries, ICU, and similar);
 - `bubblewrap` and `xdg-dbus-proxy`, which WebKit starts to sandbox web content;
 - the GStreamer plugin sets and Mesa drivers for the video formats and graphics hardware you use.
+- `python3`, only for [Presentation Networks](../../administration/presentation-networks/), which use the root helper that Edge carries. NetworkManager and a Wi-Fi adapter are also needed for that feature. Edge never installs or enables NetworkManager.
+- `avahi-daemon`, if you use the single-screen AirPlay Beta. It advertises the receiver to iPhone, iPad, and Mac senders. Edge carries the UxPlay libraries its release needs. Signage continues if the host service is unavailable.
 
 Edge also needs the kernel to allow unprivileged user namespaces, which is the Debian default.
 
@@ -33,7 +37,7 @@ Output depends on the real graphics hardware, rotation, connectors, hardware dec
 
 ## Before you use a real screen
 
-Check the release notes for the supported architecture, Linux distribution, display output, codecs, and Display Control hardware. If your computer doesn't fit, keep using the [AppImage Player](../../players/install-linux/).
+Choose a signed Stable release and check your hardware against the reference profile and release notes. Test your content, display control if needed, and recovery after reboot on one screen before fleet rollout. If your computer must retain a desktop session or depends on a Legacy-only feature, keep using the [AppImage Player](../../players/install-linux/). Otherwise, follow [Install Edge](../install/) or [Migrate an existing Linux Player](../migrate/).
 
 ## Network
 

@@ -29,6 +29,7 @@ import { useWidgetPreviewResources } from "../../content/widgetPreviewResources"
 import {
   widgetPreviewConfiguration,
   widgetPreviewDataSourceIds,
+  widgetPreviewFonts,
   widgetPreviewMedia,
 } from "../../content/widgetPreviewSources";
 
@@ -121,6 +122,7 @@ export function V2ZonePreview({
   onState,
   fit = "shrink",
   previewDate,
+  transparentBackdrop,
 }: {
   provider: string;
   asset?: Asset;
@@ -138,6 +140,8 @@ export function V2ZonePreview({
    * still fill their placement when Studio zooms above 100%.
    */
   fit?: PreviewFit;
+  /** True for embedded Layout zones, not standalone Widget snapshots. */
+  transparentBackdrop?: boolean;
   /**
    * Layout-selected preview date (YYYY-MM-DD). It freezes the Widget's own
    * clock and date-selects its Data Source previews, so time-sensitive
@@ -189,6 +193,14 @@ export function V2ZonePreview({
       ),
     [definitionFields, configuration, asset],
   );
+  // Sandbox frames get no library fonts, exactly as on a Player.
+  const fonts = useMemo(
+    () =>
+      resolved?.kind === "trusted"
+        ? widgetPreviewFonts(definitionFields, configuration)
+        : [],
+    [resolved?.kind, definitionFields, configuration],
+  );
   const {
     resources,
     loading: sourcesLoading,
@@ -198,6 +210,8 @@ export function V2ZonePreview({
     dataSourceIds,
     preview.media,
     previewDate,
+    [],
+    fonts,
   );
   // A granted source that cannot be loaded is a preview error, not an
   // empty Widget: without this the mount would resolve a missing document
@@ -310,6 +324,7 @@ export function V2ZonePreview({
       label={t("widgets.editors.v2.zonePreview")}
       onState={onState}
       fit={fit}
+      transparentBackdrop={transparentBackdrop}
       sandbox={sandbox}
     />
   );
