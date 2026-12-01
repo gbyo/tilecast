@@ -86,10 +86,12 @@ const running: ManagedJob = {
   createdAt: now,
 };
 const response = (data: unknown, status = 200) =>
-  new Response(JSON.stringify(status < 400 ? { data } : data), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
+  Promise.resolve(
+    new Response(JSON.stringify(status < 400 ? { data } : data), {
+      status,
+      headers: { "Content-Type": "application/json" },
+    }),
+  );
 let installation: InstallationStatus;
 let emailView: unknown;
 let notifications: unknown;
@@ -127,7 +129,7 @@ beforeEach(() => {
   sessionStorage.clear();
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: string | Request, init?: RequestInit) => {
+    vi.fn((input: string | Request, init?: RequestInit) => {
       const url = typeof input === "string" ? input : input.url;
       const path = new URL(url, "http://localhost").pathname;
       const method =
@@ -136,9 +138,12 @@ beforeEach(() => {
         init?.headers ??
           (typeof input === "string" ? undefined : input.headers),
       );
-      const body = init?.body
-        ? (JSON.parse(String(init.body)) as unknown)
-        : undefined;
+      if (init?.body != null && typeof init.body !== "string")
+        return Promise.reject(new Error("expected a JSON request body"));
+      const body =
+        typeof init?.body === "string" && init.body.length > 0
+          ? (JSON.parse(init.body) as unknown)
+          : undefined;
       requests.push({ path, method, body, csrf: headers.get("X-CSRF-Token") });
       if (path.endsWith("/system/installation"))
         return installationError
@@ -196,7 +201,7 @@ beforeEach(() => {
           : response(job);
       if (path.endsWith("/managed/restart") || path.endsWith("/managed/repair"))
         return response(job);
-      throw new Error(`unexpected request ${method} ${path}`);
+      return Promise.reject(new Error(`unexpected request ${method} ${path}`));
     }),
   );
 });
@@ -342,6 +347,7 @@ describe("System email", () => {
       await screen.findByText("A test email was sent to owner@example.org."),
     ).toBeInTheDocument();
     testError = true;
+    await waitFor(() => expect(send).toBeEnabled());
     await userEvent.click(send);
     await waitFor(() =>
       expect(

@@ -64,31 +64,33 @@ beforeEach(() => {
   failSave = disconnected = false;
   sessionStorage.clear();
   save.mockReset();
-  vi.spyOn(api, "settings").mockImplementation(async () => ({
-    revision: 3,
-    schemaVersion: 1,
-    definitions: [],
-    updatedAt: now,
-    values: { "onboarding.state": state },
-  }));
+  vi.spyOn(api, "settings").mockImplementation(() =>
+    Promise.resolve({
+      revision: 3,
+      schemaVersion: 1,
+      definitions: [],
+      updatedAt: now,
+      values: { "onboarding.state": state },
+    }),
+  );
   vi.spyOn(api, "updateSettings").mockImplementation(
-    async (revision, values, csrf) => {
+    (revision, values, csrf) => {
       save(revision, values, csrf);
-      if (failSave) throw new Error("write failed");
+      if (failSave) return Promise.reject(new Error("write failed"));
       const next = values["onboarding.state"];
       if (next === "completed" || next === "dismissed") state = next;
-      return {
+      return Promise.resolve({
         revision: 4,
         schemaVersion: 1,
         definitions: [],
         updatedAt: now,
         values: { "onboarding.state": state },
-      };
+      });
     },
   );
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: string | Request) => {
+    vi.fn((input: string | Request) => {
       const url = typeof input === "string" ? input : input.url;
       let data: unknown;
       if (url.includes("/system/installation"))
@@ -127,10 +129,12 @@ beforeEach(() => {
       else if (url.includes("/settings"))
         data = { revision: 3, values: { "onboarding.state": state } };
       else if (url.includes("/screens")) data = { items: [], total: 0 };
-      else throw new Error(`unexpected request ${url}`);
-      return new Response(JSON.stringify({ data }), {
-        headers: { "Content-Type": "application/json" },
-      });
+      else return Promise.reject(new Error(`unexpected request ${url}`));
+      return Promise.resolve(
+        new Response(JSON.stringify({ data }), {
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
     }),
   );
 });

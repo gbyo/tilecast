@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Copy, KeyRound, ShieldCheck } from "lucide-react";
 import { api } from "../api/client";
@@ -118,13 +118,16 @@ export function ManagedSetupFlow() {
   const { setup, error, isSubmitting } = useAuth();
   // Setup code failures are explained from the catalog, in the reader's
   // language, rather than with the Server's message.
-  const codeMessage = (failure: unknown) => {
-    const code =
-      failure instanceof ApiError
-        ? SETUP_CODE_ERRORS.find((candidate) => candidate === failure.code)
-        : undefined;
-    return code ? t(`errors:codes.${code}`) : apiErrorMessage(failure);
-  };
+  const codeMessage = useCallback(
+    (failure: unknown) => {
+      const code =
+        failure instanceof ApiError
+          ? SETUP_CODE_ERRORS.find((candidate) => candidate === failure.code)
+          : undefined;
+      return code ? t(`errors:codes.${code}`) : apiErrorMessage(failure);
+    },
+    [t],
+  );
   const [step, setStep] = useState<Step>("welcome");
   const [setupCode, setSetupCode] = useState("");
   const [codeError, setCodeError] = useState<string>();
@@ -161,7 +164,7 @@ export function ManagedSetupFlow() {
       setCodeError(codeMessage(error));
       setStep("secure");
     }
-  }, [error]);
+  }, [error, codeMessage]);
 
   const update = (key: keyof Answers, value: string) => {
     setAnswers((previous) => ({ ...previous, [key]: value }));
