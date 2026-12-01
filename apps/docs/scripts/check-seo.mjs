@@ -6,26 +6,61 @@ import { fileURLToPath } from "node:url";
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
 const site = "https://tilecast.org";
 const read = (path) => readFileSync(join(dist, path), "utf8");
-const walk = (path) => readdirSync(path, { withFileTypes: true }).flatMap((entry) =>
-  entry.isDirectory() ? walk(join(path, entry.name)) : [join(path, entry.name)],
-);
-const attributes = (tag) => Object.fromEntries(
-  [...tag.matchAll(/([\w:-]+)="([^"]*)"/g)].map(([, key, value]) => [key, value]),
-);
-const tags = (html, name) => [...html.matchAll(new RegExp(`<${name}\\b[^>]*>`, "gi"))].map(([tag]) => attributes(tag));
-const canonical = (html) => tags(html, "link").filter((tag) => tag.rel === "canonical");
-const meta = (html, name) => tags(html, "meta").find((tag) => tag.name === name || tag.property === name)?.content;
-const jsonLd = (html) => [...html.matchAll(/<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map(([, json]) => JSON.parse(json));
-const required = new Set(["/", "/features/", "/setup/", "/guides/", "/news/"]);
+const walk = (path) =>
+  readdirSync(path, { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory()
+      ? walk(join(path, entry.name))
+      : [join(path, entry.name)],
+  );
+const attributes = (tag) =>
+  Object.fromEntries(
+    [...tag.matchAll(/([\w:-]+)="([^"]*)"/g)].map(([, key, value]) => [
+      key,
+      value,
+    ]),
+  );
+const tags = (html, name) =>
+  [...html.matchAll(new RegExp(`<${name}\\b[^>]*>`, "gi"))].map(([tag]) =>
+    attributes(tag),
+  );
+const canonical = (html) =>
+  tags(html, "link").filter((tag) => tag.rel === "canonical");
+const meta = (html, name) =>
+  tags(html, "meta").find((tag) => tag.name === name || tag.property === name)
+    ?.content;
+const jsonLd = (html) =>
+  [
+    ...html.matchAll(
+      /<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g,
+    ),
+  ].map(([, json]) => JSON.parse(json));
+const required = new Set([
+  "/",
+  "/features/",
+  "/setup/",
+  "/guides/",
+  "/news/",
+  "/download/",
+]);
 const titles = new Map();
 const warnings = [];
 const routes = new Set();
 const redirectRoutes = new Set();
 
-for (const file of walk(dist).filter((path) => path.endsWith("/index.html") || path.endsWith("\\index.html"))) {
-  const route = "/" + relative(dist, file).split("\\").join("/").replace(/index\.html$/, "");
+for (const file of walk(dist).filter(
+  (path) => path.endsWith("/index.html") || path.endsWith("\\index.html"),
+)) {
+  const route =
+    "/" +
+    relative(dist, file)
+      .split("\\")
+      .join("/")
+      .replace(/index\.html$/, "");
   const html = readFileSync(file, "utf8");
-  if (/http-equiv="refresh"/i.test(html)) { redirectRoutes.add(route); continue; }
+  if (/http-equiv="refresh"/i.test(html)) {
+    redirectRoutes.add(route);
+    continue;
+  }
   routes.add(route);
   const title = html.match(/<title>([^<]+)<\/title>/i)?.[1];
   const description = meta(html, "description");
@@ -33,12 +68,15 @@ for (const file of walk(dist).filter((path) => path.endsWith("/index.html") || p
   const issues = [];
   if (!title?.trim()) issues.push("missing title");
   if (!description?.trim()) issues.push("missing description");
-  if (canonicals.length !== 1 || canonicals[0].href !== site + route) issues.push("missing, duplicate or mismatched canonical");
+  if (canonicals.length !== 1 || canonicals[0].href !== site + route)
+    issues.push("missing, duplicate or mismatched canonical");
   if (title) {
-    if (titles.has(title)) warnings.push(`${route}: title also used by ${titles.get(title)}`);
+    if (titles.has(title))
+      warnings.push(`${route}: title also used by ${titles.get(title)}`);
     else titles.set(title, route);
   }
-  if (issues.length && required.has(route)) assert.fail(`${route}: ${issues.join(", ")}`);
+  if (issues.length && required.has(route))
+    assert.fail(`${route}: ${issues.join(", ")}`);
   if (issues.length) warnings.push(`${route}: ${issues.join(", ")}`);
   const data = jsonLd(html).flatMap((entry) => entry["@graph"] ?? [entry]);
   if (route === "/") {
@@ -48,18 +86,34 @@ for (const file of walk(dist).filter((path) => path.endsWith("/index.html") || p
     assert.ok(data.some((entry) => entry["@type"] === "SoftwareApplication"));
   }
   if (route.startsWith("/news/") && route !== "/news/") {
-    assert.ok(data.some((entry) => entry["@type"] === "BlogPosting"), `${route}: missing article metadata`);
+    assert.ok(
+      data.some((entry) => entry["@type"] === "BlogPosting"),
+      `${route}: missing article metadata`,
+    );
   }
 }
-for (const route of required) assert.ok(routes.has(route), `${route}: missing page`);
+for (const route of required)
+  assert.ok(routes.has(route), `${route}: missing page`);
 assert.ok(existsSync(join(dist, "social-card.png")), "Missing social preview");
 const sitemapIndex = read("sitemap-index.xml");
-const sitemapFiles = [...sitemapIndex.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => new URL(url).pathname.slice(1));
+const sitemapFiles = [...sitemapIndex.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+  ([, url]) => new URL(url).pathname.slice(1),
+);
 assert.ok(sitemapFiles.length, "Missing sitemap entries");
-const indexed = new Set(sitemapFiles.flatMap((file) => [...read(file).matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => new URL(url).pathname)));
-for (const route of required) assert.ok(indexed.has(route), `${route}: absent from sitemap`);
+const indexed = new Set(
+  sitemapFiles.flatMap((file) =>
+    [...read(file).matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+      ([, url]) => new URL(url).pathname,
+    ),
+  ),
+);
+for (const route of required)
+  assert.ok(indexed.has(route), `${route}: absent from sitemap`);
 for (const route of indexed) {
-  if (redirectRoutes.has(route) || !routes.has(route)) warnings.push(`${route}: sitemap contains a redirect or non-page URL`);
+  if (redirectRoutes.has(route) || !routes.has(route))
+    warnings.push(`${route}: sitemap contains a redirect or non-page URL`);
 }
 for (const warning of warnings) console.warn(warning);
-console.log(`SEO checks passed for product pages; ${warnings.length} site-wide audit warnings.`);
+console.log(
+  `SEO checks passed for product pages; ${warnings.length} site-wide audit warnings.`,
+);
