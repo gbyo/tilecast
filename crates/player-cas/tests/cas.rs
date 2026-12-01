@@ -351,6 +351,75 @@ async fn partial_survives_a_crash_and_resumes_after_reopen() {
 }
 
 #[tokio::test]
+async fn complete_partial_is_verified_after_reopen_without_opening_a_source() {
+    let env = env();
+    let req = request(DATA);
+    {
+        let store = store(&env).await;
+        let mut session = store.begin_write(req.digest, req.size_bytes, meta()).await.unwrap().unwrap();
+        session.write(DATA).unwrap();
+        // Crash after the last byte but before verification or promotion.
+        drop(session);
+    }
+    let store = store(&env).await;
+    let fetcher = Fetcher::new(store.clone(), 1);
+    let source = Scripted::new("origin", DATA);
+    let opens = Arc::clone(&source.opens);
+    let record = fetcher.fetch(&req, &[Arc::new(source)], None).await.unwrap();
+    assert!(opens.lock().unwrap().is_empty(), "a complete partial must not request a range at EOF");
+    assert_eq!(record.source_kind, RecordSource::Local);
+    assert_eq!(std::fs::read(store.verified_path(&req.digest).await.unwrap().unwrap()).unwrap(), DATA);
+    assert_eq!(store.usage().await.unwrap().partial_bytes, 0);
+}
+
+#[tokio::test]
+async fn corrupt_complete_partial_is_discarded_and_downloaded_from_zero() {
+    let env = env();
+    let req = request(DATA);
+    let store = store(&env).await;
+    let mut corrupt = DATA.to_vec();
+    corrupt[0] ^= 1;
+    let mut session = store.begin_write(req.digest, req.size_bytes, meta()).await.unwrap().unwrap();
+    session.write(&corrupt).unwrap();
+    session.suspend("origin").await.unwrap();
+    let fetcher = Fetcher::new(store.clone(), 1);
+    // A full length is not proof of integrity, even with no source available.
+    assert!(matches!(fetcher.fetch(&req, &[], None).await, Err(FetchError::Exhausted)));
+    assert!(store.stat(&req.digest).await.unwrap().is_none());
+    assert_eq!(store.usage().await.unwrap().partial_bytes, 0);
+
+    let mut session = store.begin_write(req.digest, req.size_bytes, meta()).await.unwrap().unwrap();
+    session.write(&corrupt).unwrap();
+    session.suspend("origin").await.unwrap();
+    let source = Scripted::new("origin", DATA);
+    let opens = Arc::clone(&source.opens);
+    let record = fetcher.fetch(&req, &[Arc::new(source)], None).await.unwrap();
+    assert_eq!(*opens.lock().unwrap(), vec![0], "a corrupt complete partial must restart from zero");
+    assert_eq!(record.source_kind, RecordSource::Origin);
+    assert_eq!(std::fs::read(store.verified_path(&req.digest).await.unwrap().unwrap()).unwrap(), DATA);
+    assert_eq!(store.usage().await.unwrap().partial_bytes, 0);
+}
+
+#[tokio::test]
+async fn transport_error_after_last_byte_still_verifies_complete_object() {
+    let env = env();
+    let store = store(&env).await;
+    let fetcher = Fetcher::new(store.clone(), 1);
+    let mut first = Scripted::new("origin-a", DATA);
+    first.fail_after = Some(DATA.len());
+    let second = Scripted::new("origin-b", DATA);
+    let second_opens = Arc::clone(&second.opens);
+    let sources: Vec<Arc<dyn BlobSource>> = vec![Arc::new(first), Arc::new(second)];
+    let observer = Outcomes::default();
+    let record = fetcher.fetch(&request(DATA), &sources, Some(&observer)).await.unwrap();
+    assert!(second_opens.lock().unwrap().is_empty(), "no fallback request at EOF");
+    assert_eq!(*observer.0.lock().unwrap(), vec![("origin-a".to_owned(), AttemptOutcome::Completed)]);
+    assert_eq!(record.source_kind, RecordSource::Origin);
+    assert_eq!(std::fs::read(store.verified_path(&record.sha256).await.unwrap().unwrap()).unwrap(), DATA);
+    assert_eq!(store.usage().await.unwrap().partial_bytes, 0);
+}
+
+#[tokio::test]
 async fn reconciliation_handles_every_crash_boundary() {
     let env = env();
     let good = Sha256Digest::of(DATA);

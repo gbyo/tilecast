@@ -45,6 +45,8 @@ Studio sends the new content to the Player as soon as you save the assignment. T
 2. Check **Activity**. If the new content failed to prepare, Studio shows the reason there, for example a Layout that holds a Playlist zone with a Widget in it.
 3. Check that no Takeover, Quick Present, or active Schedule has priority. They show before the normal assignment.
 
+If a download is interrupted, Tilecast Edge, Windows, and Android Players check the bytes they have. When the full file is already present and passes verification, the Player can continue without downloading it again. If a completed download fails verification, the Player downloads it from the beginning on the next attempt.
+
 ## New content appeared briefly, then the old content came back
 
 Tilecast Edge, Windows, and Android Players try new content on screen before they keep it. If the display engine refuses the new presentation, or the Player cannot verify and commit it within the trial deadline, the Player goes back to the content that last worked. A single item that fails, such as a Website that can't load, doesn't count: the Player skips it and keeps trying the rest.
