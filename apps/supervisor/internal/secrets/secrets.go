@@ -42,7 +42,6 @@ var (
 // so a symbolic link inside the directory cannot redirect a read or a write
 // to a path outside it.
 type Store struct {
-	dir  string
 	root *os.Root
 }
 
@@ -67,7 +66,7 @@ func Open(dir string) (*Store, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open secret directory: %w", err)
 	}
-	return &Store{dir: dir, root: root}, nil
+	return &Store{root: root}, nil
 }
 
 // Create makes the secret directory with mode 0700 when it is absent, then
@@ -91,7 +90,7 @@ func (s *Store) Ensure(name string, randomBytes int) (bool, error) {
 		return false, err
 	}
 	if _, err := s.Read(name); err == nil {
-		return false, nil
+		return false, s.syncDir()
 	} else if !errors.Is(err, ErrNotFound) {
 		return false, err
 	}
@@ -103,14 +102,7 @@ func (s *Store) Ensure(name string, randomBytes int) (bool, error) {
 		return false, fmt.Errorf("generate secret %s: %w", name, err)
 	}
 	value := []byte(hex.EncodeToString(raw))
-	if err := s.writeNew(name, value); err != nil {
-		if errors.Is(err, fs.ErrExist) {
-			// Another process created it first. Keep theirs.
-			return false, nil
-		}
-		return false, err
-	}
-	return true, nil
+	return s.writeNew(name, value)
 }
 
 // Read returns the content of a secret after it checks the file.
@@ -158,39 +150,51 @@ func (s *Store) Exists(name string) bool {
 	return err == nil
 }
 
-func (s *Store) writeNew(name string, value []byte) error {
-	temp := "." + name + ".new"
-	_ = s.root.Remove(temp)
+func (s *Store) writeNew(name string, value []byte) (bool, error) {
+	// Each writer owns its temporary name until publication or cleanup.
+	temp := "." + name + "." + rand.Text() + ".new"
 	file, err := s.root.OpenFile(temp, os.O_WRONLY|os.O_CREATE|os.O_EXCL|syscall.O_NOFOLLOW, 0o600)
 	if err != nil {
-		return fmt.Errorf("create secret %s: %w", name, err)
+		return false, fmt.Errorf("create secret %s: %w", name, err)
 	}
+	defer s.root.Remove(temp)
 	_, writeErr := file.Write(value)
 	syncErr := file.Sync()
 	closeErr := file.Close()
 	if err := errors.Join(writeErr, syncErr, closeErr); err != nil {
-		_ = s.root.Remove(temp)
-		return fmt.Errorf("write secret %s: %w", name, err)
+		return false, fmt.Errorf("write secret %s: %w", name, err)
 	}
 	// Link refuses to replace an existing name, so two writers cannot both win.
 	if err := s.root.Link(temp, name); err != nil {
-		_ = s.root.Remove(temp)
-		return err
+		if !errors.Is(err, fs.ErrExist) {
+			return false, fmt.Errorf("publish secret %s: %w", name, err)
+		}
+		// Another writer won the final name. Validate its complete file.
+		if _, err := s.Read(name); err != nil {
+			return false, err
+		}
+		if err := s.root.Remove(temp); err != nil {
+			return false, fmt.Errorf("clean up secret %s: %w", name, err)
+		}
+		return false, s.syncDir()
 	}
 	if err := s.root.Remove(temp); err != nil {
-		return fmt.Errorf("finish secret %s: %w", name, err)
+		return false, fmt.Errorf("finish secret %s: %w", name, err)
 	}
-	return syncDir(s.dir)
+	if err := s.syncDir(); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
-func syncDir(dir string) error {
-	handle, err := os.Open(dir)
+func (s *Store) syncDir() error {
+	handle, err := s.root.Open(".")
 	if err != nil {
-		return err
+		return fmt.Errorf("open secret directory for sync: %w", err)
 	}
 	defer handle.Close()
-	if err := handle.Sync(); err != nil && !errors.Is(err, syscall.EINVAL) {
-		return err
+	if err := handle.Sync(); err != nil {
+		return fmt.Errorf("sync secret directory: %w", err)
 	}
 	return nil
 }

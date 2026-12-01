@@ -54,12 +54,15 @@ func NewServer(s *supervisor.Supervisor, authorizer Authorizer, logger *slog.Log
 
 // Serve accepts connections on listener until ctx ends.
 func (s *Server) Serve(ctx context.Context, listener net.Listener) error {
+	ctx, cancelServe := context.WithCancel(ctx)
+	defer cancelServe()
 	server := &http.Server{
 		Handler:           s.Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		IdleTimeout:       60 * time.Second,
 		MaxHeaderBytes:    16 << 10,
+		BaseContext:       func(net.Listener) context.Context { return ctx },
 		ConnContext: func(ctx context.Context, conn net.Conn) context.Context {
 			peer, err := peerOf(conn)
 			if err != nil {
@@ -69,13 +72,21 @@ func (s *Server) Serve(ctx context.Context, listener net.Listener) error {
 		},
 		ErrorLog: slog.NewLogLogger(s.logger.Handler(), slog.LevelWarn),
 	}
+	shutdownDone := make(chan struct{})
 	go func() {
+		defer close(shutdownDone)
 		<-ctx.Done()
 		shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
-		_ = server.Shutdown(shutdown)
+		if err := server.Shutdown(shutdown); err != nil {
+			s.logger.Warn("management API shutdown", "error", err)
+			_ = server.Close()
+		}
 	}()
-	if err := server.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
+	err := server.Serve(listener)
+	cancelServe()
+	<-shutdownDone
+	if err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
 	return nil
@@ -291,7 +302,7 @@ func (s *Server) internalError(w http.ResponseWriter, err error) {
 	writeError(w, http.StatusInternalServerError, "internal_error", "The Supervisor could not complete the request. See the Supervisor journal.")
 }
 
-func decode(w http.ResponseWriter, r *http.Request, target any) bool {
+func decode[T any](w http.ResponseWriter, r *http.Request, target *T) bool {
 	if r.ContentLength == 0 && r.Header.Get("Content-Type") == "" {
 		return true
 	}
@@ -301,8 +312,15 @@ func decode(w http.ResponseWriter, r *http.Request, target any) bool {
 	}
 	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes))
 	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(target); err != nil {
+	// Decode through a pointer so explicit null cannot masquerade as an
+	// empty request (which can select every managed service).
+	decoded := target
+	if err := decoder.Decode(&decoded); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid_request", "The request body is not valid: "+err.Error())
+		return false
+	}
+	if decoded == nil {
+		writeError(w, http.StatusBadRequest, "invalid_request", "The request body must contain one JSON object.")
 		return false
 	}
 	if _, err := decoder.Token(); !errors.Is(err, io.EOF) {

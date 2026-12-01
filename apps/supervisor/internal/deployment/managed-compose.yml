@@ -11,6 +11,7 @@ name: ${TILECAST_PROJECT}
 services:
   postgres:
     image: ${TILECAST_POSTGRES_IMAGE}
+    pull_policy: missing
     restart: unless-stopped
     environment:
       POSTGRES_DB: tilecast
@@ -39,6 +40,7 @@ services:
 
   server:
     image: ${TILECAST_SERVER_IMAGE}
+    pull_policy: missing
     restart: unless-stopped
     environment:
       TILECAST_ENV: production

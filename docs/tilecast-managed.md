@@ -38,7 +38,7 @@ The Supervisor stores a `DesiredState` for each change as an immutable
 generation. It tracks three generation pointers:
 
 - `desired`: the generation to make true.
-- `applied`: the last generation that reached the Docker Engine.
+- `applied`: the last generation for which the Supervisor attempted to apply the project. A failed image pull can set this pointer before Compose changes any containers.
 - `knownGood`: the last generation that passed the Server readiness check.
 
 `DesiredState` fields:
@@ -46,7 +46,7 @@ generation. It tracks three generation pointers:
 | Field                              | Rule                                                                                                                               |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | `schemaVersion`                    | `1`.                                                                                                                               |
-| `projectName`                      | Lowercase letters, digits, `-`, `_`. Normal installations use `tilecast`.                                                          |
+| `projectName`                      | Starts with a lowercase letter, at most 63 characters. Lowercase letters, digits, `-`, `_`. Normal installations use `tilecast`. |
 | `channel`                          | `stable` or `beta`. A Stable channel cannot install a Beta version.                                                                |
 | `serverVersion`                    | A release version, for example `0.27.0` or `0.27.0-beta.3`.                                                                        |
 | `images.server`, `images.postgres` | Fully qualified references pinned to a sha256 digest. The policy approves the repository.                                          |
@@ -87,7 +87,10 @@ request receives `409 operation_in_progress`.
 
 A reconcile records the checkpoints `rendered`, `services-up`, `verified`, and
 `committed`. When the Supervisor starts, it marks every unfinished job
-`interrupted` and starts a reconcile. The Supervisor keeps the newest 200
+`interrupted` before it accepts requests, then starts a reconcile when Docker
+and the maintenance slot are available. If a job status write fails, the
+Supervisor retries that write before it releases the maintenance slot. It does
+not repeat a completed Docker operation. The Supervisor keeps the newest 200
 jobs.
 
 ## Management protocol
@@ -123,11 +126,13 @@ the first detection time in the state file until the issue clears.
 | Key                                                                                     | Condition                                                    |
 | --------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | `deployment-missing`                                                                    | No desired generation exists.                                |
+| `deployment-unreadable`                                                                 | The desired generation cannot be read.                       |
 | `secrets-unavailable`                                                                   | A secret is missing or not protected.                        |
 | `docker-unavailable`, `docker-unsupported`                                              | The Engine does not answer or is older than API 1.44.        |
 | `docker-unit-inactive`                                                                  | systemd reports `docker.service` inactive.                   |
 | `service-missing-*`, `service-stopped-*`, `service-restarting-*`, `service-unhealthy-*` | A managed container is absent or not healthy.                |
-| `server-not-ready`                                                                      | `/readyz` fails through the first loopback binding.          |
+| `services-unavailable`                                                                  | The state of the managed services cannot be read.            |
+| `server-not-ready`                                                                      | `/readyz` fails through the first loopback binding, or the first configured binding if none is loopback. Check that address. |
 | `project-conflict`                                                                      | A container without the managed label uses the project name. |
 | `low-disk-*`                                                                            | Less than 5 GiB (warning) or 1 GiB (critical) is free.       |
 | `job-interrupted`                                                                       | The most recent job was interrupted.                         |
@@ -152,7 +157,7 @@ stdout and progress to stderr. `--json` renders data as JSON.
 | `doctor`                                | All diagnostic checks.                                                                             |
 | `logs [server\|postgres] [-f] [-n N]`   | Service output.                                                                                    |
 | `start`, `stop`, `restart [service...]` | Service actions. `stop` and `restart` ask for confirmation and require `--yes` without a terminal. |
-| `repair`                                | Reconcile the desired generation and wait for readiness.                                           |
+| `repair`                                | Reconcile the desired generation and wait for readiness. Asks for confirmation and requires `--yes` without a terminal. |
 | `jobs [id]`                             | Job history or one job.                                                                            |
 
 Exit codes: `0` success, `1` failure, `2` usage or missing confirmation, `3`

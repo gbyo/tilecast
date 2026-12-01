@@ -264,6 +264,9 @@ func doctorCommand(opts *options) *cobra.Command {
 					return &exitError{code: ExitUnhealthy, err: errors.New("one or more checks failed")}
 				}
 			}
+			if hasCritical(report.Issues) {
+				return &exitError{code: ExitUnhealthy, err: errors.New("one or more critical issues remain")}
+			}
 			return nil
 		},
 	}
@@ -340,6 +343,9 @@ recreates containers whose configuration differs, starts stopped services,
 and waits until Tilecast Server is ready. It never deletes data.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			if err := opts.confirm(cmd, "Repair may recreate containers and briefly interrupt Studio."); err != nil {
+				return err
+			}
 			ctx, cancel := opts.context(cmd.Context())
 			job, err := opts.client().Reconcile(ctx)
 			cancel()
@@ -350,6 +356,7 @@ and waits until Tilecast Server is ready. It never deletes data.`,
 		},
 	}
 	command.Flags().BoolVar(&noWait, "no-wait", false, "return after the job starts")
+	command.Flags().BoolVarP(&opts.yes, "yes", "y", false, "do not ask for confirmation")
 	return command
 }
 
@@ -443,6 +450,9 @@ func (o *options) follow(cmd *cobra.Command, job state.Job, noWait bool) error {
 }
 
 func (o *options) confirm(cmd *cobra.Command, prompt string) error {
+	if err := cmd.Context().Err(); err != nil {
+		return err
+	}
 	if o.yes {
 		return nil
 	}
@@ -450,10 +460,22 @@ func (o *options) confirm(cmd *cobra.Command, prompt string) error {
 		return &exitError{code: ExitUsage, err: errors.New("confirmation required; pass --yes to continue without a terminal")}
 	}
 	fmt.Fprintf(cmd.ErrOrStderr(), "%s Continue? [y/N] ", prompt)
-	var answer string
-	_, _ = fmt.Fscanln(o.stdin, &answer)
-	if answer != "y" && answer != "Y" && answer != "yes" {
-		return &exitError{code: ExitFailure, err: errors.New("cancelled")}
+	answers := make(chan string, 1)
+	go func() {
+		var answer string
+		_, _ = fmt.Fscanln(o.stdin, &answer)
+		answers <- answer
+	}()
+	select {
+	case <-cmd.Context().Done():
+		return cmd.Context().Err()
+	case answer := <-answers:
+		if err := cmd.Context().Err(); err != nil {
+			return err
+		}
+		if answer != "y" && answer != "Y" && answer != "yes" {
+			return &exitError{code: ExitFailure, err: errors.New("cancelled")}
+		}
 	}
 	return nil
 }

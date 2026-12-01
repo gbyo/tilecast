@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 )
 
@@ -40,8 +41,56 @@ func TestEnsureCreatesOnceAndNeverReplaces(t *testing.T) {
 	if err != nil || info.Mode().Perm() != 0o600 {
 		t.Fatalf("secret mode = %v, %v", info.Mode(), err)
 	}
-	if _, err := os.Stat(filepath.Join(dir, "."+PresentationNetworkKey+".new")); !errors.Is(err, os.ErrNotExist) {
-		t.Fatal("temporary file was left behind")
+	if entries, err := os.ReadDir(dir); err != nil || len(entries) != 1 {
+		t.Fatalf("secret directory contains unexpected files: %v, %v", entries, err)
+	}
+}
+
+func TestConcurrentEnsurePublishesOneCompleteSecret(t *testing.T) {
+	store, dir := newStore(t)
+	const writers = 24
+	var wg sync.WaitGroup
+	created := make(chan bool, writers)
+	begin := make(chan struct{})
+	for range writers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-begin
+			writer, err := Open(dir)
+			if err != nil {
+				t.Error(err)
+				return
+			}
+			defer writer.Close()
+			won, err := writer.Ensure(PostgresPassword, 32)
+			if err != nil {
+				t.Error(err)
+				return
+			}
+			created <- won
+			if value, err := writer.Read(PostgresPassword); err != nil || len(value) != 64 {
+				t.Errorf("secret read after Ensure: length = %d, error = %v", len(value), err)
+			}
+		}()
+	}
+	close(begin)
+	wg.Wait()
+	close(created)
+	winners := 0
+	for won := range created {
+		if won {
+			winners++
+		}
+	}
+	if winners != 1 {
+		t.Fatalf("successful creators = %d, want 1", winners)
+	}
+	if value, err := store.Read(PostgresPassword); err != nil || len(value) != 64 {
+		t.Fatalf("final secret: length = %d, error = %v", len(value), err)
+	}
+	if entries, err := os.ReadDir(dir); err != nil || len(entries) != 1 {
+		t.Fatalf("secret directory contains unexpected files: %v, %v", entries, err)
 	}
 }
 

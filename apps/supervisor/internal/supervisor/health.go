@@ -135,10 +135,13 @@ func (s *Supervisor) inspect(ctx context.Context) (Status, []Check) {
 			PublicURL: desired.PublicURL, Bindings: desired.Bindings,
 		}
 		check("deployment", "Managed deployment", "pass", fmt.Sprintf("generation %d", generation.Number))
-	} else {
+	} else if errors.Is(desiredErr, state.ErrNotFound) {
 		check("deployment", "Managed deployment", "fail", "no desired deployment is stored")
 		issue("deployment-missing", SeverityCritical, "No managed deployment is configured",
 			"Run tilecast-supervisor init to provision the deployment.")
+	} else {
+		check("deployment", "Managed deployment", "fail", desiredErr.Error())
+		issue("deployment-unreadable", SeverityCritical, "Cannot read managed deployment state", desiredErr.Error())
 	}
 
 	missing := []string{}
@@ -193,6 +196,7 @@ func (s *Supervisor) inspect(ctx context.Context) (Status, []Check) {
 		services, err := s.engine.Services(ctx, project)
 		if err != nil {
 			check("services", "Managed services", "fail", err.Error())
+			issue("services-unavailable", SeverityCritical, "Cannot determine managed service state", err.Error())
 		} else {
 			status.Services = services
 			s.serviceIssues(services, check, issue)

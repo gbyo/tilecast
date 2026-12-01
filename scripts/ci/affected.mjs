@@ -68,7 +68,8 @@ export const graph = {
   // build time.
   ios: [],
   docs: [],
-  container: [],
+  // Supervisor integration builds and runs the actual Server container.
+  container: ["supervisor"],
   e2e: [],
   edge_rust: [],
   edge_wpe: [],

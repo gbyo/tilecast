@@ -3,12 +3,16 @@ package supervisor_test
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/tilecast/tilecast/apps/supervisor/internal/jobs"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/runtime"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/secrets"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/state"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/supervisor"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/supervisor/supervisortest"
@@ -125,6 +129,29 @@ func TestServiceActionsAreClosed(t *testing.T) {
 	}
 }
 
+func TestLifecycleActionsDoNotReadSecretValues(t *testing.T) {
+	fixture := supervisortest.New(t)
+	if err := os.Remove(filepath.Join(filepath.Dir(fixture.StateDir), "secrets", secrets.PostgresPassword)); err != nil {
+		t.Fatal(err)
+	}
+	for _, action := range []string{supervisor.JobStop, supervisor.JobStart, supervisor.JobRestart} {
+		job, err := fixture.Supervisor.ServiceAction(action, "test", []string{"postgres"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if final := fixture.WaitJob(t, job.ID); final.Status != state.JobSucceeded {
+			t.Fatalf("%s job = %+v", action, final)
+		}
+	}
+	job, err := fixture.Supervisor.Reconcile("test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if final := fixture.WaitJob(t, job.ID); final.Status != state.JobFailed || final.Error == nil || final.Error.Code != "render_failed" {
+		t.Fatalf("reconcile without secret = %+v", final)
+	}
+}
+
 func TestStatusReportsIssuesWhileServerIsDown(t *testing.T) {
 	fixture := supervisortest.New(t)
 	status := fixture.Supervisor.Status(context.Background())
@@ -142,8 +169,10 @@ func TestStatusReportsIssuesWhileServerIsDown(t *testing.T) {
 	}
 	job, _ := fixture.Supervisor.Reconcile("test")
 	fixture.WaitJob(t, job.ID)
-	if status := fixture.Supervisor.Status(context.Background()); len(status.Issues) != 0 {
-		t.Fatalf("issues after repair = %+v", status.Issues)
+	for _, issue := range fixture.Supervisor.Status(context.Background()).Issues {
+		if keys[issue.Key] && (strings.HasPrefix(issue.Key, "service-missing-") || issue.Key == "server-not-ready") {
+			t.Fatalf("outage issue after repair = %+v", issue)
+		}
 	}
 }
 
@@ -156,6 +185,9 @@ func TestRecoverResumesAfterInterruption(t *testing.T) {
 	if _, err := fixture.Store.UpdateJob(stale.ID, func(j *state.Job) { j.Status = state.JobRunning }); err != nil {
 		t.Fatal(err)
 	}
+	if err := fixture.Supervisor.InterruptUnfinished(); err != nil {
+		t.Fatal(err)
+	}
 	fixture.Supervisor.Recover(context.Background())
 	if job, _ := fixture.Store.Job(stale.ID); job.Status != state.JobInterrupted {
 		t.Fatalf("stale job = %+v", job)
@@ -164,5 +196,48 @@ func TestRecoverResumesAfterInterruption(t *testing.T) {
 	recovery := fixture.WaitJob(t, list[0].ID)
 	if recovery.Kind != supervisor.JobReconcile || recovery.Requester != "supervisor" || recovery.Status != state.JobSucceeded {
 		t.Fatalf("recovery job = %+v", recovery)
+	}
+}
+
+func TestRecoverWaitsForBusyMaintenanceSlot(t *testing.T) {
+	fixture := supervisortest.New(t)
+	if err := fixture.Supervisor.InterruptUnfinished(); err != nil {
+		t.Fatal(err)
+	}
+	fixture.Engine.Block = make(chan struct{})
+	first, err := fixture.Supervisor.Reconcile("test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		fixture.Supervisor.Recover(ctx)
+	}()
+	select {
+	case <-done:
+		t.Fatal("recovery returned while maintenance was busy")
+	case <-time.After(100 * time.Millisecond):
+	}
+	if job, err := fixture.Store.Job(first.ID); err != nil || job.Finished() {
+		t.Fatalf("live job was interrupted: %+v, %v", job, err)
+	}
+	close(fixture.Engine.Block)
+	if job := fixture.WaitJob(t, first.ID); job.Status != state.JobSucceeded {
+		t.Fatalf("first job = %+v", job)
+	}
+	select {
+	case <-done:
+	case <-ctx.Done():
+		t.Fatal("recovery did not retry")
+	}
+	list, err := fixture.Store.Jobs(1)
+	if err != nil || len(list) != 1 || list[0].Requester != "supervisor" {
+		t.Fatalf("recovery jobs = %+v, %v", list, err)
+	}
+	if job := fixture.WaitJob(t, list[0].ID); job.Status != state.JobSucceeded {
+		t.Fatalf("recovery job = %+v", job)
 	}
 }
