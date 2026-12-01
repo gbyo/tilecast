@@ -58,6 +58,10 @@ services:
       TILECAST_MEDIA_ROOT: /data/media
       TILECAST_UPDATE_ROOT: /data/updates
       TILECAST_BACKUP_ROOT: /data/backups
+      # The restricted Supervisor socket for Studio system management. The
+      # Supervisor adds the read-only mount of its fixed directory.
+      TILECAST_SUPERVISOR_SOCKET: /run/tilecast-supervisor/server.sock
+      TILECAST_SUPERVISOR_TOKEN_FILE: /run/secrets/supervisor_token
     secrets:
       # The Server image runs as tilecast (uid 100, gid 101).
       - source: database_url
@@ -72,6 +76,18 @@ services:
         mode: 0400
       - source: setup_code
         target: setup_code
+        uid: "100"
+        gid: "101"
+        mode: 0400
+      - source: supervisor_token
+        target: supervisor_token
+        uid: "100"
+        gid: "101"
+        mode: 0400
+      # Present only when an Owner configured a mail password. The
+      # Supervisor removes the reference otherwise.
+      - source: smtp_password
+        target: smtp_password
         uid: "100"
         gid: "101"
         mode: 0400
@@ -125,3 +141,8 @@ secrets:
   # The hash and expiry of the setup code, never the code itself.
   setup_code:
     environment: TILECAST_SECRET_SETUP_CODE
+  # The credential of the Server on the restricted Supervisor socket.
+  supervisor_token:
+    environment: TILECAST_SECRET_SUPERVISOR_TOKEN
+  smtp_password:
+    environment: TILECAST_SECRET_SMTP_PASSWORD

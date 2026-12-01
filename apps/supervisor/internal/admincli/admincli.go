@@ -121,7 +121,7 @@ To manage content and screens remotely, use the tilecast CLI or Studio.`,
 		serviceCommand(opts, supervisor.JobStart, "Start the managed services", false),
 		serviceCommand(opts, supervisor.JobStop, "Stop the managed services (signage stops updating; Players keep offline playback)", true),
 		serviceCommand(opts, supervisor.JobRestart, "Restart the managed services", true),
-		repairCommand(opts), jobsCommand(opts), setupCodeCommand(opts),
+		repairCommand(opts), jobsCommand(opts), setupCodeCommand(opts), rotateCredentialCommand(opts),
 	)
 	return root
 }
@@ -488,6 +488,32 @@ The code is printed once. Tilecast does not store it.`,
 				fmt.Fprintf(w, "Expires:    %s\n", issued.ExpiresAt.Local().Format("2006-01-02 15:04 MST"))
 				fmt.Fprintln(w, "Open Tilecast Studio and enter this code to create the first Owner account.")
 			})
+		},
+	}
+	command.Flags().BoolVarP(&opts.yes, "yes", "y", false, "do not ask for confirmation")
+	return command
+}
+
+func rotateCredentialCommand(opts *options) *cobra.Command {
+	command := &cobra.Command{
+		Use:   "rotate-server-credential",
+		Short: "Replace the credential that Tilecast Server uses to reach the Supervisor",
+		Long: `rotate-server-credential replaces the credential of the Server socket and
+restarts Tilecast Server with the new one. The old credential stops working
+at once. Use it when the credential may have leaked, for example after the
+Server was compromised or a backup of /etc/tilecast was exposed.`,
+		Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			if err := opts.confirm(cmd, "This replaces the Server credential and restarts Tilecast Server."); err != nil {
+				return err
+			}
+			ctx, cancel := opts.context(cmd.Context())
+			job, err := opts.client().RotateServerCredential(ctx)
+			cancel()
+			if err != nil {
+				return err
+			}
+			return opts.follow(cmd, job, false)
 		},
 	}
 	command.Flags().BoolVarP(&opts.yes, "yes", "y", false, "do not ask for confirmation")

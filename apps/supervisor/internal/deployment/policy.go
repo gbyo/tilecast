@@ -3,6 +3,7 @@ package deployment
 import (
 	"fmt"
 	"maps"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -21,14 +22,45 @@ type Policy struct {
 	// Repositories maps each service to the only repository it may run. The
 	// release inventory approves digests within the repository.
 	Repositories map[string]string
+	// ServerSocketDir is the host directory of the restricted Server
+	// socket. It is the only host path a managed container may mount, and
+	// only read-only into the Server. Empty disables the mount.
+	ServerSocketDir string
 }
+
+// DefaultServerSocketDir holds only the Server socket. The management
+// socket of tilecast-admin is in its parent and is never mounted.
+const DefaultServerSocketDir = "/run/tilecast/server"
 
 // DefaultPolicy is the production policy.
 func DefaultPolicy() Policy {
-	return Policy{Repositories: map[string]string{
-		ServiceServer:   "ghcr.io/gbyo/tilecast-server",
-		ServicePostgres: "docker.io/library/postgres",
-	}}
+	return Policy{
+		Repositories: map[string]string{
+			ServiceServer:   "ghcr.io/gbyo/tilecast-server",
+			ServicePostgres: "docker.io/library/postgres",
+		},
+		ServerSocketDir: DefaultServerSocketDir,
+	}
+}
+
+// CheckServerSocketDir refuses a Server socket directory that would expose
+// more than the Server socket: a relative or unclean path, a system
+// directory, or a directory that contains the management socket.
+func CheckServerSocketDir(dir, adminSocket string) error {
+	if dir == "" {
+		return nil
+	}
+	if !filepath.IsAbs(dir) || filepath.Clean(dir) != dir {
+		return fmt.Errorf("%w: server socket directory %q must be a clean absolute path", ErrInvalid, dir)
+	}
+	if strings.Count(dir, "/") < 3 {
+		return fmt.Errorf("%w: server socket directory %q must be a dedicated directory such as %s", ErrInvalid, dir, DefaultServerSocketDir)
+	}
+	admin := filepath.Clean(adminSocket)
+	if admin == dir || strings.HasPrefix(admin, dir+"/") {
+		return fmt.Errorf("%w: server socket directory %q contains the management socket", ErrInvalid, dir)
+	}
+	return nil
 }
 
 // serviceVolumes maps each service to the only named volume and target it
@@ -38,9 +70,20 @@ var serviceVolumes = map[string]map[string]string{
 	ServicePostgres: {"postgres_data": "/var/lib/postgresql/data"},
 }
 
+// serviceSecrets lists the secrets of each service. The Server also has
+// smtp_password when a mail password is configured.
 var serviceSecrets = map[string][]string{
-	ServiceServer:   {"database_url", "presentation_network_key", "setup_code"},
+	ServiceServer:   {"database_url", "presentation_network_key", "setup_code", "supervisor_token"},
 	ServicePostgres: {"postgres_password"},
+}
+
+func expectedSecrets(service string, desired DesiredState) []string {
+	names := slices.Clone(serviceSecrets[service])
+	if service == ServiceServer && desired.Email != nil && desired.Email.PasswordSet {
+		names = append(names, "smtp_password")
+	}
+	slices.Sort(names)
+	return names
 }
 
 var serviceNetworks = map[string][]string{
@@ -53,6 +96,23 @@ var serverEnvironment = []string{
 	"TILECAST_PRESENTATION_NETWORK_KEY_FILE", "TILECAST_SETUP_CODE_FILE", "TILECAST_PUBLIC_URL",
 	"TILECAST_COOKIE_SECURE", "TILECAST_MDNS_ENABLED", "TILECAST_MEDIA_ROOT",
 	"TILECAST_UPDATE_ROOT", "TILECAST_BACKUP_ROOT",
+	"TILECAST_SUPERVISOR_SOCKET", "TILECAST_SUPERVISOR_TOKEN_FILE",
+	"TILECAST_SMTP_HOST", "TILECAST_SMTP_PORT", "TILECAST_SMTP_USERNAME", "TILECAST_SMTP_TLS",
+	"TILECAST_SMTP_ALLOW_INSECURE", "TILECAST_SMTP_ALLOW_PLAINTEXT_AUTH", "TILECAST_SMTP_PASSWORD_FILE",
+}
+
+// ServerManagedVariables are the Server settings that a Managed
+// installation provides. The Server reports them as owned by the
+// installation, so Studio never offers to change them elsewhere.
+func ServerManagedVariables() []string { return slices.Clone(serverEnvironment) }
+
+// ServerEditableVariables are the managed Server settings that an Owner
+// may change in Studio, through the email settings operation.
+func ServerEditableVariables() []string {
+	return []string{
+		"TILECAST_SMTP_HOST", "TILECAST_SMTP_PORT", "TILECAST_SMTP_USERNAME", "TILECAST_SMTP_TLS",
+		"TILECAST_SMTP_ALLOW_INSECURE", "TILECAST_SMTP_ALLOW_PLAINTEXT_AUTH", "TILECAST_SMTP_PASSWORD",
+	}
 }
 
 var postgresEnvironment = []string{"POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD_FILE"}
@@ -95,7 +155,9 @@ func CheckProject(project *types.Project, desired DesiredState, policy Policy) e
 	if len(project.Configs) > 0 {
 		add("configs are not allowed")
 	}
-	if names := slices.Sorted(maps.Keys(project.Secrets)); !slices.Equal(names, []string{"database_url", "postgres_password", "presentation_network_key", "setup_code"}) {
+	wantSecrets := slices.Concat(expectedSecrets(ServicePostgres, desired), expectedSecrets(ServiceServer, desired))
+	slices.Sort(wantSecrets)
+	if names := slices.Sorted(maps.Keys(project.Secrets)); !slices.Equal(names, wantSecrets) {
 		add("secrets %v are not the managed set", names)
 	}
 	for name, secret := range project.Secrets {
@@ -115,7 +177,7 @@ func CheckProject(project *types.Project, desired DesiredState, policy Policy) e
 
 	expectedImages := map[string]string{ServiceServer: desired.Images.Server, ServicePostgres: desired.Images.Postgres}
 	for name, service := range project.Services {
-		checkService(name, service, expectedImages[name], policy.Repositories[name], desired, add)
+		checkService(name, service, expectedImages[name], policy.Repositories[name], desired, policy, add)
 	}
 	if len(problems) > 0 {
 		return fmt.Errorf("%w: managed project refused: %s", ErrInvalid, strings.Join(problems, "; "))
@@ -123,7 +185,7 @@ func CheckProject(project *types.Project, desired DesiredState, policy Policy) e
 	return nil
 }
 
-func checkService(name string, service types.ServiceConfig, image, repository string, desired DesiredState, add func(string, ...any)) {
+func checkService(name string, service types.ServiceConfig, image, repository string, desired DesiredState, policy Policy, add func(string, ...any)) {
 	if service.Image != image {
 		add("%s image %q is not the desired image", name, service.Image)
 	}
@@ -162,10 +224,18 @@ func checkService(name string, service types.ServiceConfig, image, repository st
 	}
 
 	allowedVolumes := serviceVolumes[name]
-	if len(service.Volumes) != len(allowedVolumes) {
-		add("%s mounts %d volumes, want %d", name, len(service.Volumes), len(allowedVolumes))
+	wantMounts := len(allowedVolumes)
+	socketMount := name == ServiceServer && policy.ServerSocketDir != ""
+	if socketMount {
+		wantMounts++
+	}
+	if len(service.Volumes) != wantMounts {
+		add("%s mounts %d volumes, want %d", name, len(service.Volumes), wantMounts)
 	}
 	for _, volume := range service.Volumes {
+		if volume.Type == types.VolumeTypeBind && socketMount && isServerSocketMount(volume, policy) {
+			continue
+		}
 		if volume.Type != types.VolumeTypeVolume || allowedVolumes[volume.Source] != volume.Target {
 			add("%s mount %s:%s is not allowed", name, volume.Source, volume.Target)
 		}
@@ -179,7 +249,7 @@ func checkService(name string, service types.ServiceConfig, image, repository st
 		}
 	}
 	slices.Sort(secretNames)
-	if !slices.Equal(secretNames, serviceSecrets[name]) {
+	if !slices.Equal(secretNames, expectedSecrets(name, desired)) {
 		add("%s secrets %v are not allowed", name, secretNames)
 	}
 
@@ -219,4 +289,20 @@ func checkService(name string, service types.ServiceConfig, image, repository st
 			add("server port %d does not match binding %s:%d", i, binding.Address, binding.Port)
 		}
 	}
+}
+
+// isServerSocketMount accepts exactly the read-only mount of the Server
+// socket directory: no other source or target, no propagation, and no
+// SELinux relabel, which would change the labels of the host directory.
+func isServerSocketMount(volume types.ServiceVolumeConfig, policy Policy) bool {
+	if volume.Source != policy.ServerSocketDir || volume.Target != ServerSocketTarget || !volume.ReadOnly {
+		return false
+	}
+	if volume.Consistency != "" || volume.Volume != nil || volume.Tmpfs != nil || volume.Image != nil {
+		return false
+	}
+	if volume.Bind != nil && (volume.Bind.Propagation != "" || volume.Bind.SELinux != "" || volume.Bind.Recursive != "") {
+		return false
+	}
+	return true
 }

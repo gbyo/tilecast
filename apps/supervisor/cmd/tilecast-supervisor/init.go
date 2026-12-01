@@ -178,7 +178,7 @@ func initialize(cmd *cobra.Command, global *globalOptions, options *initOptions)
 			return fmt.Errorf("the Docker volume %s already holds a Tilecast database, and no matching password is stored. Adopt the existing installation with tilecast-admin adopt, or restore the secret from its recovery copy", volume)
 		}
 	}
-	for _, name := range []string{secrets.PostgresPassword, secrets.PresentationNetworkKey} {
+	for _, name := range []string{secrets.PostgresPassword, secrets.PresentationNetworkKey, secrets.ServerCredential} {
 		created, err := secretStore.Ensure(name, 32)
 		if err != nil {
 			return err

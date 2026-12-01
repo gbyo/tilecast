@@ -1,0 +1,23 @@
+[Unit]
+Description=Tilecast Supervisor socket for Tilecast Server
+Documentation=https://tilecast.org/administration/managed/
+PartOf=tilecast-supervisor.service
+
+[Socket]
+# Only this socket is in the directory, and only the directory is mounted
+# read-only into the Server container. A socket recreated here stays
+# visible to a running Server. The management socket is in the parent
+# directory and is never mounted.
+ListenStream=/run/tilecast/server/server.sock
+FileDescriptorName=server
+Service=tilecast-supervisor.service
+SocketUser=root
+# The tilecast group of the Server image (gid 101). The Supervisor also
+# requires the kernel peer uid 100 and the Server credential.
+SocketGroup=101
+SocketMode=0660
+DirectoryMode=0755
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

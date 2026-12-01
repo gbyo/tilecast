@@ -212,3 +212,24 @@ func TestIssuesKeepFirstDetection(t *testing.T) {
 		t.Fatal("cleared issue kept its time")
 	}
 }
+
+func TestPutDesiredAtRefusesStaleRevision(t *testing.T) {
+	store := open(t, filepath.Join(t.TempDir(), "supervisor.db"))
+	if _, _, err := store.Initialize("managed"); err != nil {
+		t.Fatal(err)
+	}
+	first, err := store.PutDesired(desired(), "first")
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := store.PutDesiredAt(first.Number, desired(), "second")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.PutDesiredAt(first.Number, desired(), "stale"); !errors.Is(err, ErrRevisionConflict) {
+		t.Fatalf("stale write = %v", err)
+	}
+	if desired, _ := store.Desired(); desired.Number != second.Number {
+		t.Fatalf("desired = %d, want %d", desired.Number, second.Number)
+	}
+}

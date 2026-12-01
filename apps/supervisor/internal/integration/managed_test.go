@@ -182,12 +182,16 @@ func TestManagedLifecycleOnDocker(t *testing.T) {
 	})
 
 	t.Run("stop, start, and restart", func(t *testing.T) {
-		h.run(t, func() (state.Job, error) { return h.supervisor.ServiceAction(supervisor.JobStop, supervisor.Local("integration"), nil) })
+		h.run(t, func() (state.Job, error) {
+			return h.supervisor.ServiceAction(supervisor.JobStop, supervisor.Local("integration"), nil)
+		})
 		status := h.supervisor.Status(ctx)
 		if !slices.ContainsFunc(status.Issues, func(i supervisor.Issue) bool { return i.Key == "server-not-ready" }) {
 			t.Fatalf("issues while stopped = %+v", status.Issues)
 		}
-		h.run(t, func() (state.Job, error) { return h.supervisor.ServiceAction(supervisor.JobStart, supervisor.Local("integration"), nil) })
+		h.run(t, func() (state.Job, error) {
+			return h.supervisor.ServiceAction(supervisor.JobStart, supervisor.Local("integration"), nil)
+		})
 		h.run(t, func() (state.Job, error) {
 			return h.supervisor.ServiceAction(supervisor.JobRestart, supervisor.Local("integration"), []string{deployment.ServiceServer})
 		})

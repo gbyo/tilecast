@@ -66,6 +66,9 @@ type DesiredState struct {
 	// Release records how the images were chosen. A generation that TUF
 	// and Sigstore did not authenticate is reported as unverified.
 	Release ReleaseRecord `json:"release"`
+	// Email is the mail relay for notifications. Nil means none is
+	// configured. Generations written before Phase 3 have none.
+	Email *EmailSettings `json:"email,omitempty"`
 }
 
 // ReleaseRecord is the verification result for the images of a
@@ -150,6 +153,11 @@ func (d DesiredState) Validate() error {
 			add("bindings[%d] repeats %s", i, key)
 		}
 		seen[key] = true
+	}
+	if d.Email != nil {
+		if err := d.Email.Validate(); err != nil {
+			add("%v", strings.TrimPrefix(err.Error(), ErrInvalid.Error()+": "))
+		}
 	}
 	if d.Release.Verified && (!commitPattern.MatchString(d.Release.Commit) || d.Release.ServerSigner == "" || d.Release.VerifiedAt.IsZero()) {
 		add("a verified release needs its commit, signer, and verification time")

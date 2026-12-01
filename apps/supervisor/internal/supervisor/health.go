@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/tilecast/tilecast/apps/supervisor/internal/deployment"
@@ -51,6 +52,18 @@ type Issue struct {
 	Since    time.Time `json:"since"`
 	// Repairs are the supported actions, by management operation name.
 	Repairs []string `json:"repairs,omitempty"`
+	// Service names the managed service of a service issue.
+	Service string `json:"service,omitempty"`
+	// FreeBytes is the free space of a low-disk issue.
+	FreeBytes uint64 `json:"freeBytes,omitempty"`
+}
+
+// StorageInfo is the space of one host file system, measured by the
+// Supervisor. It covers the whole file system, not only Tilecast.
+type StorageInfo struct {
+	ID         string `json:"id"`
+	FreeBytes  uint64 `json:"freeBytes"`
+	TotalBytes uint64 `json:"totalBytes"`
 }
 
 // Status is the management overview.
@@ -62,6 +75,9 @@ type Status struct {
 	Services     []runtime.ServiceStatus `json:"services"`
 	RunningJob   string                  `json:"runningJob,omitempty"`
 	Issues       []Issue                 `json:"issues"`
+	Storage      []StorageInfo           `json:"storage"`
+	// Release is the verification record of the desired generation.
+	Release *deployment.ReleaseRecord `json:"release,omitempty"`
 }
 
 // SupervisorInfo identifies this Supervisor.
@@ -105,6 +121,7 @@ func (s *Supervisor) inspect(ctx context.Context) (Status, []Check) {
 		Supervisor: SupervisorInfo{Version: Version, Protocol: state.ProtocolVersion},
 		Services:   []runtime.ServiceStatus{},
 		RunningJob: s.jobs.Running(),
+		Storage:    []StorageInfo{},
 	}
 	var checks []Check
 	var issues []Issue
@@ -134,6 +151,8 @@ func (s *Supervisor) inspect(ctx context.Context) (Status, []Check) {
 			ServerVersion: desired.ServerVersion, ServerImage: desired.Images.Server,
 			PublicURL: desired.PublicURL, Bindings: desired.Bindings,
 		}
+		release := desired.Release
+		status.Release = &release
 		check("deployment", "Managed deployment", "pass", fmt.Sprintf("generation %d", generation.Number))
 		if desired.Release.Verified {
 			check("release", "Release verification", "pass", "TUF inventory and Sigstore attestation for "+desired.Release.Commit)
@@ -149,7 +168,13 @@ func (s *Supervisor) inspect(ctx context.Context) (Status, []Check) {
 	}
 
 	missing := []string{}
-	for _, name := range []string{secrets.PostgresPassword, secrets.PresentationNetworkKey, secrets.SetupCode} {
+	required := []string{secrets.PostgresPassword, secrets.PresentationNetworkKey, secrets.SetupCode}
+	if desiredErr == nil {
+		if email := generation.Desired.Email; email != nil && email.PasswordSet {
+			required = append(required, secrets.SMTPPassword)
+		}
+	}
+	for _, name := range required {
 		if _, err := s.secrets.Read(name); err != nil {
 			missing = append(missing, fmt.Sprintf("%s (%v)", name, err))
 		}
@@ -202,7 +227,7 @@ func (s *Supervisor) inspect(ctx context.Context) (Status, []Check) {
 			check("services", "Managed services", "fail", err.Error())
 		} else {
 			status.Services = services
-			s.serviceIssues(services, check, issue)
+			s.serviceIssues(services, check, issue, &issues)
 		}
 		if _, foreign, err := s.engine.ProjectContainers(ctx, project); err == nil && len(foreign) > 0 {
 			issue("project-conflict", SeverityCritical, "Unmanaged containers use the managed project name",
@@ -213,6 +238,7 @@ func (s *Supervisor) inspect(ctx context.Context) (Status, []Check) {
 			issue("server-not-ready", SeverityCritical, "Tilecast Server is not ready", err.Error(), "restart", "repair")
 		} else {
 			check("readiness", "Tilecast Server readiness", "pass", "")
+			s.linkIssue(check, issue)
 		}
 	} else {
 		check("services", "Managed services", "skip", "requires the Docker Engine and a deployment")
@@ -224,7 +250,10 @@ func (s *Supervisor) inspect(ctx context.Context) (Status, []Check) {
 		paths = append(paths, struct{ id, label, path string }{"disk-docker", "Docker storage", status.Engine.RootDir})
 	}
 	for _, target := range paths {
-		free, err := freeBytes(target.path)
+		free, total, err := space(target.path)
+		if err == nil {
+			status.Storage = append(status.Storage, StorageInfo{ID: target.id, FreeBytes: free, TotalBytes: total})
+		}
 		switch {
 		case err != nil:
 			check(target.id, target.label, "skip", err.Error())
@@ -232,10 +261,12 @@ func (s *Supervisor) inspect(ctx context.Context) (Status, []Check) {
 			check(target.id, target.label, "fail", humanBytes(free)+" free")
 			issue("low-disk-"+target.id, SeverityCritical, target.label+" is almost full",
 				fmt.Sprintf("%s has %s free. Free space before an update or backup.", target.path, humanBytes(free)))
+			issues[len(issues)-1].FreeBytes = free
 		case free < diskWarningBytes:
 			check(target.id, target.label, "warn", humanBytes(free)+" free")
 			issue("low-disk-"+target.id, SeverityWarning, target.label+" is low on space",
 				fmt.Sprintf("%s has %s free.", target.path, humanBytes(free)))
+			issues[len(issues)-1].FreeBytes = free
 		default:
 			check(target.id, target.label, "pass", humanBytes(free)+" free")
 		}
@@ -250,7 +281,7 @@ func (s *Supervisor) inspect(ctx context.Context) (Status, []Check) {
 	return status, checks
 }
 
-func (s *Supervisor) serviceIssues(services []runtime.ServiceStatus, check func(string, string, string, string), issue func(string, Severity, string, string, ...string)) {
+func (s *Supervisor) serviceIssues(services []runtime.ServiceStatus, check func(string, string, string, string), issue func(string, Severity, string, string, ...string), issues *[]Issue) {
 	for _, name := range deployment.Services {
 		index := slices.IndexFunc(services, func(service runtime.ServiceStatus) bool { return service.Service == name })
 		label := "Service " + name
@@ -274,6 +305,13 @@ func (s *Supervisor) serviceIssues(services []runtime.ServiceStatus, check func(
 			issue("service-unhealthy-"+name, SeverityCritical, "The "+name+" service is unhealthy", service.Status, "restart", "repair")
 		default:
 			check("service-"+name, label, "pass", service.Status)
+		}
+	}
+	for i := range *issues {
+		for _, name := range deployment.Services {
+			if strings.HasSuffix((*issues)[i].Key, "-"+name) && strings.HasPrefix((*issues)[i].Key, "service-") {
+				(*issues)[i].Service = name
+			}
 		}
 	}
 }
@@ -340,15 +378,15 @@ func httpReadiness(ctx context.Context, url string) error {
 	return nil
 }
 
-func freeBytes(path string) (uint64, error) {
+func space(path string) (free, total uint64, err error) {
 	var stat unix.Statfs_t
 	if err := unix.Statfs(path, &stat); err != nil {
 		if errors.Is(err, unix.ENOENT) || errors.Is(err, unix.EACCES) {
-			return 0, fmt.Errorf("%s is not accessible from the Supervisor", path)
+			return 0, 0, fmt.Errorf("%s is not accessible from the Supervisor", path)
 		}
-		return 0, err
+		return 0, 0, err
 	}
-	return uint64(stat.Bavail) * uint64(stat.Bsize), nil
+	return uint64(stat.Bavail) * uint64(stat.Bsize), uint64(stat.Blocks) * uint64(stat.Bsize), nil
 }
 
 func humanBytes(value uint64) string {

@@ -19,6 +19,13 @@ import (
 // DefaultSocket is the management socket of a Managed installation.
 const DefaultSocket = "/run/tilecast/supervisor.sock"
 
+// DefaultServerSocket is the restricted socket of Tilecast Server. Its
+// directory is mounted read-only into the Server container.
+const DefaultServerSocket = "/run/tilecast/server/server.sock"
+
+// ServerGID is the group of the Server process in the Server image.
+const ServerGID = 101
+
 // ErrUnavailable answers a client that cannot reach the Supervisor.
 var ErrUnavailable = errors.New("the Tilecast Supervisor is not reachable")
 
@@ -96,6 +103,13 @@ func (c *Client) IssueSetupCode(ctx context.Context) (supervisor.IssuedSetupCode
 	var issued supervisor.IssuedSetupCode
 	err := c.do(ctx, http.MethodPost, "/v1/setup-code", struct{}{}, &issued)
 	return issued, err
+}
+
+// RotateServerCredential starts a job that replaces the Server credential.
+func (c *Client) RotateServerCredential(ctx context.Context) (state.Job, error) {
+	var job state.Job
+	err := c.do(ctx, http.MethodPost, "/v1/server-credential", struct{}{}, &job)
+	return job, err
 }
 
 // ServiceAction starts a start, stop, or restart job.

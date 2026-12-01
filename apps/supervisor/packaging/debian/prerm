@@ -30,9 +30,9 @@ remove)
 			fi
 		fi
 		# The socket first, so that nothing activates the service again.
-		systemctl stop tilecast-supervisor.socket >/dev/null 2>&1 || true
+		systemctl stop tilecast-supervisor.socket tilecast-supervisor-server.socket >/dev/null 2>&1 || true
 		systemctl stop tilecast-supervisor.service >/dev/null 2>&1 || true
-		systemctl disable tilecast-supervisor.socket tilecast-supervisor.service >/dev/null 2>&1 || true
+		systemctl disable tilecast-supervisor.socket tilecast-supervisor-server.socket tilecast-supervisor.service >/dev/null 2>&1 || true
 	fi
 	;;
 upgrade | deconfigure | failed-upgrade) ;;

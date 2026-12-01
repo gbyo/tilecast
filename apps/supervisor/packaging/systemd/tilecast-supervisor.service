@@ -2,8 +2,10 @@
 Description=Tilecast Supervisor
 Documentation=https://tilecast.org/administration/managed/
 Requires=tilecast-supervisor.socket docker.service
-After=tilecast-supervisor.socket docker.service network-online.target
-Wants=network-online.target
+# The Server socket is wanted, not required: tilecast-admin keeps working
+# when it is unavailable.
+Wants=tilecast-supervisor-server.socket network-online.target
+After=tilecast-supervisor.socket tilecast-supervisor-server.socket docker.service network-online.target
 # Five failed starts in ten minutes stop the restart loop. The Supervisor
 # then stays down until an administrator runs systemctl reset-failed and
 # start, and Docker keeps the Tilecast containers running meanwhile.

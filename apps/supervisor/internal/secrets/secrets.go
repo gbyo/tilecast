@@ -113,11 +113,10 @@ func (s *Store) Ensure(name string, randomBytes int) (bool, error) {
 	if randomBytes < 16 || randomBytes > 1024 {
 		return false, fmt.Errorf("secret %s: invalid length %d", name, randomBytes)
 	}
-	raw := make([]byte, randomBytes)
-	if _, err := rand.Read(raw); err != nil {
+	value, err := NewToken(randomBytes)
+	if err != nil {
 		return false, fmt.Errorf("generate secret %s: %w", name, err)
 	}
-	value := []byte(hex.EncodeToString(raw))
 	if err := s.writeNew(name, value); err != nil {
 		if errors.Is(err, fs.ErrExist) {
 			// Another process created it first. Keep theirs, after the
@@ -130,6 +129,16 @@ func (s *Store) Ensure(name string, randomBytes int) (bool, error) {
 		return false, err
 	}
 	return true, nil
+}
+
+// NewToken returns randomBytes of cryptographic randomness as lowercase
+// hexadecimal.
+func NewToken(randomBytes int) ([]byte, error) {
+	raw := make([]byte, randomBytes)
+	if _, err := rand.Read(raw); err != nil {
+		return nil, err
+	}
+	return []byte(hex.EncodeToString(raw)), nil
 }
 
 // Read returns the content of a secret after it checks the file.

@@ -273,7 +273,7 @@ provision() {
 
 start_and_wait() {
   say "Starting Tilecast"
-  systemctl enable --now tilecast-supervisor.socket tilecast-supervisor.service >/dev/null
+  systemctl enable --now tilecast-supervisor.socket tilecast-supervisor-server.socket tilecast-supervisor.service >/dev/null
   local deadline=$((SECONDS + 1200)) status output
   while :; do
     status=0
@@ -383,7 +383,7 @@ main() {
   if [[ $RESUME == yes ]]; then
     # init holds the state file lock. The containers keep running while
     # the Supervisor is stopped.
-    systemctl stop tilecast-supervisor.socket tilecast-supervisor.service 2>/dev/null || true
+    systemctl stop tilecast-supervisor.socket tilecast-supervisor-server.socket tilecast-supervisor.service 2>/dev/null || true
   fi
   provision
   start_and_wait

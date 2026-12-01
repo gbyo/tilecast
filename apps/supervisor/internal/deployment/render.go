@@ -2,7 +2,9 @@ package deployment
 
 import (
 	"context"
+	"crypto/sha256"
 	_ "embed"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"net/url"
@@ -29,6 +31,11 @@ type Secrets struct {
 	PresentationNetworkKey string
 	// SetupCode is the setup code document: a hash and an expiry.
 	SetupCode []byte
+	// ServerCredential is the token of the Server on the Server socket.
+	ServerCredential string
+	// SMTPPassword is the mail relay password. It is set exactly when the
+	// desired email settings say a password is in use.
+	SMTPPassword string
 }
 
 func (s Secrets) validate() (setupcode.Document, error) {
@@ -42,7 +49,26 @@ func (s Secrets) validate() (setupcode.Document, error) {
 	if err != nil {
 		return setupcode.Document{}, err
 	}
+	if len(s.ServerCredential) != 64 {
+		return setupcode.Document{}, errors.New("server credential must be 64 hexadecimal characters")
+	}
 	return document, nil
+}
+
+// ServerSocketTarget is where the Server sees the Supervisor socket
+// directory.
+const ServerSocketTarget = "/run/tilecast-supervisor"
+
+// ServerSecretsLabel changes when the Server credential or the mail
+// password changes. Compose does not compare secret content, so this label
+// makes it recreate the Server with the new files. The value is a
+// truncated hash that includes the 256-bit credential, so it reveals
+// nothing about either secret.
+const ServerSecretsLabel = "org.tilecast.server-secrets"
+
+func serverSecretsFingerprint(secrets Secrets) string {
+	sum := sha256.Sum256([]byte("tilecast-server-secrets-v1\x00" + secrets.ServerCredential + "\x00" + secrets.SMTPPassword))
+	return hex.EncodeToString(sum[:8])
 }
 
 // SetupCodeLabel records when the current setup code was issued. Compose
@@ -104,6 +130,22 @@ func Render(ctx context.Context, desired DesiredState, secrets Secrets, policy P
 		server.Platform = desired.Platform
 	}
 	server.Labels = server.Labels.Add(SetupCodeLabel, setupCode.IssuedAt.UTC().Format(time.RFC3339Nano))
+	server.Labels = server.Labels.Add(ServerSecretsLabel, serverSecretsFingerprint(secrets))
+	if policy.ServerSocketDir != "" {
+		// The one bind mount of the project: the fixed Server socket
+		// directory, read-only. Its path comes from the Supervisor build
+		// and options, never from the desired state or a request.
+		server.Volumes = append(server.Volumes, types.ServiceVolumeConfig{
+			Type:     types.VolumeTypeBind,
+			Source:   policy.ServerSocketDir,
+			Target:   ServerSocketTarget,
+			ReadOnly: true,
+			Bind:     &types.ServiceVolumeBind{CreateHostPath: true},
+		})
+	}
+	if err := applyEmail(&server, project, desired.Email, secrets.SMTPPassword); err != nil {
+		return nil, err
+	}
 	project.Services[ServiceServer] = server
 	if desired.Platform != "" {
 		postgres := project.Services[ServicePostgres]
@@ -126,6 +168,10 @@ func Render(ctx context.Context, desired DesiredState, secrets Secrets, policy P
 		secretVariables["database_url"]:             databaseURL,
 		secretVariables["presentation_network_key"]: secrets.PresentationNetworkKey,
 		secretVariables["setup_code"]:               string(secrets.SetupCode),
+		secretVariables["supervisor_token"]:         secrets.ServerCredential,
+	}
+	if desired.Email != nil && desired.Email.PasswordSet {
+		project.Environment[secretVariables["smtp_password"]] = secrets.SMTPPassword
 	}
 
 	// The Compose SDK loader labels every service with its project and
@@ -154,4 +200,42 @@ var secretVariables = map[string]string{
 	"database_url":             "TILECAST_SECRET_DATABASE_URL",
 	"presentation_network_key": "TILECAST_SECRET_PRESENTATION_NETWORK_KEY",
 	"setup_code":               "TILECAST_SECRET_SETUP_CODE",
+	"supervisor_token":         "TILECAST_SECRET_SUPERVISOR_TOKEN",
+	"smtp_password":            "TILECAST_SECRET_SMTP_PASSWORD",
+}
+
+// applyEmail sets the mail relay variables of the Server as typed values,
+// never through interpolation, and keeps the mail password secret only
+// when one is in use.
+func applyEmail(server *types.ServiceConfig, project *types.Project, email *EmailSettings, password string) error {
+	usePassword := email != nil && email.PasswordSet
+	if usePassword && password == "" {
+		return fmt.Errorf("%w: the mail password secret is missing", ErrInvalid)
+	}
+	if !usePassword {
+		delete(project.Secrets, "smtp_password")
+		kept := server.Secrets[:0]
+		for _, secret := range server.Secrets {
+			if secret.Source != "smtp_password" {
+				kept = append(kept, secret)
+			}
+		}
+		server.Secrets = kept
+	}
+	if email == nil {
+		return nil
+	}
+	set := func(key, value string) { server.Environment[key] = &value }
+	set("TILECAST_SMTP_HOST", email.Host)
+	set("TILECAST_SMTP_PORT", strconv.Itoa(email.Port))
+	set("TILECAST_SMTP_TLS", email.TLS)
+	set("TILECAST_SMTP_ALLOW_INSECURE", strconv.FormatBool(email.AllowInsecure))
+	set("TILECAST_SMTP_ALLOW_PLAINTEXT_AUTH", strconv.FormatBool(email.AllowPlaintextAuth))
+	if email.Username != "" {
+		set("TILECAST_SMTP_USERNAME", email.Username)
+	}
+	if usePassword {
+		set("TILECAST_SMTP_PASSWORD_FILE", "/run/secrets/smtp_password")
+	}
+	return nil
 }
