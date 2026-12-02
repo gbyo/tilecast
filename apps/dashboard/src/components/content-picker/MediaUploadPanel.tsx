@@ -344,7 +344,8 @@ export function MediaUploadPanel({
         <Button
           type="button"
           variant="outline"
-          disabled={destination === null}
+          disabled={destination === null || nativeIntake.busy}
+          aria-busy={nativeIntake.busy || undefined}
           onClick={() => {
             if (!nativeIntake.available) {
               input.current?.click();

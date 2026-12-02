@@ -56,7 +56,8 @@ export function useNativeMediaIntakeRefresh() {
  * `available` answers synchronously and comes from the host's own status,
  * so a click that must open the web file input still has its user gesture.
  * request() resolves false when the host could not begin, and the caller
- * uses the browser path.
+ * uses the browser path. A repeated request while busy is already handled
+ * by the active intake and must not trigger the browser fallback.
  */
 export function useNativeMediaIntake(
   onCompleted?: (result: MediaIntakeCompletedPayload) => void,
@@ -64,6 +65,7 @@ export function useNativeMediaIntake(
   const host = useNativeHost();
   const supported = useNativeMediaIntakeSupported();
   const [available, setAvailable] = useState(false);
+  const [busy, setBusy] = useState(false);
   const pending = useRef<string | null>(null);
   const onCompletedRef = useRef(onCompleted);
   useEffect(() => {
@@ -86,13 +88,24 @@ export function useNativeMediaIntake(
   }, [host, supported]);
 
   useEffect(() => {
-    if (!supported) return;
-    return host.subscribe("system/media-intake-completed", (result) => {
-      if (pending.current !== result.requestId) return false;
+    if (!supported) {
+      setBusy(false);
+      return;
+    }
+    const unsubscribe = host.subscribe(
+      "system/media-intake-completed",
+      (result) => {
+        if (pending.current !== result.requestId) return false;
+        pending.current = null;
+        setBusy(false);
+        onCompletedRef.current?.(result);
+        return true;
+      },
+    );
+    return () => {
+      unsubscribe();
       pending.current = null;
-      onCompletedRef.current?.(result);
-      return true;
-    });
+    };
   }, [host, supported]);
 
   const request = useCallback(
@@ -104,22 +117,27 @@ export function useNativeMediaIntake(
         folderId?: string;
       } = {},
     ) => {
-      if (!available) return false;
+      if (pending.current) return true;
+      if (!available || !supported) return false;
       const requestId = newMediaIntakeId();
       pending.current = requestId;
+      setBusy(true);
       const reply = await host.send("system/media-intake", {
         requestId,
         ...options,
       });
-      if (reply?.ok === true) return true;
+      // A completion can arrive before the acknowledgement. Do not clear a
+      // newer request or replace a result that has already been delivered.
+      if (reply?.ok === true || pending.current !== requestId) return true;
       pending.current = null;
+      setBusy(false);
       // The host could not begin, for example because it lost its
       // credential. Studio uses its own uploader from now on.
       setAvailable(false);
       return false;
     },
-    [available, host],
+    [available, host, supported],
   );
 
-  return { available, request };
+  return { available, busy, request };
 }
