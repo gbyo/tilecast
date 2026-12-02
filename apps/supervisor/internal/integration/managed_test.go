@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net/http"
 	"math/big"
 	"net"
 	"os"
@@ -237,6 +238,60 @@ func TestManagedLifecycleOnDocker(t *testing.T) {
 		}
 		if !inspect.Container.State.Running || inspect.Container.RestartCount != 0 {
 			t.Fatalf("unrelated container state = %+v", inspect.Container.State)
+		}
+	})
+
+
+	t.Run("offline backup restores the original installation and Player credential", func(t *testing.T) {
+		origin := fmt.Sprintf("http://127.0.0.1:%d", h.desired.Network.RecoveryPort)
+		owner := newStudio(t, origin, h.setupCode, nil)
+		identity, _ := getJSON(t, http.DefaultClient, origin+"/api/v1/system/identity")["installationId"].(string)
+		if identity == "" {
+			t.Fatal("no installation identity")
+		}
+		original := pair(t, owner, origin, nil, identity)
+		local := supervisor.Local("integration")
+		job := h.run(t, func() (state.Job, error) { return h.supervisor.CreateLocalBackup(local) })
+		if !job.Reached("backup-verified") {
+			t.Fatalf("backup was not verified: %+v", job)
+		}
+		archives, err := h.supervisor.LocalArchives(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var archive string
+		for _, item := range archives {
+			if item.Kind == "manual" && item.InstallationID == identity && item.SizeBytes > 0 {
+				archive = item.FileName
+				break
+			}
+		}
+		if archive == "" {
+			t.Fatalf("no archive of the original installation: %+v", archives)
+		}
+		h.run(t, func() (state.Job, error) { return h.supervisor.VerifyLocalArchive(local, archive) })
+		// Add state after the backup. It must not survive the restore.
+		owner = newStudio(t, origin, "", nil)
+		later := pair(t, owner, origin, nil, identity)
+		plan, err := h.supervisor.PlanLocalRestore(ctx, archive)
+		if err != nil || !plan.Restorable || plan.InstallationID != identity {
+			t.Fatalf("restore plan: %+v, %v", plan, err)
+		}
+		h.run(t, func() (state.Job, error) {
+			return h.supervisor.ServiceAction(supervisor.JobStop, local, []string{deployment.ServiceServer})
+		})
+		job = h.run(t, func() (state.Job, error) { return h.supervisor.RestoreLocalArchive(local, archive) })
+		if !job.Reached("archive-restored") {
+			t.Fatalf("restore did not finish: %+v", job)
+		}
+		if got := getJSON(t, http.DefaultClient, origin+"/api/v1/system/identity")["installationId"]; got != identity {
+			t.Fatalf("identity after restore = %v, want %s", got, identity)
+		}
+		if status := playerGet(t, http.DefaultClient, origin, original, "/api/v1/player/manifest"); status != http.StatusOK && status != http.StatusNotModified {
+			t.Fatalf("original Player credential failed after restore: %d", status)
+		}
+		if status := playerGet(t, http.DefaultClient, origin, later, "/api/v1/player/manifest"); status != http.StatusUnauthorized && status != http.StatusForbidden {
+			t.Fatalf("credential issued after backup survived restore: %d", status)
 		}
 	})
 
