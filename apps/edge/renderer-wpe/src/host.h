@@ -76,6 +76,7 @@ struct _TcHost {
   WebKitNetworkSession *network_session;
   WebKitWebView *view;
   gboolean runtime_ready;
+  guint runtime_ready_source;
   JsonNode *runtime_support;
   guint web_process_terminations;
 

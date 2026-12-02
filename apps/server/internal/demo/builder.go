@@ -16,9 +16,11 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/auth"
 	"github.com/tilecast/tilecast/apps/server/internal/campaigns"
 	"github.com/tilecast/tilecast/apps/server/internal/devices"
+	"github.com/tilecast/tilecast/apps/server/internal/fonts"
 	"github.com/tilecast/tilecast/apps/server/internal/ids"
 	"github.com/tilecast/tilecast/apps/server/internal/layouts"
 	"github.com/tilecast/tilecast/apps/server/internal/media"
+	"github.com/tilecast/tilecast/apps/server/internal/playbackplan"
 	"github.com/tilecast/tilecast/apps/server/internal/playlists"
 	"github.com/tilecast/tilecast/apps/server/internal/plugins"
 	"github.com/tilecast/tilecast/apps/server/internal/presentationcaps"
@@ -42,6 +44,12 @@ type Services struct {
 	Plugins    *plugins.Service
 	Campaigns  *campaigns.Service
 	Settings   *settings.Service
+	Fonts      *fonts.Service
+	// Planner predicts what a screen selects at an instant from the
+	// published configuration. Simulated players use it in place of a local
+	// schedule evaluator, so their reported playback matches Studio's
+	// explanation of the same moment.
+	Planner Planner
 }
 
 // ScreenState is the operational state a seeded screen shows in Studio.
@@ -88,6 +96,20 @@ type Device struct {
 	AndroidSDK    int
 	Width, Height int
 	Density       float32
+	// Family and Architecture are what the running Player reports as its
+	// release family (`edge` for Tilecast Edge). Older simulated players
+	// leave them empty, as fielded players of those versions do.
+	Family       string
+	Architecture string
+	// Timezone is the IANA zone the device clock is set to.
+	Timezone string
+}
+
+func (d Device) timezone() string {
+	if d.Timezone == "" {
+		return demoTimezone
+	}
+	return d.Timezone
 }
 
 // ScreenSpec describes one seeded screen.
@@ -100,6 +122,7 @@ type ScreenSpec struct {
 	Description string
 	Device      Device
 	State       ScreenState
+	Showcase    bool
 }
 
 // Player is a simulated player the seed enrolled. The credential exists only
@@ -111,6 +134,16 @@ type Player struct {
 	Credential string
 	Device     Device
 	Socket     bool
+	// Renders gives the player a simulated renderer: it reports what is on
+	// screen, proof of play, previews, and Watch Live frames.
+	Renders bool
+	// History makes a rendering player report the day before the seed once.
+	// Only a fresh seed sets it, so a restart never reports a day twice.
+	History bool
+	// Faults are the outages and impaired spells in the screen's recorded
+	// state history for that day. The replayed proof of play stops for each
+	// one, so playback and uptime tell the same story.
+	Faults []historyInterval
 }
 
 type builder struct {
@@ -182,11 +215,18 @@ func (b *builder) screen(spec ScreenSpec) error {
 	// The past is written directly: a fielded player would have built this
 	// timeline over weeks, and without it every uptime range is empty until
 	// the demo has run that long.
-	if err = backfillHistory(b.ctx, b.svc.DB, spec, time.Now()); err != nil {
+	seededAt := time.Now()
+	history, err := backfillHistory(b.ctx, b.svc.DB, spec, seededAt)
+	if err != nil {
 		return err
 	}
 	if spec.State.simulated() {
-		b.players = append(b.players, playerFor(spec, credential))
+		player := playerFor(spec, credential)
+		player.History = player.Renders
+		if player.History {
+			player.Faults = replayedFaults(history, seededAt)
+		}
+		b.players = append(b.players, player)
 		return nil
 	}
 	if err = backdateContact(b.ctx, b.svc.DB, spec.ID, spec.State.lastContactAge()); err != nil {
@@ -199,7 +239,7 @@ func (b *builder) screen(spec ScreenSpec) error {
 }
 
 func playerFor(spec ScreenSpec, credential string) Player {
-	return Player{ScreenID: spec.ID, ScreenName: spec.Name, Credential: credential, Device: spec.Device, Socket: spec.State == StateOnline}
+	return Player{ScreenID: spec.ID, ScreenName: spec.Name, Credential: credential, Device: spec.Device, Socket: spec.State == StateOnline, Renders: spec.Showcase}
 }
 
 // enroll runs pairing and enrollment and returns the one-time credential.
@@ -214,7 +254,7 @@ func (b *builder) enroll(spec ScreenSpec, replace bool) (string, error) {
 		PlayerInstallationID: playerInstallationID(spec.ID), Platform: spec.Device.Platform,
 		Manufacturer: spec.Device.Manufacturer, Model: spec.Device.Model, AndroidVersion: spec.Device.OSVersion,
 		PlayerVersion: spec.Device.PlayerVersion, ScreenWidth: spec.Device.Width, ScreenHeight: spec.Device.Height,
-		Density: spec.Device.Density, Locale: "en-US", Timezone: demoTimezone,
+		Density: spec.Device.Density, Locale: "en-US", Timezone: spec.Device.timezone(),
 	}
 	pairing, err := b.svc.Devices.CreatePairing(b.ctx, identity.InstallationID, metadata)
 	if err != nil {
@@ -251,7 +291,7 @@ func (b *builder) pendingPairing(device Device) error {
 	_, err = b.svc.Devices.CreatePairing(b.ctx, identity.InstallationID, devices.DeviceMetadata{
 		PlayerInstallationID: uuid.NewSHA1(fixedID(kindPlayer, 0), []byte("pending")).String(), Platform: device.Platform,
 		Manufacturer: device.Manufacturer, Model: device.Model, AndroidVersion: device.OSVersion, PlayerVersion: device.PlayerVersion,
-		ScreenWidth: device.Width, ScreenHeight: device.Height, Density: device.Density, Locale: "en-US", Timezone: demoTimezone,
+		ScreenWidth: device.Width, ScreenHeight: device.Height, Density: device.Density, Locale: "en-US", Timezone: device.timezone(),
 	})
 	return err
 }
@@ -284,32 +324,54 @@ type slideAsset struct {
 	ID    uuid.UUID
 	Slide slide
 	Name  string
+	// Image is a prepared JPEG or PNG. When it is set, Slide supplies only
+	// the upload filename.
+	Image       []byte
+	ContentType string
+	Description string
+	// Author uploads the image; the Owner when unset.
+	Author uuid.UUID
 }
 
 // slides uploads every image through the resumable upload path and waits for
 // the media workers to finish processing, so playlists can use them.
 func (b *builder) slides(assets ...slideAsset) error {
 	for _, asset := range assets {
-		content, err := asset.Slide.render()
-		if err != nil {
-			return err
+		content, contentType := asset.Image, asset.ContentType
+		if content == nil {
+			rendered, err := asset.Slide.render()
+			if err != nil {
+				return err
+			}
+			content, contentType = rendered, "image/png"
 		}
-		upload, err := b.svc.Media.CreateUpload(b.ctx, b.owner, media.FullAccess(b.owner), nil, asset.Slide.Filename, "image/png", int64(len(content)))
+		author := asset.Author
+		if author == uuid.Nil {
+			author = b.owner
+		}
+		upload, err := b.svc.Media.CreateUpload(b.ctx, author, media.FullAccess(author), nil, asset.Slide.Filename, contentType, int64(len(content)))
 		if err != nil {
 			return fmt.Errorf("create upload %q: %w", asset.Slide.Filename, err)
 		}
-		if _, err = b.svc.Media.AppendUpload(b.ctx, upload.ID, b.owner, 0, bytes.NewReader(content)); err != nil {
+		if _, err = b.svc.Media.AppendUpload(b.ctx, upload.ID, author, 0, bytes.NewReader(content)); err != nil {
 			return fmt.Errorf("upload %q: %w", asset.Slide.Filename, err)
 		}
-		created, err := b.svc.Media.FinalizeUpload(b.with(asset.ID), upload.ID, b.owner)
+		created, err := b.svc.Media.FinalizeUpload(b.with(asset.ID), upload.ID, author)
 		if err != nil {
 			return fmt.Errorf("finalize %q: %w", asset.Slide.Filename, err)
 		}
 		if err = expect("asset", asset.ID, created.ID); err != nil {
 			return err
 		}
-		if asset.Name != "" {
-			if _, err = b.svc.Media.UpdateAsset(b.ctx, asset.ID, b.owner, &asset.Name, nil); err != nil {
+		if asset.Name != "" || asset.Description != "" {
+			var name, description *string
+			if asset.Name != "" {
+				name = &asset.Name
+			}
+			if asset.Description != "" {
+				description = &asset.Description
+			}
+			if _, err = b.svc.Media.UpdateAsset(b.ctx, asset.ID, author, name, description); err != nil {
 				return err
 			}
 		}
@@ -520,8 +582,21 @@ func heartbeatFor(device Device, manifestVersion *int64) devices.Heartbeat {
 		heartbeat.AndroidSDK = &sdk
 		heartbeat.InstallerSource = "sideload"
 	}
+	if device.Family == "edge" {
+		// The values tilecastd's build_heartbeat sends. Edge has no web
+		// bundle limit field and reports its own profile, not the baseline.
+		heartbeat.PlayerFamily, heartbeat.PlayerArchitecture = device.Family, device.Architecture
+		heartbeat.PresentationSchemaVersions = edgePresentationSchemas
+		heartbeat.NativePresentationCapabilities = edgeProfile
+		heartbeat.WebRuntimeVersion = edgeWebRuntimeVersion
+		heartbeat.WebBundleLimitBytes = 0
+		safeMode := false
+		heartbeat.SafeMode = &safeMode
+	}
 	return heartbeat
 }
+
+var edgeProfile = edgeCapabilities()
 
 var presentationCapabilities = presentationcaps.Baseline()
 
@@ -552,4 +627,9 @@ var errNotDemoDatabase = errors.New("the database holds an installation that Dem
 func ownerAuthority() auth.CapabilitySet {
 	capabilities, _ := auth.BuiltinCapabilities(auth.RoleOwner)
 	return capabilities
+}
+
+// Planner is the part of the playback plan the simulator reads.
+type Planner interface {
+	At(ctx context.Context, screen uuid.UUID, at time.Time) (playbackplan.CurrentPlan, error)
 }
