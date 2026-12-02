@@ -97,7 +97,7 @@ sha2 = "0.10"
 # DNS-SD browsing for local server discovery, and MSIX package reads
 # (deflate only) for update verification.
 image = { version = "0.25", default-features = false, features = ["jpeg"] }
-mdns-sd = "0.21"
+mdns-sd = "0.22"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 tempfile = "3"
 thiserror = "2"
