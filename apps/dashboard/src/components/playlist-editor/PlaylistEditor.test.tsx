@@ -407,9 +407,15 @@ describe("PlaylistEditor panes", () => {
       pageSize: 100,
     });
     renderEditor();
-    fireEvent.click(await screen.findByRole("button", { name: "More ways to add" }));
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Published Layout" }));
-    const dialog = await screen.findByRole("dialog", { name: "Add published Layout" });
+    fireEvent.click(
+      await screen.findByRole("button", { name: "More ways to add" }),
+    );
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: "Published Layout" }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "Add published Layout",
+    });
     const layout = await within(dialog).findByRole("button", { name: /Hero wall/ });
     fireEvent.click(layout);
     return { dialog, layout };
@@ -419,9 +425,13 @@ describe("PlaylistEditor panes", () => {
     const { dialog, layout } = await openPublishedLayout();
     let finish!: (result: Playlist) => void;
     const add = vi.spyOn(api, "addPlaylistItem").mockReturnValue(
-      new Promise<Playlist>((resolve) => { finish = resolve; }),
+      new Promise<Playlist>((resolve) => {
+        finish = resolve;
+      }),
     );
-    const confirm = within(dialog).getByRole("button", { name: "Add published Layout" });
+    const confirm = within(dialog).getByRole("button", {
+      name: "Add published Layout",
+    });
     expect(add).not.toHaveBeenCalled();
     fireEvent.click(confirm);
     fireEvent.click(confirm);
@@ -433,20 +443,35 @@ describe("PlaylistEditor panes", () => {
     );
     expect(confirm).toBeDisabled();
     finish(playlist());
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Add published Layout" })).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Add published Layout" }),
+      ).not.toBeInTheDocument(),
+    );
   });
 
   it("keeps a failed layout confirmation open and allows retry", async () => {
     const { dialog } = await openPublishedLayout();
-    const add = vi.spyOn(api, "addPlaylistItem")
+    const add = vi
+      .spyOn(api, "addPlaylistItem")
       .mockRejectedValueOnce(new Error("Layout could not be added"))
       .mockResolvedValueOnce(playlist());
-    fireEvent.click(within(dialog).getByRole("button", { name: "Add published Layout" }));
-    expect(await within(dialog).findByText("Layout could not be added")).toBeInTheDocument();
-    const retry = within(dialog).getByRole("button", { name: "Add published Layout" });
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Add published Layout" }),
+    );
+    expect(
+      await within(dialog).findByText("Layout could not be added"),
+    ).toBeInTheDocument();
+    const retry = within(dialog).getByRole("button", {
+      name: "Add published Layout",
+    });
     expect(retry).toBeEnabled();
     fireEvent.click(retry);
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Add published Layout" })).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Add published Layout" }),
+      ).not.toBeInTheDocument(),
+    );
     expect(add).toHaveBeenCalledTimes(2);
   });
 

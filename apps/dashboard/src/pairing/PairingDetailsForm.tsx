@@ -108,7 +108,7 @@ export function LocationPicker({
           if (next == null) return;
           setSearch(null);
           onChange(next === "__unassigned__" ? undefined : next);
-        }
+        }}
       >
         <ComboboxInput
           id="screen-location"

@@ -186,12 +186,14 @@ describe("PlaylistPicker", () => {
 
   it("does not report an empty library before the last layout page", async () => {
     const published = layout("hero", "Hero wall", 3);
-    const layouts = vi.spyOn(api, "layoutPage").mockImplementation(async (_search, page) => ({
-      items: page === 1 ? [layout("draft", "Draft only", 0)] : [published],
-      total: 2,
-      page,
-      pageSize: 1,
-    }));
+    const layouts = vi
+      .spyOn(api, "layoutPage")
+      .mockImplementation(async (_search, page = 1) => ({
+        items: page === 1 ? [layout("draft", "Draft only", 0)] : [published],
+        total: 2,
+        page,
+        pageSize: 1,
+      }));
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -207,10 +209,14 @@ describe("PlaylistPicker", () => {
     );
     const user = userEvent.setup();
     const more = await screen.findByRole("button", { name: "Load more" });
-    expect(screen.queryByText("No layouts yet. Create one first.")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("No layouts yet. Create one first."),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText("Draft only")).not.toBeInTheDocument();
     await user.click(more);
-    expect(await screen.findByRole("button", { name: /Hero wall/ })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: /Hero wall/ }),
+    ).toBeInTheDocument();
     expect(layouts).toHaveBeenCalledWith("", 2);
   });
 
