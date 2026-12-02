@@ -15130,8 +15130,6 @@ components:
       properties:
         playerFamily:
           type: string
-          maxLength: 32
-          pattern: "^[a-z][a-z0-9-]{0,31}$"
           description: >-
             Known values are `android`, `electron-linux`, `edge`, `windows`, and `browser`. The Server also preserves valid future identifiers in screen inventory. A malformed or missing value is recorded as absent.
         playerArchitecture:
