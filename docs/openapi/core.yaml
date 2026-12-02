@@ -133,6 +133,31 @@ paths:
       responses:
         "200": { description: Verified Linux Player AppImage metadata }
         "404": { description: No installable Linux Player release is cached }
+  /api/v1/install/edge:
+    get:
+      operationId: edgeInstallAvailability
+      description: Public. Read the configured Server URL and cached Stable Edge releases for installation.
+      responses:
+        "200":
+          description: Installation address and architecture availability
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [serverUrl, releases]
+                    properties:
+                      serverUrl: { type: string, format: uri }
+                      releases:
+                        type: array
+                        items:
+                          {
+                            $ref: "#/components/schemas/InstallableEdgeRelease",
+                          }
+        "429": { description: Installation rate limit exceeded }
   /api/v1/install/edge/latest/{architecture}:
     parameters:
       - name: architecture
@@ -14957,8 +14982,9 @@ components:
         playerFamily:
           type: string
           description: >-
-            `android`, `electron-linux`, `edge`, `windows` or `browser`. The server keeps
-            only these values; another value is recorded as absent.
+            Known values are `android`, `electron-linux`, `edge`, `windows`, and
+            `browser`. The Server also preserves valid future identifiers in
+            screen inventory. A malformed or missing value is recorded as absent.
         playerArchitecture:
           type: string
           description: >-
