@@ -87,7 +87,8 @@ function EdgeReleaseAvailability({
             {t("edgeInstall.available", {
               releases: matches
                 .map(
-                  (release) => `${release.architecture} · ${release.versionName}`,
+                  ({ architecture, versionName }) =>
+                    `${architecture} · ${versionName}`,
                 )
                 .join(", "),
             })}
