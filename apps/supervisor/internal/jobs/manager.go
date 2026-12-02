@@ -253,6 +253,9 @@ type Reporter struct {
 // Logger returns the job logger.
 func (r *Reporter) Logger() *slog.Logger { return r.logger }
 
+// JobID returns the ID of the job.
+func (r *Reporter) JobID() string { return r.jobID }
+
 // Generation records the generation selected after acquiring maintenance.
 func (r *Reporter) Generation(number uint64) error {
 	_, err := r.store.UpdateJob(r.jobID, func(j *state.Job) { j.Generation = number })

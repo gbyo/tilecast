@@ -19,8 +19,15 @@ import (
 	"github.com/distribution/reference"
 )
 
-// SchemaVersion is the version of the DesiredState encoding.
-const SchemaVersion = 1
+// SchemaVersion is the version of the DesiredState encoding that new
+// generations use. Schema 2 adds the typed network settings and the
+// optional proxy and tunnel images.
+const SchemaVersion = 2
+
+// MinSchemaVersion is the oldest encoding this Supervisor still reads and
+// renders. A schema 1 generation keeps working unchanged; it becomes
+// schema 2 only when a network change writes a new generation.
+const MinSchemaVersion = 1
 
 // ServerPort is the port the Server listens on inside its container.
 const ServerPort = 8080
@@ -35,10 +42,31 @@ const (
 const (
 	ServiceServer   = "server"
 	ServicePostgres = "postgres"
+	// ServiceProxy is the optional managed HTTPS proxy (Caddy).
+	ServiceProxy = "proxy"
+	// ServiceTunnel is the optional Cloudflare Tunnel connector.
+	ServiceTunnel = "tunnel"
 )
 
-// Services lists the managed services in start order.
+// Services lists the core managed services in start order. Operations
+// that name services accept only these; the proxy and tunnel follow the
+// network settings.
 var Services = []string{ServicePostgres, ServiceServer}
+
+// ProjectServices lists the services a desired state runs.
+func (d DesiredState) ProjectServices() []string {
+	services := []string{ServicePostgres, ServiceServer}
+	if d.Network == nil {
+		return services
+	}
+	switch d.Network.Remote.Mode {
+	case RemoteManagedHTTPS:
+		services = append(services, ServiceProxy)
+	case RemoteCloudflareTunnel:
+		services = append(services, ServiceTunnel)
+	}
+	return services
+}
 
 // ErrInvalid wraps every validation failure.
 var ErrInvalid = errors.New("invalid desired state")
@@ -69,6 +97,10 @@ type DesiredState struct {
 	// Email is the mail relay for notifications. Nil means none is
 	// configured. Generations written before Phase 3 have none.
 	Email *EmailSettings `json:"email,omitempty"`
+	// Network is how staff and Players reach the installation. Schema 2
+	// requires it; schema 1 generations derive it from PublicURL and
+	// Bindings (see LegacyNetwork).
+	Network *Network `json:"network,omitempty"`
 }
 
 // ReleaseRecord is the verification result for the images of a
@@ -88,6 +120,10 @@ type ReleaseRecord struct {
 type Images struct {
 	Server   string `json:"server"`
 	Postgres string `json:"postgres"`
+	// Proxy and Tunnel are the approved Caddy and cloudflared images of
+	// the release. They run only when the network settings use them.
+	Proxy  string `json:"proxy,omitempty"`
+	Tunnel string `json:"tunnel,omitempty"`
 }
 
 // Binding is one published address for the Server.
@@ -108,7 +144,7 @@ func (d DesiredState) Validate() error {
 	var problems []string
 	add := func(format string, args ...any) { problems = append(problems, fmt.Sprintf(format, args...)) }
 
-	if d.SchemaVersion != SchemaVersion {
+	if d.SchemaVersion < MinSchemaVersion || d.SchemaVersion > SchemaVersion {
 		add("schemaVersion %d is not supported", d.SchemaVersion)
 	}
 	if !projectPattern.MatchString(d.ProjectName) {
@@ -159,6 +195,7 @@ func (d DesiredState) Validate() error {
 			add("%v", strings.TrimPrefix(err.Error(), ErrInvalid.Error()+": "))
 		}
 	}
+	d.validateNetwork(add)
 	if d.Release.Verified && (!commitPattern.MatchString(d.Release.Commit) || d.Release.ServerSigner == "" || d.Release.VerifiedAt.IsZero()) {
 		add("a verified release needs its commit, signer, and verification time")
 	}

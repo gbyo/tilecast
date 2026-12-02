@@ -7,8 +7,10 @@ import (
 	"fmt"
 	"io"
 	"net/netip"
+	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -36,6 +38,8 @@ type initOptions struct {
 	allowUnverified bool
 	serverImage     string
 	postgresImage   string
+	proxyImage      string
+	tunnelImage     string
 
 	// A release repository other than the one compiled in, for testing a
 	// release before it is published. The root is the trust anchor.
@@ -70,14 +74,16 @@ The installer calls it.`,
 	flags.StringVar(&options.version, "version", "", "install this release instead of the newest release of the channel")
 	flags.StringVar(&options.platform, "platform", "", "image platform, linux/amd64 or linux/arm64 (default: the Docker Engine platform)")
 	flags.StringVar(&options.publicURL, "public-url", "", "address that browsers and Players use (default: first non-loopback binding, or first loopback binding)")
-	flags.StringSliceVar(&options.bindings, "bind", []string{"127.0.0.1:8080"}, "host address and port for the Server; repeat for more")
+	flags.StringSliceVar(&options.bindings, "bind", []string{"127.0.0.1:8080"}, "host address and port for the Server; one local address plus IPv4 loopback recovery")
 	flags.BoolVar(&options.allowUnverified, "allow-unverified-images", false, "development only: use --server-image and --postgres-image without release verification")
 	flags.StringVar(&options.serverImage, "server-image", "", "development only: Server image pinned to a digest")
 	flags.StringVar(&options.postgresImage, "postgres-image", "", "development only: PostgreSQL image pinned to a digest")
+	flags.StringVar(&options.proxyImage, "proxy-image", "", "development only: Caddy image pinned to a digest")
+	flags.StringVar(&options.tunnelImage, "tunnel-image", "", "development only: cloudflared image pinned to a digest")
 	flags.StringVar(&options.trustRoot, "trust-root", "", "TUF root.json of a release repository other than the built-in one")
 	flags.StringVar(&options.trustMetadataURL, "trust-metadata-url", "", "TUF metadata URL that goes with --trust-root")
 	flags.StringVar(&options.trustTargetsURL, "trust-targets-url", "", "TUF targets URL that goes with --trust-root")
-	for _, name := range []string{"allow-unverified-images", "server-image", "postgres-image", "trust-root", "trust-metadata-url", "trust-targets-url"} {
+	for _, name := range []string{"allow-unverified-images", "server-image", "postgres-image", "proxy-image", "tunnel-image", "trust-root", "trust-metadata-url", "trust-targets-url"} {
 		_ = flags.MarkHidden(name)
 	}
 	return command
@@ -133,11 +139,11 @@ func initialize(cmd *cobra.Command, global *globalOptions, options *initOptions)
 			return errors.New("--allow-unverified-images needs --server-image, --postgres-image, and --version")
 		}
 		desired.ServerVersion = options.version
-		desired.Images = deployment.Images{Server: options.serverImage, Postgres: options.postgresImage}
+		desired.Images = deployment.Images{Server: options.serverImage, Postgres: options.postgresImage, Proxy: options.proxyImage, Tunnel: options.tunnelImage}
 		fmt.Fprintln(cmd.ErrOrStderr(), "warning: these images are not verified against the signed release metadata. Use this only for development.")
 	} else {
-		if options.serverImage != "" || options.postgresImage != "" {
-			return errors.New("--server-image and --postgres-image need --allow-unverified-images; a normal installation resolves its images from the signed release metadata")
+		if options.serverImage != "" || options.postgresImage != "" || options.proxyImage != "" || options.tunnelImage != "" {
+			return errors.New("--server-image, --postgres-image, --proxy-image, and --tunnel-image need --allow-unverified-images; a normal installation resolves its images from the signed release metadata")
 		}
 		inventory, provenance, err := resolveRelease(cmd.Context(), global, options, platform)
 		if err != nil {
@@ -145,6 +151,12 @@ func initialize(cmd *cobra.Command, global *globalOptions, options *initOptions)
 		}
 		desired.ServerVersion = inventory.Version
 		desired.Images = deployment.Images{Server: inventory.Server.Image, Postgres: inventory.Services.Postgres.Image}
+		if proxy := inventory.Services.Proxy; proxy != nil && slices.Contains(proxy.Platforms, platform) {
+			desired.Images.Proxy = proxy.Image
+		}
+		if tunnel := inventory.Services.Tunnel; tunnel != nil && slices.Contains(tunnel.Platforms, platform) {
+			desired.Images.Tunnel = tunnel.Image
+		}
 		desired.Release = deployment.ReleaseRecord{
 			Verified:     true,
 			Commit:       inventory.Commit,
@@ -153,6 +165,10 @@ func initialize(cmd *cobra.Command, global *globalOptions, options *initOptions)
 		}
 		fmt.Fprintf(out, "Verified Tilecast %s (%s) from the signed release metadata.\n", inventory.Version, inventory.Channel)
 		fmt.Fprintf(out, "Verified the Server image attestation from %s.\n", provenance.Signer)
+	}
+	desired, err = initialNetwork(desired)
+	if err != nil {
+		return err
 	}
 	if err := deployment.DefaultPolicy().ValidateDesired(desired); err != nil {
 		return err
@@ -261,7 +277,7 @@ func resolveRelease(ctx context.Context, global *globalOptions, options *initOpt
 	if err != nil {
 		return release.Inventory{}, release.Provenance{}, err
 	}
-	if inventory.Compatibility.DeploymentSchema != deployment.SchemaVersion {
+	if schema := inventory.Compatibility.DeploymentSchema; schema < deployment.MinSchemaVersion || schema > deployment.SchemaVersion {
 		return release.Inventory{}, release.Provenance{}, fmt.Errorf("Tilecast %s needs deployment schema %d; this Supervisor provides %d. Install the Supervisor of that release", inventory.Version, inventory.Compatibility.DeploymentSchema, deployment.SchemaVersion)
 	}
 	if inventory.Compatibility.SupervisorProtocol > state.ProtocolVersion {
@@ -293,6 +309,42 @@ func trustRepository(options *initOptions) (release.Repository, error) {
 		return release.Repository{}, fmt.Errorf("%s is not a TUF root.json", options.trustRoot)
 	}
 	return release.Repository{MetadataURL: options.trustMetadataURL, TargetsURL: options.trustTargetsURL, Root: root}, nil
+}
+
+// initialNetwork refuses a conversion that would discard an explicitly
+// requested binding. A loopback recovery binding may be added.
+func initialNetwork(desired deployment.DesiredState) (deployment.DesiredState, error) {
+	next := desired.WithNetwork(deployment.LegacyNetwork(desired))
+	for _, binding := range desired.Bindings {
+		if !slices.Contains(next.Bindings, binding) {
+			return deployment.DesiredState{}, fmt.Errorf("--bind %s cannot be represented by managed network settings; specify one local address and optionally the IPv4 loopback recovery address", netip.AddrPortFrom(netip.MustParseAddr(binding.Address), uint16(binding.Port)))
+		}
+	}
+	// Compare canonical origins so an explicit default port or trailing
+	// slash does not make an otherwise lossless conversion fail.
+	requested, err := url.Parse(desired.PublicURL)
+	if err != nil {
+		return deployment.DesiredState{}, err
+	}
+	canonical, err := url.Parse(next.PublicURL)
+	if err != nil {
+		return deployment.DesiredState{}, err
+	}
+	port := func(u *url.URL) string {
+		if p := u.Port(); p != "" {
+			return p
+		}
+		if u.Scheme == "https" {
+			return "443"
+		}
+		return "80"
+	}
+	if requested.Scheme != canonical.Scheme || requested.Hostname() != canonical.Hostname() ||
+		port(requested) != port(canonical) || requested.User != nil || requested.RawQuery != "" ||
+		requested.Fragment != "" || (requested.Path != "" && requested.Path != "/") {
+		return deployment.DesiredState{}, fmt.Errorf("--public-url %q cannot be represented by managed network settings (derived origin %s)", desired.PublicURL, next.PublicURL)
+	}
+	return next, nil
 }
 
 func parseBindings(values []string) ([]deployment.Binding, error) {

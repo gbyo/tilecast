@@ -11,9 +11,10 @@ import (
 	bolt "go.etcd.io/bbolt"
 )
 
+// desired is a schema 1 state, as Phases 1 to 3 stored it.
 func desired() deployment.DesiredState {
 	return deployment.DesiredState{
-		SchemaVersion: deployment.SchemaVersion,
+		SchemaVersion: 1,
 		ProjectName:   "tilecast",
 		Channel:       deployment.ChannelStable,
 		ServerVersion: "0.27.0",
@@ -236,5 +237,37 @@ func TestPutDesiredAtRefusesStaleRevision(t *testing.T) {
 	}
 	if desired, _ := store.Desired(); desired.Number != second.Number {
 		t.Fatalf("desired = %d, want %d", desired.Number, second.Number)
+	}
+}
+
+// A schema 1 generation stays readable next to schema 2 generations, and
+// the network settings survive a reopen.
+func TestSchemaOneAndTwoGenerationsCoexist(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "supervisor.db")
+	store := open(t, path)
+	if _, _, err := store.Initialize("managed"); err != nil {
+		t.Fatal(err)
+	}
+	legacy, err := store.PutDesired(desired(), "phase 3")
+	if err != nil {
+		t.Fatal(err)
+	}
+	network := deployment.LegacyNetwork(desired())
+	network.Discovery = deployment.Discovery{}
+	next := desired().WithNetwork(network)
+	upgraded, err := store.PutDesiredAt(legacy.Number, next, "network settings changed")
+	if err != nil {
+		t.Fatal(err)
+	}
+	store.Close()
+	store = open(t, path)
+	defer store.Close()
+	old, err := store.Generation(legacy.Number)
+	if err != nil || old.Desired.SchemaVersion != 1 || old.Desired.Network != nil {
+		t.Fatalf("schema 1 generation = %+v, %v", old.Desired, err)
+	}
+	current, err := store.Desired()
+	if err != nil || current.Number != upgraded.Number || current.Desired.Network == nil || current.Desired.Network.RecoveryPort != 8080 {
+		t.Fatalf("schema 2 generation = %+v, %v", current.Desired, err)
 	}
 }

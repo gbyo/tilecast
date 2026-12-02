@@ -8,14 +8,15 @@ Supervisor. The decision record is
 Release verification is in
 [`tilecast-managed-release-trust.md`](tilecast-managed-release-trust.md).
 
-Status: Phase 3 (development). The Supervisor, its state, its management protocol,
+Status: Phase 4 (development). The Supervisor, its state, its management protocol,
 `tilecast-admin`, the Debian package, the bootstrap installer, release
 verification with TUF and Sigstore, and the first-run setup code exist.
 There is no TUF repository yet, so no host can install a verified release.
 Studio can guide first-run setup and show system status, configuration,
 resources, and maintenance jobs. Owners can repair, restart, and change
-mail relay settings. Network changes, signed updates, host-level backups,
-and adoption are later phases. Managed is not an available public
+mail relay settings and network settings. Network changes are transactions
+that confirm or roll back. Signed updates, host-level backups, and adoption
+are later phases. Managed is not an available public
 installation method. Production trust metadata, signed releases, an ARM64
 Server image, and Linux VM and reboot qualification are release blockers.
 
@@ -42,9 +43,13 @@ Server image, and Linux VM and reboot qualification are release blockers.
 | `/run/tilecast/supervisor.sock`    | root:`tilecast-admin`, 0660 | Management socket.                                       |
 | `/run/tilecast/server/`            | root, 0755                  | Directory of the restricted socket.                      |
 | `/run/tilecast/server/server.sock` | root:101, 0660              | Restricted Server socket.                                |
+| `/run/tilecast/proxy/`             | root, 0700                  | Admin socket of the managed HTTPS proxy.                 |
 
 Tilecast data stays in the Docker volumes `tilecast_postgres_data` and
-`tilecast_tilecast_data`, the same volumes that Tilecast Container uses.
+`tilecast_tilecast_data`, the same volumes that Tilecast Container uses. The
+managed HTTPS proxy keeps its certificates in `tilecast_caddy_data` and
+`tilecast_caddy_config`. The Supervisor keeps them when managed HTTPS is
+turned off.
 
 ## Deployment
 
@@ -57,17 +62,19 @@ generation. It tracks three generation pointers:
 
 `DesiredState` fields:
 
-| Field                              | Rule                                                                                                                               |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `schemaVersion`                    | `1`.                                                                                                                               |
-| `projectName`                      | Starts with a lowercase letter, at most 63 characters. Lowercase letters, digits, `-`, `_`. Normal installations use `tilecast`.   |
-| `channel`                          | `stable` or `beta`. A Stable channel cannot install a Beta version.                                                                |
-| `serverVersion`                    | A release version, for example `0.27.0` or `0.27.0-beta.3`.                                                                        |
-| `images.server`, `images.postgres` | Fully qualified references pinned to a sha256 digest. The policy approves the repository.                                          |
-| `platform`                         | Empty, `linux/amd64`, or `linux/arm64`.                                                                                            |
-| `publicUrl`                        | An HTTP or HTTPS origin without credentials, path, query, or fragment. It sets `TILECAST_PUBLIC_URL` and `TILECAST_COOKIE_SECURE`. |
-| `bindings`                         | One to eight host IP addresses and ports for the Server. An unspecified address (`0.0.0.0`, `::`) is refused.                      |
-| `release`                          | `verified`, `commit`, `serverSigner`, `verifiedAt`. A verified generation came from the signed release metadata.                   |
+| Field                              | Rule                                                                                                                                                                                      |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schemaVersion`                    | `2` for new generations. `1` is still read and rendered unchanged. See [Schema evolution](#schema-evolution).                                                                             |
+| `projectName`                      | Starts with a lowercase letter, at most 63 characters. Lowercase letters, digits, `-`, `_`. Normal installations use `tilecast`.                                                          |
+| `channel`                          | `stable` or `beta`. A Stable channel cannot install a Beta version.                                                                                                                       |
+| `serverVersion`                    | A release version, for example `0.27.0` or `0.27.0-beta.3`.                                                                                                                               |
+| `images.server`, `images.postgres` | Fully qualified references pinned to a sha256 digest. The policy approves the repository.                                                                                                 |
+| `images.proxy`, `images.tunnel`    | Optional. The Caddy and cloudflared digests of the release inventory. They run only when the network settings use them.                                                                   |
+| `platform`                         | Empty, `linux/amd64`, or `linux/arm64`.                                                                                                                                                   |
+| `publicUrl`                        | An HTTP or HTTPS origin without credentials, path, query, or fragment. It sets `TILECAST_PUBLIC_URL` and `TILECAST_COOKIE_SECURE`. In schema 2 it must be the Studio origin of `network`. |
+| `bindings`                         | One to eight host IP addresses and ports for the Server. An unspecified address (`0.0.0.0`, `::`) is refused. In schema 2 they must be the bindings of `network`.                         |
+| `network`                          | Schema 2 only. The typed network settings. See [Networking](#networking).                                                                                                                 |
+| `release`                          | `verified`, `commit`, `serverSigner`, `verifiedAt`. A verified generation came from the signed release metadata.                                                                          |
 
 The Supervisor renders the Compose project from
 `apps/supervisor/internal/deployment/managed-compose.yml`, which is compiled
@@ -85,6 +92,11 @@ The Server receives its secrets as files:
 | `TILECAST_SETUP_CODE_FILE`               | `/run/secrets/setup_code`                      |
 | `TILECAST_SUPERVISOR_TOKEN_FILE`         | `/run/secrets/supervisor_token`                |
 | `TILECAST_SMTP_PASSWORD_FILE`            | `/run/secrets/smtp_password` (when configured) |
+
+The Server also receives `TILECAST_LOCAL_PLAYER_URL` when the network
+settings publish a local Player address. It is not a secret. The Server
+uses it only to choose the address that `GET /install.sh?network=local`
+writes into a Player.
 
 PostgreSQL receives `POSTGRES_PASSWORD_FILE`. Each file has mode 0400 and the
 uid of the consuming process: 100 for the Server and 70 for PostgreSQL.
@@ -128,18 +140,22 @@ The protocol is HTTP with JSON bodies on the management socket. Responses use
 the Server envelope: `{"data": ...}` or `{"error": {"code", "message"}}`.
 Every response carries `Tilecast-Supervisor-Protocol: 1`.
 
-| Operation                                   | Request                                             | Result                                                                             |
-| ------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `GET /v1/status`                            | —                                                   | Supervisor, installation, deployment, Engine, services, running job, and issues.   |
-| `GET /v1/doctor`                            | —                                                   | Diagnostic checks and issues.                                                      |
-| `GET /v1/issues`                            | —                                                   | Open issues.                                                                       |
-| `GET /v1/jobs?limit=N`                      | `N` from 1 to 200                                   | Recent jobs, newest first.                                                         |
-| `GET /v1/jobs/{id}`                         | —                                                   | One job.                                                                           |
-| `POST /v1/reconcile`                        | `{}`                                                | `202` and the new job.                                                             |
-| `POST /v1/services/{start,stop,restart}`    | `{"services": ["server"]}`; empty selects all       | `202` and the new job.                                                             |
-| `GET /v1/logs?service=S&tail=N&follow=true` | `S` is `server` or `postgres`; `N` from 1 to 10,000 | Plain text output.                                                                 |
-| `POST /v1/setup-code`                       | `{}`                                                | `202`, the new `code`, `expiresAt`, and the job. `409 setup_complete` after setup. |
-| `POST /v1/server-credential`                | `{}`                                                | `202` and the credential rotation job; does not return the token.                  |
+| Operation                                   | Request                                             | Result                                                                                        |
+| ------------------------------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `GET /v1/status`                            | —                                                   | Supervisor, installation, deployment, Engine, services, running job, and issues.              |
+| `GET /v1/doctor`                            | —                                                   | Diagnostic checks and issues.                                                                 |
+| `GET /v1/issues`                            | —                                                   | Open issues.                                                                                  |
+| `GET /v1/jobs?limit=N`                      | `N` from 1 to 200                                   | Recent jobs, newest first.                                                                    |
+| `GET /v1/jobs/{id}`                         | —                                                   | One job.                                                                                      |
+| `POST /v1/reconcile`                        | `{}`                                                | `202` and the new job.                                                                        |
+| `POST /v1/services/{start,stop,restart}`    | `{"services": ["server"]}`; empty selects all       | `202` and the new job.                                                                        |
+| `GET /v1/logs?service=S&tail=N&follow=true` | `S` is `server` or `postgres`; `N` from 1 to 10,000 | Plain text output.                                                                            |
+| `POST /v1/setup-code`                       | `{}`                                                | `202`, the new `code`, `expiresAt`, and the job. `409 setup_complete` after setup.            |
+| `POST /v1/server-credential`                | `{}`                                                | `202` and the credential rotation job; does not return the token.                             |
+| `GET /v1/network`                           | —                                                   | Network settings, addresses, discovery, certificate, and a pending change.                    |
+| `GET /v1/network/interfaces`                | —                                                   | Host interfaces and the recommended local address.                                            |
+| `POST /v1/network/cancel`                   | `{}`                                                | Restores the settings of a change that waits for confirmation.                                |
+| `POST /v1/network/reset`                    | `{"address", "port", "loopbackOnly"}`, all optional | `202` and a job that turns off remote access. With `loopbackOnly`, omit the address and port. |
 
 The Supervisor refuses unknown fields, a body larger than 16 KiB, a media
 type other than `application/json`, and more than 16 concurrent requests.
@@ -178,17 +194,23 @@ five seconds. A failed handshake does not change the installation method.
 | `GET /v1/logs`                                       | Read recent Server or PostgreSQL logs, up to 1,000 lines and 512 KiB, with credentials removed where detected. |
 | `POST /v1/repair`, `/v1/restart`                     | Reconcile or restart existing services.                                                                        |
 | `GET /v1/settings/email`, `PUT /v1/settings/email`   | Read or change the mail relay; never return the password.                                                      |
+| `GET /v1/network`, `GET /v1/network/interfaces`      | Read the network configuration and the host interfaces.                                                        |
+| `POST /v1/network/plan`                              | Validate a proposal and run the preflight. Changes nothing.                                                    |
+| `POST /v1/network/changes`                           | Start a network change. A tunnel token is accepted only with the `replace` action and never returned.          |
+| `POST /v1/network/transaction/confirm`, `/cancel`    | Confirm a pending change with the origin of the browser request, or restore the previous settings.             |
 
 The socket permits four concurrent requests and 16 KiB request bodies.
 The minimum interval between accepted repair requests is 30 seconds,
-restart requests 60 seconds, and email changes 10 seconds. All three
-operations share a limit of 12 per hour. Limits are in memory and reset
+restart requests 60 seconds, network changes 30 seconds, email changes 10
+seconds, network plans 2 seconds, and cancellations 5 seconds. Repair,
+restart, email, and network changes share a limit of 12 per hour. Limits are in memory and reset
 when the Supervisor restarts. The one-job limit is shared with the local
 management socket.
 
 Studio calls Server routes, not the Unix socket. Each route requires a
 Studio session and `system.manage`. The Owner role is also necessary for
-logs, repair, restart, and email changes. Mutations require CSRF and the
+logs, repair, restart, email changes, host interfaces, and network plans,
+changes, confirmations, and cancellations. Mutations require CSRF and the
 Server operations rate limit. Integration tokens, OAuth grants, CLI tokens,
 MCP tools, plugins, and Player credentials cannot use these routes.
 The Server records accepted and failed operations in its audit log.
@@ -208,15 +230,19 @@ browser tab.
 
 Settings → System shows the actual installation method and service health,
 release verification, storage, resource use, configuration ownership,
-diagnostics, and jobs. Network and release settings are read-only.
+diagnostics, and jobs. Owners change the network under Settings, System,
+Network. Release settings are read-only.
 Application backups and Player updates use their existing controls.
 Container installations have no host operations. A disconnected or
 incompatible Supervisor leaves local Server checks and existing Container
 features available, but does not offer host operations.
 
 The Server reads deployment settings at start. Studio distinguishes
-Supervisor-owned, externally configured, and default settings. Only the
-mail relay is editable in Phase 3. The restricted protocol gives the
+Supervisor-owned, externally configured, and default settings. The mail
+relay and the network settings are editable. The network settings set
+`TILECAST_PUBLIC_URL`, `TILECAST_COOKIE_SECURE`, and
+`TILECAST_LOCAL_PLAYER_URL`, which Studio changes only through a network
+change. The restricted protocol gives the
 current configuration generation as a revision. A change with a stale
 revision is refused; the Supervisor also checks the revision after the
 maintenance slot is acquired.
@@ -244,8 +270,240 @@ the signed-in user's address. Readiness does not prove SMTP delivery.
 
 Studio follows job IDs and reads persistent job history after a refresh
 or Server restart. Interrupted jobs are marked as such before new requests
-are accepted. Startup then reconciles the desired state. Host-level
-update, backup, and network transactions are not part of Phase 3.
+are accepted. Startup then reconciles the desired state. Host-level update and backup transactions are later phases.
+
+## Networking
+
+The Supervisor owns how staff and Players reach the installation. Owners
+change it in Studio under Settings, System, Network. Nothing in the network
+settings accepts a Compose document, a proxy configuration, a command, a
+host path, an image, or a firewall rule.
+
+### Network settings
+
+| Field                                      | Rule                                                                                                                                                                                |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `recoveryPort`                             | The loopback port that is always published. The Supervisor checks readiness through it. An administrator reaches Studio through it with an SSH tunnel when no other address works.  |
+| `local.enabled`                            | Publishes the Server directly on one local address.                                                                                                                                 |
+| `local.address`, `local.port`              | A private, unique local, or shared (100.64.0.0/10) address of the host. Loopback, link-local, multicast, unspecified, and public addresses are refused: plain HTTP is never public. |
+| `local.hostname`                           | Optional. A name that local DNS resolves to the address. Players then use the name.                                                                                                 |
+| `remote.mode`                              | `none`, `managed-https`, `cloudflare-tunnel`, or `external-proxy`.                                                                                                                  |
+| `remote.hostname`                          | The public DNS name of Studio. Lowercase, at least two labels, no IP address, and no `.local`, `.lan`, `.home`, `.internal`, `.test`, or similar names.                             |
+| `remote.proxyAddresses`                    | Managed HTTPS only. One to four host addresses where the proxy publishes ports 80 and 443.                                                                                          |
+| `remote.acmeEmail`                         | Managed HTTPS only. Optional contact for the certificate authority.                                                                                                                 |
+| `remote.upstreamAddress`                   | External proxy only. Loopback for a proxy on the host, or a private address for a proxy elsewhere.                                                                                  |
+| `remote.port`                              | External proxy only. The public HTTPS port when it is not 443.                                                                                                                      |
+| `remote.tunnelId`, `remote.tokenSet`       | Cloudflare Tunnel only. The Supervisor derives them from the connector token. A request that sets them is refused.                                                                  |
+| `discovery.enabled`, `discovery.interface` | Advertise the local Player address with DNS-SD. Needs local access. The interface defaults to the one that holds the local address.                                                 |
+
+Local Players can use a private IPv4 address without a hostname. For a shared IPv4 or unique local IPv6 binding, configure a `.local` name that resolves to the binding. The existing Player URL policy does not accept these address literals or other DNS suffixes over HTTP.
+
+The settings produce every address of the installation:
+
+| Address             | Value                                                                                                  |
+| ------------------- | ------------------------------------------------------------------------------------------------------ |
+| Studio origin       | `https://<remote.hostname>` with remote access, otherwise the local Player origin, otherwise loopback. |
+| Local Player origin | `http://<local.hostname or local.address>:<local.port>`.                                               |
+| Player origins      | The local Player origin and, with remote access, the Studio origin. Both reach the same Server.        |
+| Server bindings     | `127.0.0.1:<recoveryPort>`, the local address, and the upstream of an external proxy.                  |
+| Recovery address    | `http://127.0.0.1:<recoveryPort>`, on the host only.                                                   |
+| Internal addresses  | `server:8080` on the internal `proxy` and `tunnel` networks. They are never shown to people.           |
+
+| Remote mode         | TLS                               | Service                                                                                 |
+| ------------------- | --------------------------------- | --------------------------------------------------------------------------------------- |
+| `none`              | None on the local network         | —                                                                                       |
+| `managed-https`     | Caddy, publicly trusted with ACME | `proxy`: Caddy on the `proxy` (internal) and `proxy_public` networks, ports 80 and 443  |
+| `cloudflare-tunnel` | Cloudflare edge                   | `tunnel`: cloudflared on the `tunnel` (internal) and `tunnel_egress` networks, no ports |
+| `external-proxy`    | The administrator's proxy         | —                                                                                       |
+
+### Schema evolution
+
+Generations written before Phase 4 have schema 1 and no `network` field.
+The Supervisor renders them exactly as before. Studio shows settings
+derived from their public URL and bindings and marks them as legacy. The
+first network change, or `tilecast-admin network reset`, writes a schema 2
+generation. Earlier generations are not rewritten. New installations from
+`tilecast-supervisor init` use schema 2. The installer rejects requested
+`--bind` addresses or ports that cannot be represented by the new schema,
+rather than silently dropping them. A release inventory may declare
+`deploymentSchema` 1 or 2.
+
+### Preflight
+
+A plan validates the proposal and checks the host without changing it:
+
+- each address is on an interface that is up and not internal, with a
+  warning for an address that DHCP assigned;
+- each port is free: the Supervisor reads the listening sockets of the
+  host and the ports that other containers publish, and ignores ports that
+  the current generation already publishes;
+- the discovery interface exists;
+- the public hostname resolves; for managed HTTPS it must resolve, and not
+  to loopback or link-local.
+
+### Change transaction
+
+A network change is one maintenance job. It holds the maintenance lock
+until it commits or rolls back.
+
+1. Validate the proposal again against the current generation, and run
+   the preflight.
+2. Store the root-only recovery record `network_transaction` in the secret
+   directory. It holds the previous desired state and, when the change
+   replaces or removes it, the previous tunnel token.
+3. Store a new tunnel token, or remove it when the change leaves Cloudflare
+   Tunnel.
+4. Store the candidate generation. It is not known-good yet.
+5. Apply it: Compose recreates what differs, the Supervisor loads the Caddy
+   configuration, and `/readyz` must pass through the recovery binding.
+6. Verify each route that the settings promise (see below).
+7. When the Studio origin or the remote mode changes, wait up to 10 minutes
+   for an Owner to confirm the change through the new Studio origin.
+8. Mark the generation known-good and remove the recovery record. Removing
+   the record is the commit.
+
+On a failure, a cancellation, or the deadline, the Supervisor restores the
+previous token and writes the previous desired state as a new generation,
+removes the record, and applies it. The job fails with a stable code, for
+example `confirmation_expired`, `cancelled`, `tls_invalid`, or
+`tunnel_no_route`. Studio and `tilecast-admin network` show the outcome.
+
+At startup, before it accepts requests, the Supervisor reads the record:
+
+- A change that waits for confirmation and has time left resumes in a
+  `network-confirm` job, which applies the candidate again.
+- Any other change is restored, with the code `interrupted` or
+  `confirmation_expired`.
+
+While a record exists, repair, restart, mail relay changes, and other
+network changes are refused with `network_change_pending`. A local
+`tilecast-admin network reset` cancels a pending change and waits for its
+rollback before resetting the restored configuration.
+Use `tilecast-admin network reset --loopback-only` when the local
+address or hostname no longer works. This command keeps the recovery
+port, disables local and remote access, and removes the tunnel token.
+It checks the installation identity through loopback before it commits.
+Access Studio through an SSH tunnel to the recovery port.
+For a schema 1 installation with a compatible private IPv4 binding,
+the default reset removes an inherited hostname that Players cannot use.
+
+### Route verification
+
+The `/readyz` probe through loopback proves only that the Server runs. A
+change also checks each real route. A check requests
+`GET /api/v1/system/identity` and requires `200` and the installation ID that
+the Server reports through loopback.
+
+| Route           | Check                                                                                                                               | Gate                     |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| Local           | The local origin, connected to the local address; if a hostname is configured, also through the host name service (including mDNS). | Yes                      |
+| Host only       | The recovery origin through loopback when no other routes are configured.                                                           | Yes                      |
+| Managed proxy   | The Studio origin, connected to the first proxy address, with a certificate trusted by the system roots.                            | Yes, for up to 3 minutes |
+| Managed, public | The Studio origin through DNS. Many routers do not loop a public address back, so a failure is a warning.                           | No                       |
+| Tunnel          | The Studio origin through DNS and the Cloudflare edge.                                                                              | Yes, for up to 3 minutes |
+| External proxy  | The upstream binding, then the Studio origin through DNS.                                                                           | Yes                      |
+
+Route checks send no credentials or cookies, follow no redirects, read at
+most 64 KiB, and time out after 10 seconds. They refuse unspecified,
+multicast, and link-local addresses, which include cloud metadata
+services, and reach loopback only for checks of this host. They classify
+common failures: an untrusted certificate, DNS, a timeout, a redirect, a
+Cloudflare Access sign-in, a Cloudflare challenge or block, a tunnel
+without a connection (`530`), a tunnel route to the wrong service (`502`),
+and a different installation.
+
+### Confirmation
+
+Studio at the new origin sends the confirmation. The Server forwards the
+browser `Origin` header of that request, never Host or forwarded headers.
+The Supervisor commits only when it equals the candidate Studio origin.
+Studio at the old origin can cancel. The local administrator can cancel
+with `tilecast-admin network cancel`.
+
+A change of the Studio origin can change the passkey relying party. Before
+it sends a change, the Server counts the accounts with passkeys. It refuses
+the change with `owner_recovery_required` when the acting Owner has passkeys
+but no authenticator app and no unused recovery codes. Otherwise it requires
+`acknowledgePasskeys`. Accounts, sessions, devices, schedules, and pairings
+are not changed. Cookies stay host-only, so staff sign in again at a new
+origin.
+
+### Managed HTTPS
+
+Caddy 2.11 runs from the digest of the release inventory. It starts with
+`caddy run --resume` and `CADDY_ADMIN=unix//run/caddy-admin/admin.sock`. The
+host directory `/run/tilecast/proxy` is mounted there, and nowhere else. The
+Supervisor generates a JSON configuration from the network settings and
+loads it with `POST /load` on every reconcile. Caddy validates it and keeps
+the running configuration when it refuses one. The configuration:
+
+- has one route for the hostname, which proxies to `server:8080`, keeps the
+  Host header, adds `X-Forwarded-For` and `X-Forwarded-Proto`, streams
+  responses, and passes WebSocket upgrades and uploads of any size;
+- has a TLS automation policy for that one name with Caddy's default ACME
+  issuers, or the given contact email; on-demand TLS is never enabled;
+- redirects HTTP to HTTPS on port 80 and serves HTTP/1.1 and HTTP/2.
+
+CertMagic in Caddy obtains and renews the certificate. Issuance needs a DNS
+record that points to the site and ports 80 and 443 forwarded to a proxy
+address. The Supervisor does not change DNS or the router. Status reports
+the certificate expiry and warns 14 days before it.
+
+### Cloudflare Tunnel
+
+cloudflared 2026.11 runs from the digest of the release inventory with
+`tunnel --no-autoupdate --metrics 127.0.0.1:20241 run --token-file
+/run/secrets/tunnel_token`. The administrator creates the tunnel and its
+published application route (`http://server:8080`) in Cloudflare. The
+connector token runs the tunnel; it does not let Tilecast change DNS or
+other Cloudflare settings. The Supervisor validates the token format, keeps
+only the tunnel ID in the desired state, and stores the token as the secret
+`tunnel_token`. A label with a truncated hash of the token makes Compose
+recreate the connector when the token changes.
+
+### External proxy
+
+The administrator's proxy forwards the public hostname to the upstream
+binding. Studio shows the upstream and examples for Caddy, nginx, Traefik,
+and Apache. The proxy must keep the Host header, forward WebSocket
+upgrades, allow large uploads, and present a trusted certificate. The
+Supervisor checks the upstream and the public origin. It never changes the
+proxy.
+
+### Discovery
+
+The Supervisor advertises the local Player origin through the Avahi daemon
+of the host, with the maintained Avahi D-Bus API. The record keeps the
+contract of the Server's zeroconf advertisement: service type
+`_tilecast._tcp`, domain `local.`, instance name `Tilecast - <organization>`,
+and the TXT keys `path`, `base-url`, `installation-id`, and `api-version`.
+`base-url` is the local Player origin, never the public Studio origin. The
+Server keeps `TILECAST_MDNS_ENABLED=false`, so one advertiser exists.
+
+- The record is published only on the interface that holds the local
+  address, or the chosen interface.
+- A name conflict selects Avahi's alternative name and keeps it.
+- Every 30 seconds the Supervisor checks that the address is still on the
+  host. When a DHCP renewal removes it, the record is withdrawn and status
+  explains the cause.
+- When Avahi restarts, the Supervisor registers again.
+- Without Avahi, status reports `unavailable`. Players still connect with a
+  typed address.
+
+The Debian package recommends `avahi-daemon`. The installer does not
+install recommendations; install the package to use discovery.
+
+### Host network inspection
+
+`GET /v1/network/interfaces` lists interfaces and addresses. Loopback,
+container bridges, `veth` devices, and similar interfaces are excluded. VPN
+interfaces (`wg`, `tun`, `tailscale`, and similar) need an explicit choice.
+Addresses are classified as private, shared, unique local, link-local, or
+public, and as assigned by DHCP when the kernel reports a finite lifetime.
+The recommendation is a usable IPv4 address on the interface of the default
+route. With two equal candidates, nothing is recommended. The unit allows
+`AF_NETLINK` to read interfaces. It cannot change them: the capability
+bounding set is empty.
 
 ## Issues
 
@@ -268,6 +526,10 @@ the first detection time in the state file until the issue clears.
 | `low-disk-*`                                                                            | Less than 5 GiB (warning) or 1 GiB (critical) is free.                                                                       |
 | `job-interrupted`                                                                       | The most recent job was interrupted.                                                                                         |
 | `release-unverified`                                                                    | The deployment uses development images (warning).                                                                            |
+| `network-change-pending`                                                                | A network change waits for confirmation (info).                                                                              |
+| `discovery-unavailable`                                                                 | Discovery is on, but the record is not published (warning).                                                                  |
+| `certificate-expiring`                                                                  | The managed HTTPS certificate expires in less than 14 days (warning).                                                        |
+| `remote-access-unavailable`                                                             | The Studio origin does not answer with a trusted certificate (warning).                                                      |
 
 ## First-run setup code
 
@@ -328,7 +590,7 @@ tmpfiles files. The Supervisor owns `/etc/tilecast` and
 package with dpkg, so there is one owner for each file.
 
 Dependencies: `systemd`, `ca-certificates`. Recommends: `docker-ce` or
-`docker.io`.
+`docker.io`, and `avahi-daemon` for discovery.
 
 ## Bootstrap installer
 
@@ -350,8 +612,8 @@ writes the version and the SHA-256 of each package into it. It:
    `tilecast_postgres_data` exists without Managed state (Tilecast
    Container). Adoption is Phase 6.
 5. Publishes Tilecast on `127.0.0.1` and on the private IPv4 address of
-   the default route (RFC 1918 or 100.64.0.0/10). A public address is never
-   chosen; the installer prints an SSH tunnel command instead. It stops
+   the default route (RFC 1918 only). On a shared or public address, the
+   installer uses loopback and prints an SSH tunnel command instead. It stops
    when a chosen port is in use. The first non-loopback binding supplies
    the public URL, unless `--public-url` specifies it. When every binding
    is loopback, the first binding supplies the default URL.
@@ -391,16 +653,20 @@ ten minutes. Logs go to the journal with `TC_` fields, for example
 `tilecast-admin` talks only to the management socket. It writes data to
 stdout and progress to stderr. `--json` renders data as JSON.
 
-| Command                                 | Action                                                                                                                  |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `status`                                | Overview and open issues.                                                                                               |
-| `doctor`                                | All diagnostic checks.                                                                                                  |
-| `logs [server\|postgres] [-f] [-n N]`   | Service output.                                                                                                         |
-| `start`, `stop`, `restart [service...]` | Service actions. `stop` and `restart` ask for confirmation and require `--yes` without a terminal.                      |
-| `repair`                                | Reconcile the desired generation and wait for readiness. Asks for confirmation and requires `--yes` without a terminal. |
-| `jobs [id]`                             | Job history or one job.                                                                                                 |
-| `setup-code`                            | Issue a new first-run setup code. Asks for confirmation; requires `--yes` without a terminal.                           |
-| `rotate-server-credential`              | Replace the restricted Server token and recreate the Server.                                                            |
+| Command                                                                     | Action                                                                                                                                        |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `status`                                                                    | Overview and open issues.                                                                                                                     |
+| `doctor`                                                                    | All diagnostic checks.                                                                                                                        |
+| `logs [server\|postgres] [-f] [-n N]`                                       | Service output.                                                                                                                               |
+| `start`, `stop`, `restart [service...]`                                     | Service actions. `stop` and `restart` ask for confirmation and require `--yes` without a terminal.                                            |
+| `repair`                                                                    | Reconcile the desired generation and wait for readiness. Asks for confirmation and requires `--yes` without a terminal.                       |
+| `jobs [id]`                                                                 | Job history or one job.                                                                                                                       |
+| `setup-code`                                                                | Issue a new first-run setup code. Asks for confirmation; requires `--yes` without a terminal.                                                 |
+| `rotate-server-credential`                                                  | Replace the restricted Server token and recreate the Server.                                                                                  |
+| `network [status]`                                                          | Studio address, Player addresses, remote access, discovery, certificate, and a pending change.                                                |
+| `network interfaces`                                                        | Host interfaces and the recommended local address.                                                                                            |
+| `network cancel`                                                            | Undo a network change that waits for confirmation.                                                                                            |
+| `network reset [--address A] [--port P]` or `network reset --loopback-only` | Turn off remote access, remove the tunnel token, and keep or set one local address, or keep only the recovery binding. Asks for confirmation. |
 
 Exit codes: `0` success, `1` failure, `2` usage or missing confirmation, `3`
 Supervisor unreachable, `4` another operation in progress, `5` job failed,
@@ -441,7 +707,27 @@ TILECAST_SUPERVISOR_PACKAGE=1 TILECAST_IT_DEB=/tmp/deb/tilecast-supervisor_0.28.
   go test -count=1 -timeout 45m -run TestPackage -v ./internal/integration/
 ```
 
-It covers a fresh host, host layout and permissions, secrets absent from
+The network test needs the published ports, the proxy admin socket,
+netlink, and mDNS of the Docker host. The script cross-compiles the test
+and runs it in a container on the Docker host with host networking, the
+Docker socket, and its own D-Bus and Avahi daemons:
+
+```sh
+docker build -f deploy/docker/Dockerfile -t tilecast/server:managed-it .
+apps/supervisor/internal/integration/run-on-docker-host.sh tilecast/server:managed-it
+```
+
+It moves a real deployment from loopback to a local address with
+discovery, to managed HTTPS with Caddy's local test CA, through a refused
+certificate and a cancelled Cloudflare Tunnel change, and back with
+`network reset`. It pairs one Player through the local address and one
+through HTTPS. It checks manifests, WebSocket upgrades, an 8 MiB upload,
+and downloads on both routes, local Players while the proxy is stopped, the
+Avahi record and its recovery after an Avahi restart, and that the
+connector holds no token outside its secret file. It does not contact a public certificate
+authority or Cloudflare.
+
+The package test covers a fresh host, host layout and permissions, secrets absent from
 container environments and the journal, setup with and without the code,
 a rerun of the installer, a container restart, removal and purge without
 data loss, reinstallation, and refusal of an unsupported host. It is

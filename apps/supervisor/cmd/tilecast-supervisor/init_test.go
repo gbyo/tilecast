@@ -1,6 +1,11 @@
 package main
 
-import "testing"
+import (
+	"slices"
+	"testing"
+
+	"github.com/tilecast/tilecast/apps/supervisor/internal/deployment"
+)
 
 func TestDefaultPublicURL(t *testing.T) {
 	for _, tc := range []struct {
@@ -24,5 +29,65 @@ func TestDefaultPublicURL(t *testing.T) {
 				t.Fatalf("public URL = %q, want %q", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestInitialNetworkPreservesRequestedBindings(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		bindings []string
+		reject   bool
+	}{
+		{"local and recovery", []string{"127.0.0.1:8080", "192.168.1.42:9090"}, false},
+		{"local only", []string{"192.168.1.42:9090"}, false},
+		{"IPv6 local", []string{"[fd00::42]:9090"}, false},
+		{"two LAN addresses", []string{"192.168.1.42:8080", "192.168.1.43:8080"}, true},
+		{"two LAN ports", []string{"192.168.1.42:8080", "192.168.1.42:9090"}, true},
+		{"IPv6 loopback", []string{"[::1]:8080"}, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			bindings, err := parseBindings(tc.bindings)
+			if err != nil {
+				t.Fatal(err)
+			}
+			next, err := initialNetwork(deployment.DesiredState{
+				Bindings: bindings, PublicURL: defaultPublicURL("", bindings),
+			})
+			if tc.reject {
+				if err == nil {
+					t.Fatal("lossy conversion was accepted")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, binding := range bindings {
+				if !slices.Contains(next.Bindings, binding) {
+					t.Fatalf("missing requested binding %+v", binding)
+				}
+			}
+		})
+	}
+}
+
+func TestInitialNetworkPreservesExplicitPublicURL(t *testing.T) {
+	bindings, err := parseBindings([]string{"192.168.1.42:8080"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		url    string
+		reject bool
+	}{
+		{"http://signage.local:8080", false},
+		{"http://signage.local:9080", true},
+		{"http://192.168.1.43:8080", true},
+		{"https://signage.example.org:443", false},
+	} {
+		_, err := initialNetwork(deployment.DesiredState{Bindings: bindings, PublicURL: tc.url})
+		if (err != nil) != tc.reject {
+			t.Errorf("%s: %v", tc.url, err)
+		}
 	}
 }

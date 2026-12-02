@@ -126,6 +126,18 @@ beforeEach(() => {
           ],
           checkedAt: now,
         };
+      else if (url.includes("/system/managed/network"))
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              error: {
+                code: "supervisor_unavailable",
+                message: "The Tilecast Supervisor is not reachable.",
+              },
+            }),
+            { status: 503, headers: { "Content-Type": "application/json" } },
+          ),
+        );
       else if (url.includes("/settings"))
         data = { revision: 3, values: { "onboarding.state": state } };
       else if (url.includes("/screens")) data = { items: [], total: 0 };
@@ -152,6 +164,16 @@ describe("Managed onboarding", () => {
     expect(
       await screen.findByText("System management is unavailable right now"),
     ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+    // The network step is optional: local network only needs nothing.
+    expect(
+      await screen.findByRole("heading", {
+        name: "Choose how Tilecast is reached",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Set up remote access" }),
+    ).toBeDisabled();
     await userEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(
       await screen.findByRole("heading", { name: "Add your first screen" }),

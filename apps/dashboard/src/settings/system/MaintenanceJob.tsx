@@ -16,6 +16,7 @@ import {
   CollapsibleTrigger,
 } from "../../components/ui/collapsible";
 import { Spinner } from "../../components/ui/spinner";
+import { KNOWN_CHECK_CODES } from "./network/model";
 import { StatusText, type Tone } from "./shared";
 
 const statusTone: Record<ManagedJob["status"], Tone> = {
@@ -34,6 +35,9 @@ const knownKinds = [
   "setup-code",
   "email-settings",
   "server-credential",
+  "network-change",
+  "network-confirm",
+  "network-reset",
 ] as const;
 
 const knownCheckpoints = [
@@ -49,6 +53,11 @@ const knownCheckpoints = [
   "start-done",
   "stop-done",
   "restart-done",
+  "network-prepared",
+  "network-applied",
+  "network-verified",
+  "network-confirmed",
+  "network-rolled-back",
 ] as const;
 
 const knownPhases = [
@@ -62,6 +71,9 @@ const knownPhases = [
   "restart",
   "setup-code",
   "server-credential",
+  "preflight",
+  "verify-routes",
+  "awaiting-confirmation",
 ] as const;
 
 const knownErrors = [
@@ -76,6 +88,13 @@ const knownErrors = [
   "secret_write_failed",
   "revision_conflict",
   "state_unavailable",
+  "preflight_failed",
+  "confirmation_expired",
+  "cancelled",
+  "proxy_config_failed",
+  "network_change_pending",
+  "invalid_setting",
+  "commit_failed",
 ] as const;
 
 function known<T extends string>(
@@ -168,11 +187,13 @@ function JobCheckpoints({
 function JobFailure({ job }: { job: ManagedJob }) {
   const { t } = useTranslation("system");
   const errorCode = known(knownErrors, job.error?.code);
+  const routeCode = known(KNOWN_CHECK_CODES, job.error?.code);
+  let message = t("jobs.errors.other");
+  if (errorCode) message = t(`jobs.errors.${errorCode}`);
+  else if (routeCode) message = t(`network.checks.${routeCode}`, { value: "" });
   return (
     <div className="grid gap-1 rounded-lg bg-[var(--tc-status-danger-bg)] px-3 py-2 text-sm">
-      <p className="font-medium text-[var(--tc-status-danger)]">
-        {errorCode ? t(`jobs.errors.${errorCode}`) : t("jobs.errors.other")}
-      </p>
+      <p className="font-medium text-[var(--tc-status-danger)]">{message}</p>
       <p className="text-muted-foreground">
         {job.status === "interrupted"
           ? t("jobs.interruptedHint")

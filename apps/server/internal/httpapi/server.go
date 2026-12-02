@@ -85,10 +85,15 @@ type Dependencies struct {
 	SecureCookies        bool
 	ReleasePublishToken  string
 	PublicURL            string
-	Operations           OperationsConfig
-	Backups              *backup.Service
-	BackupWorker         *backup.Worker
-	BackupLimits         backup.Limits
+	// LocalPlayerURL is the optional local Player origin of the same
+	// Server. It only selects the address installers write.
+	LocalPlayerURL string
+	// WebAuthn is the relying party override, when one is configured.
+	WebAuthn     config.WebAuthnConfig
+	Operations   OperationsConfig
+	Backups      *backup.Service
+	BackupWorker *backup.Worker
+	BackupLimits backup.Limits
 	// Demo is set only when TILECAST_ENV is demo. It is the single switch for
 	// every Demo Mode behavior in the request layer.
 	Demo *demo.Runtime
@@ -160,6 +165,8 @@ type server struct {
 	backupWorker                  *backup.Worker
 	backupLimits                  backup.Limits
 	publicURL                     string
+	localPlayerURL                string
+	webAuthnOverride              config.WebAuthnConfig
 	installLimiter                *rateLimiter
 	demo                          *demo.Runtime
 	managedLink                   *managed.Link
@@ -218,6 +225,8 @@ func New(deps Dependencies) *API {
 		// enough for a cart of machines behind one NAT.
 		installLimiter:       newRateLimiter(60, time.Minute),
 		publicURL:            deps.PublicURL,
+		localPlayerURL:       deps.LocalPlayerURL,
+		webAuthnOverride:     deps.WebAuthn,
 		operations:           deps.Operations,
 		settings:             deps.Settings,
 		updates:              deps.Updates,

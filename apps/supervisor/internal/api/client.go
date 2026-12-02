@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"strconv"
 
+	"github.com/tilecast/tilecast/apps/supervisor/internal/netinfo"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/state"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/supervisor"
 )
@@ -119,6 +120,32 @@ func (c *Client) RotateServerCredential(ctx context.Context) (state.Job, error) 
 func (c *Client) ServiceAction(ctx context.Context, action string, services []string) (state.Job, error) {
 	var job state.Job
 	err := c.do(ctx, http.MethodPost, "/v1/services/"+url.PathEscape(action), ServiceRequest{Services: services}, &job)
+	return job, err
+}
+
+// Network returns the network configuration and its health.
+func (c *Client) Network(ctx context.Context) (supervisor.NetworkView, error) {
+	var view supervisor.NetworkView
+	err := c.do(ctx, http.MethodGet, "/v1/network", nil, &view)
+	return view, err
+}
+
+// Interfaces returns the host interfaces.
+func (c *Client) Interfaces(ctx context.Context) (netinfo.Report, error) {
+	var report netinfo.Report
+	err := c.do(ctx, http.MethodGet, "/v1/network/interfaces", nil, &report)
+	return report, err
+}
+
+// CancelNetwork restores the settings of a change that waits.
+func (c *Client) CancelNetwork(ctx context.Context) error {
+	return c.do(ctx, http.MethodPost, "/v1/network/cancel", struct{}{}, nil)
+}
+
+// ResetNetwork turns off remote access and keeps or sets one local address.
+func (c *Client) ResetNetwork(ctx context.Context, address string, port int, loopbackOnly bool) (state.Job, error) {
+	var job state.Job
+	err := c.do(ctx, http.MethodPost, "/v1/network/reset", ResetRequest{Address: address, Port: port, LoopbackOnly: loopbackOnly}, &job)
 	return job, err
 }
 

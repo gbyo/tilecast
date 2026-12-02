@@ -23,9 +23,30 @@ type Policy struct {
 	// release inventory approves digests within the repository.
 	Repositories map[string]string
 	// ServerSocketDir is the host directory of the restricted Server
-	// socket. It is the only host path a managed container may mount, and
-	// only read-only into the Server. Empty disables the mount.
+	// socket. It is mounted read-only into the Server. Empty disables the
+	// mount.
 	ServerSocketDir string
+	// ProxyAdminDir is the host directory of the admin socket of the
+	// managed proxy. It is mounted only into the proxy. Together with the
+	// Server socket directory, these are the only host paths a managed
+	// container may mount.
+	ProxyAdminDir string
+	// ProxyHostPorts are the host ports of the managed proxy, HTTP then
+	// HTTPS. Zero means 80 and 443. Only integration tests change them; the
+	// management API cannot.
+	ProxyHostPorts [2]int
+}
+
+// ProxyPorts returns the host ports the managed proxy publishes.
+func (p Policy) ProxyPorts() (httpPort, httpsPort int) {
+	httpPort, httpsPort = p.ProxyHostPorts[0], p.ProxyHostPorts[1]
+	if httpPort == 0 {
+		httpPort = ProxyHTTPPort
+	}
+	if httpsPort == 0 {
+		httpsPort = ProxyHTTPSPort
+	}
+	return httpPort, httpsPort
 }
 
 // DefaultServerSocketDir holds only the Server socket. The management
@@ -38,8 +59,11 @@ func DefaultPolicy() Policy {
 		Repositories: map[string]string{
 			ServiceServer:   "ghcr.io/gbyo/tilecast-server",
 			ServicePostgres: "docker.io/library/postgres",
+			ServiceProxy:    "docker.io/library/caddy",
+			ServiceTunnel:   "docker.io/cloudflare/cloudflared",
 		},
 		ServerSocketDir: DefaultServerSocketDir,
+		ProxyAdminDir:   DefaultProxyAdminDir,
 	}
 }
 
@@ -92,6 +116,15 @@ func checkImageRepository(name, image, repository string) error {
 var serviceVolumes = map[string]map[string]string{
 	ServiceServer:   {"tilecast_data": "/data"},
 	ServicePostgres: {"postgres_data": "/var/lib/postgresql/data"},
+	ServiceProxy:    {"caddy_data": "/data", "caddy_config": "/config"},
+	ServiceTunnel:   {},
+}
+
+// serviceCommands are the only commands a service may run. The core
+// services use their image entry point and command.
+var serviceCommands = map[string][]string{
+	ServiceProxy:  {"caddy", "run", "--resume"},
+	ServiceTunnel: {"tunnel", "--no-autoupdate", "--metrics", "127.0.0.1:20241", "run", "--token-file", "/run/secrets/tunnel_token"},
 }
 
 // serviceSecrets lists the secrets of each service. The Server also has
@@ -99,6 +132,8 @@ var serviceVolumes = map[string]map[string]string{
 var serviceSecrets = map[string][]string{
 	ServiceServer:   {"database_url", "presentation_network_key", "setup_code", "supervisor_token"},
 	ServicePostgres: {"postgres_password"},
+	ServiceProxy:    {},
+	ServiceTunnel:   {"tunnel_token"},
 }
 
 func expectedSecrets(service string, desired DesiredState) []string {
@@ -110,11 +145,6 @@ func expectedSecrets(service string, desired DesiredState) []string {
 	return names
 }
 
-var serviceNetworks = map[string][]string{
-	ServiceServer:   {"backend", "egress"},
-	ServicePostgres: {"backend"},
-}
-
 var serverEnvironment = []string{
 	"TILECAST_ENV", "TILECAST_HTTP_ADDR", "TILECAST_DATABASE_URL_FILE",
 	"TILECAST_PRESENTATION_NETWORK_KEY_FILE", "TILECAST_SETUP_CODE_FILE", "TILECAST_PUBLIC_URL",
@@ -123,6 +153,7 @@ var serverEnvironment = []string{
 	"TILECAST_SUPERVISOR_SOCKET", "TILECAST_SUPERVISOR_TOKEN_FILE",
 	"TILECAST_SMTP_HOST", "TILECAST_SMTP_PORT", "TILECAST_SMTP_USERNAME", "TILECAST_SMTP_TLS",
 	"TILECAST_SMTP_ALLOW_INSECURE", "TILECAST_SMTP_ALLOW_PLAINTEXT_AUTH", "TILECAST_SMTP_PASSWORD_FILE",
+	"TILECAST_LOCAL_PLAYER_URL",
 }
 
 // ServerManagedVariables are the Server settings that a Managed
@@ -139,7 +170,12 @@ func ServerEditableVariables() []string {
 	}
 }
 
-var postgresEnvironment = []string{"POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD_FILE"}
+var serviceEnvironment = map[string][]string{
+	ServicePostgres: {"POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD_FILE"},
+	ServiceServer:   serverEnvironment,
+	ServiceProxy:    {"CADDY_ADMIN"},
+	ServiceTunnel:   {},
+}
 
 // CheckProject refuses any project that contains something the Supervisor
 // did not intend. The check runs on the loaded model, after interpolation,
@@ -155,13 +191,13 @@ func checkProject(project *types.Project, desired DesiredState, policy Policy, r
 	if project.Name != desired.ProjectName {
 		add("project name %q does not match %q", project.Name, desired.ProjectName)
 	}
-	if names := slices.Sorted(maps.Keys(project.Services)); !slices.Equal(names, []string{ServicePostgres, ServiceServer}) {
+	if names := slices.Sorted(maps.Keys(project.Services)); !slices.Equal(names, slices.Sorted(slices.Values(desired.ProjectServices()))) {
 		add("services %v are not the managed set", names)
 	}
 	if len(project.DisabledServices) > 0 {
 		add("disabled services are not allowed")
 	}
-	if names := slices.Sorted(maps.Keys(project.Volumes)); !slices.Equal(names, []string{"postgres_data", "tilecast_data"}) {
+	if names := slices.Sorted(maps.Keys(project.Volumes)); !slices.Equal(names, projectVolumes(desired)) {
 		add("volumes %v are not the managed set", names)
 	}
 	for name, volume := range project.Volumes {
@@ -169,7 +205,7 @@ func checkProject(project *types.Project, desired DesiredState, policy Policy, r
 			add("volume %s must be a local named volume", name)
 		}
 	}
-	if names := slices.Sorted(maps.Keys(project.Networks)); !slices.Equal(names, []string{"backend", "egress"}) {
+	if names := slices.Sorted(maps.Keys(project.Networks)); !slices.Equal(names, projectNetworks(desired)) {
 		add("networks %v are not the managed set", names)
 	}
 	for name, network := range project.Networks {
@@ -177,13 +213,18 @@ func checkProject(project *types.Project, desired DesiredState, policy Policy, r
 			add("network %s must be a project bridge network", name)
 		}
 	}
-	if !project.Networks["backend"].Internal {
-		add("network backend must be internal")
+	for _, name := range []string{"backend", "proxy", "tunnel"} {
+		if network, ok := project.Networks[name]; ok && !network.Internal {
+			add("network %s must be internal", name)
+		}
 	}
 	if len(project.Configs) > 0 {
 		add("configs are not allowed")
 	}
-	wantSecrets := slices.Concat(expectedSecrets(ServicePostgres, desired), expectedSecrets(ServiceServer, desired))
+	var wantSecrets []string
+	for _, service := range desired.ProjectServices() {
+		wantSecrets = append(wantSecrets, expectedSecrets(service, desired)...)
+	}
 	slices.Sort(wantSecrets)
 	if names := slices.Sorted(maps.Keys(project.Secrets)); !slices.Equal(names, wantSecrets) {
 		add("secrets %v are not the managed set", names)
@@ -203,7 +244,10 @@ func checkProject(project *types.Project, desired DesiredState, policy Policy, r
 		}
 	}
 
-	expectedImages := map[string]string{ServiceServer: desired.Images.Server, ServicePostgres: desired.Images.Postgres}
+	expectedImages := map[string]string{
+		ServiceServer: desired.Images.Server, ServicePostgres: desired.Images.Postgres,
+		ServiceProxy: desired.Images.Proxy, ServiceTunnel: desired.Images.Tunnel,
+	}
 	for name, service := range project.Services {
 		checkService(name, service, expectedImages[name], policy.Repositories[name], desired, policy, add)
 	}
@@ -235,8 +279,18 @@ func checkService(name string, service types.ServiceConfig, image, repository st
 	if len(service.VolumesFrom) > 0 || len(service.Sysctls) > 0 || len(service.ExtraHosts) > 0 || len(service.DNS) > 0 || len(service.Tmpfs) > 0 {
 		add("%s uses a field the managed project does not allow", name)
 	}
-	if len(service.Profiles) > 0 || len(service.Configs) > 0 || service.Entrypoint != nil || service.Command != nil || service.User != "" {
+	if len(service.Profiles) > 0 || len(service.Configs) > 0 || service.Entrypoint != nil || service.User != "" {
 		add("%s must use the image entry point, user, and the default profile", name)
+	}
+	if want, ok := serviceCommands[name]; ok {
+		if !slices.Equal([]string(service.Command), want) {
+			add("%s command is not the managed command", name)
+		}
+	} else if service.Command != nil {
+		add("%s must use the image command", name)
+	}
+	if name != ServicePostgres && !slices.Equal(service.CapDrop, []string{"ALL"}) {
+		add("%s must drop every capability", name)
 	}
 	if !slices.Equal(service.SecurityOpt, []string{"no-new-privileges:true"}) {
 		add("%s security options %v are not the managed set", name, service.SecurityOpt)
@@ -257,7 +311,8 @@ func checkService(name string, service types.ServiceConfig, image, repository st
 	allowedVolumes := serviceVolumes[name]
 	wantMounts := len(allowedVolumes)
 	socketMount := name == ServiceServer && policy.ServerSocketDir != ""
-	if socketMount {
+	adminMount := name == ServiceProxy
+	if socketMount || adminMount {
 		wantMounts++
 	}
 	if len(service.Volumes) != wantMounts {
@@ -265,6 +320,9 @@ func checkService(name string, service types.ServiceConfig, image, repository st
 	}
 	for _, volume := range service.Volumes {
 		if volume.Type == types.VolumeTypeBind && socketMount && isServerSocketMount(volume, policy) {
+			continue
+		}
+		if volume.Type == types.VolumeTypeBind && adminMount && isProxyAdminMount(volume, policy) {
 			continue
 		}
 		if volume.Type != types.VolumeTypeVolume || allowedVolumes[volume.Source] != volume.Target {
@@ -285,14 +343,16 @@ func checkService(name string, service types.ServiceConfig, image, repository st
 	}
 
 	networkNames := slices.Sorted(maps.Keys(service.Networks))
-	if !slices.Equal(networkNames, serviceNetworks[name]) {
+	if !slices.Equal(networkNames, serviceNetworksFor(name, desired)) {
 		add("%s networks %v are not allowed", name, networkNames)
 	}
-
-	allowedEnvironment := postgresEnvironment
-	if name == ServiceServer {
-		allowedEnvironment = serverEnvironment
+	for network, config := range service.Networks {
+		if config != nil && (len(config.Aliases) > 0 || config.Ipv4Address != "" || config.Ipv6Address != "" || len(config.LinkLocalIPs) > 0 || config.MacAddress != "" || len(config.DriverOpts) > 0) {
+			add("%s network %s must use the default attachment", name, network)
+		}
 	}
+
+	allowedEnvironment := serviceEnvironment[name]
 	for key, value := range service.Environment {
 		if !slices.Contains(allowedEnvironment, key) {
 			add("%s environment variable %s is not allowed", name, key)
@@ -304,11 +364,23 @@ func checkService(name string, service types.ServiceConfig, image, repository st
 		}
 	}
 
+	if name == ServiceProxy {
+		if value := service.Environment["CADDY_ADMIN"]; value == nil || *value != "unix/"+ProxyAdminSocket {
+			add("proxy admin endpoint must be its socket")
+		}
+		checkProxyPorts(service, desired, policy, add)
+		return
+	}
 	if name != ServiceServer {
 		if len(service.Ports) > 0 || len(service.Expose) > 0 {
 			add("%s must not publish ports", name)
 		}
 		return
+	}
+	if value := service.Environment["TILECAST_LOCAL_PLAYER_URL"]; value != nil {
+		if desired.Network == nil || *value != desired.Network.LocalPlayerOrigin() {
+			add("server local Player address is not the one of the network settings")
+		}
 	}
 	if len(service.Ports) != len(desired.Bindings) {
 		add("server publishes %d ports, want %d", len(service.Ports), len(desired.Bindings))
@@ -320,6 +392,40 @@ func checkService(name string, service types.ServiceConfig, image, repository st
 			add("server port %d does not match binding %s:%d", i, binding.Address, binding.Port)
 		}
 	}
+}
+
+func checkProxyPorts(service types.ServiceConfig, desired DesiredState, policy Policy, add func(string, ...any)) {
+	if len(service.Expose) > 0 || desired.Network == nil {
+		add("proxy publishes unexpected ports")
+		return
+	}
+	var want []string
+	httpPort, httpsPort := policy.ProxyPorts()
+	for _, address := range desired.Network.Remote.ProxyAddresses {
+		want = append(want, fmt.Sprintf("%s|%d|%d|tcp", address, httpPort, ProxyHTTPPort), fmt.Sprintf("%s|%d|%d|tcp", address, httpsPort, ProxyHTTPSPort))
+	}
+	var got []string
+	for _, port := range service.Ports {
+		got = append(got, fmt.Sprintf("%s|%s|%d|%s", port.HostIP, port.Published, port.Target, port.Protocol))
+	}
+	if !slices.Equal(got, want) {
+		add("proxy ports %v are not the managed proxy addresses", got)
+	}
+}
+
+// isProxyAdminMount accepts exactly the read-write mount of the proxy
+// admin directory into the proxy.
+func isProxyAdminMount(volume types.ServiceVolumeConfig, policy Policy) bool {
+	if policy.ProxyAdminDir == "" || volume.Source != policy.ProxyAdminDir || volume.Target != ProxyAdminTarget || volume.ReadOnly {
+		return false
+	}
+	if volume.Consistency != "" || volume.Volume != nil || volume.Tmpfs != nil || volume.Image != nil {
+		return false
+	}
+	if volume.Bind != nil && (volume.Bind.Propagation != "" || volume.Bind.SELinux != "" || volume.Bind.Recursive != "") {
+		return false
+	}
+	return true
 }
 
 // isServerSocketMount accepts exactly the read-only mount of the Server

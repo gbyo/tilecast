@@ -143,6 +143,31 @@ func (f *Supervisor) SetDefaults() {
 	f.Respond("POST /v1/restart", http.StatusAccepted, Job("0193b6b2-7c8d-7e4f-9a1b-2c3d4e5f6a7d", "restart", "queued"))
 	f.Respond("GET /v1/settings/email", http.StatusOK, map[string]any{"revision": 3, "email": nil})
 	f.Respond("PUT /v1/settings/email", http.StatusAccepted, Job("0193b6b2-7c8d-7e4f-9a1b-2c3d4e5f6a7e", "email-settings", "queued"))
+	local := map[string]any{"enabled": true, "address": "192.168.1.20", "port": 8080}
+	f.Respond("GET /v1/network", http.StatusOK, map[string]any{
+		"revision": 3, "schemaVersion": 2, "legacy": false, "tlsMode": "none",
+		"network":       map[string]any{"recoveryPort": 8080, "local": local, "remote": map[string]any{"mode": "none"}, "discovery": map[string]any{"enabled": true}},
+		"studioOrigin":  "http://192.168.1.20:8080",
+		"playerOrigins": []map[string]any{{"kind": "local", "url": "http://192.168.1.20:8080"}},
+		"recoveryUrl":   "http://127.0.0.1:8080",
+		"available":     map[string]any{"managedHttps": true, "cloudflareTunnel": true},
+		"discovery":     map[string]any{"state": "advertising", "name": "Tilecast - Test", "interface": "eth0", "since": "2026-12-01T10:00:00Z"},
+	})
+	f.Respond("GET /v1/network/interfaces", http.StatusOK, map[string]any{
+		"interfaces": []map[string]any{{"name": "eth0", "kind": "ethernet", "up": true, "defaultRoute": true, "excluded": false, "requiresExplicit": false,
+			"addresses": []map[string]any{{"address": "192.168.1.20", "prefix": 24, "family": "ipv4", "scope": "private", "dynamic": true, "dynamicKnown": true, "usable": true}}}},
+		"recommendation": map[string]any{"interface": "eth0", "address": "192.168.1.20", "dynamic": true},
+	})
+	f.Respond("POST /v1/network/plan", http.StatusOK, map[string]any{
+		"revision": 3, "network": map[string]any{"recoveryPort": 8080, "local": local, "remote": map[string]any{"mode": "cloudflare-tunnel", "hostname": "signage.example.org"}, "discovery": map[string]any{"enabled": true}},
+		"studioOrigin": "https://signage.example.org", "previousOrigin": "http://192.168.1.20:8080",
+		"playerOrigins":        []map[string]any{{"kind": "local", "url": "http://192.168.1.20:8080"}, {"kind": "remote", "url": "https://signage.example.org"}},
+		"requiresConfirmation": true, "ready": true,
+		"checks": []map[string]any{{"id": "dns", "status": "pass", "code": "dns_resolved", "value": "198.51.100.7"}},
+	})
+	f.Respond("POST /v1/network/changes", http.StatusAccepted, Job("0193b6b2-7c8d-7e4f-9a1b-2c3d4e5f6a7f", "network-change", "queued"))
+	f.Respond("POST /v1/network/transaction/confirm", http.StatusOK, map[string]any{"id": "tx"})
+	f.Respond("POST /v1/network/transaction/cancel", http.StatusOK, map[string]any{"id": "tx"})
 }
 
 func (f *Supervisor) serve(w http.ResponseWriter, r *http.Request) {
@@ -164,7 +189,7 @@ func (f *Supervisor) serve(w http.ResponseWriter, r *http.Request) {
 		protocols, _ := body["protocols"].([]any)
 		for _, value := range protocols {
 			if value == float64(protocol) {
-				fmt.Fprintf(w, `{"data":{"protocol":%d,"supervisorVersion":"0.28.0","installationId":"7d1f3c1e-5b7a-4c35-9a2b-1f0e2d3c4b5a","operations":["status","diagnostics","jobs","resources","logs","repair","restart","email-settings"],"managedSettings":["TILECAST_PUBLIC_URL","TILECAST_SMTP_HOST"],"editableSettings":["TILECAST_SMTP_HOST","TILECAST_SMTP_PORT","TILECAST_SMTP_USERNAME","TILECAST_SMTP_TLS","TILECAST_SMTP_ALLOW_INSECURE","TILECAST_SMTP_ALLOW_PLAINTEXT_AUTH","TILECAST_SMTP_PASSWORD"]}}`, protocol)
+				fmt.Fprintf(w, `{"data":{"protocol":%d,"supervisorVersion":"0.28.0","installationId":"7d1f3c1e-5b7a-4c35-9a2b-1f0e2d3c4b5a","operations":["status","diagnostics","jobs","resources","logs","repair","restart","email-settings","network","network-interfaces","network-plan","network-change","network-confirm","network-cancel"],"managedSettings":["TILECAST_PUBLIC_URL","TILECAST_SMTP_HOST"],"editableSettings":["TILECAST_SMTP_HOST","TILECAST_SMTP_PORT","TILECAST_SMTP_USERNAME","TILECAST_SMTP_TLS","TILECAST_SMTP_ALLOW_INSECURE","TILECAST_SMTP_ALLOW_PLAINTEXT_AUTH","TILECAST_SMTP_PASSWORD"]}}`, protocol)
 				return
 			}
 		}

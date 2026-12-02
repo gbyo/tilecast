@@ -54,6 +54,9 @@ class ManagedInventory(unittest.TestCase):
             "disjoint postgres": lambda: mi.build(release(), {**self.managed, "services": {"postgres": {**self.managed["services"]["postgres"], "platforms": ["linux/arm64"]}}}, self.packages(), ["linux/amd64"], ["stable"]),
             "missing inherited commit": lambda: mi.build(release(origin="inherited"), self.managed, self.packages(), ["linux/amd64"], []),
             "development version": lambda: mi.build(release("0.25.0"), self.managed, self.packages("0.25.0"), ["linux/amd64"], []),
+            "unapproved proxy repository": lambda: mi.build(release(), {**self.managed, "services": {**self.managed["services"], "proxy": {"image": "docker.io/example/caddy:2@sha256:" + "a" * 64, "platforms": ["linux/amd64"]}}}, self.packages(), ["linux/amd64"], []),
+            "mutable tunnel tag": lambda: mi.build(release(), {**self.managed, "services": {**self.managed["services"], "tunnel": {"image": "docker.io/cloudflare/cloudflared:latest", "platforms": ["linux/amd64"]}}}, self.packages(), ["linux/amd64"], []),
+            "unknown service": lambda: mi.build(release(), {**self.managed, "services": {**self.managed["services"], "redis": {"image": "docker.io/library/redis:7@sha256:" + "a" * 64, "platforms": ["linux/amd64"]}}}, self.packages(), ["linux/amd64"], []),
         }
         for name, call in cases.items():
             with self.subTest(name), self.assertRaises((mi.InventoryError, ValueError)):

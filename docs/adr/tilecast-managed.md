@@ -1,7 +1,7 @@
 # ADR: Tilecast Managed
 
-Status: accepted for Phase 1. Phases 2 to 7 are proposed in this record and
-need their own changes. The threat model is in
+Status: accepted for Phases 1 to 4. Phases 5 to 7 are proposed in this record
+and need their own changes. The threat model is in
 [`tilecast-managed-threat-model.md`](../tilecast-managed-threat-model.md). The
 engineering contract of the Supervisor is in
 [`tilecast-managed.md`](../tilecast-managed.md).
@@ -149,20 +149,24 @@ readiness check passes.
 Versions were checked against the Go module proxy and upstream release notes
 on 2026-12-01.
 
-| Dependency                                    | Version               | License                                        | Decision                                                                                                                                                          |
-| --------------------------------------------- | --------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `github.com/docker/compose/v5`                | v5.8.1                | Apache-2.0                                     | Life cycle (`Pull`, `Up`, `Start`, `Stop`, `Restart`, `Down`) and `EventProcessor` progress. Embedded, so no global Compose CLI is required.                      |
-| `github.com/docker/cli`                       | v29.10.1+incompatible | Apache-2.0                                     | Required by the Compose SDK. Compose 5.8.1 requires v29.10.1, so the `v28.5.2+incompatible` workaround in the SDK documentation is obsolete for this combination. |
-| `github.com/compose-spec/compose-go/v2`       | v2.17.0               | Apache-2.0                                     | Loads and validates the template. Includes, extends, and remote resources are disabled.                                                                           |
-| `github.com/moby/moby/client` and `api`       | v0.6.3, v1.57.0       | Apache-2.0                                     | Inspection: version, health, digests, logs, volumes. The same client instance backs the Compose SDK.                                                              |
-| `github.com/coreos/go-systemd/v22`            | v22.7.0               | Apache-2.0                                     | `sd_notify`, watchdog, socket activation, journald, read-only D-Bus unit state.                                                                                   |
-| `go.etcd.io/bbolt`                            | v1.5.0                | MIT                                            | Supervisor state. Its exclusive file lock also prevents two Supervisors on one host.                                                                              |
-| `github.com/spf13/cobra`                      | v1.10.2               | Apache-2.0                                     | Same version as the remote CLI.                                                                                                                                   |
-| `github.com/distribution/reference`           | v0.6.0                | Apache-2.0                                     | Image reference grammar of the Docker Engine. Already in the dependency graph of Compose.                                                                         |
-| `github.com/testcontainers/testcontainers-go` | v0.45.0               | MIT                                            | Test only. Disposable registry, unrelated and foreign containers, provider checks.                                                                                |
-| `github.com/theupdateframework/go-tuf/v2`     | v2.6.0 is current     | Apache-2.0                                     | Phase 2. The Server already resolves v2.4.2 through sigstore-go.                                                                                                  |
-| `github.com/goreleaser/nfpm/v2`               | v2.49.0 is current    | MIT                                            | Phase 2, as a release-time tool, not a runtime dependency.                                                                                                        |
-| Caddy, cloudflared, Avahi, Restic             | —                     | Apache-2.0, Apache-2.0, LGPL-2.1, BSD-2-Clause | Phases 4 and 5, as separate digest-pinned services or host packages. Not linked into the Supervisor.                                                              |
+| Dependency                                    | Version               | License      | Decision                                                                                                                                                          |
+| --------------------------------------------- | --------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `github.com/docker/compose/v5`                | v5.8.1                | Apache-2.0   | Life cycle (`Pull`, `Up`, `Start`, `Stop`, `Restart`, `Down`) and `EventProcessor` progress. Embedded, so no global Compose CLI is required.                      |
+| `github.com/docker/cli`                       | v29.10.1+incompatible | Apache-2.0   | Required by the Compose SDK. Compose 5.8.1 requires v29.10.1, so the `v28.5.2+incompatible` workaround in the SDK documentation is obsolete for this combination. |
+| `github.com/compose-spec/compose-go/v2`       | v2.17.0               | Apache-2.0   | Loads and validates the template. Includes, extends, and remote resources are disabled.                                                                           |
+| `github.com/moby/moby/client` and `api`       | v0.6.3, v1.57.0       | Apache-2.0   | Inspection: version, health, digests, logs, volumes. The same client instance backs the Compose SDK.                                                              |
+| `github.com/coreos/go-systemd/v22`            | v22.7.0               | Apache-2.0   | `sd_notify`, watchdog, socket activation, journald, read-only D-Bus unit state.                                                                                   |
+| `go.etcd.io/bbolt`                            | v1.5.0                | MIT          | Supervisor state. Its exclusive file lock also prevents two Supervisors on one host.                                                                              |
+| `github.com/spf13/cobra`                      | v1.10.2               | Apache-2.0   | Same version as the remote CLI.                                                                                                                                   |
+| `github.com/distribution/reference`           | v0.6.0                | Apache-2.0   | Image reference grammar of the Docker Engine. Already in the dependency graph of Compose.                                                                         |
+| `github.com/testcontainers/testcontainers-go` | v0.45.0               | MIT          | Test only. Disposable registry, unrelated and foreign containers, provider checks.                                                                                |
+| `github.com/theupdateframework/go-tuf/v2`     | v2.6.0 is current     | Apache-2.0   | Phase 2. The Server already resolves v2.4.2 through sigstore-go.                                                                                                  |
+| `github.com/goreleaser/nfpm/v2`               | v2.49.0 is current    | MIT          | Phase 2, as a release-time tool, not a runtime dependency.                                                                                                        |
+| Caddy (with CertMagic)                        | 2.11.9                | Apache-2.0   | Phase 4. The managed HTTPS proxy, as a digest-pinned image from the signed inventory. Not linked into the Supervisor.                                             |
+| cloudflared                                   | 2026.11.2             | Apache-2.0   | Phase 4. The Cloudflare Tunnel connector, as a digest-pinned image. `--token-file` needs 2025.4.0 or later.                                                       |
+| Avahi                                         | distribution package  | LGPL-2.1     | Phase 4. The host mDNS and DNS-SD daemon, used through its D-Bus API. A recommended package, not linked.                                                          |
+| `github.com/godbus/dbus/v5`                   | v5.1.0                | BSD-2-Clause | Phase 4. Already in the graph through go-systemd. The Avahi D-Bus client.                                                                                         |
+| Restic                                        | —                     | BSD-2-Clause | Phase 5.                                                                                                                                                          |
 
 Docker Engine API 1.44 (Engine 25.0) is the minimum. Docker Engine 29.5.2
 (API 1.54) is the version in the Phase 1 qualification. The Engine version is
@@ -235,6 +239,56 @@ Server container is recreated.
   does. Each release publishes the stamped installer with a Sigstore
   attestation for download-and-inspect installations.
 
+### Networking (Phase 4)
+
+The Supervisor owns the network configuration of a Managed installation.
+The engineering contract is
+[`tilecast-managed.md`](../tilecast-managed.md#networking).
+
+- **Typed settings, schema 2.** One `network` block in the desired state
+  produces the Studio origin, the Server bindings, the local Player origin,
+  the managed proxy, and the tunnel. A schema 1 generation keeps rendering
+  unchanged and becomes schema 2 only when a change is saved. Rejected:
+  rewriting stored generations at startup, which would change a working
+  installation without an Owner action.
+- **Two Player origins, one Studio origin.** Staff use one canonical origin
+  for cookies, CSRF, passkeys, and links. Players may use the local origin
+  or the public origin. They verify the installation identity, not the
+  address, so both reach the same Server and local Players keep working
+  during an Internet outage. The Server receives the local origin only to
+  write it into installers. Rejected: a second canonical origin for Studio,
+  which would split sessions and passkeys.
+- **Transactions with confirmation.** A network change stores a recovery
+  record, applies the candidate, verifies the real routes and the
+  installation identity, and waits for a confirmation through the new
+  Studio origin when the address moves. A timeout, a failure, a
+  cancellation, or a crash restores the previous generation. Rejected:
+  committing on `/readyz` alone, which proves nothing about DNS, a
+  certificate, a tunnel route, or the browser of the administrator.
+- **Caddy for managed HTTPS.** Caddy and its CertMagic library manage the
+  certificate life cycle. The Supervisor writes JSON configuration for one
+  host name and loads it through the admin API on a Unix socket. Rejected:
+  ACME in the Supervisor (a second certificate implementation and port 80
+  in the Supervisor), Traefik (configuration from container labels, which
+  the policy would have to accept), and nginx with Certbot (two components
+  and file reloads).
+- **cloudflared for Cloudflare Tunnel**, remotely managed, with
+  `--token-file`. Rejected: a Tilecast tunnel service, and the Cloudflare
+  API with an account token, which would let Tilecast change DNS and other
+  settings.
+- **Avahi for discovery.** The host daemon owns mDNS on the host, so the
+  Supervisor uses its D-Bus API. Rejected: zeroconf in the Supervisor,
+  which would compete with Avahi for port 5353, and zeroconf in the Server
+  container, which sees only the bridge network.
+- **External proxies are first class.** The Supervisor publishes an upstream
+  and checks the route. It never edits another proxy.
+
+| Project                  | Adopted                                                                                                                                                    | Rejected                                                                                                                  |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Home Assistant           | Separate internal and external URLs, so local devices keep a local address; remote access as an optional, explicit choice; recovery from the host console. | A cloud relay that the project runs; changing the URL without a check of the new address.                                 |
+| Cockpit (NetworkManager) | A checkpoint before a network change and automatic rollback when the administrator does not confirm through the new connection.                            | Editing interfaces, routes, DHCP, and firewall zones.                                                                     |
+| Coolify                  | Proxy configuration generated from typed settings; health checks after each deployment; clear port conflict reports.                                       | Taking ports 80 and 443 by default; replacing a proxy that the administrator runs; on-demand certificates for any domain. |
+
 ## Phases
 
 1. **Foundation (done).** ADR and threat model, the Supervisor module,
@@ -244,9 +298,9 @@ Server container is recreated.
 2. **Distribution (done).** nFPM Debian packages, the bootstrap
    script, TUF metadata, Sigstore verification of Server images, and the
    first-run bootstrap credential.
-3. **Studio (this change).** Server-to-Supervisor credential and socket, onboarding, System
+3. **Studio (done).** Server-to-Supervisor credential and socket, onboarding, System
    settings, real progress, and configuration ownership.
-4. **Networking.** Avahi discovery, Caddy, Cloudflare Tunnel, existing proxies,
+4. **Networking (this change).** Avahi discovery, Caddy, Cloudflare Tunnel, existing proxies,
    mixed local and remote access, and transactional network changes.
 5. **Updates and backups.** Verified Server updates with a pre-update backup
    and restore-based rollback, Supervisor upgrades, Restic, and repair.
@@ -272,9 +326,14 @@ Server container is recreated.
   does not list them. Adding a package kind to `release_assemble.py` and
   the reuse rules belongs to release readiness (Phase 7).
 - Qualification so far is the package test on a systemd host container
-  (Debian 13, arm64 under colima and amd64 in CI). Ubuntu, Debian 12, real
-  VMs, reboots of a real kernel, and multiple network interfaces are not
-  qualified.
+  (Debian 13, arm64 under colima and amd64 in CI), and the network test on
+  the Docker host of colima with Caddy's local test CA and a real Avahi
+  daemon. Ubuntu, Debian 12, real VMs, reboots of a real kernel, multiple
+  physical network interfaces, issuance from a public ACME certificate authority, and a real
+  Cloudflare tunnel are not qualified.
+- Behind a proxy or a tunnel, the Server sees the proxy as the client.
+  Login and pairing rate limits then count remote clients together. A
+  trusted-proxy setting for client addresses is future work.
 - Managed requires a Server release that reads `*_FILE` secrets and declares
   uid 100. The release inventory must state this minimum version, and
   adoption of an older installation must update the Server first.

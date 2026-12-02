@@ -37,6 +37,7 @@ var (
 	keyDesired      = []byte("desired")
 	keyApplied      = []byte("applied")
 	keyKnownGood    = []byte("known-good")
+	keyNetworkLast  = []byte("network-last")
 )
 
 var (
@@ -441,4 +442,24 @@ func decodeUint(raw []byte) uint64 {
 		return 0
 	}
 	return binary.BigEndian.Uint64(raw)
+}
+
+// PutNetworkResult stores the outcome of the latest network change. It
+// contains no secret.
+func (s *Store) PutNetworkResult(value any) error {
+	return s.db.Update(func(tx *bolt.Tx) error {
+		return putJSON(tx.Bucket(bucketMeta), keyNetworkLast, value)
+	})
+}
+
+// NetworkResult reads the outcome of the latest network change into value.
+// It returns ErrNotFound when none was stored.
+func (s *Store) NetworkResult(value any) error {
+	return s.db.View(func(tx *bolt.Tx) error {
+		raw := tx.Bucket(bucketMeta).Get(keyNetworkLast)
+		if raw == nil {
+			return ErrNotFound
+		}
+		return json.Unmarshal(raw, value)
+	})
 }

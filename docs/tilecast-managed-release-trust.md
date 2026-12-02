@@ -6,8 +6,9 @@ The decision record is [`adr/tilecast-managed.md`](adr/tilecast-managed.md).
 The threat model is
 [`tilecast-managed-threat-model.md`](tilecast-managed-threat-model.md).
 
-Status: Phase 2. The client, the inventory format, the Server image
-attestation, and the inventory tooling exist. The TUF repository does not
+Status: Phase 4. The client, the inventory format with the optional Caddy and
+cloudflared images, the Server image attestation, and the inventory tooling
+exist. The TUF repository does not
 exist yet. Until the maintainers hold the root key ceremony, the Supervisor
 compiles in an empty trust anchor and refuses every verified installation.
 
@@ -47,6 +48,8 @@ The release inventory:
 | `server.image`                     | `ghcr.io/gbyo/tilecast-server@sha256:...`.                                                                       |
 | `server.platforms`                 | The platforms that the digest provides.                                                                          |
 | `services.postgres`                | The PostgreSQL image digest and its platforms, from `deploy/managed/release.json`.                               |
+| `services.proxy`                   | Optional. The Caddy image digest and its platforms. It must be in `docker.io/library/caddy`.                     |
+| `services.tunnel`                  | Optional. The cloudflared image digest and its platforms. It must be in `docker.io/cloudflare/cloudflared`.      |
 | `supervisor.packages[]`            | `platform`, `format` (`deb`), an `https` `url`, `sha256`, and `sizeBytes` of each `tilecast-supervisor` package. |
 | `compatibility.deploymentSchema`   | The `DesiredState` schema. A Supervisor that does not implement it refuses the release.                          |
 | `compatibility.supervisorProtocol` | The management protocol. A Supervisor with an older protocol refuses the release.                                |
@@ -177,10 +180,42 @@ The PostgreSQL image is a Docker Official Image. It carries no Tilecast
 attestation. The signed inventory pins its digest, and the Docker Engine
 verifies the content against that digest.
 
+## Approved third-party images
+
+Tilecast builds and attests the Server image and the Supervisor package.
+PostgreSQL, Caddy, and cloudflared are third-party images. Tilecast does not
+attest them. The signed inventory approves each one by its index digest, so
+the TUF targets role authenticates the choice. The deployment policy
+restricts each service to its repository, and the Supervisor runs an image
+only by digest and only for the service it belongs to.
+
+| Service     | Repository                         | Use                     |
+| ----------- | ---------------------------------- | ----------------------- |
+| PostgreSQL  | `docker.io/library/postgres`       | Always.                 |
+| Caddy       | `docker.io/library/caddy`          | Managed HTTPS only.     |
+| cloudflared | `docker.io/cloudflare/cloudflared` | Cloudflare Tunnel only. |
+
+`scripts/release/managed_inventory.py` copies the entries of
+`deploy/managed/release.json` into each inventory. It refuses an image
+outside its repository, a tag without a digest, a platform that Managed
+does not support, and an unknown service. Inventories without `proxy` or
+`tunnel` stay valid: Studio then reports that the release does not include
+that remote access method. A Supervisor older than Phase 4 refuses an
+inventory with these fields, because it rejects unknown fields. No published
+release exists yet, so no installation is affected.
+
+To approve a new version, update the digest in
+`deploy/managed/release.json` after checking the upstream release notes and
+the image signature that the upstream project publishes, and run the
+Supervisor integration tests with it. The test fixture
+`TestManagedReleaseInputsMatchTheSupervisor` checks the repository and both
+platforms.
+
 ## Development installations
 
 `tilecast-supervisor init --allow-unverified-images --server-image ...
---postgres-image ... --version ...` names images directly. The generation
+--postgres-image ... --version ...` names images directly. The optional
+`--proxy-image` and `--tunnel-image` name the Caddy and cloudflared images. The generation
 records `release.verified: false`, and `tilecast-admin status` reports the
 `release-unverified` issue until a verified release replaces it.
 `--trust-root`, `--trust-metadata-url`, and `--trust-targets-url` select a

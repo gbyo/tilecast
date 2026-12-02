@@ -55,6 +55,16 @@
     "confirmation_required": "Bevestig de bewerking om door te gaan.",
     "container_runtime_unavailable": "De containerruntime op de host heeft niet gereageerd.",
     "supervisor_error": "Tilecast Supervisor kon het verzoek niet voltooien.",
-    "setup_code_not_used": "Deze installatie gebruikt geen installatiecode."
+    "setup_code_not_used": "Deze installatie gebruikt geen installatiecode.",
+    "network_change_pending": "Een netwerkwijziging wacht op bevestiging. Bevestig of annuleer die eerst.",
+    "network_change_not_found": "Er wacht geen netwerkwijziging.",
+    "network_change_not_ready": "De netwerkwijziging wordt nog toegepast. Probeer het zo opnieuw.",
+    "confirmation_origin": "Bevestig de wijziging vanuit Studio op het nieuwe adres.",
+    "mode_unavailable": "Deze versie bevat de dienst voor die vorm van externe toegang niet.",
+    "interfaces_unavailable": "De interfaces van de host konden niet worden gelezen.",
+    "owner_recovery_required": "Uw toegangssleutels werken niet meer op het nieuwe adres en u hebt geen andere tweede factor. Voeg eerst een authenticator-app toe of maak herstelcodes.",
+    "passkeys_acknowledgement_required": "Toegangssleutels voor het huidige adres werken niet meer op het nieuwe. Bevestig dit om door te gaan.",
+    "local_player_url_unavailable": "Deze installatie heeft geen lokaal adres voor players.",
+    "preflight_failed": "De controles vonden een probleem. Bekijk ze en probeer het opnieuw."
   }
 }

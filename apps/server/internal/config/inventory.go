@@ -41,6 +41,7 @@ type inventoryEntry struct {
 // stay in the documentation.
 var inventoryEntries = []inventoryEntry{
 	{"TILECAST_PUBLIC_URL", SectionNetwork, "http://localhost:8080", false},
+	{"TILECAST_LOCAL_PLAYER_URL", SectionNetwork, "", false},
 	{"TILECAST_HTTP_ADDR", SectionNetwork, ":8080", false},
 	{"TILECAST_COOKIE_SECURE", SectionNetwork, "false", false},
 	{"TILECAST_MDNS_ENABLED", SectionNetwork, "", false},
@@ -109,6 +110,7 @@ func effectiveInventory(cfg Config) []Variable {
 	variables := processInventory()
 	effective := map[string]any{
 		"TILECAST_PUBLIC_URL":                 cfg.PublicURL,
+		"TILECAST_LOCAL_PLAYER_URL":           cfg.LocalPlayerURL,
 		"TILECAST_HTTP_ADDR":                  cfg.HTTPAddr,
 		"TILECAST_COOKIE_SECURE":              cfg.CookieSecure,
 		"TILECAST_MDNS_ENABLED":               cfg.MDNSEnabled,

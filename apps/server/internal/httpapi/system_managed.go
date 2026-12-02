@@ -36,7 +36,7 @@ const (
 
 // studioManagedOperations are the Supervisor operations Studio uses. The
 // installation offers the ones the negotiated protocol includes.
-var studioManagedOperations = []string{"diagnostics", "jobs", "logs", "repair", "restart", "email-settings", "resources"}
+var studioManagedOperations = []string{"diagnostics", "jobs", "logs", "repair", "restart", "email-settings", "resources", "network", "network-change"}
 
 // requireStudioSession admits only a Tilecast Studio browser session. Host
 // management is not available to integration tokens, OAuth grants, the

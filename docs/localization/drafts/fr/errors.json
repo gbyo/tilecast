@@ -55,6 +55,16 @@
     "confirmation_required": "Confirmez l’opération pour continuer.",
     "container_runtime_unavailable": "Le moteur de conteneurs de l’hôte n’a pas répondu.",
     "supervisor_error": "Tilecast Supervisor n’a pas pu traiter la demande.",
-    "setup_code_not_used": "Cette installation n’utilise pas de code de configuration."
+    "setup_code_not_used": "Cette installation n’utilise pas de code de configuration.",
+    "network_change_pending": "Une modification réseau attend une confirmation. Confirmez-la ou annulez-la d’abord.",
+    "network_change_not_found": "Aucune modification réseau n’est en attente.",
+    "network_change_not_ready": "La modification réseau est encore en cours d’application. Réessayez dans un instant.",
+    "confirmation_origin": "Confirmez la modification depuis Studio à la nouvelle adresse.",
+    "mode_unavailable": "Cette version n’inclut pas le service de cette méthode d’accès à distance.",
+    "interfaces_unavailable": "Les interfaces de l’hôte n’ont pas pu être lues.",
+    "owner_recovery_required": "Vos clés d’accès cessent de fonctionner à la nouvelle adresse et vous n’avez pas d’autre second facteur. Ajoutez d’abord une application d’authentification ou créez des codes de récupération.",
+    "passkeys_acknowledgement_required": "Les clés d’accès créées pour l’adresse actuelle cessent de fonctionner à la nouvelle. Confirmez-le pour continuer.",
+    "local_player_url_unavailable": "Cette installation n’a pas d’adresse locale pour les lecteurs.",
+    "preflight_failed": "Les vérifications ont trouvé un problème. Consultez-les et réessayez."
   }
 }

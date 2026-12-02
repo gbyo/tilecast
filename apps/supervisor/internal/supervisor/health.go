@@ -234,7 +234,7 @@ func (s *Supervisor) inspect(ctx context.Context) (Status, []Check) {
 			issue("services-unavailable", SeverityCritical, "Cannot determine managed service state", err.Error())
 		} else {
 			status.Services = services
-			s.serviceIssues(services, check, issue, &issues)
+			s.serviceIssues(services, generation.Desired.ProjectServices(), check, issue, &issues)
 		}
 		if _, foreign, err := s.engine.ProjectContainers(ctx, project); err == nil && len(foreign) > 0 {
 			issue("project-conflict", SeverityCritical, "Unmanaged containers use the managed project name",
@@ -279,6 +279,10 @@ func (s *Supervisor) inspect(ctx context.Context) (Status, []Check) {
 		}
 	}
 
+	if desiredErr == nil {
+		s.networkIssues(ctx, generation, check, issue)
+	}
+
 	if recent, err := s.store.Jobs(1); err == nil && len(recent) == 1 && recent[0].Status == state.JobInterrupted {
 		issue("job-interrupted", SeverityWarning, "A maintenance operation was interrupted",
 			fmt.Sprintf("The %s job stopped during phase %q. Run repair to converge the deployment.", recent[0].Kind, recent[0].Phase), "repair")
@@ -288,8 +292,8 @@ func (s *Supervisor) inspect(ctx context.Context) (Status, []Check) {
 	return status, checks
 }
 
-func (s *Supervisor) serviceIssues(services []runtime.ServiceStatus, check func(string, string, string, string), issue func(string, Severity, string, string, ...string), issues *[]Issue) {
-	for _, name := range deployment.Services {
+func (s *Supervisor) serviceIssues(services []runtime.ServiceStatus, expected []string, check func(string, string, string, string), issue func(string, Severity, string, string, ...string), issues *[]Issue) {
+	for _, name := range expected {
 		index := slices.IndexFunc(services, func(service runtime.ServiceStatus) bool { return service.Service == name })
 		label := "Service " + name
 		if index < 0 {
@@ -315,7 +319,7 @@ func (s *Supervisor) serviceIssues(services []runtime.ServiceStatus, check func(
 		}
 	}
 	for i := range *issues {
-		for _, name := range deployment.Services {
+		for _, name := range expected {
 			if strings.HasSuffix((*issues)[i].Key, "-"+name) && strings.HasPrefix((*issues)[i].Key, "service-") {
 				(*issues)[i].Service = name
 			}

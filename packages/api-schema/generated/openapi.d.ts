@@ -5671,6 +5671,108 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/system/managed/network": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Requires system.manage and a Studio session on Tilecast Managed. How staff and Players reach the installation: the Studio origin, the Player origins, remote access, discovery, the certificate measured at the Studio origin, and a network change that waits for confirmation. Never returns a tunnel token. */
+    get: operations["getManagedNetwork"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/network/interfaces": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Owner only, with system.manage and a Studio session. The host interfaces and addresses, which of them can serve plain HTTP on the local network, and the recommended local address. Container bridges, loopback, and other internal interfaces are marked excluded; VPN interfaces need an explicit choice. */
+    get: operations["getManagedNetworkInterfaces"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/network/plan": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Owner only, with system.manage, a Studio session, and CSRF. Validates proposed network settings and runs the host checks (addresses, interfaces, free ports, DNS) without changing anything. Also reports what the new Studio origin does to passkeys. */
+    post: operations["planManagedNetwork"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/network/changes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Owner only, with system.manage, a Studio session, CSRF, and confirm. Starts a network change in a Supervisor job. The job keeps a recovery record, applies the new configuration, verifies the real routes and the installation identity, and waits for confirmation from the new Studio origin when the address moves. It restores the previous configuration on any failure or when confirmation does not arrive in time. A change that disables the passkeys of the acting Owner without another second factor is refused (owner_recovery_required). */
+    post: operations["changeManagedNetwork"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/network/transaction/confirm": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Owner only, with system.manage, a Studio session, and CSRF. Commits a network change that waits for confirmation. The browser Origin of the request must be the new Studio origin; Host and forwarded headers are not used. */
+    post: operations["confirmManagedNetwork"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/network/transaction/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Owner only, with system.manage, a Studio session, and CSRF. Restores the previous network configuration of a change that waits for confirmation. */
+    post: operations["cancelManagedNetwork"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/system/mosaic": {
     parameters: {
       query?: never;
@@ -8420,6 +8522,198 @@ export interface components {
       passwordAction: "keep" | "replace" | "clear";
       /** @description Accepted only with passwordAction replace. Never returned. */
       password?: string;
+    };
+    ManagedNetwork: {
+      /** @description Loopback port that is always published for readiness checks and SSH-tunnel recovery. */
+      recoveryPort: number;
+      local: {
+        enabled: boolean;
+        /** @description A private, unique local, or shared host address. Plain HTTP is never published on a public address. */
+        address?: string;
+        port?: number;
+        hostname?: string;
+      };
+      remote: {
+        /** @enum {string} */
+        mode: "none" | "managed-https" | "cloudflare-tunnel" | "external-proxy";
+        hostname?: string;
+        port?: number;
+        proxyAddresses?: string[];
+        acmeEmail?: string;
+        upstreamAddress?: string;
+        readonly tunnelId?: string;
+        readonly tokenSet?: boolean;
+      };
+      discovery: {
+        enabled: boolean;
+        interface?: string;
+      };
+    };
+    ManagedPlayerOrigin: {
+      /** @enum {string} */
+      kind: "local" | "remote";
+      url: string;
+    };
+    ManagedNetworkCheck: {
+      id: string;
+      /** @enum {string} */
+      status: "pass" | "warn" | "fail";
+      /** @description Stable code for Studio messages. */
+      code: string;
+      detail?: string;
+      value?: string;
+    };
+    ManagedNetworkTransaction: {
+      id: string;
+      jobId: string;
+      /** @enum {string} */
+      phase:
+        | "applying"
+        | "verifying"
+        | "awaiting-confirmation"
+        | "committed"
+        | "rolled-back"
+        | "rollback-failed"
+        | "rejected";
+      previousGeneration: number;
+      candidateGeneration?: number;
+      previousOrigin: string;
+      candidateOrigin: string;
+      requiresConfirmation: boolean;
+      /** Format: date-time */
+      deadline?: string;
+      checks: components["schemas"]["ManagedNetworkCheck"][];
+      code?: string;
+      message?: string;
+      actor?: {
+        kind?: string;
+        id?: string;
+        name?: string;
+        assertedBy?: string;
+      };
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    ManagedNetworkView: {
+      revision: number;
+      schemaVersion: number;
+      /** @description The settings were derived from a generation written before typed network settings. */
+      legacy: boolean;
+      network: components["schemas"]["ManagedNetwork"];
+      /** @enum {string} */
+      tlsMode: "none" | "managed" | "cloudflare" | "external";
+      studioOrigin: string;
+      playerOrigins: components["schemas"]["ManagedPlayerOrigin"][];
+      recoveryUrl: string;
+      upstream?: string;
+      available: {
+        managedHttps: boolean;
+        cloudflareTunnel: boolean;
+      };
+      discovery: {
+        /** @enum {string} */
+        state:
+          | "disabled"
+          | "starting"
+          | "advertising"
+          | "unavailable"
+          | "failed"
+          | "not-advertised";
+        name?: string;
+        interface?: string;
+        baseUrl?: string;
+        detail?: string;
+        renamed?: boolean;
+        /** Format: date-time */
+        since: string;
+      };
+      certificate?: {
+        hostname: string;
+        /** @enum {string} */
+        state: "valid" | "expiring" | "invalid" | "unreachable";
+        /** Format: date-time */
+        notAfter?: string;
+        issuer?: string;
+        detail?: string;
+        /** Format: date-time */
+        checkedAt: string;
+      };
+      transaction?: components["schemas"]["ManagedNetworkTransaction"];
+      lastResult?: components["schemas"]["ManagedNetworkTransaction"];
+    };
+    ManagedNetworkPlan: {
+      revision: number;
+      network: components["schemas"]["ManagedNetwork"];
+      studioOrigin: string;
+      previousOrigin: string;
+      playerOrigins: components["schemas"]["ManagedPlayerOrigin"][];
+      requiresConfirmation: boolean;
+      checks: components["schemas"]["ManagedNetworkCheck"][];
+      ready: boolean;
+    };
+    ManagedPasskeyImpact: {
+      changes: boolean;
+      currentRpId?: string;
+      nextRpId?: string;
+      affectedUsers: number;
+      ownerHasFallback: boolean;
+      blocked: boolean;
+    };
+    ManagedNetworkRequest: {
+      revision: number;
+      network: components["schemas"]["ManagedNetwork"];
+      /** @enum {string} */
+      tokenAction: "keep" | "replace" | "remove";
+      /** @description Cloudflare Tunnel connector token, accepted only with tokenAction replace. Never returned. */
+      token?: string;
+      acknowledgePasskeys?: boolean;
+      confirm?: boolean;
+    };
+    ManagedNetworkTransactionRequest: {
+      id: string;
+    };
+    ManagedInterfaceReport: {
+      interfaces: {
+        name: string;
+        /** @enum {string} */
+        kind:
+          | "loopback"
+          | "ethernet"
+          | "wireless"
+          | "container"
+          | "vpn"
+          | "virtual";
+        up: boolean;
+        defaultRoute: boolean;
+        excluded: boolean;
+        requiresExplicit: boolean;
+        addresses: {
+          address: string;
+          prefix: number;
+          /** @enum {string} */
+          family: "ipv4" | "ipv6";
+          /** @enum {string} */
+          scope:
+            | "loopback"
+            | "private"
+            | "shared"
+            | "unique-local"
+            | "link-local"
+            | "public";
+          dynamic: boolean;
+          dynamicKnown: boolean;
+          usable: boolean;
+          /** @enum {string} */
+          reason?: "internal" | "disconnected" | "link-local" | "public";
+        }[];
+      }[];
+      recommendation?: {
+        interface: string;
+        address: string;
+        dynamic: boolean;
+      };
     };
     StorageReport: {
       filesystems: {
@@ -13350,7 +13644,10 @@ export interface operations {
   };
   installLinuxPlayerScript: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Select the configured local Player origin or the public origin. */
+        network?: "local" | "public";
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -13365,12 +13662,29 @@ export interface operations {
         content: {
           "text/x-shellscript": string;
         };
+      };
+      /** @description Invalid network selection */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No local Player origin is configured */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
   installAirPlayScript: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Select the configured local Player origin or the public origin. */
+        network?: "local" | "public";
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -13386,11 +13700,28 @@ export interface operations {
           "text/x-shellscript": string;
         };
       };
+      /** @description Invalid network selection */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No local Player origin is configured */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
   installEdgeScript: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Select the configured local Player origin or the public origin. */
+        network?: "local" | "public";
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -13405,6 +13736,20 @@ export interface operations {
         content: {
           "text/x-shellscript": string;
         };
+      };
+      /** @description Invalid network selection */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No local Player origin is configured */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Installation rate limit exceeded */
       429: {
@@ -29521,6 +29866,379 @@ export interface operations {
       };
       /** @description The operation ran recently (maintenance_rate_limited) */
       429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getManagedNetwork: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Network configuration and health */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedNetworkView"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description system.manage or a Studio session is required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not a Tilecast Managed installation (not_managed) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getManagedNetworkInterfaces: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Host interfaces */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedInterfaceReport"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, system.manage, or a Studio session is required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not a Tilecast Managed installation (not_managed) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or the interfaces could not be read */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  planManagedNetwork: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ManagedNetworkRequest"];
+      };
+    };
+    responses: {
+      /** @description Validated proposal */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              plan: components["schemas"]["ManagedNetworkPlan"];
+              passkeys: components["schemas"]["ManagedPasskeyImpact"];
+            };
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, system.manage, a Studio session, and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The configuration changed (configuration_changed), a change is pending (network_change_pending), or not Managed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Invalid settings (invalid_setting) or the mode is not in this release (mode_unavailable) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The operation ran recently (maintenance_rate_limited) */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  changeManagedNetwork: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ManagedNetworkRequest"];
+      };
+    };
+    responses: {
+      /** @description Change job accepted */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedJob"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, system.manage, a Studio session, and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The configuration changed, maintenance is running, a change is pending, the Owner has no fallback second factor (owner_recovery_required), or not Managed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Invalid settings, confirmation_required, or passkeys_acknowledgement_required */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The operation ran recently (maintenance_rate_limited) */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  confirmManagedNetwork: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ManagedNetworkTransactionRequest"];
+      };
+    };
+    responses: {
+      /** @description The change is confirmed and commits */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              id: string;
+            };
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, CSRF, or the new Studio origin is required (confirmation_origin) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No change waits (network_change_not_found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The change is still being applied (network_change_not_ready) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  cancelManagedNetwork: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ManagedNetworkTransactionRequest"];
+      };
+    };
+    responses: {
+      /** @description The change is being undone */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              id: string;
+            };
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, system.manage, a Studio session, and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No change waits (network_change_not_found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The change is still being applied (network_change_not_ready) */
+      409: {
         headers: {
           [name: string]: unknown;
         };

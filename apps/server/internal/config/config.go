@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -11,15 +12,20 @@ import (
 )
 
 type Config struct {
-	Environment  string
-	HTTPAddr     string
-	DatabaseURL  string
-	PublicURL    string
-	CookieName   string
-	CookieSecure bool
-	SessionTTL   time.Duration
-	LogLevel     string
-	MDNSEnabled  bool
+	Environment string
+	HTTPAddr    string
+	DatabaseURL string
+	PublicURL   string
+	// LocalPlayerURL is an optional second origin of the same Server for
+	// Players on the local network, for example http://192.168.1.10:8080
+	// when staff use an HTTPS hostname. It never changes the Studio origin,
+	// cookies, CSRF, or passkeys.
+	LocalPlayerURL string
+	CookieName     string
+	CookieSecure   bool
+	SessionTTL     time.Duration
+	LogLevel       string
+	MDNSEnabled    bool
 	// FontCatalogEnabled lets administrators browse and copy Google Fonts
 	// families through the Fontsource catalog. Disabled installations make no
 	// catalog requests; uploads still work.
@@ -180,12 +186,13 @@ type MediaConfig struct {
 
 func Load() (Config, error) {
 	cfg := Config{
-		Environment:   get("TILECAST_ENV", "development"),
-		HTTPAddr:      get("TILECAST_HTTP_ADDR", ":8080"),
-		PublicURL:     get("TILECAST_PUBLIC_URL", "http://localhost:8080"),
-		CookieName:    get("TILECAST_COOKIE_NAME", "tilecast_session"),
-		SetupCodeFile: os.Getenv("TILECAST_SETUP_CODE_FILE"),
-		LogLevel:      get("TILECAST_LOG_LEVEL", "info"),
+		Environment:    get("TILECAST_ENV", "development"),
+		HTTPAddr:       get("TILECAST_HTTP_ADDR", ":8080"),
+		PublicURL:      get("TILECAST_PUBLIC_URL", "http://localhost:8080"),
+		LocalPlayerURL: strings.TrimRight(strings.TrimSpace(get("TILECAST_LOCAL_PLAYER_URL", "")), "/"),
+		CookieName:     get("TILECAST_COOKIE_NAME", "tilecast_session"),
+		SetupCodeFile:  os.Getenv("TILECAST_SETUP_CODE_FILE"),
+		LogLevel:       get("TILECAST_LOG_LEVEL", "info"),
 		WebAuthn: WebAuthnConfig{
 			RPID:    get("TILECAST_WEBAUTHN_RP_ID", ""),
 			Origins: get("TILECAST_WEBAUTHN_ORIGINS", ""),
@@ -423,9 +430,27 @@ func Load() (Config, error) {
 			return Config{}, err
 		}
 	}
+	if err := validateLocalPlayerURL(cfg.LocalPlayerURL); err != nil {
+		return Config{}, err
+	}
 
 	cfg.Inventory = effectiveInventory(cfg)
 	return cfg, nil
+}
+
+// validateLocalPlayerURL accepts an empty value or a plain HTTP or HTTPS
+// origin. The value reaches shell installers, so it may not contain any
+// character outside a URL origin.
+func validateLocalPlayerURL(value string) error {
+	if value == "" {
+		return nil
+	}
+	parsed, err := url.Parse(value)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" || parsed.User != nil ||
+		parsed.Path != "" || parsed.RawQuery != "" || parsed.Fragment != "" || strings.ContainsAny(value, " \t\r\n\"'`$\\;|&<>") {
+		return errors.New("TILECAST_LOCAL_PLAYER_URL must be an origin such as http://192.168.1.10:8080")
+	}
+	return nil
 }
 
 func parsePositiveInt(key, fallback string, max int) (int, error) {

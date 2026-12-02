@@ -33,6 +33,13 @@ const (
 	SMTPPassword = "smtp_password"
 	// SettingsRollback is a root-only recovery record. Never mount it into a container.
 	SettingsRollback = "settings_rollback"
+	// TunnelToken is the Cloudflare Tunnel connector token an Owner pasted
+	// in Studio. It exists only while Cloudflare Tunnel is in use.
+	TunnelToken = "tunnel_token"
+	// NetworkTransaction is the root-only record of a network change that
+	// is not committed: the previous generation and, when the change
+	// replaces it, the previous tunnel token. Never mount it.
+	NetworkTransaction = "network_transaction"
 )
 
 // maxSecretBytes caps a secret file. Every Managed secret is a short token.
@@ -180,11 +187,12 @@ func (s *Store) Put(name string, value []byte) error {
 
 // replaceable lists the secrets that may be replaced. Replacing a database
 // password or a data encryption key would make existing data unreadable.
-// The Server credential and the mail password protect nothing at rest.
-var replaceable = map[string]bool{SetupCode: true, ServerCredential: true, SMTPPassword: true}
+// The Server credential, the mail password, and the tunnel token protect
+// nothing at rest. The network transaction record changes phase.
+var replaceable = map[string]bool{SetupCode: true, ServerCredential: true, SMTPPassword: true, TunnelToken: true, NetworkTransaction: true}
 
 // removable lists the optional secrets that may be deleted.
-var removable = map[string]bool{SMTPPassword: true, SettingsRollback: true}
+var removable = map[string]bool{SMTPPassword: true, SettingsRollback: true, TunnelToken: true, NetworkTransaction: true}
 
 // Replace atomically replaces a replaceable secret. A crash leaves either
 // the old or the new content, never a partial file.

@@ -36,6 +36,9 @@ type Secrets struct {
 	// SMTPPassword is the mail relay password. It is set exactly when the
 	// desired email settings say a password is in use.
 	SMTPPassword string
+	// TunnelToken is the Cloudflare Tunnel connector token. It is set
+	// exactly when the network settings use Cloudflare Tunnel.
+	TunnelToken string
 }
 
 func (s Secrets) validate() (setupcode.Document, error) {
@@ -102,10 +105,22 @@ func render(ctx context.Context, desired DesiredState, secrets *Secrets, policy 
 			return nil, fmt.Errorf("%w: %v", ErrInvalid, err)
 		}
 	}
+	// The optional services need a well-formed image while the template
+	// loads. A service that the network settings do not use is removed
+	// from the project before the policy check.
+	proxyImage, tunnelImage := desired.Images.Proxy, desired.Images.Tunnel
+	if proxyImage == "" {
+		proxyImage = desired.Images.Postgres
+	}
+	if tunnelImage == "" {
+		tunnelImage = desired.Images.Postgres
+	}
 	environment := types.Mapping{
 		"TILECAST_PROJECT":        desired.ProjectName,
 		"TILECAST_SERVER_IMAGE":   desired.Images.Server,
 		"TILECAST_POSTGRES_IMAGE": desired.Images.Postgres,
+		"TILECAST_PROXY_IMAGE":    proxyImage,
+		"TILECAST_TUNNEL_IMAGE":   tunnelImage,
 		"TILECAST_PUBLIC_URL":     desired.PublicURL,
 		"TILECAST_COOKIE_SECURE":  strconv.FormatBool(desired.CookieSecure()),
 	}
@@ -164,10 +179,16 @@ func render(ctx context.Context, desired DesiredState, secrets *Secrets, policy 
 		return nil, err
 	}
 	project.Services[ServiceServer] = server
+	if err := applyNetwork(project, desired, secrets, policy); err != nil {
+		return nil, err
+	}
 	if desired.Platform != "" {
-		postgres := project.Services[ServicePostgres]
-		postgres.Platform = desired.Platform
-		project.Services[ServicePostgres] = postgres
+		for name, service := range project.Services {
+			if name != ServiceServer {
+				service.Platform = desired.Platform
+				project.Services[name] = service
+			}
+		}
 	}
 
 	// Compose copies environment-sourced secrets into the container and
@@ -191,6 +212,9 @@ func render(ctx context.Context, desired DesiredState, secrets *Secrets, policy 
 		}
 		if desired.Email != nil && desired.Email.PasswordSet {
 			project.Environment[secretVariables["smtp_password"]] = secrets.SMTPPassword
+		}
+		if usesTunnel(desired) {
+			project.Environment[secretVariables["tunnel_token"]] = secrets.TunnelToken
 		}
 	}
 
@@ -232,6 +256,7 @@ var secretVariables = map[string]string{
 	"setup_code":               "TILECAST_SECRET_SETUP_CODE",
 	"supervisor_token":         "TILECAST_SECRET_SUPERVISOR_TOKEN",
 	"smtp_password":            "TILECAST_SECRET_SMTP_PASSWORD",
+	"tunnel_token":             "TILECAST_SECRET_TUNNEL_TOKEN",
 }
 
 // applyEmail sets the mail relay variables of the Server as typed values,
