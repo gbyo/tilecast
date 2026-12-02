@@ -354,6 +354,18 @@ func loadDatabaseContents(ctx context.Context, opts ApplyOptions, manifest Manif
 			return fmt.Errorf("disable triggers on %s: %w", name, err)
 		}
 	}
+	// Migrations seed rows, such as settings singletons and the built-in
+	// roles. The archive holds the installation's own copy of each of
+	// them, so the rebuilt tables are emptied before the load.
+	if len(schemaTables) > 0 {
+		quoted := make([]string, len(schemaTables))
+		for i, name := range schemaTables {
+			quoted[i] = quoteIdentifier(name)
+		}
+		if _, err := conn.Exec(ctx, `TRUNCATE `+strings.Join(quoted, ", ")); err != nil {
+			return fmt.Errorf("clear seeded rows: %w", err)
+		}
+	}
 
 	loaded := make(map[string]bool, len(manifestTables))
 	_, err = walkArchive(opts.ArchivePath, opts.Limits, func(entry archiveEntry) error {
