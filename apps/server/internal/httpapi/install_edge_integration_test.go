@@ -72,6 +72,7 @@ func TestEdgeInstallReleasePinsVerifiedStableAssets(t *testing.T) {
 			t.Fatal(err)
 		}
 		env.server.installLimiter = newRateLimiter(60, time.Minute)
+		env.server.publicURL = "https://players.example.org/"
 		routes := env.server.routes()
 		ctx := context.Background()
 
@@ -141,6 +142,11 @@ func TestEdgeInstallReleasePinsVerifiedStableAssets(t *testing.T) {
 		}
 
 		do(http.MethodGet, "/api/v1/install/edge/latest/riscv64", "", http.StatusBadRequest)
+		availability := do(http.MethodGet, "/api/v1/install/edge", "", http.StatusOK)
+		if !strings.Contains(availability.Body.String(), `"serverUrl":"https://players.example.org"`) ||
+			!strings.Contains(availability.Body.String(), `"releases":[]`) {
+			t.Fatalf("expected the canonical URL with no releases: %s", availability.Body)
+		}
 		missing := do(http.MethodGet, "/api/v1/install/edge/latest/x86_64", "", http.StatusNotFound)
 		if !strings.Contains(missing.Body.String(), "Settings") {
 			t.Fatalf("missing release response lacks cache instructions: %s", missing.Body)
@@ -160,6 +166,12 @@ func TestEdgeInstallReleasePinsVerifiedStableAssets(t *testing.T) {
 		}
 		latest("x86_64", newer)
 		do(http.MethodGet, asset(newest, "archive"), "", http.StatusNotFound)
+		availability = do(http.MethodGet, "/api/v1/install/edge", "", http.StatusOK)
+		body := availability.Body.String()
+		if !strings.Contains(body, newer.String()) || !strings.Contains(body, arm.String()) ||
+			strings.Contains(body, id.String()) || strings.Contains(body, beta.String()) {
+			t.Fatalf("unexpected architecture availability: %s", availability.Body)
+		}
 		if got := do(http.MethodGet, asset(id, "envelope"), "", http.StatusOK); !bytes.Equal(got.Body.Bytes(), envelope) {
 			t.Fatal("the selected envelope bytes changed")
 		}

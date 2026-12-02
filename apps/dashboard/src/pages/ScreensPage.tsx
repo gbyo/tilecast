@@ -82,6 +82,7 @@ import { PendingPairings } from "../pairing/PendingPairings";
 import { useNativePairScreen } from "../pairing/useNativePairScreen";
 import { AirPlayPresentDialog } from "../components/AirPlayPresentDialog";
 import { ScreenDetailPanel } from "../screens/detail/ScreenDetailPanel";
+import { EdgeInstallGuidance } from "../screens/EdgeInstallGuidance";
 import { ScreenPlaybackCard } from "../screens/detail/ScreenPlaybackCard";
 import { ScreenScheduleCard } from "../screens/detail/ScreenScheduleCard";
 import { PlaybackExplanationPanel } from "../screens/detail/PlaybackExplanationPanel";
@@ -4583,6 +4584,11 @@ export function ScreenDetailPage() {
               )}
             {manageSection === "device" && (
               <>
+                {(screen.playerFamily === "electron-linux" ||
+                  (!screen.playerFamily &&
+                    screen.platform.toLowerCase() === "linux")) && (
+                  <EdgeInstallGuidance screen={screen} />
+                )}
                 <section className="grid gap-x-8 gap-y-6 border-y border-border py-4 md:grid-cols-2">
                   <section
                     className="space-y-3"

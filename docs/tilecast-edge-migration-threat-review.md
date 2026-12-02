@@ -61,8 +61,11 @@ The compatibility input is copied into `/run/tilecast-edge-migrate/compat` (root
 
 The administrator selects the Tilecast Server and authorizes the bootstrap as
 local root code. For a pipe to `sudo bash`, the Server and HTTPS connection
-are trusted to deliver the script itself. The download-and-inspect workflow
-also lets an operator run a trusted script obtained separately. The script
+are trusted to deliver the script itself. Studio supplies a root bootstrap
+command only for HTTPS origins. For supported local HTTP origins, Studio
+requires an independently authenticated copy of the script or the signed
+release-file procedure. Inspection of an HTTP download alone does not
+authenticate the script. The script
 uses Tilecast's built-in release key or the existing root-owned local key
 override. It never requests a key from the Server.
 

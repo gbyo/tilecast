@@ -17504,6 +17504,11 @@ type ClientInterface interface {
 	// Public. Read the pinned UxPlay artifact checksum.
 	InstallableUxPlayChecksum(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// EdgeInstallAvailability performs a GET /api/v1/install/edge (the `EdgeInstallAvailability` operationId) request.
+	//
+	// Public. Read the configured Server URL and cached Stable Edge releases for installation.
+	EdgeInstallAvailability(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// InstallableEdgeRelease performs a GET /api/v1/install/edge/latest/{architecture} (the `InstallableEdgeRelease` operationId) request.
 	//
 	// Public. Select the latest cached, verified Stable Edge release for this architecture.
@@ -22832,6 +22837,21 @@ func (c *Client) HeadInstallableUxPlayArtifact(ctx context.Context, reqEditors .
 // Public. Read the pinned UxPlay artifact checksum.
 func (c *Client) InstallableUxPlayChecksum(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewInstallableUxPlayChecksumRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// EdgeInstallAvailability performs a GET /api/v1/install/edge (the `EdgeInstallAvailability` operationId) request.
+//
+// Public. Read the configured Server URL and cached Stable Edge releases for installation.
+func (c *Client) EdgeInstallAvailability(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewEdgeInstallAvailabilityRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -37024,6 +37044,33 @@ func NewInstallableUxPlayChecksumRequest(server string) (*http.Request, error) {
 	}
 
 	operationPath := fmt.Sprintf("/api/v1/install/airplay/uxplay.sha256")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewEdgeInstallAvailabilityRequest constructs an http.Request for the EdgeInstallAvailability method
+func NewEdgeInstallAvailabilityRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/install/edge")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -51832,6 +51879,13 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	InstallableUxPlayChecksumWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*InstallableUxPlayChecksumResponse, error)
 
+	// EdgeInstallAvailabilityWithResponse performs a GET /api/v1/install/edge (the `EdgeInstallAvailability` operationId) request.
+	//
+	// Public. Read the configured Server URL and cached Stable Edge releases for installation.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	EdgeInstallAvailabilityWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*EdgeInstallAvailabilityResponse, error)
+
 	// InstallableEdgeReleaseWithResponse performs a GET /api/v1/install/edge/latest/{architecture} (the `InstallableEdgeRelease` operationId) request.
 	//
 	// Public. Select the latest cached, verified Stable Edge release for this architecture.
@@ -60764,6 +60818,57 @@ func (r InstallableUxPlayChecksumResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r InstallableUxPlayChecksumResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type EdgeInstallAvailabilityResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Releases  []InstallableEdgeRelease `json:"releases"`
+			ServerUrl string                   `json:"serverUrl"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r EdgeInstallAvailabilityResponse) GetJSON200() *struct {
+	Data struct {
+		Releases  []InstallableEdgeRelease `json:"releases"`
+		ServerUrl string                   `json:"serverUrl"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r EdgeInstallAvailabilityResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r EdgeInstallAvailabilityResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r EdgeInstallAvailabilityResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r EdgeInstallAvailabilityResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -76340,6 +76445,19 @@ func (c *ClientWithResponses) InstallableUxPlayChecksumWithResponse(ctx context.
 	return ParseInstallableUxPlayChecksumResponse(rsp)
 }
 
+// EdgeInstallAvailabilityWithResponse performs a GET /api/v1/install/edge (the `EdgeInstallAvailability` operationId) request.
+//
+// Public. Read the configured Server URL and cached Stable Edge releases for installation.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) EdgeInstallAvailabilityWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*EdgeInstallAvailabilityResponse, error) {
+	rsp, err := c.EdgeInstallAvailability(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseEdgeInstallAvailabilityResponse(rsp)
+}
+
 // InstallableEdgeReleaseWithResponse performs a GET /api/v1/install/edge/latest/{architecture} (the `InstallableEdgeRelease` operationId) request.
 //
 // Public. Select the latest cached, verified Stable Edge release for this architecture.
@@ -85651,6 +85769,40 @@ func ParseInstallableUxPlayChecksumResponse(rsp *http.Response) (*InstallableUxP
 	response := &InstallableUxPlayChecksumResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseEdgeInstallAvailabilityResponse parses an HTTP response from a EdgeInstallAvailabilityWithResponse call
+func ParseEdgeInstallAvailabilityResponse(rsp *http.Response) (*EdgeInstallAvailabilityResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &EdgeInstallAvailabilityResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Releases  []InstallableEdgeRelease `json:"releases"`
+				ServerUrl string                   `json:"serverUrl"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 429:
+		break // No content-type
+
 	}
 
 	return response, nil
