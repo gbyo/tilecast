@@ -116,7 +116,7 @@ zbus = { version = "5", default-features = false, features = ["tokio"] }
 # streams.rs, each with its justification.
 windows = "0.62"
 # Re-exported by `windows`; imported directly so `#[implement]` expands.
-windows-core = "0.62"
+windows-core = "0.100"
 # WebView2 COM bindings, for the Windows Player renderer host only.
 webview2-com = "0.39"
 # Minimal HWND/message-loop hosting, for the Windows Player UI thread only.
