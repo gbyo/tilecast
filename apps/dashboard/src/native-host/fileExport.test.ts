@@ -15,11 +15,13 @@ function stream(bytes: Uint8Array) {
 
 function fixture(refuse?: FileExportPayload["operation"]) {
   const commands: FileExportPayload[] = [];
-  const send = vi.fn(async (_type: string, payload: FileExportPayload) => {
+  const send = vi.fn((_type: string, payload: FileExportPayload) => {
     commands.push(payload);
-    return payload.operation === refuse
-      ? null
-      : { version: 1, ok: true, payload: {} };
+    return Promise.resolve(
+      payload.operation === refuse
+        ? null
+        : { version: 1, ok: true, payload: {} },
+    );
   });
   return { host: { send: send as NativeHost["send"] }, commands };
 }
