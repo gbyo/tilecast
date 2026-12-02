@@ -152,7 +152,8 @@ func (s *Supervisor) networkIssues(ctx context.Context, desired deployment.Desir
 		}
 	}
 	if network.RemoteEnabled() {
-		certificate := s.certificate(ctx, *network)
+		pointers, _ := s.store.Pointers()
+		certificate := s.certificate(ctx, *network, pointers.Desired)
 		switch certificate.State {
 		case "valid":
 			check("certificate", "HTTPS certificate", "pass", "valid until "+certificate.NotAfter.Format(time.RFC3339))
