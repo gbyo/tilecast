@@ -77,6 +77,19 @@ describe("Schedule draft", () => {
     expect(draft.dailyStart).toBe("07:15");
   });
 
+  it("keeps location targets and leaves out a target kind it cannot send", () => {
+    const draft = draftFromSchedule({
+      ...saved,
+      targets: [
+        { type: "location", id: "location-1", name: "Main Library" },
+        { type: "region", id: "region-1", name: "North" },
+      ],
+    });
+    expect(draft.targets).toEqual([
+      { type: "location", id: "location-1", name: "Main Library" },
+    ]);
+  });
+
   it("reads a layout schedule by its layout name", () => {
     const draft = draftFromSchedule({
       ...saved,
@@ -170,6 +183,20 @@ describe("Schedule draft", () => {
     const back = withScheduleType(there, "weekly");
     const again = withScheduleType(back, "one_time");
     expect(again.oneTimeStart).toBe(there.oneTimeStart);
+  });
+
+  it("removes only location targets when switching to Display Control", () => {
+    const base = complete();
+    const location = {
+      type: "location" as const,
+      id: "loc-1",
+      name: "Library",
+    };
+    const mode = withPresentationMode(
+      { ...base, targets: [...base.targets, location] },
+      "display_control",
+    );
+    expect(mode.targets).toEqual(base.targets);
   });
 
   it("adds and removes targets once", () => {
