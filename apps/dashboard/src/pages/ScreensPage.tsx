@@ -1697,7 +1697,15 @@ export function ScreenListContent({
   const filterSources = useMemo<FleetFilterSources>(
     () => ({
       locations: locationItems,
-      platforms: [...new Set([...screens.map(screenFleetPlatform), platform])]
+      platforms: [
+        ...new Set([
+          ...screens.map(screenFleetPlatform),
+          ...(screens.some((item) => screenMatchesFleetPlatform("linux", item))
+            ? ["linux"]
+            : []),
+          platform,
+        ]),
+      ]
         .filter(Boolean)
         .map((value) => ({ value, label: fleetPlatformLabel(value, t) }))
         .sort((left, right) =>
