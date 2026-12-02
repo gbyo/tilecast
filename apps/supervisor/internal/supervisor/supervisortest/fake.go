@@ -94,7 +94,7 @@ func (e *Engine) Apply(ctx context.Context, project *types.Project, progress run
 		}
 	}
 	e.mu.Lock()
-	e.Running = true
+	_, e.Running = project.Services[deployment.ServiceServer]
 	e.serverDigest = deployment.Digest(project.Services[deployment.ServiceServer].Image)
 	e.mu.Unlock()
 	return nil

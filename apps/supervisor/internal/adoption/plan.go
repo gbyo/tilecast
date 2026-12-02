@@ -286,6 +286,24 @@ func (p *Plan) fingerprint(snapshot Snapshot, inputs Inputs) {
 		container, _ := containerByID(snapshot, summary.ID)
 		facts = append(facts, fact{container.ID, container.Image, container.ImageID, container.Health, container.Running})
 	}
+	// Verification timestamps and live usage are observations, not changes
+	// to the deployment being approved. Keep them in the displayed plan.
+	volumes := slices.Clone(p.Volumes)
+	for i := range volumes {
+		volumes[i].SizeBytes = 0
+	}
+	desired := p.Desired
+	if desired != nil {
+		copy := *desired
+		copy.Release.VerifiedAt = time.Time{}
+		desired = &copy
+	}
+	release := inputs.Release
+	if release != nil {
+		copy := *release
+		copy.Record.VerifiedAt = time.Time{}
+		release = &copy
+	}
 	encoded, _ := json.Marshal(struct {
 		Format       string
 		Facts        []fact
@@ -296,7 +314,7 @@ func (p *Plan) fingerprint(snapshot Snapshot, inputs Inputs) {
 		Desired      *deployment.DesiredState
 		Blockers     []Issue
 		Release      *Release
-	}{PlanFormat, facts, p.Volumes, p.Target, p.Translation, p.Installation, p.Desired, p.Blockers, inputs.Release})
+	}{PlanFormat, facts, volumes, p.Target, p.Translation, p.Installation, desired, p.Blockers, release})
 	sum := sha256.Sum256(encoded)
 	p.Fingerprint = hex.EncodeToString(sum[:])
 }

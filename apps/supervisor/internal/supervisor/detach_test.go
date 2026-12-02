@@ -119,6 +119,8 @@ func TestFailedDetachStartsTheManagedInstallationAgain(t *testing.T) {
 
 func TestAttachNeedsTheContainerStopped(t *testing.T) {
 	f := runningFixture(t)
+	maint := supervisortest.NewMaintenance()
+	f.Supervisor.SetMaintenance(maint)
 	job, _ := f.Supervisor.StartDetach(supervisor.Local("test"), supervisor.DetachRequest{})
 	f.WaitJob(t, job.ID)
 	f.Engine.Foreign = []string{"tilecast-server-1"}
@@ -140,5 +142,20 @@ func TestAttachNeedsTheContainerStopped(t *testing.T) {
 	plan, _ := f.Supervisor.PlanDetach(context.Background())
 	if _, err := os.Stat(filepath.Join(plan.Directory, ".env")); !errors.Is(err, os.ErrNotExist) {
 		t.Fatal("the credentials file remains after attach")
+	}
+	if !plan.Ready {
+		t.Fatalf("second detach blocked: %v", plan.Blockers)
+	}
+	job, _ = f.Supervisor.StartDetach(supervisor.Local("test"), supervisor.DetachRequest{})
+	if job = f.WaitJob(t, job.ID); job.Status != state.JobSucceeded {
+		t.Fatalf("second detach = %+v", job.Error)
+	}
+	maint.Schema = 101
+	job, _ = f.Supervisor.Attach(supervisor.Local("test"))
+	if job = f.WaitJob(t, job.ID); job.Error == nil || job.Error.Code != "attach_incompatible" {
+		t.Fatalf("newer database attach = %+v", job.Error)
+	}
+	if installation, _ := f.Store.Installation(); installation.Method != state.MethodDetached {
+		t.Fatalf("method = %s", installation.Method)
 	}
 }

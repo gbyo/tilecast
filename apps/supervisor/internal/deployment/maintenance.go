@@ -63,6 +63,21 @@ func MaintenanceInfo() MaintenanceCommand {
 	return MaintenanceCommand{name: "maintenance-info", args: []string{"maintenance", "info", "--json"}}
 }
 
+func DatabaseStatus() MaintenanceCommand {
+	return MaintenanceCommand{name: "database-status", args: []string{"maintenance", "database-status", "--json"}}
+}
+
+func RecoverRestore() MaintenanceCommand {
+	return MaintenanceCommand{name: "recover-restore", args: []string{"maintenance", "recover-restore", "--json"}}
+}
+
+func BackupImport(archive string) (MaintenanceCommand, error) {
+	if !ValidArchiveName(archive) {
+		return MaintenanceCommand{}, fmt.Errorf("%w: archive name %q", ErrInvalid, archive)
+	}
+	return MaintenanceCommand{name: "backup-import", args: []string{"backup", "import", "--json", BackupRootInServer + "/" + archive}}, nil
+}
+
 // BackupCreate makes a full archive with the Server's backup engine.
 func BackupCreate(kind ArchiveKind) (MaintenanceCommand, error) {
 	switch kind {
@@ -158,16 +173,17 @@ func RestoreOntoFresh(archive, installation string) (MaintenanceCommand, error) 
 
 // FeatureExpectedIdentity is the maintenance feature of RestoreOntoFresh.
 const FeatureExpectedIdentity = "restore-expected-identity"
+const FeatureRestoreOutcome = "restore-outcome"
 
 // maintenanceCommands is the closed set, checked again on the rendered
 // project, so a constructed command cannot reach the Engine.
 func validMaintenanceArgs(args []string) bool {
 	switch {
-	case slices.Equal(args, MaintenanceInfo().args), slices.Equal(args, BackupList().args):
+	case slices.Equal(args, MaintenanceInfo().args), slices.Equal(args, BackupList().args), slices.Equal(args, DatabaseStatus().args), slices.Equal(args, RecoverRestore().args):
 		return true
 	case len(args) == 5 && args[0] == "backup" && args[1] == "create" && args[2] == "--json" && args[3] == "--kind":
 		return args[4] == string(ArchiveManual) || args[4] == string(ArchivePreUpdate)
-	case len(args) == 4 && (args[0] == "backup" && args[1] == "verify" || args[0] == "restore" && args[1] == "verify") && args[2] == "--json":
+	case len(args) == 4 && (args[0] == "backup" && (args[1] == "verify" || args[1] == "import") || args[0] == "restore" && args[1] == "verify") && args[2] == "--json":
 		return archivePath(args[3])
 	case (len(args) == 5 || len(args) == 6) && args[0] == "backup" && args[1] == "verify" && args[2] == "--json" && args[3] == "--finalize":
 		if len(args) == 6 && args[4] != "--register" {

@@ -2,6 +2,7 @@ package deployment
 
 import (
 	"bytes"
+	"net/url"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -41,7 +42,7 @@ func TestExportContainerKeepsTheInstallation(t *testing.T) {
 	desired := testDesired()
 	desired.Settings = map[string]string{"TILECAST_MEDIA_WORKERS": "4"}
 	desired.Email = &EmailSettings{Host: "smtp.example.org", Port: 587, Username: "signs", TLS: "starttls", PasswordSet: true}
-	credentials := ContainerSecrets{PostgresPassword: "pw", PresentationNetworkKey: "key", SMTPPassword: "mail pass"}
+	credentials := ContainerSecrets{PostgresPassword: "pw", PresentationNetworkKey: "key", SMTPPassword: " mail pass "}
 	export := ExportContainer(desired, credentials)
 	env := exportEnvironment(t, export)
 	project := loadContainerCompose(t, env)
@@ -51,7 +52,7 @@ func TestExportContainerKeepsTheInstallation(t *testing.T) {
 	}
 	want := map[string]string{
 		"TILECAST_PUBLIC_URL": desired.PublicURL, "TILECAST_MEDIA_WORKERS": "4", "TILECAST_PRESENTATION_NETWORK_KEY": "key",
-		"TILECAST_SMTP_PASSWORD": "mail pass", "TILECAST_SMTP_USERNAME": "signs", "TILECAST_MDNS_ENABLED": "false",
+		"TILECAST_SMTP_PASSWORD": " mail pass ", "TILECAST_SMTP_USERNAME": "signs", "TILECAST_MDNS_ENABLED": "false",
 		"TILECAST_DATABASE_URL": "postgres://tilecast:pw@postgres:5432/tilecast?sslmode=disable",
 	}
 	for name, value := range want {
@@ -86,6 +87,11 @@ func TestExportContainerRefusesWhatContainerCannotRun(t *testing.T) {
 	if export := ExportContainer(testDesired(), ContainerSecrets{}); len(export.Blockers) == 0 {
 		t.Fatal("an export without the database password was accepted")
 	}
+	for _, password := range []string{"has#fragment", "has?query", "has%20escape", "has@host"} {
+		if export := ExportContainer(testDesired(), ContainerSecrets{PostgresPassword: password}); len(export.Blockers) == 0 || export.Env != nil {
+			t.Fatal("unsafe database URL was exported")
+		}
+	}
 }
 
 // Whatever the credential values, the environment file reads back the
@@ -95,7 +101,7 @@ func TestExportContainerQuotesEveryValue(t *testing.T) {
 		password := rapid.String().Draw(rt, "password")
 		export := ExportContainer(testDesired(), ContainerSecrets{PostgresPassword: password})
 		if len(export.Blockers) > 0 {
-			if password != "" && !strings.ContainsAny(password, "'\\\x00\r\n") {
+			if password != "" && !strings.ContainsAny(password, "'\\\x00\r\n") && url.UserPassword("tilecast", password).String() == "tilecast:"+password {
 				rt.Fatalf("blocked a writable password: %v", export.Blockers)
 			}
 			return

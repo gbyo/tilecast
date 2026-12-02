@@ -43,7 +43,7 @@ type Call = {
   body?: unknown;
 };
 
-function renderWizard(onExit = vi.fn()) {
+function renderWizard(onExit = vi.fn(), jobStatus = "running") {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -84,11 +84,14 @@ function renderWizard(onExit = vi.fn()) {
           return response({
             id: "job-1",
             kind: "installation-restore",
-            status: "running",
+            status: jobStatus,
             phase: "restoring",
             progress: 40,
             requester: "studio",
             createdAt: now,
+            ...(jobStatus === "failed"
+              ? { error: { code: "restore_failed", message: "Restore failed" } }
+              : {}),
           });
         if (target.endsWith("/setup/recovery/session"))
           return response(null, 204);
@@ -190,5 +193,41 @@ describe("first-run restore wizard", () => {
         ),
       ).toMatchObject({ header: token }),
     );
+  });
+
+  async function startRestore(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(
+      screen.getByRole("button", { name: /A backup archive on this computer/ }),
+    );
+    await user.click(await screen.findByRole("radio"));
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await user.type(
+      await screen.findByLabelText("Type RESTORE to confirm"),
+      "RESTORE",
+    );
+    await user.click(screen.getByRole("button", { name: "Restore" }));
+  }
+
+  it.each(["failed", "interrupted"])(
+    "returns to confirmation after a %s job without losing the session",
+    async (status) => {
+      const user = userEvent.setup();
+      const { onExit } = renderWizard(vi.fn(), status);
+      await startRestore(user);
+      await user.click(await screen.findByRole("button", { name: "Back" }));
+      expect(
+        await screen.findByText("Replace this installation?"),
+      ).toBeInTheDocument();
+      expect(onExit).not.toHaveBeenCalled();
+    },
+  );
+
+  it("offers retry and exit if the final auth status check fails", async () => {
+    const user = userEvent.setup();
+    const { onExit } = renderWizard(vi.fn(), "succeeded");
+    await startRestore(user);
+    expect(await screen.findByRole("button", { name: "Retry" })).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(onExit).toHaveBeenCalled();
   });
 });

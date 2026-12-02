@@ -134,7 +134,7 @@ func cliMaintenanceInfo(args []string) {
 		"kinds":         []string{string(backup.KindManual), string(backup.KindPreUpdate)},
 		// Features are additions to interface 1 that a Supervisor may
 		// require. They are never removed within an interface version.
-		"features": []string{"restore-expected-identity", "archive-finalize"},
+		"features": []string{"restore-expected-identity", "restore-outcome", "archive-finalize"},
 	}
 	if out.json {
 		out.result(info)

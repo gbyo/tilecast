@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -34,6 +35,7 @@ Usage:
   tilecast-server maintenance info         Show the maintenance interface of this build
   tilecast-server backup list              List the archives of the backup catalog
   tilecast-server backup verify <file>     Fully verify a backup archive (--register adds it to the catalog)
+  tilecast-server backup import <file>     Verify and register an archive in the backup root
   tilecast-server backup inspect <file>    Show a backup archive's manifest
   tilecast-server restore verify <file>    Verify an archive and show the restore plan
   tilecast-server restore apply <file>     Restore a backup (stop the server first)
@@ -77,6 +79,8 @@ func runCLI(command string, args []string) {
 		cliBackupList(ctx, args[1:])
 	case command == "backup" && len(args) > 1 && args[0] == "verify":
 		cliArchiveVerify(ctx, args[1:])
+	case command == "backup" && len(args) > 1 && args[0] == "import":
+		cliArchiveImport(ctx, args[1:])
 	case command == "backup" && len(args) > 1 && args[0] == "inspect":
 		cliArchiveInspect(ctx, args[1:])
 	case command == "restore" && len(args) > 1 && args[0] == "verify":
@@ -85,6 +89,8 @@ func runCLI(command string, args []string) {
 		cliRestoreApply(ctx, logger, args[1:])
 	case command == "maintenance" && len(args) > 0 && args[0] == "info":
 		cliMaintenanceInfo(args[1:])
+	case command == "maintenance" && len(args) == 2 && args[1] == "--json" && (args[0] == "database-status" || args[0] == "recover-restore"):
+		cliDatabaseStatus(ctx, logger, args[0] == "recover-restore")
 	case command == "mfa" && len(args) > 1 && args[0] == "reset":
 		cliMFAReset(ctx, args[1:])
 	default:
@@ -180,7 +186,7 @@ func cliBackupCreate(ctx context.Context, logger *slog.Logger, args []string) {
 }
 
 func registerCLIResult(ctx context.Context, service *backup.Service, result backup.CreateResult, kind backup.Kind) error {
-	now := result.Manifest.CreatedAt
+	now := time.Now().UTC()
 	return service.RegisterArchive(ctx, backup.Archive{
 		FileName:         result.FileName,
 		Kind:             kind,
@@ -247,6 +253,80 @@ func cliArchiveVerify(ctx context.Context, args []string) {
 	fmt.Printf("Archive is valid.\n")
 	printManifestSummary(result.Manifest, result.SizeBytes)
 	fmt.Printf("  Archive SHA-256: %s\n", result.ArchiveSHA256)
+}
+
+// Import a verified archive already in the backup root into the catalog.
+func cliArchiveImport(ctx context.Context, args []string) {
+	path := archiveArgument("backup import", args)
+	cfg := loadCLIConfig()
+	name := filepath.Base(path)
+	if filepath.Clean(path) != filepath.Join(cfg.Backup.Root, name) {
+		out.fail("invalid_archive", "archive must be in the backup root", nil)
+	}
+	result, err := backup.Verify(ctx, path, cliLimits(cfg))
+	if err != nil {
+		out.fail("verification_failed", "verification failed", err)
+	}
+	db, err := database.Open(ctx, cfg.DatabaseURL)
+	if err != nil {
+		out.fail("database_unavailable", "database connection failed", err)
+	}
+	defer db.Close()
+	service, err := backup.NewService(db, cfg.Backup.Root, backup.NewGuard())
+	if err != nil {
+		out.fail("backup_failed", "initialize backup service", err)
+	}
+	if err := registerCLIResult(ctx, service, backup.CreateResult{
+		FileName: name, SizeBytes: result.SizeBytes, ArchiveSHA256: result.ArchiveSHA256, Manifest: result.Manifest,
+	}, backup.KindImported); err != nil {
+		out.fail("registration_failed", "register archive", err)
+	}
+	if out.json {
+		out.result(archiveEvent(name, result.SizeBytes, result.ArchiveSHA256, result.Manifest, backup.KindImported))
+		return
+	}
+	fmt.Printf("Archive verified and registered: %s\n", name)
+}
+
+// Read the actual database rather than the image's maximum schema. In
+// recovery mode settle the Server's interrupted restore first, while
+// holding the same exclusive lock as restore apply.
+func cliDatabaseStatus(ctx context.Context, logger *slog.Logger, recoverRestore bool) {
+	out.json = true
+	cfg := loadCLIConfig()
+	conn, err := pgx.Connect(ctx, cfg.DatabaseURL)
+	if err != nil {
+		out.fail("database_unavailable", "database connection failed", err)
+	}
+	defer conn.Close(context.Background())
+	var free bool
+	if err := conn.QueryRow(ctx, "SELECT pg_try_advisory_lock($1)", backup.ServerAdvisoryLockID).Scan(&free); err != nil || !free {
+		out.fail("database_busy", "database is in use", err)
+	}
+	if recoverRestore {
+		if _, err := backup.RecoverInterrupted(ctx, cfg.DatabaseURL, cfg.Media.Root, cfg.Updates.Root, logger); err != nil {
+			out.fail("restore_recovery_failed", "settle interrupted restore", err)
+		}
+	} else {
+		var pending bool
+		if err := conn.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'tilecast_prerestore')").Scan(&pending); err != nil || pending {
+			out.fail("restore_recovery_failed", "database has an unresolved restore", err)
+		}
+	}
+	var id string
+	var schema int64
+	// Before first-run setup the singleton row does not yet exist.
+	if err := conn.QueryRow(ctx, "SELECT COALESCE((SELECT installation_id FROM organization_settings WHERE singleton), '')").Scan(&id); err != nil {
+		out.fail("database_unavailable", "read installation identity", err)
+	}
+	if err := conn.QueryRow(ctx, "SELECT version_id FROM goose_db_version WHERE is_applied ORDER BY id DESC LIMIT 1").Scan(&schema); err != nil {
+		out.fail("database_unavailable", "read current schema", err)
+	}
+	binary, err := database.LatestMigrationVersion()
+	if err != nil {
+		out.fail("database_unavailable", "read binary schema", err)
+	}
+	out.result(map[string]any{"currentInstallationId": id, "currentSchemaVersion": schema, "binarySchemaVersion": binary})
 }
 
 func cliArchiveInspect(ctx context.Context, args []string) {

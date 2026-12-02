@@ -59,6 +59,21 @@ func (s *server) openRecoverySession(w http.ResponseWriter, r *http.Request) {
 
 // recoveryToken returns the session token of the request, or answers 401.
 func (s *server) recoveryToken(w http.ResponseWriter, r *http.Request) (string, bool) {
+	token, ok := s.recoveryJobToken(w, r)
+	if !ok {
+		return "", false
+	}
+	required, err := s.auth.SetupRequired(r.Context())
+	if err != nil || !required {
+		writeError(w, http.StatusUnauthorized, "recovery_unauthorized", "The recovery session is not valid. Enter the setup code again.")
+		return "", false
+	}
+	return token, true
+}
+
+// Job polling is read-only and may continue across a Server restart;
+// all other recovery endpoints also check that no account exists.
+func (s *server) recoveryJobToken(w http.ResponseWriter, r *http.Request) (string, bool) {
 	token := r.Header.Get(managed.RecoveryHeader)
 	if !recoveryTokenPattern.MatchString(token) || !s.managedLink.Managed() {
 		writeError(w, http.StatusUnauthorized, "recovery_unauthorized", "The recovery session is not valid. Enter the setup code again.")
@@ -271,7 +286,7 @@ func (s *server) restoreInstallation(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) recoveryJob(w http.ResponseWriter, r *http.Request) {
-	token, ok := s.recoveryToken(w, r)
+	token, ok := s.recoveryJobToken(w, r)
 	if !ok {
 		return
 	}

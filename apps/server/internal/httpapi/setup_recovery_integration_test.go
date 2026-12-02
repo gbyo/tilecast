@@ -195,6 +195,15 @@ func TestFirstRunRestoreEndsWithSetup(t *testing.T) {
 		if response := anonymous(t, env, http.MethodPost, "/api/v1/setup/recovery/session", "", map[string]any{"setupCode": testSetupCode}); response.code() != "setup_complete" {
 			t.Fatalf("session after setup = %d %s", response.status, response.raw)
 		}
+		for _, route := range [][2]string{
+			{http.MethodGet, "/api/v1/setup/recovery/archives"},
+			{http.MethodPut, "/api/v1/setup/recovery/offsite"},
+			{http.MethodPost, "/api/v1/setup/recovery/restore"},
+		} {
+			if response := anonymous(t, env, route[0], route[1], testRecoveryToken, map[string]any{}); response.status != http.StatusUnauthorized {
+				t.Fatalf("existing token after setup: %s %s = %d %s", route[0], route[1], response.status, response.raw)
+			}
+		}
 	})
 }
 

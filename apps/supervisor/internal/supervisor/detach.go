@@ -130,6 +130,9 @@ func (s *Supervisor) containerSecrets() deployment.ContainerSecrets {
 		if err != nil {
 			return ""
 		}
+		if name == secrets.SMTPPassword {
+			return string(value)
+		}
 		return strings.TrimSpace(string(value))
 	}
 	return deployment.ContainerSecrets{
@@ -288,7 +291,7 @@ func (s *Supervisor) finishDetach(report *jobs.Reporter, record *detachRecord) e
 }
 
 // rollbackDetach starts the Managed services again and removes the
-// environment file, which holds credentials. The Compose file stays.
+// generated export files, including the environment file that holds credentials.
 func (s *Supervisor) rollbackDetach(ctx context.Context, report *jobs.Reporter, record *detachRecord, cause error) error {
 	if !record.CanRollback() {
 		return cause
@@ -296,7 +299,7 @@ func (s *Supervisor) rollbackDetach(ctx context.Context, report *jobs.Reporter, 
 	ctx = context.WithoutCancel(ctx)
 	_ = s.detachJournal().Decide(record, txn.Rollback, "rolling-back")
 	var failures []error
-	if err := os.Remove(filepath.Join(record.Directory, ".env")); err != nil && !errors.Is(err, os.ErrNotExist) {
+	if err := removeContainerFiles(record.Directory); err != nil {
 		failures = append(failures, err)
 	}
 	generation, err := s.store.Generation(record.Generation)
@@ -375,6 +378,36 @@ func (s *Supervisor) Attach(origin Origin) (state.Job, error) {
 		if len(foreign) > 0 {
 			return &jobs.CodedError{Code: "container_present", Message: fmt.Sprintf("The Container installation still has %d container(s). Run docker compose down in %s first; volumes are kept", len(foreign), s.containerDir())}
 		}
+		if s.maint == nil {
+			return &jobs.CodedError{Code: "attach_incompatible", Message: "The runtime cannot verify the database schema. The installation remains detached"}
+		}
+		// A stopped Container project may have migrated the volume since
+		// detach. Start only PostgreSQL and inspect its actual schema with
+		// the saved Server image's maintenance command before starting
+		// the Server or changing installation method.
+		project, err := s.project(ctx, generation)
+		if err != nil {
+			return err
+		}
+		database, err := project.WithSelectedServices([]string{deployment.ServicePostgres})
+		if err != nil {
+			return err
+		}
+		database.DisabledServices = nil
+		database = database.WithoutUnnecessaryResources()
+		report.Phase("checking-database", 10)
+		checkErr := s.engine.Apply(ctx, database, progressReporter{report: report}, s.ApplyTimeout)
+		var status struct {
+			Current int64 `json:"currentSchemaVersion"`
+			Binary  int64 `json:"binarySchemaVersion"`
+		}
+		if checkErr == nil {
+			checkErr = s.runServerCommandInto(ctx, generation.Desired, project, deployment.DatabaseStatus(), &status)
+		}
+		if checkErr != nil || status.Current <= 0 || status.Binary <= 0 || status.Current > status.Binary {
+			cleanupErr := s.stopManaged(context.WithoutCancel(ctx), generation)
+			return &jobs.CodedError{Code: "attach_incompatible", Message: "The database schema could not be verified as compatible with the saved Managed release. The installation remains detached", Err: errors.Join(checkErr, cleanupErr)}
+		}
 		previous := state.MethodManaged
 		history, _ := s.RecoveryHistory()
 		for _, entry := range history {
@@ -402,11 +435,39 @@ func (s *Supervisor) Attach(origin Origin) (state.Job, error) {
 		}
 		// The environment file holds credentials the Supervisor keeps; it
 		// is no longer needed.
-		if err := os.Remove(filepath.Join(s.containerDir(), ".env")); err != nil && !errors.Is(err, os.ErrNotExist) {
-			s.logger.Warn("remove the Container environment file", "error", err)
+		if err := removeContainerFiles(s.containerDir()); err != nil {
+			s.logger.Warn("remove the Container export files", "error", err)
 		}
 		return report.Checkpoint("attached")
 	})
+}
+
+// Remove the files owned by the detach export, including unfinished
+// temporary files left by a crash. Never remove the directory itself.
+func removeContainerFiles(dir string) error {
+	var failures []error
+	entries, err := os.ReadDir(dir)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	for _, entry := range entries {
+		name := entry.Name()
+		if name != ".env" && name != "compose.yml" && !strings.HasPrefix(name, "..env.") && !strings.HasPrefix(name, ".compose.yml.") {
+			continue
+		}
+		if err := os.Remove(filepath.Join(dir, name)); err != nil && !errors.Is(err, os.ErrNotExist) {
+			failures = append(failures, err)
+		}
+	}
+	handle, err := os.Open(dir)
+	if err != nil {
+		return errors.Join(append(failures, err)...)
+	}
+	defer handle.Close()
+	return errors.Join(append(failures, handle.Sync())...)
 }
 
 // writeContainerFiles writes the canonical Compose file and the

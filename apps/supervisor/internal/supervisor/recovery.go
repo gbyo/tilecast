@@ -137,6 +137,23 @@ func (s *Supervisor) IssueRecoverySession(ctx context.Context) (RecoverySession,
 
 // AuthorizeRecovery checks a recovery session token.
 func (s *Supervisor) AuthorizeRecovery(token string) error {
+	return s.AuthorizeRecoveryRequest(context.Background(), token)
+}
+
+// AuthorizeRecoveryRequest gates configuration and restore operations on
+// first-run setup still being required. Job polling only uses the token
+// check because the Server can be stopped during a restore.
+func (s *Supervisor) AuthorizeRecoveryRequest(ctx context.Context, token string) error {
+	if err := s.AuthorizeRecoveryJob(token); err != nil {
+		return err
+	}
+	if _, _, err := s.recoveryAvailable(ctx); err != nil {
+		return ErrRecoveryUnauthorized
+	}
+	return nil
+}
+
+func (s *Supervisor) AuthorizeRecoveryJob(token string) error {
 	if !strings.HasPrefix(token, recoveryTokenPrefix) || len(token) != len(recoveryTokenPrefix)+64 {
 		return ErrRecoveryUnauthorized
 	}
@@ -383,12 +400,13 @@ type RecoveryTransaction struct {
 	ArchiveInstallationID string `json:"archiveInstallationId"`
 	// SupervisorInstallationID is the Supervisor identity of the restored
 	// installation, so off-site copies continue its snapshots.
-	SupervisorInstallationID string       `json:"supervisorInstallationId,omitempty"`
-	FreshInstallationID      string       `json:"freshInstallationId"`
-	Generation               uint64       `json:"generation"`
-	ReplaceKey               bool         `json:"replaceKey"`
-	ReenterCredentials       []string     `json:"reenterCredentials,omitempty"`
-	Actor                    *state.Actor `json:"actor,omitempty"`
+	SupervisorInstallationID  string       `json:"supervisorInstallationId,omitempty"`
+	FreshInstallationID       string       `json:"freshInstallationId"`
+	FreshServerInstallationID string       `json:"freshServerInstallationId,omitempty"`
+	Generation                uint64       `json:"generation"`
+	ReplaceKey                bool         `json:"replaceKey"`
+	ReenterCredentials        []string     `json:"reenterCredentials,omitempty"`
+	Actor                     *state.Actor `json:"actor,omitempty"`
 }
 
 type recoveryRecord struct{ RecoveryTransaction }
@@ -448,7 +466,7 @@ func (s *Supervisor) runInstallationRestore(ctx context.Context, report *jobs.Re
 	if err != nil {
 		return &jobs.CodedError{Code: "maintenance_unsupported", Message: "The Server image does not answer the maintenance interface", Err: err}
 	}
-	if !slices.Contains(build.Features, deployment.FeatureExpectedIdentity) {
+	if !slices.Contains(build.Features, deployment.FeatureExpectedIdentity) || !slices.Contains(build.Features, deployment.FeatureRestoreOutcome) {
 		return &jobs.CodedError{Code: "server_update_required", Message: "This Server release cannot restore another installation's identity. Install the current release first"}
 	}
 	record := &recoveryRecord{RecoveryTransaction{
@@ -490,6 +508,12 @@ func (s *Supervisor) runInstallationRestore(ctx context.Context, report *jobs.Re
 		return err
 	}
 	record.ArchiveInstallationID = plan.InstallationID
+	// Distinct identities let us distinguish a completed restore from a
+	// rollback using the Server's durable database state after a crash.
+	if _, err := uuid.Parse(plan.CurrentInstallationID); (plan.CurrentInstallationID != "" && err != nil) || plan.CurrentInstallationID == plan.InstallationID {
+		return &jobs.CodedError{Code: "recovery_unavailable", Message: "A first-run restore requires a distinct fresh installation identity"}
+	}
+	record.FreshServerInstallationID = plan.CurrentInstallationID
 	if plan.SchemaVersion > plan.BinarySchemaVersion && plan.BinarySchemaVersion > 0 {
 		return &jobs.CodedError{Code: "server_update_required", Message: "The archive is from a newer Tilecast release. Install that release first"}
 	}
@@ -514,25 +538,25 @@ func (s *Supervisor) runInstallationRestore(ctx context.Context, report *jobs.Re
 		_ = s.recoveryVault().Discard()
 		return err
 	}
-	if err := journal.Advance(record, RecoveryRestoring); err != nil {
-		return s.rollbackRecovery(ctx, report, record, err)
-	}
 	report.Phase("stopping-server", 40)
-	start, err := s.stopServerFor(ctx, report, generation)
+	_, err = s.stopServerFor(ctx, report, generation)
 	if err != nil {
 		return s.rollbackRecovery(ctx, report, record, err)
 	}
 	report.Phase(RecoveryRestoring, 50)
 	command, err := deployment.RestoreOntoFresh(record.Archive, record.ArchiveInstallationID)
 	if err != nil {
-		_ = start()
+		return s.rollbackRecovery(ctx, report, record, err)
+	}
+	if err := journal.Advance(record, RecoveryRestoring); err != nil {
 		return s.rollbackRecovery(ctx, report, record, err)
 	}
 	if _, err := s.runServerCommand(ctx, generation.Desired, project, command, func(phase string, percent int) {
 		report.Resource(state.Resource{ID: "restore", Text: phase, State: "Working", Percent: percent})
 	}); err != nil {
-		// The restore command put the fresh database back.
-		return s.rollbackRecovery(ctx, report, record, &jobs.CodedError{Code: "restore_failed", Message: "The restore failed and the fresh installation was kept", Err: err})
+		// An exit error or lost response does not establish whether the
+		// Server committed the restore. Inspect its durable outcome.
+		return s.settleRecovery(ctx, report, record, err)
 	}
 	// The fresh database is gone: the restore only goes forward now.
 	if err := journal.Decide(record, txn.Commit, RecoveryRestored); err != nil {
@@ -547,9 +571,10 @@ func (s *Supervisor) restorePlan(ctx context.Context, generation state.Generatio
 		return RestorePlanView{}, err
 	}
 	var event struct {
-		Archive              archiveSummary `json:"archive"`
-		CurrentSchemaVersion int64          `json:"currentSchemaVersion"`
-		BinarySchemaVersion  int64          `json:"binarySchemaVersion"`
+		Archive               archiveSummary `json:"archive"`
+		CurrentInstallationID string         `json:"currentInstallationId"`
+		CurrentSchemaVersion  int64          `json:"currentSchemaVersion"`
+		BinarySchemaVersion   int64          `json:"binarySchemaVersion"`
 	}
 	if err := s.runServerCommandInto(ctx, generation.Desired, project, command, &event); err != nil {
 		return RestorePlanView{}, &jobs.CodedError{Code: "archive_corrupt", Message: "The archive did not pass verification", Err: err}
@@ -561,6 +586,7 @@ func (s *Supervisor) restorePlan(ctx context.Context, generation state.Generatio
 		Archive: archive, SizeBytes: event.Archive.SizeBytes, TilecastVersion: event.Archive.TilecastVersion,
 		SchemaVersion: event.Archive.SchemaVersion, InstallationID: event.Archive.InstallationID,
 		CurrentSchemaVersion: event.CurrentSchemaVersion, BinarySchemaVersion: event.BinarySchemaVersion, CreatedAt: event.Archive.CreatedAt,
+		CurrentInstallationID: event.CurrentInstallationID,
 	}, nil
 }
 
@@ -624,7 +650,42 @@ func (s *Supervisor) finishRecovery(ctx context.Context, report *jobs.Reporter, 
 }
 
 func recoveryIncomplete(message string, err error) error {
-	return &jobs.CodedError{Code: "commit_incomplete", Message: message + ". The restored data is kept; run tilecast-admin recovery recover to finish", Err: err}
+	return &jobs.CodedError{Code: "commit_incomplete", Message: message + ". The recovery record is kept; run tilecast-admin recovery recover to finish", Err: err}
+}
+
+// settleRecovery resolves the command's ambiguous outcome without starting
+// a Server with the wrong key. Failed probes leave both journal and vault
+// intact for another recovery attempt.
+func (s *Supervisor) settleRecovery(ctx context.Context, report *jobs.Reporter, record *recoveryRecord, cause error) error {
+	ctx = context.WithoutCancel(ctx)
+	generation, err := s.store.Generation(record.Generation)
+	if err != nil {
+		return recoveryIncomplete("The deployment could not be read", err)
+	}
+	project, err := s.project(ctx, generation)
+	if err != nil {
+		return recoveryIncomplete("The deployment could not be rendered", err)
+	}
+	var status struct {
+		InstallationID *string `json:"currentInstallationId"`
+	}
+	if err := s.runServerCommandInto(ctx, generation.Desired, project, deployment.RecoverRestore(), &status); err != nil {
+		return recoveryIncomplete("The restore outcome could not be determined", err)
+	}
+	if status.InstallationID == nil {
+		return recoveryIncomplete("The restore outcome could not be determined", cause)
+	}
+	switch *status.InstallationID {
+	case record.ArchiveInstallationID:
+		if err := s.recoveryJournal().Decide(record, txn.Commit, RecoveryRestored); err != nil {
+			return recoveryIncomplete("The restore could not be recorded", err)
+		}
+		return s.finishRecovery(ctx, report, record)
+	case record.FreshServerInstallationID:
+		return s.rollbackRecovery(ctx, report, record, &jobs.CodedError{Code: "restore_failed", Message: "The restore failed and the fresh installation was kept", Err: cause})
+	default:
+		return recoveryIncomplete("The restore outcome could not be determined", cause)
+	}
 }
 
 // rollbackRecovery ends a restore that did not replace the fresh
@@ -634,7 +695,9 @@ func (s *Supervisor) rollbackRecovery(ctx context.Context, report *jobs.Reporter
 		return cause
 	}
 	ctx = context.WithoutCancel(ctx)
-	_ = s.recoveryJournal().Decide(record, txn.Rollback, "rolling-back")
+	if err := s.recoveryJournal().Decide(record, txn.Rollback, "rolling-back"); err != nil {
+		return recoveryIncomplete("The rollback decision could not be recorded", err)
+	}
 	generation, err := s.store.Generation(record.Generation)
 	if err == nil {
 		err = s.reconcileWith(ctx, report, generation, true)
@@ -672,6 +735,9 @@ func (s *Supervisor) RecoverInstallationRestoreNow(origin Origin) (state.Job, er
 		}
 		if record.Decision == txn.Commit {
 			return s.finishRecovery(ctx, report, record)
+		}
+		if record.Decision == txn.Undecided && record.Phase == RecoveryRestoring {
+			return s.settleRecovery(ctx, report, record, errors.New("restore was interrupted"))
 		}
 		return s.rollbackRecovery(ctx, report, record, &jobs.CodedError{Code: "interrupted", Message: "The restore was interrupted before it replaced the fresh installation"})
 	})
@@ -735,6 +801,13 @@ func (s *Supervisor) ImportArchive(ctx context.Context, origin Origin, name stri
 		}
 		report.Phase("verifying", 60)
 		if _, err := s.restorePlan(ctx, generation, project, name); err != nil {
+			return err
+		}
+		command, err := deployment.BackupImport(name)
+		if err != nil {
+			return err
+		}
+		if _, err := s.runServerCommand(ctx, generation.Desired, project, command, nil); err != nil {
 			return err
 		}
 		return report.Checkpoint("archive-imported")

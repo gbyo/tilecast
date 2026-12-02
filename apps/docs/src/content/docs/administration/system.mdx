@@ -66,9 +66,16 @@ machine, copy it to the host and run:
 sudo tilecast-admin recovery import /path/to/tilecast-backup.tar
 ```
 
+The import verifies the archive and adds it to the list of local backups.
+If a restore fails, you can return to the confirmation screen or exit the
+wizard. If the final connection check fails, retry it from the progress
+screen.
+
 Moving an existing Container installation to Managed (adoption) and
 returning to Container are host commands, `tilecast-admin adopt` and
-`tilecast-admin detach`. See
+`tilecast-admin detach`. Before returning to Managed with
+`tilecast-admin attach`, stop the Container project. Attach refuses a
+database schema that the saved Managed Server cannot support. See
 [Managed adoption and recovery](https://github.com/gbyo/tilecast/blob/main/docs/tilecast-managed-adoption.md).
 
 ## Network setup on Tilecast Managed

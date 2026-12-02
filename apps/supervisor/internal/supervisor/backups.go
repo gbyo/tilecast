@@ -428,6 +428,19 @@ func (s *Supervisor) EnsureClientKey() (string, error) {
 // connects to the repository or creates one, and stores the
 // configuration. A failure restores the previous credentials.
 func (s *Supervisor) ConfigureOffsite(origin Origin, change OffsiteChange) (state.Job, error) {
+	return s.configureOffsite(origin, change, "")
+}
+
+// ConfigureRecoveryOffsite rechecks the recovery session at the job
+// boundary and before committing the destination.
+func (s *Supervisor) ConfigureRecoveryOffsite(origin Origin, change OffsiteChange, token string) (state.Job, error) {
+	if change.Create || token == "" {
+		return state.Job{}, ErrRecoveryUnauthorized
+	}
+	return s.configureOffsite(origin, change, token)
+}
+
+func (s *Supervisor) configureOffsite(origin Origin, change OffsiteChange, recoveryToken string) (state.Job, error) {
 	if err := change.validate(s.ApprovedRoots()); err != nil {
 		return state.Job{}, err
 	}
@@ -435,6 +448,11 @@ func (s *Supervisor) ConfigureOffsite(origin Origin, change OffsiteChange) (stat
 		return state.Job{}, restic.ErrUnavailable
 	}
 	return s.jobs.Start(jobs.Request{Kind: JobBackupDestination, Requester: origin.Requester, Actor: origin.Actor}, func(ctx context.Context, report *jobs.Reporter) error {
+		if recoveryToken != "" {
+			if err := s.AuthorizeRecoveryRequest(ctx, recoveryToken); err != nil {
+				return err
+			}
+		}
 		if err := s.pendingTransaction(txnNetwork, txnSettings); err != nil {
 			return err
 		}
@@ -501,6 +519,12 @@ func (s *Supervisor) ConfigureOffsite(origin Origin, change OffsiteChange) (stat
 			return resticError("repository_unavailable", "The repository could not be opened", err)
 		}
 		config.RepositoryID = id
+		if recoveryToken != "" {
+			if err := s.AuthorizeRecoveryRequest(ctx, recoveryToken); err != nil {
+				restore()
+				return err
+			}
+		}
 		if err := s.store.PutRecord(state.RecordBackupDestination, config); err != nil {
 			restore()
 			return err

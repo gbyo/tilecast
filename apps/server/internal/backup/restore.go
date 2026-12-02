@@ -111,7 +111,7 @@ func checkIdentity(plan RestorePlan, opts ApplyOptions, fresh bool) error {
 		if plan.Manifest.InstallationID != opts.ExpectInstallationID {
 			return ErrUnexpectedIdentity
 		}
-		if plan.IdentityMismatch && !fresh {
+		if !fresh {
 			return ErrNotFresh
 		}
 		return nil
@@ -169,7 +169,7 @@ func Apply(ctx context.Context, opts ApplyOptions) (ApplyResult, error) {
 		return ApplyResult{}, err
 	}
 	fresh := false
-	if plan.IdentityMismatch && opts.ExpectInstallationID != "" && opts.DB != nil {
+	if opts.ExpectInstallationID != "" && opts.DB != nil {
 		var users int64
 		if err := opts.DB.QueryRow(ctx, `SELECT count(*) FROM users`).Scan(&users); err != nil {
 			return ApplyResult{}, fmt.Errorf("count accounts: %w", err)
@@ -232,7 +232,10 @@ func Apply(ctx context.Context, opts ApplyOptions) (ApplyResult, error) {
 	opts.Progress("validating", 90)
 	if err := validateRestoredState(ctx, opts, manifest); err != nil {
 		fileErr := rollbackActivatedFiles(opts.MediaRoot, opts.UpdatesRoot)
-		dbErr := rollbackDatabase(ctx, opts.DatabaseURL)
+		var dbErr error
+		if fileErr == nil {
+			dbErr = rollbackDatabase(ctx, opts.DatabaseURL)
+		}
 		cleanupStaging(opts.MediaRoot, opts.UpdatesRoot)
 		if fileErr != nil || dbErr != nil {
 			return ApplyResult{}, fmt.Errorf("post-restore validation failed (%v) and rollback also reported errors (files: %v, database: %v): %w", err, fileErr, dbErr, ErrRollbackFailed)
@@ -242,8 +245,17 @@ func Apply(ctx context.Context, opts ApplyOptions) (ApplyResult, error) {
 
 	opts.Progress("finalizing", 96)
 	if err := finalizeDatabase(ctx, opts.DatabaseURL); err != nil {
-		// The restored state is active and valid; only cleanup failed.
-		opts.Logger.Error("restore succeeded but dropping the pre-restore schema failed", "error", err)
+		// The pre-restore schema is the durable rollback signal. Do not
+		// delete the previous files until the database commit has succeeded.
+		recovered, recoverErr := RecoverInterrupted(context.WithoutCancel(ctx), opts.DatabaseURL, opts.MediaRoot, opts.UpdatesRoot, opts.Logger)
+		if recoverErr != nil {
+			return ApplyResult{}, fmt.Errorf("finalize restore (%v); determine outcome: %w", err, recoverErr)
+		}
+		if recovered {
+			return ApplyResult{}, fmt.Errorf("finalize restore; previous state restored: %w", err)
+		}
+		// The DROP committed, but its response was lost. Keep the validated
+		// restored state.
 	}
 	finalizeActivatedFiles(opts.MediaRoot, opts.UpdatesRoot)
 	opts.Progress("complete", 100)
@@ -584,11 +596,11 @@ func RecoverInterrupted(ctx context.Context, databaseURL, mediaRoot, updatesRoot
 	}
 	if pending {
 		logger.Warn("found an interrupted restore; rolling back to the previous state")
+		if err := rollbackActivatedFiles(mediaRoot, updatesRoot); err != nil {
+			return false, fmt.Errorf("file rollback failed: %w", err)
+		}
 		if err := rollbackDatabase(ctx, databaseURL); err != nil {
 			return false, err
-		}
-		if err := rollbackActivatedFiles(mediaRoot, updatesRoot); err != nil {
-			return true, fmt.Errorf("database was rolled back but file rollback failed: %w", err)
 		}
 		cleanupStaging(mediaRoot, updatesRoot)
 		return true, nil
