@@ -31,6 +31,30 @@ func DefaultPolicy() Policy {
 	}}
 }
 
+// ValidateDesired checks the typed state and the approved image repositories
+// before a generation can be committed. Render checks the loaded model too.
+func (p Policy) ValidateDesired(desired DesiredState) error {
+	if err := desired.Validate(); err != nil {
+		return err
+	}
+	for _, target := range []struct{ name, image string }{
+		{ServiceServer, desired.Images.Server},
+		{ServicePostgres, desired.Images.Postgres},
+	} {
+		if err := checkImageRepository(target.name, target.image, p.Repositories[target.name]); err != nil {
+			return fmt.Errorf("%w: %v", ErrInvalid, err)
+		}
+	}
+	return nil
+}
+
+func checkImageRepository(name, image, repository string) error {
+	if repository == "" || Repository(image) != repository {
+		return fmt.Errorf("%s image repository %q is not approved", name, Repository(image))
+	}
+	return nil
+}
+
 // serviceVolumes maps each service to the only named volume and target it
 // may mount.
 var serviceVolumes = map[string]map[string]string{
@@ -131,8 +155,8 @@ func checkService(name string, service types.ServiceConfig, image, repository st
 	if service.Image != image {
 		add("%s image %q is not the desired image", name, service.Image)
 	}
-	if repository == "" || Repository(service.Image) != repository {
-		add("%s image repository %q is not approved", name, Repository(service.Image))
+	if err := checkImageRepository(name, service.Image, repository); err != nil {
+		add("%v", err)
 	}
 	if service.Build != nil {
 		add("%s must not build an image", name)

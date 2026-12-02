@@ -119,6 +119,10 @@ func (s *Supervisor) project(ctx context.Context, generation state.Generation) (
 // Reconcile starts a job that makes the host match the desired generation.
 // The job is idempotent: it changes only what differs.
 func (s *Supervisor) Reconcile(requester string) (state.Job, error) {
+	return s.reconcileJob(requester, "")
+}
+
+func (s *Supervisor) reconcileJob(requester, afterJob string) (state.Job, error) {
 	generation, err := s.store.Desired()
 	if errors.Is(err, state.ErrNotFound) {
 		return state.Job{}, ErrNoDeployment
@@ -126,7 +130,7 @@ func (s *Supervisor) Reconcile(requester string) (state.Job, error) {
 	if err != nil {
 		return state.Job{}, err
 	}
-	return s.jobs.Start(jobs.Request{Kind: JobReconcile, Requester: requester, Generation: generation.Number}, func(ctx context.Context, report *jobs.Reporter) error {
+	return s.jobs.Start(jobs.Request{Kind: JobReconcile, Requester: requester, Generation: generation.Number, AfterJob: afterJob}, func(ctx context.Context, report *jobs.Reporter) error {
 		return s.reconcile(ctx, report, generation)
 	})
 }
@@ -147,6 +151,9 @@ func (s *Supervisor) reconcile(ctx context.Context, report *jobs.Reporter, gener
 	report.Phase("apply", 10)
 	if err := s.engine.Apply(ctx, project, progressReporter{report: report}, s.ApplyTimeout); err != nil {
 		_ = s.store.MarkApplied(generation.Number, false)
+		if errors.Is(err, runtime.ErrNotManaged) {
+			return &jobs.CodedError{Code: "project_conflict", Message: "A foreign container claims the managed project; adopt the installation or remove that container first", Err: err}
+		}
 		return &jobs.CodedError{Code: "apply_failed", Message: "The managed services did not start", Err: err}
 	}
 	if err := report.Checkpoint(CheckpointPulledUp); err != nil {
@@ -249,6 +256,9 @@ func (s *Supervisor) ServiceAction(kind, requester string, services []string) (s
 			err = s.engine.Restart(ctx, project, services, progress)
 		}
 		if err != nil {
+			if errors.Is(err, runtime.ErrNotManaged) {
+				return &jobs.CodedError{Code: "project_conflict", Message: "A foreign container claims the managed project; adopt the installation or remove that container first", Err: err}
+			}
 			return &jobs.CodedError{Code: kind + "_failed", Message: "The service operation failed", Err: err}
 		}
 		return report.Checkpoint(kind + "-done")
@@ -287,7 +297,8 @@ func (s *Supervisor) InterruptUnfinished() error {
 }
 
 // Recover runs in the background after startup job recovery. When a
-// deployment exists, it waits for Docker and queues a reconcile.
+// deployment exists, it waits for Docker and retries transient reconcile
+// failures until recovery succeeds or another maintenance job supersedes it.
 func (s *Supervisor) Recover(ctx context.Context) {
 	if _, err := s.store.Desired(); err != nil {
 		if !errors.Is(err, state.ErrNotFound) {
@@ -296,33 +307,73 @@ func (s *Supervisor) Recover(ctx context.Context) {
 		return
 	}
 	backoff := 5 * time.Second
-	for {
-		if _, err := s.engine.Info(ctx); err == nil {
-			break
-		} else {
-			s.logger.Warn("Docker Engine is not available; reconcile waits", "error", err, "retry", backoff)
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(backoff):
-		}
-		backoff = min(backoff*2, 5*time.Minute)
-	}
+	var previousJob string
 	for ctx.Err() == nil {
-		_, err := s.Reconcile("supervisor")
-		if err == nil {
+		if _, err := s.engine.Info(ctx); err != nil {
+			s.logger.Warn("Docker Engine is not available; reconcile waits", "error", err, "retry", backoff)
+			if !waitRecovery(ctx, backoff) {
+				return
+			}
+			backoff = min(backoff*2, 5*time.Minute)
+			continue
+		}
+		job, err := s.reconcileJob("supervisor", previousJob)
+		if errors.Is(err, jobs.ErrSuperseded) {
 			return
 		}
-		if !errors.Is(err, jobs.ErrBusy) {
+		if errors.Is(err, jobs.ErrBusy) {
+			if !waitRecovery(ctx, time.Second) {
+				return
+			}
+			continue
+		}
+		if err != nil {
 			s.logger.Error("start recovery reconcile", "error", err)
 			return
 		}
-		select {
-		case <-ctx.Done():
+		job, err = s.waitRecoveryJob(ctx, job.ID)
+		if err != nil {
+			if ctx.Err() == nil {
+				s.logger.Error("read recovery job", "error", err)
+			}
 			return
-		case <-time.After(time.Second):
 		}
+		// Render and ownership errors require an operator, not repeated
+		// attempts. Image pulls, Docker access and readiness can recover.
+		if job.Status != state.JobFailed || job.Error == nil || !slices.Contains(
+			[]string{"docker_unavailable", "apply_failed", "verify_failed"}, job.Error.Code) {
+			return
+		}
+		previousJob = job.ID
+		s.logger.Warn("recovery reconcile failed; retrying", "job", job.ID, "code", job.Error.Code, "retry", backoff)
+		if !waitRecovery(ctx, backoff) {
+			return
+		}
+		backoff = min(backoff*2, 5*time.Minute)
+	}
+}
+
+func (s *Supervisor) waitRecoveryJob(ctx context.Context, id string) (state.Job, error) {
+	for ctx.Err() == nil {
+		job, err := s.store.Job(id)
+		if err != nil || job.Finished() {
+			return job, err
+		}
+		if !waitRecovery(ctx, time.Second) {
+			break
+		}
+	}
+	return state.Job{}, ctx.Err()
+}
+
+func waitRecovery(ctx context.Context, delay time.Duration) bool {
+	timer := time.NewTimer(delay)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return false
+	case <-timer.C:
+		return ctx.Err() == nil
 	}
 }
 

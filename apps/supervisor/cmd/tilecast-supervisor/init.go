@@ -154,7 +154,7 @@ func initialize(cmd *cobra.Command, global *globalOptions, options *initOptions)
 		fmt.Fprintf(out, "Verified Tilecast %s (%s) from the signed release metadata.\n", inventory.Version, inventory.Channel)
 		fmt.Fprintf(out, "Verified the Server image attestation from %s.\n", provenance.Signer)
 	}
-	if err := desired.Validate(); err != nil {
+	if err := deployment.DefaultPolicy().ValidateDesired(desired); err != nil {
 		return err
 	}
 

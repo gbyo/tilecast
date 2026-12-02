@@ -117,7 +117,7 @@ type Progress interface {
 // creates or recreates only the containers whose configuration differs, and
 // waits until every service is running and healthy.
 func (e *Engine) Apply(ctx context.Context, project *types.Project, progress Progress, timeout time.Duration) error {
-	service, err := e.compose(progress)
+	service, err := e.compose(project.Name, progress, nil)
 	if err != nil {
 		return err
 	}
@@ -133,7 +133,7 @@ func (e *Engine) Apply(ctx context.Context, project *types.Project, progress Pro
 		Create: api.CreateOptions{
 			Recreate:             api.RecreateDiverged,
 			RecreateDependencies: api.RecreateDiverged,
-			RemoveOrphans:        true,
+			RemoveOrphans:        false,
 			Inherit:              true,
 			QuietPull:            true,
 		},
@@ -156,7 +156,7 @@ func (e *Engine) Start(ctx context.Context, project *types.Project, services []s
 	if err != nil {
 		return err
 	}
-	service, err := e.compose(progress)
+	service, err := e.compose(project.Name, progress, nil)
 	if err != nil {
 		return err
 	}
@@ -211,7 +211,11 @@ func (e *Engine) Restart(ctx context.Context, project *types.Project, services [
 	if _, err := scope(project, services); err != nil {
 		return err
 	}
-	service, err := e.compose(progress)
+	targets := services
+	if len(targets) == 0 {
+		targets = deployment.Services
+	}
+	service, err := e.compose(project.Name, progress, targets)
 	if err != nil {
 		return err
 	}
@@ -221,7 +225,7 @@ func (e *Engine) Restart(ctx context.Context, project *types.Project, services [
 // Down removes the containers and networks of the project. It never removes
 // volumes or images. Tests and the Container exit path use it.
 func (e *Engine) Down(ctx context.Context, project *types.Project, progress Progress) error {
-	service, err := e.compose(progress)
+	service, err := e.compose(project.Name, progress, nil)
 	if err != nil {
 		return err
 	}
@@ -336,7 +340,7 @@ func (e *Engine) ProjectContainers(ctx context.Context, projectName string) (man
 	return managed, foreign, nil
 }
 
-func (e *Engine) compose(progress Progress) (api.Compose, error) {
+func (e *Engine) compose(project string, progress Progress, restartTargets []string) (api.Compose, error) {
 	options := []compose.Option{
 		// The Supervisor never answers an interactive question.
 		compose.WithPrompt(func(string, bool) (bool, error) { return false, nil }),
@@ -345,7 +349,12 @@ func (e *Engine) compose(progress Progress) (api.Compose, error) {
 	if progress != nil {
 		options = append(options, compose.WithEventProcessor(eventBridge{progress: progress}))
 	}
-	service, err := compose.NewComposeService(e.cli, options...)
+	// Guard the actual container snapshots used by Compose to plan changes,
+	// not just the Supervisor's earlier project-wide preflight.
+	cli := &projectCLI{Cli: e.cli, api: &projectClient{
+		APIClient: e.api, project: project, restartTargets: restartTargets,
+	}}
+	service, err := compose.NewComposeService(cli, options...)
 	if err != nil {
 		return nil, fmt.Errorf("create Compose service: %w", err)
 	}

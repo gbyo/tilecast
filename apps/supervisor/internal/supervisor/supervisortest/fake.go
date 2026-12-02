@@ -25,14 +25,16 @@ import (
 
 // Engine records calls and reports configurable results.
 type Engine struct {
-	mu        sync.Mutex
-	Calls     []string
-	Projects  []*types.Project
-	ApplyErr  error
-	Foreign   []string
-	Running   bool
-	Block     chan struct{}
-	InfoError error
+	mu       sync.Mutex
+	Calls    []string
+	Projects []*types.Project
+	ApplyErr error
+	// ApplyErrors overrides ApplyErr for successive calls, including nil.
+	ApplyErrors []error
+	Foreign     []string
+	Running     bool
+	Block       chan struct{}
+	InfoError   error
 }
 
 func (e *Engine) record(call string) {
@@ -71,12 +73,17 @@ func (e *Engine) Apply(ctx context.Context, project *types.Project, progress run
 		}
 	}
 	progress.Resource("Container tilecast-server-1", "", "Started", "", "Done", 100)
-	if e.ApplyErr != nil {
-		return e.ApplyErr
-	}
 	e.mu.Lock()
+	defer e.mu.Unlock()
+	err := e.ApplyErr
+	if len(e.ApplyErrors) > 0 {
+		err = e.ApplyErrors[0]
+		e.ApplyErrors = e.ApplyErrors[1:]
+	}
+	if err != nil {
+		return err
+	}
 	e.Running = true
-	e.mu.Unlock()
 	return nil
 }
 

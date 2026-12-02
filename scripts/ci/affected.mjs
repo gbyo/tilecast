@@ -439,6 +439,22 @@ export function linuxReleaseContractRequired(paths, { full = false } = {}) {
   });
 }
 
+// The production Server embeds Browser Player. Track its actual build
+// inputs separately from the browser test lane (which includes Companion
+// extension tests and Runtime conformance fixtures).
+function browserImageInput(path) {
+  if (
+    /\.(?:test|spec)\.[^/]+$|\/(?:__tests__|test-support|tests?|e2e|conformance)\//.test(
+      path,
+    ) ||
+    /\/(?:vitest\.config|vite\.conformance\.config)\.[^/]+$/.test(path)
+  )
+    return false;
+  return /^(apps\/player-web|packages\/(player-runtime|player-activity|player-active-hours|companion-protocol))\//.test(
+    path,
+  );
+}
+
 export function affected(
   paths,
   { full = false, fullEdge = false, cwd = repoRoot } = {},
@@ -455,6 +471,7 @@ export function affected(
       selected.add("docs");
       continue;
     }
+    if (browserImageInput(path)) selected.add("container");
     const crate = path.match(/^(crates\/player-[^/]+)\//)?.[1];
     let matched = playerCrates.has(crate);
     if (matched) selected.add("player_core");

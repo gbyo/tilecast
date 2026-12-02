@@ -66,7 +66,7 @@ Player development and platform-specific details live in [`apps/`](apps/) and [`
 
 ## Run Tilecast
 
-You need Docker Engine and Docker Compose v2. For a new installation with Bash, curl, and OpenSSL, run:
+You need Docker Engine and Docker Compose v2. For the default installer setup, use a local Docker Engine 28.0.0 or later and a Compose version that supports `up --wait --wait-timeout`. For a new installation with Bash, curl, and OpenSSL, run:
 
 ```sh
 curl -fsSL https://tilecast.org/install.sh -o tilecast-install.sh && bash tilecast-install.sh
