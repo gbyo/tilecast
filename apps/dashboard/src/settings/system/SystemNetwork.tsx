@@ -12,7 +12,7 @@ import { installationQueries } from "../../data/installation";
 import { apiErrorMessage, useFormatLocale } from "../../i18n";
 import { formatDateTime } from "../../lib/dateTime";
 import { Alert, AlertDescription, AlertTitle } from "../../components/ui/alert";
-import { Button } from "../../components/ui/button";
+import { Button, buttonVariants } from "../../components/ui/button";
 import {
   Tabs,
   TabsContent,
@@ -167,20 +167,15 @@ function ManagedNetwork() {
           <AlertTitle>{t("network.pending.applyingTitle")}</AlertTitle>
           <AlertDescription className="grid gap-2">
             <p className="break-all">{proposed.origin}</p>
-            <Button
-              className="w-fit"
-              nativeButton={false}
-              render={
-                <a
-                  href={proposed.origin + NETWORK_PATH}
-                  target="_blank"
-                  rel="noopener"
-                />
-              }
+            <a
+              className={buttonVariants({ className: "w-fit" })}
+              href={proposed.origin + NETWORK_PATH}
+              target="_blank"
+              rel="noopener"
             >
               <ExternalLink aria-hidden="true" />
               {t("network.pending.open")}
-            </Button>
+            </a>
           </AlertDescription>
         </Alert>
       ) : null}
