@@ -1,3 +1,4 @@
+import { newUuid } from "../../lib/uuid";
 import { formatDurationClock } from "../../lib/formatDuration";
 import { formatBytes } from "../../lib/formatBytes";
 import { FileUp, RotateCcw, Upload, X } from "lucide-react";
@@ -216,7 +217,7 @@ export function MediaUploadPanel({
   );
 
   const upload = useCallback(
-    async (file: File, id: string = crypto.randomUUID()) => {
+    async (file: File, id: string = newUuid()) => {
       const mimeType = file.type || "application/octet-stream";
       setUploads((current) => {
         const next: MediaUpload = { id, file, uploaded: 0, state: "waiting" };
@@ -344,7 +345,8 @@ export function MediaUploadPanel({
         <Button
           type="button"
           variant="outline"
-          disabled={destination === null}
+          disabled={destination === null || nativeIntake.busy}
+          aria-busy={nativeIntake.busy || undefined}
           onClick={() => {
             if (!nativeIntake.available) {
               input.current?.click();

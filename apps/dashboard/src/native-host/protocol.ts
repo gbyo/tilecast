@@ -19,6 +19,8 @@ export type NativeCapabilities = {
   nativePresentations: boolean;
   /** The host presents the system share sheet for system/share. */
   systemShare: boolean;
+  /** The host stages a bounded file export for the system share sheet. */
+  systemFileExport?: boolean;
   /** The host performs standard system feedback for system/haptic. */
   systemHaptics: boolean;
   /** The host scans one QR code for system/scan-qr. */
@@ -83,13 +85,20 @@ export const PRESENTATION_ROOT = "/__native/modal";
 /** compact and full are defined; a host shows any other size as full. */
 export type PresentationSize = "compact" | "full";
 
-export type PresentationAction = { id: string; label: string; icon: string };
+export type PresentationAction = {
+  id: string;
+  label: string;
+  icon: string;
+  disabled?: boolean;
+  busy?: boolean;
+};
 
 export type PresentationMenuItem = {
   id: string;
   label: string;
   icon?: string;
   disabled?: boolean;
+  busy?: boolean;
 };
 
 /** A complete snapshot of the native header. It replaces the last one. */
@@ -167,6 +176,11 @@ export type SystemMapPayload = {
 };
 
 export type MediaIntakeKind = "image" | "video";
+
+export type FileExportPayload =
+  | { requestId: string; operation: "start"; filename: string }
+  | { requestId: string; operation: "append"; data: string }
+  | { requestId: string; operation: "finish" | "cancel" };
 
 export type MediaIntakePayload = {
   requestId: string;
@@ -266,8 +280,9 @@ export type FrontendToNativePayloads = {
   "system/share": SystemSharePayload;
   /** Main page: whether the host can start media intake now. */
   "system/media-intake-status": Record<string, never>;
-  /** Main page: choose media with system pickers and upload it natively. */
+  /** Either attached page: choose media with system pickers and upload it natively. */
   "system/media-intake": MediaIntakePayload;
+  "system/file-export": FileExportPayload;
   /** Either page: scan one QR code. The host answers system/qr-scan-result. */
   "system/scan-qr": QrScanRequestPayload;
   /** Main page: present bounded geographic points in the host's native map. */
@@ -361,7 +376,8 @@ function isObject(value: unknown): value is JsonObject {
 }
 
 function onlyKeys(value: JsonObject, allowed: readonly string[]) {
-  return Object.keys(value).every((key) => allowed.includes(key));
+  const permitted = new Set(allowed);
+  return Object.keys(value).every((key) => permitted.has(key));
 }
 
 function isBoundedString(value: unknown, max: number): value is string {
@@ -894,6 +910,9 @@ export function decodeHostConfig(
       authLifecycle: capabilities.authLifecycle === true,
       nativePresentations: capabilities.nativePresentations === true,
       systemShare: capabilities.systemShare === true,
+      ...(capabilities.systemFileExport === true
+        ? { systemFileExport: true }
+        : {}),
       systemHaptics: capabilities.systemHaptics === true,
       systemQrScanner: capabilities.systemQrScanner === true,
       systemMap: capabilities.systemMap === true,

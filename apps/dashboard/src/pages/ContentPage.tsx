@@ -1,3 +1,4 @@
+import { newUuid } from "../lib/uuid";
 import { contentKeys, contentQueries } from "../data/content";
 
 import { formatDurationClock } from "../lib/formatDuration";
@@ -399,7 +400,7 @@ export function ContentPage() {
       ) as SavedUpload[];
       return saved.map((item) => ({
         ...item,
-        localId: item.sessionId ?? crypto.randomUUID(),
+        localId: item.sessionId ?? newUuid(),
         state: "failed",
         error: t("media.upload.resumePrompt"),
       }));
@@ -561,7 +562,7 @@ export function ContentPage() {
     );
 
   const uploadFile = async (file: File, resume?: QueueItem) => {
-    const localId = resume?.localId ?? crypto.randomUUID();
+    const localId = resume?.localId ?? newUuid();
     if (
       resume &&
       (file.name !== resume.filename || file.size !== resume.sizeBytes)
@@ -2641,10 +2642,10 @@ export function useMediaAssetDetails({
   const queryClient = useQueryClient();
   const [name, setName] = useState(asset.name);
   const [description, setDescription] = useState(asset.description);
-  const [availableFrom, setAvailableFrom] = useState(
+  const [availableFrom, setAvailableFrom] = useState(() =>
     rfc3339ToLocalDateTime(asset.availableFrom),
   );
-  const [expiresAt, setExpiresAt] = useState(
+  const [expiresAt, setExpiresAt] = useState(() =>
     rfc3339ToLocalDateTime(asset.expiresAt),
   );
   const mutation = useMutation({

@@ -19,16 +19,18 @@
 //! version directory is never overwritten and never changed.
 
 use std::collections::BTreeSet;
+use std::fs::File;
 use std::io::{Read, Write as _};
-use std::os::unix::fs::{DirBuilderExt as _, OpenOptionsExt as _, PermissionsExt as _};
+use std::os::unix::fs::{DirBuilderExt as _, MetadataExt as _, OpenOptionsExt as _, PermissionsExt as _};
 use std::path::{Component, Path, PathBuf};
 
 use sha2::{Digest as _, Sha256};
 
+use crate::desktop::{CONFIG_NAME, CONNECTOR_UNIT, DesktopProfile, RENDERER_UNIT, SOCKET_OWNER_DROP_IN, SOCKET_UNIT};
 use crate::manifest::{
-    KEY_OVERRIDE_FILE, MANIFEST_NAME, MAX_FILES, REQUIRED_UNITS, REQUIRED_USER_UNITS, ReleaseError, ReleaseFile,
-    SIGNATURE_NAME, SYSTEM_UNITS_DIR, USER_UNIT_ENABLED, USER_UNITS_DIR, VerifiedRelease, hex, is_version_name,
-    trusted_key, verify_manifest,
+    DESKTOP_UNITS, DESKTOP_UNITS_DIR, KEY_OVERRIDE_FILE, MANIFEST_NAME, MAX_FILES, REQUIRED_UNITS, REQUIRED_USER_UNITS,
+    ReleaseError, ReleaseFile, SIGNATURE_NAME, SYSTEM_UNITS_DIR, USER_UNIT_ENABLED, USER_UNITS_DIR, VerifiedRelease,
+    hex, is_packaged_system_file, is_version_name, trusted_key, verify_manifest,
 };
 
 /// Space kept free on the install filesystem after a release is staged.
@@ -47,6 +49,7 @@ pub struct Layout {
     /// Units for every user manager (`systemctl --global` scope).
     pub user_unit_dir: PathBuf,
     pub key_override: PathBuf,
+    pub desktop_config: PathBuf,
 }
 
 impl Layout {
@@ -60,6 +63,7 @@ impl Layout {
             modules_load_dir: PathBuf::from("/usr/lib/modules-load.d"),
             user_unit_dir: PathBuf::from("/etc/systemd/user"),
             key_override: PathBuf::from(KEY_OVERRIDE_FILE),
+            desktop_config: Path::new("/etc/tilecast-edge").join(CONFIG_NAME),
         }
     }
 
@@ -75,6 +79,35 @@ impl Layout {
 
     pub fn key(&self) -> Result<[u8; 32], ReleaseError> {
         trusted_key(&self.key_override)
+    }
+
+    pub fn desktop_profile(&self) -> Result<Option<DesktopProfile>, ReleaseError> {
+        let profile = DesktopProfile::read(&self.desktop_config)?;
+        if let Some(profile) = &profile {
+            let expected = profile.socket_owner_drop_in();
+            let path = self.unit_dir.join(SOCKET_OWNER_DROP_IN);
+            let (file, _) = edge_platform::fs::open_regular_no_links(&path, expected.len() as u64)?
+                .ok_or(ReleaseError::DesktopProfile("desktop socket UID drop-in is missing or invalid"))?;
+            let metadata = file.metadata()?;
+            let mut bytes = Vec::new();
+            file.take(expected.len() as u64 + 1).read_to_end(&mut bytes)?;
+            if metadata.uid() != 0 || metadata.mode() & 0o022 != 0 || bytes != expected.as_bytes() {
+                return Err(ReleaseError::DesktopProfile(
+                    "desktop socket UID drop-in is inconsistent with the profile",
+                ));
+            }
+        } else {
+            // A missing desktop configuration must never turn a provisioned
+            // screen into a DRM installation during an update or recovery.
+            match self.unit_dir.join(SOCKET_UNIT).symlink_metadata() {
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                Err(error) => return Err(error.into()),
+                Ok(_) => {
+                    return Err(ReleaseError::DesktopProfile("desktop socket is installed but its profile is missing"));
+                }
+            }
+        }
+        Ok(profile)
     }
 }
 
@@ -111,6 +144,30 @@ pub fn install_with_key(
 ) -> Result<(InstallOutcome, VerifiedRelease), ReleaseError> {
     let previous = current_version(layout);
     let (staged, release) = stage_from_dir(source, layout, key)?;
+    activate_install(layout, key, previous, staged, release)
+}
+
+/// Install an already downloaded archive with the same verified staging and
+/// activation used by an unpacked installation. The open file must be private
+/// to the caller for the duration of both verification and extraction.
+pub fn install_archive(
+    archive: &mut File,
+    envelope: &crate::envelope::VerifiedEnvelope,
+    layout: &Layout,
+    key: &[u8; 32],
+) -> Result<(InstallOutcome, VerifiedRelease), ReleaseError> {
+    let previous = current_version(layout);
+    let (staged, release) = crate::archive::stage_from_archive(archive, envelope, layout, key)?;
+    activate_install(layout, key, previous, staged, release)
+}
+
+fn activate_install(
+    layout: &Layout,
+    key: &[u8; 32],
+    previous: Option<String>,
+    staged: StageOutcome,
+    release: VerifiedRelease,
+) -> Result<(InstallOutcome, VerifiedRelease), ReleaseError> {
     activate(layout, staged.version(), key)?;
     let outcome = match staged {
         StageOutcome::Staged { version } => InstallOutcome::Installed { version, previous },
@@ -130,7 +187,7 @@ pub fn stage_from_dir(
     let outcome = stage_with(&release, layout, key, |staging| {
         for file in &release.manifest.files {
             let path = source.join(&file.path);
-            let input = if file.path.starts_with("packaging/") {
+            let input = if is_packaged_system_file(&file.path) {
                 edge_platform::fs::open_regular_no_links(&path, file.size)?
             } else {
                 edge_platform::fs::open_regular(&path, file.size)?
@@ -348,10 +405,14 @@ pub fn current_version(layout: &Layout) -> Option<String> {
 fn system_files<'a>(
     layout: &'a Layout,
     release: &'a VerifiedRelease,
+    desktop: bool,
 ) -> impl Iterator<Item = (&'a ReleaseFile, &'a Path, &'a str)> {
-    release.manifest.files.iter().filter_map(|file| {
+    release.manifest.files.iter().filter_map(move |file| {
         let (source, name) = file.path.rsplit_once('/')?;
         let destination = match (source, name) {
+            (SYSTEM_UNITS_DIR, RENDERER_UNIT) if desktop => return None,
+            (DESKTOP_UNITS_DIR, RENDERER_UNIT | SOCKET_UNIT) if desktop => &layout.unit_dir,
+            (DESKTOP_UNITS_DIR, CONNECTOR_UNIT) if desktop => &layout.user_unit_dir,
             (SYSTEM_UNITS_DIR, _) => &layout.unit_dir,
             (USER_UNITS_DIR, _) => &layout.user_unit_dir,
             ("packaging/sysusers.d", "tilecast-edge.conf") => &layout.sysusers_dir,
@@ -362,6 +423,13 @@ fn system_files<'a>(
         };
         Some((file, destination.as_path(), name))
     })
+}
+
+fn require_profile_files(desktop: bool, release: &VerifiedRelease) -> Result<(), ReleaseError> {
+    if desktop && DESKTOP_UNITS.iter().any(|path| release.manifest.file(path).is_none()) {
+        return Err(ReleaseError::DesktopProfile("the release does not carry the selected desktop profile"));
+    }
+    Ok(())
 }
 
 fn matches_system_file(path: &Path, file: &ReleaseFile) -> Result<bool, ReleaseError> {
@@ -375,7 +443,10 @@ pub fn check_new_unit_destinations(
     release: &VerifiedRelease,
     previous: &VerifiedRelease,
 ) -> Result<(), ReleaseError> {
-    for (file, dir, name) in system_files(layout, release) {
+    let desktop = layout.desktop_profile()?.is_some();
+    require_profile_files(desktop, previous)?;
+    require_profile_files(desktop, release)?;
+    for (file, dir, name) in system_files(layout, release, desktop) {
         let required = if dir == layout.unit_dir {
             REQUIRED_UNITS
         } else if dir == layout.user_unit_dir {
@@ -400,8 +471,10 @@ pub fn check_new_unit_destinations(
 /// Copies system files named by the verified manifest. Rechecks the bytes
 /// that actually go to the fixed system directories.
 pub fn install_system_files(layout: &Layout, release: &VerifiedRelease) -> Result<(), ReleaseError> {
+    let desktop = layout.desktop_profile()?.is_some();
+    require_profile_files(desktop, release)?;
     let release_dir = layout.version_dir(&release.manifest.version_name);
-    for (file, dir, name) in system_files(layout, release) {
+    for (file, dir, name) in system_files(layout, release, desktop) {
         let source = release_dir.join(&file.path);
         let bytes = edge_platform::fs::read_regular(&source, file.size)?
             .ok_or_else(|| ReleaseError::FileUnavailable(file.path.clone()))?;
@@ -419,10 +492,13 @@ fn obsolete_units<'a>(
     layout: &'a Layout,
     outgoing: &'a VerifiedRelease,
     incoming: &'a VerifiedRelease,
-) -> impl Iterator<Item = (&'a ReleaseFile, &'a Path, &'a str)> {
-    system_files(layout, outgoing).filter(|(file, dir, _)| {
+) -> Result<impl Iterator<Item = (&'a ReleaseFile, &'a Path, &'a str)>, ReleaseError> {
+    let desktop = layout.desktop_profile()?.is_some();
+    require_profile_files(desktop, outgoing)?;
+    require_profile_files(desktop, incoming)?;
+    Ok(system_files(layout, outgoing, desktop).filter(|(file, dir, _)| {
         (*dir == layout.unit_dir || *dir == layout.user_unit_dir) && incoming.manifest.file(&file.path).is_none()
-    })
+    }))
 }
 
 /// Returns obsolete system units the helper installed and can stop. Stop
@@ -433,7 +509,7 @@ pub fn obsolete_system_units<'a>(
     incoming: &'a VerifiedRelease,
 ) -> Result<Vec<&'a str>, ReleaseError> {
     let mut names = Vec::new();
-    for (file, dir, name) in obsolete_units(layout, outgoing, incoming) {
+    for (file, dir, name) in obsolete_units(layout, outgoing, incoming)? {
         if dir == layout.unit_dir && matches_system_file(&dir.join(name), file)? {
             names.push(name);
         }
@@ -449,7 +525,7 @@ pub fn remove_obsolete_units(
     outgoing: &VerifiedRelease,
     incoming: &VerifiedRelease,
 ) -> Result<(), ReleaseError> {
-    for (file, dir, name) in obsolete_units(layout, outgoing, incoming) {
+    for (file, dir, name) in obsolete_units(layout, outgoing, incoming)? {
         let path = dir.join(name);
         if matches_system_file(&path, file)? {
             std::fs::remove_file(path)?;
@@ -602,6 +678,7 @@ pub fn free_bytes(path: &Path) -> std::io::Result<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::manifest::{DESKTOP_CONNECTOR, DESKTOP_UNITS};
     use crate::testing::{Signer, layout, rehash};
 
     #[test]
@@ -621,6 +698,110 @@ mod tests {
 
         install_with_key(&source, &layout, &signer.public()).unwrap();
         assert_eq!(std::fs::read(target).unwrap(), packaged);
+    }
+
+    fn write_desktop_release(signer: &Signer, source: &Path, version: &str) {
+        signer.write_release(source, version);
+        for path in DESKTOP_UNITS {
+            let (directory, name) = path.rsplit_once('/').unwrap();
+            let directory = source.join(directory);
+            std::fs::create_dir_all(&directory).unwrap();
+            write_file(&directory, name, format!("[Unit]\n# desktop profile {version}\n").as_bytes(), 0o644).unwrap();
+        }
+        let (directory, name) = DESKTOP_CONNECTOR.rsplit_once('/').unwrap();
+        write_file(&source.join(directory), name, b"test connector", 0o755).unwrap();
+        signer.sign(source, &serde_json::to_vec(&rehash(source)).unwrap());
+    }
+
+    #[test]
+    fn desktop_profile_files_stay_staged_on_a_direct_display_install() {
+        let root = tempfile::tempdir().unwrap();
+        let signer = Signer::new();
+        let source = root.path().join("release");
+        let version = "0.2.0";
+        write_desktop_release(&signer, &source, version);
+
+        let layout = layout(root.path());
+        let (_, release) = install_with_key(&source, &layout, &signer.public()).unwrap();
+        assert_eq!(
+            std::fs::read(layout.unit_dir.join("tilecast-renderer.service")).unwrap(),
+            std::fs::read(source.join("packaging/systemd/tilecast-renderer.service")).unwrap()
+        );
+        assert!(!layout.unit_dir.join("tilecast-renderer.socket").exists());
+        assert!(!layout.user_unit_dir.join("tilecast-wayland-connector.service").exists());
+        for path in DESKTOP_UNITS {
+            assert!(layout.version_dir(version).join(path).is_file(), "{path}");
+        }
+
+        require_profile_files(true, &release).unwrap();
+        let selected: Vec<_> = system_files(&layout, &release, true).collect();
+        assert_eq!(selected.iter().filter(|(_, _, name)| *name == RENDERER_UNIT).count(), 1);
+        for (file, dir, name) in selected.iter().filter(|(file, _, _)| file.path.starts_with(DESKTOP_UNITS_DIR)) {
+            assert_eq!(file.path, format!("{DESKTOP_UNITS_DIR}/{name}"));
+            assert_eq!(*dir, if *name == CONNECTOR_UNIT { &layout.user_unit_dir } else { &layout.unit_dir });
+        }
+    }
+
+    #[test]
+    fn a_root_selected_profile_installs_and_rolls_back_only_the_signed_desktop_units() {
+        let root = tempfile::tempdir().unwrap();
+        let directory = root.path().canonicalize().unwrap();
+        if std::fs::metadata(&directory).unwrap().uid() != 0 {
+            // Run the positive configuration path as root in the Linux CI container.
+            return;
+        }
+        let signer = Signer::new();
+        let layout = layout(&directory);
+        write_file(&directory, CONFIG_NAME, b"TILECAST_DESKTOP_UID=1001\nTILECAST_DESKTOP_SEAT=seat0\n", 0o600)
+            .unwrap();
+        let (drop_in, name) = SOCKET_OWNER_DROP_IN.rsplit_once('/').unwrap();
+        let drop_in = layout.unit_dir.join(drop_in);
+        std::fs::create_dir_all(&drop_in).unwrap();
+        write_file(&drop_in, name, b"[Socket]\nSocketUser=1002\n", 0o644).unwrap();
+        assert!(matches!(layout.desktop_profile(), Err(ReleaseError::DesktopProfile(_))));
+        write_file(&drop_in, name, b"[Socket]\nSocketUser=1001\n", 0o644).unwrap();
+
+        let desktop = directory.join("desktop");
+        for version in ["0.2.1", "0.2.2"] {
+            let source = desktop.join(version);
+            write_desktop_release(&signer, &source, version);
+            install_with_key(&source, &layout, &signer.public()).unwrap();
+        }
+        assert_eq!(current_version(&layout).as_deref(), Some("0.2.2"));
+
+        let older = directory.join("direct");
+        signer.write_release(&older, "0.2.0");
+        let (_, direct) = stage_from_dir(&older, &layout, &signer.public()).unwrap();
+        let accepted = verify_installed(&layout.version_dir("0.2.2"), &signer.public()).unwrap();
+        assert!(matches!(
+            check_new_unit_destinations(&layout, &direct, &accepted),
+            Err(ReleaseError::DesktopProfile(_))
+        ));
+        assert!(matches!(activate(&layout, "0.2.0", &signer.public()), Err(ReleaseError::DesktopProfile(_))));
+        assert_eq!(current_version(&layout).as_deref(), Some("0.2.2"));
+        activate(&layout, "0.2.1", &signer.public()).unwrap();
+        assert_eq!(current_version(&layout).as_deref(), Some("0.2.1"));
+        let signed_desktop = desktop.join("0.2.1").join(DESKTOP_UNITS_DIR);
+        for (dir, name) in [
+            (&layout.unit_dir, RENDERER_UNIT),
+            (&layout.unit_dir, SOCKET_UNIT),
+            (&layout.user_unit_dir, CONNECTOR_UNIT),
+        ] {
+            assert_eq!(std::fs::read(dir.join(name)).unwrap(), std::fs::read(signed_desktop.join(name)).unwrap());
+        }
+    }
+
+    #[test]
+    fn a_desktop_installation_refuses_an_older_profile_and_missing_configuration() {
+        let root = tempfile::tempdir().unwrap();
+        let signer = Signer::new();
+        let source = root.path().join("older-release");
+        signer.write_release(&source, "0.2.0");
+        let layout = layout(root.path());
+        let (_, release) = install_with_key(&source, &layout, &signer.public()).unwrap();
+        assert!(matches!(require_profile_files(true, &release), Err(ReleaseError::DesktopProfile(_))));
+        write_file(&layout.unit_dir, SOCKET_UNIT, b"[Socket]\n", 0o644).unwrap();
+        assert!(matches!(install_system_files(&layout, &release), Err(ReleaseError::DesktopProfile(_))));
     }
 
     #[test]
