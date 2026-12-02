@@ -13,13 +13,17 @@ import {
 import { Button } from "./ui/button";
 import { Checkbox } from "./ui/checkbox";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "./ui/dialog";
+  WorkflowDialog,
+  WorkflowContent,
+  WorkflowDescription,
+  WorkflowFooter,
+  WorkflowHeader,
+  WorkflowTitle,
+} from "@/native-presentation/WorkflowDialog";
+import {
+  presentationPath,
+  useOpenNativeWorkflow,
+} from "@/native-presentation/openNativePresentation";
 import {
   Select,
   SelectContent,
@@ -64,7 +68,22 @@ function assetDetail(asset: Asset, t: TFunction<"alerts">) {
   return t("quickPresent.assetTypes.widget");
 }
 
+export function useOpenQuickPresent() {
+  const { t } = useTranslation("alerts");
+  const open = useOpenNativeWorkflow();
+  return (targetType: "screen" | "group", id: string, fallback: () => void) =>
+    open(
+      {
+        path: presentationPath("quick-present", targetType, id),
+        title: t("quickPresent.title"),
+        size: "full",
+      },
+      fallback,
+    );
+}
+
 export function QuickPresentDialog({
+  embedded = false,
   open,
   targetType,
   targetId,
@@ -73,6 +92,7 @@ export function QuickPresentDialog({
   onClose,
   onSuccess,
 }: {
+  embedded?: boolean;
   open: boolean;
   targetType: "screen" | "group";
   targetId: string;
@@ -151,24 +171,27 @@ export function QuickPresentDialog({
   ];
   return (
     <>
-      <Dialog
+      <WorkflowDialog
+        embedded={embedded}
+        title={t("quickPresent.title")}
+        busy={present.isPending}
         open={open && picker === undefined}
         onOpenChange={(nextOpen) => {
-          if (!nextOpen && picker === undefined) onClose();
+          if (!nextOpen && picker === undefined && !present.isPending) onClose();
         }}
       >
-        <DialogContent className="max-h-[min(90dvh,54rem)] max-w-xl overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{t("quickPresent.title")}</DialogTitle>
-            <DialogDescription>
+        <WorkflowContent className="max-h-[min(90dvh,54rem)] max-w-xl overflow-y-auto">
+          <WorkflowHeader>
+            <WorkflowTitle>{t("quickPresent.title")}</WorkflowTitle>
+            <WorkflowDescription>
               <Trans
                 i18nKey="quickPresent.description"
                 ns="alerts"
                 values={{ name: destinationName }}
                 components={{ destination: <strong /> }}
               />
-            </DialogDescription>
-          </DialogHeader>
+            </WorkflowDescription>
+          </WorkflowHeader>
           <div className="grid gap-4">
             <div className="grid gap-2 text-sm font-medium">
               <span>{t("quickPresent.contentLabel")}</span>
@@ -273,8 +296,13 @@ export function QuickPresentDialog({
               </Alert>
             )}
           </div>
-          <DialogFooter className="border-t border-border pt-4">
-            <Button type="button" variant="outline" onClick={onClose}>
+          <WorkflowFooter className="border-t border-border pt-4">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={present.isPending}
+              onClick={onClose}
+            >
               {t("common:actions.cancel")}
             </Button>
             <Button
@@ -287,9 +315,9 @@ export function QuickPresentDialog({
                 ? t("quickPresent.showing")
                 : t("quickPresent.showNow")}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </WorkflowFooter>
+        </WorkflowContent>
+      </WorkflowDialog>
       {picker === "playlist" && (
         <PlaylistPicker
           open={open && pickerOpen}

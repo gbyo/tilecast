@@ -42,6 +42,7 @@ import {
   MediaOrganizerManagePresentation,
   PlaylistCreatePresentation,
   RolePresentation,
+  QuickPresentPresentation,
   ReleaseSourcePresentation,
   ReleaseUploadPresentation,
 } from "./native-presentation/WorkflowPresentations";
@@ -121,6 +122,10 @@ const presentationRoutes: RouteObject[] = [
   { path: "playlist-preview/:id", element: <PlaylistPreviewPage /> },
   { path: "asset/:id", element: <MediaAssetPresentation /> },
   { path: "playlist-create", element: <PlaylistCreatePresentation /> },
+  {
+    path: "quick-present/:targetType/:id",
+    element: <QuickPresentPresentation />,
+  },
   { path: "display-group-create", element: <DisplayGroupPresentation /> },
   { path: "display-group-edit/:id", element: <DisplayGroupPresentation /> },
   { path: "plugin-repository-add", element: <AddRepositoryPresentation /> },

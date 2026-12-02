@@ -18,6 +18,7 @@ import {
 import { useRoles } from "@/settings/access/roleNames";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
+import { QuickPresentDialog } from "@/components/QuickPresentDialog";
 import { PlaylistCreateDialog } from "@/components/playlist-editor/PlaylistCreateDialog";
 import { apiErrorMessage } from "@/i18n";
 import { AddCustomRepositoryDialog } from "@/plugins/AddCustomRepositoryDialog";
@@ -349,6 +350,36 @@ export function ReleaseUploadPresentation() {
       family={family}
       onClose={() => presentation?.close()}
       onImported={() => presentation?.navigate(`/settings/player/updates?view=releases&platform=${family}`)}
+    />
+  );
+}
+
+export function QuickPresentPresentation() {
+  const { targetType, id } = useParams();
+  const auth = useAuth();
+  const presentation = useNativePresentation();
+  const allowed = hasCapability(auth.status, "screen.assign");
+  const valid = targetType === "screen" || targetType === "group";
+  const target = useQuery({
+    queryKey: ["quick-present-target", targetType, id],
+    queryFn: async (): Promise<{ name: string }> =>
+      targetType === "screen"
+        ? api.screen(id ?? "")
+        : api.screenGroup(id ?? ""),
+    enabled: allowed && valid && Boolean(id),
+  });
+  if (!allowed || !valid || !id) return <Unavailable />;
+  if (target.error) return <LoadError error={target.error} />;
+  if (!target.data) return <Loading />;
+  return (
+    <QuickPresentDialog
+      embedded
+      open
+      targetType={targetType}
+      targetId={id}
+      destinationName={target.data.name}
+      csrfToken={auth.status?.csrfToken ?? ""}
+      onClose={() => presentation?.close()}
     />
   );
 }

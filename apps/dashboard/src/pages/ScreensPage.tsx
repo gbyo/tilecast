@@ -113,7 +113,7 @@ import {
 } from "../screens/fleet/FleetViewControls";
 import { PageHeader } from "../components/PageHeader";
 import { ScreenPresentationNetworkPanel } from "../components/ScreenPresentationNetworkPanel";
-import { QuickPresentDialog } from "../components/QuickPresentDialog";
+import { QuickPresentDialog, useOpenQuickPresent } from "../components/QuickPresentDialog";
 import { FireTvAccessibilityAdbPanel } from "../components/FireTvAccessibilityAdbPanel";
 import { PlayerPolicyEditor } from "../settings/PlayerPolicyEditor";
 import { formatLocationAddress } from "../settings/LocationsPanel";
@@ -2707,6 +2707,7 @@ export function ScreenDetailPage() {
   const [pendingDestination, setPendingDestination] =
     useState<ScreenTabDestination | null>(null);
   const [airplayOpen, setAirplayOpen] = useState(false);
+  const openQuickPresent = useOpenQuickPresent();
   const [quickPresentOpen, setQuickPresentOpen] = useState(
     () => searchParams.get("present") === "1",
   );
@@ -3076,7 +3077,7 @@ export function ScreenDetailPage() {
         actions={
           <>
             {canAssignScreens(auth.status) && (
-              <Button size="sm" onClick={() => setQuickPresentOpen(true)}>
+              <Button size="sm" onClick={() => openQuickPresent("screen", screen.id, () => setQuickPresentOpen(true))}>
                 <Play aria-hidden="true" /> {t("detail.present")}
               </Button>
             )}

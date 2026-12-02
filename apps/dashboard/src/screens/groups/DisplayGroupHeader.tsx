@@ -8,7 +8,7 @@ import { useNavigate } from "react-router";
 import type { ScreenGroup } from "../../api/types";
 import { useAuth } from "../../auth/AuthProvider";
 import { AirPlayPresentDialog } from "../../components/AirPlayPresentDialog";
-import { QuickPresentDialog } from "../../components/QuickPresentDialog";
+import { QuickPresentDialog, useOpenQuickPresent } from "../../components/QuickPresentDialog";
 import { ActionMenuButton } from "../../components/studio/ActionMenu";
 import { Button } from "../../components/ui/button";
 import { DisplayGroupDialog } from "./DisplayGroupDialog";
@@ -35,6 +35,7 @@ export function DisplayGroupHeader({
   const navigate = useNavigate();
   const csrf = useAuth().status?.csrfToken ?? "";
   const [airplayOpen, setAirplayOpen] = useState(false);
+  const openQuickPresent = useOpenQuickPresent();
   const [quickPresentOpen, setQuickPresentOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const openNativeWorkflow = useOpenNativeWorkflow();
@@ -79,7 +80,7 @@ export function DisplayGroupHeader({
           <Button
             type="button"
             variant="secondary"
-            onClick={() => setQuickPresentOpen(true)}
+            onClick={() => openQuickPresent("group", group.id, () => setQuickPresentOpen(true))}
           >
             {t("groups.detail.showNow")}
           </Button>
