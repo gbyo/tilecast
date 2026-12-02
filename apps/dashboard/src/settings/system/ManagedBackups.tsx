@@ -51,6 +51,7 @@ import {
   useInstallationStatus,
 } from "./shared";
 import { useMaintenanceOperation } from "./useOperation";
+import { confirmedSftpKey } from "./backupHostKey";
 
 type T = TFunction<"system">;
 
@@ -462,7 +463,9 @@ function DestinationForm({
       scanManagedHostKey(endpoint, auth.status?.csrfToken ?? ""),
     retry: false,
     onSuccess: (key, endpoint) => {
-      setScannedEndpoint(`${endpoint.host.trim().toLowerCase()}:${endpoint.port}`);
+      setScannedEndpoint(
+        `${endpoint.host.trim().toLowerCase()}:${endpoint.port}`,
+      );
       setHostKey(key);
       setHostKeyConfirmed(false);
       void client.invalidateQueries({ queryKey: installationKeys.offsite });
@@ -477,18 +480,22 @@ function DestinationForm({
   const errors = form.formState.errors;
   const existingHostKey =
     destination?.type === "sftp" ? destination.sftp?.hostKey : undefined;
-  const endpoint = `${form.watch("host").trim().toLowerCase()}:${Number(form.watch("port"))}`;
+  const endpoint = `${form
+    .watch("host")
+    .trim()
+    .toLowerCase()}:${Number(form.watch("port"))}`;
   const existingEndpoint = destination?.sftp
     ? `${destination.sftp.host.toLowerCase()}:${destination.sftp.port}`
     : undefined;
-  const confirmedKey = hostKey
-    ? hostKeyConfirmed && scannedEndpoint === endpoint
-      ? hostKey.authorizedKey
-      : undefined
-    : existingEndpoint === endpoint
-      ? existingHostKey
-      : undefined;
-  const sftpKeyReady = Boolean(confirmedKey);
+  const confirmedKey = confirmedSftpKey({
+    endpoint,
+    existingEndpoint,
+    existingHostKey,
+    scannedEndpoint,
+    scannedKey: hostKey,
+    confirmed: hostKeyConfirmed,
+  });
+  const sftpKeyReady = Boolean(confirmedKey) && !scan.isPending && !scan.error;
   const submit = form.handleSubmit((values) => {
     if (values.type === "sftp" && !sftpKeyReady) return;
     const change: ManagedOffsiteChange = {
@@ -667,12 +674,12 @@ function DestinationForm({
                 className="w-fit"
                 disabled={scan.isPending || !form.watch("host")}
                 onClick={() => {
-                    setHostKeyConfirmed(false);
-                    scan.mutate({
-                      host: form.getValues("host"),
-                      port: Number(form.getValues("port")),
-                    });
-                  }}
+                  setHostKeyConfirmed(false);
+                  scan.mutate({
+                    host: form.getValues("host"),
+                    port: Number(form.getValues("port")),
+                  });
+                }}
               >
                 {t("backups.form.fetchHostKey")}
               </Button>
@@ -683,7 +690,7 @@ function DestinationForm({
                   </AlertDescription>
                 </Alert>
               ) : null}
-              {hostKey ? (
+              {hostKey && scannedEndpoint === endpoint ? (
                 <div className="grid gap-2 text-sm">
                   <p>
                     {t("backups.form.fingerprint")}{" "}
@@ -701,7 +708,7 @@ function DestinationForm({
                     <span>{t("backups.form.confirmFingerprint")}</span>
                   </label>
                 </div>
-              ) : existingHostKey ? (
+              ) : !hostKey && existingHostKey && existingEndpoint === endpoint ? (
                 <p className="text-sm">
                   {t("backups.form.confirmedFingerprint")}{" "}
                   <code className="break-all font-mono text-xs">

@@ -1,9 +1,11 @@
-import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ManagedJob } from "../../api/domains/installation";
 import { useAuth } from "../../auth/AuthProvider";
 import {
   installationKeys,
+  installationQueries,
+  jobFinished,
   rememberWatchedJob,
   watchedJob,
 } from "../../data/installation";
@@ -23,6 +25,18 @@ export function useMaintenanceOperation<Input>(
   const [jobId, setJobId] = useState<string | undefined>(() =>
     watchedJob(scope),
   );
+  const watched = useQuery({
+    ...installationQueries.job(jobId ?? ""),
+    enabled: Boolean(jobId),
+  });
+  const finished = jobFinished(watched.data);
+  useEffect(() => {
+    if (!finished) return;
+    void client.invalidateQueries({ queryKey: installationKeys.status });
+    void client.invalidateQueries({ queryKey: installationKeys.updates });
+    void client.invalidateQueries({ queryKey: installationKeys.offsite });
+    void client.invalidateQueries({ queryKey: installationKeys.recoveryPoints });
+  }, [client, finished, jobId]);
   const mutation = useMutation({
     mutationFn: (input: Input) => start(input, auth.status?.csrfToken ?? ""),
     retry: false,

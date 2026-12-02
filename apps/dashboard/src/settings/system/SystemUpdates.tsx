@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -416,14 +416,17 @@ function UpdateDialog({
   const { t } = useTranslation("system");
   const auth = useAuth();
   const [password, setPassword] = useState("");
-  const plan = useMutation({
-    mutationFn: () =>
+  // Planning is read-only, although the endpoint uses POST with CSRF.
+  // Never reuse a prior preflight or refetch it in the background.
+  const plan = useQuery({
+    queryKey: [...installationKeys.updates, "plan", release.version],
+    queryFn: () =>
       planManagedUpdate(release.version, auth.status?.csrfToken ?? ""),
     retry: false,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
-  const { mutate } = plan;
-  // The plan runs once when the dialog opens; it changes nothing.
-  useEffect(() => mutate(), [mutate]);
   const result: ManagedUpdatePlan | undefined = plan.data;
   return (
     <Dialog open onOpenChange={(open) => (!open ? onClose() : undefined)}>
@@ -452,7 +455,8 @@ function UpdateDialog({
             id="install-update"
             onSubmit={(event) => {
               event.preventDefault();
-              if (password) onInstall(password);
+              if (password && result.installable && !plan.isFetching)
+                onInstall(password);
             }}
           >
             <Field>
@@ -482,7 +486,7 @@ function UpdateDialog({
           <Button
             type="submit"
             form="install-update"
-            disabled={!result?.installable || !password || pending}
+            disabled={!result?.installable || plan.isFetching || !password || pending}
           >
             {pending ? t("updates.starting") : t("updates.install")}
           </Button>
@@ -541,18 +545,23 @@ function PlanChecks({ plan }: { plan: ManagedUpdatePlan }) {
       >
         {Array.from(
           new Map(
-            plan.checks.map((check) => [
-              JSON.stringify([check.id, check.code, check.status, check.detail]),
-              check,
-            ]),
+            plan.checks.map(
+              (check) =>
+                [
+                  JSON.stringify([
+                    check.id,
+                    check.code,
+                    check.status,
+                    check.detail,
+                  ]),
+                  check,
+                ] as const,
+            ),
           ),
         ).map(([key, check]) => {
           const id = planCheckIds.find((known) => known === check.id);
           return (
-            <li
-              key={key}
-              className="grid gap-0.5"
-            >
+            <li key={key} className="grid gap-0.5">
               <StatusText tone={checkTone[check.status]}>
                 {id ? t(`updates.checks.${id}`) : check.id}
               </StatusText>

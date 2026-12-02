@@ -296,9 +296,13 @@ describe("Managed updates", () => {
       }),
     );
     await waitFor(() => expect(watchedJob("server-update")).toBe("job-1"));
-    expect(JSON.stringify({ ...sessionStorage, ...localStorage })).not.toContain(
-      "test-owner-password",
-    );
+    for (const storage of [sessionStorage, localStorage]) {
+      for (let index = 0; index < storage.length; index++) {
+        expect(storage.getItem(storage.key(index) ?? "")).not.toContain(
+          "test-owner-password",
+        );
+      }
+    }
   });
 
   it("keeps job IDs separate and maps rollback to a recovery stage", () => {
