@@ -165,15 +165,10 @@ func initialize(cmd *cobra.Command, global *globalOptions, options *initOptions)
 		fmt.Fprintf(out, "Verified Tilecast %s (%s) from the signed release metadata.\n", inventory.Version, inventory.Channel)
 		fmt.Fprintf(out, "Verified the Server image attestation from %s.\n", provenance.Signer)
 	}
-	// New installations use typed network settings. Refuse a conversion
-	// that would discard an explicitly requested binding.
-	next := desired.WithNetwork(deployment.LegacyNetwork(desired))
-	for _, binding := range desired.Bindings {
-		if !slices.Contains(next.Bindings, binding) {
-			return fmt.Errorf("--bind %s cannot be represented by managed network settings; specify one local address and optionally the IPv4 loopback recovery address", netip.AddrPortFrom(netip.MustParseAddr(binding.Address), uint16(binding.Port)))
-		}
+	desired, err = initialNetwork(desired)
+	if err != nil {
+		return err
 	}
-	desired = next
 	if err := desired.Validate(); err != nil {
 		return err
 	}
@@ -323,6 +318,18 @@ func trustRepository(options *initOptions) (release.Repository, error) {
 		return release.Repository{}, fmt.Errorf("%s is not a TUF root.json", options.trustRoot)
 	}
 	return release.Repository{MetadataURL: options.trustMetadataURL, TargetsURL: options.trustTargetsURL, Root: root}, nil
+}
+
+// initialNetwork refuses a conversion that would discard an explicitly
+// requested binding. A loopback recovery binding may be added.
+func initialNetwork(desired deployment.DesiredState) (deployment.DesiredState, error) {
+	next := desired.WithNetwork(deployment.LegacyNetwork(desired))
+	for _, binding := range desired.Bindings {
+		if !slices.Contains(next.Bindings, binding) {
+			return deployment.DesiredState{}, fmt.Errorf("--bind %s cannot be represented by managed network settings; specify one local address and optionally the IPv4 loopback recovery address", netip.AddrPortFrom(netip.MustParseAddr(binding.Address), uint16(binding.Port)))
+		}
+	}
+	return next, nil
 }
 
 func parseBindings(values []string) ([]deployment.Binding, error) {
