@@ -89,11 +89,11 @@ type Dependencies struct {
 	// Server. It only selects the address installers write.
 	LocalPlayerURL string
 	// WebAuthn is the relying party override, when one is configured.
-	WebAuthn             config.WebAuthnConfig
-	Operations           OperationsConfig
-	Backups              *backup.Service
-	BackupWorker         *backup.Worker
-	BackupLimits         backup.Limits
+	WebAuthn     config.WebAuthnConfig
+	Operations   OperationsConfig
+	Backups      *backup.Service
+	BackupWorker *backup.Worker
+	BackupLimits backup.Limits
 	// Demo is set only when TILECAST_ENV is demo. It is the single switch for
 	// every Demo Mode behavior in the request layer.
 	Demo *demo.Runtime

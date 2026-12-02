@@ -27,12 +27,14 @@ func TestValidateNetworkChange(t *testing.T) {
 		t.Fatal(err)
 	}
 	mutations := map[string]func(*NetworkChange){
-		"unknown mode":      func(c *NetworkChange) { c.Network.Remote.Mode = "upnp" },
-		"every interface":   func(c *NetworkChange) { c.Network.Local.Address = "0.0.0.0" },
-		"hostname":          func(c *NetworkChange) { c.Network.Local.Address = "server.lan" },
-		"zone":              func(c *NetworkChange) { c.Network.Local.Address = "fe80::1%eth0" },
-		"no public name":    func(c *NetworkChange) { c.Network.Remote.Mode = RemoteCloudflareTunnel },
-		"name injection":    func(c *NetworkChange) { c.Network.Remote = RemoteAccess{Mode: RemoteExternalProxy, Hostname: "a.example.org\n"} },
+		"unknown mode":    func(c *NetworkChange) { c.Network.Remote.Mode = "upnp" },
+		"every interface": func(c *NetworkChange) { c.Network.Local.Address = "0.0.0.0" },
+		"hostname":        func(c *NetworkChange) { c.Network.Local.Address = "server.lan" },
+		"zone":            func(c *NetworkChange) { c.Network.Local.Address = "fe80::1%eth0" },
+		"no public name":  func(c *NetworkChange) { c.Network.Remote.Mode = RemoteCloudflareTunnel },
+		"name injection": func(c *NetworkChange) {
+			c.Network.Remote = RemoteAccess{Mode: RemoteExternalProxy, Hostname: "a.example.org\n"}
+		},
 		"asserted token":    func(c *NetworkChange) { c.Network.Remote.TokenSet = true },
 		"token with keep":   func(c *NetworkChange) { c.Token.Value = "abc" },
 		"multi-line token":  func(c *NetworkChange) { c.Token = TokenChange{Action: "replace", Value: "abc\ndef"} },

@@ -108,10 +108,9 @@ describe("network setup model", () => {
       ],
     };
     expect(addressChoices(publicOnly)).toEqual([]);
-    expect(proxyAddressChoices(publicOnly).map((item) => item.address)).toEqual([
-      "203.0.113.10",
-      "2001:db8::10",
-    ]);
+    expect(proxyAddressChoices(publicOnly).map((item) => item.address)).toEqual(
+      ["203.0.113.10", "2001:db8::10"],
+    );
   });
 
   it("does not build proxy examples before an upstream is selected", () => {

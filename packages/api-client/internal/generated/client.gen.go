@@ -2996,16 +2996,16 @@ func (e ManagedNetworkViewTlsMode) Valid() bool {
 
 // Defines values for ManagedPlayerOriginKind.
 const (
-	Local  ManagedPlayerOriginKind = "local"
-	Remote ManagedPlayerOriginKind = "remote"
+	ManagedPlayerOriginKindLocal  ManagedPlayerOriginKind = "local"
+	ManagedPlayerOriginKindRemote ManagedPlayerOriginKind = "remote"
 )
 
 // Valid indicates whether the value is a known member of the ManagedPlayerOriginKind enum.
 func (e ManagedPlayerOriginKind) Valid() bool {
 	switch e {
-	case Local:
+	case ManagedPlayerOriginKindLocal:
 		return true
-	case Remote:
+	case ManagedPlayerOriginKindRemote:
 		return true
 	default:
 		return false
@@ -7530,6 +7530,42 @@ const (
 func (e Health200JSONResponseBodyDataStatus) Valid() bool {
 	switch e {
 	case Health200JSONResponseBodyDataStatusOk:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InstallAirPlayScriptParamsNetwork.
+const (
+	InstallAirPlayScriptParamsNetworkLocal  InstallAirPlayScriptParamsNetwork = "local"
+	InstallAirPlayScriptParamsNetworkPublic InstallAirPlayScriptParamsNetwork = "public"
+)
+
+// Valid indicates whether the value is a known member of the InstallAirPlayScriptParamsNetwork enum.
+func (e InstallAirPlayScriptParamsNetwork) Valid() bool {
+	switch e {
+	case InstallAirPlayScriptParamsNetworkLocal:
+		return true
+	case InstallAirPlayScriptParamsNetworkPublic:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InstallLinuxPlayerScriptParamsNetwork.
+const (
+	InstallLinuxPlayerScriptParamsNetworkLocal  InstallLinuxPlayerScriptParamsNetwork = "local"
+	InstallLinuxPlayerScriptParamsNetworkPublic InstallLinuxPlayerScriptParamsNetwork = "public"
+)
+
+// Valid indicates whether the value is a known member of the InstallLinuxPlayerScriptParamsNetwork enum.
+func (e InstallLinuxPlayerScriptParamsNetwork) Valid() bool {
+	switch e {
+	case InstallLinuxPlayerScriptParamsNetworkLocal:
+		return true
+	case InstallLinuxPlayerScriptParamsNetworkPublic:
 		return true
 	default:
 		return false
@@ -16535,6 +16571,24 @@ type Health200JSONResponseBodyDataService string
 // Health200JSONResponseBodyDataStatus defines parameters for Health.
 type Health200JSONResponseBodyDataStatus string
 
+// InstallAirPlayScriptParams defines parameters for InstallAirPlayScript.
+type InstallAirPlayScriptParams struct {
+	// Network Select the configured local Player origin or the public origin.
+	Network *InstallAirPlayScriptParamsNetwork `form:"network,omitempty" json:"network,omitempty"`
+}
+
+// InstallAirPlayScriptParamsNetwork defines parameters for InstallAirPlayScript.
+type InstallAirPlayScriptParamsNetwork string
+
+// InstallLinuxPlayerScriptParams defines parameters for InstallLinuxPlayerScript.
+type InstallLinuxPlayerScriptParams struct {
+	// Network Select the configured local Player origin or the public origin.
+	Network *InstallLinuxPlayerScriptParamsNetwork `form:"network,omitempty" json:"network,omitempty"`
+}
+
+// InstallLinuxPlayerScriptParamsNetwork defines parameters for InstallLinuxPlayerScript.
+type InstallLinuxPlayerScriptParamsNetwork string
+
 // Ready200JSONResponseBodyDataStatus defines parameters for Ready.
 type Ready200JSONResponseBodyDataStatus string
 
@@ -21595,12 +21649,12 @@ type ClientInterface interface {
 	// InstallAirPlayScript performs a GET /install-airplay.sh (the `InstallAirPlayScript` operationId) request.
 	//
 	// Public. Rate-limited AirPlay provisioning script with this server's URL embedded.
-	InstallAirPlayScript(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+	InstallAirPlayScript(ctx context.Context, params *InstallAirPlayScriptParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// InstallLinuxPlayerScript performs a GET /install.sh (the `InstallLinuxPlayerScript` operationId) request.
 	//
 	// Public. Rate-limited Linux Player provisioning script with this server's URL embedded.
-	InstallLinuxPlayerScript(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+	InstallLinuxPlayerScript(ctx context.Context, params *InstallLinuxPlayerScriptParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// InstallLinuxPlayerService performs a GET /install/tilecast-player.service (the `InstallLinuxPlayerService` operationId) request.
 	InstallLinuxPlayerService(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -31394,8 +31448,8 @@ func (c *Client) Health(ctx context.Context, reqEditors ...RequestEditorFn) (*ht
 // InstallAirPlayScript performs a GET /install-airplay.sh (the `InstallAirPlayScript` operationId) request.
 //
 // Public. Rate-limited AirPlay provisioning script with this server's URL embedded.
-func (c *Client) InstallAirPlayScript(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewInstallAirPlayScriptRequest(c.Server)
+func (c *Client) InstallAirPlayScript(ctx context.Context, params *InstallAirPlayScriptParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewInstallAirPlayScriptRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -31409,8 +31463,8 @@ func (c *Client) InstallAirPlayScript(ctx context.Context, reqEditors ...Request
 // InstallLinuxPlayerScript performs a GET /install.sh (the `InstallLinuxPlayerScript` operationId) request.
 //
 // Public. Rate-limited Linux Player provisioning script with this server's URL embedded.
-func (c *Client) InstallLinuxPlayerScript(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewInstallLinuxPlayerScriptRequest(c.Server)
+func (c *Client) InstallLinuxPlayerScript(ctx context.Context, params *InstallLinuxPlayerScriptParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewInstallLinuxPlayerScriptRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -52992,7 +53046,7 @@ func NewHealthRequest(server string) (*http.Request, error) {
 }
 
 // NewInstallAirPlayScriptRequest constructs an http.Request for the InstallAirPlayScript method
-func NewInstallAirPlayScriptRequest(server string) (*http.Request, error) {
+func NewInstallAirPlayScriptRequest(server string, params *InstallAirPlayScriptParams) (*http.Request, error) {
 	var err error
 
 	serverURL, err := url.Parse(server)
@@ -53010,6 +53064,33 @@ func NewInstallAirPlayScriptRequest(server string) (*http.Request, error) {
 		return nil, err
 	}
 
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Network != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "network", *params.Network, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
@@ -53019,7 +53100,7 @@ func NewInstallAirPlayScriptRequest(server string) (*http.Request, error) {
 }
 
 // NewInstallLinuxPlayerScriptRequest constructs an http.Request for the InstallLinuxPlayerScript method
-func NewInstallLinuxPlayerScriptRequest(server string) (*http.Request, error) {
+func NewInstallLinuxPlayerScriptRequest(server string, params *InstallLinuxPlayerScriptParams) (*http.Request, error) {
 	var err error
 
 	serverURL, err := url.Parse(server)
@@ -53035,6 +53116,33 @@ func NewInstallLinuxPlayerScriptRequest(server string) (*http.Request, error) {
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Network != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "network", *params.Network, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -57628,14 +57736,14 @@ type ClientWithResponsesInterface interface {
 	// Public. Rate-limited AirPlay provisioning script with this server's URL embedded.
 	//
 	// Returns a wrapper object for the known response body format(s).
-	InstallAirPlayScriptWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*InstallAirPlayScriptResponse, error)
+	InstallAirPlayScriptWithResponse(ctx context.Context, params *InstallAirPlayScriptParams, reqEditors ...RequestEditorFn) (*InstallAirPlayScriptResponse, error)
 
 	// InstallLinuxPlayerScriptWithResponse performs a GET /install.sh (the `InstallLinuxPlayerScript` operationId) request.
 	//
 	// Public. Rate-limited Linux Player provisioning script with this server's URL embedded.
 	//
 	// Returns a wrapper object for the known response body format(s).
-	InstallLinuxPlayerScriptWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*InstallLinuxPlayerScriptResponse, error)
+	InstallLinuxPlayerScriptWithResponse(ctx context.Context, params *InstallLinuxPlayerScriptParams, reqEditors ...RequestEditorFn) (*InstallLinuxPlayerScriptResponse, error)
 
 	// InstallLinuxPlayerServiceWithResponse performs a GET /install/tilecast-player.service (the `InstallLinuxPlayerService` operationId) request.
 	//
@@ -85603,8 +85711,8 @@ func (c *ClientWithResponses) HealthWithResponse(ctx context.Context, reqEditors
 // Public. Rate-limited AirPlay provisioning script with this server's URL embedded.
 //
 // Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) InstallAirPlayScriptWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*InstallAirPlayScriptResponse, error) {
-	rsp, err := c.InstallAirPlayScript(ctx, reqEditors...)
+func (c *ClientWithResponses) InstallAirPlayScriptWithResponse(ctx context.Context, params *InstallAirPlayScriptParams, reqEditors ...RequestEditorFn) (*InstallAirPlayScriptResponse, error) {
+	rsp, err := c.InstallAirPlayScript(ctx, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -85616,8 +85724,8 @@ func (c *ClientWithResponses) InstallAirPlayScriptWithResponse(ctx context.Conte
 // Public. Rate-limited Linux Player provisioning script with this server's URL embedded.
 //
 // Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) InstallLinuxPlayerScriptWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*InstallLinuxPlayerScriptResponse, error) {
-	rsp, err := c.InstallLinuxPlayerScript(ctx, reqEditors...)
+func (c *ClientWithResponses) InstallLinuxPlayerScriptWithResponse(ctx context.Context, params *InstallLinuxPlayerScriptParams, reqEditors ...RequestEditorFn) (*InstallLinuxPlayerScriptResponse, error) {
+	rsp, err := c.InstallLinuxPlayerScript(ctx, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}

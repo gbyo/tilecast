@@ -40,22 +40,38 @@ paths:
     get:
       operationId: installLinuxPlayerScript
       description: Public. Rate-limited Linux Player provisioning script with this server's URL embedded.
+      parameters:
+        - name: network
+          in: query
+          required: false
+          description: Select the configured local Player origin or the public origin.
+          schema: { type: string, enum: [local, public], default: public }
       responses:
         "200":
           description: Shell installer
           content:
             text/x-shellscript:
               schema: { type: string }
+        "400": { description: Invalid network selection }
+        "404": { description: No local Player origin is configured }
   /install-airplay.sh:
     get:
       operationId: installAirPlayScript
       description: Public. Rate-limited AirPlay provisioning script with this server's URL embedded.
+      parameters:
+        - name: network
+          in: query
+          required: false
+          description: Select the configured local Player origin or the public origin.
+          schema: { type: string, enum: [local, public], default: public }
       responses:
         "200":
           description: Shell installer
           content:
             text/x-shellscript:
               schema: { type: string }
+        "400": { description: Invalid network selection }
+        "404": { description: No local Player origin is configured }
   /install/tilecast-player.service:
     get:
       operationId: installLinuxPlayerService
