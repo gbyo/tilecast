@@ -155,7 +155,7 @@ test("installer runs Rust and migration without Studio", () => {
     "edge_rust",
   ]);
 });
-test("runtime semantics select both renderers but no migration", () => {
+test("runtime selects native renderers and Legacy validation, not migration", () => {
   assert.deepEqual(selected(["packages/player-runtime/src/widgets/host.ts"]), [
     "browser_player",
     "edge_conformance",
@@ -440,7 +440,7 @@ test("every HTTP Player handler has a player consumer mapping", () => {
     assert.equal(affected([`${directory}/${file}`]).edge_server, true, file);
   }
 });
-test("activity ingestion, derivation and shared evidence select parity", () => {
+test("activity ingestion and shared evidence select Edge proof of play", () => {
   for (const path of [
     "apps/server/internal/httpapi/activity_ingest.go",
     "apps/server/internal/httpapi/activity_proof.go",
@@ -597,6 +597,13 @@ test("full run and empty diff", () => {
   );
   assert.deepEqual(selected([]), []);
 });
+test("Legacy-only host edits do not select native Edge jobs", () => {
+  const result = affected(["apps/player-linux/src/core/player.ts"]);
+  assert.equal(result.linux, true);
+  assert.equal(result.edge_runtime, false);
+  assert.equal(result.edge_conformance, false);
+  assert.equal(result.edge_activity, false);
+});
 test("Linux release contract is limited to package, update, and CI inputs", () => {
   for (const path of [
     "apps/player-linux/src/core/player.ts",
@@ -702,6 +709,18 @@ test("actual stacked base excludes base-only commits and retains rename/delete p
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }
+});
+
+test("the Mosaic collector has its own lane and shares its registry with the server", () => {
+  assert.deepEqual(selected(["apps/mosaic/src/index.ts"]), ["mosaic"]);
+  const registry = affected(["apps/mosaic/contract/metrics.json"]);
+  assert.equal(registry.mosaic, true);
+  assert.equal(registry.server, true);
+  assert.equal(
+    affected(["apps/server/internal/mosaic/metrics.json"]).mosaic,
+    true,
+  );
+  assert.equal(affected(["packages/design-tokens/semantic.css"]).mosaic, true);
 });
 
 test("the phone setup relay has its own lane", () => {
@@ -818,4 +837,15 @@ test("a change to a build graph reruns the release input checks and nothing else
     assert.equal(affected([file]).ci, true, file);
   assert.equal(affected(["apps/player-windows/src/main.rs"]).ci, false);
   assert.equal(affected(["apps/player-windows/Cargo.toml"]).windows, true);
+});
+
+test("the docs build consumes the server installer and canonical Compose file", () => {
+  for (const path of [
+    "deploy/docker/install.sh",
+    "deploy/docker/compose.yml",
+  ]) {
+    const result = affected([path]);
+    assert.equal(result.docs, true, path);
+    assert.equal(result.container, true, path);
+  }
 });

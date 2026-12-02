@@ -190,7 +190,18 @@ import WebKit
         #expect(await main.sendMediaIntakeCompleted(requestID: "mi-1", outcome: .completed, uploadedCount: 1) == false, "not ready")
         negotiate(main, capabilities: ["nativePresentations": true])
         #expect(await main.sendMediaIntakeCompleted(requestID: "mi-1", outcome: .completed, uploadedCount: 1) == false, "an older Studio")
-        #expect(await presentation.sendMediaIntakeCompleted(requestID: "mi-1", outcome: .completed, uploadedCount: 1) == false, "not the main page")
+        #expect(await presentation.sendMediaIntakeCompleted(requestID: "mi-1", outcome: .completed, uploadedCount: 1) == false, "presentation did not negotiate the capability")
+    }
+
+    @Test func attachedPresentationCanNegotiateMediaIntake() {
+        negotiate(presentation, capabilities: ["nativeMediaIntake": true])
+        presentation.isMediaIntakeAvailable = { true }
+        var began = false
+        presentation.onMediaIntake = { _ in began = true; return true }
+        #expect(presentation.replyValue(to: envelope("system/media-intake-status"), from: .studio)
+            == NativeBridgeProtocol.reply(id: nil, payload: ["available": .bool(true)]))
+        #expect(presentation.replyValue(to: envelope("system/media-intake", ["requestId": "mi-1"]), from: .studio) == ok)
+        #expect(began)
     }
 
     // MARK: Deep links

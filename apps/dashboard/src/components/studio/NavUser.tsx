@@ -83,10 +83,8 @@ export function NavUser(props: UserMenuProps) {
             }
             aria-label={t("userMenu.openLabel", { name: user.name })}
           >
-            <Avatar className="size-8 rounded-md">
-              <AvatarFallback className="rounded-md">
-                {userInitial(user)}
-              </AvatarFallback>
+            <Avatar>
+              <AvatarFallback>{userInitial(user)}</AvatarFallback>
             </Avatar>
             <span className="grid min-w-0 flex-1 text-start text-sm leading-tight">
               <span className="truncate font-medium">{user.name}</span>
@@ -123,8 +121,8 @@ export function TopbarUserMenu(props: UserMenuProps) {
         render={<Button variant="ghost" size="icon" className="size-11" />}
         aria-label={t("userMenu.openLabel", { name: user.name })}
       >
-        <Avatar className="size-7 rounded-md">
-          <AvatarFallback className="rounded-md text-xs">
+        <Avatar className="size-7">
+          <AvatarFallback className="text-xs">
             {userInitial(user)}
           </AvatarFallback>
         </Avatar>

@@ -54,6 +54,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/install-edge.sh": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Public. Download the Tilecast Edge bootstrap with this installation's Server URL. */
+    get: operations["installEdgeScript"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/install/tilecast-player.service": {
     parameters: {
       query?: never;
@@ -118,6 +135,63 @@ export interface paths {
     options?: never;
     /** @description Public. Inspect the verified Linux player AppImage without downloading it. */
     head: operations["headInstallableLinuxPlayerArtifact"];
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/install/edge": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Public. Read the configured Server URL and cached Stable Edge releases for installation. */
+    get: operations["edgeInstallAvailability"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/install/edge/latest/{architecture}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        architecture: "x86_64" | "aarch64";
+      };
+      cookie?: never;
+    };
+    /** @description Public. Select the latest cached, verified Stable Edge release for this architecture. */
+    get: operations["installableEdgeRelease"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/install/edge/releases/{releaseId}/{asset}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        releaseId: string;
+        asset: "envelope" | "signature" | "archive";
+      };
+      cookie?: never;
+    };
+    /** @description Public. Download an asset of one cached, verified Stable Edge release. The envelope is returned as the exact signed JSON bytes; verify the signature against the raw response, not a re-encoded object. The archive accepts byte ranges. */
+    get: operations["installableEdgeAsset"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    /** @description Public. Inspect an asset from the selected release. */
+    head: operations["headInstallableEdgeAsset"];
     patch?: never;
     trace?: never;
   };
@@ -4108,7 +4182,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** @description Requires an authenticated dashboard session. Creates a reusable Widget or catalog App. An App recipe may atomically provision one hidden managed Data Source while preserving normal dependency and manifest behavior. */
+    /** @description Requires an authenticated content author with write scope. Creates a reusable Widget or catalog App, directly in the specified folder. Restricted accounts must specify a writable folder. An App recipe may atomically provision one hidden managed Data Source. */
     post: operations["createWidget"];
     delete?: never;
     options?: never;
@@ -5386,6 +5460,126 @@ export interface paths {
      * @description Requires an authenticated dashboard user.
      */
     post: operations["runSystemMaintenance"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/mosaic": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read Mosaic reporting status
+     * @description Read the installation's Mosaic consent, category choices, reporting schedule and deletion state. Requires the system.manage capability and the read scope. The response never contains the signing key.
+     */
+    get: operations["getMosaic"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/mosaic/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Preview the next Mosaic report
+     * @description Build the exact report the next transmission would send, through the same builder and registry validation, without sending it. Pass categories to preview another selection. Requires the system.manage capability and the read scope.
+     */
+    get: operations["previewMosaicReport"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/mosaic/preferences": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Save Mosaic preferences
+     * @description Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+     */
+    put: operations["putMosaicPreferences"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/mosaic/prompt": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Claim the one-time Mosaic consent prompt
+     * @description Report whether this administrator should see the one-time consent dialog. Only the first caller receives show true. Closing the dialog does not record a decision. Requires the system.manage capability, the write scope and the CSRF token.
+     */
+    post: operations["claimMosaicPrompt"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/mosaic/report": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Send a Mosaic report now
+     * @description Send a report immediately. Allowed once an hour and only while reporting is enabled. Requires the system.manage capability, the admin scope and the CSRF token.
+     */
+    post: operations["sendMosaicReport"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/mosaic/deletion": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Delete submitted Mosaic data
+     * @description Ask the collector to delete the data it retains for this installation and retire the installation's Mosaic identity. If the collector cannot be reached, the request is kept and retried. Requires the system.manage capability, the admin scope and the CSRF token.
+     */
+    post: operations["deleteMosaicData"];
     delete?: never;
     options?: never;
     head?: never;
@@ -7683,6 +7877,90 @@ export interface components {
       ffmpegAvailable: boolean;
       ffprobeAvailable: boolean;
     };
+    MosaicCategories: {
+      installation: boolean;
+      reliability: boolean;
+      features: boolean;
+    };
+    MosaicPreferencesRequest: {
+      revision: number;
+      /** @enum {string} */
+      decision: "share" | "decline";
+      categories: components["schemas"]["MosaicCategories"];
+    };
+    MosaicStatus: {
+      /** @enum {string} */
+      consent: "pending" | "enabled" | "declined";
+      categories: components["schemas"]["MosaicCategories"];
+      recommended: components["schemas"]["MosaicCategories"];
+      policyVersion: number;
+      currentPolicyVersion: number;
+      reviewRequired: boolean;
+      revision: number;
+      /** Format: date-time */
+      decidedAt?: string;
+      promptPending: boolean;
+      identityAssigned: boolean;
+      /** Format: uri */
+      documentation: string;
+      metrics: {
+        total: number;
+      };
+      categoryInfo: {
+        /** @enum {string} */
+        id: "installation" | "reliability" | "features";
+        required: boolean;
+        requires?: string;
+        description: string;
+        metrics: number;
+      }[];
+      reporting: {
+        /** @enum {string} */
+        availability:
+          "available" | "disabled_by_deployment" | "development_build" | "demo";
+        /** @enum {string} */
+        status:
+          | "idle"
+          | "scheduled"
+          | "sent"
+          | "collector_unavailable"
+          | "rate_limited"
+          | "paused_by_collector"
+          | "rejected"
+          | "clock_skew"
+          | "identity_reset"
+          | "report_invalid"
+          | "cancelled";
+        /** Format: uri */
+        destination: string;
+        intervalHours: number;
+        /** Format: date-time */
+        lastSuccessAt?: string;
+        /** Format: date-time */
+        lastAttemptAt?: string;
+        /** Format: date-time */
+        nextReportAt?: string;
+        /** Format: date-time */
+        manualAvailableAt?: string;
+      };
+      deletion: {
+        /** @enum {string} */
+        status: "none" | "pending" | "completed";
+        /** Format: date-time */
+        requestedAt?: string;
+        /** Format: date-time */
+        completedAt?: string;
+      };
+    };
+    MosaicPreview: {
+      /** @description The report document exactly as it would be sent, or null when no category is selected. Its fields are defined by apps/mosaic/contract/metrics.json. */
+      report: {
+        [key: string]: unknown;
+      } | null;
+      bytes: number;
+      /** Format: uri */
+      destination: string;
+    };
     SnapshotUsage: {
       totalBytes: number;
       count: number;
@@ -9104,6 +9382,15 @@ export interface components {
       login?: string;
       retryAfterSeconds?: number;
     };
+    InstallableEdgeRelease: {
+      /** Format: uuid */
+      releaseId: string;
+      /** @enum {string} */
+      architecture: "x86_64" | "aarch64";
+      versionName: string;
+      /** Format: int64 */
+      versionCode: number;
+    };
     InstallableLinuxPlayerRelease: {
       /** @enum {string} */
       platform: "linux";
@@ -9341,7 +9628,7 @@ export interface components {
     };
     /** @description The Player status document. Only the release family fields are described here; the remaining fields are the existing heartbeat contract and are additive. */
     PlayerHeartbeat: {
-      /** @description `android`, `electron-linux`, `edge`, `windows` or `browser`. The server keeps only these values; another value is recorded as absent. */
+      /** @description Known values are `android`, `electron-linux`, `edge`, `windows`, and `browser`. The Server also preserves valid future identifiers in screen inventory. A malformed or missing value is recorded as absent. */
       playerFamily?: string;
       /** @description `x86_64` or `aarch64`, kept only with `playerFamily: edge` or `playerFamily: windows`. An Edge or Windows screen without a known architecture is `incompatible` for its family's deployments. */
       playerArchitecture?: string;
@@ -10494,15 +10781,15 @@ export interface components {
       daysOfWeek?: number[];
       targets: {
         /** @enum {string} */
-        type: "screen" | "group";
+        type: "screen" | "group" | "location";
         /** Format: uuid */
         id: string;
         name?: string;
       }[];
     };
+    /** @description A screen, a Display Group, or a location. A location reaches every active screen at it and every member of a Display Group that holds one of those screens. Display Control schedules cannot target a location. */
     ScheduleTarget: {
-      /** @enum {string} */
-      type: "screen" | "group";
+      type: string;
       /** Format: uuid */
       id: string;
       name?: string;
@@ -11155,6 +11442,11 @@ export interface components {
     };
     WidgetInput: {
       provider: components["schemas"]["WidgetProvider"];
+      /**
+       * Format: uuid
+       * @description Create only. Destination folder. Omit for the library root; restricted accounts must specify a writable folder.
+       */
+      folderId?: string;
       /** @enum {string|null} */
       presetId?:
         | "leaderboard"
@@ -12892,6 +13184,33 @@ export interface operations {
       };
     };
   };
+  installEdgeScript: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Edge shell installer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/x-shellscript": string;
+        };
+      };
+      /** @description Installation rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   installLinuxPlayerService: {
     parameters: {
       query?: never;
@@ -13018,6 +13337,180 @@ export interface operations {
       };
       /** @description No installable Linux Player release is cached */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  edgeInstallAvailability: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Installation address and architecture availability */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              /** Format: uri */
+              serverUrl: string;
+              releases: components["schemas"]["InstallableEdgeRelease"][];
+            };
+          };
+        };
+      };
+      /** @description Installation rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  installableEdgeRelease: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        architecture: "x86_64" | "aarch64";
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Release identity for the asset requests */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["InstallableEdgeRelease"];
+          };
+        };
+      };
+      /** @description Unsupported Edge architecture */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No verified Stable Edge release is cached */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Installation rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  installableEdgeAsset: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description HTTP byte range for the archive only. Ignored for the signed envelope and signature. */
+        Range?: string;
+      };
+      path: {
+        releaseId: string;
+        asset: "envelope" | "signature" | "archive";
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Signed envelope, its Base64 Ed25519 signature, or its archive */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+          "text/plain": string;
+          "application/zstd": string;
+        };
+      };
+      /** @description Requested byte range */
+      206: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/zstd": string;
+          "multipart/byteranges": string;
+        };
+      };
+      /** @description The selected release ID or asset is unavailable */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Byte range is not satisfiable */
+      416: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Installation rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  headInstallableEdgeAsset: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        releaseId: string;
+        asset: "envelope" | "signature" | "archive";
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Verified release asset metadata */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The selected release ID or asset is unavailable */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Installation rate limit exceeded */
+      429: {
         headers: {
           [name: string]: unknown;
         };
@@ -24894,7 +25387,14 @@ export interface operations {
           };
         };
       };
-      /** @description Provider unknown, Data Source incompatible, or a selected field does not exist */
+      /** @description Destination folder not found or not accessible */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Destination folder required, provider unknown, Data Source incompatible, or a selected field does not exist */
       422: {
         headers: {
           [name: string]: unknown;
@@ -28123,6 +28623,280 @@ export interface operations {
       };
       /** @description Unsupported action */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getMosaic: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Mosaic status */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MosaicStatus"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing capability */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  previewMosaicReport: {
+    parameters: {
+      query?: {
+        /** @description Comma-separated categories (installation, reliability, features). */
+        categories?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Report preview */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MosaicPreview"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing capability */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unknown category, or a dependent category without installation statistics */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  putMosaicPreferences: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MosaicPreferencesRequest"];
+      };
+    };
+    responses: {
+      /** @description Saved preferences */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MosaicStatus"];
+          };
+        };
+      };
+      /** @description Invalid request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing capability or CSRF token */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Preferences changed since they were read, or Mosaic is disabled by deployment policy */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Invalid decision or category combination */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  claimMosaicPrompt: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Prompt decision */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              show: boolean;
+            };
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing capability or CSRF token */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  sendMosaicReport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Status after the attempt */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MosaicStatus"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing capability or CSRF token */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Reporting is not enabled or not available on this server */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description A report was sent in the last hour */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  deleteMosaicData: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deletion requested */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MosaicStatus"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing capability or CSRF token */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Nothing was submitted, or an earlier deletion is still pending */
+      409: {
         headers: {
           [name: string]: unknown;
         };

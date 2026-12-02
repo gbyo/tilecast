@@ -20,6 +20,8 @@
     "file_read_failed": "No se pudo leer el archivo seleccionado.",
     "content_scope_restricted": "Esta acción requiere acceso a toda la biblioteca.",
     "upload_folder_required": "Elige una carpeta de destino. Tu cuenta solo puede añadir contenido a las carpetas a las que tiene acceso.",
+    "widget_folder_required": "Elige una carpeta para guardar el widget. Tu cuenta solo puede guardar widgets nuevos en las carpetas asignadas.",
+    "content_folder_not_found": "No se encontró la carpeta de destino.",
     "tag_not_assignable": "Tu cuenta no puede aplicar una o más de estas etiquetas.",
     "role_delegation": "Solo puedes dar a un rol capacidades que tú mismo tienes. Solo un propietario puede permitir gestionar personas o roles.",
     "role_protected": "Los roles integrados no se pueden cambiar ni eliminar.",

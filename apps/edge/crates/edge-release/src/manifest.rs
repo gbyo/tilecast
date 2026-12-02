@@ -79,6 +79,13 @@ pub const REQUIRED_UNITS: &[&str] = &[
 pub const MAX_SYSTEM_FILE_BYTES: u64 = 256 * 1024;
 pub const SYSTEM_UNITS_DIR: &str = "packaging/systemd";
 pub const USER_UNITS_DIR: &str = "packaging/systemd-user";
+pub(crate) const DESKTOP_UNITS_DIR: &str = "share/tilecast/desktop";
+pub(crate) const DESKTOP_UNITS: &[&str] = &[
+    "share/tilecast/desktop/tilecast-renderer.service",
+    "share/tilecast/desktop/tilecast-renderer.socket",
+    "share/tilecast/desktop/tilecast-wayland-connector.service",
+];
+pub(crate) const DESKTOP_CONNECTOR: &str = "bin/tilecast-wayland-connector";
 
 fn valid_unit_name(name: &str) -> bool {
     let Some((stem, kind)) = name.rsplit_once('.') else { return false };
@@ -90,11 +97,27 @@ fn valid_unit_name(name: &str) -> bool {
         && matches!(kind, "service" | "socket" | "path" | "timer" | "target")
 }
 
+#[cfg(feature = "install")]
+pub(crate) fn is_packaged_system_file(path: &str) -> bool {
+    path.starts_with("packaging/") || is_desktop_unit_path(path)
+}
+
+fn is_desktop_unit_path(path: &str) -> bool {
+    path.strip_prefix(DESKTOP_UNITS_DIR).is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+}
+
 fn validate_system_file(file: &ReleaseFile) -> Result<(), ReleaseError> {
+    if is_desktop_unit_path(&file.path) {
+        if !DESKTOP_UNITS.contains(&file.path.as_str()) || file.size > MAX_SYSTEM_FILE_BYTES || file.mode != "0644" {
+            return Err(ReleaseError::Invalid("invalid packaged desktop unit"));
+        }
+        return Ok(());
+    }
     let Some(path) = file.path.strip_prefix("packaging/") else {
         return if file.path == "packaging" { Err(ReleaseError::Invalid("invalid system file path")) } else { Ok(()) };
     };
     let valid = match path.split_once('/') {
+        Some(("systemd", "tilecast-renderer.socket") | ("systemd-user", "tilecast-wayland-connector.service")) => false,
         Some(("systemd" | "systemd-user", name)) => valid_unit_name(name),
         _ => matches!(
             path,
@@ -124,6 +147,8 @@ pub enum ReleaseError {
     BadKey,
     #[error("the release manifest is invalid: {0}")]
     Invalid(&'static str),
+    #[error("the desktop installation profile is invalid: {0}")]
+    DesktopProfile(&'static str),
     #[error("this release is for {0}, not this machine")]
     WrongArchitecture(String),
     #[error("release file {0} is missing, linked or the wrong size")]
@@ -151,6 +176,7 @@ impl ReleaseError {
             Self::BadSignature => "release_signature_invalid",
             Self::BadKey => "release_key_invalid",
             Self::Invalid(_) => "release_manifest_invalid",
+            Self::DesktopProfile(_) => "desktop_profile_invalid",
             Self::WrongArchitecture(_) => "release_wrong_architecture",
             Self::FileUnavailable(_) => "release_file_unavailable",
             Self::DigestMismatch(_) => "release_digest_mismatch",
@@ -341,6 +367,12 @@ fn validate(manifest: &ReleaseManifest) -> Result<(), ReleaseError> {
                 return Err(ReleaseError::Invalid("a required unit is missing"));
             }
         }
+    }
+    if DESKTOP_UNITS.iter().any(|path| paths.contains(path))
+        && (!DESKTOP_UNITS.iter().all(|path| paths.contains(path))
+            || !manifest.file(DESKTOP_CONNECTOR).is_some_and(|file| file.mode == "0755"))
+    {
+        return Err(ReleaseError::Invalid("desktop profile files are incomplete"));
     }
     Ok(())
 }
@@ -591,6 +623,8 @@ mod tests {
         };
         for path in
             ["packaging/systemd/tilecast-airplay.service", "packaging/systemd-user/tilecast-session-bridge.path"]
+                .into_iter()
+                .chain(DESKTOP_UNITS.iter().copied())
         {
             assert!(validate_system_file(&file(path, MAX_SYSTEM_FILE_BYTES, "0644")).is_ok());
             assert!(validate_system_file(&file(path, MAX_SYSTEM_FILE_BYTES + 1, "0644")).is_err());
@@ -604,9 +638,35 @@ mod tests {
             "packaging/systemd/tilecast-foo.service.d/override.conf",
             "packaging/sysusers.d/override.conf",
             "packaging/systemd/../tilecast-foo.service",
+            "packaging/systemd/tilecast-renderer.socket",
+            "packaging/systemd-user/tilecast-wayland-connector.service",
+            "share/tilecast/desktop/tilecast-renderer.service.d/override.conf",
+            "share/tilecast/desktop/tilecast-foo.service",
         ] {
             assert!(validate_system_file(&file(path, 1, "0644")).is_err(), "{path}");
         }
+    }
+
+    #[test]
+    fn desktop_units_require_the_full_profile_and_executable_connector() {
+        let root = tempfile::tempdir().unwrap();
+        let signer = Signer::new();
+        let mut manifest = signer.write_release(root.path(), "0.2.4");
+        let mut add = |path: &str, mode: &str| {
+            let files = manifest["files"].as_array_mut().unwrap();
+            files.retain(|file| file["path"] != path);
+            files.push(serde_json::json!({"path": path, "size": 1, "mode": mode, "sha256": "0".repeat(64)}));
+            signer.sign(root.path(), &serde_json::to_vec(&manifest).unwrap());
+            verify_manifest(root.path(), &signer.public())
+        };
+        for path in DESKTOP_UNITS {
+            assert!(matches!(add(path, "0644"), Err(ReleaseError::Invalid("desktop profile files are incomplete"))));
+        }
+        assert!(matches!(
+            add(DESKTOP_CONNECTOR, "0644"),
+            Err(ReleaseError::Invalid("desktop profile files are incomplete"))
+        ));
+        assert!(add(DESKTOP_CONNECTOR, "0755").is_ok());
     }
 
     fn shipped_unit(name: &str) -> String {

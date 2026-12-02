@@ -1755,6 +1755,24 @@ func (e IncidentType) Valid() bool {
 	}
 }
 
+// Defines values for InstallableEdgeReleaseArchitecture.
+const (
+	Aarch64 InstallableEdgeReleaseArchitecture = "aarch64"
+	X8664   InstallableEdgeReleaseArchitecture = "x86_64"
+)
+
+// Valid indicates whether the value is a known member of the InstallableEdgeReleaseArchitecture enum.
+func (e InstallableEdgeReleaseArchitecture) Valid() bool {
+	switch e {
+	case Aarch64:
+		return true
+	case X8664:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for InstallableLinuxPlayerReleasePlatform.
 const (
 	Linux InstallableLinuxPlayerReleasePlatform = "linux"
@@ -2382,6 +2400,156 @@ func (e ManifestScheduleType) Valid() bool {
 	case ManifestScheduleTypeOneTime:
 		return true
 	case ManifestScheduleTypeWeekly:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MosaicPreferencesRequestDecision.
+const (
+	Decline MosaicPreferencesRequestDecision = "decline"
+	Share   MosaicPreferencesRequestDecision = "share"
+)
+
+// Valid indicates whether the value is a known member of the MosaicPreferencesRequestDecision enum.
+func (e MosaicPreferencesRequestDecision) Valid() bool {
+	switch e {
+	case Decline:
+		return true
+	case Share:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MosaicStatusCategoryInfoId.
+const (
+	MosaicStatusCategoryInfoIdFeatures     MosaicStatusCategoryInfoId = "features"
+	MosaicStatusCategoryInfoIdInstallation MosaicStatusCategoryInfoId = "installation"
+	MosaicStatusCategoryInfoIdReliability  MosaicStatusCategoryInfoId = "reliability"
+)
+
+// Valid indicates whether the value is a known member of the MosaicStatusCategoryInfoId enum.
+func (e MosaicStatusCategoryInfoId) Valid() bool {
+	switch e {
+	case MosaicStatusCategoryInfoIdFeatures:
+		return true
+	case MosaicStatusCategoryInfoIdInstallation:
+		return true
+	case MosaicStatusCategoryInfoIdReliability:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MosaicStatusConsent.
+const (
+	MosaicStatusConsentDeclined MosaicStatusConsent = "declined"
+	MosaicStatusConsentEnabled  MosaicStatusConsent = "enabled"
+	MosaicStatusConsentPending  MosaicStatusConsent = "pending"
+)
+
+// Valid indicates whether the value is a known member of the MosaicStatusConsent enum.
+func (e MosaicStatusConsent) Valid() bool {
+	switch e {
+	case MosaicStatusConsentDeclined:
+		return true
+	case MosaicStatusConsentEnabled:
+		return true
+	case MosaicStatusConsentPending:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MosaicStatusDeletionStatus.
+const (
+	MosaicStatusDeletionStatusCompleted MosaicStatusDeletionStatus = "completed"
+	MosaicStatusDeletionStatusNone      MosaicStatusDeletionStatus = "none"
+	MosaicStatusDeletionStatusPending   MosaicStatusDeletionStatus = "pending"
+)
+
+// Valid indicates whether the value is a known member of the MosaicStatusDeletionStatus enum.
+func (e MosaicStatusDeletionStatus) Valid() bool {
+	switch e {
+	case MosaicStatusDeletionStatusCompleted:
+		return true
+	case MosaicStatusDeletionStatusNone:
+		return true
+	case MosaicStatusDeletionStatusPending:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MosaicStatusReportingAvailability.
+const (
+	MosaicStatusReportingAvailabilityAvailable            MosaicStatusReportingAvailability = "available"
+	MosaicStatusReportingAvailabilityDemo                 MosaicStatusReportingAvailability = "demo"
+	MosaicStatusReportingAvailabilityDevelopmentBuild     MosaicStatusReportingAvailability = "development_build"
+	MosaicStatusReportingAvailabilityDisabledByDeployment MosaicStatusReportingAvailability = "disabled_by_deployment"
+)
+
+// Valid indicates whether the value is a known member of the MosaicStatusReportingAvailability enum.
+func (e MosaicStatusReportingAvailability) Valid() bool {
+	switch e {
+	case MosaicStatusReportingAvailabilityAvailable:
+		return true
+	case MosaicStatusReportingAvailabilityDemo:
+		return true
+	case MosaicStatusReportingAvailabilityDevelopmentBuild:
+		return true
+	case MosaicStatusReportingAvailabilityDisabledByDeployment:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MosaicStatusReportingStatus.
+const (
+	MosaicStatusReportingStatusCancelled            MosaicStatusReportingStatus = "cancelled"
+	MosaicStatusReportingStatusClockSkew            MosaicStatusReportingStatus = "clock_skew"
+	MosaicStatusReportingStatusCollectorUnavailable MosaicStatusReportingStatus = "collector_unavailable"
+	MosaicStatusReportingStatusIdentityReset        MosaicStatusReportingStatus = "identity_reset"
+	MosaicStatusReportingStatusIdle                 MosaicStatusReportingStatus = "idle"
+	MosaicStatusReportingStatusPausedByCollector    MosaicStatusReportingStatus = "paused_by_collector"
+	MosaicStatusReportingStatusRateLimited          MosaicStatusReportingStatus = "rate_limited"
+	MosaicStatusReportingStatusRejected             MosaicStatusReportingStatus = "rejected"
+	MosaicStatusReportingStatusReportInvalid        MosaicStatusReportingStatus = "report_invalid"
+	MosaicStatusReportingStatusScheduled            MosaicStatusReportingStatus = "scheduled"
+	MosaicStatusReportingStatusSent                 MosaicStatusReportingStatus = "sent"
+)
+
+// Valid indicates whether the value is a known member of the MosaicStatusReportingStatus enum.
+func (e MosaicStatusReportingStatus) Valid() bool {
+	switch e {
+	case MosaicStatusReportingStatusCancelled:
+		return true
+	case MosaicStatusReportingStatusClockSkew:
+		return true
+	case MosaicStatusReportingStatusCollectorUnavailable:
+		return true
+	case MosaicStatusReportingStatusIdentityReset:
+		return true
+	case MosaicStatusReportingStatusIdle:
+		return true
+	case MosaicStatusReportingStatusPausedByCollector:
+		return true
+	case MosaicStatusReportingStatusRateLimited:
+		return true
+	case MosaicStatusReportingStatusRejected:
+		return true
+	case MosaicStatusReportingStatusReportInvalid:
+		return true
+	case MosaicStatusReportingStatusScheduled:
+		return true
+	case MosaicStatusReportingStatusSent:
 		return true
 	default:
 		return false
@@ -4433,14 +4601,17 @@ func (e ScheduleType) Valid() bool {
 
 // Defines values for ScheduleInputTargetsType.
 const (
-	ScheduleInputTargetsTypeGroup  ScheduleInputTargetsType = "group"
-	ScheduleInputTargetsTypeScreen ScheduleInputTargetsType = "screen"
+	ScheduleInputTargetsTypeGroup    ScheduleInputTargetsType = "group"
+	ScheduleInputTargetsTypeLocation ScheduleInputTargetsType = "location"
+	ScheduleInputTargetsTypeScreen   ScheduleInputTargetsType = "screen"
 )
 
 // Valid indicates whether the value is a known member of the ScheduleInputTargetsType enum.
 func (e ScheduleInputTargetsType) Valid() bool {
 	switch e {
 	case ScheduleInputTargetsTypeGroup:
+		return true
+	case ScheduleInputTargetsTypeLocation:
 		return true
 	case ScheduleInputTargetsTypeScreen:
 		return true
@@ -4536,24 +4707,6 @@ func (e SchedulePreflightScreenOutcome) Valid() bool {
 	case SchedulePreflightScreenOutcomeSuperseded:
 		return true
 	case SchedulePreflightScreenOutcomeUnsupported:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ScheduleTargetType.
-const (
-	ScheduleTargetTypeGroup  ScheduleTargetType = "group"
-	ScheduleTargetTypeScreen ScheduleTargetType = "screen"
-)
-
-// Valid indicates whether the value is a known member of the ScheduleTargetType enum.
-func (e ScheduleTargetType) Valid() bool {
-	switch e {
-	case ScheduleTargetTypeGroup:
-		return true
-	case ScheduleTargetTypeScreen:
 		return true
 	default:
 		return false
@@ -8925,6 +9078,17 @@ type IncidentTimelineEntry struct {
 // IncidentType defines model for IncidentType.
 type IncidentType string
 
+// InstallableEdgeRelease defines model for InstallableEdgeRelease.
+type InstallableEdgeRelease struct {
+	Architecture InstallableEdgeReleaseArchitecture `json:"architecture"`
+	ReleaseId    openapi_types.UUID                 `json:"releaseId"`
+	VersionCode  int64                              `json:"versionCode"`
+	VersionName  string                             `json:"versionName"`
+}
+
+// InstallableEdgeReleaseArchitecture defines model for InstallableEdgeRelease.Architecture.
+type InstallableEdgeReleaseArchitecture string
+
 // InstallableLinuxPlayerRelease defines model for InstallableLinuxPlayerRelease.
 type InstallableLinuxPlayerRelease struct {
 	ArtifactUrl string                                `json:"artifactUrl"`
@@ -9514,6 +9678,87 @@ type MediaDiagnostics struct {
 	MaximumUploadBytes    int  `json:"maximumUploadBytes"`
 	WorkerCount           int  `json:"workerCount"`
 }
+
+// MosaicCategories defines model for MosaicCategories.
+type MosaicCategories struct {
+	Features     bool `json:"features"`
+	Installation bool `json:"installation"`
+	Reliability  bool `json:"reliability"`
+}
+
+// MosaicPreferencesRequest defines model for MosaicPreferencesRequest.
+type MosaicPreferencesRequest struct {
+	Categories MosaicCategories                 `json:"categories"`
+	Decision   MosaicPreferencesRequestDecision `json:"decision"`
+	Revision   int                              `json:"revision"`
+}
+
+// MosaicPreferencesRequestDecision defines model for MosaicPreferencesRequest.Decision.
+type MosaicPreferencesRequestDecision string
+
+// MosaicPreview defines model for MosaicPreview.
+type MosaicPreview struct {
+	Bytes       int    `json:"bytes"`
+	Destination string `json:"destination"`
+
+	// Report The report document exactly as it would be sent, or null when no category is selected. Its fields are defined by apps/mosaic/contract/metrics.json.
+	Report *map[string]interface{} `json:"report"`
+}
+
+// MosaicStatus defines model for MosaicStatus.
+type MosaicStatus struct {
+	Categories   MosaicCategories `json:"categories"`
+	CategoryInfo []struct {
+		Description string                     `json:"description"`
+		Id          MosaicStatusCategoryInfoId `json:"id"`
+		Metrics     int                        `json:"metrics"`
+		Required    bool                       `json:"required"`
+		Requires    *string                    `json:"requires,omitempty"`
+	} `json:"categoryInfo"`
+	Consent              MosaicStatusConsent `json:"consent"`
+	CurrentPolicyVersion int                 `json:"currentPolicyVersion"`
+	DecidedAt            *time.Time          `json:"decidedAt,omitempty"`
+	Deletion             struct {
+		CompletedAt *time.Time                 `json:"completedAt,omitempty"`
+		RequestedAt *time.Time                 `json:"requestedAt,omitempty"`
+		Status      MosaicStatusDeletionStatus `json:"status"`
+	} `json:"deletion"`
+	Documentation    string `json:"documentation"`
+	IdentityAssigned bool   `json:"identityAssigned"`
+	Metrics          struct {
+		Total int `json:"total"`
+	} `json:"metrics"`
+	PolicyVersion int              `json:"policyVersion"`
+	PromptPending bool             `json:"promptPending"`
+	Recommended   MosaicCategories `json:"recommended"`
+	Reporting     struct {
+		Availability      MosaicStatusReportingAvailability `json:"availability"`
+		Destination       string                            `json:"destination"`
+		IntervalHours     int                               `json:"intervalHours"`
+		LastAttemptAt     *time.Time                        `json:"lastAttemptAt,omitempty"`
+		LastSuccessAt     *time.Time                        `json:"lastSuccessAt,omitempty"`
+		ManualAvailableAt *time.Time                        `json:"manualAvailableAt,omitempty"`
+		NextReportAt      *time.Time                        `json:"nextReportAt,omitempty"`
+		Status            MosaicStatusReportingStatus       `json:"status"`
+	} `json:"reporting"`
+	ReviewRequired bool `json:"reviewRequired"`
+	Revision       int  `json:"revision"`
+}
+
+// MosaicStatusCategoryInfoId defines model for MosaicStatus.CategoryInfo.Id.
+type MosaicStatusCategoryInfoId string
+
+// MosaicStatusConsent defines model for MosaicStatus.Consent.
+type MosaicStatusConsent string
+
+// MosaicStatusDeletionStatus defines model for MosaicStatus.Deletion.Status.
+type MosaicStatusDeletionStatus string
+
+// MosaicStatusReportingAvailability defines model for MosaicStatus.Reporting.Availability.
+type MosaicStatusReportingAvailability string
+
+// MosaicStatusReportingStatus defines model for MosaicStatus.Reporting.Status.
+type MosaicStatusReportingStatus string
 
 // MultiFactorMethod defines model for MultiFactorMethod.
 type MultiFactorMethod string
@@ -10316,7 +10561,7 @@ type PlayerHeartbeat struct {
 	// PlayerArchitecture `x86_64` or `aarch64`, kept only with `playerFamily: edge` or `playerFamily: windows`. An Edge or Windows screen without a known architecture is `incompatible` for its family's deployments.
 	PlayerArchitecture *string `json:"playerArchitecture,omitempty"`
 
-	// PlayerFamily `android`, `electron-linux`, `edge`, `windows` or `browser`. The server keeps only these values; another value is recorded as absent.
+	// PlayerFamily Known values are `android`, `electron-linux`, `edge`, `windows`, and `browser`. The Server also preserves valid future identifiers in screen inventory. A malformed or missing value is recorded as absent.
 	PlayerFamily *string `json:"playerFamily,omitempty"`
 }
 
@@ -11627,15 +11872,12 @@ type SchedulePublicationRequest struct {
 	RequestedPublicationAt time.Time `json:"requestedPublicationAt"`
 }
 
-// ScheduleTarget defines model for ScheduleTarget.
+// ScheduleTarget A screen, a Display Group, or a location. A location reaches every active screen at it and every member of a Display Group that holds one of those screens. Display Control schedules cannot target a location.
 type ScheduleTarget struct {
 	Id   openapi_types.UUID `json:"id"`
 	Name *string            `json:"name,omitempty"`
-	Type ScheduleTargetType `json:"type"`
+	Type string             `json:"type"`
 }
-
-// ScheduleTargetType defines model for ScheduleTarget.Type.
-type ScheduleTargetType string
 
 // Screen defines model for Screen.
 type Screen struct {
@@ -13122,8 +13364,11 @@ type WidgetInput struct {
 	// Configuration Provider-specific configuration. Native text Widgets omit textScale for automatic bounds-first sizing or use 25–500 percent; contentPadding defaults to 10 percent per edge and accepts 0–40.
 	Configuration map[string]interface{} `json:"configuration"`
 	Description   *string                `json:"description,omitempty"`
-	Name          string                 `json:"name"`
-	PresetId      *WidgetInputPresetId   `json:"presetId,omitempty"`
+
+	// FolderId Create only. Destination folder. Omit for the library root; restricted accounts must specify a writable folder.
+	FolderId *openapi_types.UUID  `json:"folderId,omitempty"`
+	Name     string               `json:"name"`
+	PresetId *WidgetInputPresetId `json:"presetId,omitempty"`
 
 	// Provider Closed renderable Widget or App identifier from the release-owned content-definition catalog.
 	Provider WidgetProvider `json:"provider"`
@@ -13814,6 +14059,12 @@ type CreateFormJSONBody struct {
 	Description *string                `json:"description,omitempty"`
 	DraftSchema map[string]interface{} `json:"draftSchema"`
 	Name        string                 `json:"name"`
+}
+
+// InstallableEdgeAssetParams defines parameters for InstallableEdgeAsset.
+type InstallableEdgeAssetParams struct {
+	// Range HTTP byte range for the archive only. Ignored for the signed envelope and signature.
+	Range *string `json:"Range,omitempty"`
 }
 
 // CreateIntegrationTokenJSONBody defines parameters for CreateIntegrationToken.
@@ -14848,6 +15099,12 @@ type VerifyBackupParams struct {
 // RunSystemMaintenanceParamsAction defines parameters for RunSystemMaintenance.
 type RunSystemMaintenanceParamsAction string
 
+// PreviewMosaicReportParams defines parameters for PreviewMosaicReport.
+type PreviewMosaicReportParams struct {
+	// Categories Comma-separated categories (installation, reliability, features).
+	Categories *string `form:"categories,omitempty" json:"categories,omitempty"`
+}
+
 // ConfirmPluginSecretExportParams defines parameters for ConfirmPluginSecretExport.
 type ConfirmPluginSecretExportParams struct {
 	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
@@ -15420,6 +15677,9 @@ type ResetSettingsJSONRequestBody ResetSettingsJSONBody
 
 // RestoreBackupJSONRequestBody defines body for RestoreBackup for application/json ContentType.
 type RestoreBackupJSONRequestBody RestoreBackupJSONBody
+
+// PutMosaicPreferencesJSONRequestBody defines body for PutMosaicPreferences for application/json ContentType.
+type PutMosaicPreferencesJSONRequestBody = MosaicPreferencesRequest
 
 // ApplySettingsImportJSONRequestBody defines body for ApplySettingsImport for application/json ContentType.
 type ApplySettingsImportJSONRequestBody = SettingsExport
@@ -17444,6 +17704,26 @@ type ClientInterface interface {
 	//
 	// Public. Read the pinned UxPlay artifact checksum.
 	InstallableUxPlayChecksum(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// EdgeInstallAvailability performs a GET /api/v1/install/edge (the `EdgeInstallAvailability` operationId) request.
+	//
+	// Public. Read the configured Server URL and cached Stable Edge releases for installation.
+	EdgeInstallAvailability(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// InstallableEdgeRelease performs a GET /api/v1/install/edge/latest/{architecture} (the `InstallableEdgeRelease` operationId) request.
+	//
+	// Public. Select the latest cached, verified Stable Edge release for this architecture.
+	InstallableEdgeRelease(ctx context.Context, architecture string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// InstallableEdgeAsset performs a GET /api/v1/install/edge/releases/{releaseId}/{asset} (the `InstallableEdgeAsset` operationId) request.
+	//
+	// Public. Download an asset of one cached, verified Stable Edge release. The envelope is returned as the exact signed JSON bytes; verify the signature against the raw response, not a re-encoded object. The archive accepts byte ranges.
+	InstallableEdgeAsset(ctx context.Context, releaseId openapi_types.UUID, asset string, params *InstallableEdgeAssetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// HeadInstallableEdgeAsset performs a HEAD /api/v1/install/edge/releases/{releaseId}/{asset} (the `HeadInstallableEdgeAsset` operationId) request.
+	//
+	// Public. Inspect an asset from the selected release.
+	HeadInstallableEdgeAsset(ctx context.Context, releaseId openapi_types.UUID, asset string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// InstallableLinuxPlayerRelease performs a GET /api/v1/install/linux (the `InstallableLinuxPlayerRelease` operationId) request.
 	//
@@ -19505,6 +19785,59 @@ type ClientInterface interface {
 	// Read media pipeline diagnostics. Requires an Owner or Administrator with the read scope.
 	GetMediaDiagnostics(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetMosaic Read Mosaic reporting status
+	//
+	// Read the installation's Mosaic consent, category choices, reporting schedule and deletion state. Requires the system.manage capability and the read scope. The response never contains the signing key.
+	//
+	// Corresponds with GET /api/v1/system/mosaic (the `GetMosaic` operationId).
+	GetMosaic(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteMosaicData Delete submitted Mosaic data
+	//
+	// Ask the collector to delete the data it retains for this installation and retire the installation's Mosaic identity. If the collector cannot be reached, the request is kept and retried. Requires the system.manage capability, the admin scope and the CSRF token.
+	//
+	// Corresponds with POST /api/v1/system/mosaic/deletion (the `DeleteMosaicData` operationId).
+	DeleteMosaicData(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutMosaicPreferencesWithBody Save Mosaic preferences
+	//
+	// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /api/v1/system/mosaic/preferences (the `PutMosaicPreferences` operationId).
+	PutMosaicPreferencesWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutMosaicPreferences Save Mosaic preferences
+	//
+	// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /api/v1/system/mosaic/preferences (the `PutMosaicPreferences` operationId).
+	PutMosaicPreferences(ctx context.Context, body PutMosaicPreferencesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PreviewMosaicReport Preview the next Mosaic report
+	//
+	// Build the exact report the next transmission would send, through the same builder and registry validation, without sending it. Pass categories to preview another selection. Requires the system.manage capability and the read scope.
+	//
+	// Corresponds with GET /api/v1/system/mosaic/preview (the `PreviewMosaicReport` operationId).
+	PreviewMosaicReport(ctx context.Context, params *PreviewMosaicReportParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ClaimMosaicPrompt Claim the one-time Mosaic consent prompt
+	//
+	// Report whether this administrator should see the one-time consent dialog. Only the first caller receives show true. Closing the dialog does not record a decision. Requires the system.manage capability, the write scope and the CSRF token.
+	//
+	// Corresponds with POST /api/v1/system/mosaic/prompt (the `ClaimMosaicPrompt` operationId).
+	ClaimMosaicPrompt(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SendMosaicReport Send a Mosaic report now
+	//
+	// Send a report immediately. Allowed once an hour and only while reporting is enabled. Requires the system.manage capability, the admin scope and the CSRF token.
+	//
+	// Corresponds with POST /api/v1/system/mosaic/report (the `SendMosaicReport` operationId).
+	SendMosaicReport(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetPluginSecretStatus performs a GET /api/v1/system/plugin-secrets (the `GetPluginSecretStatus` operationId) request.
 	//
 	// Read the plugin secret key status: the current and held key encryption key IDs (never key bytes), whether an Owner confirmed exporting exactly this key set, how many secrets exist, and how many this server cannot read. Studio warns Owners until the export is confirmed. Requires system.backups with the admin scope.
@@ -19796,13 +20129,13 @@ type ClientInterface interface {
 	// CreateWidgetWithBody performs a POST /api/v1/widgets (the `CreateWidget` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Requires an authenticated dashboard session. Creates a reusable Widget or catalog App. An App recipe may atomically provision one hidden managed Data Source while preserving normal dependency and manifest behavior.
+	// Requires an authenticated content author with write scope. Creates a reusable Widget or catalog App, directly in the specified folder. Restricted accounts must specify a writable folder. An App recipe may atomically provision one hidden managed Data Source.
 	CreateWidgetWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CreateWidget performs a POST /api/v1/widgets (the `CreateWidget` operationId) request.
 	// Takes a body of the `application/json` content type.
 	//
-	// Requires an authenticated dashboard session. Creates a reusable Widget or catalog App. An App recipe may atomically provision one hidden managed Data Source while preserving normal dependency and manifest behavior.
+	// Requires an authenticated content author with write scope. Creates a reusable Widget or catalog App, directly in the specified folder. Restricted accounts must specify a writable folder. An App recipe may atomically provision one hidden managed Data Source.
 	CreateWidget(ctx context.Context, body CreateWidgetJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CompileWidgetPreviewWithBody performs a POST /api/v1/widgets/compile-preview (the `CompileWidgetPreview` operationId) request,
@@ -19847,6 +20180,11 @@ type ClientInterface interface {
 	//
 	// Public. Rate-limited AirPlay provisioning script with this server's URL embedded.
 	InstallAirPlayScript(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// InstallEdgeScript performs a GET /install-edge.sh (the `InstallEdgeScript` operationId) request.
+	//
+	// Public. Download the Tilecast Edge bootstrap with this installation's Server URL.
+	InstallEdgeScript(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// InstallLinuxPlayerScript performs a GET /install.sh (the `InstallLinuxPlayerScript` operationId) request.
 	//
@@ -22710,6 +23048,66 @@ func (c *Client) HeadInstallableUxPlayArtifact(ctx context.Context, reqEditors .
 // Public. Read the pinned UxPlay artifact checksum.
 func (c *Client) InstallableUxPlayChecksum(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewInstallableUxPlayChecksumRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// EdgeInstallAvailability performs a GET /api/v1/install/edge (the `EdgeInstallAvailability` operationId) request.
+//
+// Public. Read the configured Server URL and cached Stable Edge releases for installation.
+func (c *Client) EdgeInstallAvailability(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewEdgeInstallAvailabilityRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// InstallableEdgeRelease performs a GET /api/v1/install/edge/latest/{architecture} (the `InstallableEdgeRelease` operationId) request.
+//
+// Public. Select the latest cached, verified Stable Edge release for this architecture.
+func (c *Client) InstallableEdgeRelease(ctx context.Context, architecture string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewInstallableEdgeReleaseRequest(c.Server, architecture)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// InstallableEdgeAsset performs a GET /api/v1/install/edge/releases/{releaseId}/{asset} (the `InstallableEdgeAsset` operationId) request.
+//
+// Public. Download an asset of one cached, verified Stable Edge release. The envelope is returned as the exact signed JSON bytes; verify the signature against the raw response, not a re-encoded object. The archive accepts byte ranges.
+func (c *Client) InstallableEdgeAsset(ctx context.Context, releaseId openapi_types.UUID, asset string, params *InstallableEdgeAssetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewInstallableEdgeAssetRequest(c.Server, releaseId, asset, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// HeadInstallableEdgeAsset performs a HEAD /api/v1/install/edge/releases/{releaseId}/{asset} (the `HeadInstallableEdgeAsset` operationId) request.
+//
+// Public. Inspect an asset from the selected release.
+func (c *Client) HeadInstallableEdgeAsset(ctx context.Context, releaseId openapi_types.UUID, asset string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewHeadInstallableEdgeAssetRequest(c.Server, releaseId, asset)
 	if err != nil {
 		return nil, err
 	}
@@ -28270,6 +28668,129 @@ func (c *Client) GetMediaDiagnostics(ctx context.Context, reqEditors ...RequestE
 	return c.Client.Do(req)
 }
 
+// GetMosaic Read Mosaic reporting status
+//
+// Read the installation's Mosaic consent, category choices, reporting schedule and deletion state. Requires the system.manage capability and the read scope. The response never contains the signing key.
+//
+// Corresponds with GET /api/v1/system/mosaic (the `GetMosaic` operationId).
+func (c *Client) GetMosaic(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetMosaicRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteMosaicData Delete submitted Mosaic data
+//
+// Ask the collector to delete the data it retains for this installation and retire the installation's Mosaic identity. If the collector cannot be reached, the request is kept and retried. Requires the system.manage capability, the admin scope and the CSRF token.
+//
+// Corresponds with POST /api/v1/system/mosaic/deletion (the `DeleteMosaicData` operationId).
+func (c *Client) DeleteMosaicData(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteMosaicDataRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PutMosaicPreferencesWithBody Save Mosaic preferences
+//
+// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /api/v1/system/mosaic/preferences (the `PutMosaicPreferences` operationId).
+func (c *Client) PutMosaicPreferencesWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutMosaicPreferencesRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PutMosaicPreferences Save Mosaic preferences
+//
+// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /api/v1/system/mosaic/preferences (the `PutMosaicPreferences` operationId).
+func (c *Client) PutMosaicPreferences(ctx context.Context, body PutMosaicPreferencesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutMosaicPreferencesRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PreviewMosaicReport Preview the next Mosaic report
+//
+// Build the exact report the next transmission would send, through the same builder and registry validation, without sending it. Pass categories to preview another selection. Requires the system.manage capability and the read scope.
+//
+// Corresponds with GET /api/v1/system/mosaic/preview (the `PreviewMosaicReport` operationId).
+func (c *Client) PreviewMosaicReport(ctx context.Context, params *PreviewMosaicReportParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPreviewMosaicReportRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ClaimMosaicPrompt Claim the one-time Mosaic consent prompt
+//
+// Report whether this administrator should see the one-time consent dialog. Only the first caller receives show true. Closing the dialog does not record a decision. Requires the system.manage capability, the write scope and the CSRF token.
+//
+// Corresponds with POST /api/v1/system/mosaic/prompt (the `ClaimMosaicPrompt` operationId).
+func (c *Client) ClaimMosaicPrompt(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewClaimMosaicPromptRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SendMosaicReport Send a Mosaic report now
+//
+// Send a report immediately. Allowed once an hour and only while reporting is enabled. Requires the system.manage capability, the admin scope and the CSRF token.
+//
+// Corresponds with POST /api/v1/system/mosaic/report (the `SendMosaicReport` operationId).
+func (c *Client) SendMosaicReport(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSendMosaicReportRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // GetPluginSecretStatus performs a GET /api/v1/system/plugin-secrets (the `GetPluginSecretStatus` operationId) request.
 //
 // Read the plugin secret key status: the current and held key encryption key IDs (never key bytes), whether an Owner confirmed exporting exactly this key set, how many secrets exist, and how many this server cannot read. Studio warns Owners until the export is confirmed. Requires system.backups with the admin scope.
@@ -28991,7 +29512,7 @@ func (c *Client) ResetUserSecurity(ctx context.Context, id openapi_types.UUID, p
 // CreateWidgetWithBody performs a POST /api/v1/widgets (the `CreateWidget` operationId) request,
 // with any type of body and a specified content type.
 //
-// Requires an authenticated dashboard session. Creates a reusable Widget or catalog App. An App recipe may atomically provision one hidden managed Data Source while preserving normal dependency and manifest behavior.
+// Requires an authenticated content author with write scope. Creates a reusable Widget or catalog App, directly in the specified folder. Restricted accounts must specify a writable folder. An App recipe may atomically provision one hidden managed Data Source.
 func (c *Client) CreateWidgetWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCreateWidgetRequestWithBody(c.Server, contentType, body)
 	if err != nil {
@@ -29007,7 +29528,7 @@ func (c *Client) CreateWidgetWithBody(ctx context.Context, contentType string, b
 // CreateWidget performs a POST /api/v1/widgets (the `CreateWidget` operationId) request.
 // Takes a body of the `application/json` content type.
 //
-// Requires an authenticated dashboard session. Creates a reusable Widget or catalog App. An App recipe may atomically provision one hidden managed Data Source while preserving normal dependency and manifest behavior.
+// Requires an authenticated content author with write scope. Creates a reusable Widget or catalog App, directly in the specified folder. Restricted accounts must specify a writable folder. An App recipe may atomically provision one hidden managed Data Source.
 func (c *Client) CreateWidget(ctx context.Context, body CreateWidgetJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCreateWidgetRequest(c.Server, body)
 	if err != nil {
@@ -29133,6 +29654,21 @@ func (c *Client) Health(ctx context.Context, reqEditors ...RequestEditorFn) (*ht
 // Public. Rate-limited AirPlay provisioning script with this server's URL embedded.
 func (c *Client) InstallAirPlayScript(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewInstallAirPlayScriptRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// InstallEdgeScript performs a GET /install-edge.sh (the `InstallEdgeScript` operationId) request.
+//
+// Public. Download the Tilecast Edge bootstrap with this installation's Server URL.
+func (c *Client) InstallEdgeScript(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewInstallEdgeScriptRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -36759,6 +37295,164 @@ func NewInstallableUxPlayChecksumRequest(server string) (*http.Request, error) {
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewEdgeInstallAvailabilityRequest constructs an http.Request for the EdgeInstallAvailability method
+func NewEdgeInstallAvailabilityRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/install/edge")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewInstallableEdgeReleaseRequest constructs an http.Request for the InstallableEdgeRelease method
+func NewInstallableEdgeReleaseRequest(server string, architecture string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "architecture", architecture, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/install/edge/latest/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewInstallableEdgeAssetRequest constructs an http.Request for the InstallableEdgeAsset method
+func NewInstallableEdgeAssetRequest(server string, releaseId openapi_types.UUID, asset string, params *InstallableEdgeAssetParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "releaseId", releaseId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "asset", asset, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/install/edge/releases/%s/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.Range != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Range", *params.Range, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("Range", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewHeadInstallableEdgeAssetRequest constructs an http.Request for the HeadInstallableEdgeAsset method
+func NewHeadInstallableEdgeAssetRequest(server string, releaseId openapi_types.UUID, asset string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "releaseId", releaseId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "asset", asset, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/install/edge/releases/%s/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodHead, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -48212,6 +48906,208 @@ func NewGetMediaDiagnosticsRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewGetMosaicRequest constructs an http.Request for the GetMosaic method
+func NewGetMosaicRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/mosaic")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDeleteMosaicDataRequest constructs an http.Request for the DeleteMosaicData method
+func NewDeleteMosaicDataRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/mosaic/deletion")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPutMosaicPreferencesRequest calls the generic PutMosaicPreferences builder with application/json body
+func NewPutMosaicPreferencesRequest(server string, body PutMosaicPreferencesJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPutMosaicPreferencesRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewPutMosaicPreferencesRequestWithBody constructs an http.Request for the PutMosaicPreferences method, with any body, and a specified content type
+func NewPutMosaicPreferencesRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/mosaic/preferences")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewPreviewMosaicReportRequest constructs an http.Request for the PreviewMosaicReport method
+func NewPreviewMosaicReportRequest(server string, params *PreviewMosaicReportParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/mosaic/preview")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Categories != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "categories", *params.Categories, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewClaimMosaicPromptRequest constructs an http.Request for the ClaimMosaicPrompt method
+func NewClaimMosaicPromptRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/mosaic/prompt")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSendMosaicReportRequest constructs an http.Request for the SendMosaicReport method
+func NewSendMosaicReportRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/mosaic/report")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewGetPluginSecretStatusRequest constructs an http.Request for the GetPluginSecretStatus method
 func NewGetPluginSecretStatusRequest(server string) (*http.Request, error) {
 	var err error
@@ -49845,6 +50741,33 @@ func NewInstallAirPlayScriptRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewInstallEdgeScriptRequest constructs an http.Request for the InstallEdgeScript method
+func NewInstallEdgeScriptRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/install-edge.sh")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewInstallLinuxPlayerScriptRequest constructs an http.Request for the InstallLinuxPlayerScript method
 func NewInstallLinuxPlayerScriptRequest(server string) (*http.Request, error) {
 	var err error
@@ -51265,6 +52188,34 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	InstallableUxPlayChecksumWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*InstallableUxPlayChecksumResponse, error)
+
+	// EdgeInstallAvailabilityWithResponse performs a GET /api/v1/install/edge (the `EdgeInstallAvailability` operationId) request.
+	//
+	// Public. Read the configured Server URL and cached Stable Edge releases for installation.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	EdgeInstallAvailabilityWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*EdgeInstallAvailabilityResponse, error)
+
+	// InstallableEdgeReleaseWithResponse performs a GET /api/v1/install/edge/latest/{architecture} (the `InstallableEdgeRelease` operationId) request.
+	//
+	// Public. Select the latest cached, verified Stable Edge release for this architecture.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	InstallableEdgeReleaseWithResponse(ctx context.Context, architecture string, reqEditors ...RequestEditorFn) (*InstallableEdgeReleaseResponse, error)
+
+	// InstallableEdgeAssetWithResponse performs a GET /api/v1/install/edge/releases/{releaseId}/{asset} (the `InstallableEdgeAsset` operationId) request.
+	//
+	// Public. Download an asset of one cached, verified Stable Edge release. The envelope is returned as the exact signed JSON bytes; verify the signature against the raw response, not a re-encoded object. The archive accepts byte ranges.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	InstallableEdgeAssetWithResponse(ctx context.Context, releaseId openapi_types.UUID, asset string, params *InstallableEdgeAssetParams, reqEditors ...RequestEditorFn) (*InstallableEdgeAssetResponse, error)
+
+	// HeadInstallableEdgeAssetWithResponse performs a HEAD /api/v1/install/edge/releases/{releaseId}/{asset} (the `HeadInstallableEdgeAsset` operationId) request.
+	//
+	// Public. Inspect an asset from the selected release.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	HeadInstallableEdgeAssetWithResponse(ctx context.Context, releaseId openapi_types.UUID, asset string, reqEditors ...RequestEditorFn) (*HeadInstallableEdgeAssetResponse, error)
 
 	// InstallableLinuxPlayerReleaseWithResponse performs a GET /api/v1/install/linux (the `InstallableLinuxPlayerRelease` operationId) request.
 	//
@@ -53810,6 +54761,69 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	GetMediaDiagnosticsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetMediaDiagnosticsResponse, error)
 
+	// GetMosaicWithResponse Read Mosaic reporting status
+	//
+	// Read the installation's Mosaic consent, category choices, reporting schedule and deletion state. Requires the system.manage capability and the read scope. The response never contains the signing key.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/system/mosaic (the `GetMosaic` operationId).
+	GetMosaicWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetMosaicResponse, error)
+
+	// DeleteMosaicDataWithResponse Delete submitted Mosaic data
+	//
+	// Ask the collector to delete the data it retains for this installation and retire the installation's Mosaic identity. If the collector cannot be reached, the request is kept and retried. Requires the system.manage capability, the admin scope and the CSRF token.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/system/mosaic/deletion (the `DeleteMosaicData` operationId).
+	DeleteMosaicDataWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*DeleteMosaicDataResponse, error)
+
+	// PutMosaicPreferencesWithBodyWithResponse Save Mosaic preferences
+	//
+	// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /api/v1/system/mosaic/preferences (the `PutMosaicPreferences` operationId).
+	PutMosaicPreferencesWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutMosaicPreferencesResponse, error)
+
+	// PutMosaicPreferencesWithResponse Save Mosaic preferences
+	//
+	// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /api/v1/system/mosaic/preferences (the `PutMosaicPreferences` operationId).
+	PutMosaicPreferencesWithResponse(ctx context.Context, body PutMosaicPreferencesJSONRequestBody, reqEditors ...RequestEditorFn) (*PutMosaicPreferencesResponse, error)
+
+	// PreviewMosaicReportWithResponse Preview the next Mosaic report
+	//
+	// Build the exact report the next transmission would send, through the same builder and registry validation, without sending it. Pass categories to preview another selection. Requires the system.manage capability and the read scope.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/system/mosaic/preview (the `PreviewMosaicReport` operationId).
+	PreviewMosaicReportWithResponse(ctx context.Context, params *PreviewMosaicReportParams, reqEditors ...RequestEditorFn) (*PreviewMosaicReportResponse, error)
+
+	// ClaimMosaicPromptWithResponse Claim the one-time Mosaic consent prompt
+	//
+	// Report whether this administrator should see the one-time consent dialog. Only the first caller receives show true. Closing the dialog does not record a decision. Requires the system.manage capability, the write scope and the CSRF token.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/system/mosaic/prompt (the `ClaimMosaicPrompt` operationId).
+	ClaimMosaicPromptWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ClaimMosaicPromptResponse, error)
+
+	// SendMosaicReportWithResponse Send a Mosaic report now
+	//
+	// Send a report immediately. Allowed once an hour and only while reporting is enabled. Requires the system.manage capability, the admin scope and the CSRF token.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/system/mosaic/report (the `SendMosaicReport` operationId).
+	SendMosaicReportWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SendMosaicReportResponse, error)
+
 	// GetPluginSecretStatusWithResponse performs a GET /api/v1/system/plugin-secrets (the `GetPluginSecretStatus` operationId) request.
 	//
 	// Read the plugin secret key status: the current and held key encryption key IDs (never key bytes), whether an Owner confirmed exporting exactly this key set, how many secrets exist, and how many this server cannot read. Studio warns Owners until the export is confirmed. Requires system.backups with the admin scope.
@@ -54153,7 +55167,7 @@ type ClientWithResponsesInterface interface {
 	// CreateWidgetWithBodyWithResponse performs a POST /api/v1/widgets (the `CreateWidget` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Requires an authenticated dashboard session. Creates a reusable Widget or catalog App. An App recipe may atomically provision one hidden managed Data Source while preserving normal dependency and manifest behavior.
+	// Requires an authenticated content author with write scope. Creates a reusable Widget or catalog App, directly in the specified folder. Restricted accounts must specify a writable folder. An App recipe may atomically provision one hidden managed Data Source.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	CreateWidgetWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateWidgetResponse, error)
@@ -54161,7 +55175,7 @@ type ClientWithResponsesInterface interface {
 	// CreateWidgetWithResponse performs a POST /api/v1/widgets (the `CreateWidget` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Requires an authenticated dashboard session. Creates a reusable Widget or catalog App. An App recipe may atomically provision one hidden managed Data Source while preserving normal dependency and manifest behavior.
+	// Requires an authenticated content author with write scope. Creates a reusable Widget or catalog App, directly in the specified folder. Restricted accounts must specify a writable folder. An App recipe may atomically provision one hidden managed Data Source.
 	CreateWidgetWithResponse(ctx context.Context, body CreateWidgetJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateWidgetResponse, error)
 
 	// CompileWidgetPreviewWithBodyWithResponse performs a POST /api/v1/widgets/compile-preview (the `CompileWidgetPreview` operationId) request,
@@ -54218,6 +55232,13 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	InstallAirPlayScriptWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*InstallAirPlayScriptResponse, error)
+
+	// InstallEdgeScriptWithResponse performs a GET /install-edge.sh (the `InstallEdgeScript` operationId) request.
+	//
+	// Public. Download the Tilecast Edge bootstrap with this installation's Server URL.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	InstallEdgeScriptWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*InstallEdgeScriptResponse, error)
 
 	// InstallLinuxPlayerScriptWithResponse performs a GET /install.sh (the `InstallLinuxPlayerScript` operationId) request.
 	//
@@ -60121,6 +61142,177 @@ func (r InstallableUxPlayChecksumResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r InstallableUxPlayChecksumResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type EdgeInstallAvailabilityResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Releases  []InstallableEdgeRelease `json:"releases"`
+			ServerUrl string                   `json:"serverUrl"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r EdgeInstallAvailabilityResponse) GetJSON200() *struct {
+	Data struct {
+		Releases  []InstallableEdgeRelease `json:"releases"`
+		ServerUrl string                   `json:"serverUrl"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r EdgeInstallAvailabilityResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r EdgeInstallAvailabilityResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r EdgeInstallAvailabilityResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r EdgeInstallAvailabilityResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type InstallableEdgeReleaseResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data InstallableEdgeRelease `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r InstallableEdgeReleaseResponse) GetJSON200() *struct {
+	Data InstallableEdgeRelease `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r InstallableEdgeReleaseResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r InstallableEdgeReleaseResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r InstallableEdgeReleaseResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r InstallableEdgeReleaseResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type InstallableEdgeAssetResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *map[string]interface{}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r InstallableEdgeAssetResponse) GetJSON200() *map[string]interface{} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r InstallableEdgeAssetResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r InstallableEdgeAssetResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r InstallableEdgeAssetResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r InstallableEdgeAssetResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type HeadInstallableEdgeAssetResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r HeadInstallableEdgeAssetResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r HeadInstallableEdgeAssetResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r HeadInstallableEdgeAssetResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r HeadInstallableEdgeAssetResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -71199,6 +72391,280 @@ func (r GetMediaDiagnosticsResponse) ContentType() string {
 	return ""
 }
 
+type GetMosaicResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data MosaicStatus `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetMosaicResponse) GetJSON200() *struct {
+	Data MosaicStatus `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetMosaicResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetMosaicResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetMosaicResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetMosaicResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeleteMosaicDataResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *struct {
+		Data MosaicStatus `json:"data"`
+	}
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r DeleteMosaicDataResponse) GetJSON202() *struct {
+	Data MosaicStatus `json:"data"`
+} {
+	return r.JSON202
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteMosaicDataResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteMosaicDataResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteMosaicDataResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteMosaicDataResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PutMosaicPreferencesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data MosaicStatus `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PutMosaicPreferencesResponse) GetJSON200() *struct {
+	Data MosaicStatus `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r PutMosaicPreferencesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PutMosaicPreferencesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PutMosaicPreferencesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PutMosaicPreferencesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PreviewMosaicReportResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data MosaicPreview `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PreviewMosaicReportResponse) GetJSON200() *struct {
+	Data MosaicPreview `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r PreviewMosaicReportResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PreviewMosaicReportResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PreviewMosaicReportResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PreviewMosaicReportResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ClaimMosaicPromptResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Show bool `json:"show"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ClaimMosaicPromptResponse) GetJSON200() *struct {
+	Data struct {
+		Show bool `json:"show"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ClaimMosaicPromptResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ClaimMosaicPromptResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ClaimMosaicPromptResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ClaimMosaicPromptResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SendMosaicReportResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data MosaicStatus `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SendMosaicReportResponse) GetJSON200() *struct {
+	Data MosaicStatus `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r SendMosaicReportResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SendMosaicReportResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SendMosaicReportResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SendMosaicReportResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetPluginSecretStatusResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -72880,6 +74346,40 @@ func (r InstallAirPlayScriptResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r InstallAirPlayScriptResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type InstallEdgeScriptResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r InstallEdgeScriptResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r InstallEdgeScriptResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r InstallEdgeScriptResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r InstallEdgeScriptResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -75407,6 +76907,58 @@ func (c *ClientWithResponses) InstallableUxPlayChecksumWithResponse(ctx context.
 		return nil, err
 	}
 	return ParseInstallableUxPlayChecksumResponse(rsp)
+}
+
+// EdgeInstallAvailabilityWithResponse performs a GET /api/v1/install/edge (the `EdgeInstallAvailability` operationId) request.
+//
+// Public. Read the configured Server URL and cached Stable Edge releases for installation.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) EdgeInstallAvailabilityWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*EdgeInstallAvailabilityResponse, error) {
+	rsp, err := c.EdgeInstallAvailability(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseEdgeInstallAvailabilityResponse(rsp)
+}
+
+// InstallableEdgeReleaseWithResponse performs a GET /api/v1/install/edge/latest/{architecture} (the `InstallableEdgeRelease` operationId) request.
+//
+// Public. Select the latest cached, verified Stable Edge release for this architecture.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) InstallableEdgeReleaseWithResponse(ctx context.Context, architecture string, reqEditors ...RequestEditorFn) (*InstallableEdgeReleaseResponse, error) {
+	rsp, err := c.InstallableEdgeRelease(ctx, architecture, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseInstallableEdgeReleaseResponse(rsp)
+}
+
+// InstallableEdgeAssetWithResponse performs a GET /api/v1/install/edge/releases/{releaseId}/{asset} (the `InstallableEdgeAsset` operationId) request.
+//
+// Public. Download an asset of one cached, verified Stable Edge release. The envelope is returned as the exact signed JSON bytes; verify the signature against the raw response, not a re-encoded object. The archive accepts byte ranges.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) InstallableEdgeAssetWithResponse(ctx context.Context, releaseId openapi_types.UUID, asset string, params *InstallableEdgeAssetParams, reqEditors ...RequestEditorFn) (*InstallableEdgeAssetResponse, error) {
+	rsp, err := c.InstallableEdgeAsset(ctx, releaseId, asset, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseInstallableEdgeAssetResponse(rsp)
+}
+
+// HeadInstallableEdgeAssetWithResponse performs a HEAD /api/v1/install/edge/releases/{releaseId}/{asset} (the `HeadInstallableEdgeAsset` operationId) request.
+//
+// Public. Inspect an asset from the selected release.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) HeadInstallableEdgeAssetWithResponse(ctx context.Context, releaseId openapi_types.UUID, asset string, reqEditors ...RequestEditorFn) (*HeadInstallableEdgeAssetResponse, error) {
+	rsp, err := c.HeadInstallableEdgeAsset(ctx, releaseId, asset, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseHeadInstallableEdgeAssetResponse(rsp)
 }
 
 // InstallableLinuxPlayerReleaseWithResponse performs a GET /api/v1/install/linux (the `InstallableLinuxPlayerRelease` operationId) request.
@@ -80047,6 +81599,111 @@ func (c *ClientWithResponses) GetMediaDiagnosticsWithResponse(ctx context.Contex
 	return ParseGetMediaDiagnosticsResponse(rsp)
 }
 
+// GetMosaicWithResponse Read Mosaic reporting status
+//
+// Read the installation's Mosaic consent, category choices, reporting schedule and deletion state. Requires the system.manage capability and the read scope. The response never contains the signing key.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/system/mosaic (the `GetMosaic` operationId).
+func (c *ClientWithResponses) GetMosaicWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetMosaicResponse, error) {
+	rsp, err := c.GetMosaic(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetMosaicResponse(rsp)
+}
+
+// DeleteMosaicDataWithResponse Delete submitted Mosaic data
+//
+// Ask the collector to delete the data it retains for this installation and retire the installation's Mosaic identity. If the collector cannot be reached, the request is kept and retried. Requires the system.manage capability, the admin scope and the CSRF token.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/system/mosaic/deletion (the `DeleteMosaicData` operationId).
+func (c *ClientWithResponses) DeleteMosaicDataWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*DeleteMosaicDataResponse, error) {
+	rsp, err := c.DeleteMosaicData(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteMosaicDataResponse(rsp)
+}
+
+// PutMosaicPreferencesWithBodyWithResponse Save Mosaic preferences
+//
+// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /api/v1/system/mosaic/preferences (the `PutMosaicPreferences` operationId).
+func (c *ClientWithResponses) PutMosaicPreferencesWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutMosaicPreferencesResponse, error) {
+	rsp, err := c.PutMosaicPreferencesWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutMosaicPreferencesResponse(rsp)
+}
+
+// PutMosaicPreferencesWithResponse Save Mosaic preferences
+//
+// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /api/v1/system/mosaic/preferences (the `PutMosaicPreferences` operationId).
+func (c *ClientWithResponses) PutMosaicPreferencesWithResponse(ctx context.Context, body PutMosaicPreferencesJSONRequestBody, reqEditors ...RequestEditorFn) (*PutMosaicPreferencesResponse, error) {
+	rsp, err := c.PutMosaicPreferences(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutMosaicPreferencesResponse(rsp)
+}
+
+// PreviewMosaicReportWithResponse Preview the next Mosaic report
+//
+// Build the exact report the next transmission would send, through the same builder and registry validation, without sending it. Pass categories to preview another selection. Requires the system.manage capability and the read scope.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/system/mosaic/preview (the `PreviewMosaicReport` operationId).
+func (c *ClientWithResponses) PreviewMosaicReportWithResponse(ctx context.Context, params *PreviewMosaicReportParams, reqEditors ...RequestEditorFn) (*PreviewMosaicReportResponse, error) {
+	rsp, err := c.PreviewMosaicReport(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePreviewMosaicReportResponse(rsp)
+}
+
+// ClaimMosaicPromptWithResponse Claim the one-time Mosaic consent prompt
+//
+// Report whether this administrator should see the one-time consent dialog. Only the first caller receives show true. Closing the dialog does not record a decision. Requires the system.manage capability, the write scope and the CSRF token.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/system/mosaic/prompt (the `ClaimMosaicPrompt` operationId).
+func (c *ClientWithResponses) ClaimMosaicPromptWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ClaimMosaicPromptResponse, error) {
+	rsp, err := c.ClaimMosaicPrompt(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseClaimMosaicPromptResponse(rsp)
+}
+
+// SendMosaicReportWithResponse Send a Mosaic report now
+//
+// Send a report immediately. Allowed once an hour and only while reporting is enabled. Requires the system.manage capability, the admin scope and the CSRF token.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/system/mosaic/report (the `SendMosaicReport` operationId).
+func (c *ClientWithResponses) SendMosaicReportWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SendMosaicReportResponse, error) {
+	rsp, err := c.SendMosaicReport(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSendMosaicReportResponse(rsp)
+}
+
 // GetPluginSecretStatusWithResponse performs a GET /api/v1/system/plugin-secrets (the `GetPluginSecretStatus` operationId) request.
 //
 // Read the plugin secret key status: the current and held key encryption key IDs (never key bytes), whether an Owner confirmed exporting exactly this key set, how many secrets exist, and how many this server cannot read. Studio warns Owners until the export is confirmed. Requires system.backups with the admin scope.
@@ -80648,7 +82305,7 @@ func (c *ClientWithResponses) ResetUserSecurityWithResponse(ctx context.Context,
 // CreateWidgetWithBodyWithResponse performs a POST /api/v1/widgets (the `CreateWidget` operationId) request,
 // with any type of body and a specified content type.
 //
-// Requires an authenticated dashboard session. Creates a reusable Widget or catalog App. An App recipe may atomically provision one hidden managed Data Source while preserving normal dependency and manifest behavior.
+// Requires an authenticated content author with write scope. Creates a reusable Widget or catalog App, directly in the specified folder. Restricted accounts must specify a writable folder. An App recipe may atomically provision one hidden managed Data Source.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) CreateWidgetWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateWidgetResponse, error) {
@@ -80662,7 +82319,7 @@ func (c *ClientWithResponses) CreateWidgetWithBodyWithResponse(ctx context.Conte
 // CreateWidgetWithResponse performs a POST /api/v1/widgets (the `CreateWidget` operationId) request.
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Requires an authenticated dashboard session. Creates a reusable Widget or catalog App. An App recipe may atomically provision one hidden managed Data Source while preserving normal dependency and manifest behavior.
+// Requires an authenticated content author with write scope. Creates a reusable Widget or catalog App, directly in the specified folder. Restricted accounts must specify a writable folder. An App recipe may atomically provision one hidden managed Data Source.
 func (c *ClientWithResponses) CreateWidgetWithResponse(ctx context.Context, body CreateWidgetJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateWidgetResponse, error) {
 	rsp, err := c.CreateWidget(ctx, body, reqEditors...)
 	if err != nil {
@@ -80772,6 +82429,19 @@ func (c *ClientWithResponses) InstallAirPlayScriptWithResponse(ctx context.Conte
 		return nil, err
 	}
 	return ParseInstallAirPlayScriptResponse(rsp)
+}
+
+// InstallEdgeScriptWithResponse performs a GET /install-edge.sh (the `InstallEdgeScript` operationId) request.
+//
+// Public. Download the Tilecast Edge bootstrap with this installation's Server URL.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) InstallEdgeScriptWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*InstallEdgeScriptResponse, error) {
+	rsp, err := c.InstallEdgeScript(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseInstallEdgeScriptResponse(rsp)
 }
 
 // InstallLinuxPlayerScriptWithResponse performs a GET /install.sh (the `InstallLinuxPlayerScript` operationId) request.
@@ -84587,6 +86257,131 @@ func ParseInstallableUxPlayChecksumResponse(rsp *http.Response) (*InstallableUxP
 	}
 
 	response := &InstallableUxPlayChecksumResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseEdgeInstallAvailabilityResponse parses an HTTP response from a EdgeInstallAvailabilityWithResponse call
+func ParseEdgeInstallAvailabilityResponse(rsp *http.Response) (*EdgeInstallAvailabilityResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &EdgeInstallAvailabilityResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Releases  []InstallableEdgeRelease `json:"releases"`
+				ServerUrl string                   `json:"serverUrl"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 429:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseInstallableEdgeReleaseResponse parses an HTTP response from a InstallableEdgeReleaseWithResponse call
+func ParseInstallableEdgeReleaseResponse(rsp *http.Response) (*InstallableEdgeReleaseResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &InstallableEdgeReleaseResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data InstallableEdgeRelease `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 429:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseInstallableEdgeAssetResponse parses an HTTP response from a InstallableEdgeAssetWithResponse call
+func ParseInstallableEdgeAssetResponse(rsp *http.Response) (*InstallableEdgeAssetResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &InstallableEdgeAssetResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest map[string]interface{}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 416:
+		break // No content-type
+
+	case rsp.StatusCode == 429:
+		break // No content-type
+
+	case rsp.StatusCode == 200:
+		// Content-type (text/plain) unsupported
+
+	}
+
+	return response, nil
+}
+
+// ParseHeadInstallableEdgeAssetResponse parses an HTTP response from a HeadInstallableEdgeAssetWithResponse call
+func ParseHeadInstallableEdgeAssetResponse(rsp *http.Response) (*HeadInstallableEdgeAssetResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &HeadInstallableEdgeAssetResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
@@ -92456,6 +94251,233 @@ func ParseGetMediaDiagnosticsResponse(rsp *http.Response) (*GetMediaDiagnosticsR
 	return response, nil
 }
 
+// ParseGetMosaicResponse parses an HTTP response from a GetMosaicWithResponse call
+func ParseGetMosaicResponse(rsp *http.Response) (*GetMosaicResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetMosaicResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data MosaicStatus `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseDeleteMosaicDataResponse parses an HTTP response from a DeleteMosaicDataWithResponse call
+func ParseDeleteMosaicDataResponse(rsp *http.Response) (*DeleteMosaicDataResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteMosaicDataResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest struct {
+			Data MosaicStatus `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParsePutMosaicPreferencesResponse parses an HTTP response from a PutMosaicPreferencesWithResponse call
+func ParsePutMosaicPreferencesResponse(rsp *http.Response) (*PutMosaicPreferencesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PutMosaicPreferencesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data MosaicStatus `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParsePreviewMosaicReportResponse parses an HTTP response from a PreviewMosaicReportWithResponse call
+func ParsePreviewMosaicReportResponse(rsp *http.Response) (*PreviewMosaicReportResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PreviewMosaicReportResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data MosaicPreview `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseClaimMosaicPromptResponse parses an HTTP response from a ClaimMosaicPromptWithResponse call
+func ParseClaimMosaicPromptResponse(rsp *http.Response) (*ClaimMosaicPromptResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ClaimMosaicPromptResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Show bool `json:"show"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseSendMosaicReportResponse parses an HTTP response from a SendMosaicReportWithResponse call
+func ParseSendMosaicReportResponse(rsp *http.Response) (*SendMosaicReportResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SendMosaicReportResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data MosaicStatus `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 429:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
 // ParseGetPluginSecretStatusResponse parses an HTTP response from a GetPluginSecretStatusWithResponse call
 func ParseGetPluginSecretStatusResponse(rsp *http.Response) (*GetPluginSecretStatusResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -93537,6 +95559,9 @@ func ParseCreateWidgetResponse(rsp *http.Response) (*CreateWidgetResponse, error
 		}
 		response.JSON201 = &dest
 
+	case rsp.StatusCode == 404:
+		break // No content-type
+
 	case rsp.StatusCode == 422:
 		break // No content-type
 
@@ -93694,6 +95719,22 @@ func ParseInstallAirPlayScriptResponse(rsp *http.Response) (*InstallAirPlayScrip
 	}
 
 	response := &InstallAirPlayScriptResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseInstallEdgeScriptResponse parses an HTTP response from a InstallEdgeScriptWithResponse call
+func ParseInstallEdgeScriptResponse(rsp *http.Response) (*InstallEdgeScriptResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &InstallEdgeScriptResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}

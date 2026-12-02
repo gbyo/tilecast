@@ -104,7 +104,7 @@ func (r *Runtime) startPlayers(players []Player) {
 	if !r.opts.Players || len(players) == 0 {
 		return
 	}
-	r.sim = StartSimulator(r.ctx, r.opts.BaseURL, players, r.logger)
+	r.sim = StartSimulator(r.ctx, r.opts.BaseURL, players, r.logger, r.svc.Planner)
 }
 
 // Session issues a normal dashboard session for the seeded Owner. Role checks,

@@ -214,14 +214,18 @@ function playlistStatus(playlist: PlaylistLibraryItem, t: PlaylistsT): string {
 }
 
 export function PlaylistLibraryPage() {
-  const { t } = useTranslation(["playlists", "common"]);
+  const { t } = useTranslation(["playlists", "common", "schedules"]);
   const formatLocale = useFormatLocale();
   const auth = useAuth();
   const csrf = auth.status?.csrfToken ?? "";
   const canManage = hasCapability(auth.status, "playlist.edit");
+  const canSchedule =
+    hasCapability(auth.status, "schedule.read") &&
+    hasCapability(auth.status, "schedule.edit");
   const navigate = useNavigate();
   const client = useQueryClient();
   const { confirm, dialog } = useConfirm();
+  const { t: tScreens } = useTranslation("screens");
   const duplicate = useMutation({
     mutationFn: (id: string) => api.duplicatePlaylist(id, csrf),
     onSuccess: (created) => {
@@ -263,6 +267,19 @@ export function PlaylistLibraryPage() {
           icon: canManage ? "edit" : "open",
           onSelect: () => void navigate(`/playlists/${playlist.id}`),
         },
+        ...(hasCapability(auth.status, "screen.manage")
+          ? [
+              {
+                id: "assign-content",
+                label: tScreens("grid.assignContent"),
+                icon: "screens",
+                onSelect: () =>
+                  void navigate(
+                    `/screens/bulk?playlist=${encodeURIComponent(playlist.id)}`,
+                  ),
+              },
+            ]
+          : []),
         ...(canManage
           ? [
               {
@@ -275,6 +292,21 @@ export function PlaylistLibraryPage() {
             ]
           : []),
       ],
+    },
+    {
+      actions: canSchedule
+        ? [
+            {
+              id: "schedule",
+              label: t("schedules:page.create"),
+              icon: "schedules",
+              onSelect: () =>
+                void navigate(
+                  `/schedules/new?playlist=${encodeURIComponent(playlist.id)}`,
+                ),
+            },
+          ]
+        : [],
     },
     {
       actions: canManage

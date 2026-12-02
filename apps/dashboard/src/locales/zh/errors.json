@@ -20,6 +20,8 @@
     "file_read_failed": "无法读取所选文件。",
     "content_scope_restricted": "此操作需要访问整个素材库的权限。",
     "upload_folder_required": "请选择上传目标文件夹。您的账户只能向有权访问的文件夹添加媒体。",
+    "widget_folder_required": "请选择保存小组件的文件夹。您的账户只能在分配的文件夹中保存新小组件。",
+    "content_folder_not_found": "未找到目标文件夹。",
     "tag_not_assignable": "您的账户无法应用其中一个或多个标签。",
     "role_delegation": "您只能向角色授予自己拥有的权限。只有所有者可以允许管理人员或角色。",
     "role_protected": "无法修改或删除内置角色。",

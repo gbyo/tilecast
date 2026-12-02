@@ -56,6 +56,7 @@ public final class StudioHost {
     public let system = SystemIntegrationHandlers()
     /// Native media intake for the connected server.
     public let mediaIntake: MediaIntakeCoordinator
+    public let fileExports = FileExportCoordinator()
     /// Why the last deep link could not be opened, for the app to tell the
     /// person. Cleared by `dismissDeepLinkNotice()`.
     public private(set) var deepLinkNotice: DeepLinkNotice?
@@ -104,6 +105,15 @@ public final class StudioHost {
         self.credentials = credentials
         self.sessionService = sessionService
         self.applicationName = applicationName
+        system.fileExport = { [weak self] command, bridge in
+            guard let self, let page = self.page, !page.signInRequired,
+                  (page.bridge === bridge || (page.presentations.page?.bridge === bridge && page.presentations.presentation != nil)) else { return false }
+            return self.fileExports.handle(command, from: bridge)
+        }
+        system.fileExportSupported = { [weak fileExports = self.fileExports] in fileExports?.present != nil }
+        system.withdrawFileExport = { [weak fileExports = self.fileExports] bridge in
+            fileExports?.withdraw(from: bridge)
+        }
     }
 
     public var page: StudioPage? {
@@ -114,6 +124,7 @@ public final class StudioHost {
     public func start() async {
         sweepOrphanedCredentials()
         mediaIntake.sweepStaging()
+        fileExports.sweep()
         await sweepOrphanedDataStores()
         // A link that opened the app names the server to open.
         if let id = pendingDeepLink?.serverID ?? directory.activeServerID { await activate(id) } else { connection = .noServer }
@@ -254,6 +265,15 @@ public final class StudioHost {
             nativeAuth = auth
             watch(auth, page: page)
             mediaIntake.attach(bridge: page.bridge, auth: auth)
+            page.presentations.onPageCreated = { [weak page, weak mediaIntake = self.mediaIntake] bridge in
+                mediaIntake?.attachPresentation(bridge: bridge) { [weak page, weak bridge] in
+                    guard let page, let bridge, page.presentations.page?.bridge === bridge else { return nil }
+                    return page.presentations.presentation?.id
+                }
+            }
+            page.presentations.onPresentationEnded = { [weak mediaIntake = self.mediaIntake] reportPartial in
+                mediaIntake?.endPresentation(reportPartial: reportPartial)
+            }
             let pageReadinessChange = page.bridge.onReadinessChange
             page.bridge.onReadinessChange = { [weak self] in
                 pageReadinessChange?()
@@ -371,6 +391,7 @@ public final class StudioHost {
     /// it just lost. Temporary media is removed.
     private func endSessionScopedWork() {
         mediaIntake.cancelActive()
+        fileExports.cancelReceiving()
         page?.scanners.withdrawAll()
         page?.maps.withdrawAll()
         pendingDeepLink = nil
@@ -475,6 +496,7 @@ public final class StudioHost {
         nativeAuth?.cancelPendingSignIn()
         nativeAuth = nil
         mediaIntake.detach()
+        fileExports.cancelReceiving()
         guard let page else { return }
         directory.recordStudioPath(page.currentStudioPath, for: page.serverID)
         page.close()
