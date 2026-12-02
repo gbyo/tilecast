@@ -13,10 +13,15 @@ import { Steps } from "@astrojs/starlight/components";
 
 1. Open **Screens** > **Fleet** and select the screen.
 2. Open **Device** > **Maintenance**.
-3. Choose an available action, such as **Sync now**, **Reload playback**, **Clear media cache**, or **Restart the Player**.
+3. Choose an available action, such as **Sync now**, **Reload playback**, or **Restart the Player**. For **Clear media cache** or **Clear website data**, open **More**, select the action, and confirm it.
+
 4. Check the command status in the screen's **Maintenance** section or in **Activity**.
 
 </Steps>
+
+**Clear media cache** removes unused downloaded media and abandoned partial
+downloads on native Players. It keeps media needed by the current or pending
+presentation and downloads that are in progress.
 
 Studio reports that a command was queued; this does not mean the Player completed it. The Player must collect the command and report its result. A command cannot be undone after the Player collects it, and commands may expire before a disconnected Player reconnects.
 

@@ -2,6 +2,8 @@
 
 This file applies to the entire repository. Read it before changing Tilecast. More specific `AGENTS.md` files may be added beneath individual applications later; when present, the closest file takes precedence.
 
+For pull request reviews, read [REVIEW.md](REVIEW.md) and apply its relevant checks across affected consumers. Prioritize concrete regressions and respect the applicable engineering contracts.
+
 ## Agent development discipline
 
 Favor the smallest **complete** change that solves the requested problem, not the fewest lines at any cost.

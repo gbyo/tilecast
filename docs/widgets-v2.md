@@ -380,6 +380,10 @@ displayed placement and scale both ways with Studio zoom, while the Widget
 keeps its logical intrinsic geometry. Hidden capture surfaces keep
 deterministic intrinsic geometry and never inherit editor zoom.
 
+Layout zone previews have a transparent host background. This also applies
+to Widgets in Layout playlist zones. The Widget controls its own background
+opacity. Standalone Widget and playlist previews keep a black host background.
+
 Studio projects saved typed previews into the Widget resource model. It keeps
 time-series points, timezone, and units so a Widget receives the same dataset
 metadata in preview and playback.
