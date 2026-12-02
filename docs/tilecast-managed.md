@@ -155,7 +155,7 @@ Every response carries `Tilecast-Supervisor-Protocol: 1`.
 | `GET /v1/network`                           | —                                                   | Network settings, addresses, discovery, certificate, and a pending change.         |
 | `GET /v1/network/interfaces`                | —                                                   | Host interfaces and the recommended local address.                                 |
 | `POST /v1/network/cancel`                   | `{}`                                                | Restores the settings of a change that waits for confirmation.                     |
-| `POST /v1/network/reset`                    | `{"address", "port"}`, both optional                | `202` and a job that turns off remote access and keeps or sets one local address.  |
+| `POST /v1/network/reset`                    | `{"address", "port", "loopbackOnly"}`, all optional  | `202` and a job that turns off remote access. With `loopbackOnly`, omit the address and port. |
 
 The Supervisor refuses unknown fields, a body larger than 16 KiB, a media
 type other than `application/json`, and more than 16 concurrent requests.
@@ -379,6 +379,13 @@ While a record exists, repair, restart, mail relay changes, and other
 network changes are refused with `network_change_pending`. A local
 `tilecast-admin network reset` cancels a pending change and waits for its
 rollback before resetting the restored configuration.
+Use `tilecast-admin network reset --loopback-only` when the local
+address or hostname no longer works. This command keeps the recovery
+port, disables local and remote access, and removes the tunnel token.
+It checks the installation identity through loopback before it commits.
+Access Studio through an SSH tunnel to the recovery port.
+For a schema 1 installation with a compatible private IPv4 binding,
+the default reset removes an inherited hostname that Players cannot use.
 
 ### Route verification
 
@@ -389,7 +396,8 @@ the Server reports through loopback.
 
 | Route           | Check                                                                                                     | Gate                     |
 | --------------- | --------------------------------------------------------------------------------------------------------- | ------------------------ |
-| Local           | The local origin, connected to the local address; if a hostname is configured, also through DNS.          | Yes                      |
+| Local           | The local origin, connected to the local address; if a hostname is configured, also through the host name service (including mDNS). | Yes |
+| Host only       | The recovery origin through loopback when no other routes are configured.                                  | Yes                      |
 | Managed proxy   | The Studio origin, connected to the first proxy address, with a certificate trusted by the system roots.  | Yes, for up to 3 minutes |
 | Managed, public | The Studio origin through DNS. Many routers do not loop a public address back, so a failure is a warning. | No                       |
 | Tunnel          | The Studio origin through DNS and the Cloudflare edge.                                                    | Yes, for up to 3 minutes |
@@ -596,8 +604,8 @@ writes the version and the SHA-256 of each package into it. It:
    `tilecast_postgres_data` exists without Managed state (Tilecast
    Container). Adoption is Phase 6.
 5. Publishes Tilecast on `127.0.0.1` and on the private IPv4 address of
-   the default route (RFC 1918 or 100.64.0.0/10). A public address is never
-   chosen; the installer prints an SSH tunnel command instead. It stops
+   the default route (RFC 1918 only). On a shared or public address, the
+   installer uses loopback and prints an SSH tunnel command instead. It stops
    when a chosen port is in use. The first non-loopback binding supplies
    the public URL, unless `--public-url` specifies it. When every binding
    is loopback, the first binding supplies the default URL.
@@ -647,7 +655,7 @@ stdout and progress to stderr. `--json` renders data as JSON.
 | `network [status]`                       | Studio address, Player addresses, remote access, discovery, certificate, and a pending change.                          |
 | `network interfaces`                     | Host interfaces and the recommended local address.                                                                      |
 | `network cancel`                         | Undo a network change that waits for confirmation.                                                                      |
-| `network reset [--address A] [--port P]` | Turn off remote access, remove the tunnel token, and keep or set one local address. Asks for confirmation.              |
+| `network reset [--address A] [--port P]` or `network reset --loopback-only` | Turn off remote access, remove the tunnel token, and keep or set one local address, or keep only the recovery binding. Asks for confirmation. |
 
 Exit codes: `0` success, `1` failure, `2` usage or missing confirmation, `3`
 Supervisor unreachable, `4` another operation in progress, `5` job failed,

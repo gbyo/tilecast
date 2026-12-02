@@ -12,6 +12,9 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
+	"os/exec"
+	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -75,7 +78,8 @@ func HostProber(roots func() *x509.CertPool) Prober { return &hostProber{roots: 
 
 // hostProber is the production prober.
 type hostProber struct {
-	roots func() *x509.CertPool
+	roots       func() *x509.CertPool
+	lookupLocal func(context.Context, string) ([]netip.Addr, error)
 }
 
 const (
@@ -122,7 +126,35 @@ func (p *hostProber) Identity(ctx context.Context, request IdentityRequest) (Ide
 		TLSClientConfig:     &tls.Config{RootCAs: p.rootPool(), MinVersion: tls.VersionTLS12},
 		DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
 			if request.Dial != "" {
-				address = request.Dial
+				return dialer.DialContext(ctx, network, request.Dial)
+			}
+			host, port, err := net.SplitHostPort(address)
+			if err != nil {
+				return nil, err
+			}
+			if isLocalName(host) {
+				// The packaged binary has cgo disabled. Resolve through the
+				// host name service, then dial only those answers. The
+				// original HTTP Host, TLS verification and dialer's address
+				// restrictions remain unchanged.
+				ctx, cancel := context.WithTimeout(ctx, dialer.Timeout)
+				defer cancel()
+				addresses, err := p.Lookup(ctx, host)
+				if err != nil {
+					return nil, err
+				}
+				var dialErr error
+				for _, resolved := range addresses {
+					conn, err := dialer.DialContext(ctx, network, net.JoinHostPort(resolved.String(), port))
+					if err == nil {
+						return conn, nil
+					}
+					dialErr = err
+				}
+				if dialErr == nil {
+					dialErr = &net.DNSError{Err: "no addresses", Name: host, IsNotFound: true}
+				}
+				return nil, dialErr
 			}
 			return dialer.DialContext(ctx, network, address)
 		},
@@ -179,7 +211,52 @@ func (p *hostProber) rootPool() *x509.CertPool {
 }
 
 func (p *hostProber) Lookup(ctx context.Context, host string) ([]netip.Addr, error) {
+	if isLocalName(host) {
+		if p.lookupLocal != nil {
+			return p.lookupLocal(ctx, host)
+		}
+		if runtime.GOOS == "linux" {
+			return lookupNSS(ctx, host)
+		}
+	}
 	return net.DefaultResolver.LookupNetIP(ctx, "ip", host)
+}
+
+func isLocalName(host string) bool {
+	return strings.HasSuffix(strings.ToLower(strings.TrimSuffix(host, ".")), ".local")
+}
+
+// lookupNSS uses the host's libc resolver, including libnss-mdns where
+// configured. getent is part of libc-bin on supported Debian/Ubuntu
+// systems; no shell, new dependency, or additional privilege is needed.
+func lookupNSS(ctx context.Context, host string) ([]netip.Addr, error) {
+	output, err := exec.CommandContext(ctx, "/usr/bin/getent", "--", "ahosts", host).Output()
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
+	if err != nil {
+		return nil, &net.DNSError{Err: err.Error(), Name: host}
+	}
+	addresses := parseNSSAddresses(string(output))
+	if len(addresses) == 0 {
+		return nil, &net.DNSError{Err: "no addresses", Name: host, IsNotFound: true}
+	}
+	return addresses, nil
+}
+
+func parseNSSAddresses(output string) []netip.Addr {
+	var addresses []netip.Addr
+	for _, line := range strings.Split(output, "\n") {
+		fields := strings.Fields(line)
+		if len(fields) == 0 {
+			continue
+		}
+		address, err := netip.ParseAddr(fields[0])
+		if err == nil && !slices.Contains(addresses, address.Unmap()) {
+			addresses = append(addresses, address.Unmap())
+		}
+	}
+	return addresses
 }
 
 // PortFree reports a listener on the address and port, including a

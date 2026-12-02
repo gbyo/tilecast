@@ -315,10 +315,11 @@ func (s *Server) cancelNetwork(w http.ResponseWriter, r *http.Request) {
 }
 
 // ResetRequest selects the local address that a network reset keeps.
-// Empty keeps the current local address.
+// Empty keeps the current local address unless LoopbackOnly is set.
 type ResetRequest struct {
-	Address string `json:"address,omitempty"`
-	Port    int    `json:"port,omitempty"`
+	Address      string `json:"address,omitempty"`
+	Port         int    `json:"port,omitempty"`
+	LoopbackOnly bool   `json:"loopbackOnly,omitempty"`
 }
 
 // resetNetwork turns off remote access. It is the recovery path that works
@@ -328,7 +329,7 @@ func (s *Server) resetNetwork(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &body) {
 		return
 	}
-	job, err := s.supervisor.ResetNetworkContext(r.Context(), supervisor.Local(requesterOf(r)), body.Address, body.Port)
+	job, err := s.supervisor.ResetNetworkContext(r.Context(), supervisor.Local(requesterOf(r)), body.Address, body.Port, body.LoopbackOnly)
 	if errors.Is(err, deployment.ErrInvalid) {
 		writeError(w, http.StatusUnprocessableEntity, "invalid_setting", strings.TrimPrefix(err.Error(), deployment.ErrInvalid.Error()+": "))
 		return

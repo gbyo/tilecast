@@ -82,6 +82,14 @@ sudo tilecast-admin network cancel
 sudo tilecast-admin network reset
 ```
 
+If the current local address or hostname is also broken, recover on the host
+only instead. This disables both local and remote Player connections and
+keeps Studio available through an SSH tunnel to the existing recovery port.
+
+```sh
+sudo tilecast-admin network reset --loopback-only
+```
+
 For local screens, use a private IPv4 address or a `.local` hostname that resolves to the host. Shared IPv4 and unique-local IPv6 bindings require the `.local` hostname for Player compatibility.
 
 The Network page shows the local address and a Linux

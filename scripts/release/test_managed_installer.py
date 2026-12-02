@@ -15,6 +15,34 @@ def run(command, **env):
 
 
 class ManagedInstaller(unittest.TestCase):
+    def test_automatic_bindings_only_use_rfc1918_ipv4(self):
+        for address, lan in (
+            ("10.0.0.9", True), ("172.16.0.9", True), ("192.168.1.9", True),
+            ("100.72.1.9", False), ("203.0.113.9", False),
+        ):
+            with self.subTest(address=address):
+                result = run("""
+PORT=8080
+BINDINGS=()
+ip() { echo "1.1.1.1 via 192.168.1.1 dev eth0 src $ADDRESS"; }
+choose_bindings
+printf '%s\n' "${BINDINGS[@]}"
+""", ADDRESS=address)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                expected = ["127.0.0.1:8080"]
+                if lan:
+                    expected.append(address + ":8080")
+                self.assertEqual(result.stdout.splitlines(), expected)
+
+    def test_explicit_shared_binding_is_not_changed(self):
+        result = run("""
+BINDINGS=('127.0.0.1:8080' '100.72.1.9:8080')
+choose_bindings
+printf '%s\n' "${BINDINGS[@]}"
+""")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines(), ["127.0.0.1:8080", "100.72.1.9:8080"])
+
     def test_port_preflight(self):
         command = """
 RESUME=no
