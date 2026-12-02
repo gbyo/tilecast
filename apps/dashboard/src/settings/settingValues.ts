@@ -217,6 +217,9 @@ export function isValidTimezone(value: unknown): boolean {
 export function isTimezoneIdentifier(value: unknown): value is string {
   if (typeof value !== "string") return false;
   const normalized = normalizeTimezone(value);
+  // Intl also accepts numeric UTC offsets, but the server loads named
+  // timezone identifiers from tzdb. Keep named Etc/GMT+N zones valid.
+  if (/^[+-]/.test(normalized)) return false;
   if (normalized === "UTC" || isValidTimezone(normalized)) return true;
   const intl = Intl as typeof Intl & {
     supportedValuesOf?: (key: "timeZone") => string[];
@@ -233,6 +236,24 @@ export function isTimezoneIdentifier(value: unknown): value is string {
         !/[\s\\]/.test(part),
     )
   );
+}
+
+/** Convert a typed choice to a named, correctly cased timezone. */
+export function timezoneCandidate(value: string, zones: string[]): string {
+  const normalized = normalizeTimezone(value);
+  if (!isTimezoneIdentifier(normalized)) return "";
+  const match = zones.find(
+    (zone) => zone.toLowerCase() === normalized.toLowerCase(),
+  );
+  if (match) return match;
+  try {
+    return new Intl.DateTimeFormat("en", {
+      timeZone: normalized,
+    }).resolvedOptions().timeZone;
+  } catch {
+    // Retain the manual IANA identifier for older Intl runtimes.
+    return normalized;
+  }
 }
 
 /** Resolve a locale's CLDR week start, including Unicode locale extensions. */
@@ -337,7 +358,7 @@ export function timezoneOptions(current?: unknown, candidate?: unknown) {
   const zones = supportedTimezones();
   for (const value of [
     normalizeTimezone(current),
-    normalizeTimezone(candidate),
+    timezoneCandidate(normalizeTimezone(candidate), zones),
   ]) {
     if (isTimezoneIdentifier(value) && !zones.includes(value))
       zones.push(value);

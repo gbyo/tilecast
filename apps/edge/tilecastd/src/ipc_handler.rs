@@ -44,8 +44,11 @@ fn to_value<T: serde::Serialize>(value: &T) -> Result<Value, ErrorBody> {
 
 /// Renderer features this daemon understands. Unknown requested features
 /// are ignored rather than rejected (see `edge_protocol::ipc`).
-const RENDERER_SESSION_FEATURES: &[&str] =
-    &[edge_protocol::ipc::RENDERER_FEATURE_WIDGET_FRAMES, edge_protocol::ipc::RENDERER_FEATURE_PLUGIN_FRAMES];
+const RENDERER_SESSION_FEATURES: &[&str] = &[
+    edge_protocol::ipc::RENDERER_FEATURE_WIDGET_FRAMES,
+    edge_protocol::ipc::RENDERER_FEATURE_PLUGIN_FRAMES,
+    edge_protocol::ipc::RENDERER_FEATURE_WAYLAND_OUTPUT,
+];
 
 #[async_trait]
 impl IpcHandler for DaemonIpc {
@@ -128,6 +131,11 @@ impl IpcHandler for DaemonIpc {
                 if let Some((item, identity)) = note {
                     drop(engine);
                     crate::resume::note_item_evidence(&self.context, &item, &identity, now).await;
+                }
+            }
+            Event::RendererOutput(output) => {
+                if engine.renderer_output(session, &output) {
+                    self.context.manifest_wake.notify_one();
                 }
             }
             Event::ItemError(item) => {
