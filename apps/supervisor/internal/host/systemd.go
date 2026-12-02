@@ -43,17 +43,24 @@ type SocketSpec struct {
 	Mode  os.FileMode
 	// DirMode is the mode of a directory the Supervisor creates.
 	DirMode os.FileMode
+	// Optional permits systemd activation without this listener. Direct
+	// runs still create every configured listener.
+	Optional bool
 }
 
-// Listeners returns one listener for each spec. A socket that systemd
-// passed is used as it is, and systemd owns its permissions. A socket that
-// systemd did not pass is created here. activated reports whether any
-// socket came from systemd.
+// Listeners returns listeners in spec order, omitting missing optional
+// sockets during activation. systemd owns activated socket permissions;
+// only direct runs create sockets. activated reports whether any socket
+// came from systemd.
 func Listeners(specs ...SocketSpec) ([]net.Listener, bool, error) {
 	named, err := activation.ListenersWithNames()
 	if err != nil {
 		return nil, false, fmt.Errorf("read activated sockets: %w", err)
 	}
+	return listenersForActivation(named, specs...)
+}
+
+func listenersForActivation(named map[string][]net.Listener, specs ...SocketSpec) ([]net.Listener, bool, error) {
 	activated := len(named) > 0
 	listeners := make([]net.Listener, 0, len(specs))
 	fail := func(err error) ([]net.Listener, bool, error) {
@@ -66,6 +73,12 @@ func Listeners(specs ...SocketSpec) ([]net.Listener, bool, error) {
 		if listener := activatedListener(named, spec); listener != nil {
 			listeners = append(listeners, listener)
 			continue
+		}
+		if activated {
+			if spec.Optional {
+				continue
+			}
+			return fail(fmt.Errorf("required activated socket %s is missing", spec.Name))
 		}
 		listener, err := createListener(spec)
 		if err != nil {

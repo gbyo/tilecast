@@ -369,7 +369,10 @@ readiness (Phase 7).
 the two sockets. `tilecast-supervisor.service` is `Type=notify` with
 `WatchdogSec=60s`. Docker is a wanted dependency, not a required dependency.
 The management API remains available for diagnostics when Docker fails to
-start or its socket does not exist. The Supervisor sends `READY=1` after the
+start or its socket does not exist. If systemd supplies only the management
+socket, the Supervisor serves that socket without the restricted Server
+socket. Restore the Server socket unit and restart the Supervisor to restore
+the Studio connection. The Supervisor sends `READY=1` after the
 API accepts requests and withholds the watchdog ping when the state file is
 unusable. systemd stops restarting the service after five failures in
 ten minutes. Logs go to the journal with `TC_` fields, for example

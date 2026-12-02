@@ -43,6 +43,9 @@ configuration if the Server does not become ready.
 If the Supervisor is disconnected, Studio still identifies the installation
 as Managed. Host actions are unavailable until the connection returns.
 Local administration remains available on the host.
+If the restricted Server socket is unavailable at Supervisor startup,
+the local management socket still accepts requests. Restore the Server
+socket unit and restart the Supervisor to reconnect Studio.
 
 Network changes, verified Server updates, migration from Container, and
 host-level backup management are not available in this development phase.
