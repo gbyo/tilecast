@@ -22,13 +22,14 @@ type snapshotInfo struct {
 	Tables           []TableDump
 	Sequences        []SequenceState
 	PluginSecrets    *PluginSecretsManifest
+	DirectUploads    []releaseArtifact
 }
 
 // dumpDatabase writes one gzipped COPY dump per table into the archive from
 // a single repeatable-read snapshot, so every table reflects the same moment
 // in time. Table dumps are spooled to a temporary file first because tar
 // headers need the exact size up front.
-func dumpDatabase(ctx context.Context, db *pgxpool.Pool, writer *archiveWriter, spoolDir string, progress func(string)) (snapshotInfo, error) {
+func dumpDatabase(ctx context.Context, db *pgxpool.Pool, writer *archiveWriter, spoolDir string, includeDirectUploads bool, progress func(string)) (snapshotInfo, error) {
 	conn, err := db.Acquire(ctx)
 	if err != nil {
 		return snapshotInfo{}, fmt.Errorf("acquire database connection: %w", err)
@@ -91,6 +92,13 @@ func dumpDatabase(ctx context.Context, db *pgxpool.Pool, writer *archiveWriter, 
 		return snapshotInfo{}, err
 	}
 	info.Sequences = sequences
+
+	if includeDirectUploads {
+		info.DirectUploads, err = directUploadArtifacts(ctx, tx)
+		if err != nil {
+			return snapshotInfo{}, err
+		}
+	}
 
 	if err := tx.Commit(ctx); err != nil {
 		return snapshotInfo{}, fmt.Errorf("close snapshot transaction: %w", err)

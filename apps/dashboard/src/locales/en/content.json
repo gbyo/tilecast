@@ -821,6 +821,12 @@
       "save": "Save changes",
       "saveNew": "Save Widget",
       "saveShort": "Save",
+      "destination": {
+        "label": "Save to",
+        "loading": "Loading available folders…",
+        "loadError": "Available folders could not be loaded.",
+        "noFolder": "No folder is available to save this Widget in. Ask an administrator to give you access to one."
+      },
       "status": {
         "saved": "Saved",
         "unsaved": "Unsaved changes",

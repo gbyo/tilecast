@@ -65,4 +65,13 @@ describe("normalizeScreen status", () => {
     expect(screen("from_a_future_server")).toBe("offline");
     expect(screen("")).toBe("offline");
   });
+
+  it("preserves a future Player family while keeping older reports absent", () => {
+    expect(
+      normalizeScreen({ playerFamily: "future-linux" } as Screen).playerFamily,
+    ).toBe("future-linux");
+    expect(
+      normalizeScreen({ playerFamily: "" } as Screen).playerFamily,
+    ).toBeUndefined();
+  });
 });

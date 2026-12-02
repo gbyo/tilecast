@@ -1,0 +1,46 @@
+---
+title: Turn a TV into a digital sign
+description: Use an existing TV or monitor for digital signage with Tilecast. Choose a built-in Android TV Player or an external HDMI device, then publish your first sign.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+You can use a TV or computer monitor as a digital sign without replacing the display. Tilecast Player runs on a compatible device connected to the display, or on the TV itself if it supports the Android Player. The Player connects to Tilecast Server to download content.
+
+## Choose how to connect the display
+
+| Display                                              | What you need                                                                    |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Android TV or Google TV that allows APK installation | Install Tilecast Player directly on the TV.                                      |
+| Compatible Fire TV                                   | Check whether the device runs Android-based Fire OS and allows APK installation. |
+| Other smart TV or a TV without apps                  | Connect a supported Player device to an HDMI input.                              |
+| Computer monitor                                     | Connect a supported PC or other Player device to a compatible input.             |
+
+A smart TV with a web browser isn't necessarily compatible with Tilecast. For TVs that can't install the Android Player, use an external Player instead. See [Choose a digital signage player](../choose-a-signage-player/). If your TV runs Fire OS, see [Use a Fire TV for digital signage](../fire-tv-signage/).
+
+## Set up one display
+
+<Steps>
+
+1. Check where the display has power, a network connection for the Player, and a compatible input if you use a separate device. Check the display's mounting and ventilation requirements.
+2. [Install Tilecast Server](../../installation/) on a computer that can stay on while staff publish content and Players download it.
+3. Install the appropriate [Tilecast Player](../../players/install-and-pair/). If you use an external device, connect it to the display and select that input with the TV remote.
+4. [Pair the display](../../players/pair-a-display/) in Studio. Give it a name that identifies its physical location.
+5. Add an image to the [Media Library](../../media/).
+6. Create and publish a [Playlist](../../playlists/) with that image.
+7. In Studio, open **Screens** > **Fleet** and select the screen. On **Overview**, find the **Playback** card. Under **Default content**, select **Choose default**, choose your Playlist, and select **Set default**. Check that the image appears on the display.
+
+</Steps>
+
+## Check the TV for unattended use
+
+- Check the image from the usual viewing distance. Look for clipped edges, small text, and poor contrast.
+- Check how the display handles long operating hours, static images, and its own sleep settings. Follow the manufacturer's guidance.
+- Restart the Player and the TV. Check that the TV returns to the correct input and playback resumes without a remote.
+- If you need automatic display power or sleep, check [Active hours and power](../../players/active-hours-power/) and [Display Control](../../screens/display-control/). Support depends on the Player and display hardware.
+
+## Next steps
+
+- [Start digital signage automatically](../automatic-startup/).
+- [Build a Playlist](../../playlists/) to rotate images and videos.
+- [Verify before you leave the screens unattended](../../setup/production-readiness/).

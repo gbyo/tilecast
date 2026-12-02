@@ -88,7 +88,9 @@ describe("Countdown Bar runtime", () => {
       "10%",
     );
     const fill = bar().querySelector<HTMLElement>(".tc-countdown-bar__fill")!;
-    expect(fill.style.width).toBe(`${(10 / 60) * 100}%`);
+    // CSSOM serialization may round the percentage to four decimal places.
+    expect(fill.style.width).toMatch(/%$/);
+    expect(parseFloat(fill.style.width)).toBeCloseTo((10 / 60) * 100, 3);
 
     // Another plugin won the strip: the same elements stay, hidden and empty.
     const element = bar();

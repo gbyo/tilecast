@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
 
 import { Button } from "../components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "../components/ui/toggle-group";
 
 import {
   widgetCategories,
@@ -57,6 +58,7 @@ import {
   type PreviewDatasetCurrencies,
   type PreviewDatasets,
 } from "./previewRecords";
+import { cachedDateTimeFormat, cachedNumberFormat } from "@/lib/intl";
 
 export type WidgetsT = TFunction<["content", "common"], undefined>;
 
@@ -249,23 +251,22 @@ export function WidgetProviderGallery({
             onChange={(event) => setSearch(event.target.value)}
             className="max-w-xs"
           />
-          <div
-            className="flex flex-wrap items-center gap-1"
+          <ToggleGroup
+            className="flex-wrap"
+            spacing={1}
+            size="sm"
+            value={[category]}
+            onValueChange={([next]) => {
+              if (next) setCategory(next);
+            }}
             aria-label={t("widgets.gallery.categoriesLabel")}
           >
             {["All", ...categories].map((name) => (
-              <Button
-                type="button"
-                key={name}
-                variant={category === name ? "secondary" : "ghost"}
-                size="sm"
-                aria-pressed={category === name}
-                onClick={() => setCategory(name)}
-              >
+              <ToggleGroupItem key={name} value={name}>
                 {widgetCategoryLabel(t, name)}
-              </Button>
+              </ToggleGroupItem>
             ))}
-          </div>
+          </ToggleGroup>
         </div>
         <div className="grid gap-6">
           {category === "All" && !needle && featured.length > 0 && (
@@ -781,7 +782,7 @@ function PreviewNode({
                 : regional.timeFormat === "24-hour"
                   ? false
                   : undefined;
-        return new Intl.DateTimeFormat(formatLocale, {
+        return cachedDateTimeFormat(formatLocale, {
           timeStyle: format[2] === "true" ? "medium" : "short",
           ...(hour12 === undefined ? {} : { hour12 }),
           timeZone: timezone,
@@ -1180,7 +1181,7 @@ export function formatPresentationValue(
           numberOptions.minimumFractionDigits =
             binding.precision ?? (binding.format === "integer" ? 0 : undefined);
         }
-        result = new Intl.NumberFormat(profile.locale, numberOptions).format(
+        result = cachedNumberFormat(profile.locale, numberOptions).format(
           binding.format === "percent" ? numeric / 100 : numeric,
         );
       }
