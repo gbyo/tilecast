@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { Copy, KeyRound, ShieldCheck } from "lucide-react";
 import { api } from "../api/client";
@@ -136,7 +143,7 @@ export function ManagedSetupFlow() {
   const [step, setStep] = useState<Step>("welcome");
   // Restoring an existing installation uses the same setup code step and
   // then hands over to the restore wizard. The session lives in memory.
-  const [restoring, setRestoring] = useState(false);
+  const restoring = useRef(false);
   const [recovery, setRecovery] = useState<RecoverySession>();
   const [setupCode, setSetupCode] = useState("");
   const [codeError, setCodeError] = useState<string>();
@@ -202,7 +209,7 @@ export function ManagedSetupFlow() {
     setCheckingCode(true);
     setCodeError(undefined);
     try {
-      if (restoring) {
+      if (restoring.current) {
         setRecovery(await openRecoverySession(setupCode.trim()));
         return;
       }
@@ -260,7 +267,7 @@ export function ManagedSetupFlow() {
         session={recovery}
         onExit={() => {
           setRecovery(undefined);
-          setRestoring(false);
+          restoring.current = false;
           setSetupCode("");
           setStep("welcome");
         }}
@@ -269,121 +276,29 @@ export function ManagedSetupFlow() {
 
   if (step === "welcome")
     return (
-      <div className="grid gap-6 py-2 text-center">
-        <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-muted">
-          <ShieldCheck aria-hidden="true" className="size-6" />
-        </div>
-        <div className="grid gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {t("setup.managed.welcome.title")}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {t("setup.managed.welcome.description")}
-          </p>
-        </div>
-        <Button
-          size="lg"
-          onClick={() => {
-            setRestoring(false);
-            setStep("secure");
-          }}
-          autoFocus
-        >
-          {t("setup.managed.welcome.start")}
-        </Button>
-        {status?.restoreAvailable ? (
-          <div className="grid gap-2">
-            <Button
-              variant="outline"
-              onClick={() => {
-                setRestoring(true);
-                setStep("secure");
-              }}
-            >
-              {t("setup.restore.offer")}
-            </Button>
-            <p className="text-xs text-muted-foreground">
-              {t("setup.restore.offerHint")}
-            </p>
-          </div>
-        ) : null}
-      </div>
+      <WelcomeStep
+        restoreAvailable={Boolean(status?.restoreAvailable)}
+        onStart={(restore) => {
+          restoring.current = restore;
+          setStep("secure");
+        }}
+      />
     );
 
   if (step === "secure")
     return (
-      <form
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          void verifyCode();
+      <SetupCodeStep
+        header={header("secure")}
+        value={setupCode}
+        error={codeError}
+        checking={checkingCode}
+        onChange={(value) => {
+          setSetupCode(value);
+          setCodeError(undefined);
         }}
-      >
-        {header("secure")}
-        <FieldGroup>
-          <Field data-invalid={codeError ? true : undefined}>
-            <FieldLabel htmlFor="setup-code">
-              {t("setup.questions.setupCode.label")}
-            </FieldLabel>
-            <Input
-              id="setup-code"
-              autoComplete="one-time-code"
-              autoCapitalize="characters"
-              spellCheck={false}
-              autoFocus
-              placeholder="XXXX-XXXX-XXXX" // i18n-ignore: code format
-              className="font-mono tracking-widest uppercase"
-              aria-invalid={codeError ? true : undefined}
-              value={setupCode}
-              onChange={(event) => {
-                setSetupCode(event.target.value);
-                setCodeError(undefined);
-              }}
-            />
-            <FieldDescription>
-              {t("setup.managed.secure.where")}
-            </FieldDescription>
-            <FieldError>{codeError}</FieldError>
-          </Field>
-          <div className="grid gap-2 rounded-lg bg-muted/60 p-3 text-sm">
-            <p className="flex items-center gap-2 font-medium">
-              <KeyRound aria-hidden="true" className="size-4" />
-              {t("setup.managed.secure.lostTitle")}
-            </p>
-            <p className="text-muted-foreground">
-              {t("setup.managed.secure.lostDescription")}
-            </p>
-            <div className="flex items-center gap-2">
-              <code className="flex-1 overflow-x-auto rounded-md bg-background px-2 py-1.5 font-mono text-xs">
-                {RECOVERY_COMMAND}
-              </code>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t("setup.managed.secure.copy")}
-                onClick={() => void writeTextToClipboard(RECOVERY_COMMAND)}
-              >
-                <Copy aria-hidden="true" />
-              </Button>
-            </div>
-          </div>
-          <div className="flex justify-between gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => setStep("welcome")}
-            >
-              {t("setup.previous")}
-            </Button>
-            <Button type="submit" disabled={checkingCode}>
-              {checkingCode
-                ? t("setup.managed.secure.checking")
-                : t("common:actions.next")}
-            </Button>
-          </div>
-        </FieldGroup>
-      </form>
+        onSubmit={() => void verifyCode()}
+        onBack={() => setStep("welcome")}
+      />
     );
 
   if (step === "account")
@@ -511,6 +426,130 @@ export function ManagedSetupFlow() {
             {isSubmitting
               ? t("setup.review.submitting")
               : t("setup.review.submit")}
+          </Button>
+        </div>
+      </FieldGroup>
+    </form>
+  );
+}
+
+function WelcomeStep({
+  restoreAvailable,
+  onStart,
+}: {
+  restoreAvailable: boolean;
+  /** Starts setup, or a restore of an existing installation. */
+  onStart: (restore: boolean) => void;
+}) {
+  const { t } = useTranslation("auth");
+  return (
+    <div className="grid gap-6 py-2 text-center">
+      <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-muted">
+        <ShieldCheck aria-hidden="true" className="size-6" />
+      </div>
+      <div className="grid gap-2">
+        <h1 className="text-2xl font-semibold tracking-tight">
+          {t("setup.managed.welcome.title")}
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          {t("setup.managed.welcome.description")}
+        </p>
+      </div>
+      <Button size="lg" onClick={() => onStart(false)} autoFocus>
+        {t("setup.managed.welcome.start")}
+      </Button>
+      {restoreAvailable ? (
+        <div className="grid gap-2">
+          <Button variant="outline" onClick={() => onStart(true)}>
+            {t("setup.restore.offer")}
+          </Button>
+          <p className="text-xs text-muted-foreground">
+            {t("setup.restore.offerHint")}
+          </p>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function SetupCodeStep({
+  header,
+  value,
+  error,
+  checking,
+  onChange,
+  onSubmit,
+  onBack,
+}: {
+  header: ReactNode;
+  value: string;
+  error?: string;
+  checking: boolean;
+  onChange: (value: string) => void;
+  onSubmit: () => void;
+  onBack: () => void;
+}) {
+  const { t } = useTranslation(["auth", "common"]);
+  return (
+    <form
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSubmit();
+      }}
+    >
+      {header}
+      <FieldGroup>
+        <Field data-invalid={error ? true : undefined}>
+          <FieldLabel htmlFor="setup-code">
+            {t("setup.questions.setupCode.label")}
+          </FieldLabel>
+          <Input
+            id="setup-code"
+            autoComplete="one-time-code"
+            autoCapitalize="characters"
+            spellCheck={false}
+            autoFocus
+            placeholder="XXXX-XXXX-XXXX" // i18n-ignore: code format
+            className="font-mono tracking-widest uppercase"
+            aria-invalid={error ? true : undefined}
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+          />
+          <FieldDescription>{t("setup.managed.secure.where")}</FieldDescription>
+          <FieldError>{error}</FieldError>
+        </Field>
+        <div className="grid gap-2 rounded-lg bg-muted/60 p-3 text-sm">
+          <p className="flex items-center gap-2 font-medium">
+            <KeyRound aria-hidden="true" className="size-4" />
+            {t("setup.managed.secure.lostTitle")}
+          </p>
+          <p className="text-muted-foreground">
+            {t("setup.managed.secure.lostDescription")}
+          </p>
+          <div className="flex items-center gap-2">
+            <code className="flex-1 overflow-x-auto rounded-md bg-background px-2 py-1.5 font-mono text-xs">
+              {RECOVERY_COMMAND}
+            </code>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t("setup.managed.secure.copy")}
+              onClick={() => void writeTextToClipboard(RECOVERY_COMMAND)}
+            >
+              <Copy aria-hidden="true" />
+            </Button>
+          </div>
+        </div>
+        <div className="flex justify-between gap-2">
+          <Button type="button" variant="ghost" onClick={onBack}>
+            {t("setup.previous")}
+          </Button>
+          <Button type="submit" disabled={checking}>
+            {checking
+              ? t("setup.managed.secure.checking")
+              : t("common:actions.next")}
           </Button>
         </div>
       </FieldGroup>

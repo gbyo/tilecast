@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
@@ -37,14 +37,14 @@ import {
 import { Input } from "../components/ui/input";
 import { RadioGroup, RadioGroupItem } from "../components/ui/radio-group";
 import { Spinner } from "../components/ui/spinner";
+import { BackupDestinationFields } from "../settings/system/BackupDestinationFields";
 import {
-  BackupDestinationFields,
   checkLocation,
   destinationOf,
   locationDefaults,
   locationShape,
   useSftpHostKey,
-} from "../settings/system/BackupDestinationFields";
+} from "../settings/system/backupDestination";
 import { MaintenanceJobView } from "../settings/system/MaintenanceJob";
 import { HostCommand } from "../settings/system/shared";
 
@@ -259,6 +259,66 @@ function QueryProblem({
   );
 }
 
+function Loading({ label }: { label: string }) {
+  return (
+    <p
+      className="flex items-center gap-2 text-sm text-muted-foreground"
+      role="status"
+    >
+      <Spinner aria-hidden="true" />
+      {label}
+    </p>
+  );
+}
+
+/** Loading, failure, and empty states of a list; otherwise the list. */
+function ListState({
+  pending,
+  loading,
+  error,
+  empty,
+  onSessionEnded,
+  children,
+}: {
+  pending: boolean;
+  loading: string;
+  error: unknown;
+  /** Shown instead of the list when it has no items. */
+  empty?: ReactNode;
+  onSessionEnded: () => void;
+  children: ReactNode;
+}) {
+  if (pending) return <Loading label={loading} />;
+  if (error) return <QueryProblem error={error} onExit={onSessionEnded} />;
+  return empty ?? children;
+}
+
+/** One choice of a restore list: a radio item with its facts. */
+function ChoiceItem({
+  id,
+  value,
+  title,
+  children,
+}: {
+  id: string;
+  value: string;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <Field
+      orientation="horizontal"
+      className="items-start gap-3 rounded-lg border border-border p-3"
+    >
+      <RadioGroupItem value={value} id={id} />
+      <div className="grid gap-1">
+        <FieldLabel htmlFor={id}>{title}</FieldLabel>
+        {children}
+      </div>
+    </Field>
+  );
+}
+
 function makeKeySchema(chooseArchive: string, keyInvalid: string) {
   return z.object({
     archive: z.string().min(1, chooseArchive),
@@ -310,25 +370,13 @@ function LocalArchives({
   return (
     <form noValidate onSubmit={(event) => void submit(event)}>
       <FieldGroup>
-        {archives.isPending ? (
-          <p
-            className="flex items-center gap-2 text-sm text-muted-foreground"
-            role="status"
-          >
-            <Spinner aria-hidden="true" />
-            {t("setup.restore.local.loading")}
-          </p>
-        ) : archives.error ? (
-          <QueryProblem error={archives.error} onExit={onSessionEnded} />
-        ) : usable.length === 0 ? (
-          <Alert>
-            <AlertTitle>{t("setup.restore.local.emptyTitle")}</AlertTitle>
-            <AlertDescription className="grid gap-2">
-              {t("setup.restore.local.empty")}
-              <HostCommand command={IMPORT_COMMAND} />
-            </AlertDescription>
-          </Alert>
-        ) : (
+        <ListState
+          pending={archives.isPending}
+          loading={t("setup.restore.local.loading")}
+          error={archives.error}
+          empty={usable.length === 0 ? <NoLocalArchives /> : undefined}
+          onSessionEnded={onSessionEnded}
+        >
           <Field data-invalid={errors.archive ? true : undefined}>
             <FieldLabel id="recovery-archive-label">
               {t("setup.restore.local.archive")}
@@ -343,35 +391,27 @@ function LocalArchives({
               }
             >
               {usable.map((archive) => (
-                <Field
+                <ChoiceItem
                   key={archive.id}
-                  orientation="horizontal"
-                  className="items-start gap-3 rounded-lg border border-border p-3"
+                  id={`recovery-archive-${archive.id}`}
+                  value={archive.id}
+                  title={formatDateTime(archive.createdAt, locale)}
                 >
-                  <RadioGroupItem
-                    value={archive.id}
-                    id={`recovery-archive-${archive.id}`}
-                  />
-                  <div className="grid gap-1">
-                    <FieldLabel htmlFor={`recovery-archive-${archive.id}`}>
-                      {formatDateTime(archive.createdAt, locale)}
-                    </FieldLabel>
-                    <p className="text-sm text-muted-foreground">
-                      {t("setup.restore.local.archiveFacts", {
-                        version: archive.tilecastVersion,
-                        size: formatBytes(archive.sizeBytes, locale),
-                      })}
-                    </p>
-                    <p className="break-all font-mono text-xs text-muted-foreground">
-                      {archive.fileName}
-                    </p>
-                  </div>
-                </Field>
+                  <p className="text-sm text-muted-foreground">
+                    {t("setup.restore.local.archiveFacts", {
+                      version: archive.tilecastVersion,
+                      size: formatBytes(archive.sizeBytes, locale),
+                    })}
+                  </p>
+                  <p className="break-all font-mono text-xs text-muted-foreground">
+                    {archive.fileName}
+                  </p>
+                </ChoiceItem>
               ))}
             </RadioGroup>
             <FieldError>{errors.archive?.message}</FieldError>
           </Field>
-        )}
+        </ListState>
         {archives.data ? (
           <Button
             type="button"
@@ -418,6 +458,19 @@ function LocalArchives({
   );
 }
 
+function NoLocalArchives() {
+  const { t } = useTranslation("auth");
+  return (
+    <Alert>
+      <AlertTitle>{t("setup.restore.local.emptyTitle")}</AlertTitle>
+      <AlertDescription className="grid gap-2">
+        {t("setup.restore.local.empty")}
+        <HostCommand command={IMPORT_COMMAND} />
+      </AlertDescription>
+    </Alert>
+  );
+}
+
 function makeRepositorySchema(
   passwordRequired: string,
   system: Parameters<typeof checkLocation>[2],
@@ -458,22 +511,13 @@ function OffsiteInstallations({
     queryFn: ({ signal }) => getRecoveryOffsite(token, { signal }),
     retry: false,
   });
-  const [connected, setConnected] = useState(false);
-  const { refetch } = offsite;
-  const markConnected = useCallback(() => {
-    setConnected(true);
-    void refetch();
-  }, [refetch]);
+  // The connection job decides when the repository is connected; this
+  // view reads its result rather than being told from an effect.
+  const [connectJobId, setConnectJobId] = useState<string>();
+  const connectJob = useRecoveryJob(token, connectJobId);
+  const connected = connectJob.finished?.status === "succeeded";
   if (offsite.isPending)
-    return (
-      <p
-        className="flex items-center gap-2 text-sm text-muted-foreground"
-        role="status"
-      >
-        <Spinner aria-hidden="true" />
-        {t("setup.restore.offsite.loading")}
-      </p>
-    );
+    return <Loading label={t("setup.restore.offsite.loading")} />;
   if (offsite.error)
     return <QueryProblem error={offsite.error} onExit={onSessionEnded} />;
   if (!offsite.data.resticAvailable)
@@ -500,9 +544,11 @@ function OffsiteInstallations({
         token={token}
         approvedRoots={offsite.data.approvedRoots}
         publicKey={offsite.data.publicKey}
+        job={connectJobId ? connectJob : undefined}
+        onStarted={setConnectJobId}
+        onEdit={() => setConnectJobId(undefined)}
         onBack={onBack}
-        onConnected={markConnected}
-        onScanned={() => void refetch()}
+        onScanned={() => void offsite.refetch()}
         onSessionEnded={onSessionEnded}
       />
     );
@@ -520,16 +566,22 @@ function ConnectRepository({
   token,
   approvedRoots,
   publicKey,
+  job,
+  onStarted,
+  onEdit,
   onBack,
-  onConnected,
   onScanned,
   onSessionEnded,
 }: {
   token: string;
   approvedRoots: string[];
   publicKey?: string;
+  /** The connection job, once one started. */
+  job?: RecoveryJob;
+  onStarted: (jobId: string) => void;
+  /** Returns from the job to the form. */
+  onEdit: () => void;
   onBack: () => void;
-  onConnected: () => void;
   onScanned: () => void;
   onSessionEnded: () => void;
 }) {
@@ -550,13 +602,6 @@ function ConnectRepository({
     undefined,
     onScanned,
   );
-  const [jobId, setJobId] = useState<string>();
-  const connectionFinished = useCallback(
-    (job: ManagedJob) => {
-      if (job.status === "succeeded") onConnected();
-    },
-    [onConnected],
-  );
   const connect = useMutation({
     mutationFn: (values: RepositoryOutput) =>
       connectRecoveryRepository(token, {
@@ -572,10 +617,10 @@ function ConnectRepository({
           : {}),
       }),
     retry: false,
-    onSuccess: (job) => {
+    onSuccess: (started) => {
       form.setValue("repositoryPassword", "");
       form.setValue("secretAccessKey", "");
-      setJobId(job.id);
+      onStarted(started.id);
     },
   });
   const type = form.watch("type");
@@ -584,20 +629,15 @@ function ConnectRepository({
     connect.mutate(values);
   });
   const errors = form.formState.errors;
-  if (jobId)
+  if (job)
     return (
       <div className="grid gap-4">
-        <FollowJob
-          token={token}
-          jobId={jobId}
-          onSessionEnded={onSessionEnded}
-          onFinished={connectionFinished}
-        />
+        <RecoveryJobView job={job} onSessionEnded={onSessionEnded} />
         <Button
           type="button"
           variant="ghost"
           className="w-fit"
-          onClick={() => setJobId(undefined)}
+          onClick={onEdit}
         >
           {t("setup.previous")}
         </Button>
@@ -678,38 +718,30 @@ function ChooseInstallation({
   const [selected, setSelected] = useState<string>();
   const [missing, setMissing] = useState(false);
   const installations = found.data ?? [];
+  const choose = () => {
+    const installation = installations.find(
+      (item) => item.installationId === selected,
+    );
+    if (installation) onChoose(installation);
+    else setMissing(true);
+  };
   return (
     <form
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
-        const installation = installations.find(
-          (item) => item.installationId === selected,
-        );
-        if (installation) onChoose(installation);
-        else setMissing(true);
+        choose();
       }}
     >
       <FieldGroup>
-        {found.isPending ? (
-          <p
-            className="flex items-center gap-2 text-sm text-muted-foreground"
-            role="status"
-          >
-            <Spinner aria-hidden="true" />
-            {t("setup.restore.offsite.searching")}
-          </p>
-        ) : found.error ? (
-          <QueryProblem error={found.error} onExit={onSessionEnded} />
-        ) : installations.length === 0 ? (
-          <Alert>
-            <AlertTitle>{t("setup.restore.offsite.emptyTitle")}</AlertTitle>
-            <AlertDescription>
-              {t("setup.restore.offsite.empty")}
-            </AlertDescription>
-          </Alert>
-        ) : (
-          <Field data-invalid={missing ? true : undefined}>
+        <ListState
+          pending={found.isPending}
+          loading={t("setup.restore.offsite.searching")}
+          error={found.error}
+          empty={installations.length === 0 ? <NoInstallations /> : undefined}
+          onSessionEnded={onSessionEnded}
+        >
+          <Field data-invalid={missing || undefined}>
             <FieldLabel id="recovery-installation-label">
               {t("setup.restore.offsite.installation")}
             </FieldLabel>
@@ -722,43 +754,27 @@ function ChooseInstallation({
               }}
             >
               {installations.map((item) => (
-                <Field
+                <ChoiceItem
                   key={item.installationId}
-                  orientation="horizontal"
-                  className="items-start gap-3 rounded-lg border border-border p-3"
+                  id={`recovery-installation-${item.installationId}`}
+                  value={item.installationId}
+                  title={item.publicUrl || item.host}
                 >
-                  <RadioGroupItem
-                    value={item.installationId}
-                    id={`recovery-installation-${item.installationId}`}
-                  />
-                  <div className="grid gap-1">
-                    <FieldLabel
-                      htmlFor={`recovery-installation-${item.installationId}`}
-                    >
-                      {item.publicUrl || item.host}
-                    </FieldLabel>
-                    <p className="text-sm text-muted-foreground">
-                      {t("setup.restore.offsite.installationFacts", {
-                        time: formatDateTime(item.archiveTime, locale),
-                        version: item.serverVersion,
-                      })}
-                    </p>
-                    {item.reenterCredentials.length > 0 ? (
-                      <p className="text-sm text-muted-foreground">
-                        {t("setup.restore.reenter", {
-                          items: item.reenterCredentials.join(", "),
-                        })}
-                      </p>
-                    ) : null}
-                  </div>
-                </Field>
+                  <p className="text-sm text-muted-foreground">
+                    {t("setup.restore.offsite.installationFacts", {
+                      time: formatDateTime(item.archiveTime, locale),
+                      version: item.serverVersion,
+                    })}
+                  </p>
+                  <ReenterCredentials items={item.reenterCredentials} />
+                </ChoiceItem>
               ))}
             </RadioGroup>
             <FieldError>
               {missing ? t("setup.restore.offsite.chooseInstallation") : null}
             </FieldError>
           </Field>
-        )}
+        </ListState>
         <div className="flex justify-between gap-2">
           <Button type="button" variant="ghost" onClick={onBack}>
             {t("setup.previous")}
@@ -769,6 +785,27 @@ function ChooseInstallation({
         </div>
       </FieldGroup>
     </form>
+  );
+}
+
+function NoInstallations() {
+  const { t } = useTranslation("auth");
+  return (
+    <Alert>
+      <AlertTitle>{t("setup.restore.offsite.emptyTitle")}</AlertTitle>
+      <AlertDescription>{t("setup.restore.offsite.empty")}</AlertDescription>
+    </Alert>
+  );
+}
+
+/** The credentials that a restored installation asks for again. */
+function ReenterCredentials({ items }: { items: string[] }) {
+  const { t } = useTranslation("auth");
+  if (items.length === 0) return null;
+  return (
+    <p className="text-sm text-muted-foreground">
+      {t("setup.restore.reenter", { items: items.join(", ") })}
+    </p>
   );
 }
 
@@ -897,44 +934,46 @@ function ConfirmRestore({
 
 /**
  * Follows a recovery job. The Server restarts while a restore runs, so a
- * network error means "reconnecting", not failure.
+ * network error means "reconnecting", not failure. Callers read the
+ * outcome from the result instead of being notified from an effect.
  */
-function FollowJob({
-  token,
-  jobId,
-  onSessionEnded,
-  onSessionLost,
-  onFinished,
-}: {
-  token: string;
-  jobId: string;
-  /** The action of the "enter the setup code again" button. */
-  onSessionEnded: () => void;
-  /** When set, a refused session is reported here instead of shown. */
-  onSessionLost?: () => void;
-  onFinished?: (job: ManagedJob) => void;
-}) {
-  const { t } = useTranslation(["system", "common"]);
+function useRecoveryJob(token: string, jobId: string | undefined) {
   const query = useQuery({
     queryKey: ["setup-recovery", "job", jobId],
-    queryFn: ({ signal }) => getRecoveryJob(token, jobId, { signal }),
+    queryFn: ({ signal }) => getRecoveryJob(token, jobId ?? "", { signal }),
+    enabled: jobId !== undefined,
     refetchInterval: (state) =>
       jobFinished(state.state.data) || sessionEnded(state.state.error)
         ? false
         : 1_500,
     retry: (count, error) => isReconnecting(error) && count < 2,
   });
-  const lost = sessionEnded(query.error);
-  const finished = jobFinished(query.data) ? query.data : undefined;
-  useEffect(() => {
-    if (lost) onSessionLost?.();
-  }, [lost, onSessionLost]);
-  useEffect(() => {
-    if (finished) onFinished?.(finished);
-  }, [finished, onFinished]);
-  const reconnecting = isReconnecting(query.error);
-  if (lost)
-    return onSessionLost ? null : <SessionEnded onExit={onSessionEnded} />;
+  return {
+    query,
+    /** The Supervisor refused the recovery session. */
+    lost: sessionEnded(query.error),
+    finished: jobFinished(query.data) ? query.data : undefined,
+    reconnecting: isReconnecting(query.error),
+  };
+}
+
+type RecoveryJob = ReturnType<typeof useRecoveryJob>;
+
+function RecoveryJobView({
+  job,
+  onSessionEnded,
+  hideLost = false,
+}: {
+  job: RecoveryJob;
+  /** The action of the "enter the setup code again" button. */
+  onSessionEnded: () => void;
+  /** The caller explains a refused session itself. */
+  hideLost?: boolean;
+}) {
+  const { t } = useTranslation(["system", "common"]);
+  const { query, reconnecting } = job;
+  if (job.lost)
+    return hideLost ? null : <SessionEnded onExit={onSessionEnded} />;
   if (query.error && !reconnecting)
     return (
       <Alert variant="destructive">
@@ -953,13 +992,9 @@ function FollowJob({
     );
   if (!query.data)
     return (
-      <p
-        className="flex items-center gap-2 text-sm text-muted-foreground"
-        role="status"
-      >
-        <Spinner aria-hidden="true" />
-        {reconnecting ? t("jobs.reconnecting") : t("jobs.loading")}
-      </p>
+      <Loading
+        label={reconnecting ? t("jobs.reconnecting") : t("jobs.loading")}
+      />
     );
   return <MaintenanceJobView job={query.data} reconnecting={reconnecting} />;
 }
@@ -983,14 +1018,11 @@ function RestoreProgress({
 }) {
   const { t } = useTranslation(["auth", "common"]);
   const client = useQueryClient();
-  const [ended, setEnded] = useState(false);
-  const [failed, setFailed] = useState(false);
-  // Stable callbacks: the job follower runs them from effects.
-  const markEnded = useCallback(() => setEnded(true), []);
-  const finished = useCallback((job: ManagedJob) => {
-    if (job.status === "succeeded") setEnded(true);
-    else setFailed(true);
-  }, []);
+  const job = useRecoveryJob(token, jobId);
+  // A committed restore ends the session, so either outcome means the
+  // installation may have been replaced: ask the Server which it is.
+  const ended = job.lost || job.finished?.status === "succeeded";
+  const failed = job.finished !== undefined && !ended;
   const outcome = useQuery({
     queryKey: ["setup-recovery", "outcome", jobId],
     queryFn: api.authStatus,
@@ -1021,13 +1053,7 @@ function RestoreProgress({
     return <SessionEnded onExit={onExit} />;
   return (
     <div className="grid gap-4">
-      <FollowJob
-        token={token}
-        jobId={jobId}
-        onSessionEnded={onExit}
-        onSessionLost={markEnded}
-        onFinished={finished}
-      />
+      <RecoveryJobView job={job} onSessionEnded={onExit} hideLost />
       {failed ? (
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={onBack}>
@@ -1052,14 +1078,9 @@ function RestoreProgress({
             </div>
           </AlertDescription>
         </Alert>
-      ) : ended && !outcome.data ? (
-        <p
-          className="flex items-center gap-2 text-sm text-muted-foreground"
-          role="status"
-        >
-          <Spinner aria-hidden="true" />
-          {t("setup.restore.progress.waiting")}
-        </p>
+      ) : null}
+      {ended && !outcome.isError && !outcome.data ? (
+        <Loading label={t("setup.restore.progress.waiting")} />
       ) : null}
     </div>
   );

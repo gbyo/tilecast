@@ -33,14 +33,14 @@ import {
 } from "../../components/ui/field";
 import { Input } from "../../components/ui/input";
 import { Switch } from "../../components/ui/switch";
+import { BackupDestinationFields } from "./BackupDestinationFields";
 import {
-  BackupDestinationFields,
   checkLocation,
   destinationOf,
   locationDefaults,
   locationShape,
   useSftpHostKey,
-} from "./BackupDestinationFields";
+} from "./backupDestination";
 import { WatchedJob } from "./MaintenanceJob";
 import {
   HostCommand,
