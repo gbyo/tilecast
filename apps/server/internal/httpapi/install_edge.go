@@ -16,6 +16,20 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/updates"
 )
 
+// edgeArchiveWriteTimeout bounds a stalled archive transfer, not its total duration.
+const edgeArchiveWriteTimeout = 30 * time.Second
+
+type edgeArchiveWriter struct {
+	http.ResponseWriter
+}
+
+func (w edgeArchiveWriter) Write(p []byte) (int, error) {
+	if err := http.NewResponseController(w.ResponseWriter).SetWriteDeadline(time.Now().Add(edgeArchiveWriteTimeout)); err != nil && !errors.Is(err, http.ErrNotSupported) {
+		return 0, err
+	}
+	return w.ResponseWriter.Write(p)
+}
+
 type edgeInstallRelease struct {
 	ID           uuid.UUID `json:"releaseId"`
 	Architecture string    `json:"architecture"`
@@ -45,10 +59,13 @@ func (s *server) edgeInstallAvailability(w http.ResponseWriter, r *http.Request)
 		}
 		releases = append(releases, edgeInstallReleaseData(release))
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"data": map[string]any{
-		"serverUrl": base,
-		"releases":  releases,
-	}})
+	type availabilityData struct {
+		ServerURL string               `json:"serverUrl"`
+		Releases  []edgeInstallRelease `json:"releases"`
+	}
+	writeJSON(w, http.StatusOK, struct {
+		Data availabilityData `json:"data"`
+	}{Data: availabilityData{ServerURL: base, Releases: releases}})
 }
 
 //go:embed install/install-edge.sh
@@ -99,7 +116,9 @@ func (s *server) installableEdgeRelease(w http.ResponseWriter, r *http.Request) 
 		s.edgeInstallReleaseError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"data": edgeInstallReleaseData(release)})
+	writeJSON(w, http.StatusOK, struct {
+		Data edgeInstallRelease `json:"data"`
+	}{Data: edgeInstallReleaseData(release)})
 }
 
 func (s *server) installableEdgeAsset(w http.ResponseWriter, r *http.Request) {
@@ -141,7 +160,7 @@ func (s *server) installableEdgeAsset(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/zstd")
 		w.Header().Set("ETag", `"sha256-`+release.SHA256+`"`)
 		w.Header().Set("Content-Disposition", `attachment; filename="`+filename+`"`)
-		http.ServeContent(w, r, filename, time.Time{}, io.NewSectionReader(file, 0, release.SizeBytes))
+		http.ServeContent(edgeArchiveWriter{w}, r, filename, time.Time{}, io.NewSectionReader(file, 0, release.SizeBytes))
 	}
 }
 
