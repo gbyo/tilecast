@@ -339,19 +339,21 @@ test("a layout resize target remains hittable beyond the artwork corner", async 
   const inspector = page.getByRole("complementary", { name: /Inspector/i });
   const collapse = inspector.getByRole("button", { name: /collapse/i });
   if (await collapse.isVisible()) await collapse.click();
-  await expect.poll(() =>
-    handle.evaluate((element) => {
-      const bounds = element.getBoundingClientRect();
-      const canvas = document
-        .querySelector(".layout-canvas")!
-        .getBoundingClientRect();
-      const x = bounds.right - 4;
-      const y = bounds.bottom - 4;
-      return (
-        x > canvas.right &&
-        y > canvas.bottom &&
-        element.contains(document.elementFromPoint(x, y))
-      );
-    }),
-  ).toBe(true);
+  await expect
+    .poll(() =>
+      handle.evaluate((element) => {
+        const bounds = element.getBoundingClientRect();
+        const canvas = document
+          .querySelector(".layout-canvas")!
+          .getBoundingClientRect();
+        const x = bounds.right - 4;
+        const y = bounds.bottom - 4;
+        return (
+          x > canvas.right &&
+          y > canvas.bottom &&
+          element.contains(document.elementFromPoint(x, y))
+        );
+      }),
+    )
+    .toBe(true);
 });
