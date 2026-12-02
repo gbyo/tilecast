@@ -410,8 +410,8 @@ sustain health without proving activation.
 
 The Runtime declares the zones of a Layout. It reports `layout_zone_declared`
 for a zone that owes one first render and `layout_zone_rotating` for a zone
-that also owes continuing renders. It reports them when the Layout becomes
-visible, with the zone identifier. A declaration is not progress. Only the
+that also owes continuing renders. It reports them during preparation, before
+reporting the Layout shown, with the zone identifier. A declaration is not progress. Only the
 Runtime knows which placements it mounted, so Core and the host never derive
 zones from the manifest. A host that does not forward declarations gets a
 Layout judged on its first render only. That is weaker detection, never a
