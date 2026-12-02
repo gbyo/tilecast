@@ -25,9 +25,11 @@ export type UsedByGroup = {
 function UsedByLink({
   item,
   to,
+  onNavigate,
 }: {
   item: UsedByItem;
   to?: (id: string) => string;
+  onNavigate?: (path: string) => void;
 }) {
   const body = (
     <>
@@ -43,6 +45,14 @@ function UsedByLink({
   return (
     <Link
       to={to(item.id)}
+      onClick={
+        onNavigate
+          ? (event) => {
+              event.preventDefault();
+              onNavigate(to(item.id));
+            }
+          : undefined
+      }
       className="text-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
     >
       {body}
@@ -50,14 +60,20 @@ function UsedByLink({
   );
 }
 
-function UsedByRows({ group }: { group: UsedByGroup }) {
+function UsedByRows({
+  group,
+  onNavigate,
+}: {
+  group: UsedByGroup;
+  onNavigate?: (path: string) => void;
+}) {
   return (
     <ItemGroup className="gap-1">
       {group.items.map((item, index) => (
         <Item key={`${item.id}-${index}`} size="sm" variant="outline">
           <ItemContent>
             <ItemTitle>
-              <UsedByLink item={item} to={group.to} />
+              <UsedByLink item={item} to={group.to} onNavigate={onNavigate} />
             </ItemTitle>
           </ItemContent>
         </Item>
@@ -70,10 +86,12 @@ export function UsedByPanel({
   emptyMessage = "",
   groups,
   compact = false,
+  onNavigate,
 }: {
   emptyMessage?: string;
   groups: UsedByGroup[];
   compact?: boolean;
+  onNavigate?: (path: string) => void;
 }) {
   const visible = groups.filter((group) => group.items.length > 0);
   const total = visible.reduce((sum, group) => sum + group.items.length, 0);
@@ -87,21 +105,29 @@ export function UsedByPanel({
             <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
               {group.label}
             </p>
-            <UsedByRows group={group} />
+            <UsedByRows group={group} onNavigate={onNavigate} />
           </div>
         ))}
       </div>
     );
   }
-  return <CompactUsedByPanel groups={visible} total={total} />;
+  return (
+    <CompactUsedByPanel
+      groups={visible}
+      total={total}
+      onNavigate={onNavigate}
+    />
+  );
 }
 
 function CompactUsedByPanel({
   groups,
   total,
+  onNavigate,
 }: {
   groups: UsedByGroup[];
   total: number;
+  onNavigate?: (path: string) => void;
 }) {
   const { t } = useTranslation(["content", "common"]);
   const [open, setOpen] = useState(false);
@@ -118,14 +144,24 @@ function CompactUsedByPanel({
       </CollapsibleTrigger>
       <CollapsibleContent className="grid gap-3">
         {groups.map((group) => (
-          <CompactUsedByGroup key={group.label} group={group} />
+          <CompactUsedByGroup
+            key={group.label}
+            group={group}
+            onNavigate={onNavigate}
+          />
         ))}
       </CollapsibleContent>
     </Collapsible>
   );
 }
 
-function CompactUsedByGroup({ group }: { group: UsedByGroup }) {
+function CompactUsedByGroup({
+  group,
+  onNavigate,
+}: {
+  group: UsedByGroup;
+  onNavigate?: (path: string) => void;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <Collapsible open={open} onOpenChange={setOpen} className="grid gap-1">
@@ -137,7 +173,7 @@ function CompactUsedByGroup({ group }: { group: UsedByGroup }) {
         </span>
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <UsedByRows group={group} />
+        <UsedByRows group={group} onNavigate={onNavigate} />
       </CollapsibleContent>
     </Collapsible>
   );

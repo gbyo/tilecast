@@ -81,6 +81,10 @@ import { screenRunsBrowserPlayer } from "../screens/commandApplicability";
 import { PendingPairings } from "../pairing/PendingPairings";
 import { useNativePairScreen } from "../pairing/useNativePairScreen";
 import { AirPlayPresentDialog } from "../components/AirPlayPresentDialog";
+import {
+  presentationPath,
+  useOpenNativeWorkflow,
+} from "@/native-presentation/openNativePresentation";
 import { ScreenDetailPanel } from "../screens/detail/ScreenDetailPanel";
 import { EdgeInstallGuidance } from "../screens/EdgeInstallGuidance";
 import { ScreenPlaybackCard } from "../screens/detail/ScreenPlaybackCard";
@@ -115,6 +119,7 @@ import {
 import { PageHeader } from "../components/PageHeader";
 import { ScreenPresentationNetworkPanel } from "../components/ScreenPresentationNetworkPanel";
 import { QuickPresentDialog } from "../components/QuickPresentDialog";
+import { useOpenQuickPresent } from "@/native-presentation/useOpenQuickPresent";
 import { FireTvAccessibilityAdbPanel } from "../components/FireTvAccessibilityAdbPanel";
 import { PlayerPolicyEditor } from "../settings/PlayerPolicyEditor";
 import { formatLocationAddress } from "../settings/LocationsPanel";
@@ -2829,6 +2834,9 @@ export function ScreenDetailPage() {
   const [pendingDestination, setPendingDestination] =
     useState<ScreenTabDestination | null>(null);
   const [airplayOpen, setAirplayOpen] = useState(false);
+  const { t: tAirPlay } = useTranslation("alerts");
+  const openNativeWorkflow = useOpenNativeWorkflow();
+  const openQuickPresent = useOpenQuickPresent();
   const [quickPresentOpen, setQuickPresentOpen] = useState(
     () => searchParams.get("present") === "1",
   );
@@ -3198,7 +3206,14 @@ export function ScreenDetailPage() {
         actions={
           <>
             {canAssignScreens(auth.status) && (
-              <Button size="sm" onClick={() => setQuickPresentOpen(true)}>
+              <Button
+                size="sm"
+                onClick={() =>
+                  openQuickPresent("screen", screen.id, () =>
+                    setQuickPresentOpen(true),
+                  )
+                }
+              >
                 <Play aria-hidden="true" /> {t("detail.present")}
               </Button>
             )}
@@ -3238,7 +3253,21 @@ export function ScreenDetailPage() {
                             id: "airplay",
                             label: t("detail.airplay"),
                             icon: "airplay",
-                            onSelect: () => setAirplayOpen(true),
+                            onSelect: () =>
+                              openNativeWorkflow(
+                                {
+                                  path: presentationPath(
+                                    "airplay",
+                                    "screen",
+                                    screen.id,
+                                  ),
+                                  title: tAirPlay("airplay.title", {
+                                    name: screen.name,
+                                  }),
+                                  size: "full",
+                                },
+                                () => setAirplayOpen(true),
+                              ),
                           },
                         ]
                       : []),
