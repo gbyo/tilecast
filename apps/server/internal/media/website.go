@@ -295,6 +295,10 @@ func privateHost(host string) bool {
 }
 
 func (s *Service) CreateWebsite(ctx context.Context, user uuid.UUID, in WebsiteInput) (Asset, error) {
+	return s.createWebsite(ctx, user, in, true, nil)
+}
+
+func (s *Service) createWebsite(ctx context.Context, user uuid.UUID, in WebsiteInput, unrestricted bool, folder *uuid.UUID) (Asset, error) {
 	in, err := s.normalizeWebsite(ctx, in)
 	if err != nil {
 		return Asset{}, err
@@ -316,7 +320,7 @@ func (s *Service) CreateWebsite(ctx context.Context, user uuid.UUID, in WebsiteI
 		return Asset{}, err
 	}
 	id := ids.New(ctx)
-	_, err = tx.Exec(ctx, `INSERT INTO assets(id,organization_id,name,description,type,original_filename,detected_mime_type,sha256,original_size,processing_status,created_by)VALUES($1,$2,$3,$4,'widget','','application/vnd.tilecast.widget+json',''::bytea,0,'ready',$5)`, id, org, in.Name, in.Description, user)
+	err = insertWidgetAsset(ctx, tx, id, org, user, in.Name, in.Description, folder, unrestricted)
 	if err != nil {
 		return Asset{}, err
 	}

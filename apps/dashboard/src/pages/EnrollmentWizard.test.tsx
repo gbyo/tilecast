@@ -9,6 +9,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "../auth/AuthProvider";
 import { EnrollmentWizard, LoadingButton } from "./EnrollmentWizard";
 
+// input-otp probes a password-manager overlay using this browser API.
+if (!document.elementFromPoint) {
+  document.elementFromPoint = () => null;
+}
+
 const authStatus = {
   setupRequired: false,
   authenticated: true,
@@ -133,6 +138,26 @@ describe("the guided first sign-in", () => {
     expect(screen.getByText("Authenticator app")).toBeTruthy();
     expect(screen.getByText("Recovery codes")).toBeTruthy();
     expect(screen.getByText("Passkey")).toBeTruthy();
+  });
+
+  const groupedCodes = ["123 456", "123-456"];
+  it.each(groupedCodes)("accepts a pasted code %s", async (code) => {
+    stubServer();
+    renderWizard();
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: "Get started" }),
+    );
+    const field = await screen.findByLabelText("Six-digit code");
+    await user.click(field);
+    await user.paste(code);
+    expect(field).toHaveValue("123456");
+    await user.click(
+      screen.getByRole("button", { name: "Confirm and continue" }),
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Save your recovery codes" }),
+    ).toBeTruthy();
   });
 
   it("walks the authenticator, recovery code, and passkey steps in order", async () => {

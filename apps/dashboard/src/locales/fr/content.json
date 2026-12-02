@@ -846,6 +846,12 @@
       "save": "Enregistrer les modifications",
       "saveNew": "Enregistrer Widget",
       "saveShort": "Enregistrer",
+      "destination": {
+        "label": "Enregistrer dans",
+        "loading": "Chargement des dossiers disponibles…",
+        "loadError": "Impossible de charger les dossiers disponibles.",
+        "noFolder": "Aucun dossier n’est disponible pour enregistrer ce widget. Demandez à un administrateur de vous donner accès à un dossier."
+      },
       "status": {
         "saved": "Enregistré",
         "unsaved": "Modifications non enregistrées",

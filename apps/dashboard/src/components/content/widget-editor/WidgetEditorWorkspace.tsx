@@ -16,6 +16,11 @@ import {
   AlertTitle,
 } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
 import {
   ResizableHandle,
   ResizablePanel,
@@ -92,6 +97,68 @@ export function WidgetEditorWorkspace({
         canManage={canManage}
         compact={phone}
       />
+      {session.destination && (
+        <>
+          {session.destination.error ? (
+            <Alert variant="destructive" className="shrink-0 rounded-none">
+              <AlertDescription>
+                {t("widgets.editor.destination.loadError")}
+              </AlertDescription>
+              <AlertAction>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={session.destination.retry}
+                >
+                  {t("common:actions.retry")}
+                </Button>
+              </AlertAction>
+            </Alert>
+          ) : session.destination.loading ? (
+            <p
+              role="status"
+              className="shrink-0 px-4 py-2 text-sm text-muted-foreground"
+            >
+              {t("widgets.editor.destination.loading")}
+            </p>
+          ) : session.destination.restricted ? (
+            <div className="flex shrink-0 flex-wrap items-center gap-2 border-b px-4 py-2">
+              {session.destination.folders.length > 0 ? (
+                <>
+                  <Label htmlFor="widget-save-folder">
+                    {t("widgets.editor.destination.label")}
+                  </Label>
+                  <NativeSelect
+                    id="widget-save-folder"
+                    value={session.destination.selected ?? ""}
+                    onChange={(event) =>
+                      session.destination?.choose(
+                        event.target.value || undefined,
+                      )
+                    }
+                    disabled={session.saveState === "saving"}
+                  >
+                    {session.destination.selected === null && (
+                      <NativeSelectOption value="">
+                        {t("media.upload.chooseFolder")}
+                      </NativeSelectOption>
+                    )}
+                    {session.destination.folders.map((folder) => (
+                      <NativeSelectOption key={folder.id} value={folder.id}>
+                        {folder.name}
+                      </NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                </>
+              ) : (
+                <p role="status" className="text-sm text-muted-foreground">
+                  {t("widgets.editor.destination.noFolder")}
+                </p>
+              )}
+            </div>
+          ) : null}
+        </>
+      )}
       {session.saveState === "error" && session.saveError && (
         <Alert
           variant="destructive"
