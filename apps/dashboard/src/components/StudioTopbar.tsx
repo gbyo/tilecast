@@ -216,9 +216,14 @@ function collectRouteResults(
       results.push({
         id: `route:${item.to}`,
         label: item.label,
-        description: item.descriptionKey
-          ? t(item.descriptionKey, item.descriptionValues)
-          : item.description,
+        description:
+          item.descriptionKey === "palette.settingsSearch.sectionFallback"
+            ? t(item.descriptionKey, {
+                label: item.descriptionValues?.label ?? item.label,
+              })
+            : item.descriptionKey
+              ? t(item.descriptionKey)
+              : item.description,
         to: item.to,
         category: routeGroup(item.to),
         Icon: resultIcon(item.to),
