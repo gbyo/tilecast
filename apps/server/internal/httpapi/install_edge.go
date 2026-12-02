@@ -44,46 +44,7 @@ var edgeInstallScript string
 //go:embed install/edge-system-baseline.txt
 var edgeSystemBaseline string
 
-var debianPackageName = regexp.MustCompile(`^[a-z0-9][a-z0-9+.-]+package httpapi
-
-import (
-	"bytes"
-	_ "embed"
-	"errors"
-	"io"
-	"net/http"
-	"regexp"
-	"strings"
-	"time"
-
-	"github.com/go-chi/chi/v5"
-	"github.com/google/uuid"
-	"github.com/tilecast/tilecast/apps/server/internal/config"
-	"github.com/tilecast/tilecast/apps/server/internal/updates"
-)
-
-// edgeArchiveWriteTimeout bounds a stalled archive transfer, not its total duration.
-const edgeArchiveWriteTimeout = 30 * time.Second
-
-type edgeArchiveWriter struct {
-	http.ResponseWriter
-}
-
-func (w edgeArchiveWriter) Write(p []byte) (int, error) {
-	if err := http.NewResponseController(w.ResponseWriter).SetWriteDeadline(time.Now().Add(edgeArchiveWriteTimeout)); err != nil && !errors.Is(err, http.ErrNotSupported) {
-		return 0, err
-	}
-	return w.ResponseWriter.Write(p)
-}
-
-type installableEdgeReleaseData struct {
-	ReleaseID    uuid.UUID `json:"releaseId"`
-	Architecture string    `json:"architecture"`
-	VersionName  string    `json:"versionName"`
-	VersionCode  int64     `json:"versionCode"`
-}
-
-)
+var debianPackageName = regexp.MustCompile(`^[a-z0-9][a-z0-9+.-]+$`)
 
 func (s *server) installEdgeScript(w http.ResponseWriter, r *http.Request) {
 	base, ok := s.requireInstallBaseURL(w, r)
