@@ -47,9 +47,29 @@ Local administration remains available on the host.
 An Owner can also change how Tilecast is reached under **Settings** >
 **System** > **Network**. See [Network setup on Tilecast Managed](#network-setup-on-tilecast-managed).
 
-Verified Server updates, migration from Container, and host-level backup
-management are not available in this development phase. The normal
-Container installer remains in use.
+The normal Container installer remains the supported way to install
+Tilecast.
+
+### Restore during setup (development)
+
+On a fresh Managed development installation, the first setup screen can
+offer **Restore an existing installation** instead of creating an Owner.
+Enter the setup code from the host, then choose a backup archive on this
+server or an installation in an off-site backup repository. Type
+`RESTORE` to confirm. The restore replaces the fresh installation, and you
+sign in with an account from the backup.
+
+Studio cannot upload an archive. To use an archive file from another
+machine, copy it to the host and run:
+
+```sh
+sudo tilecast-admin recovery import /path/to/tilecast-backup.tar
+```
+
+Moving an existing Container installation to Managed (adoption) and
+returning to Container are host commands, `tilecast-admin adopt` and
+`tilecast-admin detach`. See
+[Managed adoption and recovery](https://github.com/gbyo/tilecast/blob/main/docs/tilecast-managed-adoption.md).
 
 ## Network setup on Tilecast Managed
 

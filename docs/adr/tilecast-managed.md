@@ -304,8 +304,10 @@ The engineering contract is
    mixed local and remote access, and transactional network changes.
 5. **Updates and backups.** Verified Server updates with a pre-update backup
    and restore-based rollback, Supervisor upgrades, Restic, and repair.
-6. **Adoption.** `tilecast-admin adopt`, migration, rollback, and restore
-   during onboarding.
+6. **Adoption (development).** `tilecast-admin adopt`, migration, rollback,
+   detach and attach, and restore during onboarding. See
+   [`tilecast-managed-adoption.md`](../tilecast-managed-adoption.md) and the
+   [Phase 6 qualification](../tilecast-managed-phase6-qualification.md).
 7. **Release readiness.** Documentation, the website, accessibility, VM
    qualification, catalog package definitions, and release gates.
 
