@@ -579,7 +579,7 @@ func TestMixedNetworkChangeRejectsBrokenLocalHostname(t *testing.T) {
 		result supervisor.IdentityResult
 		err    error
 	}{
-		{name: "missing DNS", err: errors.New("lookup broken.lan: no such host")},
+		{name: "missing DNS", err: errors.New("lookup broken.local: no such host")},
 		{name: "wrong installation", result: supervisor.IdentityResult{Status: 200, Product: "tilecast", InstallationID: "another-installation"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -601,8 +601,8 @@ func TestMixedNetworkChangeRejectsBrokenLocalHostname(t *testing.T) {
 				t.Fatalf("initial change = %+v", finished.Error)
 			}
 			fixture.Prober.Set("192.168.1.10:8080", supervisor.IdentityResult{Status: 200, Product: "tilecast", InstallationID: supervisortest.InstallationID}, nil)
-			fixture.Prober.Set("http://broken.lan:8080", tc.result, tc.err)
-			network.Local.Hostname = "broken.lan"
+			fixture.Prober.Set("http://broken.local:8080", tc.result, tc.err)
+			network.Local.Hostname = "broken.local"
 			job, err = fixture.Supervisor.ChangeNetwork(supervisor.Local("test"), supervisor.NetworkChange{
 				Revision: revision(t, fixture), Network: network, TokenAction: supervisor.TokenKeep,
 			})
@@ -703,3 +703,20 @@ func TestParseTunnelToken(t *testing.T) {
 }
 
 var _ = x509.Certificate{}
+
+func TestResetNetworkRejectsAddressNotOnHost(t *testing.T) {
+	fixture := supervisortest.New(t)
+	running(t, fixture)
+	before := revision(t, fixture)
+	job, err := fixture.Supervisor.ResetNetwork(supervisor.Local("test"), "192.168.1.101", 8080)
+	if err != nil {
+		t.Fatal(err)
+	}
+	finished := fixture.WaitJob(t, job.ID)
+	if finished.Status != state.JobFailed || finished.Error == nil || finished.Error.Code != "preflight_failed" {
+		t.Fatalf("reset = %+v", finished)
+	}
+	if revision(t, fixture) != before {
+		t.Fatal("reset persisted an unowned address")
+	}
+}
