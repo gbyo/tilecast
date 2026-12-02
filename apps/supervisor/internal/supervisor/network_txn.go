@@ -514,6 +514,26 @@ func (s *Supervisor) resumeNetwork() (bool, error) {
 // confirmation step, because a local administrator runs it on the host.
 // A pending change is restored first.
 func (s *Supervisor) ResetNetwork(origin Origin, address string, port int) (state.Job, error) {
+	return s.ResetNetworkContext(context.Background(), origin, address, port)
+}
+
+// ResetNetworkContext lets a local caller cancel the wait for a prior
+// transaction without starting another maintenance operation.
+func (s *Supervisor) ResetNetworkContext(ctx context.Context, origin Origin, address string, port int) (state.Job, error) {
+	// Validate explicit input before cancelling a pending change.
+	if address != "" {
+		requested := deployment.Network{
+			RecoveryPort: deployment.DefaultRecoveryPort,
+			Local:        deployment.LocalAccess{Enabled: true, Address: address, Port: port},
+			Remote:       deployment.RemoteAccess{Mode: deployment.RemoteNone},
+		}
+		if err := requested.Validate(); err != nil {
+			return state.Job{}, err
+		}
+	}
+	if err := s.cancelNetworkForReset(ctx); err != nil {
+		return state.Job{}, err
+	}
 	current, err := s.store.Desired()
 	if errors.Is(err, state.ErrNotFound) {
 		return state.Job{}, ErrNoDeployment
@@ -521,7 +541,13 @@ func (s *Supervisor) ResetNetwork(origin Origin, address string, port int) (stat
 	if err != nil {
 		return state.Job{}, err
 	}
-	network, _ := current.Desired.EffectiveNetwork()
+	previous := current.Desired
+	if record, err := s.readTransaction(); err != nil {
+		return state.Job{}, err
+	} else if record != nil {
+		previous = record.Previous
+	}
+	network, _ := previous.EffectiveNetwork()
 	reset := deployment.Network{RecoveryPort: network.RecoveryPort, Remote: deployment.RemoteAccess{Mode: deployment.RemoteNone}}
 	if address != "" {
 		reset.Local = deployment.LocalAccess{Enabled: true, Address: address, Port: port}
@@ -583,6 +609,56 @@ func (s *Supervisor) ResetNetwork(origin Origin, address string, port int) (stat
 	})
 }
 
+// cancelNetworkForReset waits only for the network job that was active
+// when reset was requested. A confirmation wait is cancelled rather than
+// waiting for its deadline. The maintenance lock is released only after
+// rollback has finished and its job has been recorded.
+func (s *Supervisor) cancelNetworkForReset(ctx context.Context) error {
+	id := s.jobs.Running()
+	if id == "" {
+		return ctx.Err()
+	}
+	job, err := s.store.Job(id)
+	if err != nil {
+		return err
+	}
+	if job.Kind != JobNetworkChange && job.Kind != JobNetworkResume {
+		return fmt.Errorf("%w: job %s", jobs.ErrBusy, id)
+	}
+
+	ticker := time.NewTicker(25 * time.Millisecond)
+	defer ticker.Stop()
+	cancelled := false
+	for s.jobs.Running() == id {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if !cancelled {
+			record, err := s.readTransaction()
+			if err != nil {
+				return err
+			}
+			if record != nil && record.View.Phase == PhaseAwaitingConfirmation {
+				err := s.CancelNetwork(record.View.ID)
+				switch {
+				case err == nil:
+					cancelled = true
+				case errors.Is(err, ErrNotReady), errors.Is(err, ErrNoNetworkChange):
+					// Confirmation or expiry may have won the race.
+				default:
+					return err
+				}
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-ticker.C:
+		}
+	}
+	return ctx.Err()
+}
+
 // loopbackIdentity reads the installation ID through the recovery binding.
 func (s *Supervisor) loopbackIdentity(ctx context.Context, desired deployment.DesiredState) string {
 	probeCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
@@ -608,10 +684,18 @@ func (s *Supervisor) verifyRoutes(ctx context.Context, desired deployment.Desire
 	}
 	var routes []route
 	if network.Local.Enabled {
-		routes = append(routes, route{"route-local", network.LocalPlayerOrigin(), IdentityRequest{
+		dial := netip.AddrPortFrom(netip.MustParseAddr(network.Local.Address), uint16(network.Local.Port)).String()
+		routes = append(routes, route{"route-local", "http://" + dial, IdentityRequest{
 			Origin: network.LocalPlayerOrigin(),
-			Dial:   netip.AddrPortFrom(netip.MustParseAddr(network.Local.Address), uint16(network.Local.Port)).String(),
+			Dial:   dial,
 		}, true})
+		// The direct binding may work even when the name advertised to
+		// Players is broken. Verify the actual hostname route as well.
+		if network.Local.Hostname != "" {
+			routes = append(routes, route{"route-local", network.LocalPlayerOrigin(), IdentityRequest{
+				Origin: network.LocalPlayerOrigin(),
+			}, true})
+		}
 	}
 	switch network.Remote.Mode {
 	case deployment.RemoteManagedHTTPS:
