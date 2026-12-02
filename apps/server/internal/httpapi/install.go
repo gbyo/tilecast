@@ -24,6 +24,7 @@ var installAssets embed.FS
 
 const (
 	installServerURLToken   = "__TILECAST_SERVER_URL__"
+	installNetworkToken     = "__TILECAST_INSTALL_NETWORK__"
 	installUxPlayVersion    = "1.73.6"
 	installUxPlaySHA256     = "3a1a754bc7ed4b0f72b6237aa4d769238b9c20a71b651bc3fe9ac679e2a67f18"
 	installUxPlayArchive    = "install/uxplay-1.73.6.tar.gz"
@@ -123,7 +124,12 @@ func (s *server) installScript(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/x-shellscript; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
-	_, _ = w.Write([]byte(strings.ReplaceAll(string(raw), installServerURLToken, base)))
+	network := ""
+	if r.URL.Query().Get("network") == "local" {
+		network = "?network=local"
+	}
+	script := strings.NewReplacer(installServerURLToken, base, installNetworkToken, network).Replace(string(raw))
+	_, _ = w.Write([]byte(script))
 }
 
 func (s *server) airplayInstallScript(w http.ResponseWriter, r *http.Request) {
