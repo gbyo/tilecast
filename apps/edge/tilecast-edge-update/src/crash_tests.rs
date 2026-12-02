@@ -258,6 +258,31 @@ async fn desktop_updates_wait_for_a_session_and_switch_through_the_listener() {
 }
 
 #[tokio::test]
+async fn missing_desktop_profile_keeps_daemon_running_until_rollback_can_resume() {
+    let root = tempfile::tempdir().unwrap();
+    if std::fs::metadata(root.path()).unwrap().uid() != 0 {
+        return;
+    }
+    let world = World::with_profile(root, true);
+    let candidate = world.candidate_with("0.2.0", None, |tree| write_desktop_units(tree, "0.2.0"));
+    world.stage(&candidate).await.unwrap();
+    let updater = world.updater(None);
+    assert_eq!(updater.activate("0.2.0").await.unwrap().phase, Phase::Provisional);
+    let profile = world.layout.desktop_config.clone();
+    let saved = profile.with_extension("saved");
+    std::fs::rename(&profile, &saved).unwrap();
+    world.host.advance(TIMING.provisional);
+    assert!(updater.guard().await.is_err());
+    assert_eq!(world.store.load().unwrap().unwrap().phase, Phase::RollbackIntent);
+    assert_eq!(current_version(&world.layout).as_deref(), Some("0.2.0"));
+    assert!(world.host.is_active(EDGE_DAEMON) && world.host.is_active(EDGE_WEB));
+    assert!(!world.host.is_active(EDGE_RENDERER));
+    std::fs::rename(saved, profile).unwrap();
+    assert_eq!(updater.guard().await.unwrap().unwrap().phase, Phase::RolledBack);
+    assert_eq!(current_version(&world.layout).as_deref(), Some("0.1.0"));
+}
+
+#[tokio::test]
 async fn a_healthy_candidate_is_activated_confirmed_and_older_releases_are_removed() {
     let world = World::new();
     // An older release left from before: removed only after confirmation.
