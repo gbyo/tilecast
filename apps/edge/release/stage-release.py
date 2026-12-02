@@ -41,7 +41,10 @@ SYSTEM_FILES = [
     ("udev/70-tilecast-display.rules", "packaging/udev/70-tilecast-display.rules"),
     ("modules-load.d/tilecast-edge.conf", "packaging/modules-load.d/tilecast-edge.conf"),
 ]
-DESKTOP_UNITS = ("tilecast-renderer.service", "tilecast-renderer.socket", "tilecast-wayland-connector.service")
+DESKTOP_UNITS = (
+    "tilecast-renderer.service", "tilecast-renderer.socket", "tilecast-wayland-connector.service",
+    "tilecast-renderer-wayland-probe.service", "tilecast-renderer-wayland-probe.socket",
+)
 
 
 def version_code(version):
@@ -191,7 +194,10 @@ def main():
         # Older installers only accept the existing packaging directories.
         # Carry the opt-in units outside those directories so they stay inert.
         for name in DESKTOP_UNITS:
-            copy(os.path.join(EDGE, "packaging", "desktop", name), out, f"share/tilecast/desktop/{name}", 0o644)
+            # Older signed helpers accept the original three desktop paths.
+            # New probe units are inert release data to those helpers.
+            directory = "desktop-probe" if "wayland-probe" in name else "desktop"
+            copy(os.path.join(EDGE, "packaging", "desktop", name), out, f"share/tilecast/{directory}/{name}", 0o644)
     copy(NETWORKD, out, "bin/tilecast-networkd", 0o755)
     stage_uxplay(args.uxplay_dir, out)
     copy(os.path.join(args.gst_plugin_dir, "libgsttcmedia.so"), out, "lib/gstreamer-1.0/libgsttcmedia.so", 0o644)

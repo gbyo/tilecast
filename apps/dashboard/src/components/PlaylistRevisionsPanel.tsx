@@ -19,6 +19,10 @@ import {
   ItemTitle,
 } from "./ui/item";
 import { toast } from "./ui/toast";
+import {
+  useNativePresentation,
+  usePresentationChrome,
+} from "@/native-presentation/presentationContext";
 
 const initialRevisionCount = 5;
 const revisionPageSize = 10;
@@ -29,13 +33,15 @@ export function PlaylistRevisionsPanel({
   playlistId,
   canRestore,
   embedded = false,
+  native = false,
 }: {
   playlistId: string;
   canRestore: boolean;
   /** Render inside the shared history Drawer without repeating its title. */
   embedded?: boolean;
+  native?: boolean;
 }) {
-  const { t } = useTranslation("playlists");
+  const { t } = useTranslation(["playlists", "common"]);
   const formatLocale = useFormatLocale();
   const auth = useAuth();
   const client = useQueryClient();
@@ -72,23 +78,35 @@ export function PlaylistRevisionsPanel({
     },
   });
 
+  const chrome = native ? (
+    <NativeHistoryChrome busy={restore.isPending} />
+  ) : null;
+
   if (revisions.isLoading)
     return (
-      <div
-        className="grid gap-2"
-        aria-busy="true"
-        aria-label={t("history.loadingLabel")}
-      >
-        <Skeleton className="h-4 w-3/4" />
-        <Skeleton className="h-12" />
-        <Skeleton className="h-12" />
-      </div>
+      <>
+        {chrome}
+        <div
+          className="grid gap-2"
+          aria-busy="true"
+          aria-label={t("history.loadingLabel")}
+        >
+          <Skeleton className="h-4 w-3/4" />
+          <Skeleton className="h-12" />
+          <Skeleton className="h-12" />
+        </div>
+      </>
     );
   if (revisions.error)
     return (
-      <Alert variant="destructive">
-        <AlertDescription>{apiErrorMessage(revisions.error)}</AlertDescription>
-      </Alert>
+      <>
+        {chrome}
+        <Alert variant="destructive">
+          <AlertDescription>
+            {apiErrorMessage(revisions.error)}
+          </AlertDescription>
+        </Alert>
+      </>
     );
 
   const revisionItems = revisions.data?.items ?? [];
@@ -100,6 +118,7 @@ export function PlaylistRevisionsPanel({
       className="grid gap-4"
       aria-label={embedded ? t("history.panelLabel") : undefined}
     >
+      {chrome}
       {embedded ? (
         <p className="text-sm text-muted-foreground">
           {t("history.intro", { kept: revisions.data?.kept ?? 0 })}
@@ -219,4 +238,24 @@ export function PlaylistRevisionsPanel({
       )}
     </section>
   );
+}
+
+function NativeHistoryChrome({ busy }: { busy: boolean }) {
+  const { t } = useTranslation(["playlists", "common"]);
+  const presentation = useNativePresentation();
+  usePresentationChrome(
+    {
+      header: {
+        title: t("editor.historyTitle"),
+        navigation: "back",
+        navigationLabel: t("common:actions.close"),
+      },
+      dismissible: !busy,
+      size: "full",
+    },
+    (action) => {
+      if (action === "back" && !busy) presentation?.close();
+    },
+  );
+  return null;
 }

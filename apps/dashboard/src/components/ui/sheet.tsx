@@ -4,6 +4,7 @@ import { cn } from "cn";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
+import { GrowNativePresentation } from "@/native-presentation/presentationContext";
 import { XIcon } from "lucide-react";
 
 function Sheet({ ...props }: SheetPrimitive.Root.Props) {
@@ -71,6 +72,7 @@ function SheetContent({
         )}
         {...props}
       >
+        <GrowNativePresentation />
         {children}
         {showCloseButton && (
           <SheetPrimitive.Close

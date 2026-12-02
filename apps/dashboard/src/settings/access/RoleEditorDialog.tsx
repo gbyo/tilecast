@@ -10,13 +10,13 @@ import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import { Checkbox } from "../../components/ui/checkbox";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "../../components/ui/dialog";
+  WorkflowDialog,
+  WorkflowContent,
+  WorkflowDescription,
+  WorkflowFooter,
+  WorkflowHeader,
+  WorkflowTitle,
+} from "@/native-presentation/WorkflowDialog";
 import {
   Field,
   FieldDescription,
@@ -48,6 +48,7 @@ export type RoleEditorMode =
  * account cannot grant is shown, disabled, with the reason.
  */
 export function RoleEditorDialog({
+  embedded = false,
   mode,
   catalog,
   roles,
@@ -55,6 +56,7 @@ export function RoleEditorDialog({
   onClose,
   onSaved,
 }: {
+  embedded?: boolean;
   mode: RoleEditorMode;
   catalog: readonly CapabilityDefinition[];
   roles: readonly Role[];
@@ -127,21 +129,24 @@ export function RoleEditorDialog({
   };
 
   return (
-    <Dialog
+    <WorkflowDialog
+      embedded={embedded}
+      title={title}
+      busy={save.isPending}
       open
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open && !save.isPending) onClose();
       }}
     >
-      <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-2xl overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>
+      <WorkflowContent className="max-h-[calc(100dvh-2rem)] max-w-2xl overflow-y-auto">
+        <WorkflowHeader>
+          <WorkflowTitle>{title}</WorkflowTitle>
+          <WorkflowDescription>
             {readOnly && mode.role.builtin
               ? t("roleAdmin.editor.builtinDescription")
               : t("roleAdmin.editor.description")}
-          </DialogDescription>
-        </DialogHeader>
+          </WorkflowDescription>
+        </WorkflowHeader>
         <form
           className="grid gap-5"
           onSubmit={(event) => {
@@ -269,8 +274,13 @@ export function RoleEditorDialog({
               </AlertDescription>
             </Alert>
           )}
-          <DialogFooter>
-            <Button type="button" variant="ghost" onClick={onClose}>
+          <WorkflowFooter>
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={save.isPending}
+              onClick={onClose}
+            >
               {readOnly
                 ? t("common:actions.close")
                 : t("common:actions.cancel")}
@@ -292,9 +302,9 @@ export function RoleEditorDialog({
                     : t("roleAdmin.editor.createAction")}
               </Button>
             )}
-          </DialogFooter>
+          </WorkflowFooter>
         </form>
-      </DialogContent>
-    </Dialog>
+      </WorkflowContent>
+    </WorkflowDialog>
   );
 }
