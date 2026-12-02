@@ -280,7 +280,7 @@ func (s *Supervisor) inspect(ctx context.Context) (Status, []Check) {
 	}
 
 	if desiredErr == nil {
-		s.networkIssues(ctx, generation.Desired, check, issue)
+		s.networkIssues(ctx, generation, check, issue)
 	}
 
 	if recent, err := s.store.Jobs(1); err == nil && len(recent) == 1 && recent[0].Status == state.JobInterrupted {

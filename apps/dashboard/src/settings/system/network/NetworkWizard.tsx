@@ -389,9 +389,9 @@ function canApply(
 ) {
   return Boolean(
     plan?.ready &&
-      passkeys &&
-      !passkeys.blocked &&
-      (!passkeys.changes || passkeys.affectedUsers <= 0 || acknowledged),
+    passkeys &&
+    !passkeys.blocked &&
+    (!passkeys.changes || passkeys.affectedUsers <= 0 || acknowledged),
   );
 }
 
@@ -730,14 +730,10 @@ function LocalAddressField({
         {addressOptions}
       </NativeSelect>
       {selected?.dynamic ? (
-        <FieldDescription>
-          {t("network.wizard.dhcpHint")}
-        </FieldDescription>
+        <FieldDescription>{t("network.wizard.dhcpHint")}</FieldDescription>
       ) : null}
       {selected?.vpn ? (
-        <FieldDescription>
-          {t("network.wizard.vpnHint")}
-        </FieldDescription>
+        <FieldDescription>{t("network.wizard.vpnHint")}</FieldDescription>
       ) : null}
       <FieldError>{errors.localAddress}</FieldError>
     </Field>
@@ -819,7 +815,9 @@ function ManagedHttpsFields({
   set,
   errors,
   proxyChoices,
-}: NetworkFieldProps & { proxyChoices: ReturnType<typeof proxyAddressChoices> }) {
+}: NetworkFieldProps & {
+  proxyChoices: ReturnType<typeof proxyAddressChoices>;
+}) {
   const { t } = useTranslation("system");
   const selectedAddresses = new Set(state.proxyAddresses);
   return (
@@ -875,9 +873,7 @@ function ManagedHttpsFields({
           aria-invalid={errors.acmeEmail ? true : undefined}
           onChange={(event) => set("acmeEmail", event.target.value)}
         />
-        <FieldDescription>
-          {t("network.wizard.acmeEmailHint")}
-        </FieldDescription>
+        <FieldDescription>{t("network.wizard.acmeEmailHint")}</FieldDescription>
         <FieldError>{errors.acmeEmail}</FieldError>
       </Field>
       <Guidance title={t("network.wizard.httpsGuideTitle")}>

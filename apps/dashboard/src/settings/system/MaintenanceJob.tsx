@@ -16,7 +16,7 @@ import {
   CollapsibleTrigger,
 } from "../../components/ui/collapsible";
 import { Spinner } from "../../components/ui/spinner";
-import { KNOWN_CHECK_CODES } from "./network/NetworkChecks";
+import { KNOWN_CHECK_CODES } from "./network/model";
 import { StatusText, type Tone } from "./shared";
 
 const statusTone: Record<ManagedJob["status"], Tone> = {

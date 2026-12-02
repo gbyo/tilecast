@@ -129,12 +129,12 @@ func (s *Supervisor) SetNetworkTiming(confirm, routeWait, routeRetry time.Durati
 func (s *Supervisor) SetProxyIssuer(issuer proxy.Issuer) { s.proxyIssuer = issuer }
 
 // networkIssues reports the health of the network configuration.
-func (s *Supervisor) networkIssues(ctx context.Context, desired deployment.DesiredState, check func(string, string, string, string), issue func(string, Severity, string, string, ...string)) {
+func (s *Supervisor) networkIssues(ctx context.Context, generation state.Generation, check func(string, string, string, string), issue func(string, Severity, string, string, ...string)) {
 	if record, err := s.readTransaction(); err == nil && record != nil {
 		issue("network-change-pending", SeverityInfo, "A network change is waiting",
 			"Open Studio at "+record.View.CandidateOrigin+" to confirm it, or run tilecast-admin network cancel on the host.")
 	}
-	network := desired.Network
+	network := generation.Desired.Network
 	if network == nil {
 		return
 	}
@@ -152,7 +152,7 @@ func (s *Supervisor) networkIssues(ctx context.Context, desired deployment.Desir
 		}
 	}
 	if network.RemoteEnabled() {
-		certificate := s.certificate(ctx, *network)
+		certificate := s.certificate(ctx, *network, generation.Number)
 		switch certificate.State {
 		case "valid":
 			check("certificate", "HTTPS certificate", "pass", "valid until "+certificate.NotAfter.Format(time.RFC3339))
