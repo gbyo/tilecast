@@ -159,6 +159,11 @@ func run(parent context.Context, options *globalOptions, trust *initOptions) err
 		// Keep the local management socket available for repair.
 		logger.Error("recover uncommitted settings", "error", err)
 	}
+	// A backup destination change that did not commit restores the
+	// previous repository credentials.
+	if err := service.RecoverOffsite(); err != nil {
+		logger.Error("recover uncommitted backup destination change", "error", err)
+	}
 	// A network change that waits for confirmation resumes after startup;
 	// any other uncommitted change is restored before requests arrive.
 	if err := service.RecoverNetwork(); err != nil {

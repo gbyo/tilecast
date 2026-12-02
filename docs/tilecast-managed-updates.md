@@ -111,6 +111,11 @@ and enable automatic copies if necessary. Copy a verified archive to test
 the destination. A same-disk warning means the copy does not protect against
 disk failure.
 
+A destination change keeps the previous credentials in the root-only
+recovery record `offsite_transaction` until the new destination is stored.
+If the Supervisor stops before that point, the next start restores the
+previous credentials. The previous destination continues to operate.
+
 Use these commands to examine and check the repository:
 
 ```sh

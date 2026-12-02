@@ -5514,6 +5514,39 @@ func (e QueuedPlayerCommandState) Valid() bool {
 	}
 }
 
+// Defines values for RecoveryRestoreRequestConfirm.
+const (
+	RESTORE RecoveryRestoreRequestConfirm = "RESTORE"
+)
+
+// Valid indicates whether the value is a known member of the RecoveryRestoreRequestConfirm enum.
+func (e RecoveryRestoreRequestConfirm) Valid() bool {
+	switch e {
+	case RESTORE:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RecoveryRestoreRequestSource.
+const (
+	RecoveryRestoreRequestSourceLocal   RecoveryRestoreRequestSource = "local"
+	RecoveryRestoreRequestSourceOffsite RecoveryRestoreRequestSource = "offsite"
+)
+
+// Valid indicates whether the value is a known member of the RecoveryRestoreRequestSource enum.
+func (e RecoveryRestoreRequestSource) Valid() bool {
+	switch e {
+	case RecoveryRestoreRequestSourceLocal:
+		return true
+	case RecoveryRestoreRequestSourceOffsite:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ResourceReportMethod.
 const (
 	ResourceReportMethodContainer ResourceReportMethod = "container"
@@ -8080,6 +8113,9 @@ type AuthStatus struct {
 	MfaEnrollmentRequired     *bool         `json:"mfaEnrollmentRequired,omitempty"`
 	PasskeysAvailable         bool          `json:"passkeysAvailable"`
 	PasskeysUnavailableReason *string       `json:"passkeysUnavailableReason,omitempty"`
+
+	// RestoreAvailable Present and true while a fresh Tilecast Managed installation can restore an existing installation instead of first-run setup.
+	RestoreAvailable *bool `json:"restoreAvailable,omitempty"`
 
 	// SetupCodeRequired Present and true while setup is required on an installation that gates first-run setup with a one-time setup code.
 	SetupCodeRequired *bool `json:"setupCodeRequired,omitempty"`
@@ -13414,9 +13450,84 @@ type QueuedPlayerCommand struct {
 // QueuedPlayerCommandState defines model for QueuedPlayerCommand.State.
 type QueuedPlayerCommandState string
 
+// RecoverableInstallation defines model for RecoverableInstallation.
+type RecoverableInstallation struct {
+	Archive         string    `json:"archive"`
+	ArchiveSnapshot string    `json:"archiveSnapshot"`
+	ArchiveTime     time.Time `json:"archiveTime"`
+	Host            string    `json:"host"`
+
+	// InstallationId The Supervisor identity of the installation.
+	InstallationId openapi_types.UUID `json:"installationId"`
+	PublicUrl      string             `json:"publicUrl"`
+	RecordedAt     time.Time          `json:"recordedAt"`
+
+	// ReenterCredentials Credentials that the restore cannot carry, which an Owner enters again afterwards.
+	ReenterCredentials []string `json:"reenterCredentials"`
+
+	// ServerInstallationId The identity that Players and Studio see.
+	ServerInstallationId openapi_types.UUID `json:"serverInstallationId"`
+	ServerVersion        string             `json:"serverVersion"`
+	SizeBytes            *int64             `json:"sizeBytes,omitempty"`
+}
+
+// RecoveryArchive defines model for RecoveryArchive.
+type RecoveryArchive struct {
+	ArchiveSha256   string             `json:"archiveSha256"`
+	CreatedAt       time.Time          `json:"createdAt"`
+	FileName        string             `json:"fileName"`
+	Id              openapi_types.UUID `json:"id"`
+	InstallationId  string             `json:"installationId"`
+	Kind            string             `json:"kind"`
+	SchemaVersion   int64              `json:"schemaVersion"`
+	SizeBytes       int64              `json:"sizeBytes"`
+	Status          string             `json:"status"`
+	TilecastVersion string             `json:"tilecastVersion"`
+	Verification    string             `json:"verification"`
+	VerifiedAt      *time.Time         `json:"verifiedAt,omitempty"`
+}
+
 // RecoveryCodes defines model for RecoveryCodes.
 type RecoveryCodes struct {
 	Codes []string `json:"codes"`
+}
+
+// RecoveryRepositoryRequest defines model for RecoveryRepositoryRequest.
+type RecoveryRepositoryRequest struct {
+	Destination ManagedBackupDestination `json:"destination"`
+	Password    *string                  `json:"password,omitempty"`
+	S3Key       *struct {
+		AccessKeyId     *string `json:"accessKeyId,omitempty"`
+		SecretAccessKey *string `json:"secretAccessKey,omitempty"`
+	} `json:"s3Key,omitempty"`
+}
+
+// RecoveryRestoreRequest defines model for RecoveryRestoreRequest.
+type RecoveryRestoreRequest struct {
+	// ArchiveId The local archive, for source local.
+	ArchiveId *openapi_types.UUID           `json:"archiveId,omitempty"`
+	Confirm   RecoveryRestoreRequestConfirm `json:"confirm"`
+
+	// InstallationId The installation of the repository, for source offsite.
+	InstallationId *openapi_types.UUID `json:"installationId,omitempty"`
+
+	// PresentationNetworkKey For source local only: the TILECAST_PRESENTATION_NETWORK_KEY of the archived installation. Without it, stored Wi-Fi credentials must be entered again.
+	PresentationNetworkKey *string                      `json:"presentationNetworkKey,omitempty"`
+	Source                 RecoveryRestoreRequestSource `json:"source"`
+}
+
+// RecoveryRestoreRequestConfirm defines model for RecoveryRestoreRequest.Confirm.
+type RecoveryRestoreRequestConfirm string
+
+// RecoveryRestoreRequestSource defines model for RecoveryRestoreRequest.Source.
+type RecoveryRestoreRequestSource string
+
+// RecoverySession defines model for RecoverySession.
+type RecoverySession struct {
+	ExpiresAt time.Time `json:"expiresAt"`
+
+	// Token Keep in memory only.
+	Token string `json:"token"`
 }
 
 // ResourceReport defines model for ResourceReport.
@@ -16883,6 +16994,57 @@ type ResetSettingsParams struct {
 	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
 }
 
+// ListRecoveryArchivesParams defines parameters for ListRecoveryArchives.
+type ListRecoveryArchivesParams struct {
+	XTilecastRecovery string `json:"X-Tilecast-Recovery"`
+}
+
+// ListRecoverableInstallationsParams defines parameters for ListRecoverableInstallations.
+type ListRecoverableInstallationsParams struct {
+	XTilecastRecovery string `json:"X-Tilecast-Recovery"`
+}
+
+// GetRecoveryJobParams defines parameters for GetRecoveryJob.
+type GetRecoveryJobParams struct {
+	XTilecastRecovery string `json:"X-Tilecast-Recovery"`
+}
+
+// GetRecoveryOffsiteParams defines parameters for GetRecoveryOffsite.
+type GetRecoveryOffsiteParams struct {
+	XTilecastRecovery string `json:"X-Tilecast-Recovery"`
+}
+
+// ConnectRecoveryRepositoryParams defines parameters for ConnectRecoveryRepository.
+type ConnectRecoveryRepositoryParams struct {
+	XTilecastRecovery string `json:"X-Tilecast-Recovery"`
+}
+
+// ScanRecoveryHostKeyJSONBody defines parameters for ScanRecoveryHostKey.
+type ScanRecoveryHostKeyJSONBody struct {
+	Host string `json:"host"`
+	Port int    `json:"port"`
+}
+
+// ScanRecoveryHostKeyParams defines parameters for ScanRecoveryHostKey.
+type ScanRecoveryHostKeyParams struct {
+	XTilecastRecovery string `json:"X-Tilecast-Recovery"`
+}
+
+// RestoreInstallationParams defines parameters for RestoreInstallation.
+type RestoreInstallationParams struct {
+	XTilecastRecovery string `json:"X-Tilecast-Recovery"`
+}
+
+// EndRecoverySessionParams defines parameters for EndRecoverySession.
+type EndRecoverySessionParams struct {
+	XTilecastRecovery string `json:"X-Tilecast-Recovery"`
+}
+
+// OpenRecoverySessionJSONBody defines parameters for OpenRecoverySession.
+type OpenRecoverySessionJSONBody struct {
+	SetupCode string `json:"setupCode"`
+}
+
 // CreateBackupParams defines parameters for CreateBackup.
 type CreateBackupParams struct {
 	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
@@ -17692,6 +17854,18 @@ type PutLoginBackgroundJSONRequestBody PutLoginBackgroundJSONBody
 
 // ResetSettingsJSONRequestBody defines body for ResetSettings for application/json ContentType.
 type ResetSettingsJSONRequestBody ResetSettingsJSONBody
+
+// ConnectRecoveryRepositoryJSONRequestBody defines body for ConnectRecoveryRepository for application/json ContentType.
+type ConnectRecoveryRepositoryJSONRequestBody = RecoveryRepositoryRequest
+
+// ScanRecoveryHostKeyJSONRequestBody defines body for ScanRecoveryHostKey for application/json ContentType.
+type ScanRecoveryHostKeyJSONRequestBody ScanRecoveryHostKeyJSONBody
+
+// RestoreInstallationJSONRequestBody defines body for RestoreInstallation for application/json ContentType.
+type RestoreInstallationJSONRequestBody = RecoveryRestoreRequest
+
+// OpenRecoverySessionJSONRequestBody defines body for OpenRecoverySession for application/json ContentType.
+type OpenRecoverySessionJSONRequestBody OpenRecoverySessionJSONBody
 
 // RestoreBackupJSONRequestBody defines body for RestoreBackup for application/json ContentType.
 type RestoreBackupJSONRequestBody RestoreBackupJSONBody
@@ -21807,6 +21981,79 @@ type ClientInterface interface {
 	//
 	// Reset settings to defaults, optionally scoped to one category at the current revision. Requires an Owner or Administrator with the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
 	ResetSettings(ctx context.Context, params *ResetSettingsParams, body ResetSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListRecoveryArchives performs a GET /api/v1/setup/recovery/archives (the `ListRecoveryArchives` operationId) request.
+	//
+	// The archives in the Server backup root of this host, for example one that tilecast-admin recovery import placed there. Studio never uploads an archive.
+	ListRecoveryArchives(ctx context.Context, params *ListRecoveryArchivesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListRecoverableInstallations performs a GET /api/v1/setup/recovery/installations (the `ListRecoverableInstallations` operationId) request.
+	//
+	// The installations that the connected repository can restore, from their recovery documents. Never returns a key or credential.
+	ListRecoverableInstallations(ctx context.Context, params *ListRecoverableInstallationsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetRecoveryJob performs a GET /api/v1/setup/recovery/jobs/{id} (the `GetRecoveryJob` operationId) request.
+	//
+	// A restore or repository connection job of this recovery.
+	GetRecoveryJob(ctx context.Context, id openapi_types.UUID, params *GetRecoveryJobParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetRecoveryOffsite performs a GET /api/v1/setup/recovery/offsite (the `GetRecoveryOffsite` operationId) request.
+	//
+	// The connected off-site repository, if any. Never returns a credential.
+	GetRecoveryOffsite(ctx context.Context, params *GetRecoveryOffsiteParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ConnectRecoveryRepositoryWithBody performs a PUT /api/v1/setup/recovery/offsite (the `ConnectRecoveryRepository` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Rate-limited. Connects an existing Restic repository with its password. A recovery never creates or prunes a repository. A local destination must use a directory that a local administrator approved with tilecast-admin; an SFTP destination must carry the host key that the administrator confirmed.
+	ConnectRecoveryRepositoryWithBody(ctx context.Context, params *ConnectRecoveryRepositoryParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ConnectRecoveryRepository performs a PUT /api/v1/setup/recovery/offsite (the `ConnectRecoveryRepository` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Rate-limited. Connects an existing Restic repository with its password. A recovery never creates or prunes a repository. A local destination must use a directory that a local administrator approved with tilecast-admin; an SFTP destination must carry the host key that the administrator confirmed.
+	ConnectRecoveryRepository(ctx context.Context, params *ConnectRecoveryRepositoryParams, body ConnectRecoveryRepositoryJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ScanRecoveryHostKeyWithBody performs a POST /api/v1/setup/recovery/offsite/host-key (the `ScanRecoveryHostKey` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Rate-limited. Reads the host key that an SFTP server presents, for the administrator to compare.
+	ScanRecoveryHostKeyWithBody(ctx context.Context, params *ScanRecoveryHostKeyParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ScanRecoveryHostKey performs a POST /api/v1/setup/recovery/offsite/host-key (the `ScanRecoveryHostKey` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Rate-limited. Reads the host key that an SFTP server presents, for the administrator to compare.
+	ScanRecoveryHostKey(ctx context.Context, params *ScanRecoveryHostKeyParams, body ScanRecoveryHostKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RestoreInstallationWithBody performs a POST /api/v1/setup/recovery/restore (the `RestoreInstallation` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Rate-limited. Replaces this fresh installation with a restored one: its identity, accounts, Players, content, and history. Name a local archive by its catalog ID, or an installation of the connected repository. The Server restarts during the restore. When the restore commits, the recovery session ends and Studio signs in with a restored account. Until then, a failure leaves the fresh installation as it was.
+	RestoreInstallationWithBody(ctx context.Context, params *RestoreInstallationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RestoreInstallation performs a POST /api/v1/setup/recovery/restore (the `RestoreInstallation` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Rate-limited. Replaces this fresh installation with a restored one: its identity, accounts, Players, content, and history. Name a local archive by its catalog ID, or an installation of the connected repository. The Server restarts during the restore. When the restore commits, the recovery session ends and Studio signs in with a restored account. Until then, a failure leaves the fresh installation as it was.
+	RestoreInstallation(ctx context.Context, params *RestoreInstallationParams, body RestoreInstallationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// EndRecoverySession performs a DELETE /api/v1/setup/recovery/session (the `EndRecoverySession` operationId) request.
+	//
+	// Ends the recovery session, for example when the administrator chooses normal setup instead.
+	EndRecoverySession(ctx context.Context, params *EndRecoverySessionParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// OpenRecoverySessionWithBody performs a POST /api/v1/setup/recovery/session (the `OpenRecoverySession` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Public and rate-limited. On a fresh Tilecast Managed installation, checks the one-time setup code without consuming it and opens a first-run recovery session, which lets Studio restore an existing installation instead of creating the first Owner. The Supervisor issues the session token and stores only its hash; it expires after two hours, ends when the restore commits, and works only while the installation is fresh. Send it in the X-Tilecast-Recovery header of the other recovery requests and keep it in memory only.
+	OpenRecoverySessionWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// OpenRecoverySession performs a POST /api/v1/setup/recovery/session (the `OpenRecoverySession` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Public and rate-limited. On a fresh Tilecast Managed installation, checks the one-time setup code without consuming it and opens a first-run recovery session, which lets Studio restore an existing installation instead of creating the first Owner. The Supervisor issues the session token and stores only its hash; it expires after two hours, ends when the restore commits, and works only while the installation is fresh. Send it in the X-Tilecast-Recovery header of the other recovery requests and keep it in memory only.
+	OpenRecoverySession(ctx context.Context, body OpenRecoverySessionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListBackups performs a GET /api/v1/system/backups (the `ListBackups` operationId) request.
 	//
@@ -30896,6 +31143,209 @@ func (c *Client) ResetSettingsWithBody(ctx context.Context, params *ResetSetting
 // Reset settings to defaults, optionally scoped to one category at the current revision. Requires an Owner or Administrator with the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
 func (c *Client) ResetSettings(ctx context.Context, params *ResetSettingsParams, body ResetSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewResetSettingsRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListRecoveryArchives performs a GET /api/v1/setup/recovery/archives (the `ListRecoveryArchives` operationId) request.
+//
+// The archives in the Server backup root of this host, for example one that tilecast-admin recovery import placed there. Studio never uploads an archive.
+func (c *Client) ListRecoveryArchives(ctx context.Context, params *ListRecoveryArchivesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListRecoveryArchivesRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListRecoverableInstallations performs a GET /api/v1/setup/recovery/installations (the `ListRecoverableInstallations` operationId) request.
+//
+// The installations that the connected repository can restore, from their recovery documents. Never returns a key or credential.
+func (c *Client) ListRecoverableInstallations(ctx context.Context, params *ListRecoverableInstallationsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListRecoverableInstallationsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetRecoveryJob performs a GET /api/v1/setup/recovery/jobs/{id} (the `GetRecoveryJob` operationId) request.
+//
+// A restore or repository connection job of this recovery.
+func (c *Client) GetRecoveryJob(ctx context.Context, id openapi_types.UUID, params *GetRecoveryJobParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetRecoveryJobRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetRecoveryOffsite performs a GET /api/v1/setup/recovery/offsite (the `GetRecoveryOffsite` operationId) request.
+//
+// The connected off-site repository, if any. Never returns a credential.
+func (c *Client) GetRecoveryOffsite(ctx context.Context, params *GetRecoveryOffsiteParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetRecoveryOffsiteRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ConnectRecoveryRepositoryWithBody performs a PUT /api/v1/setup/recovery/offsite (the `ConnectRecoveryRepository` operationId) request,
+// with any type of body and a specified content type.
+//
+// Rate-limited. Connects an existing Restic repository with its password. A recovery never creates or prunes a repository. A local destination must use a directory that a local administrator approved with tilecast-admin; an SFTP destination must carry the host key that the administrator confirmed.
+func (c *Client) ConnectRecoveryRepositoryWithBody(ctx context.Context, params *ConnectRecoveryRepositoryParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewConnectRecoveryRepositoryRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ConnectRecoveryRepository performs a PUT /api/v1/setup/recovery/offsite (the `ConnectRecoveryRepository` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Rate-limited. Connects an existing Restic repository with its password. A recovery never creates or prunes a repository. A local destination must use a directory that a local administrator approved with tilecast-admin; an SFTP destination must carry the host key that the administrator confirmed.
+func (c *Client) ConnectRecoveryRepository(ctx context.Context, params *ConnectRecoveryRepositoryParams, body ConnectRecoveryRepositoryJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewConnectRecoveryRepositoryRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ScanRecoveryHostKeyWithBody performs a POST /api/v1/setup/recovery/offsite/host-key (the `ScanRecoveryHostKey` operationId) request,
+// with any type of body and a specified content type.
+//
+// Rate-limited. Reads the host key that an SFTP server presents, for the administrator to compare.
+func (c *Client) ScanRecoveryHostKeyWithBody(ctx context.Context, params *ScanRecoveryHostKeyParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewScanRecoveryHostKeyRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ScanRecoveryHostKey performs a POST /api/v1/setup/recovery/offsite/host-key (the `ScanRecoveryHostKey` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Rate-limited. Reads the host key that an SFTP server presents, for the administrator to compare.
+func (c *Client) ScanRecoveryHostKey(ctx context.Context, params *ScanRecoveryHostKeyParams, body ScanRecoveryHostKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewScanRecoveryHostKeyRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RestoreInstallationWithBody performs a POST /api/v1/setup/recovery/restore (the `RestoreInstallation` operationId) request,
+// with any type of body and a specified content type.
+//
+// Rate-limited. Replaces this fresh installation with a restored one: its identity, accounts, Players, content, and history. Name a local archive by its catalog ID, or an installation of the connected repository. The Server restarts during the restore. When the restore commits, the recovery session ends and Studio signs in with a restored account. Until then, a failure leaves the fresh installation as it was.
+func (c *Client) RestoreInstallationWithBody(ctx context.Context, params *RestoreInstallationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRestoreInstallationRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RestoreInstallation performs a POST /api/v1/setup/recovery/restore (the `RestoreInstallation` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Rate-limited. Replaces this fresh installation with a restored one: its identity, accounts, Players, content, and history. Name a local archive by its catalog ID, or an installation of the connected repository. The Server restarts during the restore. When the restore commits, the recovery session ends and Studio signs in with a restored account. Until then, a failure leaves the fresh installation as it was.
+func (c *Client) RestoreInstallation(ctx context.Context, params *RestoreInstallationParams, body RestoreInstallationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRestoreInstallationRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// EndRecoverySession performs a DELETE /api/v1/setup/recovery/session (the `EndRecoverySession` operationId) request.
+//
+// Ends the recovery session, for example when the administrator chooses normal setup instead.
+func (c *Client) EndRecoverySession(ctx context.Context, params *EndRecoverySessionParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewEndRecoverySessionRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// OpenRecoverySessionWithBody performs a POST /api/v1/setup/recovery/session (the `OpenRecoverySession` operationId) request,
+// with any type of body and a specified content type.
+//
+// Public and rate-limited. On a fresh Tilecast Managed installation, checks the one-time setup code without consuming it and opens a first-run recovery session, which lets Studio restore an existing installation instead of creating the first Owner. The Supervisor issues the session token and stores only its hash; it expires after two hours, ends when the restore commits, and works only while the installation is fresh. Send it in the X-Tilecast-Recovery header of the other recovery requests and keep it in memory only.
+func (c *Client) OpenRecoverySessionWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewOpenRecoverySessionRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// OpenRecoverySession performs a POST /api/v1/setup/recovery/session (the `OpenRecoverySession` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Public and rate-limited. On a fresh Tilecast Managed installation, checks the one-time setup code without consuming it and opens a first-run recovery session, which lets Studio restore an existing installation instead of creating the first Owner. The Supervisor issues the session token and stores only its hash; it expires after two hours, ends when the restore commits, and works only while the installation is fresh. Send it in the X-Tilecast-Recovery header of the other recovery requests and keep it in memory only.
+func (c *Client) OpenRecoverySession(ctx context.Context, body OpenRecoverySessionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewOpenRecoverySessionRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -51762,6 +52212,412 @@ func NewResetSettingsRequestWithBody(server string, params *ResetSettingsParams,
 	return req, nil
 }
 
+// NewListRecoveryArchivesRequest constructs an http.Request for the ListRecoveryArchives method
+func NewListRecoveryArchivesRequest(server string, params *ListRecoveryArchivesParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/setup/recovery/archives")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Tilecast-Recovery", params.XTilecastRecovery, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Tilecast-Recovery", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewListRecoverableInstallationsRequest constructs an http.Request for the ListRecoverableInstallations method
+func NewListRecoverableInstallationsRequest(server string, params *ListRecoverableInstallationsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/setup/recovery/installations")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Tilecast-Recovery", params.XTilecastRecovery, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Tilecast-Recovery", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewGetRecoveryJobRequest constructs an http.Request for the GetRecoveryJob method
+func NewGetRecoveryJobRequest(server string, id openapi_types.UUID, params *GetRecoveryJobParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/setup/recovery/jobs/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Tilecast-Recovery", params.XTilecastRecovery, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Tilecast-Recovery", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewGetRecoveryOffsiteRequest constructs an http.Request for the GetRecoveryOffsite method
+func NewGetRecoveryOffsiteRequest(server string, params *GetRecoveryOffsiteParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/setup/recovery/offsite")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Tilecast-Recovery", params.XTilecastRecovery, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Tilecast-Recovery", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewConnectRecoveryRepositoryRequest calls the generic ConnectRecoveryRepository builder with application/json body
+func NewConnectRecoveryRepositoryRequest(server string, params *ConnectRecoveryRepositoryParams, body ConnectRecoveryRepositoryJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewConnectRecoveryRepositoryRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewConnectRecoveryRepositoryRequestWithBody constructs an http.Request for the ConnectRecoveryRepository method, with any body, and a specified content type
+func NewConnectRecoveryRepositoryRequestWithBody(server string, params *ConnectRecoveryRepositoryParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/setup/recovery/offsite")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Tilecast-Recovery", params.XTilecastRecovery, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Tilecast-Recovery", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewScanRecoveryHostKeyRequest calls the generic ScanRecoveryHostKey builder with application/json body
+func NewScanRecoveryHostKeyRequest(server string, params *ScanRecoveryHostKeyParams, body ScanRecoveryHostKeyJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewScanRecoveryHostKeyRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewScanRecoveryHostKeyRequestWithBody constructs an http.Request for the ScanRecoveryHostKey method, with any body, and a specified content type
+func NewScanRecoveryHostKeyRequestWithBody(server string, params *ScanRecoveryHostKeyParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/setup/recovery/offsite/host-key")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Tilecast-Recovery", params.XTilecastRecovery, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Tilecast-Recovery", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewRestoreInstallationRequest calls the generic RestoreInstallation builder with application/json body
+func NewRestoreInstallationRequest(server string, params *RestoreInstallationParams, body RestoreInstallationJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewRestoreInstallationRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewRestoreInstallationRequestWithBody constructs an http.Request for the RestoreInstallation method, with any body, and a specified content type
+func NewRestoreInstallationRequestWithBody(server string, params *RestoreInstallationParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/setup/recovery/restore")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Tilecast-Recovery", params.XTilecastRecovery, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Tilecast-Recovery", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewEndRecoverySessionRequest constructs an http.Request for the EndRecoverySession method
+func NewEndRecoverySessionRequest(server string, params *EndRecoverySessionParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/setup/recovery/session")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Tilecast-Recovery", params.XTilecastRecovery, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Tilecast-Recovery", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewOpenRecoverySessionRequest calls the generic OpenRecoverySession builder with application/json body
+func NewOpenRecoverySessionRequest(server string, body OpenRecoverySessionJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewOpenRecoverySessionRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewOpenRecoverySessionRequestWithBody constructs an http.Request for the OpenRecoverySession method, with any body, and a specified content type
+func NewOpenRecoverySessionRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/setup/recovery/session")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewListBackupsRequest constructs an http.Request for the ListBackups method
 func NewListBackupsRequest(server string) (*http.Request, error) {
 	var err error
@@ -59544,6 +60400,97 @@ type ClientWithResponsesInterface interface {
 	//
 	// Reset settings to defaults, optionally scoped to one category at the current revision. Requires an Owner or Administrator with the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
 	ResetSettingsWithResponse(ctx context.Context, params *ResetSettingsParams, body ResetSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*ResetSettingsResponse, error)
+
+	// ListRecoveryArchivesWithResponse performs a GET /api/v1/setup/recovery/archives (the `ListRecoveryArchives` operationId) request.
+	//
+	// The archives in the Server backup root of this host, for example one that tilecast-admin recovery import placed there. Studio never uploads an archive.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListRecoveryArchivesWithResponse(ctx context.Context, params *ListRecoveryArchivesParams, reqEditors ...RequestEditorFn) (*ListRecoveryArchivesResponse, error)
+
+	// ListRecoverableInstallationsWithResponse performs a GET /api/v1/setup/recovery/installations (the `ListRecoverableInstallations` operationId) request.
+	//
+	// The installations that the connected repository can restore, from their recovery documents. Never returns a key or credential.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListRecoverableInstallationsWithResponse(ctx context.Context, params *ListRecoverableInstallationsParams, reqEditors ...RequestEditorFn) (*ListRecoverableInstallationsResponse, error)
+
+	// GetRecoveryJobWithResponse performs a GET /api/v1/setup/recovery/jobs/{id} (the `GetRecoveryJob` operationId) request.
+	//
+	// A restore or repository connection job of this recovery.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetRecoveryJobWithResponse(ctx context.Context, id openapi_types.UUID, params *GetRecoveryJobParams, reqEditors ...RequestEditorFn) (*GetRecoveryJobResponse, error)
+
+	// GetRecoveryOffsiteWithResponse performs a GET /api/v1/setup/recovery/offsite (the `GetRecoveryOffsite` operationId) request.
+	//
+	// The connected off-site repository, if any. Never returns a credential.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetRecoveryOffsiteWithResponse(ctx context.Context, params *GetRecoveryOffsiteParams, reqEditors ...RequestEditorFn) (*GetRecoveryOffsiteResponse, error)
+
+	// ConnectRecoveryRepositoryWithBodyWithResponse performs a PUT /api/v1/setup/recovery/offsite (the `ConnectRecoveryRepository` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Rate-limited. Connects an existing Restic repository with its password. A recovery never creates or prunes a repository. A local destination must use a directory that a local administrator approved with tilecast-admin; an SFTP destination must carry the host key that the administrator confirmed.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ConnectRecoveryRepositoryWithBodyWithResponse(ctx context.Context, params *ConnectRecoveryRepositoryParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ConnectRecoveryRepositoryResponse, error)
+
+	// ConnectRecoveryRepositoryWithResponse performs a PUT /api/v1/setup/recovery/offsite (the `ConnectRecoveryRepository` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Rate-limited. Connects an existing Restic repository with its password. A recovery never creates or prunes a repository. A local destination must use a directory that a local administrator approved with tilecast-admin; an SFTP destination must carry the host key that the administrator confirmed.
+	ConnectRecoveryRepositoryWithResponse(ctx context.Context, params *ConnectRecoveryRepositoryParams, body ConnectRecoveryRepositoryJSONRequestBody, reqEditors ...RequestEditorFn) (*ConnectRecoveryRepositoryResponse, error)
+
+	// ScanRecoveryHostKeyWithBodyWithResponse performs a POST /api/v1/setup/recovery/offsite/host-key (the `ScanRecoveryHostKey` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Rate-limited. Reads the host key that an SFTP server presents, for the administrator to compare.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ScanRecoveryHostKeyWithBodyWithResponse(ctx context.Context, params *ScanRecoveryHostKeyParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ScanRecoveryHostKeyResponse, error)
+
+	// ScanRecoveryHostKeyWithResponse performs a POST /api/v1/setup/recovery/offsite/host-key (the `ScanRecoveryHostKey` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Rate-limited. Reads the host key that an SFTP server presents, for the administrator to compare.
+	ScanRecoveryHostKeyWithResponse(ctx context.Context, params *ScanRecoveryHostKeyParams, body ScanRecoveryHostKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*ScanRecoveryHostKeyResponse, error)
+
+	// RestoreInstallationWithBodyWithResponse performs a POST /api/v1/setup/recovery/restore (the `RestoreInstallation` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Rate-limited. Replaces this fresh installation with a restored one: its identity, accounts, Players, content, and history. Name a local archive by its catalog ID, or an installation of the connected repository. The Server restarts during the restore. When the restore commits, the recovery session ends and Studio signs in with a restored account. Until then, a failure leaves the fresh installation as it was.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	RestoreInstallationWithBodyWithResponse(ctx context.Context, params *RestoreInstallationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RestoreInstallationResponse, error)
+
+	// RestoreInstallationWithResponse performs a POST /api/v1/setup/recovery/restore (the `RestoreInstallation` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Rate-limited. Replaces this fresh installation with a restored one: its identity, accounts, Players, content, and history. Name a local archive by its catalog ID, or an installation of the connected repository. The Server restarts during the restore. When the restore commits, the recovery session ends and Studio signs in with a restored account. Until then, a failure leaves the fresh installation as it was.
+	RestoreInstallationWithResponse(ctx context.Context, params *RestoreInstallationParams, body RestoreInstallationJSONRequestBody, reqEditors ...RequestEditorFn) (*RestoreInstallationResponse, error)
+
+	// EndRecoverySessionWithResponse performs a DELETE /api/v1/setup/recovery/session (the `EndRecoverySession` operationId) request.
+	//
+	// Ends the recovery session, for example when the administrator chooses normal setup instead.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	EndRecoverySessionWithResponse(ctx context.Context, params *EndRecoverySessionParams, reqEditors ...RequestEditorFn) (*EndRecoverySessionResponse, error)
+
+	// OpenRecoverySessionWithBodyWithResponse performs a POST /api/v1/setup/recovery/session (the `OpenRecoverySession` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Public and rate-limited. On a fresh Tilecast Managed installation, checks the one-time setup code without consuming it and opens a first-run recovery session, which lets Studio restore an existing installation instead of creating the first Owner. The Supervisor issues the session token and stores only its hash; it expires after two hours, ends when the restore commits, and works only while the installation is fresh. Send it in the X-Tilecast-Recovery header of the other recovery requests and keep it in memory only.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	OpenRecoverySessionWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*OpenRecoverySessionResponse, error)
+
+	// OpenRecoverySessionWithResponse performs a POST /api/v1/setup/recovery/session (the `OpenRecoverySession` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Public and rate-limited. On a fresh Tilecast Managed installation, checks the one-time setup code without consuming it and opens a first-run recovery session, which lets Studio restore an existing installation instead of creating the first Owner. The Supervisor issues the session token and stores only its hash; it expires after two hours, ends when the restore commits, and works only while the installation is fresh. Send it in the X-Tilecast-Recovery header of the other recovery requests and keep it in memory only.
+	OpenRecoverySessionWithResponse(ctx context.Context, body OpenRecoverySessionJSONRequestBody, reqEditors ...RequestEditorFn) (*OpenRecoverySessionResponse, error)
 
 	// ListBackupsWithResponse performs a GET /api/v1/system/backups (the `ListBackups` operationId) request.
 	//
@@ -77137,6 +78084,400 @@ func (r ResetSettingsResponse) ContentType() string {
 	return ""
 }
 
+type ListRecoveryArchivesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data []RecoveryArchive `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListRecoveryArchivesResponse) GetJSON200() *struct {
+	Data []RecoveryArchive `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ListRecoveryArchivesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListRecoveryArchivesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListRecoveryArchivesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListRecoveryArchivesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListRecoverableInstallationsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data []RecoverableInstallation `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListRecoverableInstallationsResponse) GetJSON200() *struct {
+	Data []RecoverableInstallation `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ListRecoverableInstallationsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListRecoverableInstallationsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListRecoverableInstallationsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListRecoverableInstallationsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetRecoveryJobResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data ManagedJob `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetRecoveryJobResponse) GetJSON200() *struct {
+	Data ManagedJob `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetRecoveryJobResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetRecoveryJobResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetRecoveryJobResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetRecoveryJobResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetRecoveryOffsiteResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data ManagedOffsite `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetRecoveryOffsiteResponse) GetJSON200() *struct {
+	Data ManagedOffsite `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetRecoveryOffsiteResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetRecoveryOffsiteResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetRecoveryOffsiteResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetRecoveryOffsiteResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ConnectRecoveryRepositoryResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *struct {
+		Data ManagedJob `json:"data"`
+	}
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r ConnectRecoveryRepositoryResponse) GetJSON202() *struct {
+	Data ManagedJob `json:"data"`
+} {
+	return r.JSON202
+}
+
+// GetBody returns the raw response body bytes
+func (r ConnectRecoveryRepositoryResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ConnectRecoveryRepositoryResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ConnectRecoveryRepositoryResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ConnectRecoveryRepositoryResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ScanRecoveryHostKeyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data ManagedHostKey `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ScanRecoveryHostKeyResponse) GetJSON200() *struct {
+	Data ManagedHostKey `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ScanRecoveryHostKeyResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ScanRecoveryHostKeyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ScanRecoveryHostKeyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ScanRecoveryHostKeyResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RestoreInstallationResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *struct {
+		Data ManagedJob `json:"data"`
+	}
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r RestoreInstallationResponse) GetJSON202() *struct {
+	Data ManagedJob `json:"data"`
+} {
+	return r.JSON202
+}
+
+// GetBody returns the raw response body bytes
+func (r RestoreInstallationResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RestoreInstallationResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RestoreInstallationResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RestoreInstallationResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type EndRecoverySessionResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r EndRecoverySessionResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r EndRecoverySessionResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r EndRecoverySessionResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r EndRecoverySessionResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type OpenRecoverySessionResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *struct {
+		Data RecoverySession `json:"data"`
+	}
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r OpenRecoverySessionResponse) GetJSON201() *struct {
+	Data RecoverySession `json:"data"`
+} {
+	return r.JSON201
+}
+
+// GetBody returns the raw response body bytes
+func (r OpenRecoverySessionResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r OpenRecoverySessionResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r OpenRecoverySessionResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r OpenRecoverySessionResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListBackupsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -88247,6 +89588,175 @@ func (c *ClientWithResponses) ResetSettingsWithResponse(ctx context.Context, par
 		return nil, err
 	}
 	return ParseResetSettingsResponse(rsp)
+}
+
+// ListRecoveryArchivesWithResponse performs a GET /api/v1/setup/recovery/archives (the `ListRecoveryArchives` operationId) request.
+//
+// The archives in the Server backup root of this host, for example one that tilecast-admin recovery import placed there. Studio never uploads an archive.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListRecoveryArchivesWithResponse(ctx context.Context, params *ListRecoveryArchivesParams, reqEditors ...RequestEditorFn) (*ListRecoveryArchivesResponse, error) {
+	rsp, err := c.ListRecoveryArchives(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListRecoveryArchivesResponse(rsp)
+}
+
+// ListRecoverableInstallationsWithResponse performs a GET /api/v1/setup/recovery/installations (the `ListRecoverableInstallations` operationId) request.
+//
+// The installations that the connected repository can restore, from their recovery documents. Never returns a key or credential.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListRecoverableInstallationsWithResponse(ctx context.Context, params *ListRecoverableInstallationsParams, reqEditors ...RequestEditorFn) (*ListRecoverableInstallationsResponse, error) {
+	rsp, err := c.ListRecoverableInstallations(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListRecoverableInstallationsResponse(rsp)
+}
+
+// GetRecoveryJobWithResponse performs a GET /api/v1/setup/recovery/jobs/{id} (the `GetRecoveryJob` operationId) request.
+//
+// A restore or repository connection job of this recovery.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetRecoveryJobWithResponse(ctx context.Context, id openapi_types.UUID, params *GetRecoveryJobParams, reqEditors ...RequestEditorFn) (*GetRecoveryJobResponse, error) {
+	rsp, err := c.GetRecoveryJob(ctx, id, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetRecoveryJobResponse(rsp)
+}
+
+// GetRecoveryOffsiteWithResponse performs a GET /api/v1/setup/recovery/offsite (the `GetRecoveryOffsite` operationId) request.
+//
+// The connected off-site repository, if any. Never returns a credential.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetRecoveryOffsiteWithResponse(ctx context.Context, params *GetRecoveryOffsiteParams, reqEditors ...RequestEditorFn) (*GetRecoveryOffsiteResponse, error) {
+	rsp, err := c.GetRecoveryOffsite(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetRecoveryOffsiteResponse(rsp)
+}
+
+// ConnectRecoveryRepositoryWithBodyWithResponse performs a PUT /api/v1/setup/recovery/offsite (the `ConnectRecoveryRepository` operationId) request,
+// with any type of body and a specified content type.
+//
+// Rate-limited. Connects an existing Restic repository with its password. A recovery never creates or prunes a repository. A local destination must use a directory that a local administrator approved with tilecast-admin; an SFTP destination must carry the host key that the administrator confirmed.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ConnectRecoveryRepositoryWithBodyWithResponse(ctx context.Context, params *ConnectRecoveryRepositoryParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ConnectRecoveryRepositoryResponse, error) {
+	rsp, err := c.ConnectRecoveryRepositoryWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseConnectRecoveryRepositoryResponse(rsp)
+}
+
+// ConnectRecoveryRepositoryWithResponse performs a PUT /api/v1/setup/recovery/offsite (the `ConnectRecoveryRepository` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Rate-limited. Connects an existing Restic repository with its password. A recovery never creates or prunes a repository. A local destination must use a directory that a local administrator approved with tilecast-admin; an SFTP destination must carry the host key that the administrator confirmed.
+func (c *ClientWithResponses) ConnectRecoveryRepositoryWithResponse(ctx context.Context, params *ConnectRecoveryRepositoryParams, body ConnectRecoveryRepositoryJSONRequestBody, reqEditors ...RequestEditorFn) (*ConnectRecoveryRepositoryResponse, error) {
+	rsp, err := c.ConnectRecoveryRepository(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseConnectRecoveryRepositoryResponse(rsp)
+}
+
+// ScanRecoveryHostKeyWithBodyWithResponse performs a POST /api/v1/setup/recovery/offsite/host-key (the `ScanRecoveryHostKey` operationId) request,
+// with any type of body and a specified content type.
+//
+// Rate-limited. Reads the host key that an SFTP server presents, for the administrator to compare.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ScanRecoveryHostKeyWithBodyWithResponse(ctx context.Context, params *ScanRecoveryHostKeyParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ScanRecoveryHostKeyResponse, error) {
+	rsp, err := c.ScanRecoveryHostKeyWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseScanRecoveryHostKeyResponse(rsp)
+}
+
+// ScanRecoveryHostKeyWithResponse performs a POST /api/v1/setup/recovery/offsite/host-key (the `ScanRecoveryHostKey` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Rate-limited. Reads the host key that an SFTP server presents, for the administrator to compare.
+func (c *ClientWithResponses) ScanRecoveryHostKeyWithResponse(ctx context.Context, params *ScanRecoveryHostKeyParams, body ScanRecoveryHostKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*ScanRecoveryHostKeyResponse, error) {
+	rsp, err := c.ScanRecoveryHostKey(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseScanRecoveryHostKeyResponse(rsp)
+}
+
+// RestoreInstallationWithBodyWithResponse performs a POST /api/v1/setup/recovery/restore (the `RestoreInstallation` operationId) request,
+// with any type of body and a specified content type.
+//
+// Rate-limited. Replaces this fresh installation with a restored one: its identity, accounts, Players, content, and history. Name a local archive by its catalog ID, or an installation of the connected repository. The Server restarts during the restore. When the restore commits, the recovery session ends and Studio signs in with a restored account. Until then, a failure leaves the fresh installation as it was.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) RestoreInstallationWithBodyWithResponse(ctx context.Context, params *RestoreInstallationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RestoreInstallationResponse, error) {
+	rsp, err := c.RestoreInstallationWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRestoreInstallationResponse(rsp)
+}
+
+// RestoreInstallationWithResponse performs a POST /api/v1/setup/recovery/restore (the `RestoreInstallation` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Rate-limited. Replaces this fresh installation with a restored one: its identity, accounts, Players, content, and history. Name a local archive by its catalog ID, or an installation of the connected repository. The Server restarts during the restore. When the restore commits, the recovery session ends and Studio signs in with a restored account. Until then, a failure leaves the fresh installation as it was.
+func (c *ClientWithResponses) RestoreInstallationWithResponse(ctx context.Context, params *RestoreInstallationParams, body RestoreInstallationJSONRequestBody, reqEditors ...RequestEditorFn) (*RestoreInstallationResponse, error) {
+	rsp, err := c.RestoreInstallation(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRestoreInstallationResponse(rsp)
+}
+
+// EndRecoverySessionWithResponse performs a DELETE /api/v1/setup/recovery/session (the `EndRecoverySession` operationId) request.
+//
+// Ends the recovery session, for example when the administrator chooses normal setup instead.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) EndRecoverySessionWithResponse(ctx context.Context, params *EndRecoverySessionParams, reqEditors ...RequestEditorFn) (*EndRecoverySessionResponse, error) {
+	rsp, err := c.EndRecoverySession(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseEndRecoverySessionResponse(rsp)
+}
+
+// OpenRecoverySessionWithBodyWithResponse performs a POST /api/v1/setup/recovery/session (the `OpenRecoverySession` operationId) request,
+// with any type of body and a specified content type.
+//
+// Public and rate-limited. On a fresh Tilecast Managed installation, checks the one-time setup code without consuming it and opens a first-run recovery session, which lets Studio restore an existing installation instead of creating the first Owner. The Supervisor issues the session token and stores only its hash; it expires after two hours, ends when the restore commits, and works only while the installation is fresh. Send it in the X-Tilecast-Recovery header of the other recovery requests and keep it in memory only.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) OpenRecoverySessionWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*OpenRecoverySessionResponse, error) {
+	rsp, err := c.OpenRecoverySessionWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseOpenRecoverySessionResponse(rsp)
+}
+
+// OpenRecoverySessionWithResponse performs a POST /api/v1/setup/recovery/session (the `OpenRecoverySession` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Public and rate-limited. On a fresh Tilecast Managed installation, checks the one-time setup code without consuming it and opens a first-run recovery session, which lets Studio restore an existing installation instead of creating the first Owner. The Supervisor issues the session token and stores only its hash; it expires after two hours, ends when the restore commits, and works only while the installation is fresh. Send it in the X-Tilecast-Recovery header of the other recovery requests and keep it in memory only.
+func (c *ClientWithResponses) OpenRecoverySessionWithResponse(ctx context.Context, body OpenRecoverySessionJSONRequestBody, reqEditors ...RequestEditorFn) (*OpenRecoverySessionResponse, error) {
+	rsp, err := c.OpenRecoverySession(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseOpenRecoverySessionResponse(rsp)
 }
 
 // ListBackupsWithResponse performs a GET /api/v1/system/backups (the `ListBackups` operationId) request.
@@ -101295,6 +102805,312 @@ func ParseResetSettingsResponse(rsp *http.Response) (*ResetSettingsResponse, err
 		break // No content-type
 
 	case rsp.StatusCode == 403:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseListRecoveryArchivesResponse parses an HTTP response from a ListRecoveryArchivesWithResponse call
+func ParseListRecoveryArchivesResponse(rsp *http.Response) (*ListRecoveryArchivesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListRecoveryArchivesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data []RecoveryArchive `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseListRecoverableInstallationsResponse parses an HTTP response from a ListRecoverableInstallationsWithResponse call
+func ParseListRecoverableInstallationsResponse(rsp *http.Response) (*ListRecoverableInstallationsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListRecoverableInstallationsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data []RecoverableInstallation `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 502:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseGetRecoveryJobResponse parses an HTTP response from a GetRecoveryJobWithResponse call
+func ParseGetRecoveryJobResponse(rsp *http.Response) (*GetRecoveryJobResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetRecoveryJobResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data ManagedJob `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseGetRecoveryOffsiteResponse parses an HTTP response from a GetRecoveryOffsiteWithResponse call
+func ParseGetRecoveryOffsiteResponse(rsp *http.Response) (*GetRecoveryOffsiteResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetRecoveryOffsiteResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data ManagedOffsite `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseConnectRecoveryRepositoryResponse parses an HTTP response from a ConnectRecoveryRepositoryWithResponse call
+func ParseConnectRecoveryRepositoryResponse(rsp *http.Response) (*ConnectRecoveryRepositoryResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ConnectRecoveryRepositoryResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest struct {
+			Data ManagedJob `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseScanRecoveryHostKeyResponse parses an HTTP response from a ScanRecoveryHostKeyWithResponse call
+func ParseScanRecoveryHostKeyResponse(rsp *http.Response) (*ScanRecoveryHostKeyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ScanRecoveryHostKeyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data ManagedHostKey `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseRestoreInstallationResponse parses an HTTP response from a RestoreInstallationWithResponse call
+func ParseRestoreInstallationResponse(rsp *http.Response) (*RestoreInstallationResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RestoreInstallationResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest struct {
+			Data ManagedJob `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseEndRecoverySessionResponse parses an HTTP response from a EndRecoverySessionWithResponse call
+func ParseEndRecoverySessionResponse(rsp *http.Response) (*EndRecoverySessionResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &EndRecoverySessionResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseOpenRecoverySessionResponse parses an HTTP response from a OpenRecoverySessionWithResponse call
+func ParseOpenRecoverySessionResponse(rsp *http.Response) (*OpenRecoverySessionResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &OpenRecoverySessionResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data RecoverySession `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 429:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
 		break // No content-type
 
 	}

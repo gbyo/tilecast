@@ -313,7 +313,13 @@
       "backup-unlock": "রিপোজিটরি আনলক",
       "backup-create": "ব্যাকআপ",
       "backup-verify": "ব্যাকআপ যাচাই",
-      "backup-restore": "পুনরুদ্ধার"
+      "backup-restore": "পুনরুদ্ধার",
+      "installation-restore": "ইনস্টলেশন পুনরুদ্ধার",
+      "archive-import": "আর্কাইভ আমদানি",
+      "adoption": "অন্তর্ভুক্তি",
+      "adoption-recover": "অন্তর্ভুক্তি পুনরুদ্ধার",
+      "detach": "Tilecast Container-এ ফিরুন",
+      "attach": "Tilecast Managed-এ ফিরুন"
     },
     "requester": {
       "studioUser": "Studio-তে {{name}}",
@@ -366,7 +372,17 @@
       "forgetting": "পুরোনো কপি বাছাই হচ্ছে…",
       "pruning": "অব্যবহৃত ডেটা সরানো হচ্ছে…",
       "stopping-server": "Tilecast Server বন্ধ হচ্ছে…",
-      "starting-server": "Tilecast Server চালু হচ্ছে…"
+      "starting-server": "Tilecast Server চালু হচ্ছে…",
+      "checking": "পরীক্ষা হচ্ছে…",
+      "restoring": "ডেটাবেস ও মিডিয়া পুনরুদ্ধার হচ্ছে…",
+      "backup": "ডেটাবেসের ব্যাকআপ নেওয়া হচ্ছে…",
+      "credentials": "ক্রেডেনশিয়াল সরানো হচ্ছে…",
+      "download": "ছবি ডাউনলোড হচ্ছে…",
+      "stopping": "সেবা বন্ধ হচ্ছে…",
+      "starting": "সেবা চালু হচ্ছে…",
+      "committing": "সম্পন্ন হচ্ছে…",
+      "rolling-back": "আগের অবস্থা ফেরানো হচ্ছে…",
+      "exporting": "Container ফাইল লেখা হচ্ছে…"
     },
     "checkpoints": {
       "rendered": "কনফিগারেশন প্রস্তুত",
@@ -407,7 +423,14 @@
       "off-site-complete": "অফ-সাইট কপি সম্পন্ন",
       "repository-checked": "রিপোজিটরি পরীক্ষিত",
       "snapshot-staged": "কপি ডাউনলোড ও যাচাই হয়েছে",
-      "retention-applied": "সংরক্ষণ নীতি প্রয়োগ হয়েছে"
+      "retention-applied": "সংরক্ষণ নীতি প্রয়োগ হয়েছে",
+      "installation-restored": "ইনস্টলেশন পুনরুদ্ধার হয়েছে",
+      "archive-imported": "আর্কাইভ যোগ করা হয়েছে",
+      "adoption-prepared": "অন্তর্ভুক্তির প্রস্তুতি সম্পন্ন",
+      "adoption-committed": "অন্তর্ভুক্তি সম্পন্ন হয়েছে",
+      "container-exported": "Container ফাইল লেখা হয়েছে",
+      "detached": "Tilecast Container-এ ফেরানো হয়েছে",
+      "attached": "আবার Managed-এ"
     },
     "errors": {
       "apply_failed": "পরিষেবাগুলো চালু হয়নি।",
@@ -464,7 +487,20 @@
       "archive_corrupt": "ডাউনলোড করা ব্যাকআপ যাচাইয়ে উত্তীর্ণ হয়নি।",
       "snapshot_not_found": "সেই কপি এই ইনস্টলেশনের নয়।",
       "credentials_missing": "একটি পরিচয়পত্র নেই।",
-      "destination_refused": "এই গন্তব্য অনুমোদিত নয়।"
+      "destination_refused": "এই গন্তব্য অনুমোদিত নয়।",
+      "commit_incomplete": "পরিবর্তন রাখা হয়েছে, কিন্তু শেষ হয়নি। হোস্টে tilecast-admin repair চালান।",
+      "recovery_unavailable": "শুধু একটি নতুন ইনস্টলেশনকেই পুনরুদ্ধার দিয়ে প্রতিস্থাপন করা যায়।",
+      "server_update_required": "এই Tilecast রিলিজ সেই ইনস্টলেশন পুনরুদ্ধার করতে পারে না। আগে বর্তমান রিলিজ ইনস্টল করুন।",
+      "installation_not_found": "রিপোজিটরিতে সেই ইনস্টলেশনের কোনো পুনরুদ্ধার নথি নেই।",
+      "archive_identity_mismatch": "আর্কাইভটি বেছে নেওয়া ইনস্টলেশনের নয়।",
+      "restore_failed": "পুনরুদ্ধার ব্যর্থ হয়েছে। এই ইনস্টলেশন অক্ষত রাখা হয়েছে।",
+      "stage_failed": "আর্কাইভটি ব্যাকআপ ফোল্ডারে রাখা যায়নি।",
+      "upload_incomplete": "আর্কাইভটি সম্পূর্ণভাবে পৌঁছায়নি।",
+      "insufficient_space": "পর্যাপ্ত খালি জায়গা নেই।",
+      "adoption_interrupted": "অন্তর্ভুক্তি বাধাগ্রস্ত হয়েছে।",
+      "plan_changed": "পরিকল্পনা তৈরির পরে ইনস্টলেশন বদলে গেছে।",
+      "stop_failed": "সেবাগুলো বন্ধ করা যায়নি।",
+      "export_failed": "Container ফাইল লেখা যায়নি।"
     }
   },
   "logs": {

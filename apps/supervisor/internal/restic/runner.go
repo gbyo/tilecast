@@ -558,11 +558,14 @@ type Snapshot struct {
 	Summary  *Summary  `json:"summary,omitempty"`
 }
 
-// Snapshots lists the snapshots of host that carry every tag.
+// Snapshots lists the snapshots of host, or of every host when host is
+// empty, that carry every tag.
 func (r *Runner) Snapshots(ctx context.Context, repo Repository, host string, tags []string) ([]Snapshot, error) {
 	ctx, cancel := r.metadata(ctx)
 	defer cancel()
-	if !tagPattern.MatchString(host) {
+	// An empty host lists every host: a replacement host looks for the
+	// installations a repository holds.
+	if host != "" && !tagPattern.MatchString(host) {
 		return nil, fmt.Errorf("%w: host", ErrInvalid)
 	}
 	for _, tag := range tags {
@@ -572,7 +575,10 @@ func (r *Runner) Snapshots(ctx context.Context, repo Repository, host string, ta
 	}
 	var out limitedBuffer
 	out.limit = 16 << 20
-	args := []string{"snapshots", "--json", "--no-lock", "--host", host}
+	args := []string{"snapshots", "--json", "--no-lock"}
+	if host != "" {
+		args = append(args, "--host", host)
+	}
 	if len(tags) > 0 {
 		args = append(args, "--tag", strings.Join(tags, ","))
 	}

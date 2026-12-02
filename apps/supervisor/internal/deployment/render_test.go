@@ -512,6 +512,15 @@ func TestEmailSettingsRenderAsTypedValues(t *testing.T) {
 	}
 }
 
+func TestServerSecretsFingerprintChangesWithPresentationNetworkKey(t *testing.T) {
+	original := testSecrets()
+	changed := original
+	changed.PresentationNetworkKey = strings.Repeat("ab", 32)
+	if serverSecretsFingerprint(original) == serverSecretsFingerprint(changed) {
+		t.Fatal("the restored Presentation Network key does not recreate the Server")
+	}
+}
+
 func TestEmailSettingsValidation(t *testing.T) {
 	valid := EmailSettings{Host: "mail.example.org", Port: 465, TLS: EmailTLSImplicit}
 	if err := valid.Validate(); err != nil {

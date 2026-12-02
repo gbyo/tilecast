@@ -45,6 +45,10 @@ type Engine struct {
 	ApplyHook func(*types.Project) error
 	// Published are ports other containers publish.
 	Published []netip.AddrPort
+	// Host is the scripted Docker host of adoption tests.
+	Host *Host
+	// DownErr makes Down fail.
+	DownErr error
 }
 
 func (e *Engine) record(call string) {
@@ -101,7 +105,7 @@ func (e *Engine) Apply(ctx context.Context, project *types.Project, progress run
 	}
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	e.Running = true
+	_, e.Running = project.Services[deployment.ServiceServer]
 	e.serverDigest = deployment.Digest(project.Services[deployment.ServiceServer].Image)
 	return nil
 }
@@ -214,7 +218,7 @@ func (f *Fixture) Restart(t testing.TB) *Fixture {
 	ctx, cancel := context.WithCancel(context.Background())
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	manager := jobs.NewManager(ctx, store, logger)
-	service := supervisor.New(store, secretStore, f.Engine, manager, logger, supervisor.Paths{StateDir: f.root, SecretsDir: filepath.Join(f.root, "secrets")})
+	service := supervisor.New(store, secretStore, f.Engine, manager, logger, supervisor.Paths{StateDir: f.root, SecretsDir: filepath.Join(f.root, "secrets"), ContainerDir: filepath.Join(f.root, "container")})
 	service.SetReadinessProbe(func(context.Context, string) error { return nil })
 	service.SetSetupStateProbe(func(context.Context, string) (bool, error) { return true, nil })
 	service.SetProber(f.Prober)
@@ -359,7 +363,14 @@ func LegacyDesired() deployment.DesiredState {
 
 // New builds an initialized fixture with one desired generation. The
 // readiness probe succeeds once the fake services run.
-func New(t testing.TB) *Fixture {
+func New(t testing.TB) *Fixture { return build(t, true) }
+
+// NewUninitialized builds a fixture of a host where the Supervisor package
+// is installed but no installation exists: the state of a host before an
+// adoption or a first-run restore.
+func NewUninitialized(t testing.TB) *Fixture { return build(t, false) }
+
+func build(t testing.TB, initialized bool) *Fixture {
 	t.Helper()
 	root := t.TempDir()
 	stateDir := filepath.Join(root, "state")
@@ -371,29 +382,33 @@ func New(t testing.TB) *Fixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{secrets.PostgresPassword, secrets.PresentationNetworkKey} {
-		if _, err := secretStore.Ensure(name, 32); err != nil {
+	code := ""
+	if initialized {
+		for _, name := range []string{secrets.PostgresPassword, secrets.PresentationNetworkKey} {
+			if _, err := secretStore.Ensure(name, 32); err != nil {
+				t.Fatal(err)
+			}
+		}
+		var document []byte
+		code, document, err = setupcode.Issue(time.Now())
+		if err != nil {
 			t.Fatal(err)
 		}
-	}
-	code, document, err := setupcode.Issue(time.Now())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := secretStore.Put(secrets.SetupCode, document); err != nil {
-		t.Fatal(err)
-	}
-	if _, _, err := store.Initialize("managed"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := store.PutDesired(Desired(), "test"); err != nil {
-		t.Fatal(err)
+		if err := secretStore.Put(secrets.SetupCode, document); err != nil {
+			t.Fatal(err)
+		}
+		if _, _, err := store.Initialize("managed"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := store.PutDesired(Desired(), "test"); err != nil {
+			t.Fatal(err)
+		}
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	manager := jobs.NewManager(ctx, store, logger)
 	engine := &Engine{}
-	service := supervisor.New(store, secretStore, engine, manager, logger, supervisor.Paths{StateDir: root, SecretsDir: filepath.Join(root, "secrets")})
+	service := supervisor.New(store, secretStore, engine, manager, logger, supervisor.Paths{StateDir: root, SecretsDir: filepath.Join(root, "secrets"), ContainerDir: filepath.Join(root, "container")})
 	service.SetReadinessProbe(func(context.Context, string) error {
 		engine.mu.Lock()
 		defer engine.mu.Unlock()
@@ -440,4 +455,11 @@ func (e *Engine) SetBlock(block chan struct{}) {
 	e.mu.Lock()
 	e.Block = block
 	e.mu.Unlock()
+}
+
+// SetInstallationID changes the identity the Server reports.
+func (p *Prober) SetInstallationID(id string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.InstallationID = id
 }

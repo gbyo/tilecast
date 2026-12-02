@@ -4,9 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
-	"encoding/base64"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -20,7 +18,6 @@ import (
 	"github.com/tilecast/tilecast/apps/supervisor/internal/deployment"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/release"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/restic"
-	"github.com/tilecast/tilecast/apps/supervisor/internal/secrets"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/selfupdate"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/state"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/supervisor"
@@ -164,76 +161,6 @@ func offsiteFixture(t *testing.T) (*supervisortest.Fixture, string) {
 		t.Skipf("the test directory cannot be an approved root: %v", err)
 	}
 	return fixture, root
-}
-
-func TestConfigureOffsiteKeepsNoRecoveryRecordAfterCommit(t *testing.T) {
-	fixture, root := offsiteFixture(t)
-	job, err := fixture.Supervisor.ConfigureOffsite(supervisor.Local("test"), offsiteChange(root, "a long repository password"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if job = fixture.WaitJob(t, job.ID); job.Status != state.JobSucceeded {
-		t.Fatalf("job = %+v", job.Error)
-	}
-	if fixture.Secrets.Exists(secrets.OffsiteRollback) {
-		t.Fatal("a committed change left its recovery record")
-	}
-	if value, err := fixture.Secrets.Read(secrets.ResticPassword); err != nil || string(value) != "a long repository password" {
-		t.Fatalf("password = %q, %v", value, err)
-	}
-}
-
-// A crash after the credentials changed and before the destination was
-// stored must give the old repository its old password back at startup.
-func TestRecoverSettingsRestoresOffsiteCredentialsOfAnUncommittedChange(t *testing.T) {
-	fixture := supervisortest.New(t)
-	if err := fixture.Secrets.Put(secrets.ResticPassword, []byte("the new password, never committed")); err != nil {
-		t.Fatal(err)
-	}
-	at := time.Now().UTC()
-	record, _ := json.Marshal(map[string]any{
-		"configuredAt": at,
-		"previous":     map[string]any{secrets.ResticPassword: base64.StdEncoding.EncodeToString([]byte("the old password, still valid")), secrets.ResticS3: nil},
-	})
-	if err := fixture.Secrets.Put(secrets.OffsiteRollback, record); err != nil {
-		t.Fatal(err)
-	}
-	if err := fixture.Supervisor.RecoverSettings(); err != nil {
-		t.Fatal(err)
-	}
-	if value, err := fixture.Secrets.Read(secrets.ResticPassword); err != nil || string(value) != "the old password, still valid" {
-		t.Fatalf("password = %q, %v", value, err)
-	}
-	if fixture.Secrets.Exists(secrets.OffsiteRollback) {
-		t.Fatal("the recovery record remained")
-	}
-}
-
-// A crash after the new destination was stored only needs the record
-// removed: the new credentials are the committed ones.
-func TestRecoverSettingsKeepsCommittedOffsiteCredentials(t *testing.T) {
-	fixture := supervisortest.New(t)
-	if err := fixture.Secrets.Put(secrets.ResticPassword, []byte("the new committed password")); err != nil {
-		t.Fatal(err)
-	}
-	at := time.Now().UTC()
-	config := supervisor.OffsiteConfig{Destination: restic.Destination{Type: restic.BackendLocal, Local: &restic.Local{Root: t.TempDir(), Directory: "repo"}}, ConfiguredAt: at}
-	if err := fixture.Store.PutRecord(state.RecordBackupDestination, config); err != nil {
-		t.Fatal(err)
-	}
-	record, _ := json.Marshal(map[string]any{"configuredAt": at, "previous": map[string]any{secrets.ResticPassword: base64.StdEncoding.EncodeToString([]byte("an older password"))}})
-	if err := fixture.Secrets.Put(secrets.OffsiteRollback, record); err != nil {
-		t.Fatal(err)
-	}
-	if err := fixture.Supervisor.RecoverSettings(); err != nil {
-		t.Fatal(err)
-	}
-	if value, _ := fixture.Secrets.Read(secrets.ResticPassword); string(value) != "the new committed password" {
-		t.Fatalf("password = %q", value)
-	}
-	if fixture.Secrets.Exists(secrets.OffsiteRollback) {
-		t.Fatal("the recovery record remained")
-	}
 }
 
 // A staged off-site snapshot is copied under its partial name and becomes

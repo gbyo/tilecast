@@ -2,6 +2,7 @@ package deployment
 
 import (
 	"fmt"
+	"github.com/google/uuid"
 	"maps"
 	"regexp"
 	"slices"
@@ -60,6 +61,31 @@ func (c MaintenanceCommand) Args() []string { return slices.Clone(c.args) }
 // MaintenanceInfo reads the maintenance interface of the image.
 func MaintenanceInfo() MaintenanceCommand {
 	return MaintenanceCommand{name: "maintenance-info", args: []string{"maintenance", "info", "--json"}}
+}
+
+func DatabaseStatus() MaintenanceCommand {
+	return MaintenanceCommand{name: "database-status", args: []string{"maintenance", "database-status", "--json"}}
+}
+
+func RecoverRestore() MaintenanceCommand {
+	return MaintenanceCommand{name: "recover-restore", args: []string{"maintenance", "recover-restore", "--json"}}
+}
+
+// ImportStageName reserves a private filename in the backup workspace.
+func ImportStageName() string { return "tmp/import-" + uuid.NewString() + ".partial" }
+
+var importStagePattern = regexp.MustCompile(`^tmp/import-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.partial$`)
+
+// ValidImportStageName accepts only the Supervisor's temporary import paths.
+func ValidImportStageName(name string) bool { return importStagePattern.MatchString(name) }
+
+// BackupImport verifies a staged archive, publishes it without replacing
+// an existing archive, and registers it in the catalog.
+func BackupImport(archive, stage string) (MaintenanceCommand, error) {
+	if !ValidArchiveName(archive) || !ValidImportStageName(stage) {
+		return MaintenanceCommand{}, fmt.Errorf("%w: archive or import stage name", ErrInvalid)
+	}
+	return MaintenanceCommand{name: "backup-import", args: []string{"backup", "import", "--json", "--staged", BackupRootInServer + "/" + stage, BackupRootInServer + "/" + archive}}, nil
 }
 
 // BackupCreate makes a full archive with the Server's backup engine.
@@ -139,14 +165,38 @@ func RestoreApply(archive string, preRestoreBackup bool) (MaintenanceCommand, er
 	return MaintenanceCommand{name: "restore-apply", args: append(args, BackupRootInServer+"/"+archive)}, nil
 }
 
+// RestoreOntoFresh restores the archive of installation onto an
+// installation without accounts, which takes the archive's identity. It
+// is the restore of a replacement host. The Server refuses it when the
+// archive is of another installation or the current one has accounts, so
+// it never replaces an installation in use. It needs the Server feature
+// FeatureExpectedIdentity.
+func RestoreOntoFresh(archive, installation string) (MaintenanceCommand, error) {
+	if !ValidArchiveName(archive) {
+		return MaintenanceCommand{}, fmt.Errorf("%w: archive name %q", ErrInvalid, archive)
+	}
+	if _, err := uuid.Parse(installation); err != nil {
+		return MaintenanceCommand{}, fmt.Errorf("%w: installation ID", ErrInvalid)
+	}
+	return MaintenanceCommand{name: "restore-onto-fresh", args: []string{"restore", "apply", "--json", "--yes", "--skip-pre-restore-backup", "--expect-installation-id", installation, BackupRootInServer + "/" + archive}}, nil
+}
+
+// FeatureExpectedIdentity is the maintenance feature of RestoreOntoFresh.
+const FeatureExpectedIdentity = "restore-expected-identity"
+const FeatureRestoreOutcome = "restore-outcome"
+const FeatureStagedImport = "backup-staged-import"
+
 // maintenanceCommands is the closed set, checked again on the rendered
 // project, so a constructed command cannot reach the Engine.
 func validMaintenanceArgs(args []string) bool {
 	switch {
-	case slices.Equal(args, MaintenanceInfo().args), slices.Equal(args, BackupList().args):
+	case slices.Equal(args, MaintenanceInfo().args), slices.Equal(args, BackupList().args), slices.Equal(args, DatabaseStatus().args), slices.Equal(args, RecoverRestore().args):
 		return true
 	case len(args) == 5 && args[0] == "backup" && args[1] == "create" && args[2] == "--json" && args[3] == "--kind":
 		return args[4] == string(ArchiveManual) || args[4] == string(ArchivePreUpdate)
+	case len(args) == 6 && args[0] == "backup" && args[1] == "import" && args[2] == "--json" && args[3] == "--staged":
+		stage, ok := strings.CutPrefix(args[4], BackupRootInServer+"/")
+		return ok && ValidImportStageName(stage) && archivePath(args[5])
 	case len(args) == 4 && (args[0] == "backup" && args[1] == "verify" || args[0] == "restore" && args[1] == "verify") && args[2] == "--json":
 		return archivePath(args[3])
 	case (len(args) == 5 || len(args) == 6) && args[0] == "backup" && args[1] == "verify" && args[2] == "--json" && args[3] == "--finalize":
@@ -157,8 +207,14 @@ func validMaintenanceArgs(args []string) bool {
 		return ok && ValidPartialName(name)
 	case len(args) >= 5 && args[0] == "restore" && args[1] == "apply" && args[2] == "--json" && args[3] == "--yes":
 		rest := args[4:]
-		if len(rest) == 2 && rest[0] == "--skip-pre-restore-backup" {
+		if len(rest) >= 2 && rest[0] == "--skip-pre-restore-backup" {
 			rest = rest[1:]
+			if len(rest) == 3 && rest[0] == "--expect-installation-id" {
+				if _, err := uuid.Parse(rest[1]); err != nil || len(rest[1]) != 36 {
+					return false
+				}
+				rest = rest[2:]
+			}
 		}
 		return len(rest) == 1 && archivePath(rest[0])
 	}
@@ -276,7 +332,13 @@ func CheckMaintenanceProject(project *types.Project, desired DesiredState, polic
 			add("maintenance container must not receive the %s secret", secret.Source)
 		}
 	}
-	for key := range server.Environment {
+	for key, value := range server.Environment {
+		if want, carried := desired.Settings[key]; carried {
+			if value == nil || *value != want {
+				add("maintenance setting %s does not match the desired state", key)
+			}
+			continue
+		}
 		if !slices.Contains(serverEnvironment, key) || key == "TILECAST_SUPERVISOR_SOCKET" || key == "TILECAST_SUPERVISOR_TOKEN_FILE" {
 			add("maintenance environment variable %s is not allowed", key)
 		}

@@ -23,6 +23,9 @@ type Restic struct {
 	next      int
 	// Calls records each command.
 	Calls []string
+	// OnRepositoryID runs when a repository is opened, before its ID is
+	// returned. A test uses it to stop the process at that point.
+	OnRepositoryID func()
 }
 
 // NewRestic returns an empty repository.
@@ -60,6 +63,9 @@ func (r *Restic) Version(context.Context) (string, error) { return "0.18.0", nil
 
 // RepositoryID implements supervisor.ResticRunner.
 func (r *Restic) RepositoryID(context.Context, restic.Repository) (string, error) {
+	if r.OnRepositoryID != nil {
+		r.OnRepositoryID()
+	}
 	return strings.Repeat("e", 64), nil
 }
 

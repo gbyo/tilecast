@@ -42,6 +42,20 @@ type Maintenance struct {
 	Block map[string]chan struct{}
 	// Restores counts completed restores.
 	Restores int
+	// Archives maps an archive to the installation it is of; others are
+	// of InstallationID.
+	Archives map[string]string
+	// Accounts says the database has accounts, so a restore onto a fresh
+	// installation is refused.
+	Accounts bool
+	// CurrentInstallationID models the database identity independently
+	// from the command response and the running Server.
+	CurrentInstallationID string
+	// LoseRestoreResult simulates committing a restore and losing its response.
+	LoseRestoreResult bool
+	Imported          map[string]map[string]any
+	// OnRestore runs after a restore with the restored installation.
+	OnRestore func(installation string)
 	// Registered lists the archives that backup verify --register recorded
 	// in the catalog.
 	Registered []string
@@ -66,6 +80,7 @@ func NewMaintenance() *Maintenance {
 			CandidateServerImage:    {Version: "0.28.0", Commit: CandidateServerCommit, Schema: 101},
 		},
 		Volume: map[string][]byte{}, Schema: 100, Fail: map[string]string{}, Block: map[string]chan struct{}{},
+		CurrentInstallationID: InstallationID, Imported: map[string]map[string]any{},
 	}
 }
 
@@ -151,29 +166,40 @@ func (m *Maintenance) RunMaintenance(ctx context.Context, project *types.Project
 	build := m.Builds[server.Image]
 	archive := func(fileName string, data []byte, schema int64) map[string]any {
 		sum := sha256.Sum256(data)
+		installation := InstallationID
+		if id, ok := m.Archives[fileName]; ok {
+			installation = id
+		}
 		return map[string]any{
 			"fileName": fileName, "sizeBytes": len(data), "archiveSha256": hex.EncodeToString(sum[:]),
-			"tilecastVersion": build.Version, "schemaVersion": schema, "installationId": InstallationID,
+			"tilecastVersion": build.Version, "schemaVersion": schema, "installationId": installation,
 			"createdAt": time.Now().UTC().Format(time.RFC3339),
 		}
 	}
 	switch name {
 	case "maintenance info":
 		emit(map[string]any{"type": "result", "interface": 1, "version": build.Version, "commit": build.Commit, "schemaVersion": build.Schema, "features": build.Features})
+	case "maintenance database-status", "maintenance recover-restore":
+		emit(map[string]any{"type": "result", "currentInstallationId": m.CurrentInstallationID, "currentSchemaVersion": m.Schema, "binarySchemaVersion": build.Schema})
 	case "backup create":
 		fileName := fmt.Sprintf("tilecast-backup-%sZ-pre-update.tar", time.Now().UTC().Format("20060102T150405"))
 		data := []byte(fmt.Sprintf("archive schema=%d at %s", m.Schema, time.Now().UTC().Format(time.RFC3339Nano)))
 		m.Volume[fileName] = data
 		emit(map[string]any{"type": "progress", "phase": "database_snapshot", "percent": 10})
 		emit(map[string]any{"type": "result", "archive": archive(fileName, data, m.Schema)})
-	case "backup verify", "restore verify":
+	case "backup verify", "restore verify", "backup import":
 		finalize, register := slices.Contains(args, "--finalize"), slices.Contains(args, "--register")
 		if (finalize || register) && !slices.Contains(build.Features, deployment.FeatureArchiveFinalize) {
 			emit(map[string]any{"type": "error", "code": "usage", "message": "unknown flag"})
 			return runtime.MaintenanceResult{ExitCode: 2}, nil
 		}
 		fileName := strings.TrimPrefix(args[len(args)-1], deployment.BackupRootInServer+"/")
-		data, ok := m.Volume[fileName]
+		source := fileName
+		if name == "backup import" {
+			source = strings.TrimPrefix(args[4], deployment.BackupRootInServer+"/")
+			defer delete(m.Volume, source)
+		}
+		data, ok := m.Volume[source]
 		if !ok {
 			emit(map[string]any{"type": "error", "code": "verification_failed", "message": "archive missing"})
 			return runtime.MaintenanceResult{ExitCode: 1}, nil
@@ -191,7 +217,24 @@ func (m *Maintenance) RunMaintenance(ctx context.Context, project *types.Project
 		if register {
 			m.Registered = append(m.Registered, fileName)
 		}
-		emit(map[string]any{"type": "result", "archive": archive(fileName, data, schemaOf(data))})
+		entry := archive(fileName, data, schemaOf(data))
+		if name == "backup import" {
+			if schemaOf(data) == 0 || schemaOf(data) > build.Schema {
+				emit(map[string]any{"type": "error", "code": "verification_failed", "message": "invalid archive"})
+				return runtime.MaintenanceResult{ExitCode: 1}, nil
+			}
+			if _, exists := m.Volume[fileName]; exists {
+				emit(map[string]any{"type": "error", "code": "archive_exists", "message": "archive already exists"})
+				return runtime.MaintenanceResult{ExitCode: 1}, nil
+			}
+			m.Volume[fileName] = data
+			entry["id"] = "a9d2c686-3ef2-4a88-a82d-9230309c399d"
+			entry["status"] = "complete"
+			entry["kind"] = "imported"
+			entry["verification"] = "verified"
+			m.Imported[fileName] = entry
+		}
+		emit(map[string]any{"type": "result", "archive": entry, "currentInstallationId": m.CurrentInstallationID, "currentSchemaVersion": m.Schema, "binarySchemaVersion": build.Schema})
 	case "restore apply":
 		fileName := strings.TrimPrefix(args[len(args)-1], deployment.BackupRootInServer+"/")
 		data, ok := m.Volume[fileName]
@@ -204,11 +247,43 @@ func (m *Maintenance) RunMaintenance(ctx context.Context, project *types.Project
 				return runtime.MaintenanceResult{}, errors.New("a restore must never be forced")
 			}
 		}
+		installation := InstallationID
+		if id, ok := m.Archives[fileName]; ok {
+			installation = id
+		}
+		if index := slices.Index(args, "--expect-installation-id"); index >= 0 {
+			if !slices.Contains(build.Features, deployment.FeatureExpectedIdentity) {
+				emit(map[string]any{"type": "error", "code": "usage", "message": "unknown flag"})
+				return runtime.MaintenanceResult{ExitCode: 2}, nil
+			}
+			if args[index+1] != installation {
+				emit(map[string]any{"type": "error", "code": "unexpected_identity", "message": "archive is not of the expected installation"})
+				return runtime.MaintenanceResult{ExitCode: 1}, nil
+			}
+			if m.Accounts {
+				emit(map[string]any{"type": "error", "code": "installation_in_use", "message": "only an installation without accounts"})
+				return runtime.MaintenanceResult{ExitCode: 1}, nil
+			}
+		} else if installation != InstallationID {
+			emit(map[string]any{"type": "error", "code": "identity_mismatch", "message": "archive belongs to a different installation"})
+			return runtime.MaintenanceResult{ExitCode: 1}, nil
+		}
 		m.Schema = schemaOf(data)
 		m.Restores++
+		m.CurrentInstallationID = installation
+		if m.OnRestore != nil {
+			m.OnRestore(installation)
+		}
+		if m.LoseRestoreResult {
+			return runtime.MaintenanceResult{}, errors.New("lost restore response")
+		}
 		emit(map[string]any{"type": "result", "archive": archive(fileName, data, m.Schema)})
 	case "backup list":
-		emit(map[string]any{"type": "result", "archives": []any{}})
+		entries := []any{}
+		for _, entry := range m.Imported {
+			entries = append(entries, entry)
+		}
+		emit(map[string]any{"type": "result", "archives": entries})
 	default:
 		return runtime.MaintenanceResult{ExitCode: 2}, nil
 	}

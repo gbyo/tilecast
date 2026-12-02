@@ -60,6 +60,18 @@ func (s *server) routes() chi.Router {
 		api.Get("/auth/status", s.authStatus)
 		api.With(s.authRateLimit).Post("/auth/setup", s.setup)
 		api.With(s.authRateLimit).Post("/auth/setup/code", s.verifySetupCode)
+		// First-run restore of an existing installation. The session opens
+		// only with the setup code; every other route needs the session
+		// header. See setup_recovery.go.
+		api.With(s.authRateLimit).Post("/setup/recovery/session", s.openRecoverySession)
+		api.Delete("/setup/recovery/session", s.endRecoverySession)
+		api.Get("/setup/recovery/archives", s.recoveryArchives)
+		api.Get("/setup/recovery/offsite", s.recoveryOffsite)
+		api.With(s.operationsRateLimit).Put("/setup/recovery/offsite", s.connectRecoveryRepository)
+		api.With(s.operationsRateLimit).Post("/setup/recovery/offsite/host-key", s.recoveryHostKey)
+		api.Get("/setup/recovery/installations", s.recoverableInstallations)
+		api.With(s.operationsRateLimit).Post("/setup/recovery/restore", s.restoreInstallation)
+		api.Get("/setup/recovery/jobs/{id}", s.recoveryJob)
 		api.With(s.authRateLimit).Post("/auth/login", s.login)
 		api.With(s.requireSession, s.requireCSRF).Post("/auth/logout", s.logout)
 		api.With(s.authRateLimit).Post("/auth/mfa/verify", s.verifyMFA)

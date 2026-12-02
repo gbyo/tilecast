@@ -52,6 +52,12 @@ const knownKinds = [
   "backup-create",
   "backup-verify",
   "backup-restore",
+  "installation-restore",
+  "archive-import",
+  "adoption",
+  "adoption-recover",
+  "detach",
+  "attach",
 ] as const;
 
 const knownCheckpoints = [
@@ -94,6 +100,13 @@ const knownCheckpoints = [
   "repository-checked",
   "snapshot-staged",
   "retention-applied",
+  "installation-restored",
+  "archive-imported",
+  "adoption-prepared",
+  "adoption-committed",
+  "container-exported",
+  "detached",
+  "attached",
 ] as const;
 
 const knownPhases = [
@@ -134,6 +147,16 @@ const knownPhases = [
   "pruning",
   "stopping-server",
   "starting-server",
+  "checking",
+  "restoring",
+  "backup",
+  "credentials",
+  "download",
+  "stopping",
+  "starting",
+  "committing",
+  "rolling-back",
+  "exporting",
 ] as const;
 
 const knownErrors = [
@@ -191,6 +214,19 @@ const knownErrors = [
   "snapshot_not_found",
   "credentials_missing",
   "destination_refused",
+  "commit_incomplete",
+  "recovery_unavailable",
+  "server_update_required",
+  "installation_not_found",
+  "archive_identity_mismatch",
+  "restore_failed",
+  "stage_failed",
+  "upload_incomplete",
+  "insufficient_space",
+  "adoption_interrupted",
+  "plan_changed",
+  "stop_failed",
+  "export_failed",
 ] as const;
 
 function known<T extends string>(

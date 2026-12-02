@@ -54,6 +54,7 @@ var LinkOperations = []string{
 	"backup-offsite", "backup-offsite-configure", "backup-offsite-host-key", "backup-offsite-copy",
 	"backup-offsite-check", "backup-offsite-snapshots", "backup-offsite-stage", "backup-offsite-prune",
 	"backup-recovery-points",
+	"recovery-session", "recovery-archives", "recovery-installations", "recovery-restore",
 }
 
 // cooldowns separate two requests of one kind.
@@ -79,6 +80,10 @@ var cooldowns = map[string]time.Duration{
 	"backup-offsite-check":     60 * time.Second,
 	"backup-offsite-stage":     60 * time.Second,
 	"backup-offsite-prune":     5 * time.Minute,
+	"recovery-session":         5 * time.Second,
+	"recovery-archives":        2 * time.Second,
+	"recovery-installations":   10 * time.Second,
+	"recovery-restore":         60 * time.Second,
 }
 
 // hourly lists the operations that share the hourly limit: the ones that
@@ -86,7 +91,7 @@ var cooldowns = map[string]time.Duration{
 var hourly = map[string]bool{
 	"repair": true, "restart": true, "email-settings": true, "network-change": true,
 	"update-install": true, "update-recover": true, "supervisor-update": true, "backup-offsite-configure": true,
-	"backup-offsite-stage": true,
+	"backup-offsite-stage": true, "recovery-restore": true,
 }
 
 // CredentialSource returns the current Server credential. The Supervisor
@@ -139,6 +144,7 @@ func (s *LinkServer) Handler() http.Handler {
 	mux.HandleFunc("POST /v1/network/transaction/confirm", s.versioned(s.confirmNetwork))
 	mux.HandleFunc("POST /v1/network/transaction/cancel", s.versioned(s.cancelNetwork))
 	s.registerUpdateRoutes(mux)
+	s.registerRecoveryRoutes(mux)
 	// Everything else, including every management socket operation, does
 	// not exist here.
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
@@ -627,7 +633,11 @@ func (l *limiter) take(operation string) (*reservation, time.Duration) {
 }
 
 // refund returns only the reservation belonging to the refused request.
+// A request that reserved nothing has nothing to return.
 func (l *limiter) refund(reserved *reservation) {
+	if reserved == nil {
+		return
+	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.last[reserved.operation] == reserved {

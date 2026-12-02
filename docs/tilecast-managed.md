@@ -8,7 +8,7 @@ Supervisor. The decision record is
 Release verification is in
 [`tilecast-managed-release-trust.md`](tilecast-managed-release-trust.md).
 
-Status: Phase 5 (development, qualification pending). The Supervisor, its state, its management protocol,
+Status: Phase 6 (development, qualification pending). The Supervisor, its state, its management protocol,
 `tilecast-admin`, the Debian package, the bootstrap installer, release
 verification with TUF and Sigstore, and the first-run setup code exist.
 There is no TUF repository yet, so no host can install a verified release.
@@ -18,7 +18,11 @@ mail relay settings and network settings. Network changes are transactions
 that confirm or roll back. Phase 5 adds signed updates, restore-based rollback, Supervisor package
 updates and host-level backups. See [Managed updates and backups](tilecast-managed-updates.md)
 and [Phase 5 qualification](tilecast-managed-phase5-qualification.md).
-Adoption is a later phase. Managed is not an available public
+Phase 6 adds adoption of a Container installation, the return to
+Container, and restore onto a fresh host. See
+[Managed adoption and recovery](tilecast-managed-adoption.md) and
+[Phase 6 qualification](tilecast-managed-phase6-qualification.md).
+Managed is not an available public
 installation method. Production trust metadata, signed releases, an ARM64
 Server image, and Linux VM and reboot qualification are release blockers.
 
@@ -671,6 +675,16 @@ stdout and progress to stderr. `--json` renders data as JSON.
 | `network interfaces`                                                        | Host interfaces and the recommended local address.                                                                                            |
 | `network cancel`                                                            | Undo a network change that waits for confirmation.                                                                                            |
 | `network reset [--address A] [--port P]` or `network reset --loopback-only` | Turn off remote access, remove the tunnel token, and keep or set one local address, or keep only the recovery binding. Asks for confirmation. |
+| `adopt discover`                         | List Container installations on the host and what blocks their adoption. Changes nothing.                               |
+| `adopt plan [project]`                   | Show the adoption plan, its acknowledgements, and its fingerprint. Changes nothing.                                     |
+| `adopt apply [project] --fingerprint F`  | Adopt with the reviewed plan. `--acknowledge ID` for each required acknowledgement.                                     |
+| `adopt status`, `adopt recover`          | Show or resolve an interrupted adoption, detach, or restore. Also under `recovery`.                                     |
+| `detach plan`, `detach apply`            | Return to Tilecast Container. Writes a root-only Compose project to `/etc/tilecast/container`.                          |
+| `detach recover`                         | Resolve an interrupted detach.                                                                                          |
+| `attach`                                 | Return a detached installation to the Supervisor without change.                                                        |
+| `recovery installations`                 | List installations that the off-site repository can restore.                                                            |
+| `recovery import <file>`                 | Verify and import a host archive into the Server backup root without replacing an existing archive.                     |
+| `recovery restore`                       | Replace a fresh installation with a restored one. `recovery recover` resolves an interrupted restore.                   |
 
 Exit codes: `0` success, `1` failure, `2` usage or missing confirmation, `3`
 Supervisor unreachable, `4` another operation in progress, `5` job failed,

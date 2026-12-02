@@ -62,6 +62,11 @@ type linkCall struct {
 
 func (h *linkHarness) call(t *testing.T, c linkCall) (*http.Response, map[string]any, []byte) {
 	t.Helper()
+	return h.callWith(t, c, nil)
+}
+
+func (h *linkHarness) callWith(t *testing.T, c linkCall, headers map[string]string) (*http.Response, map[string]any, []byte) {
+	t.Helper()
 	var body io.Reader
 	switch {
 	case c.rawBody != nil:
@@ -94,6 +99,9 @@ func (h *linkHarness) call(t *testing.T, c linkCall) (*http.Response, map[string
 			contentType = c.contentType
 		}
 		request.Header.Set("Content-Type", contentType)
+	}
+	for name, value := range headers {
+		request.Header.Set(name, value)
 	}
 	response, err := h.http.Do(request)
 	if err != nil {

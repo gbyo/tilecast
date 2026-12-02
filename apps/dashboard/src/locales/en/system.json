@@ -313,7 +313,13 @@
       "backup-unlock": "Repository unlock",
       "backup-create": "Backup",
       "backup-verify": "Backup verification",
-      "backup-restore": "Restore"
+      "backup-restore": "Restore",
+      "installation-restore": "Restore installation",
+      "archive-import": "Archive import",
+      "adoption": "Adoption",
+      "adoption-recover": "Adoption recovery",
+      "detach": "Return to Tilecast Container",
+      "attach": "Return to Tilecast Managed"
     },
     "requester": {
       "studioUser": "{{name}} in Studio",
@@ -366,7 +372,17 @@
       "forgetting": "Selecting old copies…",
       "pruning": "Removing unused data…",
       "stopping-server": "Stopping Tilecast Server…",
-      "starting-server": "Starting Tilecast Server…"
+      "starting-server": "Starting Tilecast Server…",
+      "checking": "Checking…",
+      "restoring": "Restoring the database and media…",
+      "backup": "Backing up the database…",
+      "credentials": "Moving credentials…",
+      "download": "Downloading images…",
+      "stopping": "Stopping services…",
+      "starting": "Starting services…",
+      "committing": "Completing…",
+      "rolling-back": "Restoring the previous state…",
+      "exporting": "Writing the Container files…"
     },
     "checkpoints": {
       "rendered": "Configuration prepared",
@@ -407,7 +423,14 @@
       "off-site-complete": "Off-site copy complete",
       "repository-checked": "Repository checked",
       "snapshot-staged": "Copy downloaded and verified",
-      "retention-applied": "Retention applied"
+      "retention-applied": "Retention applied",
+      "installation-restored": "Installation restored",
+      "archive-imported": "Archive added",
+      "adoption-prepared": "Adoption prepared",
+      "adoption-committed": "Adoption completed",
+      "container-exported": "Container files written",
+      "detached": "Returned to Tilecast Container",
+      "attached": "Managed again"
     },
     "errors": {
       "apply_failed": "The services did not start.",
@@ -464,7 +487,20 @@
       "archive_corrupt": "The downloaded backup did not pass verification.",
       "snapshot_not_found": "That copy does not belong to this installation.",
       "credentials_missing": "A credential is missing.",
-      "destination_refused": "This destination is not allowed."
+      "destination_refused": "This destination is not allowed.",
+      "commit_incomplete": "The change is kept but did not finish. Run tilecast-admin repair on the host.",
+      "recovery_unavailable": "Only a fresh installation can be replaced by a restore.",
+      "server_update_required": "This Tilecast release cannot restore that installation. Install the current release first.",
+      "installation_not_found": "The repository has no recovery document for that installation.",
+      "archive_identity_mismatch": "The archive does not belong to the chosen installation.",
+      "restore_failed": "The restore failed. This installation was kept.",
+      "stage_failed": "The archive could not be placed in the backup folder.",
+      "upload_incomplete": "The archive did not arrive completely.",
+      "insufficient_space": "There is not enough free space.",
+      "adoption_interrupted": "The adoption was interrupted.",
+      "plan_changed": "The installation changed after the plan was made.",
+      "stop_failed": "The services could not be stopped.",
+      "export_failed": "The Container files could not be written."
     }
   },
   "logs": {

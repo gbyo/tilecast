@@ -62,15 +62,15 @@ func (s Secrets) validate() (setupcode.Document, error) {
 // directory.
 const ServerSocketTarget = "/run/tilecast-supervisor"
 
-// ServerSecretsLabel changes when the Server credential or the mail
-// password changes. Compose does not compare secret content, so this label
+// ServerSecretsLabel changes when the Server credential, mail password,
+// or Presentation Network key changes. Compose does not compare secret content, so this label
 // makes it recreate the Server with the new files. The value is a
 // truncated hash that includes the 256-bit credential, so it reveals
 // nothing about either secret.
 const ServerSecretsLabel = "org.tilecast.server-secrets"
 
 func serverSecretsFingerprint(secrets Secrets) string {
-	sum := sha256.Sum256([]byte("tilecast-server-secrets-v1\x00" + secrets.ServerCredential + "\x00" + secrets.SMTPPassword))
+	sum := sha256.Sum256([]byte("tilecast-server-secrets-v2\x00" + secrets.ServerCredential + "\x00" + secrets.PresentationNetworkKey + "\x00" + secrets.SMTPPassword))
 	return hex.EncodeToString(sum[:8])
 }
 
@@ -178,6 +178,11 @@ func render(ctx context.Context, desired DesiredState, secrets *Secrets, policy 
 	if desired.Maintenance != "" {
 		value := desired.Maintenance
 		server.Environment["TILECAST_MAINTENANCE_MODE"] = &value
+	}
+	// Carried settings are typed values added after loading, so no value
+	// is ever interpolated.
+	for name, value := range desired.Settings {
+		server.Environment[name] = &value
 	}
 	if err := applyEmail(&server, project, desired.Email, secrets); err != nil {
 		return nil, err

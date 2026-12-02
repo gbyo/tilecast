@@ -46,6 +46,8 @@ type Client struct {
 	// slow serves requests that refresh signed metadata or measure the
 	// host, which can take minutes.
 	slow *http.Client
+	// header is added to every request of a copy made for one call.
+	header http.Header
 }
 
 // NewClient returns a client for the socket with the Server credential.
@@ -209,6 +211,9 @@ func (c *Client) request(ctx context.Context, method, path string, body any, ver
 	request, err := http.NewRequestWithContext(ctx, method, "http://supervisor"+path, reader)
 	if err != nil {
 		return nil, err
+	}
+	for name, values := range c.header {
+		request.Header[name] = values
 	}
 	request.Header.Set("Authorization", "Bearer "+c.token)
 	if versioned {

@@ -487,11 +487,221 @@ const (
 	RecordBackupRoots = "backup-roots"
 	// RecordBackupStatus is the outcome of the last off-site operations.
 	RecordBackupStatus = "backup-status"
+	// RecordAdoptionTransaction is the durable state of an uncommitted
+	// adoption of a Tilecast Container installation. Its rollback payload
+	// is in the protected secret directory, not here.
+	RecordAdoptionTransaction = "adoption-transaction"
+	// RecordAdoptionHistory is the outcome of recent adoptions.
+	RecordAdoptionHistory = "adoption-history"
+	// RecordDetachTransaction is the durable state of an uncommitted return
+	// to Tilecast Container.
+	RecordDetachTransaction = "detach-transaction"
+	// RecordRecoveryTransaction is the durable state of an uncommitted
+	// restore of an installation onto this host.
+	RecordRecoveryTransaction = "recovery-transaction"
+	// RecordRecoveryHistory is the outcome of recent installation restores
+	// and detaches.
+	RecordRecoveryHistory = "recovery-history"
+	// RecordBootstrapRecovery is the authorization of a first-run restore:
+	// the hash and expiry of the recovery session token, never the token.
+	RecordBootstrapRecovery = "bootstrap-recovery"
 )
 
 var records = map[string]bool{
 	RecordUpdatePolicy: true, RecordUpdateCheck: true, RecordUpdateTransaction: true, RecordUpdateHistory: true,
 	RecordSupervisorUpdate: true, RecordBackupDestination: true, RecordBackupRoots: true, RecordBackupStatus: true,
+	RecordAdoptionTransaction: true, RecordAdoptionHistory: true, RecordDetachTransaction: true,
+	RecordRecoveryTransaction: true, RecordRecoveryHistory: true, RecordBootstrapRecovery: true,
+}
+
+// ErrExists answers the creation of a record that exists.
+var ErrExists = errors.New("record exists")
+
+// IsNotFound reports whether err means a missing record.
+func (s *Store) IsNotFound(err error) bool { return errors.Is(err, ErrNotFound) }
+
+// IsExist reports whether err means an existing record.
+func (s *Store) IsExist(err error) bool { return errors.Is(err, ErrExists) }
+
+// RawRecord reads the encoded record, or ErrNotFound.
+func (s *Store) RawRecord(name string) ([]byte, error) {
+	if !records[name] {
+		return nil, fmt.Errorf("unknown record %q", name)
+	}
+	var raw []byte
+	err := s.db.View(func(tx *bolt.Tx) error {
+		value := tx.Bucket(bucketMeta).Get([]byte("record/" + name))
+		if value == nil {
+			return ErrNotFound
+		}
+		raw = slices.Clone(value)
+		return nil
+	})
+	return raw, err
+}
+
+// PutRawRecord stores an encoded record. With create, it fails with
+// ErrExists when the record exists.
+func (s *Store) PutRawRecord(name string, raw []byte, create bool) error {
+	if !records[name] {
+		return fmt.Errorf("unknown record %q", name)
+	}
+	if !json.Valid(raw) {
+		return fmt.Errorf("record %q is not JSON", name)
+	}
+	return s.db.Update(func(tx *bolt.Tx) error {
+		key := []byte("record/" + name)
+		meta := tx.Bucket(bucketMeta)
+		if create && meta.Get(key) != nil {
+			return ErrExists
+		}
+		return meta.Put(key, raw)
+	})
+}
+
+// FinishRecord removes a transaction record and prepends entry to a
+// history record in one transaction, so a crash leaves either the open
+// transaction or its finished outcome, never both or neither. The history
+// keeps at most limit entries.
+func (s *Store) FinishRecord(name, history string, entry any, limit int) error {
+	if !records[name] {
+		return fmt.Errorf("unknown record %q", name)
+	}
+	return s.prependHistory(name, history, entry, limit)
+}
+
+// AppendRecord prepends entry to a history record that no transaction
+// record finishes.
+func (s *Store) AppendRecord(history string, entry any, limit int) error {
+	return s.prependHistory("", history, entry, limit)
+}
+
+func (s *Store) prependHistory(name, history string, entry any, limit int) error {
+	if !records[history] {
+		return fmt.Errorf("unknown record %q", history)
+	}
+	encoded, err := json.Marshal(entry)
+	if err != nil {
+		return err
+	}
+	return s.db.Update(func(tx *bolt.Tx) error {
+		meta := tx.Bucket(bucketMeta)
+		key := []byte("record/" + history)
+		var entries []json.RawMessage
+		if raw := meta.Get(key); raw != nil {
+			if err := json.Unmarshal(raw, &entries); err != nil {
+				// An unreadable history must not block the end of a
+				// transaction; it is replaced.
+				entries = nil
+			}
+		}
+		entries = append([]json.RawMessage{encoded}, entries...)
+		if limit > 0 && len(entries) > limit {
+			entries = entries[:limit]
+		}
+		if err := putJSON(meta, key, entries); err != nil {
+			return err
+		}
+		if name == "" {
+			return nil
+		}
+		return meta.Delete([]byte("record/" + name))
+	})
+}
+
+// Installation methods.
+const (
+	// MethodManaged is a fresh Managed installation.
+	MethodManaged = "managed"
+	// MethodAdopting is an adoption that has not committed. The
+	// Supervisor does not reconcile the deployment on its own.
+	MethodAdopting = "adopting"
+	// MethodAdopted is a committed adoption of a Tilecast Container
+	// installation.
+	MethodAdopted = "adopted"
+	// MethodDetached means the administrator returned the installation to
+	// Tilecast Container. The Supervisor never recreates its services.
+	MethodDetached = "detached"
+)
+
+// ErrMethod answers an installation method change that is not allowed.
+var ErrMethod = errors.New("installation method change is not allowed")
+
+// SetMethod changes the installation method from one of from to method.
+// It initializes the installation record when none exists and from
+// contains "". It returns the stored record.
+func (s *Store) SetMethod(method string, from ...string) (Installation, error) {
+	var installation Installation
+	err := s.db.Update(func(tx *bolt.Tx) error {
+		meta := tx.Bucket(bucketMeta)
+		raw := meta.Get(keyInstallation)
+		current := ""
+		if raw != nil {
+			if err := json.Unmarshal(raw, &installation); err != nil {
+				return err
+			}
+			current = installation.Method
+		}
+		if !slices.Contains(from, current) {
+			return fmt.Errorf("%w: %q to %q", ErrMethod, current, method)
+		}
+		if raw == nil {
+			installation = Installation{ID: uuid.NewString(), CreatedAt: s.now()}
+		}
+		installation.Method = method
+		return putJSON(meta, keyInstallation, installation)
+	})
+	return installation, err
+}
+
+// SetInstallationID replaces the Supervisor installation identity during
+// a replacement-host recovery, so off-site snapshot tags continue the
+// recovered installation. Only a fresh installation may change it.
+func (s *Store) SetInstallationID(id string) (Installation, error) {
+	if _, err := uuid.Parse(id); err != nil {
+		return Installation{}, fmt.Errorf("invalid installation ID: %w", err)
+	}
+	var installation Installation
+	err := s.db.Update(func(tx *bolt.Tx) error {
+		meta := tx.Bucket(bucketMeta)
+		raw := meta.Get(keyInstallation)
+		if raw == nil {
+			return ErrNotInitialized
+		}
+		if err := json.Unmarshal(raw, &installation); err != nil {
+			return err
+		}
+		installation.ID = id
+		return putJSON(meta, keyInstallation, installation)
+	})
+	return installation, err
+}
+
+// Abandon removes the installation record and the deployment pointers of
+// an adoption that rolled back, so the host is again not a Managed
+// installation and nothing reconciles. Generations are kept as history.
+// It refuses any method other than adopting.
+func (s *Store) Abandon() error {
+	return s.db.Update(func(tx *bolt.Tx) error {
+		meta := tx.Bucket(bucketMeta)
+		raw := meta.Get(keyInstallation)
+		if raw == nil {
+			return nil
+		}
+		var installation Installation
+		if err := json.Unmarshal(raw, &installation); err != nil {
+			return err
+		}
+		if installation.Method != MethodAdopting {
+			return fmt.Errorf("%w: only an uncommitted adoption can be abandoned", ErrMethod)
+		}
+		for _, key := range [][]byte{keyInstallation, keyDesired, keyApplied, keyKnownGood} {
+			if err := meta.Delete(key); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 // PutRecord stores a JSON record.

@@ -376,6 +376,9 @@ func (s *server) authStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	if required && s.auth.SetupCodeRequired() {
 		result["setupCodeRequired"] = true
+		if s.restoreAvailable() {
+			result["restoreAvailable"] = true
+		}
 	}
 	if s.demo != nil {
 		result["demoMode"] = true
@@ -499,25 +502,11 @@ func (s *server) verifySetupCode(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
 		return
 	}
-	err := s.auth.VerifySetupCode(r.Context(), body.SetupCode)
-	switch {
-	case err == nil:
-		w.WriteHeader(http.StatusNoContent)
-	case errors.Is(err, auth.ErrSetupCodeNotUsed):
-		writeError(w, http.StatusNotFound, "setup_code_not_used", err.Error())
-	case errors.Is(err, auth.ErrSetupComplete):
-		writeError(w, http.StatusConflict, "setup_complete", err.Error())
-	case errors.Is(err, auth.ErrSetupCodeRequired):
-		writeError(w, http.StatusForbidden, "setup_code_required", err.Error())
-	case errors.Is(err, auth.ErrSetupCodeInvalid):
-		writeError(w, http.StatusForbidden, "setup_code_invalid", err.Error())
-	case errors.Is(err, auth.ErrSetupCodeExpired):
-		writeError(w, http.StatusForbidden, "setup_code_expired", err.Error())
-	case errors.Is(err, auth.ErrSetupCodeLocked):
-		writeError(w, http.StatusTooManyRequests, "setup_code_locked", err.Error())
-	default:
-		s.internalError(w, r, err)
+	if err := s.auth.VerifySetupCode(r.Context(), body.SetupCode); err != nil {
+		s.writeSetupCodeError(w, r, err)
+		return
 	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 type loginRequest struct {

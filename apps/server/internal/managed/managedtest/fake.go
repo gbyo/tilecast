@@ -26,6 +26,8 @@ type Request struct {
 	Method string
 	Path   string
 	Body   map[string]any
+	// Recovery is the first-run recovery session header.
+	Recovery string
 }
 
 // Supervisor is a fake Server socket.
@@ -213,14 +215,14 @@ func (f *Supervisor) serve(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewDecoder(io.LimitReader(r.Body, 64<<10)).Decode(&body)
 	}
 	f.mu.Lock()
-	f.requests = append(f.requests, Request{Method: r.Method, Path: r.URL.Path, Body: body})
+	f.requests = append(f.requests, Request{Method: r.Method, Path: r.URL.Path, Body: body, Recovery: r.Header.Get("X-Tilecast-Recovery")})
 	protocol := f.protocol
 	f.mu.Unlock()
 	if r.URL.Path == "/v1/handshake" {
 		protocols, _ := body["protocols"].([]any)
 		for _, value := range protocols {
 			if value == float64(protocol) {
-				fmt.Fprintf(w, `{"data":{"protocol":%d,"supervisorVersion":"0.28.0","installationId":"7d1f3c1e-5b7a-4c35-9a2b-1f0e2d3c4b5a","operations":["status","diagnostics","jobs","resources","logs","repair","restart","email-settings","network","network-interfaces","network-plan","network-change","network-confirm","network-cancel","updates","update-check","update-plan","update-install","update-policy","update-recover","supervisor-update","backup-offsite","backup-offsite-configure","backup-offsite-host-key","backup-offsite-copy","backup-offsite-check","backup-offsite-snapshots","backup-offsite-stage","backup-offsite-prune","backup-recovery-points"],"managedSettings":["TILECAST_PUBLIC_URL","TILECAST_SMTP_HOST"],"editableSettings":["TILECAST_SMTP_HOST","TILECAST_SMTP_PORT","TILECAST_SMTP_USERNAME","TILECAST_SMTP_TLS","TILECAST_SMTP_ALLOW_INSECURE","TILECAST_SMTP_ALLOW_PLAINTEXT_AUTH","TILECAST_SMTP_PASSWORD"]}}`, protocol)
+				fmt.Fprintf(w, `{"data":{"protocol":%d,"supervisorVersion":"0.28.0","installationId":"7d1f3c1e-5b7a-4c35-9a2b-1f0e2d3c4b5a","operations":["status","diagnostics","jobs","resources","logs","repair","restart","email-settings","network","network-interfaces","network-plan","network-change","network-confirm","network-cancel","updates","update-check","update-plan","update-install","update-policy","update-recover","supervisor-update","backup-offsite","backup-offsite-configure","backup-offsite-host-key","backup-offsite-copy","backup-offsite-check","backup-offsite-snapshots","backup-offsite-stage","backup-offsite-prune","backup-recovery-points","recovery-session","recovery-archives","recovery-installations","recovery-restore"],"managedSettings":["TILECAST_PUBLIC_URL","TILECAST_SMTP_HOST"],"editableSettings":["TILECAST_SMTP_HOST","TILECAST_SMTP_PORT","TILECAST_SMTP_USERNAME","TILECAST_SMTP_TLS","TILECAST_SMTP_ALLOW_INSECURE","TILECAST_SMTP_ALLOW_PLAINTEXT_AUTH","TILECAST_SMTP_PASSWORD"]}}`, protocol)
 				return
 			}
 		}

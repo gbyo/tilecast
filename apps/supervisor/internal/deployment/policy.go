@@ -354,6 +354,14 @@ func checkService(name string, service types.ServiceConfig, image, repository st
 
 	allowedEnvironment := serviceEnvironment[name]
 	for key, value := range service.Environment {
+		if name == ServiceServer {
+			if want, carried := desired.Settings[key]; carried {
+				if value == nil || *value != want {
+					add("server setting %s is not the desired value", key)
+				}
+				continue
+			}
+		}
 		if !slices.Contains(allowedEnvironment, key) {
 			add("%s environment variable %s is not allowed", name, key)
 		}
@@ -361,6 +369,13 @@ func checkService(name string, service types.ServiceConfig, image, repository st
 		// environment, which holds the secrets.
 		if value == nil {
 			add("%s environment variable %s has no explicit value", name, key)
+		}
+	}
+	if name == ServiceServer {
+		for key := range desired.Settings {
+			if _, ok := service.Environment[key]; !ok {
+				add("server is missing setting %s", key)
+			}
 		}
 	}
 

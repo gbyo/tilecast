@@ -334,7 +334,7 @@ func (s *Supervisor) requireIdle() error {
 	if record, err := s.readTransaction(); err != nil || record != nil {
 		return ErrNetworkPending
 	}
-	return nil
+	return s.pendingTransaction(txnUpdate, txnNetwork)
 }
 
 // ProtectedRecoveryPoints lists the update recovery points the Supervisor

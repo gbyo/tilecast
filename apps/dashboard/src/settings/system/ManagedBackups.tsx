@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { CloudUpload, KeyRound, ShieldCheck } from "lucide-react";
+import { CloudUpload, ShieldCheck } from "lucide-react";
 import {
   checkManagedOffsite,
   configureManagedOffsite,
@@ -13,7 +13,6 @@ import {
   pruneManagedOffsite,
   scanManagedHostKey,
   stageManagedOffsiteSnapshot,
-  type ManagedHostKey,
   type ManagedOffsite,
   type ManagedOffsiteChange,
 } from "../../api/domains/installation";
@@ -26,11 +25,6 @@ import { Alert, AlertDescription, AlertTitle } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
 import { Checkbox } from "../../components/ui/checkbox";
 import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "../../components/ui/collapsible";
-import {
   Field,
   FieldDescription,
   FieldError,
@@ -38,11 +32,15 @@ import {
   FieldLabel,
 } from "../../components/ui/field";
 import { Input } from "../../components/ui/input";
-import {
-  NativeSelect,
-  NativeSelectOption,
-} from "../../components/ui/native-select";
 import { Switch } from "../../components/ui/switch";
+import { BackupDestinationFields } from "./BackupDestinationFields";
+import {
+  checkLocation,
+  destinationOf,
+  locationDefaults,
+  locationShape,
+  useSftpHostKey,
+} from "./backupDestination";
 import { WatchedJob } from "./MaintenanceJob";
 import {
   HostCommand,
@@ -51,7 +49,6 @@ import {
   useInstallationStatus,
 } from "./shared";
 import { useMaintenanceOperation } from "./useOperation";
-import { confirmedSftpKey } from "./backupHostKey";
 
 type T = TFunction<"system">;
 
@@ -371,19 +368,7 @@ function makeDestinationSchema(t: T, view: ManagedOffsite) {
   const required = z.string().trim().min(1, t("backups.form.required"));
   return z
     .object({
-      type: z.enum(["local", "sftp", "s3"]),
-      root: z.string(),
-      directory: z.string().trim(),
-      host: z.string().trim(),
-      port: z.coerce.number().int().min(1).max(65535),
-      user: z.string().trim(),
-      path: z.string().trim(),
-      endpoint: z.string().trim(),
-      bucket: z.string().trim(),
-      prefix: z.string().trim(),
-      region: z.string().trim(),
-      accessKeyId: z.string().trim(),
-      secretAccessKey: z.string(),
+      ...locationShape,
       replaceS3Key: z.boolean(),
       repositoryPassword: z.string(),
       replacePassword: z.boolean(),
@@ -398,30 +383,14 @@ function makeDestinationSchema(t: T, view: ManagedOffsite) {
     .superRefine((value, context) => {
       const issue = (path: string, message: string) =>
         context.addIssue({ code: "custom", path: [path], message });
-      if (value.type === "local") {
-        if (!value.root) issue("root", t("backups.form.required"));
-        if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(value.directory))
-          issue("directory", t("backups.form.directoryInvalid"));
-      }
-      if (value.type === "sftp") {
-        if (!value.host) issue("host", t("backups.form.required"));
-        if (!value.user) issue("user", t("backups.form.required"));
-        if (!value.path) issue("path", t("backups.form.required"));
-      }
-      if (value.type === "s3") {
-        if (!/^https:\/\/[^/\s]+\/?$/.test(value.endpoint))
-          issue("endpoint", t("backups.form.endpointInvalid"));
-        if (!value.bucket) issue("bucket", t("backups.form.required"));
-        const needsKey =
-          value.replaceS3Key ||
+      checkLocation(
+        value,
+        issue,
+        t,
+        value.replaceS3Key ||
           !view.credentialsSet ||
-          view.destination?.type !== "s3";
-        if (
-          needsKey &&
-          (!value.accessKeyId || value.secretAccessKey.length < 8)
-        )
-          issue("secretAccessKey", t("backups.form.s3KeyRequired"));
-      }
+          view.destination?.type !== "s3",
+      );
       const needsPassword = value.replacePassword || !view.passwordSet;
       if (needsPassword && value.repositoryPassword.length < passwordMinimum)
         issue(
@@ -447,169 +416,6 @@ function generatePassword() {
     .replace(/(.{8})(?!$)/g, "$1-");
 }
 
-/** The form values of the stored destination, or of a new one. */
-function destinationDefaults(view: ManagedOffsite): DestinationValues {
-  const destination = view.destination;
-  return {
-    type: destination?.type ?? (view.approvedRoots.length > 0 ? "local" : "s3"),
-    root: destination?.local?.root ?? view.approvedRoots[0] ?? "",
-    directory: destination?.local?.directory ?? "tilecast",
-    host: destination?.sftp?.host ?? "",
-    port: destination?.sftp?.port ?? 22,
-    user: destination?.sftp?.user ?? "",
-    path: destination?.sftp?.path ?? "tilecast",
-    endpoint: destination?.s3?.endpoint ?? "",
-    bucket: destination?.s3?.bucket ?? "",
-    prefix: destination?.s3?.prefix ?? "",
-    region: destination?.s3?.region ?? "",
-    accessKeyId: "",
-    secretAccessKey: "",
-    replaceS3Key: false,
-    repositoryPassword: "",
-    replacePassword: !view.passwordSet,
-    savedPassword: false,
-    keepDaily: view.retention.keepDaily,
-    keepWeekly: view.retention.keepWeekly,
-    keepMonthly: view.retention.keepMonthly,
-    automaticCopies: view.configured ? view.automaticCopies : true,
-    create: !view.configured,
-    currentPassword: "",
-  };
-}
-
-function destinationOf(
-  values: DestinationOutput,
-  hostKey: string | undefined,
-): ManagedOffsiteChange["destination"] {
-  switch (values.type) {
-    case "local":
-      return {
-        type: "local",
-        local: { root: values.root, directory: values.directory },
-      };
-    case "sftp":
-      return {
-        type: "sftp",
-        sftp: {
-          host: values.host.toLowerCase(),
-          port: values.port,
-          user: values.user,
-          path: values.path,
-          hostKey: hostKey ?? "",
-        },
-      };
-    default:
-      return {
-        type: "s3",
-        s3: {
-          endpoint: values.endpoint.replace(/\/$/, ""),
-          bucket: values.bucket,
-          ...(values.prefix ? { prefix: values.prefix } : {}),
-          ...(values.region ? { region: values.region } : {}),
-        },
-      };
-  }
-}
-
-/** The change request the form sends. Credentials are sent only when replaced. */
-function offsiteChangeOf(
-  values: DestinationOutput,
-  options: {
-    replacePassword: boolean;
-    replaceS3Key: boolean;
-    hostKey: string | undefined;
-  },
-): ManagedOffsiteChange {
-  return {
-    destination: destinationOf(values, options.hostKey),
-    retention: {
-      keepDaily: values.keepDaily,
-      keepWeekly: values.keepWeekly,
-      keepMonthly: values.keepMonthly,
-    },
-    automaticCopies: values.automaticCopies,
-    create: values.create,
-    password: options.replacePassword
-      ? { action: "replace", value: values.repositoryPassword }
-      : { action: "keep" },
-    s3Key:
-      values.type === "s3" && options.replaceS3Key
-        ? {
-            action: "replace",
-            accessKeyId: values.accessKeyId,
-            secretAccessKey: values.secretAccessKey,
-          }
-        : { action: "keep" },
-    currentPassword: values.currentPassword,
-  };
-}
-
-/**
- * The SFTP host key the form may send: a scanned key only after the Owner
- * confirms it for the endpoint that was scanned, or the stored key while the
- * endpoint is unchanged.
- */
-function useSftpTrust(form: DestinationFormState, view: ManagedOffsite) {
-  const auth = useAuth();
-  const client = useQueryClient();
-  const destination = view.destination;
-  const [hostKey, setHostKey] = useState<ManagedHostKey | undefined>();
-  const [hostKeyConfirmed, setHostKeyConfirmed] = useState(false);
-  const [scannedEndpoint, setScannedEndpoint] = useState<string>();
-  const scan = useMutation({
-    mutationFn: (endpoint: { host: string; port: number }) =>
-      scanManagedHostKey(endpoint, auth.status?.csrfToken ?? ""),
-    retry: false,
-    onSuccess: (key, endpoint) => {
-      setScannedEndpoint(
-        `${endpoint.host.trim().toLowerCase()}:${endpoint.port}`,
-      );
-      setHostKey(key);
-      setHostKeyConfirmed(false);
-      void client.invalidateQueries({ queryKey: installationKeys.offsite });
-    },
-  });
-  const existingHostKey =
-    destination?.type === "sftp" ? destination.sftp?.hostKey : undefined;
-  const endpoint = `${form
-    .watch("host")
-    .trim()
-    .toLowerCase()}:${Number(form.watch("port"))}`;
-  const existingEndpoint = destination?.sftp
-    ? `${destination.sftp.host.toLowerCase()}:${destination.sftp.port}`
-    : undefined;
-  const confirmedKey = confirmedSftpKey({
-    endpoint,
-    existingEndpoint,
-    existingHostKey,
-    scannedEndpoint,
-    scannedKey: hostKey,
-    confirmed: hostKeyConfirmed,
-  });
-  return {
-    confirmedKey,
-    ready: Boolean(confirmedKey) && !scan.isPending && !scan.error,
-    fields: {
-      hostKey,
-      hostKeyConfirmed,
-      scannedEndpoint,
-      endpoint,
-      existingHostKey,
-      existingEndpoint,
-      scanning: scan.isPending,
-      scanError: scan.error,
-      onConfirm: setHostKeyConfirmed,
-      onScan: () => {
-        setHostKeyConfirmed(false);
-        scan.mutate({
-          host: form.getValues("host"),
-          port: Number(form.getValues("port")),
-        });
-      },
-    },
-  };
-}
-
 function DestinationForm({
   view,
   onDone,
@@ -618,32 +424,68 @@ function DestinationForm({
   onDone: () => void;
 }) {
   const { t } = useTranslation("system");
+  const auth = useAuth();
   const client = useQueryClient();
+  const destination = view.destination;
   const form = useForm<DestinationValues, unknown, DestinationOutput>({
     resolver: zodResolver(makeDestinationSchema(t, view)),
-    defaultValues: destinationDefaults(view),
+    defaultValues: {
+      ...locationDefaults(destination, view.approvedRoots),
+      replaceS3Key: false,
+      repositoryPassword: "",
+      replacePassword: !view.passwordSet,
+      savedPassword: false,
+      keepDaily: view.retention.keepDaily,
+      keepWeekly: view.retention.keepWeekly,
+      keepMonthly: view.retention.keepMonthly,
+      automaticCopies: view.configured ? view.automaticCopies : true,
+      create: !view.configured,
+      currentPassword: "",
+    },
   });
   const operation = useMaintenanceOperation(
     (input: ManagedOffsiteChange, csrf: string) =>
       configureManagedOffsite(input, csrf),
     "offsite-configure",
   );
-  const sftp = useSftpTrust(form, view);
+  const hostKey = useSftpHostKey(
+    form,
+    (endpoint) => scanManagedHostKey(endpoint, auth.status?.csrfToken ?? ""),
+    destination,
+    () => void client.invalidateQueries({ queryKey: installationKeys.offsite }),
+  );
   const type = form.watch("type");
   const replacePassword = form.watch("replacePassword") || !view.passwordSet;
   const replaceS3Key =
     form.watch("replaceS3Key") ||
     !view.credentialsSet ||
-    view.destination?.type !== "s3";
+    destination?.type !== "s3";
   const errors = form.formState.errors;
-  const sftpBlocked = type === "sftp" && !sftp.ready;
+  const sftpKeyReady = hostKey.ready;
   const submit = form.handleSubmit((values) => {
-    if (values.type === "sftp" && !sftp.ready) return;
-    const change = offsiteChangeOf(values, {
-      replacePassword,
-      replaceS3Key,
-      hostKey: sftp.confirmedKey,
-    });
+    if (values.type === "sftp" && !sftpKeyReady) return;
+    const change: ManagedOffsiteChange = {
+      destination: destinationOf(values, hostKey.confirmedKey ?? ""),
+      retention: {
+        keepDaily: values.keepDaily,
+        keepWeekly: values.keepWeekly,
+        keepMonthly: values.keepMonthly,
+      },
+      automaticCopies: values.automaticCopies,
+      create: values.create,
+      password: replacePassword
+        ? { action: "replace", value: values.repositoryPassword }
+        : { action: "keep" },
+      s3Key:
+        values.type === "s3" && replaceS3Key
+          ? {
+              action: "replace",
+              accessKeyId: values.accessKeyId,
+              secretAccessKey: values.secretAccessKey,
+            }
+          : { action: "keep" },
+      currentPassword: values.currentPassword,
+    };
     operation.run(change, {
       onSuccess: () => {
         form.setValue("currentPassword", "");
@@ -659,38 +501,32 @@ function DestinationForm({
       noValidate
     >
       <FieldGroup>
-        <Field>
-          <FieldLabel htmlFor="offsite-type">
-            {t("backups.form.type")}
-          </FieldLabel>
-          <NativeSelect id="offsite-type" {...form.register("type")}>
-            <NativeSelectOption value="local">
-              {t("backups.form.types.local")}
-            </NativeSelectOption>
-            <NativeSelectOption value="sftp">
-              {t("backups.form.types.sftp")}
-            </NativeSelectOption>
-            <NativeSelectOption value="s3">
-              {t("backups.form.types.s3")}
-            </NativeSelectOption>
-          </NativeSelect>
-          <FieldDescription>
-            {t(`backups.form.typeHints.${type}`)}
-          </FieldDescription>
-        </Field>
-        {type === "local" ? (
-          <LocalDestinationFields form={form} view={view} />
-        ) : null}
-        {type === "sftp" ? (
-          <SftpDestinationFields form={form} view={view} {...sftp.fields} />
-        ) : null}
-        {type === "s3" ? (
-          <S3DestinationFields
-            form={form}
-            view={view}
-            replaceS3Key={replaceS3Key}
-          />
-        ) : null}
+        <BackupDestinationFields
+          form={form}
+          idPrefix="offsite"
+          approvedRoots={view.approvedRoots}
+          hostKey={hostKey}
+          confirmedFingerprint={view.hostKeyFingerprint}
+          publicKey={view.publicKey}
+          s3Credentials={{
+            editable: replaceS3Key,
+            control:
+              view.credentialsSet && destination?.type === "s3" ? (
+                <Field orientation="horizontal">
+                  <Switch
+                    id="replace-s3"
+                    checked={form.watch("replaceS3Key")}
+                    onCheckedChange={(checked) =>
+                      form.setValue("replaceS3Key", checked)
+                    }
+                  />
+                  <FieldLabel htmlFor="replace-s3">
+                    {t("backups.form.replaceS3Key")}
+                  </FieldLabel>
+                </Field>
+              ) : null,
+          }}
+        />
       </FieldGroup>
 
       <RepositoryPasswordFields
@@ -716,7 +552,7 @@ function DestinationForm({
         />
         <FieldError>{errors.currentPassword?.message}</FieldError>
       </Field>
-      {sftpBlocked ? (
+      {type === "sftp" && !sftpKeyReady ? (
         <p className="text-sm text-muted-foreground">
           {t("backups.form.hostKeyRequired")}
         </p>
@@ -730,7 +566,10 @@ function DestinationForm({
       ) : null}
       {operation.jobId ? <WatchedJob id={operation.jobId} /> : null}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={operation.pending || sftpBlocked}>
+        <Button
+          type="submit"
+          disabled={operation.pending || (type === "sftp" && !sftpKeyReady)}
+        >
           {t("backups.form.save")}
         </Button>
         <Button
@@ -761,270 +600,6 @@ type DestinationFieldProps = {
   form: DestinationFormState;
   view: ManagedOffsite;
 };
-
-function LocalDestinationFields({ form, view }: DestinationFieldProps) {
-  const { t } = useTranslation("system");
-  const errors = form.formState.errors;
-  return view.approvedRoots.length === 0 ? (
-    <Alert>
-      <AlertTitle>{t("backups.form.noRootsTitle")}</AlertTitle>
-      <AlertDescription className="grid gap-2">
-        {t("backups.form.noRoots")}
-        <HostCommand command="sudo tilecast-admin backup root approve /mnt/tilecast-backups" />
-      </AlertDescription>
-    </Alert>
-  ) : (
-    <>
-      <Field data-invalid={Boolean(errors.root)}>
-        <FieldLabel htmlFor="offsite-root">{t("backups.form.root")}</FieldLabel>
-        <NativeSelect id="offsite-root" {...form.register("root")}>
-          {view.approvedRoots.map((root) => (
-            <NativeSelectOption key={root} value={root}>
-              {root}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-        <FieldDescription>{t("backups.form.rootHint")}</FieldDescription>
-        <FieldError>{errors.root?.message}</FieldError>
-      </Field>
-      <Field data-invalid={Boolean(errors.directory)}>
-        <FieldLabel htmlFor="offsite-directory">
-          {t("backups.form.directory")}
-        </FieldLabel>
-        <Input id="offsite-directory" {...form.register("directory")} />
-        <FieldError>{errors.directory?.message}</FieldError>
-      </Field>
-    </>
-  );
-}
-
-function SftpDestinationFields({
-  form,
-  view,
-  hostKey,
-  hostKeyConfirmed,
-  scannedEndpoint,
-  endpoint,
-  existingHostKey,
-  existingEndpoint,
-  scanning,
-  scanError,
-  onConfirm,
-  onScan,
-}: DestinationFieldProps & {
-  hostKey?: ManagedHostKey;
-  hostKeyConfirmed: boolean;
-  scannedEndpoint?: string;
-  endpoint: string;
-  existingHostKey?: string;
-  existingEndpoint?: string;
-  scanning: boolean;
-  scanError: unknown;
-  onConfirm: (confirmed: boolean) => void;
-  onScan: () => void;
-}) {
-  const { t } = useTranslation("system");
-  const errors = form.formState.errors;
-  return (
-    <>
-      <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
-        <Field data-invalid={Boolean(errors.host)}>
-          <FieldLabel htmlFor="offsite-host">
-            {t("backups.form.host")}
-          </FieldLabel>
-          <Input
-            id="offsite-host"
-            autoComplete="off"
-            {...form.register("host")}
-          />
-          <FieldError>{errors.host?.message}</FieldError>
-        </Field>
-        <Field data-invalid={Boolean(errors.port)}>
-          <FieldLabel htmlFor="offsite-port">
-            {t("backups.form.port")}
-          </FieldLabel>
-          <Input
-            id="offsite-port"
-            inputMode="numeric"
-            {...form.register("port")}
-          />
-        </Field>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field data-invalid={Boolean(errors.user)}>
-          <FieldLabel htmlFor="offsite-user">
-            {t("backups.form.user")}
-          </FieldLabel>
-          <Input
-            id="offsite-user"
-            autoComplete="off"
-            {...form.register("user")}
-          />
-          <FieldError>{errors.user?.message}</FieldError>
-        </Field>
-        <Field data-invalid={Boolean(errors.path)}>
-          <FieldLabel htmlFor="offsite-path">
-            {t("backups.form.path")}
-          </FieldLabel>
-          <Input id="offsite-path" {...form.register("path")} />
-          <FieldError>{errors.path?.message}</FieldError>
-        </Field>
-      </div>
-      <div className="grid gap-3 rounded-lg bg-muted/40 p-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <KeyRound aria-hidden="true" className="size-4" />
-          <p className="text-sm font-medium">
-            {t("backups.form.hostKeyTitle")}
-          </p>
-        </div>
-        <p className="text-sm text-muted-foreground">
-          {t("backups.form.hostKeyHint")}
-        </p>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="w-fit"
-          disabled={scanning || !form.watch("host")}
-          onClick={onScan}
-        >
-          {t("backups.form.fetchHostKey")}
-        </Button>
-        {scanError ? (
-          <Alert variant="destructive">
-            <AlertDescription>{apiErrorMessage(scanError)}</AlertDescription>
-          </Alert>
-        ) : null}
-        {hostKey && scannedEndpoint === endpoint ? (
-          <div className="grid gap-2 text-sm">
-            <p>
-              {t("backups.form.fingerprint")}{" "}
-              <code className="break-all font-mono text-xs">
-                {hostKey.fingerprint}
-              </code>
-            </p>
-            <label className="flex items-start gap-2">
-              <Checkbox
-                checked={hostKeyConfirmed}
-                onCheckedChange={(checked) => onConfirm(checked === true)}
-              />
-              <span>{t("backups.form.confirmFingerprint")}</span>
-            </label>
-          </div>
-        ) : !hostKey && existingHostKey && existingEndpoint === endpoint ? (
-          <p className="text-sm">
-            {t("backups.form.confirmedFingerprint")}{" "}
-            <code className="break-all font-mono text-xs">
-              {view.hostKeyFingerprint}
-            </code>
-          </p>
-        ) : null}
-        {view.publicKey ? (
-          <div className="grid gap-1 text-sm">
-            <p>{t("backups.form.publicKey")}</p>
-            <code className="block max-w-full overflow-x-auto rounded-md bg-muted px-3 py-2 font-mono text-xs">
-              {view.publicKey}
-            </code>
-          </div>
-        ) : null}
-      </div>
-    </>
-  );
-}
-
-function S3DestinationFields({
-  form,
-  view,
-  replaceS3Key,
-}: DestinationFieldProps & { replaceS3Key: boolean }) {
-  const { t } = useTranslation("system");
-  const errors = form.formState.errors;
-  return (
-    <>
-      <Field data-invalid={Boolean(errors.endpoint)}>
-        <FieldLabel htmlFor="offsite-endpoint">
-          {t("backups.form.endpoint")}
-        </FieldLabel>
-        <Input
-          id="offsite-endpoint"
-          placeholder="https://s3.example.com"
-          {...form.register("endpoint")}
-        />
-        <FieldError>{errors.endpoint?.message}</FieldError>
-      </Field>
-      <Field data-invalid={Boolean(errors.bucket)}>
-        <FieldLabel htmlFor="offsite-bucket">
-          {t("backups.form.bucket")}
-        </FieldLabel>
-        <Input id="offsite-bucket" {...form.register("bucket")} />
-        <FieldError>{errors.bucket?.message}</FieldError>
-      </Field>
-      <Collapsible>
-        <CollapsibleTrigger className="w-fit text-sm font-medium underline-offset-4 hover:underline focus-visible:underline">
-          {t("backups.form.more")}
-        </CollapsibleTrigger>
-        <CollapsibleContent className="mt-3 grid gap-4 sm:grid-cols-2">
-          <Field>
-            <FieldLabel htmlFor="offsite-prefix">
-              {t("backups.form.prefix")}
-            </FieldLabel>
-            <Input id="offsite-prefix" {...form.register("prefix")} />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="offsite-region">
-              {t("backups.form.region")}
-            </FieldLabel>
-            <Input id="offsite-region" {...form.register("region")} />
-          </Field>
-        </CollapsibleContent>
-      </Collapsible>
-      {view.credentialsSet && view.destination?.type === "s3" ? (
-        <Field orientation="horizontal">
-          <Switch
-            id="replace-s3"
-            checked={form.watch("replaceS3Key")}
-            onCheckedChange={(checked) =>
-              form.setValue("replaceS3Key", checked)
-            }
-          />
-          <FieldLabel htmlFor="replace-s3">
-            {t("backups.form.replaceS3Key")}
-          </FieldLabel>
-        </Field>
-      ) : null}
-      {replaceS3Key ? (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field>
-            <FieldLabel htmlFor="offsite-access-key">
-              {t("backups.form.accessKeyId")}
-            </FieldLabel>
-            <Input
-              id="offsite-access-key"
-              autoComplete="off"
-              {...form.register("accessKeyId")}
-            />
-          </Field>
-          <Field data-invalid={Boolean(errors.secretAccessKey)}>
-            <FieldLabel htmlFor="offsite-secret-key">
-              {t("backups.form.secretAccessKey")}
-            </FieldLabel>
-            <Input
-              id="offsite-secret-key"
-              type="password"
-              autoComplete="new-password"
-              {...form.register("secretAccessKey")}
-            />
-            <FieldError>{errors.secretAccessKey?.message}</FieldError>
-          </Field>
-        </div>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          {t("backups.form.s3KeyKept")}
-        </p>
-      )}
-    </>
-  );
-}
 
 function RepositoryPasswordFields({
   form,

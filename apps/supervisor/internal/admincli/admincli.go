@@ -130,6 +130,7 @@ To manage content and screens remotely, use the tilecast CLI or Studio.`,
 		serviceCommand(opts, supervisor.JobRestart, "Restart the managed services", true),
 		repairCommand(opts), jobsCommand(opts), setupCodeCommand(opts), rotateCredentialCommand(opts),
 		networkCommand(opts), updateCommand(opts), supervisorUpdateCommand(opts), backupCommand(opts),
+		adoptCommand(opts), detachCommand(opts), attachCommand(opts), recoveryCommand(opts),
 	)
 	return root
 }

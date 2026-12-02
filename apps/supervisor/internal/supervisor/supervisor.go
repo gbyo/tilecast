@@ -74,6 +74,8 @@ type Paths struct {
 	StateDir   string
 	SecretsDir string
 	RuntimeDir string
+	// ContainerDir receives the files of a return to Tilecast Container.
+	ContainerDir string
 }
 
 // Supervisor is the running service.
@@ -236,10 +238,7 @@ func (s *Supervisor) reconcileJob(origin Origin, afterJob string) (state.Job, er
 		if err := s.RecoverSettings(); err != nil {
 			return err
 		}
-		if err := s.pendingNetworkChange(); err != nil {
-			return err
-		}
-		if err := s.pendingUpdate(); err != nil {
+		if err := s.pendingTransaction(); err != nil {
 			return err
 		}
 		// The recovery may have restored a different desired generation.
@@ -442,6 +441,15 @@ func (s *Supervisor) InterruptUnfinished() error {
 // deployment exists, it waits for Docker and retries transient reconcile
 // failures until recovery succeeds or another maintenance job supersedes it.
 func (s *Supervisor) Recover(ctx context.Context) {
+	// A host transaction that changes which project owns the services
+	// resolves before anything reconciles; it may have no desired
+	// generation yet. A detached installation is never reconciled.
+	if s.resumeHostTransaction(ctx) {
+		return
+	}
+	if installation, err := s.store.Installation(); err == nil && installation.Method == state.MethodDetached {
+		return
+	}
 	if _, err := s.store.Desired(); err != nil {
 		if !errors.Is(err, state.ErrNotFound) {
 			s.logger.Error("read desired deployment for recovery", "error", err)
@@ -555,6 +563,36 @@ func waitRecovery(ctx context.Context, delay time.Duration) bool {
 	case <-timer.C:
 		return ctx.Err() == nil
 	}
+}
+
+// resumeHostTransaction starts the recovery of an interrupted adoption
+// once the Docker Engine answers. It reports whether one was pending.
+func (s *Supervisor) resumeHostTransaction(ctx context.Context) bool {
+	var resume func() error
+	if pending, _ := s.adoptionJournal().Pending(); pending {
+		resume = func() error { _, err := s.resumeAdoption(); return err }
+	} else if pending, _ := s.detachJournal().Pending(); pending {
+		resume = func() error { _, err := s.RecoverDetachNow(Local(RequesterSupervisor)); return err }
+	} else if pending, _ := s.recoveryJournal().Pending(); pending {
+		resume = func() error { _, err := s.RecoverInstallationRestoreNow(Local(RequesterSupervisor)); return err }
+	} else {
+		return false
+	}
+	for ctx.Err() == nil {
+		if _, err := s.engine.Info(ctx); err == nil {
+			if err := resume(); err == nil || !errors.Is(err, jobs.ErrBusy) {
+				if err != nil {
+					s.logger.Error("resume the interrupted host transaction", "error", err)
+				}
+				return true
+			}
+		}
+		select {
+		case <-ctx.Done():
+		case <-time.After(5 * time.Second):
+		}
+	}
+	return true
 }
 
 type progressReporter struct{ report *jobs.Reporter }

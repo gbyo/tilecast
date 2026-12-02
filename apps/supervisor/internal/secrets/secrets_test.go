@@ -201,6 +201,32 @@ func TestReplaceIsLimitedToTheSetupCode(t *testing.T) {
 	}
 }
 
+func TestOffsiteCredentialsCanBeReplacedAndRolledBack(t *testing.T) {
+	store, _ := newStore(t)
+	for _, name := range []string{ResticPassword, ResticKnownHosts, ResticS3} {
+		if err := store.Replace(name, []byte("initial")); err != nil {
+			t.Fatalf("create %s: %v", name, err)
+		}
+		if err := store.Replace(name, []byte("updated")); err != nil {
+			t.Fatalf("replace %s: %v", name, err)
+		}
+		if value, err := store.Read(name); err != nil || string(value) != "updated" {
+			t.Fatalf("read %s: %v", name, err)
+		}
+		if err := store.Remove(name); err != nil || store.Exists(name) {
+			t.Fatalf("remove %s: %v", name, err)
+		}
+	}
+	// The SFTP client identity is created once and not rotated by a
+	// repository configuration change.
+	if err := store.Replace(ResticSSHKey, []byte("new identity")); err == nil {
+		t.Fatal("the restic SSH private key can be replaced")
+	}
+	if err := store.Remove(ResticSSHKey); err == nil {
+		t.Fatal("the restic SSH private key can be removed")
+	}
+}
+
 // Writers racing to create the same secret each use their own temporary
 // file: exactly one wins, every reader sees its value, and nothing is left
 // behind.

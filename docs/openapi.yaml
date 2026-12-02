@@ -446,6 +446,300 @@ paths:
         "409": { description: Setup was already completed (setup_complete) }
         "429":
           { description: Too many incorrect setup codes (setup_code_locked) }
+  /api/v1/setup/recovery/session:
+    post:
+      operationId: openRecoverySession
+      description: >-
+        Public and rate-limited. On a fresh Tilecast Managed installation, checks the one-time setup code without consuming it and opens a first-run recovery session, which lets Studio restore an existing installation instead of creating the first Owner. The Supervisor issues the session token and stores only its hash; it expires after two hours, ends when the restore commits, and works only while the installation is fresh. Send it in the X-Tilecast-Recovery header of the other recovery requests and keep it in memory only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [setupCode]
+              properties:
+                setupCode: { type: string, maxLength: 64 }
+      responses:
+        "201":
+          description: Recovery session opened
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/RecoverySession" }
+        "403":
+          {
+            description: "Code missing, incorrect, or expired (setup_code_required, setup_code_invalid, setup_code_expired)",
+          }
+        "404":
+          {
+            description: "This installation cannot restore another installation (restore_unavailable)",
+          }
+        "409":
+          {
+            description: "Setup was already completed (setup_complete), or the installation is not fresh (restore_unavailable)",
+          }
+        "429":
+          { description: "Too many incorrect setup codes (setup_code_locked)" }
+        "503": { description: "Supervisor unreachable or incompatible" }
+    delete:
+      operationId: endRecoverySession
+      description: Ends the recovery session, for example when the administrator chooses normal setup instead.
+      parameters:
+        - {
+            in: header,
+            name: X-Tilecast-Recovery,
+            required: true,
+            schema: { type: string, pattern: "^tc_recovery_[0-9a-f]{64}$" },
+          }
+      responses:
+        "204": { description: Session ended }
+        "401":
+          {
+            description: "The recovery session is missing, expired, or not valid (recovery_unauthorized)",
+          }
+  /api/v1/setup/recovery/archives:
+    get:
+      operationId: listRecoveryArchives
+      description: >-
+        The archives in the Server backup root of this host, for example one that tilecast-admin recovery import placed there. Studio never uploads an archive.
+      parameters:
+        - {
+            in: header,
+            name: X-Tilecast-Recovery,
+            required: true,
+            schema: { type: string, pattern: "^tc_recovery_[0-9a-f]{64}$" },
+          }
+      responses:
+        "200":
+          description: Local archives
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    {
+                      type: array,
+                      items: { $ref: "#/components/schemas/RecoveryArchive" },
+                    }
+        "401":
+          {
+            description: "The recovery session is missing, expired, or not valid (recovery_unauthorized)",
+          }
+        "503": { description: "Supervisor unreachable or incompatible" }
+  /api/v1/setup/recovery/offsite:
+    get:
+      operationId: getRecoveryOffsite
+      description: The connected off-site repository, if any. Never returns a credential.
+      parameters:
+        - {
+            in: header,
+            name: X-Tilecast-Recovery,
+            required: true,
+            schema: { type: string, pattern: "^tc_recovery_[0-9a-f]{64}$" },
+          }
+      responses:
+        "200":
+          description: Off-site destination
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/ManagedOffsite" }
+        "401":
+          {
+            description: "The recovery session is missing, expired, or not valid (recovery_unauthorized)",
+          }
+    put:
+      operationId: connectRecoveryRepository
+      description: >-
+        Rate-limited. Connects an existing Restic repository with its password. A recovery never creates or prunes a repository. A local destination must use a directory that a local administrator approved with tilecast-admin; an SFTP destination must carry the host key that the administrator confirmed.
+      parameters:
+        - {
+            in: header,
+            name: X-Tilecast-Recovery,
+            required: true,
+            schema: { type: string, pattern: "^tc_recovery_[0-9a-f]{64}$" },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RecoveryRepositoryRequest" }
+      responses:
+        "202":
+          description: Connection job accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/ManagedJob" }
+        "401":
+          {
+            description: "The recovery session is missing, expired, or not valid (recovery_unauthorized)",
+          }
+        "422":
+          {
+            description: "The destination is not valid (invalid_destination, invalid_setting)",
+          }
+        "503": { description: "Supervisor unreachable or Restic unavailable" }
+  /api/v1/setup/recovery/offsite/host-key:
+    post:
+      operationId: scanRecoveryHostKey
+      description: Rate-limited. Reads the host key that an SFTP server presents, for the administrator to compare.
+      parameters:
+        - {
+            in: header,
+            name: X-Tilecast-Recovery,
+            required: true,
+            schema: { type: string, pattern: "^tc_recovery_[0-9a-f]{64}$" },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [host, port]
+              properties:
+                host: { type: string, maxLength: 253 }
+                port: { type: integer, minimum: 1, maximum: 65535 }
+      responses:
+        "200":
+          description: Host key
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/ManagedHostKey" }
+        "401":
+          {
+            description: "The recovery session is missing, expired, or not valid (recovery_unauthorized)",
+          }
+        "422": { description: "Host or port not valid (invalid_setting)" }
+  /api/v1/setup/recovery/installations:
+    get:
+      operationId: listRecoverableInstallations
+      description: >-
+        The installations that the connected repository can restore, from their recovery documents. Never returns a key or credential.
+      parameters:
+        - {
+            in: header,
+            name: X-Tilecast-Recovery,
+            required: true,
+            schema: { type: string, pattern: "^tc_recovery_[0-9a-f]{64}$" },
+          }
+      responses:
+        "200":
+          description: Recoverable installations
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    {
+                      type: array,
+                      items:
+                        {
+                          $ref: "#/components/schemas/RecoverableInstallation",
+                        },
+                    }
+        "401":
+          {
+            description: "The recovery session is missing, expired, or not valid (recovery_unauthorized)",
+          }
+        "409": { description: "No repository is connected (no_destination)" }
+        "502":
+          {
+            description: "The repository could not be read (wrong_password, repository_unreachable, host_key_mismatch)",
+          }
+  /api/v1/setup/recovery/restore:
+    post:
+      operationId: restoreInstallation
+      description: >-
+        Rate-limited. Replaces this fresh installation with a restored one: its identity, accounts, Players, content, and history. Name a local archive by its catalog ID, or an installation of the connected repository. The Server restarts during the restore. When the restore commits, the recovery session ends and Studio signs in with a restored account. Until then, a failure leaves the fresh installation as it was.
+      parameters:
+        - {
+            in: header,
+            name: X-Tilecast-Recovery,
+            required: true,
+            schema: { type: string, pattern: "^tc_recovery_[0-9a-f]{64}$" },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RecoveryRestoreRequest" }
+      responses:
+        "202":
+          description: Restore job accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/ManagedJob" }
+        "401":
+          {
+            description: "The recovery session is missing, expired, or not valid (recovery_unauthorized)",
+          }
+        "404": { description: "The archive does not exist (archive_not_found)" }
+        "409":
+          {
+            description: "The installation is no longer fresh (restore_unavailable), or another host operation is unfinished (transaction_pending)",
+          }
+        "422":
+          {
+            description: "Confirmation missing (confirmation_required) or request not valid (invalid_setting)",
+          }
+  /api/v1/setup/recovery/jobs/{id}:
+    get:
+      operationId: getRecoveryJob
+      description: A restore or repository connection job of this recovery.
+      parameters:
+        - {
+            in: header,
+            name: X-Tilecast-Recovery,
+            required: true,
+            schema: { type: string, pattern: "^tc_recovery_[0-9a-f]{64}$" },
+          }
+        - {
+            in: path,
+            name: id,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+      responses:
+        "200":
+          description: Job
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/ManagedJob" }
+        "401":
+          {
+            description: "The recovery session is missing, expired, or not valid (recovery_unauthorized)",
+          }
+        "404": { description: "The job does not exist (job_not_found)" }
   /api/v1/auth/login:
     post:
       operationId: login
@@ -14831,6 +15125,128 @@ components:
             accessKeyId: { type: string, writeOnly: true }
             secretAccessKey: { type: string, format: password, writeOnly: true }
         currentPassword: { type: string, format: password, writeOnly: true }
+    RecoverySession:
+      type: object
+      additionalProperties: false
+      required: [token, expiresAt]
+      properties:
+        token:
+          {
+            type: string,
+            pattern: "^tc_recovery_[0-9a-f]{64}$",
+            description: Keep in memory only.,
+          }
+        expiresAt: { type: string, format: date-time }
+    RecoveryArchive:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          fileName,
+          kind,
+          status,
+          sizeBytes,
+          archiveSha256,
+          tilecastVersion,
+          schemaVersion,
+          installationId,
+          verification,
+          createdAt,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        fileName: { type: string }
+        kind: { type: string }
+        status: { type: string }
+        sizeBytes: { type: integer, format: int64 }
+        archiveSha256: { type: string }
+        tilecastVersion: { type: string }
+        schemaVersion: { type: integer, format: int64 }
+        installationId: { type: string }
+        verification: { type: string }
+        verifiedAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+    RecoverableInstallation:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          installationId,
+          serverInstallationId,
+          host,
+          recordedAt,
+          serverVersion,
+          publicUrl,
+          archive,
+          archiveSnapshot,
+          archiveTime,
+          reenterCredentials,
+        ]
+      properties:
+        installationId:
+          {
+            type: string,
+            format: uuid,
+            description: The Supervisor identity of the installation.,
+          }
+        serverInstallationId:
+          {
+            type: string,
+            format: uuid,
+            description: The identity that Players and Studio see.,
+          }
+        host: { type: string }
+        recordedAt: { type: string, format: date-time }
+        serverVersion: { type: string }
+        publicUrl: { type: string }
+        archive: { type: string }
+        archiveSnapshot: { type: string }
+        archiveTime: { type: string, format: date-time }
+        sizeBytes: { type: integer, format: int64 }
+        reenterCredentials:
+          type: array
+          items: { type: string }
+          description: Credentials that the restore cannot carry, which an Owner enters again afterwards.
+    RecoveryRepositoryRequest:
+      type: object
+      additionalProperties: false
+      required: [destination, password]
+      properties:
+        destination: { $ref: "#/components/schemas/ManagedBackupDestination" }
+        password: { type: string, format: password, writeOnly: true }
+        s3Key:
+          type: object
+          additionalProperties: false
+          properties:
+            accessKeyId: { type: string, writeOnly: true }
+            secretAccessKey: { type: string, format: password, writeOnly: true }
+    RecoveryRestoreRequest:
+      type: object
+      additionalProperties: false
+      required: [source, confirm]
+      properties:
+        source: { type: string, enum: [local, offsite] }
+        archiveId:
+          {
+            type: string,
+            format: uuid,
+            description: "The local archive, for source local.",
+          }
+        installationId:
+          {
+            type: string,
+            format: uuid,
+            description: "The installation of the repository, for source offsite.",
+          }
+        presentationNetworkKey:
+          type: string
+          format: password
+          writeOnly: true
+          pattern: "^[0-9a-fA-F]{64}$"
+          description: >-
+            For source local only: the TILECAST_PRESENTATION_NETWORK_KEY of the archived installation. Without it, stored Wi-Fi credentials must be entered again.
+        confirm: { type: string, enum: [RESTORE] }
     ManagedHostKey:
       type: object
       additionalProperties: false
@@ -21941,6 +22357,10 @@ components:
           type: boolean
           description: >-
             Present and true while setup is required on an installation that gates first-run setup with a one-time setup code.
+        restoreAvailable:
+          type: boolean
+          description: >-
+            Present and true while a fresh Tilecast Managed installation can restore an existing installation instead of first-run setup.
         authenticated: { type: boolean }
         passkeysAvailable: { type: boolean }
         passkeysUnavailableReason: { type: string }

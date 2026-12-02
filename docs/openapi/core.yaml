@@ -466,6 +466,320 @@ paths:
         "409": { description: Setup was already completed (setup_complete) }
         "429":
           { description: Too many incorrect setup codes (setup_code_locked) }
+  /api/v1/setup/recovery/session:
+    post:
+      operationId: openRecoverySession
+      description: >-
+        Public and rate-limited. On a fresh Tilecast Managed installation,
+        checks the one-time setup code without consuming it and opens a
+        first-run recovery session, which lets Studio restore an existing
+        installation instead of creating the first Owner. The Supervisor
+        issues the session token and stores only its hash; it expires after
+        two hours, ends when the restore commits, and works only while the
+        installation is fresh. Send it in the X-Tilecast-Recovery header of
+        the other recovery requests and keep it in memory only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [setupCode]
+              properties:
+                setupCode: { type: string, maxLength: 64 }
+      responses:
+        "201":
+          description: Recovery session opened
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/RecoverySession" }
+        "403":
+          {
+            description: "Code missing, incorrect, or expired (setup_code_required, setup_code_invalid, setup_code_expired)",
+          }
+        "404":
+          {
+            description: "This installation cannot restore another installation (restore_unavailable)",
+          }
+        "409":
+          {
+            description: "Setup was already completed (setup_complete), or the installation is not fresh (restore_unavailable)",
+          }
+        "429":
+          { description: "Too many incorrect setup codes (setup_code_locked)" }
+        "503": { description: "Supervisor unreachable or incompatible" }
+    delete:
+      operationId: endRecoverySession
+      description: Ends the recovery session, for example when the administrator chooses normal setup instead.
+      parameters:
+        - {
+            in: header,
+            name: X-Tilecast-Recovery,
+            required: true,
+            schema: { type: string, pattern: "^tc_recovery_[0-9a-f]{64}$" },
+          }
+      responses:
+        "204": { description: Session ended }
+        "401":
+          {
+            description: "The recovery session is missing, expired, or not valid (recovery_unauthorized)",
+          }
+  /api/v1/setup/recovery/archives:
+    get:
+      operationId: listRecoveryArchives
+      description: >-
+        The archives in the Server backup root of this host, for example one
+        that tilecast-admin recovery import placed there. Studio never
+        uploads an archive.
+      parameters:
+        - {
+            in: header,
+            name: X-Tilecast-Recovery,
+            required: true,
+            schema: { type: string, pattern: "^tc_recovery_[0-9a-f]{64}$" },
+          }
+      responses:
+        "200":
+          description: Local archives
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    {
+                      type: array,
+                      items: { $ref: "#/components/schemas/RecoveryArchive" },
+                    }
+        "401":
+          {
+            description: "The recovery session is missing, expired, or not valid (recovery_unauthorized)",
+          }
+        "503": { description: "Supervisor unreachable or incompatible" }
+  /api/v1/setup/recovery/offsite:
+    get:
+      operationId: getRecoveryOffsite
+      description: The connected off-site repository, if any. Never returns a credential.
+      parameters:
+        - {
+            in: header,
+            name: X-Tilecast-Recovery,
+            required: true,
+            schema: { type: string, pattern: "^tc_recovery_[0-9a-f]{64}$" },
+          }
+      responses:
+        "200":
+          description: Off-site destination
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/ManagedOffsite" }
+        "401":
+          {
+            description: "The recovery session is missing, expired, or not valid (recovery_unauthorized)",
+          }
+    put:
+      operationId: connectRecoveryRepository
+      description: >-
+        Rate-limited. Connects an existing Restic repository with its
+        password. A recovery never creates or prunes a repository. A local
+        destination must use a directory that a local administrator
+        approved with tilecast-admin; an SFTP destination must carry the
+        host key that the administrator confirmed.
+      parameters:
+        - {
+            in: header,
+            name: X-Tilecast-Recovery,
+            required: true,
+            schema: { type: string, pattern: "^tc_recovery_[0-9a-f]{64}$" },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RecoveryRepositoryRequest" }
+      responses:
+        "202":
+          description: Connection job accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/ManagedJob" }
+        "401":
+          {
+            description: "The recovery session is missing, expired, or not valid (recovery_unauthorized)",
+          }
+        "422":
+          {
+            description: "The destination is not valid (invalid_destination, invalid_setting)",
+          }
+        "503": { description: "Supervisor unreachable or Restic unavailable" }
+  /api/v1/setup/recovery/offsite/host-key:
+    post:
+      operationId: scanRecoveryHostKey
+      description: Rate-limited. Reads the host key that an SFTP server presents, for the administrator to compare.
+      parameters:
+        - {
+            in: header,
+            name: X-Tilecast-Recovery,
+            required: true,
+            schema: { type: string, pattern: "^tc_recovery_[0-9a-f]{64}$" },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [host, port]
+              properties:
+                host: { type: string, maxLength: 253 }
+                port: { type: integer, minimum: 1, maximum: 65535 }
+      responses:
+        "200":
+          description: Host key
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/ManagedHostKey" }
+        "401":
+          {
+            description: "The recovery session is missing, expired, or not valid (recovery_unauthorized)",
+          }
+        "422": { description: "Host or port not valid (invalid_setting)" }
+  /api/v1/setup/recovery/installations:
+    get:
+      operationId: listRecoverableInstallations
+      description: >-
+        The installations that the connected repository can restore, from
+        their recovery documents. Never returns a key or credential.
+      parameters:
+        - {
+            in: header,
+            name: X-Tilecast-Recovery,
+            required: true,
+            schema: { type: string, pattern: "^tc_recovery_[0-9a-f]{64}$" },
+          }
+      responses:
+        "200":
+          description: Recoverable installations
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    {
+                      type: array,
+                      items:
+                        {
+                          $ref: "#/components/schemas/RecoverableInstallation",
+                        },
+                    }
+        "401":
+          {
+            description: "The recovery session is missing, expired, or not valid (recovery_unauthorized)",
+          }
+        "409": { description: "No repository is connected (no_destination)" }
+        "502":
+          {
+            description: "The repository could not be read (wrong_password, repository_unreachable, host_key_mismatch)",
+          }
+  /api/v1/setup/recovery/restore:
+    post:
+      operationId: restoreInstallation
+      description: >-
+        Rate-limited. Replaces this fresh installation with a restored one:
+        its identity, accounts, Players, content, and history. Name a local
+        archive by its catalog ID, or an installation of the connected
+        repository. The Server restarts during the restore. When the
+        restore commits, the recovery session ends and Studio signs in with
+        a restored account. Until then, a failure leaves the fresh
+        installation as it was.
+      parameters:
+        - {
+            in: header,
+            name: X-Tilecast-Recovery,
+            required: true,
+            schema: { type: string, pattern: "^tc_recovery_[0-9a-f]{64}$" },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RecoveryRestoreRequest" }
+      responses:
+        "202":
+          description: Restore job accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/ManagedJob" }
+        "401":
+          {
+            description: "The recovery session is missing, expired, or not valid (recovery_unauthorized)",
+          }
+        "404": { description: "The archive does not exist (archive_not_found)" }
+        "409":
+          {
+            description: "The installation is no longer fresh (restore_unavailable), or another host operation is unfinished (transaction_pending)",
+          }
+        "422":
+          {
+            description: "Confirmation missing (confirmation_required) or request not valid (invalid_setting)",
+          }
+  /api/v1/setup/recovery/jobs/{id}:
+    get:
+      operationId: getRecoveryJob
+      description: A restore or repository connection job of this recovery.
+      parameters:
+        - {
+            in: header,
+            name: X-Tilecast-Recovery,
+            required: true,
+            schema: { type: string, pattern: "^tc_recovery_[0-9a-f]{64}$" },
+          }
+        - {
+            in: path,
+            name: id,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+      responses:
+        "200":
+          description: Job
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/ManagedJob" }
+        "401":
+          {
+            description: "The recovery session is missing, expired, or not valid (recovery_unauthorized)",
+          }
+        "404": { description: "The job does not exist (job_not_found)" }
   /api/v1/auth/login:
     post:
       operationId: login
@@ -10455,14 +10769,20 @@ paths:
                   data: { $ref: "#/components/schemas/ManagedUpdates" }
         "401": { description: "Dashboard authentication required" }
         "403": { description: "system.manage or a Studio session is required" }
-        "409": { description: "Not a Tilecast Managed installation (not_managed)" }
+        "409":
+          { description: "Not a Tilecast Managed installation (not_managed)" }
         "503": { description: "Supervisor unreachable or incompatible" }
   /api/v1/system/managed/updates/check:
     post:
       operationId: checkManagedUpdates
       security: [{ sessionCookie: [] }]
       parameters:
-        - { in: header, name: X-CSRF-Token, required: true, schema: { type: string } }
+        - {
+            in: header,
+            name: X-CSRF-Token,
+            required: true,
+            schema: { type: string },
+          }
       description: >-
         Owner only, with CSRF. Refreshes the signed release metadata (The
         Update Framework) and assesses the release the policy selects. It
@@ -10484,15 +10804,24 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/ManagedUpdateCheck" }
         "401": { description: "Dashboard authentication required" }
-        "403": { description: "Owner, system.manage, a Studio session, and CSRF are required" }
-        "429": { description: "The check ran recently (maintenance_rate_limited)" }
+        "403":
+          {
+            description: "Owner, system.manage, a Studio session, and CSRF are required",
+          }
+        "429":
+          { description: "The check ran recently (maintenance_rate_limited)" }
         "503": { description: "Supervisor unreachable or incompatible" }
   /api/v1/system/managed/updates/plan:
     post:
       operationId: planManagedUpdate
       security: [{ sessionCookie: [] }]
       parameters:
-        - { in: header, name: X-CSRF-Token, required: true, schema: { type: string } }
+        - {
+            in: header,
+            name: X-CSRF-Token,
+            required: true,
+            schema: { type: string },
+          }
       description: >-
         Owner only, with CSRF. Verifies the selected release, its Server image
         attestation, and the host, and says what an update would do. Changes
@@ -10506,7 +10835,11 @@ paths:
               type: object
               additionalProperties: false
               properties:
-                version: { type: string, description: A release version such as 0.29.0 or 0.29.0-beta.1 }
+                version:
+                  {
+                    type: string,
+                    description: A release version such as 0.29.0 or 0.29.0-beta.1,
+                  }
       responses:
         "200":
           description: Update plan
@@ -10518,16 +10851,27 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/ManagedUpdatePlan" }
         "401": { description: "Dashboard authentication required" }
-        "403": { description: "Owner, system.manage, a Studio session, and CSRF are required" }
+        "403":
+          {
+            description: "Owner, system.manage, a Studio session, and CSRF are required",
+          }
         "409": { description: "The available update changed (update_changed)" }
-        "422": { description: "The version is not a release version (invalid_setting)" }
+        "422":
+          {
+            description: "The version is not a release version (invalid_setting)",
+          }
         "503": { description: "Supervisor unreachable or incompatible" }
   /api/v1/system/managed/updates/install:
     post:
       operationId: installManagedUpdate
       security: [{ sessionCookie: [] }]
       parameters:
-        - { in: header, name: X-CSRF-Token, required: true, schema: { type: string } }
+        - {
+            in: header,
+            name: X-CSRF-Token,
+            required: true,
+            schema: { type: string },
+          }
       description: >-
         Owner only, with CSRF and the current password. Starts a Server update
         to the release the policy selects. The Supervisor resolves every image
@@ -10556,18 +10900,38 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/ManagedJob" }
-        "401": { description: "Dashboard authentication or the current password is required (reauthentication_required)" }
-        "403": { description: "Owner, system.manage, a Studio session, and CSRF are required" }
-        "409": { description: "Another operation runs, or an update needs recovery (update_pending), or the update changed" }
-        "422": { description: "The version is not a release version (invalid_setting)" }
-        "429": { description: "The operation ran recently (maintenance_rate_limited)" }
+        "401":
+          {
+            description: "Dashboard authentication or the current password is required (reauthentication_required)",
+          }
+        "403":
+          {
+            description: "Owner, system.manage, a Studio session, and CSRF are required",
+          }
+        "409":
+          {
+            description: "Another operation runs, or an update needs recovery (update_pending), or the update changed",
+          }
+        "422":
+          {
+            description: "The version is not a release version (invalid_setting)",
+          }
+        "429":
+          {
+            description: "The operation ran recently (maintenance_rate_limited)",
+          }
         "503": { description: "Supervisor unreachable or incompatible" }
   /api/v1/system/managed/updates/policy:
     put:
       operationId: setManagedUpdatePolicy
       security: [{ sessionCookie: [] }]
       parameters:
-        - { in: header, name: X-CSRF-Token, required: true, schema: { type: string } }
+        - {
+            in: header,
+            name: X-CSRF-Token,
+            required: true,
+            schema: { type: string },
+          }
       description: >-
         Owner only, with CSRF. Chooses the release channel, an optional pin,
         and automatic checks. Installs nothing. A pin older than the installed
@@ -10595,7 +10959,10 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/ManagedUpdatePolicy" }
         "401": { description: "Dashboard authentication required" }
-        "403": { description: "Owner, system.manage, a Studio session, and CSRF are required" }
+        "403":
+          {
+            description: "Owner, system.manage, a Studio session, and CSRF are required",
+          }
         "422": { description: "Invalid channel or pin (invalid_setting)" }
         "503": { description: "Supervisor unreachable or incompatible" }
   /api/v1/system/managed/updates/recover:
@@ -10603,7 +10970,12 @@ paths:
       operationId: recoverManagedUpdate
       security: [{ sessionCookie: [] }]
       parameters:
-        - { in: header, name: X-CSRF-Token, required: true, schema: { type: string } }
+        - {
+            in: header,
+            name: X-CSRF-Token,
+            required: true,
+            schema: { type: string },
+          }
       description: >-
         Owner only, with CSRF and the current password. Resumes the recorded
         update transaction from the phase it reached. It takes no target and
@@ -10628,8 +11000,14 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/ManagedJob" }
-        "401": { description: "Dashboard authentication or the current password is required" }
-        "403": { description: "Owner, system.manage, a Studio session, and CSRF are required" }
+        "401":
+          {
+            description: "Dashboard authentication or the current password is required",
+          }
+        "403":
+          {
+            description: "Owner, system.manage, a Studio session, and CSRF are required",
+          }
         "404": { description: "No update needs recovery (no_update_recovery)" }
         "503": { description: "Supervisor unreachable or incompatible" }
   /api/v1/system/managed/supervisor-update:
@@ -10637,7 +11015,12 @@ paths:
       operationId: updateManagedSupervisor
       security: [{ sessionCookie: [] }]
       parameters:
-        - { in: header, name: X-CSRF-Token, required: true, schema: { type: string } }
+        - {
+            in: header,
+            name: X-CSRF-Token,
+            required: true,
+            schema: { type: string },
+          }
       description: >-
         Owner only, with CSRF and the current password. Installs the
         Supervisor package of a listed release with dpkg through the update
@@ -10663,8 +11046,14 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/ManagedJob" }
-        "401": { description: "Dashboard authentication or the current password is required" }
-        "403": { description: "Owner, system.manage, a Studio session, and CSRF are required" }
+        "401":
+          {
+            description: "Dashboard authentication or the current password is required",
+          }
+        "403":
+          {
+            description: "Owner, system.manage, a Studio session, and CSRF are required",
+          }
         "409": { description: "An update is in progress (update_pending)" }
         "503": { description: "Supervisor unreachable or incompatible" }
   /api/v1/system/managed/backups/recovery-points:
@@ -10681,9 +11070,17 @@ paths:
                 type: object
                 required: [data]
                 properties:
-                  data: { type: array, items: { $ref: "#/components/schemas/ManagedUpdateResult" } }
+                  data:
+                    {
+                      type: array,
+                      items:
+                        { $ref: "#/components/schemas/ManagedUpdateResult" },
+                    }
         "401": { description: "Dashboard authentication required" }
-        "403": { description: "system.backups, the Owner role, and a Studio session are required" }
+        "403":
+          {
+            description: "system.backups, the Owner role, and a Studio session are required",
+          }
         "503": { description: "Supervisor unreachable or incompatible" }
   /api/v1/system/managed/backups/offsite:
     get:
@@ -10704,13 +11101,21 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/ManagedOffsite" }
         "401": { description: "Dashboard authentication required" }
-        "403": { description: "system.backups, the Owner role, and a Studio session are required" }
+        "403":
+          {
+            description: "system.backups, the Owner role, and a Studio session are required",
+          }
         "503": { description: "Supervisor unreachable or incompatible" }
     put:
       operationId: configureManagedOffsite
       security: [{ sessionCookie: [] }]
       parameters:
-        - { in: header, name: X-CSRF-Token, required: true, schema: { type: string } }
+        - {
+            in: header,
+            name: X-CSRF-Token,
+            required: true,
+            schema: { type: string },
+          }
       description: >-
         Owner only, with system.backups, CSRF, and the current password.
         Validates the destination, stores the write-only credentials, opens
@@ -10733,16 +11138,28 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/ManagedJob" }
-        "401": { description: "Dashboard authentication or the current password is required" }
-        "403": { description: "system.backups, the Owner role, a Studio session, and CSRF are required" }
-        "422": { description: "The destination is not valid (invalid_destination)" }
+        "401":
+          {
+            description: "Dashboard authentication or the current password is required",
+          }
+        "403":
+          {
+            description: "system.backups, the Owner role, a Studio session, and CSRF are required",
+          }
+        "422":
+          { description: "The destination is not valid (invalid_destination)" }
         "503": { description: "Supervisor unreachable or Restic unavailable" }
   /api/v1/system/managed/backups/offsite/host-key:
     post:
       operationId: scanManagedOffsiteHostKey
       security: [{ sessionCookie: [] }]
       parameters:
-        - { in: header, name: X-CSRF-Token, required: true, schema: { type: string } }
+        - {
+            in: header,
+            name: X-CSRF-Token,
+            required: true,
+            schema: { type: string },
+          }
       description: >-
         Owner only, with system.backups and CSRF. Reads the host key an SFTP
         server presents, for the Owner to compare with the server. Loopback,
@@ -10769,15 +11186,27 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/ManagedHostKey" }
         "401": { description: "Dashboard authentication required" }
-        "403": { description: "system.backups, the Owner role, a Studio session, and CSRF are required" }
-        "422": { description: "The address is not allowed (invalid_destination)" }
-        "502": { description: "The server could not be reached (destination_unreachable)" }
+        "403":
+          {
+            description: "system.backups, the Owner role, a Studio session, and CSRF are required",
+          }
+        "422":
+          { description: "The address is not allowed (invalid_destination)" }
+        "502":
+          {
+            description: "The server could not be reached (destination_unreachable)",
+          }
   /api/v1/system/managed/backups/offsite/copy:
     post:
       operationId: copyManagedBackupOffsite
       security: [{ sessionCookie: [] }]
       parameters:
-        - { in: header, name: X-CSRF-Token, required: true, schema: { type: string } }
+        - {
+            in: header,
+            name: X-CSRF-Token,
+            required: true,
+            schema: { type: string },
+          }
       description: >-
         Owner only, with system.backups and CSRF. Copies a complete archive
         of the backup catalog and the recovery material to the off-site
@@ -10804,7 +11233,10 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/ManagedJob" }
         "401": { description: "Dashboard authentication required" }
-        "403": { description: "system.backups, the Owner role, a Studio session, and CSRF are required" }
+        "403":
+          {
+            description: "system.backups, the Owner role, a Studio session, and CSRF are required",
+          }
         "404": { description: "The backup does not exist (backup_not_found)" }
         "409": { description: "No destination, or the backup is not complete" }
   /api/v1/system/managed/backups/offsite/check:
@@ -10812,7 +11244,12 @@ paths:
       operationId: checkManagedOffsite
       security: [{ sessionCookie: [] }]
       parameters:
-        - { in: header, name: X-CSRF-Token, required: true, schema: { type: string } }
+        - {
+            in: header,
+            name: X-CSRF-Token,
+            required: true,
+            schema: { type: string },
+          }
       description: >-
         Owner only, with system.backups and CSRF. Checks the repository
         structure, or with full also reads and verifies every data blob.
@@ -10836,7 +11273,10 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/ManagedJob" }
         "401": { description: "Dashboard authentication required" }
-        "403": { description: "system.backups, the Owner role, a Studio session, and CSRF are required" }
+        "403":
+          {
+            description: "system.backups, the Owner role, a Studio session, and CSRF are required",
+          }
         "409": { description: "No destination is configured (no_destination)" }
   /api/v1/system/managed/backups/offsite/snapshots:
     get:
@@ -10852,9 +11292,17 @@ paths:
                 type: object
                 required: [data]
                 properties:
-                  data: { type: array, items: { $ref: "#/components/schemas/ManagedOffsiteSnapshot" } }
+                  data:
+                    {
+                      type: array,
+                      items:
+                        { $ref: "#/components/schemas/ManagedOffsiteSnapshot" },
+                    }
         "401": { description: "Dashboard authentication required" }
-        "403": { description: "system.backups, the Owner role, and a Studio session are required" }
+        "403":
+          {
+            description: "system.backups, the Owner role, and a Studio session are required",
+          }
         "409": { description: "No destination is configured (no_destination)" }
         "502": { description: "The repository could not be read" }
   /api/v1/system/managed/backups/offsite/snapshots/{id}/stage:
@@ -10862,8 +11310,18 @@ paths:
       operationId: stageManagedOffsiteSnapshot
       security: [{ sessionCookie: [] }]
       parameters:
-        - { in: path, name: id, required: true, schema: { type: string, pattern: "^[0-9a-f]{64}$" } }
-        - { in: header, name: X-CSRF-Token, required: true, schema: { type: string } }
+        - {
+            in: path,
+            name: id,
+            required: true,
+            schema: { type: string, pattern: "^[0-9a-f]{64}$" },
+          }
+        - {
+            in: header,
+            name: X-CSRF-Token,
+            required: true,
+            schema: { type: string },
+          }
       description: >-
         Owner only, with system.backups and CSRF. Downloads an archive
         snapshot of this installation into the backup root and verifies it.
@@ -10885,14 +11343,23 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/ManagedJob" }
         "401": { description: "Dashboard authentication required" }
-        "403": { description: "system.backups, the Owner role, a Studio session, and CSRF are required" }
-        "404": { description: "The snapshot does not exist (snapshot_not_found)" }
+        "403":
+          {
+            description: "system.backups, the Owner role, a Studio session, and CSRF are required",
+          }
+        "404":
+          { description: "The snapshot does not exist (snapshot_not_found)" }
   /api/v1/system/managed/backups/offsite/prune:
     post:
       operationId: pruneManagedOffsite
       security: [{ sessionCookie: [] }]
       parameters:
-        - { in: header, name: X-CSRF-Token, required: true, schema: { type: string } }
+        - {
+            in: header,
+            name: X-CSRF-Token,
+            required: true,
+            schema: { type: string },
+          }
       description: >-
         Owner only, with system.backups and CSRF. Applies retention to the
         snapshots of this installation only and removes unreferenced data.
@@ -10912,7 +11379,10 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/ManagedJob" }
         "401": { description: "Dashboard authentication required" }
-        "403": { description: "system.backups, the Owner role, a Studio session, and CSRF are required" }
+        "403":
+          {
+            description: "system.backups, the Owner role, a Studio session, and CSRF are required",
+          }
         "409": { description: "No destination is configured (no_destination)" }
   /api/v1/system/mosaic:
     get:
@@ -14216,7 +14686,11 @@ components:
         version: { type: string }
         channel: { type: string, enum: [stable, beta] }
         releaseCommit: { type: string }
-        serverCommit: { type: string, description: The originating build commit of the Server image. It differs from releaseCommit when the release inherits the image. }
+        serverCommit:
+          {
+            type: string,
+            description: The originating build commit of the Server image. It differs from releaseCommit when the release inherits the image.,
+          }
         verified: { type: boolean }
         generation: { type: integer, format: int64 }
     ManagedUpdatePolicy:
@@ -14233,25 +14707,63 @@ components:
       additionalProperties: false
       required: [code, detail]
       properties:
-        code: { type: string, description: "For example downgrade, minimum_upgrade, deployment_schema, supervisor_protocol, architecture, proxy_image_missing, tunnel_image_missing, postgres_major, beta" }
+        code:
+          {
+            type: string,
+            description: "For example downgrade, minimum_upgrade, deployment_schema, supervisor_protocol, architecture, proxy_image_missing, tunnel_image_missing, postgres_major, beta",
+          }
         detail: { type: string }
     ManagedReleaseAssessment:
       type: object
       additionalProperties: false
-      required: [version, channel, newer, installable, requiresSupervisor, blockers, warnings, changes]
+      required:
+        [
+          version,
+          channel,
+          newer,
+          installable,
+          requiresSupervisor,
+          blockers,
+          warnings,
+          changes,
+        ]
       properties:
         version: { type: string }
         channel: { type: string }
         newer: { type: boolean }
-        installable: { type: boolean, description: True only when the release is newer and nothing blocks it. }
+        installable:
+          {
+            type: boolean,
+            description: True only when the release is newer and nothing blocks it.,
+          }
         requiresSupervisor: { type: boolean }
-        blockers: { type: array, items: { $ref: "#/components/schemas/ManagedRequirement" } }
-        warnings: { type: array, items: { $ref: "#/components/schemas/ManagedRequirement" } }
-        changes: { type: array, items: { type: string, enum: [server, postgres, proxy, tunnel] } }
+        blockers:
+          {
+            type: array,
+            items: { $ref: "#/components/schemas/ManagedRequirement" },
+          }
+        warnings:
+          {
+            type: array,
+            items: { $ref: "#/components/schemas/ManagedRequirement" },
+          }
+        changes:
+          {
+            type: array,
+            items: { type: string, enum: [server, postgres, proxy, tunnel] },
+          }
     ManagedAvailableRelease:
       type: object
       additionalProperties: false
-      required: [version, channel, releaseCommit, serverCommit, inheritedServer, assessment]
+      required:
+        [
+          version,
+          channel,
+          releaseCommit,
+          serverCommit,
+          inheritedServer,
+          assessment,
+        ]
       properties:
         version: { type: string }
         channel: { type: string }
@@ -14263,7 +14775,11 @@ components:
           additionalProperties: false
           required: [summary, url]
           properties:
-            summary: { type: string, description: Plain text from the signed inventory. Never render it as HTML. }
+            summary:
+              {
+                type: string,
+                description: Plain text from the signed inventory. Never render it as HTML.,
+              }
             url: { type: string, format: uri }
         assessment: { $ref: "#/components/schemas/ManagedReleaseAssessment" }
         supervisor: { $ref: "#/components/schemas/ManagedSupervisorPackage" }
@@ -14281,7 +14797,11 @@ components:
       additionalProperties: false
       required: [code, message]
       properties:
-        code: { type: string, description: "release_not_configured, metadata_expired, metadata_unavailable, unknown_release, verification_failed, or provenance_failed" }
+        code:
+          {
+            type: string,
+            description: "release_not_configured, metadata_expired, metadata_unavailable, unknown_release, verification_failed, or provenance_failed",
+          }
         message: { type: string }
     ManagedUpdateCheck:
       type: object
@@ -14298,7 +14818,8 @@ components:
     ManagedRecoveryPoint:
       type: object
       additionalProperties: false
-      required: [archive, sizeBytes, schemaVersion, serverVersion, createdAt, protected]
+      required:
+        [archive, sizeBytes, schemaVersion, serverVersion, createdAt, protected]
       properties:
         archive: { type: string }
         sizeBytes: { type: integer, format: int64 }
@@ -14306,7 +14827,11 @@ components:
         serverVersion: { type: string }
         createdAt: { type: string, format: date-time }
         verifiedAt: { type: string, format: date-time }
-        protected: { type: boolean, description: The Supervisor keeps a verified copy outside the Server volume. }
+        protected:
+          {
+            type: boolean,
+            description: The Supervisor keeps a verified copy outside the Server volume.,
+          }
     ManagedUpdateTransaction:
       type: object
       additionalProperties: false
@@ -14334,7 +14859,19 @@ components:
         jobId: { type: string }
         from: { type: string }
         to: { type: string }
-        result: { type: string, enum: [committed, rolled-back, failed, interrupted, rollback-failed, in-progress] }
+        result:
+          {
+            type: string,
+            enum:
+              [
+                committed,
+                rolled-back,
+                failed,
+                interrupted,
+                rollback-failed,
+                in-progress,
+              ],
+          }
         code: { type: string }
         message: { type: string }
         recoveryPoint: { $ref: "#/components/schemas/ManagedRecoveryPoint" }
@@ -14358,7 +14895,8 @@ components:
           properties:
             from: { type: string }
             to: { type: string }
-            result: { type: string, enum: [succeeded, rolled-back, rollback-failed] }
+            result:
+              { type: string, enum: [succeeded, rolled-back, rollback-failed] }
             code: { type: string }
             message: { type: string }
             finishedAt: { type: string, format: date-time }
@@ -14371,13 +14909,22 @@ components:
         policy: { $ref: "#/components/schemas/ManagedUpdatePolicy" }
         check: { $ref: "#/components/schemas/ManagedUpdateCheck" }
         pending: { $ref: "#/components/schemas/ManagedUpdateTransaction" }
-        history: { type: array, items: { $ref: "#/components/schemas/ManagedUpdateResult" } }
+        history:
+          {
+            type: array,
+            items: { $ref: "#/components/schemas/ManagedUpdateResult" },
+          }
         supervisor: { $ref: "#/components/schemas/ManagedSupervisorUpdate" }
-        configured: { type: boolean, description: False for a build without a release trust anchor. }
+        configured:
+          {
+            type: boolean,
+            description: False for a build without a release trust anchor.,
+          }
     ManagedUpdatePlan:
       type: object
       additionalProperties: false
-      required: [installed, installable, checks, recoveryEstimateBytes, restarts]
+      required:
+        [installed, installable, checks, recoveryEstimateBytes, restarts]
       properties:
         installed: { $ref: "#/components/schemas/ManagedInstalledRelease" }
         target: { $ref: "#/components/schemas/ManagedAvailableRelease" }
@@ -14406,7 +14953,11 @@ components:
           additionalProperties: false
           required: [root, directory]
           properties:
-            root: { type: string, description: A directory a local administrator approved }
+            root:
+              {
+                type: string,
+                description: A directory a local administrator approved,
+              }
             directory: { type: string, pattern: "^[a-z0-9][a-z0-9-]{0,62}$" }
         sftp:
           type: object
@@ -14417,13 +14968,18 @@ components:
             port: { type: integer, minimum: 1, maximum: 65535 }
             user: { type: string }
             path: { type: string }
-            hostKey: { type: string, description: The confirmed public host key in authorized_keys format }
+            hostKey:
+              {
+                type: string,
+                description: The confirmed public host key in authorized_keys format,
+              }
         s3:
           type: object
           additionalProperties: false
           required: [endpoint, bucket]
           properties:
-            endpoint: { type: string, format: uri, description: An https origin }
+            endpoint:
+              { type: string, format: uri, description: An https origin }
             bucket: { type: string }
             prefix: { type: string }
             region: { type: string }
@@ -14438,7 +14994,18 @@ components:
     ManagedOffsite:
       type: object
       additionalProperties: false
-      required: [configured, retention, automaticCopies, passwordSet, credentialsSet, approvedRoots, resticAvailable, status, sameDisk]
+      required:
+        [
+          configured,
+          retention,
+          automaticCopies,
+          passwordSet,
+          credentialsSet,
+          approvedRoots,
+          resticAvailable,
+          status,
+          sameDisk,
+        ]
       properties:
         configured: { type: boolean }
         destination: { $ref: "#/components/schemas/ManagedBackupDestination" }
@@ -14448,29 +15015,56 @@ components:
         automaticCopies: { type: boolean }
         passwordSet: { type: boolean }
         credentialsSet: { type: boolean }
-        publicKey: { type: string, description: The SSH public key to authorize on an SFTP server }
+        publicKey:
+          {
+            type: string,
+            description: The SSH public key to authorize on an SFTP server,
+          }
         hostKeyFingerprint: { type: string }
         approvedRoots: { type: array, items: { type: string } }
         resticVersion: { type: string }
         resticAvailable: { type: boolean }
-        sameDisk: { type: boolean, description: The local repository shares the disk of the Docker data and does not survive a disk failure. }
-        status: { type: object, additionalProperties: true, description: "The last copy, check, recovery material, failure, and retention." }
+        sameDisk:
+          {
+            type: boolean,
+            description: The local repository shares the disk of the Docker data and does not survive a disk failure.,
+          }
+        status:
+          {
+            type: object,
+            additionalProperties: true,
+            description: "The last copy, check, recovery material, failure, and retention.",
+          }
     ManagedOffsiteChangeRequest:
       type: object
       additionalProperties: false
-      required: [destination, retention, automaticCopies, create, password, s3Key, currentPassword]
+      required:
+        [
+          destination,
+          retention,
+          automaticCopies,
+          create,
+          password,
+          s3Key,
+          currentPassword,
+        ]
       properties:
         destination: { $ref: "#/components/schemas/ManagedBackupDestination" }
         retention: { $ref: "#/components/schemas/ManagedRetention" }
         automaticCopies: { type: boolean }
-        create: { type: boolean, description: Create a repository when the location has none. }
+        create:
+          {
+            type: boolean,
+            description: Create a repository when the location has none.,
+          }
         password:
           type: object
           additionalProperties: false
           required: [action]
           properties:
             action: { type: string, enum: [keep, replace] }
-            value: { type: string, format: password, writeOnly: true, minLength: 16 }
+            value:
+              { type: string, format: password, writeOnly: true, minLength: 16 }
         s3Key:
           type: object
           additionalProperties: false
@@ -14480,6 +15074,130 @@ components:
             accessKeyId: { type: string, writeOnly: true }
             secretAccessKey: { type: string, format: password, writeOnly: true }
         currentPassword: { type: string, format: password, writeOnly: true }
+    RecoverySession:
+      type: object
+      additionalProperties: false
+      required: [token, expiresAt]
+      properties:
+        token:
+          {
+            type: string,
+            pattern: "^tc_recovery_[0-9a-f]{64}$",
+            description: Keep in memory only.,
+          }
+        expiresAt: { type: string, format: date-time }
+    RecoveryArchive:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          fileName,
+          kind,
+          status,
+          sizeBytes,
+          archiveSha256,
+          tilecastVersion,
+          schemaVersion,
+          installationId,
+          verification,
+          createdAt,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        fileName: { type: string }
+        kind: { type: string }
+        status: { type: string }
+        sizeBytes: { type: integer, format: int64 }
+        archiveSha256: { type: string }
+        tilecastVersion: { type: string }
+        schemaVersion: { type: integer, format: int64 }
+        installationId: { type: string }
+        verification: { type: string }
+        verifiedAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+    RecoverableInstallation:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          installationId,
+          serverInstallationId,
+          host,
+          recordedAt,
+          serverVersion,
+          publicUrl,
+          archive,
+          archiveSnapshot,
+          archiveTime,
+          reenterCredentials,
+        ]
+      properties:
+        installationId:
+          {
+            type: string,
+            format: uuid,
+            description: The Supervisor identity of the installation.,
+          }
+        serverInstallationId:
+          {
+            type: string,
+            format: uuid,
+            description: The identity that Players and Studio see.,
+          }
+        host: { type: string }
+        recordedAt: { type: string, format: date-time }
+        serverVersion: { type: string }
+        publicUrl: { type: string }
+        archive: { type: string }
+        archiveSnapshot: { type: string }
+        archiveTime: { type: string, format: date-time }
+        sizeBytes: { type: integer, format: int64 }
+        reenterCredentials:
+          type: array
+          items: { type: string }
+          description: Credentials that the restore cannot carry, which an Owner enters again afterwards.
+    RecoveryRepositoryRequest:
+      type: object
+      additionalProperties: false
+      required: [destination, password]
+      properties:
+        destination: { $ref: "#/components/schemas/ManagedBackupDestination" }
+        password: { type: string, format: password, writeOnly: true }
+        s3Key:
+          type: object
+          additionalProperties: false
+          properties:
+            accessKeyId: { type: string, writeOnly: true }
+            secretAccessKey: { type: string, format: password, writeOnly: true }
+    RecoveryRestoreRequest:
+      type: object
+      additionalProperties: false
+      required: [source, confirm]
+      properties:
+        source: { type: string, enum: [local, offsite] }
+        archiveId:
+          {
+            type: string,
+            format: uuid,
+            description: "The local archive, for source local.",
+          }
+        installationId:
+          {
+            type: string,
+            format: uuid,
+            description: "The installation of the repository, for source offsite.",
+          }
+        presentationNetworkKey:
+          type: string
+          format: password
+          writeOnly: true
+          pattern: "^[0-9a-fA-F]{64}$"
+          description: >-
+            For source local only: the TILECAST_PRESENTATION_NETWORK_KEY of
+            the archived installation. Without it, stored Wi-Fi credentials
+            must be entered again.
+        confirm: { type: string, enum: [RESTORE] }
     ManagedHostKey:
       type: object
       additionalProperties: false
@@ -21690,6 +22408,11 @@ components:
           description: >-
             Present and true while setup is required on an installation that
             gates first-run setup with a one-time setup code.
+        restoreAvailable:
+          type: boolean
+          description: >-
+            Present and true while a fresh Tilecast Managed installation can
+            restore an existing installation instead of first-run setup.
         authenticated: { type: boolean }
         passkeysAvailable: { type: boolean }
         passkeysUnavailableReason: { type: string }
