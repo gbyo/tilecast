@@ -512,7 +512,7 @@
     "validation": {
       "localAddress": "请选择此主机的地址。",
       "port": "请输入 1 到 65535 之间的端口。",
-      "hostnameFormat": "只能使用字母、数字、连字符和点。",
+      "hostnameFormat": "请输入由字母、数字、连字符和点组成的 .local 名称，或使用私有 IPv4 地址。",
       "hostname": {
         "required": "请输入公共主机名。",
         "format": "请使用字母、数字、连字符和点，例如 signage.example.org。",
@@ -546,7 +546,7 @@
       "vpnHint": "这是 VPN 地址。只有 VPN 中的设备可以使用。",
       "port": "端口",
       "localHostname": "本地名称（可选）",
-      "localHostnameHint": "本地 DNS 解析到此地址的名称。留空则使用地址。",
+      "localHostnameHint": "使用解析到此地址的 .local 名称。仅在使用私有 IPv4 地址时留空。",
       "discovery": "让屏幕发现 Tilecast",
       "discoveryHint": "本网络中的屏幕无需输入地址即可列出 Tilecast。",
       "remoteLegend": "远程访问",
