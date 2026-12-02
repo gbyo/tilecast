@@ -846,6 +846,12 @@
       "save": "Salvar alterações",
       "saveNew": "Salve Widget",
       "saveShort": "Salvar",
+      "destination": {
+        "label": "Guardar em",
+        "loading": "A carregar as pastas disponíveis…",
+        "loadError": "Não foi possível carregar as pastas disponíveis.",
+        "noFolder": "Não há pastas disponíveis para guardar este widget. Peça a um administrador que lhe dê acesso a uma pasta."
+      },
       "status": {
         "saved": "Salvo",
         "unsaved": "Alterações não salvas",

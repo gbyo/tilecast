@@ -28,7 +28,7 @@ describe("shared hex color field", () => {
     render(
       <ColorInput
         aria-label="Hex"
-        value="#123456"
+        value="#12345680"
         validOnly
         allowAlpha
         onChange={onChange}
@@ -39,8 +39,51 @@ describe("shared hex color field", () => {
     expect(field).toHaveValue("#12");
     expect(field).toHaveAttribute("aria-invalid", "true");
     expect(onChange).not.toHaveBeenCalled();
+    fireEvent.change(field, { target: { value: "#abcdef" } });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.change(field, { target: { value: "#abcdef8" } });
+    fireEvent.blur(field);
+    expect(field).toHaveValue("#12345680");
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.change(field, { target: { value: "#abcdef" } });
     fireEvent.change(field, { target: { value: "#abcdef80" } });
-    expect(onChange).toHaveBeenCalledWith("#abcdef80");
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.blur(field);
+    expect(onChange).toHaveBeenCalledExactlyOnceWith("#abcdef80");
+  });
+  it("commits an intentional RGB edit on Enter and does not commit again on blur", () => {
+    const onChange = vi.fn();
+    render(
+      <ColorInput
+        aria-label="Hex"
+        value="#12345680"
+        validOnly
+        allowAlpha
+        onChange={onChange}
+      />,
+    );
+    const field = screen.getByRole("textbox", { name: "Hex" });
+    field.focus();
+    fireEvent.change(field, { target: { value: "#abcdef" } });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(onChange).toHaveBeenCalledExactlyOnceWith("#abcdef");
+  });
+  it("commits a native picker change immediately in valid-only mode", () => {
+    const onChange = vi.fn();
+    render(
+      <ColorInput
+        pickerLabel="Picker"
+        value="#12345680"
+        validOnly
+        allowAlpha
+        onChange={onChange}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Picker"), {
+      target: { value: "#abcdef" },
+    });
+    expect(onChange).toHaveBeenCalledExactlyOnceWith("#abcdef80");
   });
   it("lets optional colors inherit the theme", () => {
     const onChange = vi.fn();

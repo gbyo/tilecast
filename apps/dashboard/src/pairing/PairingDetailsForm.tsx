@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { z } from "zod";
@@ -80,6 +81,10 @@ export function LocationPicker({
       };
     }),
   ];
+  const committedId = value ?? "__unassigned__";
+  const committedLabel =
+    items.find((item) => item.value === committedId)?.label ?? committedId;
+  const [search, setSearch] = useState<string | null>(null);
   return (
     <Field className="gap-2">
       <FieldLabel htmlFor="screen-location" className="text-sm font-medium">
@@ -90,13 +95,24 @@ export function LocationPicker({
         itemToStringLabel={(id) =>
           items.find((item) => item.value === id)?.label ?? id
         }
-        value={value ?? "__unassigned__"}
-        onValueChange={(next) =>
-          onChange(next === "__unassigned__" || !next ? undefined : next)
-        }
+        value={committedId}
+        inputValue={search ?? committedLabel}
+        onInputValueChange={(next, details) => {
+          if (details.reason === "input-change") setSearch(next);
+        }}
+        onOpenChange={(open) => {
+          if (!open) setSearch(null);
+        }}
+        onValueChange={(next) => {
+          // Clearing the search is not a request to unassign the screen.
+          if (next == null) return;
+          setSearch(null);
+          onChange(next === "__unassigned__" ? undefined : next);
+        }}
       >
         <ComboboxInput
           id="screen-location"
+          onBlur={() => setSearch(null)}
           placeholder={t("shared.unassigned")}
           className="w-full"
         />
