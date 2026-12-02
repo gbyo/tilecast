@@ -362,7 +362,7 @@ describe("Managed backups", () => {
       screen.getByText(/It does not restore anything/),
     ).toBeInTheDocument();
     expect(requests.some(({ path }) => path.endsWith("/stage"))).toBe(false);
-    await user.click(screen.getByRole("button", { name: "Download", exact: true }));
+    await user.click(screen.getByRole("button", { name: "Download" }));
     await waitFor(() =>
       expect(requests.find(({ path }) => path.endsWith("/stage"))).toMatchObject({
         path: `/api/v1/system/managed/backups/offsite/snapshots/${"a".repeat(64)}/stage`,

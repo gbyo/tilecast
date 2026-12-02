@@ -486,7 +486,9 @@ function UpdateDialog({
           <Button
             type="submit"
             form="install-update"
-            disabled={!result?.installable || plan.isFetching || !password || pending}
+            disabled={
+              !result?.installable || plan.isFetching || !password || pending
+            }
           >
             {pending ? t("updates.starting") : t("updates.install")}
           </Button>
@@ -706,7 +708,11 @@ function PendingUpdate({
             className="w-fit"
             disabled={!password || recover.pending}
           >
-            {t(committing ? "updates.stages.completing-update" : "updates.recover")}
+            {t(
+              committing
+                ? "updates.stages.completing-update"
+                : "updates.recover",
+            )}
           </Button>
           <p className="text-xs text-muted-foreground">
             {t("updates.recoverLocal")}
@@ -792,7 +798,9 @@ function ReleasePolicy({
     >
       <form
         className="grid max-w-xl gap-4"
-        onSubmit={form.handleSubmit((values) => save.mutate(values))}
+        onSubmit={(event) =>
+          void form.handleSubmit((values) => save.mutate(values))(event)
+        }
       >
         <FieldGroup>
           <Field>
