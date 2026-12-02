@@ -166,7 +166,7 @@ func registerCLIResult(ctx context.Context, service *backup.Service, result back
 
 func cliArchiveVerify(ctx context.Context, path string) {
 	limits := backup.Limits{}
-	if os.Getenv("TILECAST_DATABASE_URL") != "" {
+	if databaseConfigured() {
 		limits = cliLimits(loadCLIConfig())
 	}
 	fmt.Printf("Verifying %s...\n", path)
@@ -181,7 +181,7 @@ func cliArchiveVerify(ctx context.Context, path string) {
 
 func cliArchiveInspect(ctx context.Context, path string) {
 	limits := backup.Limits{}
-	if os.Getenv("TILECAST_DATABASE_URL") != "" {
+	if databaseConfigured() {
 		limits = cliLimits(loadCLIConfig())
 	}
 	manifest, size, err := backup.Inspect(ctx, path, limits)
@@ -190,6 +190,12 @@ func cliArchiveInspect(ctx context.Context, path string) {
 	}
 	printManifestSummary(manifest, size)
 	fmt.Println("\nNote: inspect reads only the manifest. Run 'tilecast backup verify' to check every checksum.")
+}
+
+// databaseConfigured reports whether the server configuration names a
+// database, either directly or through a secret file.
+func databaseConfigured() bool {
+	return os.Getenv("TILECAST_DATABASE_URL") != "" || os.Getenv("TILECAST_DATABASE_URL_FILE") != ""
 }
 
 func printManifestSummary(manifest backup.Manifest, size int64) {

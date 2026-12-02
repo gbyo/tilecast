@@ -1,0 +1,250 @@
+package deployment
+
+import (
+	"fmt"
+	"maps"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/compose-spec/compose-go/v2/types"
+	"github.com/docker/compose/v5/pkg/api"
+)
+
+// ManagedLabel marks every resource that the Supervisor owns.
+const ManagedLabel = "org.tilecast.managed"
+
+// Policy is the trusted input that limits what a project may run. It comes
+// from the Supervisor build and, from Phase 2, from the verified release
+// inventory. It never comes from the management API.
+type Policy struct {
+	// Repositories maps each service to the only repository it may run. The
+	// release inventory approves digests within the repository.
+	Repositories map[string]string
+}
+
+// DefaultPolicy is the production policy.
+func DefaultPolicy() Policy {
+	return Policy{Repositories: map[string]string{
+		ServiceServer:   "ghcr.io/gbyo/tilecast-server",
+		ServicePostgres: "docker.io/library/postgres",
+	}}
+}
+
+// ValidateDesired checks the typed state and the approved image repositories
+// before a generation can be committed. Render checks the loaded model too.
+func (p Policy) ValidateDesired(desired DesiredState) error {
+	if err := desired.Validate(); err != nil {
+		return err
+	}
+	for _, target := range []struct{ name, image string }{
+		{ServiceServer, desired.Images.Server},
+		{ServicePostgres, desired.Images.Postgres},
+	} {
+		if err := checkImageRepository(target.name, target.image, p.Repositories[target.name]); err != nil {
+			return fmt.Errorf("%w: %v", ErrInvalid, err)
+		}
+	}
+	return nil
+}
+
+func checkImageRepository(name, image, repository string) error {
+	if repository == "" || Repository(image) != repository {
+		return fmt.Errorf("%s image repository %q is not approved", name, Repository(image))
+	}
+	return nil
+}
+
+// serviceVolumes maps each service to the only named volume and target it
+// may mount.
+var serviceVolumes = map[string]map[string]string{
+	ServiceServer:   {"tilecast_data": "/data"},
+	ServicePostgres: {"postgres_data": "/var/lib/postgresql/data"},
+}
+
+var serviceSecrets = map[string][]string{
+	ServiceServer:   {"database_url", "presentation_network_key"},
+	ServicePostgres: {"postgres_password"},
+}
+
+var serviceNetworks = map[string][]string{
+	ServiceServer:   {"backend", "egress"},
+	ServicePostgres: {"backend"},
+}
+
+var serverEnvironment = []string{
+	"TILECAST_ENV", "TILECAST_HTTP_ADDR", "TILECAST_DATABASE_URL_FILE",
+	"TILECAST_PRESENTATION_NETWORK_KEY_FILE", "TILECAST_PUBLIC_URL",
+	"TILECAST_COOKIE_SECURE", "TILECAST_MDNS_ENABLED", "TILECAST_MEDIA_ROOT",
+	"TILECAST_UPDATE_ROOT", "TILECAST_BACKUP_ROOT",
+}
+
+var postgresEnvironment = []string{"POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD_FILE"}
+
+// CheckProject refuses any project that contains something the Supervisor
+// did not intend. The check runs on the loaded model, after interpolation,
+// so a value that changes the meaning of the template cannot pass.
+func CheckProject(project *types.Project, desired DesiredState, policy Policy) error {
+	return checkProject(project, desired, policy, true)
+}
+
+func checkProject(project *types.Project, desired DesiredState, policy Policy, requireSecretValues bool) error {
+	var problems []string
+	add := func(format string, args ...any) { problems = append(problems, fmt.Sprintf(format, args...)) }
+
+	if project.Name != desired.ProjectName {
+		add("project name %q does not match %q", project.Name, desired.ProjectName)
+	}
+	if names := slices.Sorted(maps.Keys(project.Services)); !slices.Equal(names, []string{ServicePostgres, ServiceServer}) {
+		add("services %v are not the managed set", names)
+	}
+	if len(project.DisabledServices) > 0 {
+		add("disabled services are not allowed")
+	}
+	if names := slices.Sorted(maps.Keys(project.Volumes)); !slices.Equal(names, []string{"postgres_data", "tilecast_data"}) {
+		add("volumes %v are not the managed set", names)
+	}
+	for name, volume := range project.Volumes {
+		if volume.External || volume.Driver != "" || len(volume.DriverOpts) > 0 {
+			add("volume %s must be a local named volume", name)
+		}
+	}
+	if names := slices.Sorted(maps.Keys(project.Networks)); !slices.Equal(names, []string{"backend", "egress"}) {
+		add("networks %v are not the managed set", names)
+	}
+	for name, network := range project.Networks {
+		if network.External || (network.Driver != "" && network.Driver != "bridge") || len(network.DriverOpts) > 0 {
+			add("network %s must be a project bridge network", name)
+		}
+	}
+	if !project.Networks["backend"].Internal {
+		add("network backend must be internal")
+	}
+	if len(project.Configs) > 0 {
+		add("configs are not allowed")
+	}
+	if names := slices.Sorted(maps.Keys(project.Secrets)); !slices.Equal(names, []string{"database_url", "postgres_password", "presentation_network_key"}) {
+		add("secrets %v are not the managed set", names)
+	}
+	for name, secret := range project.Secrets {
+		variable := secretVariables[name]
+		if secret.File != "" || secret.Content != "" || secret.Environment != variable || bool(secret.External) || secret.Driver != "" || secret.TemplateDriver != "" {
+			add("secret %s must come from its in-memory variable only", name)
+		}
+		if requireSecretValues && variable != "" && project.Environment[variable] == "" {
+			add("secret %s has no value", name)
+		}
+	}
+	for variable := range project.Environment {
+		if !slices.Contains(slices.Collect(maps.Values(secretVariables)), variable) {
+			add("project environment variable %s is not allowed", variable)
+		}
+	}
+
+	expectedImages := map[string]string{ServiceServer: desired.Images.Server, ServicePostgres: desired.Images.Postgres}
+	for name, service := range project.Services {
+		checkService(name, service, expectedImages[name], policy.Repositories[name], desired, add)
+	}
+	if len(problems) > 0 {
+		return fmt.Errorf("%w: managed project refused: %s", ErrInvalid, strings.Join(problems, "; "))
+	}
+	return nil
+}
+
+func checkService(name string, service types.ServiceConfig, image, repository string, desired DesiredState, add func(string, ...any)) {
+	if service.Image != image {
+		add("%s image %q is not the desired image", name, service.Image)
+	}
+	if err := checkImageRepository(name, service.Image, repository); err != nil {
+		add("%v", err)
+	}
+	if service.Build != nil {
+		add("%s must not build an image", name)
+	}
+	if service.PullPolicy != "missing" {
+		add("%s pull policy must be missing", name)
+	}
+	if service.Privileged || len(service.CapAdd) > 0 || len(service.Devices) > 0 || len(service.DeviceCgroupRules) > 0 {
+		add("%s must not request privileges or devices", name)
+	}
+	if service.NetworkMode != "" || service.Pid != "" || service.Ipc != "" || service.UserNSMode != "" || service.Uts != "" || service.Cgroup != "" || service.CgroupParent != "" {
+		add("%s must not share a host or container namespace", name)
+	}
+	if len(service.VolumesFrom) > 0 || len(service.Sysctls) > 0 || len(service.ExtraHosts) > 0 || len(service.DNS) > 0 || len(service.Tmpfs) > 0 {
+		add("%s uses a field the managed project does not allow", name)
+	}
+	if len(service.Profiles) > 0 || len(service.Configs) > 0 || service.Entrypoint != nil || service.Command != nil || service.User != "" {
+		add("%s must use the image entry point, user, and the default profile", name)
+	}
+	if !slices.Equal(service.SecurityOpt, []string{"no-new-privileges:true"}) {
+		add("%s security options %v are not the managed set", name, service.SecurityOpt)
+	}
+	if service.Labels[ManagedLabel] != "true" {
+		add("%s is missing the managed label", name)
+	}
+	if service.CustomLabels[api.ProjectLabel] != desired.ProjectName || service.CustomLabels[api.ServiceLabel] != name {
+		add("%s is missing its Compose project labels", name)
+	}
+	if service.Restart != types.RestartPolicyUnlessStopped {
+		add("%s restart policy must be unless-stopped", name)
+	}
+
+	allowedVolumes := serviceVolumes[name]
+	if len(service.Volumes) != len(allowedVolumes) {
+		add("%s mounts %d volumes, want %d", name, len(service.Volumes), len(allowedVolumes))
+	}
+	for _, volume := range service.Volumes {
+		if volume.Type != types.VolumeTypeVolume || allowedVolumes[volume.Source] != volume.Target {
+			add("%s mount %s:%s is not allowed", name, volume.Source, volume.Target)
+		}
+	}
+
+	secretNames := make([]string, 0, len(service.Secrets))
+	for _, secret := range service.Secrets {
+		secretNames = append(secretNames, secret.Source)
+		if secret.Target != secret.Source || secret.Mode == nil || *secret.Mode != 0o400 {
+			add("%s secret %s must be mounted read-only for its owner under its own name", name, secret.Source)
+		}
+	}
+	slices.Sort(secretNames)
+	if !slices.Equal(secretNames, serviceSecrets[name]) {
+		add("%s secrets %v are not allowed", name, secretNames)
+	}
+
+	networkNames := slices.Sorted(maps.Keys(service.Networks))
+	if !slices.Equal(networkNames, serviceNetworks[name]) {
+		add("%s networks %v are not allowed", name, networkNames)
+	}
+
+	allowedEnvironment := postgresEnvironment
+	if name == ServiceServer {
+		allowedEnvironment = serverEnvironment
+	}
+	for key, value := range service.Environment {
+		if !slices.Contains(allowedEnvironment, key) {
+			add("%s environment variable %s is not allowed", name, key)
+		}
+		// Compose fills a variable without a value from the project
+		// environment, which holds the secrets.
+		if value == nil {
+			add("%s environment variable %s has no explicit value", name, key)
+		}
+	}
+
+	if name != ServiceServer {
+		if len(service.Ports) > 0 || len(service.Expose) > 0 {
+			add("%s must not publish ports", name)
+		}
+		return
+	}
+	if len(service.Ports) != len(desired.Bindings) {
+		add("server publishes %d ports, want %d", len(service.Ports), len(desired.Bindings))
+		return
+	}
+	for i, port := range service.Ports {
+		binding := desired.Bindings[i]
+		if port.HostIP != binding.Address || port.Published != strconv.Itoa(binding.Port) || port.Target != ServerPort || port.Protocol != "tcp" {
+			add("server port %d does not match binding %s:%d", i, binding.Address, binding.Port)
+		}
+	}
+}

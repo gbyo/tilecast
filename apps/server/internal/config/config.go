@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"strconv"
 	"strings"
@@ -161,7 +162,6 @@ func Load() (Config, error) {
 	cfg := Config{
 		Environment: get("TILECAST_ENV", "development"),
 		HTTPAddr:    get("TILECAST_HTTP_ADDR", ":8080"),
-		DatabaseURL: os.Getenv("TILECAST_DATABASE_URL"),
 		PublicURL:   get("TILECAST_PUBLIC_URL", "http://localhost:8080"),
 		CookieName:  get("TILECAST_COOKIE_NAME", "tilecast_session"),
 		LogLevel:    get("TILECAST_LOG_LEVEL", "info"),
@@ -171,6 +171,24 @@ func Load() (Config, error) {
 		},
 	}
 
+	secretValues := []struct {
+		name string
+		dest *string
+	}{
+		{"TILECAST_DATABASE_URL", &cfg.DatabaseURL},
+		{"TILECAST_PRESENTATION_NETWORK_KEY", &cfg.PresentationNetworkKey},
+		{"TILECAST_SMTP_PASSWORD", &cfg.Notifications.SMTPPassword},
+		{"TILECAST_GITHUB_TOKEN", &cfg.Updates.GitHubToken},
+		{"TILECAST_RELEASE_PUBLISH_TOKEN", &cfg.Updates.PublishToken},
+	}
+	for _, secret := range secretValues {
+		value, err := secretValue(secret.name)
+		if err != nil {
+			return Config{}, err
+		}
+		*secret.dest = value
+	}
+	cfg.PresentationNetworkKey = strings.TrimSpace(cfg.PresentationNetworkKey)
 	if cfg.DatabaseURL == "" {
 		return Config{}, errors.New("TILECAST_DATABASE_URL is required")
 	}
@@ -251,14 +269,12 @@ func Load() (Config, error) {
 		return Config{}, errors.New("TILECAST_SOURCE_MIN_REFRESH_SECONDS must not exceed TILECAST_SOURCE_MAX_REFRESH_SECONDS")
 	}
 	cfg.Sources.AirQualityBaseURL = get("TILECAST_AIR_QUALITY_BASE_URL", "https://air-quality-api.open-meteo.com")
-	cfg.PresentationNetworkKey = strings.TrimSpace(os.Getenv("TILECAST_PRESENTATION_NETWORK_KEY"))
 	if cfg.Mosaic.Disabled, err = strconv.ParseBool(get("TILECAST_MOSAIC_DISABLED", "false")); err != nil {
 		return Config{}, fmt.Errorf("parse TILECAST_MOSAIC_DISABLED: %w", err)
 	}
 	cfg.Mosaic.Endpoint = strings.TrimSpace(os.Getenv("TILECAST_MOSAIC_ENDPOINT"))
 	cfg.Notifications.SMTPHost = strings.TrimSpace(get("TILECAST_SMTP_HOST", ""))
 	cfg.Notifications.SMTPUsername = get("TILECAST_SMTP_USERNAME", "")
-	cfg.Notifications.SMTPPassword = os.Getenv("TILECAST_SMTP_PASSWORD")
 	cfg.Notifications.SMTPTLS = strings.ToLower(strings.TrimSpace(get("TILECAST_SMTP_TLS", "starttls")))
 	switch cfg.Notifications.SMTPTLS {
 	case "starttls", "implicit", "none":
@@ -309,9 +325,9 @@ func Load() (Config, error) {
 	cfg.Updates = UpdatesConfig{
 		Root:             get("TILECAST_UPDATE_ROOT", "/data/updates"),
 		TrustedPublicKey: get("TILECAST_UPDATE_MANIFEST_PUBLIC_KEY", DefaultUpdateManifestPublicKey),
-		GitHubToken:      os.Getenv("TILECAST_GITHUB_TOKEN"),
+		GitHubToken:      cfg.Updates.GitHubToken,
 		GitHubClientID:   os.Getenv("TILECAST_GITHUB_CLIENT_ID"),
-		PublishToken:     os.Getenv("TILECAST_RELEASE_PUBLISH_TOKEN"),
+		PublishToken:     cfg.Updates.PublishToken,
 	}
 	if cfg.Updates.MaxAPKBytes, err = parsePositiveInt64("TILECAST_UPDATE_MAX_APK_BYTES", "536870912"); err != nil {
 		return Config{}, err
@@ -398,6 +414,38 @@ func parsePositiveInt64(key, fallback string) (int64, error) {
 		return 0, fmt.Errorf("%s must be a positive integer", key)
 	}
 	return value, nil
+}
+
+// maxSecretFileBytes caps a secret read from a *_FILE variable.
+const maxSecretFileBytes = 64 << 10
+
+// secretValue reads a secret from NAME or from the file that NAME_FILE
+// names. Container secrets and Tilecast Managed deliver secrets as files so
+// that they do not appear in the container environment. Setting both forms
+// is an error, because the operator intent is ambiguous. Trailing line
+// breaks in the file are removed.
+func secretValue(name string) (string, error) {
+	path, fromFile := os.LookupEnv(name + "_FILE")
+	direct, fromEnv := os.LookupEnv(name)
+	if !fromFile || path == "" {
+		return direct, nil
+	}
+	if fromEnv && direct != "" {
+		return "", fmt.Errorf("set %s or %s_FILE, not both", name, name)
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		return "", fmt.Errorf("read %s_FILE: %w", name, err)
+	}
+	defer file.Close()
+	content, err := io.ReadAll(io.LimitReader(file, maxSecretFileBytes+1))
+	if err != nil {
+		return "", fmt.Errorf("read %s_FILE: %w", name, err)
+	}
+	if len(content) > maxSecretFileBytes {
+		return "", fmt.Errorf("%s_FILE is larger than %d bytes", name, maxSecretFileBytes)
+	}
+	return strings.TrimRight(string(content), "\r\n"), nil
 }
 
 func get(key, fallback string) string {

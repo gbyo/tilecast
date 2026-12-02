@@ -267,7 +267,14 @@ go tool cover -func=coverage.out
 cd ../cli
 go test -coverprofile=coverage.out ./...
 go tool cover -func=coverage.out
+cd ../supervisor
+go test -race -coverprofile=coverage.out ./...
+go tool cover -func=coverage.out
 ```
+
+The Supervisor Docker integration test is opt-in. It needs a Docker Engine and
+a Server image built from the same commit. See
+[Tilecast Managed](tilecast-managed.md#tests).
 
 Studio produces a terminal summary, JSON summary, LCOV data, and HTML. Server and CLI jobs produce Go profiles. Each CI job writes a summary to the Actions job summary and uploads the coverage files.
 

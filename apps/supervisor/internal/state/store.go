@@ -1,0 +1,426 @@
+// Package state keeps the durable Supervisor state in one bbolt file. The
+// Supervisor needs this state when PostgreSQL or the Server is unavailable,
+// so it does not live in the Tilecast database. Every state transition is
+// one bbolt transaction. The file contains no secret.
+package state
+
+import (
+	"encoding/binary"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"slices"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/deployment"
+	bolt "go.etcd.io/bbolt"
+)
+
+// SchemaVersion is the layout version of the state file.
+const SchemaVersion = 1
+
+// ProtocolVersion is the management protocol this Supervisor speaks.
+const ProtocolVersion = 1
+
+// maxJobs bounds the job history.
+const maxJobs = 200
+
+var (
+	bucketMeta        = []byte("meta")
+	bucketDeployments = []byte("deployments")
+	bucketJobs        = []byte("jobs")
+	bucketIssues      = []byte("issues")
+
+	keySchema       = []byte("schema")
+	keyInstallation = []byte("installation")
+	keyDesired      = []byte("desired")
+	keyApplied      = []byte("applied")
+	keyKnownGood    = []byte("known-good")
+)
+
+var (
+	// ErrNotInitialized answers a state file without installation metadata.
+	ErrNotInitialized = errors.New("installation is not initialized")
+	// ErrNotFound answers a missing record.
+	ErrNotFound = errors.New("record not found")
+	// ErrSchema answers a state file written by a newer Supervisor.
+	ErrSchema = errors.New("state file has an unsupported schema")
+)
+
+// Installation is the identity of the Managed installation on this host. It
+// is not the Tilecast installation ID, which the Server owns.
+type Installation struct {
+	ID        string    `json:"id"`
+	CreatedAt time.Time `json:"createdAt"`
+	Method    string    `json:"method"`
+}
+
+// Generation is one immutable desired state.
+type Generation struct {
+	Number    uint64                  `json:"number"`
+	CreatedAt time.Time               `json:"createdAt"`
+	Reason    string                  `json:"reason"`
+	Desired   deployment.DesiredState `json:"desired"`
+}
+
+// Pointers name the generations the Supervisor tracks.
+type Pointers struct {
+	Desired   uint64 `json:"desired"`
+	Applied   uint64 `json:"applied"`
+	KnownGood uint64 `json:"knownGood"`
+}
+
+// Store is the open state file.
+type Store struct {
+	db  *bolt.DB
+	now func() time.Time
+}
+
+// Open opens the state file. bbolt takes an exclusive file lock, so a second
+// Supervisor on the same host fails here instead of racing the first one.
+func Open(path string) (*Store, error) {
+	db, err := bolt.Open(path, 0o600, &bolt.Options{Timeout: 2 * time.Second})
+	if err != nil {
+		return nil, fmt.Errorf("open state file %s: %w", path, err)
+	}
+	store := &Store{db: db, now: func() time.Time { return time.Now().UTC() }}
+	if err := store.migrate(); err != nil {
+		db.Close()
+		return nil, err
+	}
+	return store, nil
+}
+
+// Close closes the state file.
+func (s *Store) Close() error { return s.db.Close() }
+
+// Ping performs a read transaction. The watchdog uses it as a liveness check.
+func (s *Store) Ping() error {
+	return s.db.View(func(tx *bolt.Tx) error {
+		if tx.Bucket(bucketMeta) == nil {
+			return errors.New("state file has no metadata bucket")
+		}
+		return nil
+	})
+}
+
+func (s *Store) migrate() error {
+	return s.db.Update(func(tx *bolt.Tx) error {
+		for _, name := range [][]byte{bucketMeta, bucketDeployments, bucketJobs, bucketIssues} {
+			if _, err := tx.CreateBucketIfNotExists(name); err != nil {
+				return err
+			}
+		}
+		meta := tx.Bucket(bucketMeta)
+		raw := meta.Get(keySchema)
+		if raw == nil {
+			return meta.Put(keySchema, encodeUint(SchemaVersion))
+		}
+		if version := decodeUint(raw); version > SchemaVersion {
+			return fmt.Errorf("%w: version %d, this Supervisor supports %d", ErrSchema, version, SchemaVersion)
+		}
+		return nil
+	})
+}
+
+// Initialize records the installation once. It returns the stored record
+// and whether this call created it.
+func (s *Store) Initialize(method string) (Installation, bool, error) {
+	var installation Installation
+	created := false
+	err := s.db.Update(func(tx *bolt.Tx) error {
+		meta := tx.Bucket(bucketMeta)
+		if raw := meta.Get(keyInstallation); raw != nil {
+			return json.Unmarshal(raw, &installation)
+		}
+		installation = Installation{ID: uuid.NewString(), CreatedAt: s.now(), Method: method}
+		created = true
+		return putJSON(meta, keyInstallation, installation)
+	})
+	return installation, created, err
+}
+
+// Installation returns the installation record.
+func (s *Store) Installation() (Installation, error) {
+	var installation Installation
+	err := s.db.View(func(tx *bolt.Tx) error {
+		raw := tx.Bucket(bucketMeta).Get(keyInstallation)
+		if raw == nil {
+			return ErrNotInitialized
+		}
+		return json.Unmarshal(raw, &installation)
+	})
+	return installation, err
+}
+
+// PutDesired stores a validated desired state as the next generation and
+// makes it the desired generation in the same transaction.
+func (s *Store) PutDesired(desired deployment.DesiredState, reason string) (Generation, error) {
+	if err := desired.Validate(); err != nil {
+		return Generation{}, err
+	}
+	var generation Generation
+	err := s.db.Update(func(tx *bolt.Tx) error {
+		if tx.Bucket(bucketMeta).Get(keyInstallation) == nil {
+			return ErrNotInitialized
+		}
+		deployments := tx.Bucket(bucketDeployments)
+		number, err := deployments.NextSequence()
+		if err != nil {
+			return err
+		}
+		generation = Generation{Number: number, CreatedAt: s.now(), Reason: reason, Desired: desired}
+		if err := putJSON(deployments, encodeUint(number), generation); err != nil {
+			return err
+		}
+		return tx.Bucket(bucketMeta).Put(keyDesired, encodeUint(number))
+	})
+	return generation, err
+}
+
+// Pointers returns the tracked generation numbers. Zero means unset.
+func (s *Store) Pointers() (Pointers, error) {
+	var pointers Pointers
+	err := s.db.View(func(tx *bolt.Tx) error {
+		meta := tx.Bucket(bucketMeta)
+		pointers = Pointers{
+			Desired:   decodeUint(meta.Get(keyDesired)),
+			Applied:   decodeUint(meta.Get(keyApplied)),
+			KnownGood: decodeUint(meta.Get(keyKnownGood)),
+		}
+		return nil
+	})
+	return pointers, err
+}
+
+// Generation returns one stored generation.
+func (s *Store) Generation(number uint64) (Generation, error) {
+	var generation Generation
+	err := s.db.View(func(tx *bolt.Tx) error {
+		raw := tx.Bucket(bucketDeployments).Get(encodeUint(number))
+		if raw == nil {
+			return fmt.Errorf("%w: generation %d", ErrNotFound, number)
+		}
+		return json.Unmarshal(raw, &generation)
+	})
+	return generation, err
+}
+
+// Desired returns the desired generation.
+func (s *Store) Desired() (Generation, error) {
+	pointers, err := s.Pointers()
+	if err != nil {
+		return Generation{}, err
+	}
+	if pointers.Desired == 0 {
+		return Generation{}, fmt.Errorf("%w: no desired deployment", ErrNotFound)
+	}
+	return s.Generation(pointers.Desired)
+}
+
+// MarkApplied records that the Supervisor attempted to apply a generation.
+// An image pull can fail before any container changes. When healthy is
+// true the generation also becomes the known-good generation, which is the
+// recovery target for a later failed change.
+func (s *Store) MarkApplied(number uint64, healthy bool) error {
+	return s.db.Update(func(tx *bolt.Tx) error {
+		if tx.Bucket(bucketDeployments).Get(encodeUint(number)) == nil {
+			return fmt.Errorf("%w: generation %d", ErrNotFound, number)
+		}
+		meta := tx.Bucket(bucketMeta)
+		if err := meta.Put(keyApplied, encodeUint(number)); err != nil {
+			return err
+		}
+		if healthy {
+			return meta.Put(keyKnownGood, encodeUint(number))
+		}
+		return nil
+	})
+}
+
+// CreateJob stores a new queued job and prunes the oldest finished jobs.
+func (s *Store) CreateJob(job Job) (Job, error) {
+	job.ID = uuid.Must(uuid.NewV7()).String()
+	job.Status = JobQueued
+	job.CreatedAt = s.now()
+	err := s.db.Update(func(tx *bolt.Tx) error {
+		jobs := tx.Bucket(bucketJobs)
+		if err := putJSON(jobs, []byte(job.ID), job); err != nil {
+			return err
+		}
+		return pruneJobs(jobs)
+	})
+	return job, err
+}
+
+// UpdateJob applies change to a stored job in one transaction.
+func (s *Store) UpdateJob(id string, change func(*Job)) (Job, error) {
+	var job Job
+	err := s.db.Update(func(tx *bolt.Tx) error {
+		jobs := tx.Bucket(bucketJobs)
+		raw := jobs.Get([]byte(id))
+		if raw == nil {
+			return fmt.Errorf("%w: job %s", ErrNotFound, id)
+		}
+		if err := json.Unmarshal(raw, &job); err != nil {
+			return err
+		}
+		change(&job)
+		return putJSON(jobs, []byte(id), job)
+	})
+	return job, err
+}
+
+// Job returns one job.
+func (s *Store) Job(id string) (Job, error) {
+	var job Job
+	err := s.db.View(func(tx *bolt.Tx) error {
+		raw := tx.Bucket(bucketJobs).Get([]byte(id))
+		if raw == nil {
+			return fmt.Errorf("%w: job %s", ErrNotFound, id)
+		}
+		return json.Unmarshal(raw, &job)
+	})
+	return job, err
+}
+
+// Jobs returns up to limit jobs, newest first.
+func (s *Store) Jobs(limit int) ([]Job, error) {
+	if limit <= 0 || limit > maxJobs {
+		limit = maxJobs
+	}
+	jobs := make([]Job, 0, limit)
+	err := s.db.View(func(tx *bolt.Tx) error {
+		cursor := tx.Bucket(bucketJobs).Cursor()
+		for key, value := cursor.Last(); key != nil && len(jobs) < limit; key, value = cursor.Prev() {
+			var job Job
+			if err := json.Unmarshal(value, &job); err != nil {
+				return err
+			}
+			jobs = append(jobs, job)
+		}
+		return nil
+	})
+	return jobs, err
+}
+
+// InterruptUnfinished marks every queued or running job as interrupted. The
+// Supervisor calls it once at start, before it accepts new work, so a job
+// that a crash or power loss stopped is never reported as still running.
+func (s *Store) InterruptUnfinished() ([]Job, error) {
+	var interrupted []Job
+	err := s.db.Update(func(tx *bolt.Tx) error {
+		jobs := tx.Bucket(bucketJobs)
+		cursor := jobs.Cursor()
+		var updates []Job
+		for key, value := cursor.First(); key != nil; key, value = cursor.Next() {
+			var job Job
+			if err := json.Unmarshal(value, &job); err != nil {
+				return err
+			}
+			if job.Status != JobQueued && job.Status != JobRunning {
+				continue
+			}
+			now := s.now()
+			job.Status = JobInterrupted
+			job.FinishedAt = &now
+			job.Error = &JobError{Code: "interrupted", Message: "The Supervisor stopped before this job finished."}
+			updates = append(updates, job)
+		}
+		for _, job := range updates {
+			if err := putJSON(jobs, []byte(job.ID), job); err != nil {
+				return err
+			}
+		}
+		interrupted = updates
+		return nil
+	})
+	return interrupted, err
+}
+
+// RecordIssue stores the first detection time of an issue and returns it.
+// A later call for the same key keeps the first time.
+func (s *Store) RecordIssue(key string) (time.Time, error) {
+	var since time.Time
+	err := s.db.Update(func(tx *bolt.Tx) error {
+		issues := tx.Bucket(bucketIssues)
+		if raw := issues.Get([]byte(key)); raw != nil {
+			return since.UnmarshalBinary(raw)
+		}
+		since = s.now()
+		raw, err := since.MarshalBinary()
+		if err != nil {
+			return err
+		}
+		return issues.Put([]byte(key), raw)
+	})
+	return since, err
+}
+
+// ClearIssues forgets every issue that is not in active.
+func (s *Store) ClearIssues(active []string) error {
+	return s.db.Update(func(tx *bolt.Tx) error {
+		issues := tx.Bucket(bucketIssues)
+		var stale [][]byte
+		if err := issues.ForEach(func(key, _ []byte) error {
+			if !slices.Contains(active, string(key)) {
+				stale = append(stale, slices.Clone(key))
+			}
+			return nil
+		}); err != nil {
+			return err
+		}
+		for _, key := range stale {
+			if err := issues.Delete(key); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+func pruneJobs(jobs *bolt.Bucket) error {
+	count := jobs.Stats().KeyN
+	if count <= maxJobs {
+		return nil
+	}
+	var remove [][]byte
+	cursor := jobs.Cursor()
+	for key, value := cursor.First(); key != nil && count-len(remove) > maxJobs; key, value = cursor.Next() {
+		var job Job
+		if err := json.Unmarshal(value, &job); err != nil {
+			return err
+		}
+		if job.Finished() {
+			remove = append(remove, slices.Clone(key))
+		}
+	}
+	for _, key := range remove {
+		if err := jobs.Delete(key); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func putJSON(bucket *bolt.Bucket, key []byte, value any) error {
+	raw, err := json.Marshal(value)
+	if err != nil {
+		return err
+	}
+	return bucket.Put(key, raw)
+}
+
+func encodeUint(value uint64) []byte {
+	raw := make([]byte, 8)
+	binary.BigEndian.PutUint64(raw, value)
+	return raw
+}
+
+func decodeUint(raw []byte) uint64 {
+	if len(raw) != 8 {
+		return 0
+	}
+	return binary.BigEndian.Uint64(raw)
+}

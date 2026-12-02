@@ -32,6 +32,8 @@ export const graph = {
   dashboard: ["container", "e2e"],
   server: ["container", "e2e"],
   cli: [],
+  // Tilecast Managed runs the Server image; nothing builds against it.
+  supervisor: [],
   plugins: [],
   ci: [],
   widgets: ["dashboard", "runtime", "server", "docs"],
@@ -67,7 +69,8 @@ export const graph = {
   // build time.
   ios: [],
   docs: [],
-  container: [],
+  // Supervisor integration builds and runs the actual Server container.
+  container: ["supervisor"],
   e2e: [],
   edge_rust: [],
   edge_wpe: [],
@@ -97,6 +100,7 @@ const rules = [
   [/^apps\/dashboard\//, ["dashboard"]],
   [/^apps\/server\//, ["server"]],
   [/^(apps\/cli|packages\/api-client)\//, ["cli"]],
+  [/^apps\/supervisor\//, ["supervisor"]],
   [/^apps\/player-android\//, ["android"]],
   // Browser Player and the server code that authenticates and serves it.
   [/^apps\/player-web\//, ["browser_player"]],
@@ -370,6 +374,9 @@ const rules = [
   ],
   [/^docs\/player-core\.md$/, ["ci"]],
   [/^deploy\/docker\/(install\.sh|compose\.yml)$/, ["docs"]],
+  // The Managed layout test reads the Container Compose file so that adoption
+  // keeps the same volumes and mount points.
+  [/^deploy\/docker\/compose\.yml$/, ["supervisor"]],
   [/^deploy\/docker\//, ["container", "e2e"]],
   [/^\.dockerignore$/, ["container", "e2e"]],
   [/^\.(prettierignore|prettierrc(?:\.[^/]+)?)$/, ["dashboard", "docs"]],
@@ -426,6 +433,22 @@ export function linuxReleaseContractRequired(paths, { full = false } = {}) {
   });
 }
 
+// The production Server embeds Browser Player. Track its actual build
+// inputs separately from the browser test lane (which includes Companion
+// extension tests and Runtime conformance fixtures).
+function browserImageInput(path) {
+  if (
+    /\.(?:test|spec)\.[^/]+$|\/(?:__tests__|test-support|tests?|e2e|conformance)\//.test(
+      path,
+    ) ||
+    /\/(?:vitest\.config|vite\.conformance\.config)\.[^/]+$/.test(path)
+  )
+    return false;
+  return /^(apps\/player-web|packages\/(player-runtime|player-activity|player-active-hours|companion-protocol))\//.test(
+    path,
+  );
+}
+
 export function affected(
   paths,
   { full = false, fullEdge = false, cwd = repoRoot } = {},
@@ -442,6 +465,7 @@ export function affected(
       selected.add("docs");
       continue;
     }
+    if (browserImageInput(path)) selected.add("container");
     const crate = path.match(/^(crates\/player-[^/]+)\//)?.[1];
     let matched = playerCrates.has(crate);
     if (matched) selected.add("player_core");
