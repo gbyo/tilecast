@@ -61,7 +61,7 @@ type NamedOption = { id: string; name: string };
 
 export type FleetFilterSources = {
   locations: readonly Location[];
-  /** Raw platform ids reported by the fleet, already de-duplicated. */
+  /** Player filters present in the scoped fleet, plus the current selection. */
   platforms: readonly { value: string; label: string }[];
   displayGroups: readonly NamedOption[];
 };

@@ -58,6 +58,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: "Tilecast Docs",
+      components: { Header: "./src/components/Header.astro" },
       description:
         "Install Tilecast, connect Tilecast Player to your displays, and publish content from Tilecast Studio.",
       plugins: [
@@ -133,16 +134,16 @@ export default defineConfig({
       },
       head: [
         { tag: "link", attrs: { rel: "sitemap", href: "/sitemap-index.xml" } },
-        { tag: "script", content: syncTokenTheme },
         {
-          tag: "script",
-          attrs: { type: "text/javascript" },
-          content: `(function(c,l,a,r,i,t,y){
-    c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-    t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-    y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-})(window, document, "clarity", "script", "ysr2mieho2");`,
+          tag: "link",
+          attrs: {
+            rel: "alternate",
+            type: "application/rss+xml",
+            title: "Tilecast News",
+            href: "/rss.xml",
+          },
         },
+        { tag: "script", content: syncTokenTheme },
       ],
       // The sidebar is a curated task map, not a table of contents. Each
       // group lists a section hub first, then a few direct links. Deeper
@@ -150,11 +151,13 @@ export default defineConfig({
       // See README.md before you add an entry.
       sidebar: [
         { label: "Home", slug: "index" },
+        { label: "News", link: "/news/" },
         {
           label: "Start here",
           collapsed: true,
           items: [
             { slug: "getting-started" },
+            { slug: "download" },
             { label: "Find the right setup", slug: "setup" },
             { label: "Install Tilecast", slug: "installation" },
             { slug: "setup/choose-a-server" },
@@ -165,6 +168,7 @@ export default defineConfig({
             },
           ],
         },
+        { slug: "guides" },
         {
           label: "Create & publish",
           collapsed: true,

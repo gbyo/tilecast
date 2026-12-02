@@ -86,7 +86,7 @@ test("create a Layout, edit its canvas and persist the draft", async ({
     exact: true,
   });
   await dialog.getByLabel("Name", { exact: false }).fill("Browser layout");
-  await dialog.getByRole("button", { name: /Announcement/ }).click();
+  await dialog.getByRole("radio", { name: /Announcement/ }).click();
   await dialog
     .getByRole("button", { name: "Create layout", exact: true })
     .click();

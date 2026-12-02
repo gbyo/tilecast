@@ -25,7 +25,7 @@ Tilecast has no dedicated feature or automated test for this setup. Try it with 
 <Steps>
 
 1. Choose a stable local address for the server and open the port to your local network. See [Set up Tilecast on a local network](../local-network/).
-2. Create the tunnel and start Tilecast with the `tunnel` profile. See [Set up Tilecast with Cloudflare Tunnel](../cloudflare-tunnel/). Set `TILECAST_PUBLIC_URL` to the HTTPS hostname and `TILECAST_COOKIE_SECURE=true`.
+2. Create the tunnel and start Tilecast with the `tunnel` profile. See [Set up Tilecast with Cloudflare Tunnel](../cloudflare-tunnel/). Set `TILECAST_PUBLIC_URL` to the HTTPS hostname and `TILECAST_COOKIE_SECURE=true`. For this mixed setup, set `TILECAST_BIND_ADDRESS` to the server's private IPv4 address instead of loopback, then recreate the services with the tunnel profile so local Players can reach the HTTP port.
 3. Leave LAN discovery off. This is the default (`TILECAST_MDNS_ENABLED=false`).
 4. On each local Player, enter the server's local address with its scheme, for example `http://192.0.2.10:8080`. Pair it as usual.
 5. Staff open Studio at the HTTPS hostname.

@@ -64,6 +64,7 @@ Revoking the Screen also disables recovery and revokes its bindings.
 - `GET /readyz` — readiness; returns 503 when PostgreSQL, writable media storage, FFmpeg, or FFprobe is unavailable.
 - `GET /api/v1/system/health` — versioned liveness response.
 - `GET /api/v1/system/identity` — public, safe installation bootstrap identity.
+- `GET /api/v1/system/mosaic`, `GET /api/v1/system/mosaic/preview`, `PUT /api/v1/system/mosaic/preferences`, `POST /api/v1/system/mosaic/prompt`, `POST /api/v1/system/mosaic/report`, `POST /api/v1/system/mosaic/deletion` — Mosaic consent, report preview, manual report and deletion. They need `system.manage`. See [Mosaic](mosaic.md).
 
 ## Linux provisioning
 
@@ -396,7 +397,7 @@ Website data clearing is the typed `clear_website_data` persistent player comman
 
 Tilecast separates renderable **Widgets** from non-visual **Data Sources**. See [widgets-and-layouts.md](widgets-and-layouts.md) for the full model.
 
-`POST /api/v1/widgets` creates a reusable Widget from the release-owned definition catalog or a retained trusted legacy provider. Data-driven Widgets reference compatible Data Sources by ID; the server validates source existence, output kind, required fields and types, bounds, enums, colors, URLs, and media references.
+`POST /api/v1/widgets` creates a reusable Widget from the release-owned definition catalog or a retained trusted legacy provider. The optional `folderId` sets the destination. A restricted account must specify a writable folder (`422 widget_folder_required` if omitted, `404 content_folder_not_found` if inaccessible). The Server checks the destination in the creation transaction. Data-driven Widgets reference compatible Data Sources by ID; the server validates source existence, output kind, required fields and types, bounds, enums, colors, URLs, and media references.
 
 Catalog entries with `kind: app` may provision one hidden managed Data Source together with the Widget. Responses expose `authorConfiguration` and `managedDataSourceId`; the normal `configuration` is the compiled server-side form used for dependency and manifest projection. App creation, editing, and duplication manage the source transactionally. Deleting an App deletes an unshared managed source or promotes a source with another consumer to an ordinary shared Data Source. Managed sources are omitted from the normal Data Source gallery but retain refresh diagnostics, usage tracking, manifest dependencies, and database backup behavior.
 

@@ -149,9 +149,10 @@ public enum NativeBridgeProtocol {
         /// does not know: the request is accepted and performs nothing.
         case systemHaptic(HapticFeedback?)
         case systemShare(SystemShare)
-        /// The main page asks whether native media intake can start now.
+        /// Either attached page asks whether native media intake can start now.
         case mediaIntakeStatus
         case mediaIntake(MediaIntakeRequest)
+        case fileExport(FileExportCommand)
         /// Main page: the chrome of the page Studio shows.
         case navigationChrome(NavigationChrome)
         /// Either page asks for a native alert.
@@ -168,9 +169,10 @@ public enum NativeBridgeProtocol {
         /// The bridge context allowed to send this message.
         var context: Context? {
             switch self {
-            case .configGet, .frontendReady, .systemHaptic, .systemShare, .alertPresent, .alertCancel, .systemScanQR: nil
+            case .configGet, .frontendReady, .systemHaptic, .systemShare, .alertPresent, .alertCancel, .systemScanQR,
+                 .mediaIntakeStatus, .mediaIntake, .fileExport: nil
             case .navigationCatalog, .navigationState, .navigationChrome, .authSignedOut, .presentationOpen,
-                 .mediaIntakeStatus, .mediaIntake, .systemMapPresent, .systemMapDismiss: .main
+                 .systemMapPresent, .systemMapDismiss: .main
             case .presentationReady, .presentationUpdate, .presentationClose, .presentationNavigate: .presentation
             }
         }
@@ -227,6 +229,7 @@ public enum NativeBridgeProtocol {
         case "system/share": message = SystemShare.decode(payload).map(FrontendMessage.systemShare)
         case "system/media-intake-status": message = .mediaIntakeStatus
         case "system/media-intake": message = mediaIntake(payload).map(FrontendMessage.mediaIntake)
+        case "system/file-export": message = fileExport(payload).map(FrontendMessage.fileExport)
         case "presentation/ready": message = .presentationReady
         case "presentation/update": message = presentationUpdate(payload).map(FrontendMessage.presentationUpdate)
         case "presentation/close": message = opaqueID(payload["presentationId"]).map { .presentationClose(presentationID: $0) }
@@ -268,23 +271,44 @@ public enum NativeBridgeProtocol {
     /// navigation and follows the auth lifecycle. The scanner is offered to
     /// both pages when the hardware can scan; Studio keeps manual entry
     /// otherwise.
-    static func configPayload(context: Context, scannerAvailable: Bool = false) -> [String: JSONValue] {
-        [
+    static func configPayload(context: Context, scannerAvailable: Bool = false, presentationMediaIntake: Bool = false, fileExport: Bool = false) -> [String: JSONValue] {
+        var capabilities: [String: JSONValue] = [
+            "nativeNavigation": .bool(context == .main),
+            "authLifecycle": .bool(context == .main),
+            "nativePresentations": .bool(true),
+            "systemShare": .bool(true),
+            "systemHaptics": .bool(true),
+            "systemQrScanner": .bool(scannerAvailable),
+            "systemMap": .bool(context == .main),
+            "nativeMediaIntake": .bool(context == .main || presentationMediaIntake),
+            "deepLinks": .bool(context == .main),
+            "nativeAlerts": .bool(true),
+        ]
+        if fileExport { capabilities["systemFileExport"] = .bool(true) }
+        return [
             "protocolVersion": .number(Double(version)),
             "context": .string(context.rawValue),
-            "capabilities": .object([
-                "nativeNavigation": .bool(context == .main),
-                "authLifecycle": .bool(context == .main),
-                "nativePresentations": .bool(true),
-                "systemShare": .bool(true),
-                "systemHaptics": .bool(true),
-                "systemQrScanner": .bool(scannerAvailable),
-                "systemMap": .bool(context == .main),
-                "nativeMediaIntake": .bool(context == .main),
-                "deepLinks": .bool(context == .main),
-                "nativeAlerts": .bool(true),
-            ]),
+            "capabilities": .object(capabilities),
         ]
+    }
+
+    private static func fileExport(_ payload: [String: JSONValue]) -> FileExportCommand? {
+        guard let id = opaqueID(payload["requestId"]), let operation = payload["operation"]?.string else { return nil }
+        switch operation {
+        case "start":
+            guard Set(payload.keys) == ["requestId", "operation", "filename"],
+                  let filename = payload["filename"]?.string, FileExportCommand.isSafeFilename(filename) else { return nil }
+            return .start(id, filename)
+        case "append":
+            guard Set(payload.keys) == ["requestId", "operation", "data"],
+                  let encoded = payload["data"]?.string, encoded.utf8.count <= 349_528,
+                  let data = Data(base64Encoded: encoded), !data.isEmpty, data.count <= 262_144 else { return nil }
+            return .append(id, data)
+        case "finish", "cancel":
+            guard Set(payload.keys) == ["requestId", "operation"] else { return nil }
+            return operation == "finish" ? .finish(id) : .cancel(id)
+        default: return nil
+        }
     }
 
     private static func message(_ type: String, _ payload: [String: JSONValue]) -> JSONValue {
@@ -608,8 +632,10 @@ public enum NativeBridgeProtocol {
                 guard let item = item.object,
                       let id = opaqueID(item["id"]), seen.insert(id).inserted,
                       let label = item["label"]?.string, isBounded(label, 200),
-                      let icon = item["icon"]?.string, isIconToken(icon) else { return nil }
-                actions.append(.init(id: id, label: label, icon: icon))
+                      let icon = item["icon"]?.string, isIconToken(icon),
+                      let disabled = optionalBool(item["disabled"]),
+                      let busy = optionalBool(item["busy"]) else { return nil }
+                actions.append(.init(id: id, label: label, icon: icon, isDisabled: disabled ?? false, isBusy: busy ?? false))
             }
         default: return nil
         }
@@ -621,14 +647,15 @@ public enum NativeBridgeProtocol {
                 guard let item = item.object,
                       let id = opaqueID(item["id"]), seen.insert(id).inserted,
                       let label = item["label"]?.string, isBounded(label, 200),
-                      let disabled = optionalBool(item["disabled"]) else { return nil }
+                      let disabled = optionalBool(item["disabled"]),
+                      let busy = optionalBool(item["busy"]) else { return nil }
                 let icon: String?
                 switch item["icon"] {
                 case nil: icon = nil
                 case .string(let value)? where isIconToken(value): icon = value
                 default: return nil
                 }
-                menu.append(.init(id: id, label: label, icon: icon, isDisabled: disabled ?? false))
+                menu.append(.init(id: id, label: label, icon: icon, isDisabled: disabled ?? false, isBusy: busy ?? false))
             }
         default: return nil
         }

@@ -1,3 +1,4 @@
+import { newUuid } from "../lib/uuid";
 import {
   useInfiniteQuery,
   useMutation,
@@ -40,6 +41,7 @@ import {
   AlertDialogTitle,
 } from "../components/ui/alert-dialog";
 import { Button } from "../components/ui/button";
+import { RadioGroup, RadioGroupItem } from "../components/ui/radio-group";
 import {
   ActionContextMenu,
   ActionMenuButton,
@@ -117,8 +119,8 @@ class AnnouncementDraftChangedError extends Error {}
 
 function buildAnnouncementTemplate(draft: LayoutDocument) {
   const document = structuredClone(draft);
-  const accentId = crypto.randomUUID();
-  const headlineId = crypto.randomUUID();
+  const accentId = newUuid();
+  const headlineId = newUuid();
   document.placements.push(
     {
       id: accentId,
@@ -331,14 +333,18 @@ export function formatLayoutUpdatedAt(
 }
 
 export function LayoutsPage() {
-  const { t } = useTranslation(["layouts", "common"]);
+  const { t } = useTranslation(["layouts", "common", "schedules"]);
   const formatLocale = useFormatLocale();
   const auth = useAuth();
   const csrf = auth.status?.csrfToken ?? "";
   const canManage = hasCapability(auth.status, "layout.edit");
+  const canSchedule =
+    hasCapability(auth.status, "schedule.read") &&
+    hasCapability(auth.status, "schedule.edit");
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
+  const { t: tScreens } = useTranslation("screens");
   const [search, setSearch] = useState("");
   const [orientation, setOrientation] =
     useState<LayoutLibraryOrientationFilter>("all");
@@ -598,6 +604,20 @@ export function LayoutsPage() {
         onSelect: () => void navigate(`/layouts/${layout.id}`),
       },
     ];
+    if (
+      layout.publishedRevision &&
+      hasCapability(auth.status, "screen.manage")
+    ) {
+      primary.push({
+        id: "assign-content",
+        label: tScreens("grid.assignContent"),
+        icon: "screens",
+        onSelect: () =>
+          void navigate(
+            `/screens/bulk?layout=${encodeURIComponent(layout.id)}`,
+          ),
+      });
+    }
     const danger: StudioAction[] = [];
     if (canManage) {
       primary.push(
@@ -625,7 +645,21 @@ export function LayoutsPage() {
         onSelect: () => setPendingDelete(layout),
       });
     }
-    return [{ actions: primary }, { actions: danger }];
+    const scheduling: StudioAction[] =
+      canSchedule && layout.publishedRevision
+        ? [
+            {
+              id: "schedule",
+              label: t("schedules:page.create"),
+              icon: "schedules",
+              onSelect: () =>
+                void navigate(
+                  `/schedules/new?layout=${encodeURIComponent(layout.id)}`,
+                ),
+            },
+          ]
+        : [];
+    return [{ actions: primary }, { actions: scheduling }, { actions: danger }];
   };
 
   return (
@@ -930,77 +964,79 @@ export function LayoutsPage() {
               <legend className="text-sm font-medium">
                 {t("canvas.sizeTitle")}
               </legend>
-              <div className="grid gap-2 sm:grid-cols-2">
+              <RadioGroup
+                className="sm:grid-cols-2"
+                aria-label={t("canvas.sizeTitle")}
+                value={String(preset)}
+                disabled={createFieldsDisabled}
+                onValueChange={(value) => setPreset(Number(value))}
+              >
                 {presets.map((item, index) => (
-                  <Button
-                    type="button"
-                    disabled={createFieldsDisabled}
-                    variant={preset === index ? "default" : "outline"}
-                    className="h-auto items-center gap-3 p-3 text-left"
-                    aria-pressed={preset === index}
-                    key={item.labelKey}
-                    onClick={() => setPreset(index)}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={
-                        item.orientation === "landscape"
-                          ? "h-6 w-10 shrink-0 rounded-sm border-2 border-current"
-                          : "h-10 w-6 shrink-0 rounded-sm border-2 border-current"
-                      }
-                    />
-                    <span className="grid gap-0.5">
-                      <strong className="text-sm">{t(item.labelKey)}</strong>
-                      <small className="text-xs font-normal opacity-80">
-                        {item.width} × {item.height}
-                      </small>
-                    </span>
-                  </Button>
+                  <FieldLabel key={item.labelKey} className="w-full min-w-0">
+                    <Field orientation="horizontal" className="items-center">
+                      <RadioGroupItem value={String(index)} />
+                      <span
+                        aria-hidden="true"
+                        className={
+                          item.orientation === "landscape"
+                            ? "h-6 w-10 shrink-0 rounded-sm border-2 border-current"
+                            : "h-10 w-6 shrink-0 rounded-sm border-2 border-current"
+                        }
+                      />
+                      <span className="grid min-w-0 gap-0.5 wrap-anywhere">
+                        <strong className="text-sm">{t(item.labelKey)}</strong>
+                        <small className="text-xs font-normal opacity-80">
+                          {item.width} × {item.height}
+                        </small>
+                      </span>
+                    </Field>
+                  </FieldLabel>
                 ))}
-              </div>
+              </RadioGroup>
             </fieldset>
             <fieldset className="grid gap-2">
               <legend className="text-sm font-medium">
                 {t("library.templateLegend")}
               </legend>
-              <div className="grid gap-2 sm:grid-cols-2">
-                <Button
-                  type="button"
-                  disabled={createFieldsDisabled}
-                  variant={template === "blank" ? "default" : "outline"}
-                  className="h-auto items-center gap-3 p-3 text-left"
-                  aria-pressed={template === "blank"}
-                  onClick={() => setTemplate("blank")}
-                >
-                  <LayoutTemplate size={20} aria-hidden="true" />
-                  <span className="grid gap-0.5">
-                    <strong className="text-sm">
-                      {t("library.templateBlank")}
-                    </strong>
-                    <small className="text-xs font-normal opacity-80">
-                      {t("library.templateBlankHint")}
-                    </small>
-                  </span>
-                </Button>
-                <Button
-                  type="button"
-                  disabled={createFieldsDisabled}
-                  variant={template === "announcement" ? "default" : "outline"}
-                  className="h-auto items-center gap-3 p-3 text-left"
-                  aria-pressed={template === "announcement"}
-                  onClick={() => setTemplate("announcement")}
-                >
-                  <SquarePen size={20} aria-hidden="true" />
-                  <span className="grid gap-0.5">
-                    <strong className="text-sm">
-                      {t("library.templateAnnouncement")}
-                    </strong>
-                    <small className="text-xs font-normal opacity-80">
-                      {t("library.templateAnnouncementHint")}
-                    </small>
-                  </span>
-                </Button>
-              </div>
+              <RadioGroup
+                className="sm:grid-cols-2"
+                aria-label={t("library.templateLegend")}
+                value={template}
+                disabled={createFieldsDisabled}
+                onValueChange={(value: unknown) => {
+                  if (value === "blank" || value === "announcement")
+                    setTemplate(value);
+                }}
+              >
+                <FieldLabel className="w-full min-w-0">
+                  <Field orientation="horizontal" className="items-center">
+                    <RadioGroupItem value="blank" />
+                    <LayoutTemplate size={20} aria-hidden="true" />
+                    <span className="grid min-w-0 gap-0.5 wrap-anywhere">
+                      <strong className="text-sm">
+                        {t("library.templateBlank")}
+                      </strong>
+                      <small className="text-xs font-normal opacity-80">
+                        {t("library.templateBlankHint")}
+                      </small>
+                    </span>
+                  </Field>
+                </FieldLabel>
+                <FieldLabel className="w-full min-w-0">
+                  <Field orientation="horizontal" className="items-center">
+                    <RadioGroupItem value="announcement" />
+                    <SquarePen size={20} aria-hidden="true" />
+                    <span className="grid min-w-0 gap-0.5 wrap-anywhere">
+                      <strong className="text-sm">
+                        {t("library.templateAnnouncement")}
+                      </strong>
+                      <small className="text-xs font-normal opacity-80">
+                        {t("library.templateAnnouncementHint")}
+                      </small>
+                    </span>
+                  </Field>
+                </FieldLabel>
+              </RadioGroup>
             </fieldset>
             {create.error && (
               <Alert variant="destructive">
@@ -1064,6 +1100,7 @@ export function LayoutsPage() {
                 onKeyDown={(event) => {
                   if (
                     event.key === "Enter" &&
+                    !event.nativeEvent.isComposing &&
                     !rename.isPending &&
                     renaming &&
                     renameName.trim() &&

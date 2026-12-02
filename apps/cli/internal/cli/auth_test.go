@@ -112,6 +112,11 @@ func newFixture(t *testing.T) *cliFixture {
 			switch parts[1] {
 			case "disable", "enable", "revoke":
 				f.lastAutomationCall = "POST " + r.URL.Path
+				if r.Header.Get("Authorization") == "Bearer tcp_mcp_limited" {
+					w.WriteHeader(http.StatusForbidden)
+					_, _ = w.Write([]byte(`{"error":{"code":"forbidden","message":"insufficient scope"}}`))
+					return
+				}
 				w.WriteHeader(http.StatusNoContent)
 				return
 			}
