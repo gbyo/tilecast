@@ -62,12 +62,17 @@ export function usesLocal(state: WizardState) {
   return state.setup === "local" || state.setup === "mixed";
 }
 
-function usableAddresses(report: ManagedInterfaceReport | undefined) {
+function usableAddresses(
+  report: ManagedInterfaceReport | undefined,
+  allowPublic = false,
+) {
   return (report?.interfaces ?? [])
     .filter((item) => !item.excluded && item.up)
     .flatMap((item) =>
       item.addresses
-        .filter((address) => address.usable)
+        .filter(
+          (address) => address.usable || (allowPublic && address.reason === "public"),
+        )
         .map((address) => ({
           ...address,
           interface: item.name,
@@ -79,6 +84,13 @@ function usableAddresses(report: ManagedInterfaceReport | undefined) {
 /** Addresses an Owner may choose, with VPN addresses last. */
 export function addressChoices(report: ManagedInterfaceReport | undefined) {
   return usableAddresses(report).sort((a, b) => Number(a.vpn) - Number(b.vpn));
+}
+
+/** HTTPS can bind public host addresses; plain HTTP cannot. */
+export function proxyAddressChoices(report: ManagedInterfaceReport | undefined) {
+  return usableAddresses(report, true).sort(
+    (a, b) => Number(a.vpn) - Number(b.vpn),
+  );
 }
 
 /** Initial wizard values from the current settings and host. */
@@ -174,6 +186,7 @@ export function buildRequest(
 /** The upstream an external proxy forwards to. */
 export function upstreamOf(state: WizardState, recoveryPort: number) {
   if (state.upstream === "host") return `http://127.0.0.1:${recoveryPort}`;
+  if (!state.upstreamAddress) return "";
   const port =
     state.upstreamAddress === state.localAddress && usesLocal(state)
       ? state.localPort
@@ -198,7 +211,13 @@ export function proxyExample(
   upstream: string,
 ): string {
   const host = hostname || "signage.example.org";
-  const target = new URL(upstream);
+  if (!upstream) return "";
+  let target: URL;
+  try {
+    target = new URL(upstream);
+  } catch {
+    return "";
+  }
   switch (kind) {
     case "caddy":
       return `${host} {
