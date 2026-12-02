@@ -1,0 +1,50 @@
+name: Phase 4 review generation (temporary)
+on:
+  pull_request:
+    types: [synchronize]
+permissions:
+  contents: read
+jobs:
+  generate:
+    if: github.head_ref == 'feat/managed-networking' && github.event.pull_request.number == 2135
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: apps/server/go.mod
+      - run: npm ci
+      - name: Generate installer contract and format changed source
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("docs/openapi/core.yaml")
+          s = p.read_text()
+          for op in ("installLinuxPlayerScript", "installAirPlayScript"):
+              start = s.index("      operationId: " + op + "\n")
+              end = s.index("\n  /", start)
+              block = s[start:end]
+              block = block.replace("      responses:\n", "      parameters:\n        - name: network\n          in: query\n          required: false\n          description: Select the configured local Player origin or the public origin.\n          schema: { type: string, enum: [local, public], default: public }\n      responses:\n", 1)
+              block += '\n        "400": { description: Invalid network selection }\n        "404": { description: No local Player origin is configured }'
+              s = s[:start] + block + s[end:]
+          p.write_text(s)
+          PY
+          npm run plugins:generate
+          (cd packages/api-client && go generate ./...)
+          npm run generate --workspace @tilecast/api-schema
+          git diff --name-only --diff-filter=ACM origin/feat/managed-studio...HEAD | grep -E '\.go$' | xargs -r gofmt -w
+          git diff --name-only --diff-filter=ACM origin/feat/managed-studio...HEAD | grep -E '\.(tsx?|md|mdx|json)$' | xargs -r npx prettier --write --ignore-unknown
+      - name: Print generated patch
+        if: always()
+        run: |
+          echo 'PHASE4_PATCH_BEGIN'
+          git -c core.quotePath=false diff --no-color --no-ext-diff
+          echo 'PHASE4_PATCH_END'
