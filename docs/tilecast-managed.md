@@ -675,16 +675,16 @@ stdout and progress to stderr. `--json` renders data as JSON.
 | `network interfaces`                                                        | Host interfaces and the recommended local address.                                                                                            |
 | `network cancel`                                                            | Undo a network change that waits for confirmation.                                                                                            |
 | `network reset [--address A] [--port P]` or `network reset --loopback-only` | Turn off remote access, remove the tunnel token, and keep or set one local address, or keep only the recovery binding. Asks for confirmation. |
-| `adopt discover`                         | List Container installations on the host and what blocks their adoption. Changes nothing.                               |
-| `adopt plan [project]`                   | Show the adoption plan, its acknowledgements, and its fingerprint. Changes nothing.                                     |
-| `adopt apply [project] --fingerprint F`  | Adopt with the reviewed plan. `--acknowledge ID` for each required acknowledgement.                                     |
-| `adopt status`, `adopt recover`          | Show or resolve an interrupted adoption, detach, or restore. Also under `recovery`.                                     |
-| `detach plan`, `detach apply`            | Return to Tilecast Container. Writes a root-only Compose project to `/etc/tilecast/container`.                          |
-| `detach recover`                         | Resolve an interrupted detach.                                                                                          |
-| `attach`                                 | Return a detached installation to the Supervisor without change.                                                        |
-| `recovery installations`                 | List installations that the off-site repository can restore.                                                            |
-| `recovery import <file>`                 | Verify and import a host archive into the Server backup root without replacing an existing archive.                     |
-| `recovery restore`                       | Replace a fresh installation with a restored one. `recovery recover` resolves an interrupted restore.                   |
+| `adopt discover`                                                            | List Container installations on the host and what blocks their adoption. Changes nothing.                                                     |
+| `adopt plan [project]`                                                      | Show the adoption plan, its acknowledgements, and its fingerprint. Changes nothing.                                                           |
+| `adopt apply [project] --fingerprint F`                                     | Adopt with the reviewed plan. `--acknowledge ID` for each required acknowledgement.                                                           |
+| `adopt status`, `adopt recover`                                             | Show or resolve an interrupted adoption, detach, or restore. Also under `recovery`.                                                           |
+| `detach plan`, `detach apply`                                               | Return to Tilecast Container. Writes a root-only Compose project to `/etc/tilecast/container`.                                                |
+| `detach recover`                                                            | Resolve an interrupted detach.                                                                                                                |
+| `attach`                                                                    | Return a detached installation to the Supervisor without change.                                                                              |
+| `recovery installations`                                                    | List installations that the off-site repository can restore.                                                                                  |
+| `recovery import <file>`                                                    | Verify and import a host archive into the Server backup root without replacing an existing archive.                                           |
+| `recovery restore`                                                          | Replace a fresh installation with a restored one. `recovery recover` resolves an interrupted restore.                                         |
 
 Exit codes: `0` success, `1` failure, `2` usage or missing confirmation, `3`
 Supervisor unreachable, `4` another operation in progress, `5` job failed,
