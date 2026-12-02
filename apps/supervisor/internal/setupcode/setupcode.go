@@ -13,8 +13,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"strings"
 	"time"
+
+	"github.com/tilecast/tilecast/apps/supervisor/internal/secrets"
 )
 
 // TTL is how long a new code stays valid.
@@ -38,6 +41,25 @@ type Document struct {
 	SHA256    string    `json:"sha256"`
 	IssuedAt  time.Time `json:"issuedAt"`
 	ExpiresAt time.Time `json:"expiresAt"`
+}
+
+// Ensure creates a setup code document only if it is missing. It returns
+// the plaintext only to the caller that created the document.
+func Ensure(store *secrets.Store, now time.Time) (string, error) {
+	if _, err := store.Read(secrets.SetupCode); !errors.Is(err, secrets.ErrNotFound) {
+		return "", err
+	}
+	code, document, err := Issue(now)
+	if err != nil {
+		return "", err
+	}
+	if err := store.Put(secrets.SetupCode, document); err != nil {
+		if errors.Is(err, fs.ErrExist) {
+			return "", nil
+		}
+		return "", err
+	}
+	return code, nil
 }
 
 // Issue returns a new random code and the document that verifies it.

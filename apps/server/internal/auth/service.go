@@ -88,9 +88,17 @@ func (s *Service) SetupRequired(ctx context.Context) (bool, error) {
 }
 
 func (s *Service) Setup(ctx context.Context, input SetupInput) (Session, error) {
-	// The setup code is checked before the password is hashed, so wrong
-	// codes cost the Server nothing. The setup transaction below stays the
-	// single-use guarantee: once an Owner exists, setup is complete.
+	// A stale setup form must report that setup is closed, even if it
+	// submits an invalid or expired code. The locked check below still
+	// serializes concurrent submissions that both see setup open here.
+	required, err := s.SetupRequired(ctx)
+	if err != nil {
+		return Session{}, err
+	}
+	if !required {
+		return Session{}, ErrSetupComplete
+	}
+	// Check the code before spending time on the password hash.
 	if s.setupCode != nil {
 		if err := s.setupCode.Check(input.SetupCode, time.Now()); err != nil {
 			return Session{}, err

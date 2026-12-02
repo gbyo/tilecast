@@ -141,7 +141,7 @@ key and recovery implications.
 ## Authentication
 
 - `GET /api/v1/auth/status` — returns `setupRequired`, `setupCodeRequired` (only while setup is required on an installation with a setup code), `authenticated`, `passkeysAvailable`, `passkeysUnavailableReason`, and, for a valid session, the user, CSRF token, `authMethod`, and `mfaEnrollmentRequired`.
-- `POST /api/v1/auth/setup` — creates the single organization and first owner. Available exactly once. When `TILECAST_SETUP_CODE_FILE` is set (Tilecast Managed), the body must carry `setupCode`; a missing, wrong, or expired code answers `403` (`setup_code_required`, `setup_code_invalid`, `setup_code_expired`), and ten wrong codes in 15 minutes answer `429 setup_code_locked`.
+- `POST /api/v1/auth/setup` — creates the single organization and first owner. After setup is complete, the endpoint returns `409 setup_complete`. While setup is open and `TILECAST_SETUP_CODE_FILE` is set (Tilecast Managed), the body must carry `setupCode`. A missing, wrong, or expired code returns `403` (`setup_code_required`, `setup_code_invalid`, `setup_code_expired`). Ten wrong codes in 15 minutes return `429 setup_code_locked`.
 - `POST /api/v1/auth/login` — verifies a password. Creates a session, or returns a multi-factor challenge.
 - `POST /api/v1/auth/logout` — revokes the current session. Requires the session cookie and `X-CSRF-Token` header.
 

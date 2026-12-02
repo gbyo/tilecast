@@ -1,9 +1,12 @@
 package supervisor_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -16,6 +19,49 @@ import (
 	"github.com/tilecast/tilecast/apps/supervisor/internal/supervisor"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/supervisor/supervisortest"
 )
+
+func TestReconcileCreatesMissingPhaseOneSetupDocument(t *testing.T) {
+	fixture := supervisortest.New(t)
+	if err := os.Remove(filepath.Join(filepath.Dir(fixture.StateDir), "secrets", secrets.SetupCode)); err != nil {
+		t.Fatal(err)
+	}
+
+	values := make(map[string][]byte)
+	for _, name := range []string{secrets.PostgresPassword, secrets.PresentationNetworkKey} {
+		value, err := fixture.Secrets.Read(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		values[name] = value
+	}
+	for range 2 {
+		job, err := fixture.Supervisor.Reconcile("test")
+		if err != nil {
+			t.Fatal(err)
+		}
+		result := fixture.WaitJob(t, job.ID)
+		if result.Status != state.JobSucceeded {
+			t.Fatalf("reconcile: %+v", result.Error)
+		}
+		stored, err := fixture.Secrets.Read(secrets.SetupCode)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := setupcode.Parse(stored); err != nil {
+			t.Fatal(err)
+		}
+		if initial, exists := values[secrets.SetupCode]; exists && !bytes.Equal(initial, stored) {
+			t.Fatal("a repeat reconcile replaced the setup document")
+		}
+		values[secrets.SetupCode] = stored
+	}
+	for name, initial := range values {
+		value, err := fixture.Secrets.Read(name)
+		if err != nil || !bytes.Equal(initial, value) {
+			t.Fatalf("secret %s was not preserved: %v", name, err)
+		}
+	}
+}
 
 func TestIssueSetupCodeReplacesTheCodeAndRecreatesTheServer(t *testing.T) {
 	fixture := supervisortest.New(t)
