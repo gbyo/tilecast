@@ -3,7 +3,7 @@ import {
   fireTvAccessibilityCommands,
   fireTvAdbTarget,
   isFireTvScreen,
-} from "./FireTvAccessibilityAdbPanel";
+} from "./fireTvAccessibility";
 
 describe("Fire TV accessibility ADB commands", () => {
   it("uses the screen address and preserves existing services", () => {

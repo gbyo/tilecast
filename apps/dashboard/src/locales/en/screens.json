@@ -5,6 +5,8 @@
     "requirements": "Tilecast Edge is recommended for dedicated Linux signs. Use a compatible Debian 13 computer with DRM/KMS output. Keep the AppImage Player if you need the desktop session or Display Group AirPlay.",
     "reported": "Reported Player: {{player}} · Linux · {{hardware}} · {{architecture}}",
     "compatibilityUnknown": "Hardware compatibility is unknown. Run the installer’s preliminary check on this computer before migrating.",
+    "confirmArchitecture": "The host architecture is not reported. Availability depends on this computer. Run uname -m on it, then select the result to check for a matching cached release.",
+    "selectArchitecture": "Select host architecture",
     "unsupportedArchitecture": "No Edge release is built for the reported architecture.",
     "loading": "Checking cached Stable releases…",
     "error": "Could not check Edge releases.",
@@ -14,12 +16,12 @@
     "askAdministrator": "Ask an administrator with Player release access to cache a Stable Edge release.",
     "runInstall": "Run this on the display computer. The installer detects its architecture.",
     "runMigration": "Run this locally on the display computer or over SSH. The migrator keeps the screen’s pairing, assignments, and history.",
-    "inspectHttp": "For local HTTP, review the downloaded script against a trusted copy before running the second command.",
+    "inspectHttp": "This local HTTP Server can serve signed releases, but HTTP cannot authenticate the installer script. Do not run a script downloaded over HTTP. Obtain a trusted copy over authenticated HTTPS or SSH, or use the signed release files in the Edge guide.",
     "copyCommand": "Copy command",
     "command": "Command",
     "settlement": "The screen can reconnect during settlement. Check the local migrator status for acceptance.",
     "pairNext": "After Edge starts, use the code on the setup screen to finish pairing here.",
-    "invalidUrl": "Set Tilecast Server’s public URL to a reachable HTTP or HTTPS origin before copying a command.",
+    "invalidUrl": "This Server URL is not supported. Use a reachable HTTPS origin or a supported local HTTP origin (private IPv4, localhost, or a .local or .localhost hostname).",
     "guide": "Open the Edge guide"
   },
   "browser": {

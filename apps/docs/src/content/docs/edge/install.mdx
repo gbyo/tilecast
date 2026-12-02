@@ -20,15 +20,15 @@ Keep the AppImage Player on computers that need their desktop session. Edge's Wa
 ## Install from your Tilecast Server
 
 In Studio, open **Screens → Pair Screen** and expand **Install a Linux
-Player**. Studio shows which Stable releases are cached and uses the
-Server's public URL in the command. If no release is cached, ask an
+Player**. Studio shows which Stable releases are cached and offers an
+installation command for the Server's HTTPS public URL. If no release is cached, ask an
 administrator with Player release access to prepare one.
 
 Run the preliminary check on the display computer. Replace the example URL
 with your Tilecast Server's HTTPS address.
 
 ```sh
-curl --proto '=https' -fsS https://tilecast.example.org/install-edge.sh | bash -s -- --check
+curl --disable --globoff --proto '=https' -fsS https://tilecast.example.org/install-edge.sh | bash -s -- --check
 ```
 
 The check reads the local hardware and package status and checks for a
@@ -39,14 +39,14 @@ When you're ready to give Edge control of the display, run the installer.
 Use this command only with a Tilecast Server you trust to provide a root script.
 
 ```sh
-curl --proto '=https' -fsS https://tilecast.example.org/install-edge.sh | sudo bash
+curl --disable --globoff --proto '=https' -fsS https://tilecast.example.org/install-edge.sh | sudo bash
 ```
 
 To review the script first, download it and open it in a text editor. Then
 run the local copy with Bash.
 
 ```sh
-curl --proto '=https' -fsS -o install-edge.sh https://tilecast.example.org/install-edge.sh
+curl --disable --globoff --proto '=https' -fsS -o install-edge.sh https://tilecast.example.org/install-edge.sh
 less install-edge.sh
 sudo bash ./install-edge.sh
 ```
@@ -54,8 +54,28 @@ sudo bash ./install-edge.sh
 For unattended installation, pass `--non-interactive --take-display`.
 Pass `--install-deps` only if the installer may install the missing packages
 it lists. The configured Debian package repositories must be reachable for
-that step. For a trusted local HTTP Server, run a separately obtained and
-reviewed copy of the script with `--server http://ADDRESS`.
+that step.
+
+### If your Server uses local HTTP
+
+Studio does not offer a root installer command over HTTP. An attacker on
+the network could replace the script, even though the release files are
+signed. Do not run a script downloaded over HTTP.
+
+The bootstrap supports HTTP release downloads on a trusted LAN at private
+IPv4 addresses (including loopback and link-local addresses), `localhost`,
+and hostnames ending in `.local` or `.localhost`. Use HTTPS for other
+addresses, including IPv6 literals.
+
+Ask your Server administrator for a trusted copy of the bootstrap script
+through authenticated HTTPS or SSH, with the SSH host identity verified.
+Alternatively, use [signed release files](#install-from-release-files).
+Once you have the trusted local script, run it with the supported Server
+address on the display computer:
+
+```sh
+sudo bash ./install-edge.sh --server http://192.168.1.10:8080
+```
 
 After the installer reports that Edge is ready, [pair the screen](../pairing/)
 using the setup screen and Studio.

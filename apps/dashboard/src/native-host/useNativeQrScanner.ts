@@ -23,15 +23,14 @@ export function useNativeQrScanner() {
   const host = useNativeHost();
   const pending = useRef<{
     requestId: string;
-    resolve: (result: QrScanResultPayload | null) => void;
+    finish: (result: QrScanResultPayload | null) => void;
   } | null>(null);
 
   useEffect(
     () => () => {
-      pending.current?.resolve(null);
-      pending.current = null;
+      pending.current?.finish(null);
     },
-    [],
+    [host],
   );
 
   return useCallback(async (): Promise<QrScanResultPayload | null> => {
@@ -43,16 +42,23 @@ export function useNativeQrScanner() {
     // network installation. Lowercase hex fits the bridge request-id shape.
     const bytes = crypto.getRandomValues(new Uint8Array(16));
     const requestId = `qr-${Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
-    const reply = await host.send("system/scan-qr", { requestId });
-    if (reply?.ok !== true) return null;
     return new Promise<QrScanResultPayload | null>((resolve) => {
-      pending.current = { requestId, resolve };
-      const unsubscribe = host.subscribe("system/qr-scan-result", (payload) => {
-        if (payload.requestId !== requestId) return false;
+      // Reserve the scan and listen before sending: cancellation or a
+      // fixture scanner can deliver its result before the bridge reply.
+      const finish = (result: QrScanResultPayload | null) => {
+        if (pending.current?.requestId !== requestId) return;
         pending.current = null;
         unsubscribe();
-        resolve(payload);
+        resolve(result);
+      };
+      const unsubscribe = host.subscribe("system/qr-scan-result", (payload) => {
+        if (payload.requestId !== requestId) return false;
+        finish(payload);
         return true;
+      });
+      pending.current = { requestId, finish };
+      void host.send("system/scan-qr", { requestId }).then((reply) => {
+        if (reply?.ok !== true) finish(null);
       });
     });
   }, [host]);

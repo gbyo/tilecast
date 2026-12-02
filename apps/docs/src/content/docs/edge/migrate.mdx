@@ -36,12 +36,16 @@ filter still includes all screens that report Linux.
 In Studio, open the AppImage screen's **Manage → Device** section and expand
 **Upgrade to Tilecast Edge**. Check the reported Player and hardware, then
 copy the migration command when a suitable release is available.
+If the architecture is not reported, run `uname -m` on the display
+computer and select the result in Studio. The published AppImage targets
+`x86_64`, but Studio cannot identify every custom build's architecture.
+Make sure a Stable release for the actual host is cached before continuing.
 
 Run the installer on the display computer or in an SSH session to it.
 Use the HTTPS address of a Tilecast Server you trust to provide a root script.
 
 ```sh
-curl --proto '=https' -fsS https://tilecast.example.org/install-edge.sh | sudo bash -s -- --migrate
+curl --disable --globoff --proto '=https' -fsS https://tilecast.example.org/install-edge.sh | sudo bash -s -- --migrate
 ```
 
 If the installer finds several Legacy accounts, or you used a custom
@@ -49,6 +53,10 @@ installation, add `--kiosk NAME`. For unattended migration, also add
 `--non-interactive --take-display`. The installer asks before changing
 packages or taking over the display. You can [download and inspect the
 script](../install/#install-from-your-tilecast-server) before running it.
+For a local HTTP Server, follow the
+[trusted script transfer procedure](../install/#if-your-server-uses-local-http)
+and add `--migrate` to the local script command. Do not run a bootstrap
+downloaded over HTTP.
 
 Wait for the migrator to report that it accepted the migration. If SSH
 disconnects after cutover starts, see the result with

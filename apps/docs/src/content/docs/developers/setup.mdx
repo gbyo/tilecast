@@ -66,3 +66,11 @@ npm run docs:build
 ```
 
 Follow the [documentation style guide](https://github.com/gbyo/tilecast/blob/main/apps/docs/STYLE.md). The docs build also checks internal links.
+
+## Use repository Agent Skills (optional)
+
+If you develop with a coding agent, the repository includes workflows for CI repair, PR review, playback diagnosis, Studio UI, verification, and other recurring tasks. Codex reads them from `.agents/skills/` and Claude Code from `.claude/skills/`. You don't need an AI tool to contribute.
+
+Ask your agent to use the relevant skill by name, such as `tilecast-playback-debug` or `tilecast-verify-change`. The skills supplement [the repository's engineering rules](https://github.com/gbyo/tilecast/blob/main/AGENTS.md); they don't replace the contracts or required tests.
+
+See [the contribution guide](https://github.com/gbyo/tilecast/blob/main/CONTRIBUTING.md#optional-agent-workflows) to edit or validate a skill.

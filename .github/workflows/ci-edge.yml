@@ -18,6 +18,11 @@ concurrency:
 permissions:
   contents: read
 
+# The root workspace still contains the Legacy host, but no Edge CI job
+# launches Electron. Avoid fetching its binary for every npm ci.
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   changes:
     name: Detect changed areas
@@ -145,7 +150,7 @@ jobs:
   runtime:
     needs: changes
     if: needs.changes.outputs.edge_runtime == 'true'
-    name: Player Runtime and Electron host
+    name: Player Runtime
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -159,19 +164,11 @@ jobs:
       - run: npm run typecheck --workspace @tilecast/player-runtime
       - run: npm test --workspace @tilecast/player-runtime
       - run: npm run build --workspace @tilecast/player-runtime
-      - run: npm test --workspace @gibsonmb71/tilecast-player-linux
-      - run: npm run build --workspace @gibsonmb71/tilecast-player-linux
-      - name: The sandboxed preload requires only electron
-        run: |
-          set -euo pipefail
-          required=$(grep -o 'require("[^"]*")' apps/player-linux/dist/preload.js | sort -u)
-          echo "$required"
-          test "$required" = 'require("electron")'
 
   conformance:
     needs: changes
     if: needs.changes.outputs.edge_conformance == 'true'
-    name: Electron and WPE conformance
+    name: WPE Runtime conformance
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -182,39 +179,28 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build --workspace @gibsonmb71/tilecast-player-linux
+      - run: npm run build --workspace @tilecast/player-runtime
       - name: Build cached Edge images
         uses: ./.github/actions/edge-images
         with:
           targets: |
             wpe
             edge
-            electron
       - name: WPE WebKit headless
         run: |
           mkdir -p "$RUNNER_TEMP/conformance" "$RUNNER_TEMP/edge-target"
           docker run --rm -v "$PWD:/src" -v "$RUNNER_TEMP/conformance:/results" \
             -v "$RUNNER_TEMP/edge-target:/target" tilecast-edge-dev \
             /src/apps/edge/renderer-wpe/ci/run-conformance.sh
-      - name: Electron (Chromium)
-        run: |
-          docker run --rm -v "$PWD:/src" -v "$RUNNER_TEMP/conformance:/results" \
-            tilecast-conformance-electron \
-            node /src/packages/player-runtime/conformance/run.mjs --engine electron --out /results
-      - name: Compare the engines
-        run: |
-          node packages/player-runtime/conformance/compare.mjs \
-            --a "$RUNNER_TEMP/conformance/electron" --b "$RUNNER_TEMP/conformance/wpe" \
-            --report "$RUNNER_TEMP/conformance/report"
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: player-runtime-conformance
           path: |
-            ${{ runner.temp }}/conformance/report/**
             ${{ runner.temp }}/conformance/wpe-engine-versions.txt
             ${{ runner.temp }}/conformance/*/summary.json
             ${{ runner.temp }}/conformance/*/*/result.json
+            ${{ runner.temp }}/conformance/wpe/*/*.png
           if-no-files-found: ignore
 
   server_e2e:
@@ -272,10 +258,11 @@ jobs:
       - name: Prepare and probe an inactive Wayland profile
         run: bash apps/edge/ci/run-wayland-preflight-e2e.sh "$RUNNER_TEMP/edge-target"
 
+  # Keep the existing job identity and required gate, but use Edge alone.
   activity_parity:
     needs: changes
     if: needs.changes.outputs.edge_activity == 'true'
-    name: Proof of play, Electron and Edge side by side
+    name: Edge proof of play and offline Activity
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -287,16 +274,15 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build --workspace @tilecast/player-runtime
-      - run: npm run build --workspace @gibsonmb71/tilecast-player-linux
       - name: Build cached Edge images
         uses: ./.github/actions/edge-images
         with:
-          targets: activity
-      - name: One real server, the Electron player and Edge
+          targets: server
+      - name: One real server and Edge
         run: |
           mkdir -p "$RUNNER_TEMP/edge-target"
           docker run --rm -v "$PWD:/src" -v "$RUNNER_TEMP/edge-target:/target" \
-            tilecast-edge-parity /src/apps/edge/ci/run-activity-parity.sh
+            tilecast-edge-e2e /src/apps/edge/ci/run-activity-parity.sh --edge-only
       - uses: actions/upload-artifact@v7
         if: ${{ failure() }}
         with:
