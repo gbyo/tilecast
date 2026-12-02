@@ -182,6 +182,9 @@ def main():
             if not home.exists():
                 home.mkdir(mode=0o700)
                 os.chown(home, renderer.pw_uid, renderer.pw_gid)
+            temp = home / "tmp"
+            temp.mkdir(mode=0o700, exist_ok=True)
+            os.chown(temp, renderer.pw_uid, renderer.pw_gid)
             trace = root / f"{label}.log"
             with trace.open("w") as stream:
                 process = start(
@@ -189,7 +192,7 @@ def main():
                             "--platform=wayland", f"--desktop-uid={desktop.pw_uid}",
                             f"--socket={root / 'no-daemon.sock'}", f"--media-socket={root / 'media.sock'}",
                             f"--runtime-dir={args.runtime}", f"--gst-plugin-dir={args.gst}", "--exit-after=15"],
-                    env=dict(env, HOME=str(home), XDG_RUNTIME_DIR=str(home), WAYLAND_DEBUG="client"),
+                    env=dict(env, HOME=str(home), XDG_RUNTIME_DIR=str(home), TMPDIR=str(temp), WAYLAND_DEBUG="client"),
                     pass_fds=(listener.fileno(),), stdout=stream, stderr=stream, **identity(renderer),
                 )
             return process, trace
@@ -244,6 +247,7 @@ def main():
         state.touch()
         rejected(receiver, trace, "desktop_session_locked")
         rejected(*launch("already-locked"), "desktop_session_locked")
+        assert not list((root / "renderer" / "tmp").glob("tilecast-present-*")), "rejected handoff leaked relay directories"
         state.unlink()
         receiver, trace = launch("resumed")
         fullscreen(receiver, trace)
