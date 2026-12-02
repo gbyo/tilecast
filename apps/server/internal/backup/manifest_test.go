@@ -6,6 +6,21 @@ import (
 	"time"
 )
 
+func TestManifestHasPlayerUpdateArtifactsUsesVerifiedFiles(t *testing.T) {
+	manifest := Manifest{
+		Components: []ManifestComponent{{Name: ComponentPlayerUpdates, FileCount: 1}},
+		Files:      []ManifestFile{{Path: "db/player_releases.csv"}},
+	}
+	if manifestHasPlayerUpdateArtifacts(manifest) {
+		t.Fatal("component count alone must not preserve cached release state")
+	}
+	manifest.Components[0].FileCount = 0
+	manifest.Files = append(manifest.Files, ManifestFile{Path: "updates/player.msix"})
+	if !manifestHasPlayerUpdateArtifacts(manifest) {
+		t.Fatal("a legacy archive with an update artifact must preserve cached release state")
+	}
+}
+
 func TestManifestBuildIdentityRoundTrip(t *testing.T) {
 	manifest := Manifest{
 		FormatVersion:    FormatVersion,

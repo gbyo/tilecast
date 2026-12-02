@@ -272,6 +272,16 @@ func (s *server) routes() chi.Router {
 				dashboard.With(s.requireCapability(auth.CapSystemBackups), s.requireScope("admin")).Get("/system/backups/{id}/download", s.downloadBackup)
 				dashboard.With(s.requireCapability(auth.CapSystemBackups), s.requireCSRF, s.requireScope("write")).Delete("/system/backups/{id}", s.deleteBackup)
 			}
+			if s.mosaic != nil {
+				// Mosaic is installation-level: one decision for the whole
+				// installation, made by an account that manages the system.
+				dashboard.With(s.requireCapability(auth.CapSystemManage), s.requireScope("read")).Get("/system/mosaic", s.getMosaic)
+				dashboard.With(s.requireCapability(auth.CapSystemManage), s.requireScope("read")).Get("/system/mosaic/preview", s.previewMosaic)
+				dashboard.With(s.requireCapability(auth.CapSystemManage), s.requireCSRF, s.requireScope("admin")).Put("/system/mosaic/preferences", s.putMosaicPreferences)
+				dashboard.With(s.requireCapability(auth.CapSystemManage), s.requireCSRF, s.requireScope("write")).Post("/system/mosaic/prompt", s.claimMosaicPrompt)
+				dashboard.With(s.requireCapability(auth.CapSystemManage), s.operationsRateLimit, s.requireCSRF, s.requireScope("admin")).Post("/system/mosaic/report", s.sendMosaicReport)
+				dashboard.With(s.requireCapability(auth.CapSystemManage), s.operationsRateLimit, s.requireCSRF, s.requireScope("admin")).Post("/system/mosaic/deletion", s.deleteMosaicData)
+			}
 			dashboard.With(s.requireCapability(auth.CapSystemBackups), s.requireScope("admin")).Get("/system/settings/export", s.exportSettings)
 			dashboard.With(s.requireCapability(auth.CapSystemBackups), s.requireCSRF, s.requireScope("admin")).Post("/system/settings/import/preview", s.previewSettingsImport)
 			dashboard.With(s.requireCapability(auth.CapSystemBackups), s.requireCSRF, s.requireScope("admin")).Post("/system/settings/import/apply", s.applySettingsImport)
