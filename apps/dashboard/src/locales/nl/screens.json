@@ -5,6 +5,8 @@
     "requirements": "Tilecast Edge wordt aanbevolen voor speciale Linux-schermen. Gebruik een compatibele Debian 13-computer met DRM/KMS-uitvoer. Houd de AppImage Player als je een desktopsessie of AirPlay voor schermgroepen nodig hebt.",
     "reported": "Gemelde Player: {{player}} · Linux · {{hardware}} · {{architecture}}",
     "compatibilityUnknown": "De hardwarecompatibiliteit is onbekend. Voer vóór de migratie de controle van het installatieprogramma op deze computer uit.",
+    "confirmArchitecture": "De architectuur van de computer is niet gerapporteerd. Beschikbaarheid hangt af van deze computer. Voer hierop uname -m uit en selecteer het resultaat om te controleren of een passende release in de cache staat.",
+    "selectArchitecture": "Selecteer de computerarchitectuur",
     "unsupportedArchitecture": "Er is geen Edge-release voor de gemelde architectuur.",
     "loading": "Stabiele releases in de cache controleren…",
     "error": "De Edge-releases konden niet worden gecontroleerd.",
@@ -14,12 +16,12 @@
     "askAdministrator": "Vraag een beheerder met toegang tot Player-releases om een stabiele Edge-release in de cache te plaatsen.",
     "runInstall": "Voer dit uit op de schermcomputer. Het installatieprogramma detecteert de architectuur.",
     "runMigration": "Voer dit uit op de schermcomputer of via SSH. De migratie behoudt de koppeling, toewijzingen en geschiedenis.",
-    "inspectHttp": "Vergelijk bij lokale HTTP het gedownloade script met een vertrouwde kopie voordat je de tweede opdracht uitvoert.",
+    "inspectHttp": "Deze lokale HTTP-server kan ondertekende releases leveren, maar HTTP kan het installatiescript niet authenticeren. Voer geen via HTTP gedownload script uit. Verkrijg een vertrouwde kopie via geauthenticeerde HTTPS of SSH, of gebruik de ondertekende releasebestanden in de Edge-handleiding.",
     "copyCommand": "Opdracht kopiëren",
     "command": "Opdracht",
     "settlement": "Het scherm kan tijdens de controle opnieuw verbinding maken. Controleer lokaal de migratiestatus om de acceptatie te bevestigen.",
     "pairNext": "Gebruik na het opstarten van Edge de code op het instellingenscherm om de koppeling hier af te ronden.",
-    "invalidUrl": "Stel de openbare URL van Tilecast Server in op een bereikbaar HTTP- of HTTPS-adres voordat je een opdracht kopieert.",
+    "invalidUrl": "Deze server-URL wordt niet ondersteund. Gebruik een bereikbare HTTPS-origin of een ondersteunde lokale HTTP-origin (privé-IPv4, localhost of een .local- of .localhost-hostnaam).",
     "guide": "De Edge-handleiding openen"
   },
   "browser": {
@@ -627,6 +629,7 @@
     "syncing": "Synchroniseren"
   },
   "platform": {
+    "other": "Andere Players",
     "browser": "Browser Player",
     "linux": "Linux",
     "edge": "Tilecast Rand",

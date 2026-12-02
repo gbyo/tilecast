@@ -10401,7 +10401,7 @@ type PlayerHeartbeat struct {
 	// PlayerArchitecture `x86_64` or `aarch64`, kept only with `playerFamily: edge` or `playerFamily: windows`. An Edge or Windows screen without a known architecture is `incompatible` for its family's deployments.
 	PlayerArchitecture *string `json:"playerArchitecture,omitempty"`
 
-	// PlayerFamily `android`, `electron-linux`, `edge`, `windows` or `browser`. The server keeps only these values; another value is recorded as absent.
+	// PlayerFamily Known values are `android`, `electron-linux`, `edge`, `windows`, and `browser`. The Server also preserves valid future identifiers in screen inventory. A malformed or missing value is recorded as absent.
 	PlayerFamily *string `json:"playerFamily,omitempty"`
 }
 

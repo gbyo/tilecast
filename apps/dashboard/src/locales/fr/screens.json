@@ -5,6 +5,8 @@
     "requirements": "Tilecast Edge est recommandé pour les écrans Linux dédiés. Utilisez un ordinateur compatible sous Debian 13 avec une sortie DRM/KMS. Gardez le Player AppImage si vous avez besoin d’une session de bureau ou d’AirPlay pour les groupes d’écrans.",
     "reported": "Player signalé : {{player}} · Linux · {{hardware}} · {{architecture}}",
     "compatibilityUnknown": "La compatibilité du matériel est inconnue. Exécutez la vérification préalable sur cet ordinateur avant la migration.",
+    "confirmArchitecture": "L’architecture de l’ordinateur n’est pas signalée. La disponibilité dépend de cet ordinateur. Exécutez uname -m dessus, puis sélectionnez le résultat pour rechercher une version correspondante en cache.",
+    "selectArchitecture": "Sélectionner l’architecture de l’ordinateur",
     "unsupportedArchitecture": "Aucune version d’Edge n’est prévue pour l’architecture signalée.",
     "loading": "Vérification des versions stables en cache…",
     "error": "Impossible de vérifier les versions d’Edge.",
@@ -14,12 +16,12 @@
     "askAdministrator": "Demandez à un administrateur disposant de l’accès aux versions Player de mettre une version stable d’Edge en cache.",
     "runInstall": "Exécutez cette commande sur l’ordinateur de l’écran. Le programme détecte son architecture.",
     "runMigration": "Exécutez cette commande sur l’ordinateur de l’écran ou via SSH. La migration conserve l’association de l’écran, ses affectations et son historique.",
-    "inspectHttp": "En HTTP local, comparez le script téléchargé à une copie de confiance avant d’exécuter la deuxième commande.",
+    "inspectHttp": "Ce serveur HTTP local peut fournir des versions signées, mais HTTP ne permet pas d’authentifier le script d’installation. N’exécutez pas un script téléchargé par HTTP. Obtenez une copie de confiance via HTTPS ou SSH authentifié, ou utilisez les fichiers signés dans le guide Edge.",
     "copyCommand": "Copier la commande",
     "command": "Commande",
     "settlement": "L’écran peut se reconnecter pendant la vérification. Consultez l’état de la migration sur l’ordinateur pour confirmer son acceptation.",
     "pairNext": "Une fois Edge démarré, utilisez le code de l’écran de configuration pour terminer l’association ici.",
-    "invalidUrl": "Définissez l’URL publique de Tilecast Server sur une origine HTTP ou HTTPS accessible avant de copier une commande.",
+    "invalidUrl": "Cette URL de serveur n’est pas prise en charge. Utilisez une origine HTTPS accessible ou une origine HTTP locale prise en charge (IPv4 privée, localhost ou nom d’hôte .local ou .localhost).",
     "guide": "Ouvrir le guide Edge"
   },
   "browser": {
@@ -635,6 +637,7 @@
     "syncing": "Synchronisation"
   },
   "platform": {
+    "other": "Autres Players",
     "browser": "Navigateur Player",
     "linux": "Linux",
     "edge": "Bord Tilecast",

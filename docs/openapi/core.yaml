@@ -15041,8 +15041,9 @@ components:
         playerFamily:
           type: string
           description: >-
-            `android`, `electron-linux`, `edge`, `windows` or `browser`. The server keeps
-            only these values; another value is recorded as absent.
+            Known values are `android`, `electron-linux`, `edge`, `windows`, and
+            `browser`. The Server also preserves valid future identifiers in
+            screen inventory. A malformed or missing value is recorded as absent.
         playerArchitecture:
           type: string
           description: >-

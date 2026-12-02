@@ -5,6 +5,8 @@
     "requirements": "专用 Linux 标牌推荐使用 Tilecast Edge。请使用支持 DRM/KMS 输出的兼容 Debian 13 计算机。如果需要保留桌面会话或使用屏幕组 AirPlay，请继续使用 AppImage Player。",
     "reported": "上报的 Player：{{player}} · Linux · {{hardware}} · {{architecture}}",
     "compatibilityUnknown": "硬件兼容性未知。迁移前，请在此计算机上运行安装程序的初步检查。",
+    "confirmArchitecture": "未报告此计算机的架构。可用性取决于此计算机。请在其上运行 uname -m，然后选择结果以检查是否有匹配的缓存版本。",
+    "selectArchitecture": "选择计算机架构",
     "unsupportedArchitecture": "没有适用于上报架构的 Edge 版本。",
     "loading": "正在检查缓存中的稳定版…",
     "error": "无法检查 Edge 版本。",
@@ -14,12 +16,12 @@
     "askAdministrator": "请让有 Player 版本权限的管理员缓存一个 Edge 稳定版。",
     "runInstall": "在屏幕所在计算机上运行此命令。安装程序会检测其架构。",
     "runMigration": "在屏幕所在计算机上运行此命令，或通过 SSH 运行。迁移会保留屏幕配对、分配和历史记录。",
-    "inspectHttp": "使用本地 HTTP 时，请先将下载的脚本与可信副本比对，再运行第二条命令。",
+    "inspectHttp": "此本地 HTTP 服务器可以提供已签名的版本，但 HTTP 无法验证安装脚本的真实性。请勿运行通过 HTTP 下载的脚本。请通过经过身份验证的 HTTPS 或 SSH 获取可信副本，或使用 Edge 指南中的已签名版本文件。",
     "copyCommand": "复制命令",
     "command": "命令",
     "settlement": "屏幕可能在验证期间重新连接。请查看本地迁移工具的状态，确认迁移已验收。",
     "pairNext": "Edge 启动后，请使用设置屏幕上的配对码在此处完成配对。",
-    "invalidUrl": "复制命令前，请将 Tilecast Server 的公开 URL 设为可访问的 HTTP 或 HTTPS 地址。",
+    "invalidUrl": "此服务器 URL 不受支持。请使用可访问的 HTTPS 源或受支持的本地 HTTP 源（私有 IPv4、localhost 或 .local 或 .localhost 主机名）。",
     "guide": "打开 Edge 指南"
   },
   "browser": {
@@ -619,6 +621,7 @@
     "syncing": "正在同步"
   },
   "platform": {
+    "other": "其他 Player",
     "browser": "浏览器 Player",
     "linux": "Linux",
     "edge": "Tilecast 边缘",
