@@ -88,7 +88,9 @@ export function addressChoices(report: ManagedInterfaceReport | undefined) {
 }
 
 /** HTTPS can bind public host addresses; plain HTTP cannot. */
-export function proxyAddressChoices(report: ManagedInterfaceReport | undefined) {
+export function proxyAddressChoices(
+  report: ManagedInterfaceReport | undefined,
+) {
   return usableAddresses(report, true).sort(
     (a, b) => Number(a.vpn) - Number(b.vpn),
   );
