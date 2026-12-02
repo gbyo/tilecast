@@ -12,6 +12,8 @@ jobs:
   full-scan:
     if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'fix/dashboard-react-doctor-sample'
     runs-on: ubuntu-latest
+    env:
+      REACT_DOCTOR_VERSION: "0.9.23"
     strategy:
       fail-fast: false
       matrix:
@@ -19,13 +21,25 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ matrix.revision == 'base' && github.event.pull_request.base.sha || github.event.pull_request.head.sha }}
+          ref: ${{ matrix.revision == 'base' && github.event.pull_request.base.sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
       - run: npm ci --workspace @tilecast/dashboard --include-workspace-root
+      - name: Focused regression tests
+        if: matrix.revision == 'head'
+        working-directory: apps/dashboard
+        run: |
+          npm test -- \
+            src/auth/AuthProvider.test.tsx \
+            src/components/FireTvAccessibilityAdbPanel.test.ts \
+            src/components/AirPlayPresentDialog.test.tsx \
+            src/components/LivePreviewPanel.test.tsx \
+            src/components/LiveStreamDialog.test.tsx \
+            src/components/livePreviewState.test.ts \
+            src/native-presentation/nativePresentation.test.tsx
       - name: Fetch canonical rule recipes
         shell: bash
         run: |
@@ -42,8 +56,8 @@ jobs:
         env:
           REACT_DOCTOR_NO_TELEMETRY: "1"
         run: |
-          npx --yes react-doctor@latest --version
-          npx --yes react-doctor@latest --verbose --scope full --no-telemetry \
+          npx --yes "react-doctor@$REACT_DOCTOR_VERSION" --version
+          npx --yes "react-doctor@$REACT_DOCTOR_VERSION" --verbose --scope full --no-telemetry \
             --output-dir "$RUNNER_TEMP/react-doctor-diagnostics"
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
@@ -53,15 +67,3 @@ jobs:
             ${{ runner.temp }}/react-doctor-diagnostics
             ${{ runner.temp }}/react-doctor-rules
           if-no-files-found: error
-      - name: Focused regression tests
-        if: matrix.revision == 'head'
-        working-directory: apps/dashboard
-        run: |
-          npm test -- \
-            src/auth/AuthProvider.test.tsx \
-            src/components/FireTvAccessibilityAdbPanel.test.ts \
-            src/components/AirPlayPresentDialog.test.tsx \
-            src/components/LivePreviewPanel.test.tsx \
-            src/components/LiveStreamDialog.test.tsx \
-            src/components/livePreviewState.test.ts \
-            src/native-presentation/nativePresentation.test.tsx
