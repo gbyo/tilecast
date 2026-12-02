@@ -188,12 +188,14 @@ describe("PlaylistPicker", () => {
     const published = layout("hero", "Hero wall", 3);
     const layouts = vi
       .spyOn(api, "layoutPage")
-      .mockImplementation(async (_search, page = 1) => ({
-        items: page === 1 ? [layout("draft", "Draft only", 0)] : [published],
-        total: 2,
-        page,
-        pageSize: 1,
-      }));
+      .mockImplementation((_search, page = 1) =>
+        Promise.resolve({
+          items: page === 1 ? [layout("draft", "Draft only", 0)] : [published],
+          total: 2,
+          page,
+          pageSize: 1,
+        }),
+      );
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
