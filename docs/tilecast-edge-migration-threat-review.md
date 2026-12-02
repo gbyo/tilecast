@@ -120,7 +120,11 @@ choice under the migration lock. The installed release must verify before
 the migrator writes the profile or installs its system units. The migrator
 resolves the chosen account from the bounded local password file and keeps
 it separate from the Tilecast service accounts. Both socket drop-ins take
-the same numeric UID from that choice.
+the same numeric UID from that choice. The root-owned global user-unit
+autostart link is restricted by a fixed UID condition and the signed
+connector requires an enabled playback listener or a live probe socket.
+No filesystem writes enter the desktop account’s home, and no additional
+privileged IPC is exposed.
 
 The preflight system service inherits only its fixed display handoff. It
 has a short timeout and cannot start the production renderer, daemon, or
@@ -129,7 +133,12 @@ fixed connector unit in the selected user's existing systemd manager. It
 uses the validated local account name and runs `systemctl` with no shell
 or inherited environment. The connector stays unprivileged and cannot
 select a root operation. The probe leaves the display manager and the
-Legacy user service running throughout.
+Legacy user service running throughout. Desktop migration refuses a Legacy
+account without existing root-owned lingering state, so rollback can
+address the previous manager regardless of the graphical session. During
+rollback the playback listener is disabled and stopped before stopping
+the renderer; failure to confirm it inactive prevents restarting Legacy.
+The recovery guard orders the desktop listener after recovery at boot.
 
 ### 3.5 Status from the daemon
 

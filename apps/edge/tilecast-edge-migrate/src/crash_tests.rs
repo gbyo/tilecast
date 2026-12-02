@@ -115,6 +115,120 @@ async fn every_crash_point_recovers_to_exactly_one_player() {
     }
 }
 
+fn desktop_options() -> Options {
+    Options { backend: Backend::Wayland, ..options() }
+}
+
+fn assert_desktop_stack(host: &FakeHost, phase: Phase, context: &str) {
+    let accepted = phase == Phase::Accepted;
+    assert_eq!(host.unit_state("gdm3.service"), (true, true), "{context}: display manager unchanged");
+    assert!(host.unit_state(CONSOLE_UNIT).0, "{context}: tty1 enablement unchanged");
+    assert_eq!(host.unit_state(DESKTOP_SOCKET), (accepted, accepted), "{context}: listener");
+    assert_eq!(host.unit_state(EDGE_RENDERER), (false, accepted), "{context}: socket activation only");
+    assert_eq!(host.unit_state(EDGE_DAEMON), (accepted, accepted), "{context}: daemon");
+    assert_eq!(host.unit_state(EDGE_WEB), (accepted, accepted), "{context}: web");
+    assert_eq!(host.unit_state(UPDATE_SOCKET), (accepted, accepted), "{context}: updater");
+    assert!(!host.unit_state(RECOVER_UNIT).0, "{context}: recovery disarmed");
+    let world = host.world.lock().unwrap();
+    assert_eq!(world.legacy, (!accepted, !accepted), "{context}: Legacy");
+    assert_eq!(world.desktop_connector_active, accepted, "{context}: connector");
+    assert!(world.violations.is_empty(), "{context}: {:?}", world.violations);
+    assert!(!world.staged && !world.probation, "{context}: no temporary credential or probation");
+}
+
+#[tokio::test]
+async fn desktop_migration_and_every_crash_point_preserve_the_display() {
+    let host = FakeHost::migration().with(|w| w.desktop_selected = true);
+    let dir = tempfile::tempdir().unwrap();
+    let accepted = migrator(&host, &dir).run(&desktop_options()).await.unwrap();
+    assert_eq!(accepted.phase, Phase::Accepted, "{:?}", accepted.reason);
+    assert!(accepted.display_units.is_empty() && accepted.drm_probe.is_none() && accepted.wayland_probe.is_some());
+    assert_desktop_stack(&host, accepted.phase, "accepted");
+    for reboot in [false, true] {
+        for point in CrashPoint::ALL {
+            let context = format!("{point:?} (reboot: {reboot})");
+            let host = FakeHost::migration().with(|w| {
+                w.desktop_selected = true;
+                w.edge = scenario_for(point);
+            });
+            let dir = tempfile::tempdir().unwrap();
+            let crashed = migrator(&host, &dir).crash_at(Some(point)).run(&desktop_options()).await;
+            assert!(matches!(crashed, Err(MigrateError::Crashed(p)) if p == point), "{context}: {crashed:?}");
+            if reboot {
+                host.reboot();
+            }
+            host.world.lock().unwrap().edge = Edge::Healthy;
+            let recovered = migrator(&host, &dir).recover().await.unwrap().unwrap();
+            if reboot {
+                host.finish_boot();
+            }
+            assert_eq!(recovered.phase, expected_after(point), "{context}: {:?}", recovered.reason);
+            assert_desktop_stack(&host, recovered.phase, &context);
+            assert_eq!(migrator(&host, &dir).recover().await.unwrap().unwrap().phase, recovered.phase);
+        }
+    }
+}
+
+#[tokio::test]
+async fn desktop_preflight_refuses_and_session_loss_rolls_back() {
+    for (probe, edge, phase, reason) in [
+        (false, Edge::Healthy, Phase::Refused, "wayland_probe_failed: desktop_session_locked"),
+        (true, Edge::DesktopUnavailable, Phase::RolledBack, "settlement_timeout: renderer_not_connected"),
+    ] {
+        let host = FakeHost::migration().with(|w| {
+            w.desktop_selected = true;
+            w.desktop_probe_passes = probe;
+            w.edge = edge;
+        });
+        let dir = tempfile::tempdir().unwrap();
+        let before = host.world.lock().unwrap().legacy_file_digests();
+        let attempt = migrator(&host, &dir).run(&desktop_options()).await.unwrap();
+        assert_eq!((attempt.phase, attempt.reason.as_deref()), (phase, Some(reason)));
+        assert_desktop_stack(&host, phase, reason);
+        assert_eq!(host.world.lock().unwrap().legacy_file_digests(), before);
+    }
+}
+
+#[tokio::test]
+async fn desktop_rollback_never_restarts_legacy_while_listener_is_active() {
+    let host = FakeHost::migration().with(|w| {
+        w.desktop_selected = true;
+        w.edge = Edge::DesktopUnavailable;
+        w.desktop_stop_fails = true;
+    });
+    let dir = tempfile::tempdir().unwrap();
+    assert!(matches!(migrator(&host, &dir).run(&desktop_options()).await, Err(MigrateError::RollbackIncomplete(_))));
+    assert_eq!(host.world.lock().unwrap().legacy, (false, false));
+    assert!(host.unit_state(DESKTOP_SOCKET).1);
+    host.world.lock().unwrap().desktop_stop_fails = false;
+    let recovered = migrator(&host, &dir).recover().await.unwrap().unwrap();
+    assert_desktop_stack(&host, recovered.phase, "recovered listener");
+}
+
+#[tokio::test]
+async fn clean_desktop_install_requires_explicit_profile_and_real_evidence() {
+    let options = Options { backend: Backend::Wayland, ..clean_options() };
+    for (selected, edge, expected) in [
+        (false, Edge::Unpaired, Phase::Refused),
+        (true, Edge::DesktopUnavailable, Phase::RolledBack),
+        (true, Edge::Unpaired, Phase::Accepted),
+    ] {
+        let host = FakeHost::clean().with(|w| {
+            w.desktop_selected = selected;
+            w.edge = edge;
+        });
+        let dir = tempfile::tempdir().unwrap();
+        let attempt = migrator(&host, &dir).run(&options).await.unwrap();
+        assert_eq!(attempt.phase, expected, "{:?}", attempt.reason);
+        assert_eq!(host.unit_state("gdm3.service"), (true, true));
+        assert_eq!(host.unit_state(CONSOLE_UNIT), (true, false));
+        let accepted = expected == Phase::Accepted;
+        assert_eq!(host.unit_state(DESKTOP_SOCKET), (accepted, accepted));
+        assert_eq!(host.unit_state(EDGE_RENDERER), (false, accepted));
+        assert_eq!(host.world.lock().unwrap().desktop_connector_active, accepted);
+    }
+}
+
 #[tokio::test]
 async fn a_static_policy_surface_settles_without_fresh_progress() {
     let host = FakeHost::migration().with(|w| w.edge = Edge::StaticPolicy);

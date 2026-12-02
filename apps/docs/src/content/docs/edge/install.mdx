@@ -9,11 +9,11 @@ A clean install puts Edge on a Linux computer that doesn't run a Tilecast Player
 
 If the computer already runs the AppImage Player, [migrate it](../migrate/) instead. Don't install Edge over it.
 
-Keep the AppImage Player on computers that need their desktop session. In development builds, Edge's Wayland preflight checks for an unlocked session, an output, and compositor presentation feedback without opening a window. See the [Wayland preflight guide](https://github.com/gbyo/tilecast/blob/main/docs/tilecast-edge-desktop.md#signed-unit-files).
+Keep the AppImage Player on computers that need their desktop session until the intended Wayland configuration is qualified. Dedicated direct-display Edge is recommended; the desktop profile is an advanced, experimental opt-in, not the default.
 
 ## Before you start
 
-- Check the [requirements](../requirements/). The installer takes over the display from the desktop session.
+- Check the [requirements](../requirements/). The default installer takes over the display from the desktop session.
 - Get a signed Stable Edge release for the computer's architecture from [Tilecast releases](https://github.com/gbyo/tilecast/releases). Check the release notes for hardware compatibility. To install from the Server, ask a Studio administrator to cache the release under **Settings → Player Updates**. You can upload the signed release there if the Server can't reach GitHub.
 - Have root access on the computer.
 
@@ -111,6 +111,29 @@ Server's release cache.
 <LinkButton href="../pairing/" icon="right-arrow">
   Pair the screen
 </LinkButton>
+
+## Advanced: retain a Wayland desktop (experimental)
+
+Only use this path on a test screen with a signed release whose notes explicitly include desktop installation. It is not part of Edge's production qualification. Legacy remains supported, including on X11.
+
+Start an active, unlocked local Wayland session for an unprivileged account. The compositor must supply presentation feedback and a usable output. For automatic reconnection on login, the session must start its systemd user graphical-session target and import its Wayland environment.
+
+For a reviewed local copy of the Server installer, explicitly name the desktop account:
+
+```sh
+bash ./install-edge.sh --check --desktop signage
+sudo bash ./install-edge.sh --desktop signage
+```
+
+Or, after installing and verifying the signed release as above:
+
+```sh
+sudo /opt/tilecast-edge/current/bin/tilecast-edge-migrate clean-install --desktop signage
+```
+
+Replace `signage` with the local graphical account. Add `--seat seat1` only if that is the intended logind seat; the default is `seat0`. Do not combine this with `--take-display`. The signed probe checks the session before cutover without opening a window. The installer then starts Edge in that session and waits for compositor presentation evidence. It does not stop the display manager or take tty1. If settlement fails, Edge disables its playback listener and services, leaving the desktop running. Fix the reported problem and retry the same explicit profile with the installed migrator. Do not delete Player state to change profiles.
+
+See the [desktop engineering guide](https://github.com/gbyo/tilecast/blob/main/docs/tilecast-edge-desktop.md) for limitations and qualification.
 
 ## What the installer sets up
 

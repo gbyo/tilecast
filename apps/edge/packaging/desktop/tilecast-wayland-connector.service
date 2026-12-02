@@ -4,6 +4,10 @@ Documentation=https://github.com/gbyo/tilecast/blob/main/docs/tilecast-edge-desk
 PartOf=graphical-session.target
 ConditionUser=!root
 ConditionEnvironment=WAYLAND_DISPLAY
+# Inert after a refused install or rollback. A preflight opens only the
+# probe endpoint; playback opens only the production endpoint.
+ConditionPathExists=|/etc/systemd/system/multi-user.target.wants/tilecast-renderer.socket
+ConditionPathExists=|/run/tilecast-edge-desktop/probe.sock
 
 [Service]
 Type=simple
