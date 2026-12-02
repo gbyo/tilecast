@@ -93,7 +93,9 @@ export function DisplayGroupDialog({
   return (
     <WorkflowDialog
       embedded={embedded}
-      title={t(editing ? "groups.dialog.editTitle" : "groups.dialog.createTitle")}
+      title={t(
+        editing ? "groups.dialog.editTitle" : "groups.dialog.createTitle",
+      )}
       busy={save.isPending}
       open={open}
       onOpenChange={(next) => {

@@ -242,15 +242,9 @@ function PickerBody({
   );
 
   return (
-    <div
-      className={embedded ? "flex h-dvh min-h-0 flex-col" : "contents"}
-    >
+    <div className={embedded ? "flex h-dvh min-h-0 flex-col" : "contents"}>
       {embedded && (
-        <PickerChrome
-          group={group}
-          busy={add.isPending}
-          onClose={onDone}
-        />
+        <PickerChrome group={group} busy={add.isPending} onClose={onDone} />
       )}
       <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto px-4 pb-4">
         {embedded && (

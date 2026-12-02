@@ -382,7 +382,9 @@ describe("playlist creation presentation", () => {
   ];
 
   it("renders inline, protects an active save, and returns to the new playlist", async () => {
-    let finish!: (value: Awaited<ReturnType<typeof api.createPlaylist>>) => void;
+    let finish!: (
+      value: Awaited<ReturnType<typeof api.createPlaylist>>,
+    ) => void;
     const create = vi.spyOn(api, "createPlaylist").mockImplementation(
       () =>
         new Promise((resolve) => {
@@ -400,7 +402,11 @@ describe("playlist creation presentation", () => {
     );
     await waitFor(() =>
       expect(create).toHaveBeenCalledWith(
-        { name: "Morning announcements", description: "", sourceType: "static" },
+        {
+          name: "Morning announcements",
+          description: "",
+          sourceType: "static",
+        },
         "csrf",
       ),
     );
@@ -519,9 +525,7 @@ describe("playlist details as a native presentation", () => {
       await screen.findByRole("textbox", { name: "Name" }),
       " updated",
     );
-    await userEvent.click(
-      screen.getByRole("button", { name: "Save details" }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Save details" }));
     await waitFor(() =>
       expect(update).toHaveBeenCalledWith(
         "p1",
@@ -530,7 +534,9 @@ describe("playlist details as a native presentation", () => {
       ),
     );
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Save details" })).toBeDisabled(),
+      expect(
+        screen.getByRole("button", { name: "Save details" }),
+      ).toBeDisabled(),
     );
     await waitFor(() =>
       expect(host.ofType("presentation/update").at(-1)).toEqual(
@@ -769,14 +775,15 @@ describe("native playlist item and history", () => {
     });
     const host = installNativeHost("presentation");
     renderPresentationRoutes([
-      { path: "playlist-history/:id", element: <PlaylistHistoryPresentation /> },
+      {
+        path: "playlist-history/:id",
+        element: <PlaylistHistoryPresentation />,
+      },
     ]);
     await show(host, "/__native/modal/playlist-history/p1");
     expect(await screen.findByText("Revision 2")).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Restore" }));
-    await waitFor(() =>
-      expect(restore).toHaveBeenCalledWith("p1", 2, "csrf"),
-    );
+    await waitFor(() => expect(restore).toHaveBeenCalledWith("p1", 2, "csrf"));
     expect(
       await screen.findByText("Restored revision 2 as revision 4."),
     ).toBeVisible();

@@ -126,7 +126,11 @@ export function ReleaseSourceDialog({
   return (
     <WorkflowDialog
       embedded={embedded}
-      title={flow ? t("updates.setup.authTitle") : t("updates.console.configureSource")}
+      title={
+        flow
+          ? t("updates.setup.authTitle")
+          : t("updates.console.configureSource")
+      }
       busy={start.isPending || disconnect.isPending}
       open
       onOpenChange={(open) => {
@@ -282,7 +286,11 @@ function ReleaseSourceFooter({
     /^[A-Za-z0-9._-]{8,128}$/.test(clientId.trim());
   return (
     <WorkflowFooter>
-      <Button variant="ghost" disabled={startPending || disconnectPending} onClick={onCancel}>
+      <Button
+        variant="ghost"
+        disabled={startPending || disconnectPending}
+        onClick={onCancel}
+      >
         {t("common:actions.cancel")}
       </Button>
       {!flow && github.canDisconnect && (

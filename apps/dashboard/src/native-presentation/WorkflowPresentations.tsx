@@ -206,7 +206,8 @@ export function MediaOrganizerManagePresentation() {
     enabled: permissions.createTags,
   });
   if (access.isPending) return <Loading />;
-  const error = access.error ?? folders.error ?? collections.error ?? tags.error;
+  const error =
+    access.error ?? folders.error ?? collections.error ?? tags.error;
   if (error) return <LoadError error={error} />;
   if (
     !permissions.createFolders &&
@@ -225,9 +226,11 @@ export function MediaOrganizerManagePresentation() {
     <ManageOrganizationDialog
       embedded
       open
-      folders={permissions.createFolders ? folders.data ?? [] : []}
-      collections={permissions.createCollections ? collections.data ?? [] : []}
-      tags={permissions.createTags ? tags.data ?? [] : []}
+      folders={permissions.createFolders ? (folders.data ?? []) : []}
+      collections={
+        permissions.createCollections ? (collections.data ?? []) : []
+      }
+      tags={permissions.createTags ? (tags.data ?? []) : []}
       csrf={auth.status?.csrfToken ?? ""}
       onClose={() => presentation?.close()}
       onChanged={() => {

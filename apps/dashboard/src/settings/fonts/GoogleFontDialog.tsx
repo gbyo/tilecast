@@ -111,7 +111,9 @@ export function GoogleFontDialog({
       <WorkflowContent className="flex max-h-[calc(100dvh-2rem)] max-w-3xl flex-col">
         <WorkflowHeader>
           <WorkflowTitle>{t("fonts.google.title")}</WorkflowTitle>
-          <WorkflowDescription>{t("fonts.google.description")}</WorkflowDescription>
+          <WorkflowDescription>
+            {t("fonts.google.description")}
+          </WorkflowDescription>
         </WorkflowHeader>
         {selected ? (
           <FamilyOptions

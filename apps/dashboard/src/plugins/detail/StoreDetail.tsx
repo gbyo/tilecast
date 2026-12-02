@@ -236,8 +236,7 @@ export function StoreDetail({
         },
         onReviewMarketplace,
       );
-    }
-    else onInstallExternal();
+    } else onInstallExternal();
   };
   const pending = view.plugin
     ? installingPlugin
@@ -369,8 +368,14 @@ export function StoreDetail({
                       onReview: () => {
                         openNative(
                           {
-                            path: presentationPath("package-review", "update", view.packageId),
-                            title: t("storeDetail.review.updateTitle", { name: view.name }),
+                            path: presentationPath(
+                              "package-review",
+                              "update",
+                              view.packageId,
+                            ),
+                            title: t("storeDetail.review.updateTitle", {
+                              name: view.name,
+                            }),
                             size: "full",
                           },
                           () => {

@@ -120,7 +120,9 @@ function PlayerUpdatesWorkspace({
     openNativeWorkflow(
       {
         path: presentationPath("player-release-upload", family),
-        title: t("updates.panel.uploadTitle", { platform: familyLabel(family, t) }),
+        title: t("updates.panel.uploadTitle", {
+          platform: familyLabel(family, t),
+        }),
         size: "full",
       },
       () => setUpload(true),

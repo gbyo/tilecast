@@ -92,7 +92,9 @@ export function AddCustomRepositoryDialog({
       <WorkflowContent>
         <WorkflowHeader>
           <WorkflowTitle>{t("store.add.title")}</WorkflowTitle>
-          <WorkflowDescription>{t("store.add.description")}</WorkflowDescription>
+          <WorkflowDescription>
+            {t("store.add.description")}
+          </WorkflowDescription>
         </WorkflowHeader>
         <div className="grid gap-4">
           <Field>

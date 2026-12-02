@@ -102,7 +102,9 @@ export function PlaylistRevisionsPanel({
       <>
         {chrome}
         <Alert variant="destructive">
-          <AlertDescription>{apiErrorMessage(revisions.error)}</AlertDescription>
+          <AlertDescription>
+            {apiErrorMessage(revisions.error)}
+          </AlertDescription>
         </Alert>
       </>
     );

@@ -174,7 +174,9 @@ export function ReleaseUploadDialog({
   return (
     <WorkflowDialog
       embedded={embedded}
-      title={t("updates.panel.uploadTitle", { platform: familyLabel(family, t) })}
+      title={t("updates.panel.uploadTitle", {
+        platform: familyLabel(family, t),
+      })}
       busy={upload.isPending}
       open
       onOpenChange={(open) => !open && !upload.isPending && onClose()}

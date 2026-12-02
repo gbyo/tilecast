@@ -159,7 +159,8 @@ export function QuickPresentDialog({
         busy={present.isPending}
         open={open && picker === undefined}
         onOpenChange={(nextOpen) => {
-          if (!nextOpen && picker === undefined && !present.isPending) onClose();
+          if (!nextOpen && picker === undefined && !present.isPending)
+            onClose();
         }}
       >
         <WorkflowContent className="max-h-[min(90dvh,54rem)] max-w-xl overflow-y-auto">

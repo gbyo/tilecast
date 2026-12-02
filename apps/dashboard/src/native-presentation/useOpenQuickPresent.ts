@@ -1,5 +1,8 @@
 import { useTranslation } from "react-i18next";
-import { presentationPath, useOpenNativeWorkflow } from "./openNativePresentation";
+import {
+  presentationPath,
+  useOpenNativeWorkflow,
+} from "./openNativePresentation";
 
 export function useOpenQuickPresent() {
   const { t } = useTranslation("alerts");

@@ -55,8 +55,12 @@ export function FontLibraryPanel({ canManage }: { canManage: boolean }) {
   const openFont = (kind: "google" | "upload") => {
     openNativeWorkflow(
       {
-        path: presentationPath(kind === "google" ? "font-google" : "font-upload"),
-        title: t(kind === "google" ? "fonts.google.title" : "fonts.uploadDialog.title"),
+        path: presentationPath(
+          kind === "google" ? "font-google" : "font-upload",
+        ),
+        title: t(
+          kind === "google" ? "fonts.google.title" : "fonts.uploadDialog.title",
+        ),
         size: "full",
       },
       () => setDialog(kind),
