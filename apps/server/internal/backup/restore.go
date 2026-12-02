@@ -305,6 +305,17 @@ func loadDatabaseContents(ctx context.Context, opts ApplyOptions, manifest Manif
 		}
 	}
 
+	// Migrations can insert initial rows (for example, mosaic_state). The
+	// archive contains the exact contents of every rebuilt table, so remove
+	// those seed rows before COPY. Do not truncate the migration ledger.
+	tables := make([]string, 0, len(schemaTables))
+	for _, name := range schemaTables {
+		tables = append(tables, quoteIdentifier(name))
+	}
+	if _, err := conn.Exec(ctx, "TRUNCATE TABLE "+strings.Join(tables, ", ")); err != nil {
+		return fmt.Errorf("clear rebuilt tables before data load: %w", err)
+	}
+
 	loaded := make(map[string]bool, len(manifestTables))
 	_, err = walkArchive(opts.ArchivePath, opts.Limits, func(entry archiveEntry) error {
 		table, ok := tableFromArchivePath(entry.Path)
@@ -366,15 +377,9 @@ func loadDatabaseContents(ctx context.Context, opts ApplyOptions, manifest Manif
 		return fmt.Errorf("migrate restored database to the current version: %w", err)
 	}
 
-	// New backups intentionally omit cached Player update artifacts. The
-	// database snapshot can still contain rows that said those disposable
-	// files were cached, so normalize them before the restored server starts.
-	// Legacy archives that actually contain update files retain their cached
-	// state and continue to restore exactly as before.
-	if !manifestHasPlayerUpdateArtifacts(manifest) {
-		if err := resetRestoredPlayerUpdateCache(ctx, conn); err != nil {
-			return err
-		}
+	// Normalize cache state for each release whose verified file is absent.
+	if err := resetRestoredPlayerUpdateCache(ctx, conn, manifest); err != nil {
+		return err
 	}
 
 	// Confirm the restored identity matches the archive.
@@ -384,33 +389,6 @@ func loadDatabaseContents(ctx context.Context, opts ApplyOptions, manifest Manif
 	}
 	if installationID != manifest.InstallationID {
 		return fmt.Errorf("restored installation identity does not match the archive")
-	}
-	return nil
-}
-
-func manifestHasPlayerUpdateArtifacts(manifest Manifest) bool {
-	for _, file := range manifest.Files {
-		if strings.HasPrefix(file.Path, updatesPrefix) {
-			return true
-		}
-	}
-	return false
-}
-
-func resetRestoredPlayerUpdateCache(ctx context.Context, conn *pgx.Conn) error {
-	_, err := conn.Exec(ctx, `UPDATE player_releases
-		SET cache_status='missing',
-			cache_downloaded_bytes=0,
-			verification_status=CASE
-				WHEN verification_status='verified' THEN 'verified_manifest'
-				ELSE verification_status
-			END,
-			verification_error=NULL
-		WHERE cache_status<>'missing'
-			OR cache_downloaded_bytes<>0
-			OR verification_status='verified'`)
-	if err != nil {
-		return fmt.Errorf("reset restored Player update cache state: %w", err)
 	}
 	return nil
 }
