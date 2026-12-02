@@ -226,7 +226,7 @@ func initialize(cmd *cobra.Command, global *globalOptions, options *initOptions)
 		PublicURL:     publicURL,
 		Bindings:      bindings,
 	}
-	if err := desired.Validate(); err != nil {
+	if err := deployment.DefaultPolicy().ValidateDesired(desired); err != nil {
 		return err
 	}
 

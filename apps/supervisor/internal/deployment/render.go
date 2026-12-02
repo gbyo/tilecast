@@ -53,7 +53,7 @@ func RenderLifecycle(ctx context.Context, desired DesiredState, policy Policy, w
 }
 
 func render(ctx context.Context, desired DesiredState, secrets *Secrets, policy Policy, workingDir string) (*types.Project, error) {
-	if err := desired.Validate(); err != nil {
+	if err := policy.ValidateDesired(desired); err != nil {
 		return nil, err
 	}
 	environment := types.Mapping{

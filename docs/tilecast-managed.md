@@ -71,7 +71,11 @@ The Server receives its secrets as files:
 PostgreSQL receives `POSTGRES_PASSWORD_FILE`. Each file has mode 0400 and the
 uid of the consuming process: 100 for the Server and 70 for PostgreSQL.
 Start, stop, and restart use existing containers and do not read or inject
-secret values again. Reconcile supplies the secrets when it creates containers.
+secret values again. Restart fails if any selected service has no managed
+container; run `tilecast-admin repair` to recreate missing containers.
+Reconcile supplies the secrets when it creates containers. The Supervisor
+checks Compose's own container snapshots and never removes project-wide
+orphans. A foreign container that claims the project blocks the operation.
 
 ## Jobs
 

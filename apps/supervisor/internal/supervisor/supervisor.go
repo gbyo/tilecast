@@ -144,6 +144,9 @@ func (s *Supervisor) reconcile(ctx context.Context, report *jobs.Reporter, gener
 	report.Phase("apply", 10)
 	if err := s.engine.Apply(ctx, project, progressReporter{report: report}, s.ApplyTimeout); err != nil {
 		_ = s.store.MarkApplied(generation.Number, false)
+		if errors.Is(err, runtime.ErrNotManaged) {
+			return &jobs.CodedError{Code: "project_conflict", Message: "A foreign container claims the managed project; adopt the installation or remove that container first", Err: err}
+		}
 		return &jobs.CodedError{Code: "apply_failed", Message: "The managed services did not start", Err: err}
 	}
 	if err := report.Checkpoint(CheckpointPulledUp); err != nil {
@@ -238,6 +241,9 @@ func (s *Supervisor) ServiceAction(kind, requester string, services []string) (s
 			err = s.engine.Restart(ctx, project, services, progress)
 		}
 		if err != nil {
+			if errors.Is(err, runtime.ErrNotManaged) {
+				return &jobs.CodedError{Code: "project_conflict", Message: "A foreign container claims the managed project; adopt the installation or remove that container first", Err: err}
+			}
 			return &jobs.CodedError{Code: kind + "_failed", Message: "The service operation failed", Err: err}
 		}
 		return report.Checkpoint(kind + "-done")
