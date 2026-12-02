@@ -27,16 +27,16 @@
 use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use edge_ipc::SessionHandle;
 use edge_protocol::Timestamp;
 use edge_protocol::bounded::{SafeText, ShortText, ShortToken};
 use edge_protocol::ids::{ActivationId, SessionId};
-#[cfg(test)]
-use edge_protocol::ipc::event::EvidenceKind;
 use edge_protocol::ipc::event::{
-    ActivationRef, Event, KioskPolicy, MediaAlias, MediaChannelDescriptor, PresentationActivate, ProjectionContext,
-    RendererCommandKind, RendererConfigure, RendererMediaRef, RendererProgress, RendererReady, SyncTiming,
+    ActivationRef, Event, EvidenceKind, KioskPolicy, MediaAlias, MediaChannelDescriptor, PresentationActivate,
+    ProjectionContext, RendererCommandKind, RendererConfigure, RendererMediaRef, RendererOutput, RendererOutputState,
+    RendererPlatform, RendererProgress, RendererReady, SyncTiming,
 };
 use edge_protocol::ipc::presentation::{
     ContentRef, FrameRef, PresentationDocument, PresentationError, StatusSurface, validate_content_references,
@@ -48,6 +48,10 @@ use crate::media::MediaRegistry;
 #[cfg(test)]
 use player_core::Expectation;
 use player_core::{HealAction, SupervisorConfig};
+
+// The renderer samples every ten seconds. Allow one missed sample while
+// still expiring a frozen or hidden surface with no new compositor events.
+const WAYLAND_OUTPUT_MAX_AGE: Duration = Duration::from_secs(25);
 
 fn policy_time(now_ms: i64) -> Timestamp {
     Timestamp::from_unix_millis(now_ms).expect("native clock is in range")
@@ -192,6 +196,9 @@ pub struct PresentationEngine {
     last_restart: Option<(ShortToken, Timestamp)>,
     /// Proof-of-play signals for the activity task.
     activity: Option<crate::activity::Handle>,
+    /// A desktop session can render while the compositor hides its surface.
+    requires_compositor_evidence: bool,
+    desktop_output_at: Option<Instant>,
     /// Corrected-minus-local wall offset handed to the runtime for
     /// time-dependent projection (countdowns, date-selected records).
     clock_offset_ms: i64,
@@ -249,6 +256,8 @@ impl PresentationEngine {
             restart_count: 0,
             last_restart: None,
             activity: None,
+            requires_compositor_evidence: false,
+            desktop_output_at: None,
             clock_offset_ms: 0,
             loopback_port: None,
             // Edge provides no native plugin services yet, so a contribution
@@ -272,6 +281,16 @@ impl PresentationEngine {
 
     pub fn set_clock_offset(&mut self, offset_ms: i64) {
         self.clock_offset_ms = offset_ms;
+    }
+
+    /// Set from the local installation profile before the daemon runs any
+    /// activation. Runtime progress still drives local playback and recovery.
+    pub(crate) fn require_compositor_evidence(&mut self) {
+        self.requires_compositor_evidence = true;
+    }
+
+    pub(crate) fn can_report_playback(&self) -> bool {
+        !self.requires_compositor_evidence
     }
 
     pub fn set_loopback_port(&mut self, port: u16) {
@@ -357,6 +376,7 @@ impl PresentationEngine {
             extras,
         };
         let reference = activation.reference();
+        self.desktop_output_at = None;
         tracing::info!(
             component = "presentation",
             event = "activation_issued",
@@ -364,8 +384,9 @@ impl PresentationEngine {
             state = activation.document.state_name(),
             content = activation.content.len()
         );
-        if let Some(presented) =
-            crate::activity::presented(activation.source, activation.identity.as_ref(), &activation.document)
+        if self.can_report_playback()
+            && let Some(presented) =
+                crate::activity::presented(activation.source, activation.identity.as_ref(), &activation.document)
         {
             self.signal(crate::activity::Signal::Presented(presented));
         }
@@ -494,6 +515,7 @@ impl PresentationEngine {
 
     pub fn renderer_connected(&mut self, session: SessionHandle, now_ms: i64) {
         let connection = *session.id().as_uuid();
+        self.desktop_output_at = None;
         let port = crate::renderer_adapter::EdgeRendererPort::new(
             session.clone(),
             self.configure.media_channel.clone(),
@@ -512,6 +534,7 @@ impl PresentationEngine {
         self.native.disconnected(*session.as_uuid());
         if self.renderer.as_ref().is_some_and(|link| link.session.id() == session) {
             self.renderer = None;
+            self.desktop_output_at = None;
         }
     }
 
@@ -531,6 +554,7 @@ impl PresentationEngine {
         );
         let profile = crate::renderer_adapter::connected_profile(&ready);
         link.ready = Some(ready);
+        self.desktop_output_at = None;
         self.native.ready(*session.id().as_uuid(), profile);
         self.push_current();
     }
@@ -541,6 +565,7 @@ impl PresentationEngine {
 
     pub fn rejected(&mut self, session: &SessionHandle, activation: ActivationRef, code: &str) {
         if self.native.rejected(*session.id().as_uuid(), semantic_ref(activation), ShortToken::new(code).ok()) {
+            self.desktop_output_at = None;
             tracing::warn!(component = "presentation", event = "activation_rejected", code);
         }
     }
@@ -559,7 +584,12 @@ impl PresentationEngine {
             zone_id: report.zone_id.clone(),
         };
         let decision = self.native.progress(connection, &semantic, now);
-        if let Some(kind) = decision.activity_signal {
+        if decision.current && matches!(report.kind, EvidenceKind::ItemStarted | EvidenceKind::ItemTransition) {
+            self.desktop_output_at = None;
+        }
+        if self.can_report_playback()
+            && let Some(kind) = decision.activity_signal
+        {
             self.signal(crate::activity::Signal::Renderer {
                 kind,
                 item_id: report.item_id.as_ref().map(|id| id.as_str().to_owned()),
@@ -579,6 +609,43 @@ impl PresentationEngine {
             );
         }
         true
+    }
+
+    pub(crate) fn renderer_output(&mut self, session: &SessionHandle, output: &RendererOutput) -> bool {
+        if !session.features().iter().any(|f| f.as_str() == edge_protocol::ipc::RENDERER_FEATURE_WAYLAND_OUTPUT)
+            || !self
+                .link_for(session)
+                .and_then(|link| link.ready.as_ref())
+                .is_some_and(|ready| ready.renderer.platform == RendererPlatform::Wayland)
+        {
+            return false;
+        }
+        self.record_output(output, Instant::now())
+    }
+
+    fn record_output(&mut self, output: &RendererOutput, now: Instant) -> bool {
+        if !self.requires_compositor_evidence
+            || self.current.as_ref().map(Activation::reference) != Some(output.activation)
+        {
+            return false;
+        }
+        match output.state {
+            RendererOutputState::Presented
+                if self.current_is_accepted() && !self.current_refused() && self.current_has_activation_evidence() =>
+            {
+                self.desktop_output_at = Some(now);
+                true
+            }
+            RendererOutputState::Unavailable => self.desktop_output_at.take().is_some(),
+            RendererOutputState::Presented => false,
+        }
+    }
+
+    fn has_output_evidence(&self, now: Instant) -> bool {
+        !self.requires_compositor_evidence
+            || self
+                .desktop_output_at
+                .is_some_and(|reported| now.saturating_duration_since(reported) < WAYLAND_OUTPUT_MAX_AGE)
     }
 
     pub fn item_error(
@@ -713,6 +780,7 @@ impl PresentationEngine {
 
     pub fn clear(&mut self, reason: &str) {
         self.current = None;
+        self.desktop_output_at = None;
         self.native.clear();
         self.native_plugins.cleared();
         if let Some(link) = &self.renderer {
@@ -835,7 +903,7 @@ impl PresentationEngine {
             manifest_sha256: current.manifest(),
             target_manifest_sha256: None,
             accepted: self.current_is_accepted(),
-            evidence: self.current_has_activation_evidence(),
+            evidence: self.has_output_evidence(Instant::now()) && self.current_has_activation_evidence(),
         })
     }
 
@@ -1138,6 +1206,122 @@ mod tests {
             ManualClock::new(Timestamp::from_unix_millis(1_000).expect("test clock")),
             1_000,
         )
+    }
+
+    #[test]
+    fn desktop_runtime_progress_keeps_health_without_claiming_output_playback() {
+        let manifest = edge_protocol::Sha256Digest::parse(&"a".repeat(64)).unwrap();
+        let item_id = SafeText::new("image-1").unwrap();
+        for desktop in [false, true] {
+            let mut engine = engine();
+            if desktop {
+                engine.require_compositor_evidence();
+            }
+            let (activity, mut signals) = crate::activity::Handle::channel();
+            engine.set_activity(activity);
+            let connection = uuid::Uuid::new_v4();
+            engine.native.connected(connection, policy_time(1_000));
+            let document = serde_json::from_value(serde_json::json!({
+                "state": "playing",
+                "generation": 1,
+                "takeover": false,
+                "items": [{
+                    "id": "image-1", "kind": "image", "src": format!("tcmedia://sha256/{manifest}"),
+                    "durationMs": 10000, "fitMode": "contain", "audioEnabled": false, "volume": 1.0
+                }]
+            }))
+            .unwrap();
+            let reference = engine
+                .activate_server_presentation(
+                    PlaybackIdentity {
+                        manifest,
+                        manifest_version: 1,
+                        selection_source: "direct",
+                        playlist_id: None,
+                        layout_id: None,
+                        schedule_id: None,
+                        takeover_id: None,
+                        next_transition_ms: None,
+                    },
+                    document,
+                    vec![ContentRef {
+                        sha256: manifest,
+                        size_bytes: 100,
+                        mime_type: SafeText::new("image/png").unwrap(),
+                    }],
+                    vec![],
+                    ServerExtras::default(),
+                    1_000,
+                )
+                .unwrap();
+            engine.native.accepted(connection, semantic_ref(reference));
+            for kind in [EvidenceKind::ItemStarted, EvidenceKind::ImageShown] {
+                engine.progress_for(
+                    connection,
+                    &RendererProgress { activation: reference, kind, item_id: Some(item_id.clone()), zone_id: None },
+                    policy_time(1_010),
+                );
+            }
+
+            assert!(engine.current_has_meaningful_progress());
+            assert!(engine.current_has_activation_evidence());
+            let status = engine.presentation_status().unwrap();
+            assert!(status.accepted);
+            assert_eq!(status.evidence, !desktop);
+            if !desktop {
+                assert!(matches!(
+                    signals.try_recv().unwrap(),
+                    crate::activity::Signal::Presented(crate::activity::Presented::Playing { .. })
+                ));
+                assert!(matches!(
+                    signals.try_recv().unwrap(),
+                    crate::activity::Signal::Renderer { kind: crate::activity::RendererSignal::ItemStarted, .. }
+                ));
+            }
+            assert!(matches!(signals.try_recv(), Err(tokio::sync::mpsc::error::TryRecvError::Empty)));
+        }
+    }
+
+    #[test]
+    fn desktop_output_requires_current_accepted_progress_and_expires_or_is_withdrawn() {
+        let mut engine = engine();
+        engine.require_compositor_evidence();
+        let connection = uuid::Uuid::new_v4();
+        engine.native.connected(connection, policy_time(1_000));
+        let activate = |engine: &mut PresentationEngine| {
+            engine
+                .activate(
+                    PresentationDocument::Setup { phone_setup: None },
+                    vec![],
+                    None,
+                    ActivationSource::StatusSurface,
+                    1_000,
+                )
+                .unwrap()
+        };
+        let first = activate(&mut engine);
+        let receipt = RendererOutput { activation: first, state: RendererOutputState::Presented };
+        let now = Instant::now();
+        assert!(!engine.record_output(&receipt, now));
+        let progress =
+            RendererProgress { activation: first, kind: EvidenceKind::SurfaceShown, item_id: None, zone_id: None };
+        assert!(engine.progress_for(connection, &progress, policy_time(1_100)));
+        assert!(!engine.record_output(&receipt, now));
+        engine.native.accepted(connection, semantic_ref(first));
+        assert!(engine.record_output(&receipt, now));
+        assert!(engine.presentation_status().unwrap().evidence);
+        assert!(!engine.has_output_evidence(now + WAYLAND_OUTPUT_MAX_AGE));
+        assert!(!engine.can_report_playback());
+
+        let unavailable = RendererOutput { state: RendererOutputState::Unavailable, ..receipt.clone() };
+        assert!(engine.record_output(&unavailable, now));
+        assert!(!engine.presentation_status().unwrap().evidence);
+
+        assert!(engine.record_output(&receipt, now));
+        let next = activate(&mut engine);
+        assert_ne!(next, first);
+        assert!(!engine.record_output(&receipt, now));
+        assert!(!engine.presentation_status().unwrap().evidence);
     }
 
     #[test]

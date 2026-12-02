@@ -22,6 +22,9 @@ use std::path::{Path, PathBuf};
 pub const DEFAULT_STATE_DIR: &str = "/var/lib/tilecast-edge";
 pub const DEFAULT_RUNTIME_DIR: &str = "/run/tilecast-edge";
 pub const DEFAULT_CONFIG_FILE: &str = "/etc/tilecast-edge/edge.toml";
+/// Root selects the desktop deployment profile before starting Edge. The
+/// daemon uses the file's presence and never reads the private selector.
+pub const DESKTOP_PROFILE_FILE: &str = "/etc/tilecast-edge/desktop-session.conf";
 pub const SOCKET_NAME: &str = "edge.sock";
 /// Present while the migrator settles a cutover. Root-owned, on tmpfs, so a
 /// reboot removes it; the migrator's boot recovery then rolls back.

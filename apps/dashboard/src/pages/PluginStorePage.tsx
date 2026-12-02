@@ -1,3 +1,7 @@
+import {
+  presentationPath,
+  useOpenNativeWorkflow,
+} from "@/native-presentation/openNativePresentation";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CircleAlert, Plus, SearchIcon, SearchX } from "lucide-react";
@@ -73,7 +77,7 @@ const categoryLabelKeys = {
  * in a carousel until the person searches or narrows the filters.
  */
 export function PluginStorePage() {
-  const { t } = useTranslation("plugins");
+  const { t } = useTranslation(["plugins", "common"]);
   const auth = useAuth();
   const store = usePluginStore();
   const refresh = useRefreshMarketplaceCatalog(auth.status?.csrfToken ?? "");
@@ -81,6 +85,17 @@ export function PluginStorePage() {
   const [category, setCategory] = useState<StoreCategoryFilter>("All");
   const [source, setSource] = useState<StoreSourceFilter>("all");
   const [addOpen, setAddOpen] = useState(false);
+  const openNativeWorkflow = useOpenNativeWorkflow();
+  const addRepository = () => {
+    openNativeWorkflow(
+      {
+        path: presentationPath("plugin-repository-add"),
+        title: t("store.add.title"),
+        size: "compact",
+      },
+      () => setAddOpen(true),
+    );
+  };
   const canRefresh = canManage(auth.status);
 
   const entries = useMemo(() => store.data?.items ?? [], [store.data]);
@@ -123,7 +138,7 @@ export function PluginStorePage() {
         description={t("store.description")}
         actions={
           canRefresh ? (
-            <Button variant="default" onClick={() => setAddOpen(true)}>
+            <Button variant="default" onClick={() => void addRepository()}>
               <Plus data-icon="inline-start" aria-hidden="true" />
               {t("store.add.action")}
             </Button>
@@ -140,6 +155,9 @@ export function PluginStorePage() {
         <Alert variant="destructive">
           <CircleAlert aria-hidden="true" />
           <AlertDescription>{t("list.loadError")}</AlertDescription>
+          <Button variant="outline" onClick={() => void store.refetch()}>
+            {t("common:actions.retry")}
+          </Button>
         </Alert>
       )}
 
@@ -161,12 +179,14 @@ export function PluginStorePage() {
         onSourceChange={setSource}
       />
 
-      <StoreResults
-        loading={store.isLoading}
-        views={views}
-        featured={featured}
-        filtered={filtered}
-      />
+      {(!store.isError || store.data) && (
+        <StoreResults
+          loading={store.isLoading}
+          views={views}
+          featured={featured}
+          filtered={filtered}
+        />
+      )}
     </main>
   );
 }

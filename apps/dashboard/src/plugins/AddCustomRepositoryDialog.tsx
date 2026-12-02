@@ -2,17 +2,18 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CircleAlert } from "lucide-react";
 import { useNavigate } from "react-router";
+import { useNativePresentation } from "@/native-presentation/presentationContext";
 import { apiErrorMessage } from "../i18n";
 import { Alert, AlertDescription } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "../components/ui/dialog";
+  WorkflowDialog,
+  WorkflowContent,
+  WorkflowDescription,
+  WorkflowFooter,
+  WorkflowHeader,
+  WorkflowTitle,
+} from "@/native-presentation/WorkflowDialog";
 import { Field, FieldLabel } from "../components/ui/field";
 import { Input } from "../components/ui/input";
 import { Spinner } from "../components/ui/spinner";
@@ -26,16 +27,19 @@ import { usePackageLifecycle } from "./pluginCatalog";
  * dialog closes onto the new store entry.
  */
 export function AddCustomRepositoryDialog({
+  embedded = false,
   open,
   onClose,
   csrfToken,
 }: {
+  embedded?: boolean;
   open: boolean;
   onClose: () => void;
   csrfToken: string;
 }) {
   const { t } = useTranslation(["plugins", "common"]);
   const navigate = useNavigate();
+  const presentation = useNativePresentation();
   const { resolve, install } = usePackageLifecycle(csrfToken);
   const [repository, setRepository] = useState("");
   // A review belongs to the URL it resolved; editing the field retires it
@@ -63,27 +67,35 @@ export function AddCustomRepositoryDialog({
       { packageId: review.packageId, repository: review.repositoryUrl },
       {
         onSuccess: (installed) => {
-          close();
-          void navigate(
-            `/plugins/store/${encodeURIComponent(installed.packageId)}`,
-          );
+          const path = `/plugins/store/${encodeURIComponent(installed.packageId)}`;
+          if (embedded && presentation) {
+            presentation.navigate(path);
+          } else {
+            close();
+            void navigate(path);
+          }
         },
       },
     );
   };
 
   return (
-    <Dialog
+    <WorkflowDialog
+      embedded={embedded}
+      title={t("store.add.title")}
+      busy={install.isPending}
       open={open}
       onOpenChange={(next) => {
-        if (!next) close();
+        if (!next && !install.isPending) close();
       }}
     >
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t("store.add.title")}</DialogTitle>
-          <DialogDescription>{t("store.add.description")}</DialogDescription>
-        </DialogHeader>
+      <WorkflowContent>
+        <WorkflowHeader>
+          <WorkflowTitle>{t("store.add.title")}</WorkflowTitle>
+          <WorkflowDescription>
+            {t("store.add.description")}
+          </WorkflowDescription>
+        </WorkflowHeader>
         <div className="grid gap-4">
           <Field>
             <FieldLabel htmlFor="custom-repository-url">
@@ -135,8 +147,13 @@ export function AddCustomRepositoryDialog({
             </Alert>
           )}
         </div>
-        <DialogFooter>
-          <Button variant="outline" type="button" onClick={close}>
+        <WorkflowFooter>
+          <Button
+            variant="outline"
+            type="button"
+            disabled={install.isPending}
+            onClick={close}
+          >
             {t("common:actions.cancel")}
           </Button>
           <Button
@@ -151,8 +168,8 @@ export function AddCustomRepositoryDialog({
               ? t("store.add.installing")
               : t("store.add.install")}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </WorkflowFooter>
+      </WorkflowContent>
+    </WorkflowDialog>
   );
 }
