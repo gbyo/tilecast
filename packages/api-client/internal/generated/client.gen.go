@@ -6312,6 +6312,24 @@ func (e SearchFontCatalogParamsCategory) Valid() bool {
 	}
 }
 
+// Defines values for PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily.
+const (
+	Android PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily = "android"
+	Windows PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily = "windows"
+)
+
+// Valid indicates whether the value is a known member of the PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily enum.
+func (e PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily) Valid() bool {
+	switch e {
+	case Android:
+		return true
+	case Windows:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CreateLayoutJSONBodyOrientation.
 const (
 	CreateLayoutJSONBodyOrientationCustom    CreateLayoutJSONBodyOrientation = "custom"
@@ -13875,6 +13893,9 @@ type InstallableEdgeAssetParams struct {
 	Range *string `json:"Range,omitempty"`
 }
 
+// PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily defines parameters for PlayerSetupOptions.
+type PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily string
+
 // CreateIntegrationTokenJSONBody defines parameters for CreateIntegrationToken.
 type CreateIntegrationTokenJSONBody struct {
 	DataSourceIds *[]openapi_types.UUID `json:"dataSourceIds,omitempty"`
@@ -17538,6 +17559,16 @@ type ClientInterface interface {
 	//
 	// Public. Inspect the verified Linux player AppImage without downloading it.
 	HeadInstallableLinuxPlayerArtifact(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PlayerSetupArtifact performs a GET /api/v1/install/native/{id} (the `PlayerSetupArtifact` operationId) request.
+	//
+	// Download the selected stable, verified cached Android APK or Windows MSIX. Requires screen.pair.
+	PlayerSetupArtifact(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PlayerSetupOptions performs a GET /api/v1/install/options (the `PlayerSetupOptions` operationId) request.
+	//
+	// Read the canonical Server URL and stable, verified cached Android and Windows Player releases. Requires screen.pair. Edge uses its signed provisioning endpoints.
+	PlayerSetupOptions(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DownloadPresentationNetworkHelper performs a GET /api/v1/install/presentation-network/helper (the `DownloadPresentationNetworkHelper` operationId) request.
 	//
@@ -22942,6 +22973,36 @@ func (c *Client) InstallableLinuxPlayerArtifact(ctx context.Context, reqEditors 
 // Public. Inspect the verified Linux player AppImage without downloading it.
 func (c *Client) HeadInstallableLinuxPlayerArtifact(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewHeadInstallableLinuxPlayerArtifactRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PlayerSetupArtifact performs a GET /api/v1/install/native/{id} (the `PlayerSetupArtifact` operationId) request.
+//
+// Download the selected stable, verified cached Android APK or Windows MSIX. Requires screen.pair.
+func (c *Client) PlayerSetupArtifact(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPlayerSetupArtifactRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PlayerSetupOptions performs a GET /api/v1/install/options (the `PlayerSetupOptions` operationId) request.
+//
+// Read the canonical Server URL and stable, verified cached Android and Windows Player releases. Requires screen.pair. Edge uses its signed provisioning endpoints.
+func (c *Client) PlayerSetupOptions(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPlayerSetupOptionsRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -37293,6 +37354,67 @@ func NewHeadInstallableLinuxPlayerArtifactRequest(server string) (*http.Request,
 	}
 
 	req, err := http.NewRequest(http.MethodHead, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPlayerSetupArtifactRequest constructs an http.Request for the PlayerSetupArtifact method
+func NewPlayerSetupArtifactRequest(server string, id openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/install/native/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPlayerSetupOptionsRequest constructs an http.Request for the PlayerSetupOptions method
+func NewPlayerSetupOptionsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/install/options")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -51928,6 +52050,20 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	HeadInstallableLinuxPlayerArtifactWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*HeadInstallableLinuxPlayerArtifactResponse, error)
 
+	// PlayerSetupArtifactWithResponse performs a GET /api/v1/install/native/{id} (the `PlayerSetupArtifact` operationId) request.
+	//
+	// Download the selected stable, verified cached Android APK or Windows MSIX. Requires screen.pair.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	PlayerSetupArtifactWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*PlayerSetupArtifactResponse, error)
+
+	// PlayerSetupOptionsWithResponse performs a GET /api/v1/install/options (the `PlayerSetupOptions` operationId) request.
+	//
+	// Read the canonical Server URL and stable, verified cached Android and Windows Player releases. Requires screen.pair. Edge uses its signed provisioning endpoints.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	PlayerSetupOptionsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PlayerSetupOptionsResponse, error)
+
 	// DownloadPresentationNetworkHelperWithResponse performs a GET /api/v1/install/presentation-network/helper (the `DownloadPresentationNetworkHelper` operationId) request.
 	//
 	// Public. Download the root-owned Presentation Network helper script with its SHA-256 ETag.
@@ -61102,6 +61238,105 @@ func (r HeadInstallableLinuxPlayerArtifactResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r HeadInstallableLinuxPlayerArtifactResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PlayerSetupArtifactResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r PlayerSetupArtifactResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PlayerSetupArtifactResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PlayerSetupArtifactResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PlayerSetupArtifactResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PlayerSetupOptionsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Releases []struct {
+				Architecture string                                                        `json:"architecture"`
+				Id           openapi_types.UUID                                            `json:"id"`
+				PlayerFamily PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily `json:"playerFamily"`
+				Sha256       string                                                        `json:"sha256"`
+				SizeBytes    int                                                           `json:"sizeBytes"`
+				VersionName  string                                                        `json:"versionName"`
+			} `json:"releases"`
+			ServerUrl string `json:"serverUrl"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PlayerSetupOptionsResponse) GetJSON200() *struct {
+	Data struct {
+		Releases []struct {
+			Architecture string                                                        `json:"architecture"`
+			Id           openapi_types.UUID                                            `json:"id"`
+			PlayerFamily PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily `json:"playerFamily"`
+			Sha256       string                                                        `json:"sha256"`
+			SizeBytes    int                                                           `json:"sizeBytes"`
+			VersionName  string                                                        `json:"versionName"`
+		} `json:"releases"`
+		ServerUrl string `json:"serverUrl"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r PlayerSetupOptionsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PlayerSetupOptionsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PlayerSetupOptionsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PlayerSetupOptionsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -76536,6 +76771,32 @@ func (c *ClientWithResponses) HeadInstallableLinuxPlayerArtifactWithResponse(ctx
 	return ParseHeadInstallableLinuxPlayerArtifactResponse(rsp)
 }
 
+// PlayerSetupArtifactWithResponse performs a GET /api/v1/install/native/{id} (the `PlayerSetupArtifact` operationId) request.
+//
+// Download the selected stable, verified cached Android APK or Windows MSIX. Requires screen.pair.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) PlayerSetupArtifactWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*PlayerSetupArtifactResponse, error) {
+	rsp, err := c.PlayerSetupArtifact(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePlayerSetupArtifactResponse(rsp)
+}
+
+// PlayerSetupOptionsWithResponse performs a GET /api/v1/install/options (the `PlayerSetupOptions` operationId) request.
+//
+// Read the canonical Server URL and stable, verified cached Android and Windows Player releases. Requires screen.pair. Edge uses its signed provisioning endpoints.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) PlayerSetupOptionsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PlayerSetupOptionsResponse, error) {
+	rsp, err := c.PlayerSetupOptions(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePlayerSetupOptionsResponse(rsp)
+}
+
 // DownloadPresentationNetworkHelperWithResponse performs a GET /api/v1/install/presentation-network/helper (the `DownloadPresentationNetworkHelper` operationId) request.
 //
 // Public. Download the root-owned Presentation Network helper script with its SHA-256 ETag.
@@ -85957,6 +86218,66 @@ func ParseHeadInstallableLinuxPlayerArtifactResponse(rsp *http.Response) (*HeadI
 	response := &HeadInstallableLinuxPlayerArtifactResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParsePlayerSetupArtifactResponse parses an HTTP response from a PlayerSetupArtifactWithResponse call
+func ParsePlayerSetupArtifactResponse(rsp *http.Response) (*PlayerSetupArtifactResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PlayerSetupArtifactResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParsePlayerSetupOptionsResponse parses an HTTP response from a PlayerSetupOptionsWithResponse call
+func ParsePlayerSetupOptionsResponse(rsp *http.Response) (*PlayerSetupOptionsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PlayerSetupOptionsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Releases []struct {
+					Architecture string                                                        `json:"architecture"`
+					Id           openapi_types.UUID                                            `json:"id"`
+					PlayerFamily PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily `json:"playerFamily"`
+					Sha256       string                                                        `json:"sha256"`
+					SizeBytes    int                                                           `json:"sizeBytes"`
+					VersionName  string                                                        `json:"versionName"`
+				} `json:"releases"`
+				ServerUrl string `json:"serverUrl"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
 	}
 
 	return response, nil

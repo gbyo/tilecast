@@ -1691,5 +1691,80 @@
       "incompatible": "Incompatible",
       "waiting_for_progress": "Esperando progreso"
     }
+  },
+  "setup": {
+    "title": "Añadir pantalla",
+    "chooseTitle": "Elige el dispositivo reproductor",
+    "chooseDescription": "¿Qué conectarás a tu pantalla?",
+    "stage": "Paso {{step}} de {{total}}",
+    "deviceStep": "Elegir dispositivo",
+    "installStep": "Instalar y conectar",
+    "devices": {
+      "edge": {
+        "name": "Tilecast Edge",
+        "description": "Tilecast Edge para equipos dedicados a señalización."
+      },
+      "android": {
+        "name": "Android TV / Fire TV",
+        "description": "Dispositivos Android TV, Google TV y Fire TV."
+      },
+      "windows": {
+        "name": "Windows",
+        "description": "PC y miniordenadores con Windows 10 u 11."
+      },
+      "browser": {
+        "name": "Navegador web",
+        "description": "Crea un enlace de inicio privado. Sin instalar un reproductor."
+      }
+    },
+    "experimental": "Experimental",
+    "install": {
+      "edge": {
+        "title": "Configurar Tilecast Edge",
+        "description": "Usa Edge para una pantalla Linux dedicada compatible.",
+        "instructions": "En el equipo Linux, sigue la guía para verificar la versión firmada y ejecutar el instalador con permisos de administrador. Edge se inicia al arrancar."
+      },
+      "android": {
+        "title": "Configurar Android TV o Fire TV",
+        "description": "Instala el APK firmado de Tilecast Player en el televisor.",
+        "instructions": "Transfiere el APK al televisor, ábrelo con el instalador habitual e inicia Tilecast Player. Consulta la guía si Android pide permiso de instalación."
+      },
+      "windows": {
+        "title": "Configurar Tilecast Player en Windows",
+        "description": "Elige el paquete MSIX firmado para tu PC.",
+        "instructions": "Comprueba que WebView2 está instalado y que el editor es de confianza. Abre el MSIX con el Instalador de aplicaciones, selecciona Instalar e inicia Tilecast Player desde Inicio."
+      }
+    },
+    "edgeNoticeTitle": "Solo para pantallas dedicadas",
+    "edgeNotice": "Usa un equipo compatible con Debian 13 y salida DRM/KMS. Edge toma el control de la pantalla; usa la guía de migración si ya tienes Legacy.",
+    "download": "Descargar el reproductor",
+    "architecture": "Arquitectura del dispositivo",
+    "loadingDownloads": "Comprobando descargas…",
+    "loadError": "No se pudieron cargar las descargas ni la dirección del servidor.",
+    "stableRelease": "Estable · {{version}}",
+    "verifiedCached": "Verificado y disponible en este servidor",
+    "downloadRelease": "Descargar",
+    "downloadInBrowser": "Para descargar este paquete, abre Studio en un navegador web e inicia sesión en este servidor.",
+    "noCachedRelease": "No hay un paquete estable verificado en caché para este dispositivo. La guía explica dónde obtenerlo.",
+    "installationGuide": "Guía de instalación",
+    "installPlayer": "Instalar en el dispositivo",
+    "connect": "Conectar a este servidor",
+    "connectDescription": "Abre Tilecast Player. Si no descubre el servidor, introduce la dirección de abajo.",
+    "copyServer": "Copiar dirección del servidor",
+    "codeHint": "Continúa cuando aparezca un código de vinculación.",
+    "otherLinux": "Linux de escritorio o Legacy (avanzado)",
+    "legacyDescription": "Usa Linux Legacy (Electron) solo si necesitas mantener una sesión de escritorio o AirPlay de un grupo de pantallas. El modo de escritorio de Edge no está disponible en esta configuración.",
+    "copyLegacy": "Copiar comando de instalación Legacy",
+    "legacyGuide": "Continuar con Linux Legacy",
+    "migrateGuide": "Migrar un reproductor existente",
+    "haveCode": "Tengo un código de vinculación",
+    "continue": "Continuar",
+    "back": "Atrás",
+    "copy": "Copiar",
+    "copied": "Copiado al portapapeles",
+    "copyFailed": "No se pudo copiar. Selecciona y copia el texto manualmente.",
+    "manageDownloads": "Gestionar descargas",
+    "connectNoAddress": "Abre Tilecast Player y busca tu servidor, o vuelve a cargar la dirección.",
+    "recommended": "Recomendado"
   }
 }

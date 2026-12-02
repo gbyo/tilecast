@@ -173,6 +173,18 @@ func TestEdgeInstallReleasePinsVerifiedStableAssets(t *testing.T) {
 		latest("x86_64", id)
 		latest("aarch64", arm)
 
+		// Native setup must never expose unsigned direct Edge archive downloads.
+		native, err := env.server.updates.SetupReleases(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(native) != 0 {
+			t.Fatalf("Edge releases leaked into native setup: %+v", native)
+		}
+		if _, err := env.server.updates.SetupRelease(ctx, id); err == nil {
+			t.Fatal("Edge archive accessible through native setup")
+		}
+
 		newer, _, _ := cache("x86_64", "0.27.0", "stable", "new x86 release")
 		beta, _, _ := cache("x86_64", "0.28.0-beta.1", "beta", "beta x86 release")
 		latest("x86_64", newer)

@@ -65,7 +65,7 @@
     },
     "actions": {
       "pairScreen": {
-        "label": "স্ক্রিন পেয়ার করুন",
+        "label": "স্ক্রিন যোগ করুন",
         "description": "নতুন সাইনেজ প্লেয়ার সংযোগ করুন"
       },
       "uploadMedia": {

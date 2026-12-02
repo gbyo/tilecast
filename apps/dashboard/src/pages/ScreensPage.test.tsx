@@ -92,9 +92,9 @@ describe("screen management", () => {
     expect(
       screen.getByRole("heading", { name: "No screens paired" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Pair screen" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Add screen" })).toHaveAttribute(
       "href",
-      "/screens/pair",
+      "/screens/add",
     );
   });
 

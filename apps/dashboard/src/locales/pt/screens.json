@@ -1691,5 +1691,80 @@
       "incompatible": "Incompatível",
       "waiting_for_progress": "Esperando pelo progresso"
     }
+  },
+  "setup": {
+    "title": "Adicionar tela",
+    "chooseTitle": "Escolha o dispositivo do player",
+    "chooseDescription": "O que será conectado à sua tela?",
+    "stage": "Etapa {{step}} de {{total}}",
+    "deviceStep": "Escolher dispositivo",
+    "installStep": "Instalar e conectar",
+    "devices": {
+      "edge": {
+        "name": "Tilecast Edge",
+        "description": "Tilecast Edge para computadores dedicados à sinalização."
+      },
+      "android": {
+        "name": "Android TV / Fire TV",
+        "description": "Dispositivos Android TV, Google TV e Fire TV."
+      },
+      "windows": {
+        "name": "Windows",
+        "description": "PCs e mini PCs com Windows 10 ou 11."
+      },
+      "browser": {
+        "name": "Navegador web",
+        "description": "Crie um link de inicialização privado. Sem instalar o player."
+      }
+    },
+    "experimental": "Experimental",
+    "install": {
+      "edge": {
+        "title": "Configurar Tilecast Edge",
+        "description": "Use Edge em uma tela Linux dedicada compatível.",
+        "instructions": "No computador Linux, siga o guia para verificar a versão assinada e executar o instalador como administrador. O Edge inicia na inicialização."
+      },
+      "android": {
+        "title": "Configurar Android TV ou Fire TV",
+        "description": "Instale o APK assinado do Tilecast Player na TV.",
+        "instructions": "Transfira o APK para a TV, abra-o com o instalador habitual e inicie o Tilecast Player. Consulte o guia se o Android pedir permissão."
+      },
+      "windows": {
+        "title": "Configurar Tilecast Player no Windows",
+        "description": "Escolha o pacote MSIX assinado para seu PC.",
+        "instructions": "Verifique se o WebView2 está instalado e se o editor é confiável. Abra o MSIX no Instalador de Aplicativos, instale e inicie o Tilecast Player no menu Iniciar."
+      }
+    },
+    "edgeNoticeTitle": "Somente tela dedicada",
+    "edgeNotice": "Use um computador compatível com Debian 13 e saída DRM/KMS. O Edge assume o controlo do ecrã; para uma instalação Legacy existente, use o guia de migração.",
+    "download": "Baixar o player",
+    "architecture": "Arquitetura do dispositivo",
+    "loadingDownloads": "Verificando downloads disponíveis…",
+    "loadError": "Não foi possível carregar os downloads e o endereço do servidor.",
+    "stableRelease": "Estável · {{version}}",
+    "verifiedCached": "Verificado e disponível neste servidor",
+    "downloadRelease": "Baixar",
+    "downloadInBrowser": "Para baixar este pacote, abra o Studio em um navegador e entre neste servidor.",
+    "noCachedRelease": "Nenhum pacote estável verificado está em cache para este dispositivo. O guia explica onde obtê-lo.",
+    "installationGuide": "Guia de instalação",
+    "installPlayer": "Instalar no dispositivo",
+    "connect": "Conectar a este servidor",
+    "connectDescription": "Abra o Tilecast Player. Se não encontrar o servidor, insira o endereço abaixo.",
+    "copyServer": "Copiar endereço do servidor",
+    "codeHint": "Continue quando a tela exibir um código de pareamento.",
+    "otherLinux": "Linux de ambiente de trabalho ou Legacy (avançado)",
+    "legacyDescription": "Use Linux Legacy (Electron) apenas se precisar de manter uma sessão de ambiente de trabalho ou AirPlay de grupo de ecrãs. O modo de ambiente de trabalho do Edge não está disponível nesta configuração.",
+    "copyLegacy": "Copiar comando de instalação Legacy",
+    "legacyGuide": "Continuar com Linux Legacy",
+    "migrateGuide": "Migrar um player existente",
+    "haveCode": "Tenho um código de pareamento",
+    "continue": "Continuar",
+    "back": "Voltar",
+    "copy": "Copiar",
+    "copied": "Copiado para a área de transferência",
+    "copyFailed": "Não foi possível copiar. Selecione e copie o texto manualmente.",
+    "manageDownloads": "Gerenciar downloads",
+    "connectNoAddress": "Abra o Tilecast Player e localize seu servidor ou tente carregar o endereço novamente.",
+    "recommended": "Recomendado"
   }
 }

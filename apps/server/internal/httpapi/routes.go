@@ -473,6 +473,8 @@ func (s *server) routes() chi.Router {
 			dashboard.With(s.requireCapability(auth.CapMediaUpload), s.requireCSRF, s.blockDuringBackup, s.requireScope("write")).Post("/uploads/{id}/complete", s.completeUpload)
 			dashboard.With(s.requireCSRF, s.blockDuringBackup, s.requireScope("write")).Delete("/uploads/{id}", s.cancelUpload)
 			dashboard.With(s.requireCapability(auth.CapSystemManage), s.requireScope("read")).Get("/system/media-diagnostics", s.mediaDiagnostics)
+			dashboard.With(s.requireCapability(auth.CapScreenPair), s.installRateLimit, s.requireScope("read")).Get("/install/options", s.playerSetupOptions)
+			dashboard.With(s.requireCapability(auth.CapScreenPair), s.installRateLimit, s.requireScope("read")).Get("/install/native/{id}", s.playerSetupArtifact)
 			dashboard.With(s.requireCapability(auth.CapScreenPair), s.requireScope("read")).Get("/screens/pairing/pending", s.listPendingPairings)
 			dashboard.With(s.requireCapability(auth.CapScreenPair), s.requireCSRF, s.requireScope("write"), s.browserBoundary).Post("/screens/browser", s.createBrowserSlot)
 			dashboard.With(s.requireCapability(auth.CapScreenPair), s.requireScope("read")).Get("/screens/{id}/browser", s.getBrowserSlot)

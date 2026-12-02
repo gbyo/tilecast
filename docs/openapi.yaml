@@ -88,6 +88,65 @@ paths:
                     properties:
                       status: { type: string, enum: [ready] }
         "503": { description: Database is unavailable }
+  /api/v1/install/options:
+    get:
+      operationId: playerSetupOptions
+      description: Read the canonical Server URL and stable, verified cached Android and Windows Player releases. Requires screen.pair. Edge uses its signed provisioning endpoints.
+      responses:
+        "200":
+          description: Player setup options
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [serverUrl, releases]
+                    properties:
+                      serverUrl: { type: string, format: uri }
+                      releases:
+                        type: array
+                        items:
+                          type: object
+                          required:
+                            [
+                              id,
+                              playerFamily,
+                              architecture,
+                              versionName,
+                              sizeBytes,
+                              sha256,
+                            ]
+                          properties:
+                            id: { type: string, format: uuid }
+                            playerFamily:
+                              { type: string, enum: [android, windows] }
+                            architecture: { type: string }
+                            versionName: { type: string }
+                            sizeBytes: { type: integer }
+                            sha256: { type: string }
+        "401": { description: Authentication required }
+        "403": { description: Capability required }
+  /api/v1/install/native/{id}:
+    get:
+      operationId: playerSetupArtifact
+      description: Download the selected stable, verified cached Android APK or Windows MSIX. Requires screen.pair.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Verified Player release artifact
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "401": { description: Authentication required }
+        "403": { description: Capability required }
+        "404": { description: No installable artifact is cached for this ID }
   /api/v1/install/linux:
     get:
       operationId: installableLinuxPlayerRelease

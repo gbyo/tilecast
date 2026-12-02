@@ -125,6 +125,7 @@ const settingsSearch: Partial<
  * native presentation page the root redirects to the start page.
  */
 const presentationRoutes: RouteObject[] = [
+  { path: "add-screen", element: <PairScreenPresentation guided /> },
   { path: "pair-screen", element: <PairScreenPresentation /> },
   { path: "pair-screen/:requestId", element: <PairScreenPresentation /> },
   { path: "live-stream/:screenId", element: <LiveStreamPresentation /> },
@@ -259,6 +260,14 @@ export const studioRoutes: RouteObject[] = [
                     "/screens/archive",
                     ["revoked", "archived", "players", "devices"],
                   ),
+                },
+              },
+              {
+                path: "add",
+                element: <ScreensPairRoute guided />,
+                handle: {
+                  breadcrumb: "Add screen",
+                  capabilities: ["screen.pair"],
                 },
               },
               {
