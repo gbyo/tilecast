@@ -13,13 +13,14 @@ import {
   Video,
   WifiOff,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useScreenPreviewSession } from "./useScreenPreviewSession";
 import { livePreviewFrameStyle } from "./livePreviewFrameStyle";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { api } from "../api/client";
 import type { WireScreenPreview } from "../api/domains/screens";
+import type { Screen } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
 import { apiErrorMessage, useFormatLocale } from "../i18n";
 import {
@@ -67,9 +68,7 @@ export function LivePreviewPanel({
   const [manualRefreshError, setManualRefreshError] = useState<string | null>(
     null,
   );
-  const [now, setNow] = useState(Date.now);
   const [watchingLive, setWatchingLive] = useState(false);
-  const [imageLoadFailed, setImageLoadFailed] = useState(false);
   const screen = useQuery({
     ...screenQueries.detail(screenId),
     refetchInterval: 15_000,
@@ -128,43 +127,8 @@ export function LivePreviewPanel({
     },
   });
 
-  const state = livePreviewState(screen.data, preview.data);
-  const imageUrl = useMemo(() => {
-    if (!preview.data?.imageAvailable) return null;
-    return api.screenPreviewImageUrl(
-      screenId,
-      preview.data.capturedAt ?? preview.data.updatedAt,
-    );
-  }, [
-    preview.data?.capturedAt,
-    preview.data?.imageAvailable,
-    preview.data?.updatedAt,
-    screenId,
-  ]);
-
-  useEffect(() => {
-    setImageLoadFailed(false);
-  }, [preview.data?.capturedAt]);
-
-  const displayState: LivePreviewDisplayState =
-    imageLoadFailed && imageUrl && (state === "live" || state === "stale")
-      ? "image-error"
-      : state;
-  const capturedAt = preview.data?.capturedAt
-    ? new Date(preview.data.capturedAt)
-    : null;
-  const posterUrl =
-    !imageLoadFailed && (state === "live" || state === "stale") ? imageUrl : null;
-  const captureAge =
-    imageUrl && !imageLoadFailed && preview.data?.capturedAt
-      ? previewAge(preview.data.capturedAt, now, t)
-      : null;
-
-  useEffect(() => {
-    if (!preview.data?.capturedAt) return;
-    const interval = window.setInterval(() => setNow(Date.now()), 1_000);
-    return () => window.clearInterval(interval);
-  }, [preview.data?.capturedAt]);
+  const { displayState, posterUrl, capturedAt, captureAge, onImageError } =
+    usePreviewCapture(screenId, screen.data, preview.data);
 
   return (
     <Card
@@ -213,7 +177,7 @@ export function LivePreviewPanel({
           captureAge={captureAge}
           capturedAt={capturedAt}
           formatLocale={formatLocale}
-          onImageError={() => setImageLoadFailed(true)}
+          onImageError={onImageError}
         />
 
         <div className="grid gap-1" aria-live="polite">
@@ -260,6 +224,50 @@ export function LivePreviewPanel({
       )}
     </Card>
   );
+}
+
+/** Owns the image failure lifetime and the clock used by its age badge. */
+function usePreviewCapture(
+  screenId: string,
+  screen: Screen | undefined,
+  preview: WireScreenPreview | undefined,
+) {
+  const { t } = useTranslation("screens");
+  const [now, setNow] = useState(Date.now);
+  const [imageLoadFailed, setImageLoadFailed] = useState(false);
+  const timestamp = preview?.capturedAt;
+  const state = livePreviewState(screen, preview);
+  const imageUrl = preview?.imageAvailable
+    ? api.screenPreviewImageUrl(screenId, timestamp ?? preview.updatedAt)
+    : null;
+
+  useEffect(() => {
+    setImageLoadFailed(false);
+  }, [timestamp]);
+
+  useEffect(() => {
+    if (!timestamp) return;
+    const interval = window.setInterval(() => setNow(Date.now()), 1_000);
+    return () => window.clearInterval(interval);
+  }, [timestamp]);
+
+  const canShowImage = state === "live" || state === "stale";
+  const displayState: LivePreviewDisplayState =
+    imageLoadFailed && imageUrl && canShowImage ? "image-error" : state;
+  const posterUrl = !imageLoadFailed && canShowImage ? imageUrl : null;
+  const capturedAt = timestamp ? new Date(timestamp) : null;
+  const captureAge =
+    imageUrl && !imageLoadFailed && timestamp
+      ? previewAge(timestamp, now, t)
+      : null;
+
+  return {
+    displayState,
+    posterUrl,
+    capturedAt,
+    captureAge,
+    onImageError: () => setImageLoadFailed(true),
+  };
 }
 
 function PreviewCaptureFrame({
