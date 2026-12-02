@@ -821,6 +821,12 @@
       "save": "Wijzigingen opslaan",
       "saveNew": "Bewaar Widget",
       "saveShort": "Opslaan",
+      "destination": {
+        "label": "Opslaan in",
+        "loading": "Beschikbare mappen laden…",
+        "loadError": "Beschikbare mappen konden niet worden geladen.",
+        "noFolder": "Er is geen map beschikbaar om deze widget op te slaan. Vraag een beheerder om toegang tot een map."
+      },
       "status": {
         "saved": "Opgeslagen",
         "unsaved": "Niet-opgeslagen wijzigingen",

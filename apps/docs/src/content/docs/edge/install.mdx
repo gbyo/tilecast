@@ -12,14 +12,80 @@ If the computer already runs the AppImage Player, [migrate it](../migrate/) inst
 ## Before you start
 
 - Check the [requirements](../requirements/). The installer takes over the display from the desktop session.
-- Get a signed Edge release for the computer's architecture. Tilecast hasn't published a signed Edge release yet; the release notes will say which hardware each release supports.
+- Get a signed Stable Edge release for the computer's architecture from [Tilecast releases](https://github.com/gbyo/tilecast/releases). Check the release notes for hardware compatibility. To install from the Server, ask a Studio administrator to cache the release under **Settings → Player Updates**. You can upload the signed release there if the Server can't reach GitHub.
 - Have root access on the computer.
 
-## Install and start Edge
+## Install from your Tilecast Server
+
+In Studio, open **Screens → Pair Screen** and expand **Install a Linux
+Player**. Studio shows which Stable releases are cached and offers an
+installation command for the Server's HTTPS public URL. If no release is cached, ask an
+administrator with Player release access to prepare one.
+
+Run the preliminary check on the display computer. Replace the example URL
+with your Tilecast Server's HTTPS address.
+
+```sh
+curl --disable --globoff --proto '=https' -fsS https://tilecast.example.org/install-edge.sh | bash -s -- --check
+```
+
+The check reads the local hardware and package status and checks for a
+cached release. It leaves the display and packages alone. The signed release
+runs its own renderer self-test during installation.
+
+When you're ready to give Edge control of the display, run the installer.
+Use this command only with a Tilecast Server you trust to provide a root script.
+
+```sh
+curl --disable --globoff --proto '=https' -fsS https://tilecast.example.org/install-edge.sh | sudo bash
+```
+
+To review the script first, download it and open it in a text editor. Then
+run the local copy with Bash.
+
+```sh
+curl --disable --globoff --proto '=https' -fsS -o install-edge.sh https://tilecast.example.org/install-edge.sh
+less install-edge.sh
+sudo bash ./install-edge.sh
+```
+
+For unattended installation, pass `--non-interactive --take-display`.
+Pass `--install-deps` only if the installer may install the missing packages
+it lists. The configured Debian package repositories must be reachable for
+that step.
+
+### If your Server uses local HTTP
+
+Studio does not offer a root installer command over HTTP. An attacker on
+the network could replace the script, even though the release files are
+signed. Do not run a script downloaded over HTTP.
+
+The bootstrap supports HTTP release downloads on a trusted LAN at private
+IPv4 addresses (including loopback and link-local addresses), `localhost`,
+and hostnames ending in `.local` or `.localhost`. Use HTTPS for other
+addresses, including IPv6 literals.
+
+Ask your Server administrator for a trusted copy of the bootstrap script
+through authenticated HTTPS or SSH, with the SSH host identity verified.
+Alternatively, use [signed release files](#install-from-release-files).
+Once you have the trusted local script, run it with the supported Server
+address on the display computer:
+
+```sh
+sudo bash ./install-edge.sh --server http://192.168.1.10:8080
+```
+
+After the installer reports that Edge is ready, [pair the screen](../pairing/)
+using the setup screen and Studio.
+
+## Install from release files
+
+Use this procedure for an older signed release or to install without the
+Server's release cache.
 
 <Steps>
 
-1. Unpack the release into an empty directory, and verify its signature with OpenSSL and the published Tilecast key as described in the [packaging guide](https://github.com/gbyo/tilecast/blob/main/apps/edge/packaging/README.md#1-verify-and-install-the-release).
+1. Verify the archive with the independently trusted Tilecast key before unpacking it. Then unpack into an empty private directory and verify the signed manifest and the migrator listed in it. Follow the [packaging guide](https://github.com/gbyo/tilecast/blob/main/apps/edge/packaging/README.md#1-verify-and-install-the-release).
 2. From the unpacked release directory, install the release:
 
    ```sh title="In the unpacked release directory"

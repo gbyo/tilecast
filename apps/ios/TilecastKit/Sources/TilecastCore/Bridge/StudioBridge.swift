@@ -73,11 +73,14 @@ public final class StudioBridge {
     /// presented it. Both contexts.
     public var onShare: (@MainActor (SystemShare) -> Bool)?
     /// Whether native media intake can start now: it needs a native
-    /// credential for this server. Main page only.
+    /// credential for this server. Either attached Studio page.
     public var isMediaIntakeAvailable: (@MainActor () -> Bool)?
-    /// The main page asks to choose media natively. Returns whether the app
+    /// The page asks to choose media natively. Returns whether the app
     /// began. Studio uses its own uploader when it did not.
     public var onMediaIntake: (@MainActor (MediaIntakeRequest) -> Bool)?
+    var onFileExport: (@MainActor (FileExportCommand) -> Bool)?
+    var isFileExportSupported: (@MainActor () -> Bool)?
+    var onFileExportInvalidated: (@MainActor () -> Void)?
     /// Where this page's alerts show. Both kinds of page may ask for one.
     weak var alerts: NativeAlertCenter?
     /// Whether the system camera can scan a QR code now. Both contexts.
@@ -95,6 +98,8 @@ public final class StudioBridge {
     /// page with no bridge support) must not inherit the previous
     /// document's navigation.
     private var negotiatedSinceNavigationStarted = true
+    /// A result belongs to the document that initiated the operation.
+    private(set) var documentGeneration = 0
     private var signOutWaiters: [UUID: CheckedContinuation<Bool, Never>] = [:]
     private var signOutTimeouts: [UUID: Task<Void, Never>] = [:]
 
@@ -138,6 +143,8 @@ public final class StudioBridge {
     /// Removes the handler and forgets Studio's navigation. Call when the
     /// page closes or the server changes.
     func uninstall() {
+        documentGeneration += 1
+        onFileExportInvalidated?()
         controller?.removeScriptMessageHandler(forName: Self.handlerName, contentWorld: .page)
         controller = nil
         page = nil
@@ -148,6 +155,9 @@ public final class StudioBridge {
         onShare = nil
         isMediaIntakeAvailable = nil
         onMediaIntake = nil
+        onFileExport = nil
+        isFileExportSupported = nil
+        onFileExportInvalidated = nil
         isQRScannerAvailable = nil
         maps?.withdraw(from: self)
         reset()
@@ -160,7 +170,13 @@ public final class StudioBridge {
         onReadinessChange?()
     }
 
+    func invalidateDocumentOperations() {
+        documentGeneration += 1
+        onFileExportInvalidated?()
+    }
+
     func mainFrameNavigationStarted() {
+        invalidateDocumentOperations()
         negotiatedSinceNavigationStarted = false
         // An alert belongs to the document that asked for it.
         alerts?.withdraw(from: self)
@@ -260,7 +276,9 @@ public final class StudioBridge {
                 negotiatedSinceNavigationStarted = true
                 return NativeBridgeProtocol.reply(id: id, payload: NativeBridgeProtocol.configPayload(
                     context: context,
-                    scannerAvailable: isQRScannerAvailable?() == true
+                    scannerAvailable: isQRScannerAvailable?() == true,
+                    presentationMediaIntake: context == .presentation && isMediaIntakeAvailable != nil,
+                    fileExport: isFileExportSupported?() == true
                 ))
             case .frontendReady(let capabilities):
                 isFrontendReady = true
@@ -300,6 +318,10 @@ public final class StudioBridge {
                       onMediaIntake?(request) == true else {
                     return NativeBridgeProtocol.reply(id: id, error: .unavailable)
                 }
+            case .fileExport(let command):
+                guard isFrontendReady, isFileExportSupported?() == true, onFileExport?(command) == true else {
+                    return NativeBridgeProtocol.reply(id: id, error: .unavailable)
+                }
             case .alertPresent(let alert):
                 guard isFrontendReady, frontendCapabilities.nativeAlerts,
                       alerts?.present(alert, from: self) == true else {
@@ -334,13 +356,13 @@ public final class StudioBridge {
         }
     }
 
-    /// Tells the main page how native media intake ended, when its Studio
+    /// Tells an attached page how native media intake ended, when its Studio
     /// negotiated the capability. Returns false when the page that asked no
     /// longer exists or never handled it: the result is simply dropped, and
     /// nothing is reloaded for it.
     @discardableResult
     public func sendMediaIntakeCompleted(requestID: String, outcome: MediaIntakeOutcome, uploadedCount: Int) async -> Bool {
-        guard context == .main, isFrontendReady, frontendCapabilities.nativeMediaIntake else { return false }
+        guard isFrontendReady, frontendCapabilities.nativeMediaIntake else { return false }
         return await send(NativeBridgeProtocol.mediaIntakeCompleted(requestID: requestID, outcome: outcome, uploadedCount: uploadedCount))
     }
 

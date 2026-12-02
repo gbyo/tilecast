@@ -14,6 +14,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, ApiError } from "../api/client";
 import type { Asset } from "../api/types";
+import { builtinMyAccess } from "../test/capabilities";
 import {
   mockEditorApi,
   renderEditorRoute,
@@ -306,6 +307,75 @@ describe("Widget editor route", () => {
   });
 
   describe("creating", () => {
+    function scopedFolders(ids: string[]) {
+      mockEditorApi({ role: "editor" });
+      vi.spyOn(api, "myAccess").mockResolvedValue({
+        ...builtinMyAccess("editor"),
+        content: {
+          libraryMode: "restricted",
+          tagMode: "all",
+          writableFolderIds: ids,
+        },
+      });
+      vi.spyOn(api, "contentFolders").mockResolvedValue(
+        ["room-1", "room-2", "other"].map((id) => ({
+          id,
+          name: id,
+          description: "",
+          assetCount: 0,
+          createdAt: "2026-01-01T00:00:00Z",
+          updatedAt: "2026-01-01T00:00:00Z",
+        })),
+      );
+      const created = textWidget({ id: "widget-9", name: "New Text" });
+      vi.spyOn(api, "asset").mockResolvedValue(created);
+      return vi.spyOn(api, "createWidget").mockResolvedValue(created);
+    }
+
+    it("saves a new Widget directly to the only writable folder", async () => {
+      const create = scopedFolders(["room-1"]);
+      renderEditorRoute("/widgets/new/text");
+      const chooser = await screen.findByRole("combobox", { name: "Save to" });
+      expect(chooser).toHaveValue("room-1");
+      const save = await editorReady(/Save Widget/);
+      await userEvent.click(save);
+      await waitFor(() =>
+        expect(create).toHaveBeenCalledWith(
+          expect.objectContaining({ folderId: "room-1" }),
+          "csrf",
+        ),
+      );
+    });
+
+    it("requires a choice when several folders are writable", async () => {
+      const create = scopedFolders(["room-1", "room-2"]);
+      renderEditorRoute("/widgets/new/text");
+      const chooser = await screen.findByRole("combobox", { name: "Save to" });
+      const save = await editorReady(/Save Widget/);
+      expect(save).toBeDisabled();
+      expect(
+        within(chooser).queryByRole("option", { name: "other" }),
+      ).toBeNull();
+      await userEvent.selectOptions(chooser, "room-2");
+      await userEvent.click(save);
+      await waitFor(() =>
+        expect(create).toHaveBeenCalledWith(
+          expect.objectContaining({ folderId: "room-2" }),
+          "csrf",
+        ),
+      );
+    });
+
+    it("explains when no folder is writable", async () => {
+      const create = scopedFolders([]);
+      renderEditorRoute("/widgets/new/text");
+      expect(
+        await screen.findByText(/No folder is available to save/),
+      ).toBeTruthy();
+      expect(await editorReady(/Save Widget/)).toBeDisabled();
+      expect(create).not.toHaveBeenCalled();
+    });
+
     it("opens the same editor with a useful draft name and defaults", async () => {
       mockEditorApi();
       renderEditorRoute("/widgets/new/text");

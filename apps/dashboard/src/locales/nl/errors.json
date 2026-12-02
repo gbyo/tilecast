@@ -20,6 +20,8 @@
     "file_read_failed": "Het geselecteerde bestand kon niet worden gelezen.",
     "content_scope_restricted": "Voor deze actie is toegang tot de hele bibliotheek nodig.",
     "upload_folder_required": "Kies een map om naar te uploaden. Uw account kan alleen media toevoegen aan mappen waartoe het toegang heeft.",
+    "widget_folder_required": "Kies een map om de widget in op te slaan. Uw account kan nieuwe widgets alleen in toegewezen mappen opslaan.",
+    "content_folder_not_found": "De doelmap is niet gevonden.",
     "tag_not_assignable": "Uw account kan een of meer van deze tags niet toepassen.",
     "role_delegation": "U kunt een rol alleen bevoegdheden geven die u zelf hebt. Alleen een eigenaar kan toestemming geven om personen of rollen te beheren.",
     "role_protected": "Ingebouwde rollen kunnen niet worden gewijzigd of verwijderd.",

@@ -332,6 +332,30 @@ def setup():
                              capture_output=True, text=True)
     assert refused.returncode != 0 and "release_file_unavailable" in refused.stderr, refused.stderr
     assert not os.path.exists("/opt/tilecast-edge/0.1.0"), "nothing installed from a tampered release"
+    # Use the same archive and envelope format as the update scenarios and the
+    # release builder. The bootstrap verifies before decoding, and this root
+    # command must independently refuse corrupted local inputs.
+    import update_e2e as updates
+
+    os.makedirs(os.path.join(updates.RELEASES, "0.1.0"), exist_ok=True)
+    archive, envelope, _ = updates.package("0.1.0", RELEASE)
+    bad_signature = os.path.join(WORK, "bad-envelope.sig")
+    with open(bad_signature, "w") as handle:
+        handle.write(base64.b64encode(bytes(64)).decode())
+    install_args = [os.path.join(RELEASE, "bin", "tilecast-edge-migrate"), "install-archive",
+                    "--archive", archive, "--envelope", envelope, "--signature"]
+    refused = run(*install_args, bad_signature, capture_output=True, text=True, check=False)
+    assert refused.returncode != 0 and "release_signature_invalid" in refused.stderr, refused.stderr
+    with open(archive, "r+b") as handle:
+        first = handle.read(1)
+        handle.seek(0)
+        handle.write(bytes([first[0] ^ 1]))
+    refused = run(*install_args, envelope + ".sig", capture_output=True, text=True, check=False)
+    assert refused.returncode != 0 and "release_archive_mismatch" in refused.stderr, refused.stderr
+    assert not os.path.exists("/opt/tilecast-edge/0.1.0"), "nothing installed from an unverified archive"
+    with open(archive, "r+b") as handle:
+        handle.write(first)
+    run(*install_args, envelope + ".sig")
     run(os.path.join(RELEASE, "bin", "tilecast-edge-migrate"), "install", "--from", RELEASE)
     assert os.readlink("/opt/tilecast-edge/current") == "0.1.0"
     assert unit_state("tilecast-edge.service")[0] == "disabled", "installed, not enabled"

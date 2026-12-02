@@ -63,7 +63,7 @@ func openPayload(_ id: String, path: String = fixtureRoute, title: String = "Fix
         }
     }
 
-    @Test(arguments: ["navigation/catalog", "navigation/state", "auth/signed-out", "presentation/open", "system/media-intake", "system/media-intake-status", "system/map-present", "system/map-dismiss"])
+    @Test(arguments: ["navigation/catalog", "navigation/state", "auth/signed-out", "presentation/open", "system/map-present", "system/map-dismiss"])
     func thePresentationBridgeRefusesMainPageMessages(_ type: String) {
         let message = Self.valid(type)
         _ = presentation.replyValue(to: envelope("frontend/ready", ["capabilities": ["nativePresentations": true, "authLifecycle": true]]), from: .studio)
@@ -548,6 +548,9 @@ func openPayload(_ id: String, path: String = fixtureRoute, title: String = "Fix
         let page = try #require(main.presentations.page)
         _ = open(main, "p-1")
         try await settle { main.presentations.contentState == .ready }
+        _ = fromPresentation(main, "presentation/update", ["presentationId": "p-1", "header": [
+            "title": "Fixture", "actions": [["id": "refresh", "label": "Refresh", "icon": "activity"]]
+        ]])
         main.presentations.perform(actionID: "refresh")
         try await settle { (try? await self.receivedTypes(in: page.webPage))?.contains("presentation/action") == true }
         main.presentations.dismiss()

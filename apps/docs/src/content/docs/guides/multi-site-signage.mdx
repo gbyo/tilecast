@@ -1,0 +1,43 @@
+---
+title: Set up digital signage across multiple locations
+description: Manage digital signage at multiple stores, offices, or buildings from one Tilecast Server. Plan secure remote access, Display Groups, and site-by-site rollout tests.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+You can manage screens at different sites from one Tilecast Server and one Studio. Each Player connects to the server to download content, receive assignments, and report its status. The sites don't need to be on the same local network if each Player can reach the server.
+
+## Choose how Players reach the server
+
+- Keep the server on a computer that stays on. Choose a network and server location that have enough capacity to deliver your content to all sites.
+- If you have one trusted private network linking the sites, check that each Player can reach the server's address across that network.
+- If Players connect over the Internet, use a public HTTPS hostname. Follow [Set up Tilecast with Cloudflare Tunnel](../../setup/cloudflare-tunnel/) for the documented tunnel option. Do not expose the PostgreSQL port or forward the server's unencrypted HTTP port to the Internet.
+- If some Players are at the same site as the server and need local access during an Internet outage, see [Local Players with remote Studio](../../setup/local-players-remote-studio/).
+
+Run [the network readiness checks](../../setup/network-readiness/) at each site before sending devices there.
+
+## Deploy one screen at each site
+
+<Steps>
+
+1. [Install Tilecast Server](../../installation/) and arrange the server address that your Players will use. Verify access from each site.
+2. [Install and pair](../../players/install-and-pair/) one Player per site. If local discovery can't find the server, enter its address manually.
+3. Give each screen a name that identifies its location, for example `Store 04 - Entrance`. Create a [Location](../../administration/locations/) for each site and assign its screens to that Location. Use [Display Groups](../../screens/display-groups/) when screens need to share content and playback behavior.
+4. Assign a presentation and check playback at each site. Publish another assignment and check that the remote screens receive it.
+5. Test a network interruption and a restart at each site. Verify that prepared content plays as expected and that screens reconnect. Then deploy the remaining Players.
+
+</Steps>
+
+## Plan for remote operation
+
+A screen at a site with an Internet outage may continue playing prepared content but cannot receive changes from an unreachable server. Websites and remote data have their own connectivity requirements.
+
+Check a site's bandwidth and available Player storage with the size of media you actually publish. Each Player downloads its own content from the server, so adding many screens at once increases traffic. Stagger initial deployments and updates if needed.
+
+Arrange someone at each site who can check the display input, power, and Player if a remote command can't reach it.
+
+## Next steps
+
+- [Set up offline signage](../offline-signage/).
+- [Manage screens in Display Groups](../../screens/display-groups/).
+- [Understand a screen's status](../../operations/screen-status/).

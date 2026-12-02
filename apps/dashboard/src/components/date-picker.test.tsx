@@ -38,6 +38,12 @@ describe("DateInput", () => {
       }),
     );
     await screen.findByRole("grid");
+    const popup = document.querySelector('[data-slot="popover-content"]');
+    expect(popup).toHaveClass(
+      "max-h-(--available-height)",
+      "overflow-y-auto",
+      "overscroll-contain",
+    );
     await user.click(
       await screen.findByRole("button", { name: /September 15/ }),
     );

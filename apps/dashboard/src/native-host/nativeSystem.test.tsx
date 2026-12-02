@@ -265,7 +265,7 @@ describe("native media intake", () => {
     expect(host.types()).not.toContain("system/media-intake-status");
   });
 
-  it("is main-page only", async () => {
+  it("negotiates intake in a presentation when the host supports it", async () => {
     const host = installNativeHost({
       context: "presentation",
       capabilities: { nativeMediaIntake: true },
@@ -274,9 +274,8 @@ describe("native media intake", () => {
     const { result } = renderHook(() => useNativeMediaIntake(), {
       wrapper: wrapper(),
     });
-    await waitFor(() => expect(host.types()).toContain("frontend/ready"));
-    expect(result.current.available).toBe(false);
-    expect(host.types()).not.toContain("system/media-intake-status");
+    await waitFor(() => expect(result.current.available).toBe(true));
+    expect(host.types()).toContain("system/media-intake-status");
   });
 
   it("requests intake with an opaque id and no data, and hears how it ended", async () => {
@@ -348,6 +347,49 @@ describe("native media intake", () => {
       expect(await result.current.request()).toBe(false);
     });
     await waitFor(() => expect(result.current.available).toBe(false));
+    expect(result.current.busy).toBe(false);
+  });
+
+  it("keeps the original request and ignores repeated taps until completion", async () => {
+    let acknowledge!: (reply: unknown) => void;
+    const reply = new Promise((resolve) => {
+      acknowledge = resolve;
+    });
+    const host = installNativeHost({
+      capabilities: { nativeMediaIntake: true },
+      replies: {
+        "system/media-intake-status": status(true),
+        "system/media-intake": () => reply,
+      },
+    });
+    const completed = vi.fn();
+    const { result } = renderHook(() => useNativeMediaIntake(completed), {
+      wrapper: wrapper(),
+    });
+    await waitFor(() => expect(result.current.available).toBe(true));
+
+    let first!: Promise<boolean>;
+    await act(async () => {
+      first = result.current.request();
+      expect(await result.current.request()).toBe(true);
+    });
+    expect(result.current.busy).toBe(true);
+    expect(host.ofType("system/media-intake")).toHaveLength(1);
+
+    const payload = {
+      requestId: host.ofType("system/media-intake")[0]?.requestId,
+      outcome: "completed",
+      uploadedCount: 1,
+    };
+    expect(host.deliver("system/media-intake-completed", payload)).toBe(true);
+    expect(completed).toHaveBeenCalledOnce();
+    expect(completed).toHaveBeenCalledWith(payload);
+    expect(result.current.busy).toBe(false);
+    await act(async () => {
+      acknowledge({ version: 1, ok: true, payload: {} });
+      expect(await first).toBe(true);
+    });
+    expect(result.current.available).toBe(true);
   });
 
   it("refetches the media queries when intake uploaded something", async () => {
@@ -428,6 +470,9 @@ describe("the upload panel's Choose files control", () => {
     expect(click).not.toHaveBeenCalled();
     const [request] = host.ofType("system/media-intake");
     expect(request!.accept).toEqual(["image", "video"]);
+    expect(screen.getByRole("button", { name: "Choose files" })).toBeDisabled();
+    chooseFiles();
+    expect(host.ofType("system/media-intake")).toHaveLength(1);
 
     host.deliver("system/media-intake-completed", {
       requestId: request!.requestId,
@@ -437,6 +482,7 @@ describe("the upload panel's Choose files control", () => {
     expect(
       await screen.findByText(/Uploaded from this device/),
     ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Choose files" })).toBeEnabled();
     await waitFor(() =>
       expect(host.ofType("system/haptic")).toContainEqual({
         feedback: "success",

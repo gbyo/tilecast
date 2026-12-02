@@ -328,7 +328,7 @@ pub fn delete_partial(connection: &Connection, digest: &Sha256Digest) -> Result<
 
 pub fn all_partials(connection: &Connection) -> Result<Vec<PartialRecord>> {
     let mut statement = connection
-        .prepare("SELECT sha256, expected_size, bytes_present, last_source, source_validator FROM cas_partials")?;
+        .prepare("SELECT sha256, expected_size, bytes_present, last_source, source_validator FROM cas_partials ORDER BY updated_at_ms, sha256")?;
     let rows = statement.query_map([], |row| {
         Ok((
             row.get::<_, String>(0)?,
@@ -410,6 +410,19 @@ pub fn replace_pins(
     now: Timestamp,
 ) -> Result<()> {
     let tx = connection.transaction()?;
+    replace_pins_in_transaction(&tx, reason, holder, digests, now)?;
+    tx.commit()?;
+    Ok(())
+}
+
+/// Replace a set of pins as part of a caller-owned transaction.
+pub(crate) fn replace_pins_in_transaction(
+    tx: &rusqlite::Transaction<'_>,
+    reason: PinReason,
+    holder: &str,
+    digests: &[Sha256Digest],
+    now: Timestamp,
+) -> Result<()> {
     tx.execute("DELETE FROM cas_pins WHERE reason = ?1 AND holder = ?2", params![reason.as_str(), holder])?;
     for digest in digests {
         tx.execute(
@@ -417,7 +430,6 @@ pub fn replace_pins(
             params![digest.to_hex(), reason.as_str(), holder, ms(now)],
         )?;
     }
-    tx.commit()?;
     Ok(())
 }
 
