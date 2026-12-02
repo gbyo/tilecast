@@ -184,6 +184,44 @@ describe("PlaylistPicker", () => {
     expect(layouts).not.toHaveBeenCalled();
   });
 
+  it("does not report an empty library before the last layout page", async () => {
+    const published = layout("hero", "Hero wall", 3);
+    const layouts = vi
+      .spyOn(api, "layoutPage")
+      .mockImplementation((_search, page = 1) =>
+        Promise.resolve({
+          items: page === 1 ? [layout("draft", "Draft only", 0)] : [published],
+          total: 2,
+          page,
+          pageSize: 1,
+        }),
+      );
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <PlaylistPicker
+          open
+          allowedKinds={["layout"]}
+          onConfirm={vi.fn()}
+          onClose={vi.fn()}
+        />
+      </QueryClientProvider>,
+    );
+    const user = userEvent.setup();
+    const more = await screen.findByRole("button", { name: "Load more" });
+    expect(
+      screen.queryByText("No layouts yet. Create one first."),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Draft only")).not.toBeInTheDocument();
+    await user.click(more);
+    expect(
+      await screen.findByRole("button", { name: /Hero wall/ }),
+    ).toBeInTheDocument();
+    expect(layouts).toHaveBeenCalledWith("", 2);
+  });
+
   it("offers published Layouts alongside playlists for schedules", async () => {
     list();
     const hero = {

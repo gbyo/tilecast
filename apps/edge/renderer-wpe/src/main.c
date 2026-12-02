@@ -51,7 +51,9 @@ on_health (gpointer user_data)
 {
   TcHost *host = user_data;
   gboolean responsive = webkit_web_view_get_is_web_process_responsive (host->view);
-  if (!responsive)
+  if (!host->runtime_ready)
+    tc_protocol_send_health (host, "degraded", "runtime_not_ready");
+  else if (!responsive)
     tc_protocol_send_health (host, "failing", "web_process_unresponsive");
   else if (tc_present_relay_failed (host->present))
     /* Not "healthy" while the AirPlay relay is down, or tilecastd would read
@@ -394,6 +396,7 @@ main (int argc, char **argv)
   if (host.exit_code == 0)
     g_main_loop_run (host.loop);
   tc_desktop_session_close (&desktop);
+  g_clear_handle_id (&host.runtime_ready_source, g_source_remove);
   tc_live_encoder_stop_all (&host);
   tc_remote_web_stop (&host);
   cleanup_present_relay (&host);

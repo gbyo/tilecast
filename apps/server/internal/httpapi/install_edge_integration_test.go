@@ -121,6 +121,9 @@ func TestEdgeInstallReleasePinsVerifiedStableAssets(t *testing.T) {
 			if payload.Data.ReleaseID != want || payload.Data.Architecture != arch || response.Header().Get("Cache-Control") != "no-store" {
 				t.Fatalf("unexpected selection response: %s", response.Body)
 			}
+			if response.Header().Get("Content-Type") != "application/json; charset=utf-8" || response.Header().Get("X-Content-Type-Options") != "nosniff" || !strings.Contains(response.Header().Get("Content-Security-Policy"), "default-src 'none'") {
+				t.Fatalf("unsafe public release metadata headers: %v", response.Header())
+			}
 		}
 		asset := func(id uuid.UUID, kind string) string {
 			return "/api/v1/install/edge/releases/" + id.String() + "/" + kind

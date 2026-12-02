@@ -1,0 +1,46 @@
+{
+  "stable": {
+    "tag": "v1.4.0",
+    "published": "2026-11-18",
+    "url": "https://github.com/gbyo/tilecast/releases/tag/v1.4.0",
+    "assets": {
+      "android": {
+        "name": "tilecast-player.apk",
+        "url": "https://github.com/gbyo/tilecast/releases/download/v1.4.0/tilecast-player.apk",
+        "size": 28680918,
+        "sha256": "9f98d9c5ed7ce2c2af91e5694aa65c5a9e28f661ca564e80b342ea0e9ee293ba"
+      },
+      "edgeX64": {
+        "name": "tilecast-edge-1.4.0-x86_64.tar.zst",
+        "url": "https://github.com/gbyo/tilecast/releases/download/v1.4.0/tilecast-edge-1.4.0-x86_64.tar.zst",
+        "size": 43885531,
+        "sha256": "0240727e3a493d7ab9b3cf2a5a5a135d5481f6c2c54af36e2409ba146b694d29"
+      },
+      "edgeArm64": {
+        "name": "tilecast-edge-1.4.0-aarch64.tar.zst",
+        "url": "https://github.com/gbyo/tilecast/releases/download/v1.4.0/tilecast-edge-1.4.0-aarch64.tar.zst",
+        "size": 42482310,
+        "sha256": "4722d410c71c8aec6bc6626571d451593a2f556f160a178c4393409279e3d8a4"
+      },
+      "windowsX64": {
+        "name": "tilecast-windows-1.4.0-x86_64.msix",
+        "url": "https://github.com/gbyo/tilecast/releases/download/v1.4.0/tilecast-windows-1.4.0-x86_64.msix",
+        "size": 5239097,
+        "sha256": "85b5d1a32c01500527f9754ed5fb2288c776a8b2247ac3f464ac198b04fa2b92"
+      },
+      "windowsArm64": {
+        "name": "tilecast-windows-1.4.0-aarch64.msix",
+        "url": "https://github.com/gbyo/tilecast/releases/download/v1.4.0/tilecast-windows-1.4.0-aarch64.msix",
+        "size": 4848651,
+        "sha256": "6cea5b4d37d3499a6ad04ddbd83c6e87ac250a0fc2e7a0202f893a44c3b365bc"
+      },
+      "checksums": {
+        "name": "SHA256SUMS",
+        "url": "https://github.com/gbyo/tilecast/releases/download/v1.4.0/SHA256SUMS",
+        "size": 2213,
+        "sha256": "191e217454e03e7d5b4181e084d8ec245c7c4c72df7cf7307b0692dd4c74b91e"
+      }
+    }
+  },
+  "beta": null
+}

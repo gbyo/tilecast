@@ -82,6 +82,7 @@ struct _TcHost {
   guint wayland_output_timer;
   gboolean wayland_repaint_alternate;
   gboolean runtime_ready;
+  guint runtime_ready_source;
   JsonNode *runtime_support;
   guint web_process_terminations;
 

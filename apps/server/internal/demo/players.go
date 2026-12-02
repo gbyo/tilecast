@@ -17,6 +17,7 @@ import (
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
 	"github.com/google/uuid"
+	"github.com/tilecast/tilecast/apps/server/internal/playlists"
 )
 
 // The simulator stands in for physical players. It speaks the public player
@@ -40,7 +41,10 @@ type PlayerStatus struct {
 	ManifestFetches int       `json:"manifestFetches"`
 	CommandsHandled int       `json:"commandsHandled"`
 	LastCommand     string    `json:"lastCommand,omitempty"`
-	LastError       string    `json:"lastError,omitempty"`
+	// HistoryReported is set once a rendering player has uploaded its
+	// replayed proof of play.
+	HistoryReported bool   `json:"historyReported"`
+	LastError       string `json:"lastError,omitempty"`
 }
 
 // Simulator runs one goroutine per player until Stop.
@@ -55,14 +59,22 @@ type Simulator struct {
 	changed chan struct{}
 	status  map[uuid.UUID]*PlayerStatus
 	order   []uuid.UUID
+
+	// planner, composer, and screens serve rendering players only.
+	planner  Planner
+	composer *frameComposer
+	screens  map[uuid.UUID]*screenState
 }
 
 // StartSimulator begins simulating players against a Tilecast server.
-func StartSimulator(parent context.Context, baseURL string, players []Player, logger *slog.Logger) *Simulator {
+// The planner may be nil, in which case rendering players show their direct
+// presentation.
+func StartSimulator(parent context.Context, baseURL string, players []Player, logger *slog.Logger, planner Planner) *Simulator {
 	ctx, cancel := context.WithCancel(parent)
 	s := &Simulator{
 		baseURL: strings.TrimRight(baseURL, "/"), client: &http.Client{Timeout: 15 * time.Second}, logger: logger,
 		cancel: cancel, changed: make(chan struct{}), status: map[uuid.UUID]*PlayerStatus{},
+		planner: planner, composer: newFrameComposer(), screens: map[uuid.UUID]*screenState{},
 	}
 	for index, player := range players {
 		transport := "heartbeat"
@@ -225,6 +237,27 @@ func (s *Simulator) runSocket(ctx context.Context, player Player) error {
 	sendStatus := func() error {
 		return send(map[string]any{"type": "player.status", "payload": s.heartbeat(player)})
 	}
+	sendBinary := func(message []byte) error {
+		writeMu.Lock()
+		defer writeMu.Unlock()
+		writeCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+		defer cancel()
+		return connection.Write(writeCtx, websocket.MessageBinary, message)
+	}
+	// A rendering player's screen runs beside the message loop; protocol
+	// notifications wake it instead of being handled inline.
+	wake := make(chan struct{}, 1)
+	notify := func() {
+		select {
+		case wake <- struct{}{}:
+		default:
+		}
+	}
+	if player.Renders {
+		presentCtx, stopPresent := context.WithCancel(ctx)
+		defer stopPresent()
+		go s.present(presentCtx, player, wake, sendStatus, sendBinary)
+	}
 	if err = send(map[string]any{"type": "player.hello", "protocolVersion": 1, "playerVersion": player.Device.PlayerVersion}); err != nil {
 		return err
 	}
@@ -263,9 +296,17 @@ func (s *Simulator) runSocket(ctx context.Context, player Player) error {
 		switch message.Type {
 		case "server.hello":
 			s.update(player.ScreenID, func(status *PlayerStatus) { status.Connected, status.LastError = true, "" })
-			err = s.handlePreview(ctx, player)
-		case "preview.session_changed":
-			err = s.handlePreview(ctx, player)
+			if player.Renders {
+				notify()
+			} else {
+				err = s.handlePreview(ctx, player)
+			}
+		case "preview.session_changed", "live_stream.session_changed":
+			if player.Renders {
+				notify()
+			} else if message.Type == "preview.session_changed" {
+				err = s.handlePreview(ctx, player)
+			}
 		case "server.ping":
 			err = send(map[string]any{"type": "player.pong", "timestamp": time.Now().UTC().Format(time.RFC3339)})
 		case "manifest.changed", "takeover.changed":
@@ -322,17 +363,20 @@ func (s *Simulator) heartbeat(player Player) any {
 	if version > 0 {
 		active = &version
 	}
-	return heartbeatFor(player.Device, active)
+	heartbeat := heartbeatFor(player.Device, active)
+	s.fillStatus(player, &heartbeat)
+	return heartbeat
 }
 
 // syncManifest downloads the manifest the way a player does and records the
 // version it now plays. Media bytes are not downloaded.
 func (s *Simulator) syncManifest(ctx context.Context, player Player) error {
-	var manifest struct {
-		ManifestVersion int64 `json:"manifestVersion"`
-	}
+	var manifest playlists.Manifest
 	if err := s.request(ctx, http.MethodGet, "/api/v1/player/manifest", player.Credential, nil, &manifest); err != nil {
 		return err
+	}
+	if player.Renders {
+		s.setManifest(player, &manifest)
 	}
 	s.update(player.ScreenID, func(status *PlayerStatus) {
 		status.ManifestVersion = manifest.ManifestVersion
@@ -403,8 +447,9 @@ func (s *Simulator) handleCommands(ctx context.Context, player Player) error {
 	return nil
 }
 
-// Demo players have no rendering surface. Acknowledge a capture request through
-// the real upload API without inventing an image or leaving Studio waiting.
+// Players without a simulated renderer have no rendering surface. Acknowledge a
+// capture request through the real upload API without inventing an image or
+// leaving Studio waiting. Rendering players capture from their present loop.
 func (s *Simulator) handlePreview(ctx context.Context, player Player) error {
 	var session struct {
 		Active     bool `json:"active"`

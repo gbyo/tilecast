@@ -335,7 +335,17 @@
     "sharedNote": "Les écrans d'un groupe d'affichage partagent toujours une programmation et son contenu de secours.",
     "unknown": "Cible sélectionnée",
     "selectedLabel_many": "{{count}} cibles sélectionnées",
-    "groupDetail_many": "Groupe d'affichage · Écrans {{count}}"
+    "groupDetail_many": "Groupe d'affichage · Écrans {{count}}",
+    "searchAll": "Rechercher des écrans, des groupes d’affichage et des emplacements",
+    "loadingAll": "Chargement des écrans, des groupes et des emplacements…",
+    "loadErrorAll": "Impossible de charger les écrans, les groupes d’affichage et les emplacements.",
+    "emptyAll": "Aucun écran, groupe d’affichage ou emplacement ne correspond.",
+    "locations": "Emplacements",
+    "locationDetail_one": "Emplacement · {{count}} écran",
+    "locationDetail_other": "Emplacement · {{count}} écrans",
+    "kindLocation": "Emplacement",
+    "locationNote": "Un horaire lié à un emplacement s’applique à tous ses écrans et à tous les écrans des groupes d’affichage qui en contiennent un.",
+    "locationDetail_many": "Emplacement · {{count}} écrans"
   },
   "priority": {
     "customValue": "Personnalisé ({{priority}})",

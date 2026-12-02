@@ -1428,6 +1428,17 @@ async fn external_plugin_surface_changes_leave_synchronized_video_playback_untou
     assert_eq!(plugin_frame_digests(&renderer), vec![Sha256Digest::of(&second).to_hex()]);
     assert_presentation_untouched(&player, &renderer, &initial, activations, &item).await;
 
+    // Restore the same server resource without publishing a new manifest.
+    // Preparation must recover this exact target after its retry delay.
+    harness.fake.add_frame(PLUGIN_FRAME_PATH, &third, AssetMode::Serve);
+    wait_until("the same manifest recovers after its frame is restored", || async {
+        player.push();
+        player.stage(&binding, Stage::Active).await.is_some_and(|active| active.version == 7)
+    })
+    .await;
+    assert_eq!(plugin_frame_digests(&renderer), vec![Sha256Digest::of(&third).to_hex()]);
+    assert_presentation_untouched(&player, &renderer, &initial, activations, &item).await;
+
     // Remove: only the plugin surface goes away.
     promote(8, json!([])).await;
     assert_presentation_untouched(&player, &renderer, &initial, activations, &item).await;
@@ -3061,9 +3072,17 @@ async fn a_full_disk_or_store_fails_preparation_and_keeps_playing() {
     assert!(reason.is_some_and(|r| !r.is_empty()), "the reserve floor is a typed failure");
     assert!(shows(&renderer.last().unwrap(), &first));
     assert_eq!(player.stage(&binding, Stage::Active).await.unwrap().version, 3);
-    let heartbeat = heartbeat(&player.context).await;
-    assert!(heartbeat["lastSynchronizationError"].is_string());
-    assert_eq!(heartbeat["availableStorageBytes"], json!(player.context.config.cas.reserved_free_bytes));
+    // Check storage and the typed failure on the same heartbeat snapshot.
+    // A retry can transition preparation to running between two reads.
+    wait_until("the preparation failure reaches the heartbeat", || async {
+        let report = heartbeat(&player.context).await;
+        if !report["lastSynchronizationError"].is_string() {
+            return false;
+        }
+        assert_eq!(report["availableStorageBytes"], json!(player.context.config.cas.reserved_free_bytes));
+        true
+    })
+    .await;
     renderer.stop();
     player.stop().await;
 
