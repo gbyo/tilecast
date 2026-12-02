@@ -108,7 +108,7 @@ func Create(ctx context.Context, opts CreateOptions) (CreateResult, error) {
 	writer := newArchiveWriter(partial)
 
 	opts.Progress("database_snapshot", 5)
-	snapshot, err := dumpDatabase(ctx, opts.DB, writer, tmpDir, func(table string) {
+	snapshot, err := dumpDatabase(ctx, opts.DB, writer, tmpDir, opts.Kind == KindPreRestore, func(table string) {
 		opts.Progress("database_snapshot:"+table, 10)
 	})
 	if err != nil {
@@ -126,9 +126,14 @@ func Create(ctx context.Context, opts CreateOptions) (CreateResult, error) {
 		}
 		components = append(components, summary)
 	}
-	// Keep the component in format-v1 manifests for compatibility with older
-	// readers, but intentionally store no cached Player update artifacts.
-	components = append(components, ManifestComponent{Name: ComponentPlayerUpdates})
+	// Normal backups omit all update files. The safety archive also captures
+	// verified direct uploads, which cannot be fetched from a provider.
+	updateSummary, err := archiveDirectUploads(ctx, writer, opts.UpdatesRoot, snapshot.DirectUploads)
+	if err != nil {
+		cleanup()
+		return CreateResult{}, fmt.Errorf("archive direct Player uploads: %w", err)
+	}
+	components = append(components, updateSummary)
 
 	packages, err := snapshotPackages(ctx, opts.DB)
 	if err != nil {
@@ -305,6 +310,15 @@ func checkBackupDiskSpace(ctx context.Context, opts CreateOptions) error {
 			return fmt.Errorf("estimate %s size: %w", component.name, err)
 		}
 		estimate += size
+	}
+	if opts.Kind == KindPreRestore {
+		uploads, err := directUploadArtifacts(ctx, opts.DB)
+		if err != nil {
+			return err
+		}
+		for _, upload := range uploads {
+			estimate += upload.Size
+		}
 	}
 	available, err := availableBytes(opts.BackupRoot)
 	if err != nil {
