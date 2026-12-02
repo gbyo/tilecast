@@ -23,71 +23,16 @@ import {
   NativeSelectOption,
 } from "../components/ui/native-select";
 import { setPendingOrganizationTimezone } from "./onboardingHandoff";
+import {
+  readSetupDraft,
+  writeSetupDraft,
+  type SetupAnswers,
+} from "./setupDraft";
 
 const STEPS = ["welcome", "secure", "account", "organization"] as const;
 type Step = (typeof STEPS)[number];
-
-type Answers = {
-  ownerName: string;
-  username: string;
-  password: string;
-  confirmPassword: string;
-  organizationName: string;
-  timezone: string;
-};
-
-// Progress that may survive a reload of this tab. The setup code and the
-// password are never stored: they live only in memory.
-const DRAFT_KEY = "tilecast.setup.draft";
-type Draft = Pick<
-  Answers,
-  "ownerName" | "username" | "organizationName" | "timezone"
->;
-
-function readDraft(): Partial<Draft> {
-  try {
-    const raw = sessionStorage.getItem(DRAFT_KEY);
-    if (!raw) return {};
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object") return {};
-    const draft: Partial<Draft> = {};
-    for (const key of [
-      "ownerName",
-      "username",
-      "organizationName",
-      "timezone",
-    ] as const) {
-      const value = (parsed as Record<string, unknown>)[key];
-      if (typeof value === "string" && value.length <= 254) draft[key] = value;
-    }
-    return draft;
-  } catch {
-    return {};
-  }
-}
-
-function writeDraft(answers: Answers) {
-  try {
-    const draft: Draft = {
-      ownerName: answers.ownerName,
-      username: answers.username,
-      organizationName: answers.organizationName,
-      timezone: answers.timezone,
-    };
-    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-  } catch {
-    // Without storage the flow still works; only a reload loses answers.
-  }
-}
-
-/** Forgets the setup answers once the Owner exists. */
-export function clearSetupDraft() {
-  try {
-    sessionStorage.removeItem(DRAFT_KEY);
-  } catch {
-    // Nothing to clear.
-  }
-}
+type Answers = SetupAnswers;
+type AnswerErrors = Partial<Record<keyof Answers, string>>;
 
 function browserTimezone() {
   try {
@@ -133,7 +78,7 @@ export function ManagedSetupFlow() {
   const [codeError, setCodeError] = useState<string>();
   const [checkingCode, setCheckingCode] = useState(false);
   const [answers, setAnswers] = useState<Answers>(() => {
-    const draft = readDraft();
+    const draft = readSetupDraft();
     return {
       ownerName: draft.ownerName ?? "",
       username: draft.username ?? "",
@@ -143,20 +88,14 @@ export function ManagedSetupFlow() {
       timezone: draft.timezone ?? browserTimezone(),
     };
   });
-  const [errors, setErrors] = useState<Partial<Record<keyof Answers, string>>>(
-    {},
-  );
+  const [errors, setErrors] = useState<AnswerErrors>({});
   const schema = useMemo(
     () => makeSetupSchema(t, { setupCodeRequired: true }),
     [t],
   );
-  const zones = useMemo(
-    () => timezoneOptions(answers.timezone),
-    [answers.timezone],
-  );
   const index = STEPS.indexOf(step);
 
-  useEffect(() => writeDraft(answers), [answers]);
+  useEffect(() => writeSetupDraft(answers), [answers]);
 
   // A setup request that the code no longer passes returns to the code step.
   useEffect(() => {
@@ -176,11 +115,12 @@ export function ManagedSetupFlow() {
       ...answers,
       setupCode: setupCode || "-",
     });
-    const found: Partial<Record<keyof Answers, string>> = {};
+    const wanted = new Set<keyof Answers>(fields);
+    const found: AnswerErrors = {};
     if (!parsed.success)
       for (const issue of parsed.error.issues) {
         const key = issue.path[0] as keyof Answers;
-        if (fields.includes(key) && !found[key]) found[key] = issue.message;
+        if (wanted.has(key) && !found[key]) found[key] = issue.message;
       }
     return found;
   };
@@ -227,7 +167,65 @@ export function ManagedSetupFlow() {
     });
   };
 
-  const header = (titleKey: "secure" | "account" | "organization") => (
+  if (step === "welcome")
+    return <WelcomeStep onStart={() => setStep("secure")} />;
+
+  if (step === "secure")
+    return (
+      <SecureStep
+        index={index}
+        setupCode={setupCode}
+        codeError={codeError}
+        checking={checkingCode}
+        onChange={(value) => {
+          setSetupCode(value);
+          setCodeError(undefined);
+        }}
+        onBack={() => setStep("welcome")}
+        onSubmit={() => void verifyCode()}
+      />
+    );
+
+  if (step === "account")
+    return (
+      <AccountStep
+        index={index}
+        answers={answers}
+        errors={errors}
+        onChange={update}
+        onBack={() => setStep("secure")}
+        onSubmit={nextFromAccount}
+      />
+    );
+
+  return (
+    <OrganizationStep
+      index={index}
+      answers={answers}
+      errors={errors}
+      failure={
+        error &&
+        !(error instanceof ApiError && error.code.startsWith("setup_code_"))
+          ? error
+          : undefined
+      }
+      submitting={isSubmitting}
+      onChange={update}
+      onBack={() => setStep("account")}
+      onSubmit={create}
+    />
+  );
+}
+
+function StepHeader({
+  index,
+  titleKey,
+}: {
+  index: number;
+  titleKey: "secure" | "account" | "organization";
+}) {
+  const { t } = useTranslation("auth");
+  return (
     <header className="mb-6 grid gap-1 text-center">
       <p className="text-xs font-medium text-muted-foreground">
         {t("setup.managed.stepOf", { current: index, total: STEPS.length - 1 })}
@@ -240,127 +238,155 @@ export function ManagedSetupFlow() {
       </p>
     </header>
   );
+}
 
-  if (step === "welcome")
-    return (
-      <div className="grid gap-6 py-2 text-center">
-        <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-muted">
-          <ShieldCheck aria-hidden="true" className="size-6" />
-        </div>
-        <div className="grid gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {t("setup.managed.welcome.title")}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {t("setup.managed.welcome.description")}
-          </p>
-        </div>
-        <Button size="lg" onClick={() => setStep("secure")} autoFocus>
-          {t("setup.managed.welcome.start")}
-        </Button>
+function WelcomeStep({ onStart }: { onStart: () => void }) {
+  const { t } = useTranslation("auth");
+  return (
+    <div className="grid gap-6 py-2 text-center">
+      <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-muted">
+        <ShieldCheck aria-hidden="true" className="size-6" />
       </div>
-    );
+      <div className="grid gap-2">
+        <h1 className="text-2xl font-semibold tracking-tight">
+          {t("setup.managed.welcome.title")}
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          {t("setup.managed.welcome.description")}
+        </p>
+      </div>
+      <Button size="lg" onClick={onStart} autoFocus>
+        {t("setup.managed.welcome.start")}
+      </Button>
+    </div>
+  );
+}
 
-  if (step === "secure")
-    return (
-      <form
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          void verifyCode();
-        }}
-      >
-        {header("secure")}
-        <FieldGroup>
-          <Field data-invalid={codeError ? true : undefined}>
-            <FieldLabel htmlFor="setup-code">
-              {t("setup.questions.setupCode.label")}
-            </FieldLabel>
-            <Input
-              id="setup-code"
-              autoComplete="one-time-code"
-              autoCapitalize="characters"
-              spellCheck={false}
-              autoFocus
-              placeholder="XXXX-XXXX-XXXX" // i18n-ignore: code format
-              className="font-mono tracking-widest uppercase"
-              aria-invalid={codeError ? true : undefined}
-              value={setupCode}
-              onChange={(event) => {
-                setSetupCode(event.target.value);
-                setCodeError(undefined);
-              }}
-            />
-            <FieldDescription>
-              {t("setup.managed.secure.where")}
-            </FieldDescription>
-            <FieldError>{codeError}</FieldError>
-          </Field>
-          <div className="grid gap-2 rounded-lg bg-muted/60 p-3 text-sm">
-            <p className="flex items-center gap-2 font-medium">
-              <KeyRound aria-hidden="true" className="size-4" />
-              {t("setup.managed.secure.lostTitle")}
-            </p>
-            <p className="text-muted-foreground">
-              {t("setup.managed.secure.lostDescription")}
-            </p>
-            <div className="flex items-center gap-2">
-              <code className="flex-1 overflow-x-auto rounded-md bg-background px-2 py-1.5 font-mono text-xs">
-                {RECOVERY_COMMAND}
-              </code>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t("setup.managed.secure.copy")}
-                onClick={() => void writeTextToClipboard(RECOVERY_COMMAND)}
-              >
-                <Copy aria-hidden="true" />
-              </Button>
-            </div>
-          </div>
-          <div className="flex justify-between gap-2">
+function SecureStep({
+  index,
+  setupCode,
+  codeError,
+  checking,
+  onChange,
+  onBack,
+  onSubmit,
+}: {
+  index: number;
+  setupCode: string;
+  codeError?: string;
+  checking: boolean;
+  onChange: (value: string) => void;
+  onBack: () => void;
+  onSubmit: () => void;
+}) {
+  const { t } = useTranslation(["auth", "common"]);
+  return (
+    <form
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSubmit();
+      }}
+    >
+      <StepHeader index={index} titleKey="secure" />
+      <FieldGroup>
+        <Field data-invalid={codeError ? true : undefined}>
+          <FieldLabel htmlFor="setup-code">
+            {t("setup.questions.setupCode.label")}
+          </FieldLabel>
+          <Input
+            id="setup-code"
+            autoComplete="one-time-code"
+            autoCapitalize="characters"
+            spellCheck={false}
+            autoFocus
+            placeholder="XXXX-XXXX-XXXX" // i18n-ignore: code format
+            className="font-mono tracking-widest uppercase"
+            aria-invalid={codeError ? true : undefined}
+            value={setupCode}
+            onChange={(event) => onChange(event.target.value)}
+          />
+          <FieldDescription>{t("setup.managed.secure.where")}</FieldDescription>
+          <FieldError>{codeError}</FieldError>
+        </Field>
+        <div className="grid gap-2 rounded-lg bg-muted/60 p-3 text-sm">
+          <p className="flex items-center gap-2 font-medium">
+            <KeyRound aria-hidden="true" className="size-4" />
+            {t("setup.managed.secure.lostTitle")}
+          </p>
+          <p className="text-muted-foreground">
+            {t("setup.managed.secure.lostDescription")}
+          </p>
+          <div className="flex items-center gap-2">
+            <code className="flex-1 overflow-x-auto rounded-md bg-background px-2 py-1.5 font-mono text-xs">
+              {RECOVERY_COMMAND}
+            </code>
             <Button
               type="button"
               variant="ghost"
-              onClick={() => setStep("welcome")}
+              size="icon-sm"
+              aria-label={t("setup.managed.secure.copy")}
+              onClick={() => void writeTextToClipboard(RECOVERY_COMMAND)}
             >
-              {t("setup.previous")}
-            </Button>
-            <Button type="submit" disabled={checkingCode}>
-              {checkingCode
-                ? t("setup.managed.secure.checking")
-                : t("common:actions.next")}
+              <Copy aria-hidden="true" />
             </Button>
           </div>
-        </FieldGroup>
-      </form>
-    );
+        </div>
+        <div className="flex justify-between gap-2">
+          <Button type="button" variant="ghost" onClick={onBack}>
+            {t("setup.previous")}
+          </Button>
+          <Button type="submit" disabled={checking}>
+            {checking
+              ? t("setup.managed.secure.checking")
+              : t("common:actions.next")}
+          </Button>
+        </div>
+      </FieldGroup>
+    </form>
+  );
+}
 
-  if (step === "account")
-    return (
-      <form
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          nextFromAccount();
-        }}
-      >
-        {header("account")}
-        <FieldGroup>
-          {(
-            [
-              ["ownerName", "setup.questions.ownerName.label", "text", "name"],
-              ["username", "fields.username", "text", "username"],
-              ["password", "fields.password", "password", "new-password"],
-              [
-                "confirmPassword",
-                "setup.questions.confirmPassword.label",
-                "password",
-                "new-password",
-              ],
-            ] as const
-          ).map(([name, labelKey, type, autoComplete], position) => (
+const ACCOUNT_FIELDS = [
+  ["ownerName", "setup.questions.ownerName.label", "text", "name"],
+  ["username", "fields.username", "text", "username"],
+  ["password", "fields.password", "password", "new-password"],
+  [
+    "confirmPassword",
+    "setup.questions.confirmPassword.label",
+    "password",
+    "new-password",
+  ],
+] as const;
+
+function AccountStep({
+  index,
+  answers,
+  errors,
+  onChange,
+  onBack,
+  onSubmit,
+}: {
+  index: number;
+  answers: Answers;
+  errors: AnswerErrors;
+  onChange: (key: keyof Answers, value: string) => void;
+  onBack: () => void;
+  onSubmit: () => void;
+}) {
+  const { t } = useTranslation(["auth", "common"]);
+  return (
+    <form
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSubmit();
+      }}
+    >
+      <StepHeader index={index} titleKey="account" />
+      <FieldGroup>
+        {ACCOUNT_FIELDS.map(
+          ([name, labelKey, type, autoComplete], position) => (
             <Field key={name} data-invalid={errors[name] ? true : undefined}>
               <FieldLabel htmlFor={`setup-${name}`}>{t(labelKey)}</FieldLabel>
               <Input
@@ -370,7 +396,7 @@ export function ManagedSetupFlow() {
                 autoFocus={position === 0}
                 aria-invalid={errors[name] ? true : undefined}
                 value={answers[name]}
-                onChange={(event) => update(name, event.target.value)}
+                onChange={(event) => onChange(name, event.target.value)}
               />
               {name === "password" ? (
                 <FieldDescription>
@@ -379,34 +405,55 @@ export function ManagedSetupFlow() {
               ) : null}
               <FieldError>{errors[name]}</FieldError>
             </Field>
-          ))}
-          <div className="flex justify-between gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => setStep("secure")}
-            >
-              {t("setup.previous")}
-            </Button>
-            <Button type="submit">{t("common:actions.next")}</Button>
-          </div>
-        </FieldGroup>
-      </form>
-    );
+          ),
+        )}
+        <div className="flex justify-between gap-2">
+          <Button type="button" variant="ghost" onClick={onBack}>
+            {t("setup.previous")}
+          </Button>
+          <Button type="submit">{t("common:actions.next")}</Button>
+        </div>
+      </FieldGroup>
+    </form>
+  );
+}
 
+function OrganizationStep({
+  index,
+  answers,
+  errors,
+  failure,
+  submitting,
+  onChange,
+  onBack,
+  onSubmit,
+}: {
+  index: number;
+  answers: Answers;
+  errors: AnswerErrors;
+  failure?: unknown;
+  submitting: boolean;
+  onChange: (key: keyof Answers, value: string) => void;
+  onBack: () => void;
+  onSubmit: () => void;
+}) {
+  const { t } = useTranslation("auth");
+  const zones = useMemo(
+    () => timezoneOptions(answers.timezone),
+    [answers.timezone],
+  );
   return (
     <form
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
-        create();
+        onSubmit();
       }}
     >
-      {header("organization")}
-      {error &&
-      !(error instanceof ApiError && error.code.startsWith("setup_code_")) ? (
+      <StepHeader index={index} titleKey="organization" />
+      {failure ? (
         <Alert variant="destructive" className="mb-4">
-          <AlertDescription>{apiErrorMessage(error)}</AlertDescription>
+          <AlertDescription>{apiErrorMessage(failure)}</AlertDescription>
         </Alert>
       ) : null}
       <FieldGroup>
@@ -420,7 +467,9 @@ export function ManagedSetupFlow() {
             autoFocus
             aria-invalid={errors.organizationName ? true : undefined}
             value={answers.organizationName}
-            onChange={(event) => update("organizationName", event.target.value)}
+            onChange={(event) =>
+              onChange("organizationName", event.target.value)
+            }
           />
           <FieldDescription>
             {t("setup.questions.organizationName.description")}
@@ -434,7 +483,7 @@ export function ManagedSetupFlow() {
           <NativeSelect
             id="setup-timezone"
             value={answers.timezone}
-            onChange={(event) => update("timezone", event.target.value)}
+            onChange={(event) => onChange("timezone", event.target.value)}
           >
             {zones.map((zone) => (
               <NativeSelectOption key={zone} value={zone}>
@@ -453,13 +502,13 @@ export function ManagedSetupFlow() {
           <Button
             type="button"
             variant="ghost"
-            disabled={isSubmitting}
-            onClick={() => setStep("account")}
+            disabled={submitting}
+            onClick={onBack}
           >
             {t("setup.previous")}
           </Button>
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting
+          <Button type="submit" disabled={submitting}>
+            {submitting
               ? t("setup.review.submitting")
               : t("setup.review.submit")}
           </Button>
