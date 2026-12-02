@@ -2,6 +2,41 @@
 
 Tilecast is a self-hosted modular monolith with one organization per installation. The Server compiles into one Go binary. It serves the versioned REST API, applies embedded SQL migrations at startup, and serves the compiled Studio application. PostgreSQL is the source of truth. This document describes the current architecture. The linked domain documents define the exact contracts.
 
+## Repository layout
+
+```text
+apps/server/                 Go/Chi Server, PostgreSQL, authentication, API, embedded Studio/Browser assets
+apps/cli/                    Go remote-management CLI
+apps/dashboard/              React/TypeScript Tilecast Studio and plugin host
+apps/docs/                   public Astro/Starlight documentation site
+apps/ios/                    SwiftUI iOS/iPadOS Studio host and native bridge
+apps/player-android/         Android TV/Google TV/Fire TV Compose host + native Player Core adapter
+apps/player-web/             experimental Browser Player
+apps/player-windows/         Windows native Player host (Rust + WebView2)
+apps/player-macos/           macOS native Player host in development (Rust + objc2)
+apps/setup-relay/            phone setup relay (Cloudflare Worker, own lockfile)
+apps/edge/                   Linux Edge host (Rust, WPE, systemd, hardware integration)
+apps/player-linux/           legacy Linux Electron Player and helper; maintain compatibility/migration
+crates/player-{types,state,cas,client,core}/  shared native Player crates
+crates/webview-host/         Core composition shared by the Windows and macOS hosts
+packages/presentation-model/ shared pure presentation decisions
+packages/player-runtime/     shared presentation execution
+packages/player-contracts/   cross-host conformance fixtures and contracts
+packages/{manifest,layout,settings}-schema/  shared versioned contracts
+packages/config-schema/      configuration field vocabulary shared by Widgets and API 3 plugins (TypeScript + Go)
+packages/{plugin,widget,data-source,package}-sdk/  extension contracts and tools
+packages/{widget-kit,design-tokens,api-schema,native-bridge-schema}/  shared UI and API contracts
+plugins/                     bundled first-party plugin modules
+widgets/                     widget modules and fixtures
+data-sources/                data-source modules
+marketplace/                 curated external package catalog
+deploy/                      Docker and deployment integration
+docs/                        engineering contracts and architecture decisions
+scripts/                     generation, checks, and development tools
+```
+
+Use the actual directory and its owning documentation as the source of truth. This map is a navigation aid, not a complete ownership matrix.
+
 ## Boundaries
 
 - `cmd/tilecast-server` owns process startup, graceful shutdown, local backup and restore, and emergency MFA reset. The remote `tilecast` CLI lives in `apps/cli` and never links server code.
@@ -109,6 +144,17 @@ assignments and schedules. `internal/scheduling` remains the server authority
 for half-open interval evaluation and deterministic precedence: priority,
 target specificity, later effective start, then stable ID. Player Core and shared presentation contracts preserve deterministic offline behavior.
 
+A schedule may also target a location. It reaches every active screen at the
+location and every member of a Display Group that holds one of those screens,
+so a group still plays one schedule on all of its members. The
+`schedule_target_screens` view and the `location_target_screens` function
+define this reach once, and every reader of schedule membership uses them. A
+location target has the same specificity as a Display Group target. Display
+Control schedules cannot target a location. Moving or archiving a screen
+changes a location schedule for the screen and for its group peers, so those
+manifests change too. Deleting a location disables the schedules that targeted
+it.
+
 `scheduling.Explain` calls this same resolver. It returns a reason code for
 each selected, inactive, or superseded schedule. Selection and explanation
 use one precedence comparator. Disabled schedules do not contribute a next
@@ -189,6 +235,10 @@ Manifest v9 adds native Clock, Date, QR Code, and Ticker Apps plus date-aware st
 
 Takeovers are separate lifecycle records rather than schedules. Manifest v4 references a Takeover playlist and expiration only for affected screens; its released `emergency` JSON key remains a compatibility boundary. Optional NWS rules monitor official active alerts and raise bounded Takeovers using a hidden Tilecast-managed live alert presentation or an operator-selected playlist. Persistent typed player commands use PostgreSQL as the delivery source of truth; WebSockets only announce availability. See [takeover-and-operations.md](takeover-and-operations.md).
 
+## Mosaic
+
+Mosaic is the optional project usage and reliability reporting. `internal/mosaic` keeps one installation-level consent record. It builds one bounded report a day from existing records, through the allowlist in `apps/mosaic/contract/metrics.json`, and sends it with a Mosaic-only Ed25519 signature. The collector in `apps/mosaic/` is a Cloudflare Worker with D1. Players never contact Mosaic. Mosaic failures never affect other Server work. See [Mosaic](mosaic.md).
+
 ## Settings architecture
 
 The closed typed registry separates organization settings, preferences, group policy, and screen policy. Effective player policy uses screen, group priority plus stable UUID, organization, then built-in precedence. A separate ETag-enabled player configuration document changes policy and branding without revising content manifests. See [settings.md](settings.md).
@@ -219,3 +269,7 @@ The Windows Player (`apps/player-windows`) is the native Windows host of the sam
 On each Windows player, one Rust process owns the server relationship, pairing, configuration, manifests, selection, scheduling, offline activation, commands, Activity, and telemetry through the shared crates. It hosts the exact `packages/player-runtime` artifact in an Evergreen WebView2 view over the trusted `tilecast://runtime/` origin, serves verified media through opaque `tcmedia://cap/` grants, and shows remote Websites and YouTube in isolated child views of a separate WebView2 environment. User-scoped Windows DPAPI protects the device credential. Updates arrive as signed per-architecture MSIX packages through the ordinary Player Updates deployment flow.
 
 The server has no Windows-specific domain package or endpoint: releases of the `windows` family (architecture `x86_64` or `aarch64`) travel the same signed-envelope, deployment, and heartbeat-settlement path as the other families.
+
+```
+
+```

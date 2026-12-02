@@ -15,7 +15,7 @@ Pick an address that won't change. If the address changes after you pair Players
 
 | Address style               | Example                      | Notes                                                                                                                                                  |
 | --------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Reserved private IP address | `http://192.0.2.10:8080`     | Works on any network. Reserve it in your router (a DHCP reservation) so it doesn't change.                                                             |
+| Reserved private IP address | `http://192.168.1.10:8080`   | Works on any network. Reserve it in your router (a DHCP reservation) so it doesn't change.                                                             |
 | A `.local` name             | `http://tilecast.local:8080` | Easier to read, but whether a Player can resolve it depends on the device and your network. Test it on a real display. If it fails, use an IP address. |
 
 The addresses above are examples. Replace them with your server's real address.
@@ -24,10 +24,10 @@ The Player accepts HTTP only for private IP addresses, `localhost`, and `.local`
 
 ## Set the environment values
 
-Follow [Start Tilecast Server](../../installation/#start-tilecast-server). In step 3, use the **Trusted LAN over HTTP** row:
+Follow [Start Tilecast Server](../../installation/#start-tilecast-server) and enter your server's private IPv4 address in the installer. For a manual installation, set these values in the `.env` file beside `compose.yml`:
 
 ```dotenv title="deploy/docker/.env"
-TILECAST_PUBLIC_URL=http://192.0.2.10:8080
+TILECAST_PUBLIC_URL=http://192.168.1.10:8080
 TILECAST_COOKIE_SECURE=false
 ```
 
@@ -37,7 +37,7 @@ Passkeys need HTTPS and a hostname, so they aren't available on an HTTP address 
 
 ## Open the port to your network only
 
-The server listens on port 8080 (`TILECAST_PORT`). Use the host's firewall to allow it from your local network and block it from anywhere else. Don't forward this port on your router.
+The server listens on port 8080 (`TILECAST_PORT`). The installer binds the port to the private IPv4 address you choose. With a manual installation, set `TILECAST_BIND_ADDRESS` to the server's private IPv4 address to restrict the listener to that interface. Restrict access to the trusted local network and don't forward this port on your router.
 
 Never expose PostgreSQL. Compose doesn't publish its port, and you shouldn't add one.
 
@@ -57,7 +57,7 @@ From a computer on the same network as your Players, open the public URL in a br
 Check readiness from the command line. Replace the address with your own.
 
 ```sh title="Check server readiness"
-curl --fail http://192.0.2.10:8080/readyz
+curl --fail http://192.168.1.10:8080/readyz
 ```
 
 A failed check returns HTTP 503. Use `/healthz` to see whether the server process answers at all.

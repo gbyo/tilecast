@@ -25,6 +25,7 @@ import type { PlaylistItem } from "../api/types";
 import type { OrganizationRegionalProfile } from "../settings/regionalProfile";
 import { useAuth } from "../auth/AuthProvider";
 import { PlaylistWidgetPreview } from "../content/PlaylistWidgetPreview";
+import { PlaylistLayoutPreview } from "../content/PlaylistLayoutPreview";
 import { Button } from "../components/ui/button";
 import {
   useNativePresentation,
@@ -106,7 +107,7 @@ function PreviewControl({
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      className={`cursor-pointer rounded-lg border border-[#445668] bg-transparent p-0 text-[#f5f7fa] hover:bg-[#202c38] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6f94eb] disabled:cursor-default disabled:text-[#667582] disabled:hover:bg-transparent ${className}`}
+      className={`cursor-pointer rounded-lg border border-[#445668] bg-transparent p-0 text-[#f5f7fa] hover:bg-[#202c38] hover:text-[#f5f7fa] dark:hover:bg-[#202c38] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6f94eb] disabled:cursor-default disabled:text-[#667582] disabled:hover:bg-transparent ${className}`}
     >
       {children}
     </Button>
@@ -190,6 +191,20 @@ function PreviewMedia({
     );
   }
 
+  if (item.assetType === "layout") {
+    return (
+      <PlaylistLayoutPreview
+        item={item}
+        active={active}
+        paused={paused}
+        muted={!active || muted || !item.audioEnabled}
+        className={className}
+        onReady={onReady}
+        onError={onError}
+      />
+    );
+  }
+
   return (
     <img
       className={className}
@@ -262,6 +277,7 @@ export function PlaylistPreviewPage() {
   const [failed, setFailed] = useState(false);
   const [crossfade, setCrossfade] = useState<{
     outgoing: PlaylistItem;
+    outgoingKey: string;
     incomingId: string;
     ready: boolean;
   }>();
@@ -290,7 +306,12 @@ export function PlaylistPreviewPage() {
         outgoing.id !== incoming.id &&
         incoming.transition === "crossfade"
       ) {
-        setCrossfade({ outgoing, incomingId: incoming.id, ready: false });
+        setCrossfade({
+          outgoing,
+          outgoingKey: currentItemKey,
+          incomingId: incoming.id,
+          ready: false,
+        });
       } else {
         setCrossfade(undefined);
       }
@@ -298,7 +319,7 @@ export function PlaylistPreviewPage() {
       indexRef.current = nextIndex;
       setIndex(nextIndex);
     },
-    [items],
+    [items, currentItemKey],
   );
   const advance = useCallback(() => move(1), [move]);
 
@@ -363,7 +384,7 @@ export function PlaylistPreviewPage() {
 
   if (auth.isLoading)
     return (
-      <main className="fixed inset-0 z-[1000] grid min-h-screen min-w-[320px] grid-rows-[auto_minmax(0,1fr)_auto] bg-[#05070a] text-[#f5f7fa]">
+      <main className="fixed inset-0 isolate grid min-h-dvh min-w-0 grid-rows-[auto_minmax(0,1fr)_auto] bg-[#05070a] text-[#f5f7fa]">
         {t("preview.loading")}
       </main>
     );
@@ -382,13 +403,13 @@ export function PlaylistPreviewPage() {
   }
   if (query.isLoading || settingsQuery.isLoading)
     return (
-      <main className="fixed inset-0 z-[1000] grid min-h-screen min-w-[320px] grid-rows-[auto_minmax(0,1fr)_auto] bg-[#05070a] text-[#f5f7fa]">
+      <main className="fixed inset-0 isolate grid min-h-dvh min-w-0 grid-rows-[auto_minmax(0,1fr)_auto] bg-[#05070a] text-[#f5f7fa]">
         {t("preview.loading")}
       </main>
     );
   if (query.isError || settingsQuery.isError || !query.data)
     return (
-      <main className="fixed inset-0 z-[1000] grid min-h-screen min-w-[320px] grid-rows-[auto_minmax(0,1fr)_auto] place-content-center gap-2 bg-[#05070a] text-center text-[#f5f7fa]">
+      <main className="fixed inset-0 isolate grid min-h-dvh min-w-0 grid-rows-[auto_minmax(0,1fr)_auto] place-content-center gap-2 bg-[#05070a] text-center text-[#f5f7fa]">
         <strong>{t("preview.unavailableTitle")}</strong>
         <span className="text-[#aab8c5]">
           {(query.error ?? settingsQuery.error) instanceof Error
@@ -399,7 +420,7 @@ export function PlaylistPreviewPage() {
     );
 
   return (
-    <main className="fixed inset-0 z-[1000] grid min-h-screen min-w-[320px] grid-rows-[auto_minmax(0,1fr)_auto] bg-[#05070a] text-[#f5f7fa]">
+    <main className="fixed inset-0 isolate grid min-h-dvh min-w-0 grid-rows-[auto_minmax(0,1fr)_auto] bg-[#05070a] text-[#f5f7fa]">
       <header className="relative z-[2] flex items-center justify-between gap-2.5 border-b border-[#283440] bg-[#0e141be8] px-4 py-3">
         <div className="grid min-w-0 gap-0.5">
           {!presentation && (
@@ -469,7 +490,7 @@ export function PlaylistPreviewPage() {
             />
             {crossfade && (
               <PreviewMedia
-                key={crossfade.outgoing.id}
+                key={crossfade.outgoingKey}
                 item={crossfade.outgoing}
                 active={false}
                 paused={paused}

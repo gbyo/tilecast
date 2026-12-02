@@ -1,8 +1,10 @@
 package cli
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -10,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/tilecast/tilecast/apps/cli/internal/config"
 )
@@ -275,16 +278,24 @@ func TestMCPStdioProtocol(t *testing.T) {
 	}, true); err != nil {
 		t.Fatal(err)
 	}
-	for _, readOnly := range []bool{false, true} {
+	for _, tc := range []struct {
+		readOnly bool
+		token    string
+	}{
+		{token: "tcp_mcp"},
+		{readOnly: true, token: "tcp_mcp"},
+		{token: "tcp_mcp_limited"},
+	} {
+		readOnly := tc.readOnly
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		child := exec.Command(os.Args[0], "-test.run=^TestMCPStdioChild$")
 		child.Env = append(os.Environ(), "TILECAST_MCP_TEST_CHILD=1", "TILECAST_CONFIG="+configPath,
-			"TILECAST_URL="+f.server.URL, "TILECAST_TOKEN=tcp_mcp")
+			"TILECAST_URL="+f.server.URL, "TILECAST_TOKEN="+tc.token)
 		if readOnly {
 			child.Env = append(child.Env, "TILECAST_MCP_TEST_READ_ONLY=1")
 		}
-		client := mcp.NewClient("tilecast-probe", "1", nil)
-		session, err := client.Connect(ctx, mcp.NewCommandTransport(child))
+		client := mcp.NewClient(&mcp.Implementation{Name: "tilecast-probe", Version: "1"}, nil)
+		session, err := client.Connect(ctx, &mcp.CommandTransport{Command: child}, nil)
 		if err != nil {
 			cancel()
 			t.Fatalf("stdio initialize (readOnly=%v): %v", readOnly, err)
@@ -307,24 +318,119 @@ func TestMCPStdioProtocol(t *testing.T) {
 		if err != nil || read.IsError {
 			t.Fatalf("stdio screen_list: %+v, %v", read, err)
 		}
-		if !readOnly {
-			refused, err := session.CallTool(ctx, &mcp.CallToolParams{Name: "screen_revoke", Arguments: map[string]any{"idOrName": "lobby"}})
+		if len(read.Content) != 1 || read.StructuredContent != nil {
+			t.Fatalf("stdio screen_list changed result shape: %+v", read)
+		}
+		if readOnly {
+			refused, err := session.CallTool(ctx, &mcp.CallToolParams{Name: "screen_revoke", Arguments: map[string]any{"idOrName": "lobby", "confirm": true}})
 			if err == nil && (refused == nil || !refused.IsError) {
-				t.Fatalf("unconfirmed sensitive call was not refused: %+v, %v", refused, err)
+				t.Fatalf("read-only accepted an unregistered mutation: %+v", refused)
 			}
-			if err != nil && !strings.Contains(err.Error(), "confirm=true") {
-				t.Fatalf("sensitive refusal was unclear: %v", err)
+			if strings.Contains(f.lastAutomationCall, "/revoke") {
+				t.Fatal("read-only call reached the mutation endpoint")
+			}
+		} else {
+			for _, args := range []map[string]any{
+				{"idOrName": "lobby"},
+				{"idOrName": "lobby", "confirm": false},
+				{"idOrName": "lobby", "confirm": "true"},
+				{"idOrName": "lobby", "Confirm": true},
+				{"confirm": true},
+			} {
+				refused, err := session.CallTool(ctx, &mcp.CallToolParams{Name: "screen_revoke", Arguments: args})
+				if err == nil && (refused == nil || !refused.IsError) {
+					t.Fatalf("invalid sensitive call was not refused: %+v, %v", refused, err)
+				}
+				if strings.Contains(f.lastAutomationCall, "/revoke") {
+					t.Fatal("invalid sensitive call reached the mutation endpoint")
+				}
 			}
 			confirmed, err := session.CallTool(ctx, &mcp.CallToolParams{Name: "screen_revoke", Arguments: map[string]any{"idOrName": "lobby", "confirm": true}})
-			if err != nil || confirmed.IsError {
+			if tc.token == "tcp_mcp_limited" {
+				if err != nil || confirmed == nil || !confirmed.IsError || !strings.Contains(jsonString(confirmed.Content), "insufficient scope") {
+					t.Fatalf("server authorization failure was not returned as a tool error: %+v, %v", confirmed, err)
+				}
+			} else if err != nil || confirmed.IsError {
 				t.Fatalf("confirmed fixture revoke failed: %+v, %v", confirmed, err)
 			}
+			if !strings.HasSuffix(f.lastAutomationCall, "/revoke") {
+				t.Fatal("confirmed sensitive call did not reach the mutation endpoint")
+			}
+			f.lastAutomationCall = ""
 		}
 		if err := session.Close(); err != nil {
 			t.Fatal(err)
 		}
 		cancel()
 	}
+}
+
+// Protocol field names are case-sensitive (GHSA-wvj2-96wp-fq3f).
+// Check the actual stdio boundary rather than the typed client encoder.
+func TestMCPStdioProtocolFieldCase(t *testing.T) {
+	f := newFixture(t)
+	configPath := filepath.Join(t.TempDir(), "config.json")
+	if err := config.NewStore(configPath).Upsert(config.Context{
+		Name: "probe", ServerURL: f.server.URL,
+		InstallationID: "123e4567-e89b-12d3-a456-426614174000",
+	}, true); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	child := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestMCPStdioChild$")
+	child.Env = append(os.Environ(), "TILECAST_MCP_TEST_CHILD=1", "TILECAST_CONFIG="+configPath,
+		"TILECAST_URL="+f.server.URL, "TILECAST_TOKEN=tcp_mcp", "TILECAST_MCP_TEST_READ_ONLY=1")
+	stdin, err := child.StdinPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	stdout, err := child.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := child.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		cancel()
+		_ = child.Wait()
+	}()
+	scanner := bufio.NewScanner(stdout)
+	send := func(frame string) {
+		t.Helper()
+		if _, err := fmt.Fprintln(stdin, frame); err != nil {
+			t.Fatal(err)
+		}
+	}
+	response := func(id float64) map[string]any {
+		t.Helper()
+		for scanner.Scan() {
+			var msg map[string]any
+			if err := json.Unmarshal(scanner.Bytes(), &msg); err != nil {
+				t.Fatal(err)
+			}
+			if msg["id"] == id {
+				return msg
+			}
+		}
+		t.Fatalf("no stdio response for id %v: %v", id, scanner.Err())
+		return nil
+	}
+	send(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}`)
+	if msg := response(1); msg["result"] == nil || msg["error"] != nil {
+		t.Fatalf("initialization failed: %v", msg)
+	}
+	send(`{"jsonrpc":"2.0","method":"notifications/initialized"}`)
+	send(`{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"Name":"screen_list","arguments":{}}}`)
+	if msg := response(2); msg["error"] == nil {
+		t.Fatalf("case-mismatched protocol field was accepted: %v", msg)
+	}
+	send(`{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"screen_list","arguments":{}}}`)
+	if msg := response(3); msg["result"] == nil || msg["error"] != nil || !strings.Contains(jsonString(msg["result"]), "lobby") {
+		t.Fatalf("valid tool call failed: %v", msg)
+	}
+	_ = stdin.Close()
 }
 
 func TestMCPPluginSchemasAreTyped(t *testing.T) {
@@ -362,16 +468,16 @@ func TestMCPPluginSchemasAreTyped(t *testing.T) {
 		t.Fatalf("limit param = %+v, present %v", limit, ok)
 	}
 	// The built input schema carries those types through.
-	var listTool *mcp.ServerTool
+	var listTool *mcp.Tool
 	for _, tool := range tools {
 		if tool.Tool.Name == "gizmo_plugin_list_widgets" {
-			listTool = tool
+			listTool = tool.Tool
 		}
 	}
 	if listTool == nil {
 		t.Fatal("missing built list tool")
 	}
-	searchSchema := listTool.Tool.InputSchema.Properties["search"]
+	searchSchema := listTool.InputSchema.(*jsonschema.Schema).Properties["search"]
 	if searchSchema == nil || searchSchema.Type != "string" {
 		t.Fatalf("search schema = %+v", searchSchema)
 	}

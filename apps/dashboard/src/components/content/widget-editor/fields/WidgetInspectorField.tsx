@@ -9,6 +9,7 @@ import { Plus, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
+import { ColorInput } from "@/components/ColorInput";
 import {
   Combobox,
   ComboboxContent,
@@ -489,46 +490,22 @@ function ColorControl({
   common: CommonControlProps;
 }) {
   const { t } = useTranslation("content");
-  const swatch = /^#[0-9a-fA-F]{6}/.test(value) ? value.slice(0, 7) : "#000000";
   return (
-    <InputGroup>
-      <InputGroupAddon>
-        <input
-          type="color"
-          aria-label={t("widgets.editor.fields.pickColor", {
-            label: field.label,
-          })}
-          disabled={common.disabled}
-          value={swatch}
-          onChange={(event) => onChange(event.target.value)}
-          className="size-5 cursor-pointer rounded-sm border-0 bg-transparent p-0 disabled:cursor-not-allowed"
-        />
-      </InputGroupAddon>
-      <InputGroupInput
-        {...common}
-        value={value}
-        placeholder={
-          field.required ? "#000000" : t("widgets.editor.fields.themeColor")
-        }
-        maxLength={9}
-        spellCheck={false}
-        className="font-mono"
-        onChange={(event) => onChange(event.target.value.trim())}
-      />
-      {!field.required && value && !common.disabled && (
-        <InputGroupAddon align="inline-end">
-          <InputGroupButton
-            size="icon-xs"
-            aria-label={t("widgets.editor.fields.clearColor", {
-              label: field.label,
-            })}
-            onClick={() => onChange("")}
-          >
-            <X aria-hidden="true" />
-          </InputGroupButton>
-        </InputGroupAddon>
-      )}
-    </InputGroup>
+    <ColorInput
+      {...common}
+      value={value}
+      allowAlpha
+      pickerLabel={t("widgets.editor.fields.pickColor", { label: field.label })}
+      clearLabel={
+        !field.required
+          ? t("widgets.editor.fields.clearColor", { label: field.label })
+          : undefined
+      }
+      placeholder={
+        field.required ? "#000000" : t("widgets.editor.fields.themeColor")
+      }
+      onChange={(next) => onChange(next.trim())}
+    />
   );
 }
 

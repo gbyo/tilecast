@@ -846,6 +846,12 @@
       "save": "Guardar cambios",
       "saveNew": "Guardar widget",
       "saveShort": "Guardar",
+      "destination": {
+        "label": "Guardar en",
+        "loading": "Cargando las carpetas disponibles…",
+        "loadError": "No se pudieron cargar las carpetas disponibles.",
+        "noFolder": "No hay ninguna carpeta disponible para guardar este widget. Pide a un administrador que te dé acceso a una."
+      },
       "status": {
         "saved": "Guardado",
         "unsaved": "Cambios sin guardar",

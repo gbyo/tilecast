@@ -26,6 +26,7 @@ func (s *server) routes() chi.Router {
 	// has no credential yet, and these serve only what an operator has already
 	// published — the vetted script and a release they chose to cache.
 	r.With(s.installRateLimit).Get("/install.sh", s.installScript)
+	r.With(s.installRateLimit).Get("/install-edge.sh", s.installEdgeScript)
 	r.With(s.installRateLimit).Get("/install-airplay.sh", s.airplayInstallScript)
 	r.With(s.installRateLimit).Get("/install/tilecast-player.service", s.playerServiceUnit)
 	// The Presentation Network helper installer and its system unit. Same
@@ -45,6 +46,10 @@ func (s *server) routes() chi.Router {
 		api.With(s.installRateLimit).Get("/install/linux", s.installableLinuxRelease)
 		api.With(s.installRateLimit).Get("/install/linux/artifact", s.installableLinuxArtifact)
 		api.With(s.installRateLimit).Head("/install/linux/artifact", s.installableLinuxArtifact)
+		api.With(s.installRateLimit).Get("/install/edge", s.edgeInstallAvailability)
+		api.With(s.installRateLimit).Get("/install/edge/latest/{architecture}", s.installableEdgeRelease)
+		api.With(s.installRateLimit).Get("/install/edge/releases/{releaseId}/{asset}", s.installableEdgeAsset)
+		api.With(s.installRateLimit).Head("/install/edge/releases/{releaseId}/{asset}", s.installableEdgeAsset)
 		api.With(s.installRateLimit).Get("/install/airplay/uxplay", s.installableUxPlayArtifact)
 		api.With(s.installRateLimit).Head("/install/airplay/uxplay", s.installableUxPlayArtifact)
 		api.With(s.installRateLimit).Get("/install/airplay/uxplay.sha256", s.installableUxPlayChecksum)
@@ -284,6 +289,16 @@ func (s *server) routes() chi.Router {
 				dashboard.With(s.requireCapability(auth.CapSystemBackups), s.requireCSRF, s.requireScope("admin")).Post("/system/backups/{id}/restore", s.restoreBackup)
 				dashboard.With(s.requireCapability(auth.CapSystemBackups), s.requireScope("admin")).Get("/system/backups/{id}/download", s.downloadBackup)
 				dashboard.With(s.requireCapability(auth.CapSystemBackups), s.requireCSRF, s.requireScope("write")).Delete("/system/backups/{id}", s.deleteBackup)
+			}
+			if s.mosaic != nil {
+				// Mosaic is installation-level: one decision for the whole
+				// installation, made by an account that manages the system.
+				dashboard.With(s.requireCapability(auth.CapSystemManage), s.requireScope("read")).Get("/system/mosaic", s.getMosaic)
+				dashboard.With(s.requireCapability(auth.CapSystemManage), s.requireScope("read")).Get("/system/mosaic/preview", s.previewMosaic)
+				dashboard.With(s.requireCapability(auth.CapSystemManage), s.requireCSRF, s.requireScope("admin")).Put("/system/mosaic/preferences", s.putMosaicPreferences)
+				dashboard.With(s.requireCapability(auth.CapSystemManage), s.requireCSRF, s.requireScope("write")).Post("/system/mosaic/prompt", s.claimMosaicPrompt)
+				dashboard.With(s.requireCapability(auth.CapSystemManage), s.operationsRateLimit, s.requireCSRF, s.requireScope("admin")).Post("/system/mosaic/report", s.sendMosaicReport)
+				dashboard.With(s.requireCapability(auth.CapSystemManage), s.operationsRateLimit, s.requireCSRF, s.requireScope("admin")).Post("/system/mosaic/deletion", s.deleteMosaicData)
 			}
 			dashboard.With(s.requireCapability(auth.CapSystemBackups), s.requireScope("admin")).Get("/system/settings/export", s.exportSettings)
 			dashboard.With(s.requireCapability(auth.CapSystemBackups), s.requireCSRF, s.requireScope("admin")).Post("/system/settings/import/preview", s.previewSettingsImport)

@@ -12,7 +12,7 @@ import {
 import { Link, createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../api/client";
-import type { Playlist } from "../../api/types";
+import type { LayoutSummary, Playlist } from "../../api/types";
 import * as authModule from "../../auth/AuthProvider";
 import { toast } from "../ui/toast";
 import { PlaylistEditorPage } from "./PlaylistEditor";
@@ -97,7 +97,7 @@ function mockServer(overrides: Partial<Playlist> = {}) {
     isLoading: false,
   } as unknown as ReturnType<typeof authModule.useAuth>);
   vi.spyOn(api, "playlist").mockResolvedValue({ ...playlist(), ...overrides });
-  vi.spyOn(api, "layouts").mockResolvedValue({
+  vi.spyOn(api, "layoutPage").mockResolvedValue({
     items: [],
     total: 0,
     page: 1,
@@ -378,9 +378,160 @@ describe("PlaylistEditor panes", () => {
     fireEvent.click(
       await screen.findByRole("menuitem", { name: "Published Layout" }),
     );
+    const dialog = await screen.findByRole("dialog", {
+      name: "Add published Layout",
+    });
     expect(
-      await screen.findByRole("dialog", { name: "Add published Layout" }),
+      within(dialog).getByRole("searchbox", { name: "Search layouts" }),
     ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("button", { name: "Add to playlist" }),
+    ).toBeDisabled();
+  });
+
+  async function openPublishedLayout() {
+    mockDesktop();
+    mockServer();
+    vi.spyOn(api, "layoutPage").mockResolvedValue({
+      items: [
+        {
+          id: "layout-1",
+          name: "Hero wall",
+          publishedRevision: 2,
+          draftRevision: 2,
+          orientation: "landscape",
+        } as LayoutSummary,
+      ],
+      total: 1,
+      page: 1,
+      pageSize: 100,
+    });
+    renderEditor();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "More ways to add" }),
+    );
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: "Published Layout" }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "Add published Layout",
+    });
+    const layout = await within(dialog).findByRole("button", {
+      name: /Hero wall/,
+    });
+    fireEvent.click(layout);
+    return { dialog, layout };
+  }
+
+  it("submits a selected layout once while the request is pending", async () => {
+    const { dialog, layout } = await openPublishedLayout();
+    let finish!: (result: Playlist) => void;
+    const pending = new Promise<Playlist>((resolve) => {
+      finish = resolve;
+    });
+    const add = vi.spyOn(api, "addPlaylistItem").mockReturnValue(pending);
+    const confirm = within(dialog).getByRole("button", {
+      name: "Add to playlist",
+    });
+    expect(add).not.toHaveBeenCalled();
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+    fireEvent.doubleClick(layout);
+    expect(add).toHaveBeenCalledExactlyOnceWith(
+      "p1",
+      expect.objectContaining({ layoutId: "layout-1", durationMs: 30000 }),
+      "token",
+    );
+    expect(confirm).toBeDisabled();
+    finish(playlist());
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Add published Layout" }),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
+  it("keeps a failed layout confirmation open and allows retry", async () => {
+    const { dialog } = await openPublishedLayout();
+    const add = vi
+      .spyOn(api, "addPlaylistItem")
+      .mockRejectedValueOnce(new Error("Layout could not be added"))
+      .mockResolvedValueOnce(playlist());
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Add to playlist" }),
+    );
+    expect(
+      await within(dialog).findByText("Layout could not be added"),
+    ).toBeInTheDocument();
+    const retry = within(dialog).getByRole("button", {
+      name: "Add to playlist",
+    });
+    expect(retry).toBeEnabled();
+    fireEvent.click(retry);
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Add published Layout" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(add).toHaveBeenCalledTimes(2);
+  });
+
+  it("searches published Layouts on demand and confirms before adding one", async () => {
+    mockDesktop();
+    mockServer();
+    const layout = (id: string, name: string, revision: number) =>
+      ({
+        id,
+        name,
+        description: "",
+        draftRevision: revision + 1,
+        publishedRevision: revision,
+        createdAt: "2026-01-01T00:00:00Z",
+        updatedAt: "2026-01-01T00:00:00Z",
+      }) as LayoutSummary;
+    const published = layout("l1", "Cafeteria layout", 3);
+    const draft = layout("l2", "Draft layout", 0);
+    const list = vi.mocked(api.layoutPage).mockImplementation((search) =>
+      Promise.resolve({
+        items: search ? [published, draft] : [],
+        total: search ? 2 : 0,
+        page: 1,
+        pageSize: 100,
+      }),
+    );
+    const add = vi.spyOn(api, "addPlaylistItem").mockResolvedValue(playlist());
+    renderEditor();
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "More ways to add" }),
+    );
+    expect(list).not.toHaveBeenCalled();
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: "Published Layout" }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "Add published Layout",
+    });
+    fireEvent.change(within(dialog).getByPlaceholderText("Search layouts"), {
+      target: { value: "Cafeteria" },
+    });
+    const choice = await within(dialog).findByRole("button", {
+      name: /Cafeteria layout/,
+    });
+    expect(list).toHaveBeenCalledWith("Cafeteria", 1);
+    expect(within(dialog).queryByText("Draft layout")).not.toBeInTheDocument();
+    fireEvent.click(choice);
+    expect(add).not.toHaveBeenCalled();
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Add to playlist" }),
+    );
+    await waitFor(() =>
+      expect(add).toHaveBeenCalledWith(
+        "p1",
+        expect.objectContaining({ layoutId: "l1", durationMs: 30000 }),
+        "token",
+      ),
+    );
   });
 
   it("confirms before removing an item from the row menu", async () => {
@@ -493,6 +644,94 @@ describe("PlaylistEditor panes", () => {
     ).toBeInTheDocument();
     // History stays its own surface, not a details tab.
     expect(screen.queryByRole("tab", { name: "History" })).toBeNull();
+  });
+
+  it("offers a path back to unsaved details instead of publishing them silently", async () => {
+    mockDesktop();
+    mockServer();
+    const publish = vi.spyOn(api, "publishPlaylist");
+    renderEditor();
+
+    await screen.findByRole("button", { name: "Publish" });
+    openMore();
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: "Playlist details" }),
+    );
+    const details = await screen.findByRole("dialog");
+    fireEvent.change(within(details).getByLabelText("Name"), {
+      target: { value: "Updated lobby loop" },
+    });
+    fireEvent.click(within(details).getByRole("button", { name: "Close" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+
+    expect(screen.getByRole("button", { name: "Publish" })).toBeDisabled();
+    expect(publish).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Save details" }));
+    expect(await screen.findByLabelText("Name")).toHaveValue(
+      "Updated lobby loop",
+    );
+  });
+
+  it("waits for playback defaults to save before publishing the new revision", async () => {
+    mockDesktop();
+    mockServer();
+    let finish!: (value: Playlist) => void;
+    const response = new Promise<Playlist>((resolve) => {
+      finish = resolve;
+    });
+    const bulk = vi
+      .spyOn(api, "bulkUpdatePlaylistItems")
+      .mockReturnValue(response);
+    const publish = vi.spyOn(api, "publishPlaylist");
+    publish.mockResolvedValue(publication);
+    renderEditor();
+
+    const button = await screen.findByRole("button", { name: "Publish" });
+    const durationLabel = "Playlist image duration in seconds";
+    const duration = screen.getByLabelText(durationLabel);
+    fireEvent.change(duration, { target: { value: "12" } });
+    fireEvent.blur(duration);
+    await waitFor(() => expect(bulk).toHaveBeenCalled());
+    expect(button).toBeDisabled();
+    expect(screen.getByText("Saving changes…")).toBeVisible();
+    fireEvent.click(button);
+    expect(publish).not.toHaveBeenCalled();
+
+    finish({ ...playlist(), draftRevision: 4 });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    await waitFor(() => {
+      expect(publish).toHaveBeenCalledWith("p1", 4, "token");
+    });
+  });
+
+  it("reports review submission rather than publication when policy requires review", async () => {
+    mockDesktop();
+    mockServer();
+    const add = vi.spyOn(toast, "add");
+    vi.spyOn(api, "publishPlaylist").mockResolvedValue({
+      ...publication.submission,
+      status: "in_review",
+      reviewRequired: true,
+      affectedScreenCount: 3,
+      affectedLocationCount: 2,
+    });
+    renderEditor();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Publish" }));
+    await waitFor(() =>
+      expect(add).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: "Playlist submitted for review.",
+          description: "3 screens across 2 locations",
+        }),
+      ),
+    );
+    expect(add).not.toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Playlist published." }),
+    );
   });
 
   it("reports publishing with a toast instead of an inline success alert", async () => {

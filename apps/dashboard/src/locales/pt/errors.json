@@ -20,6 +20,8 @@
     "file_read_failed": "Não foi possível ler o arquivo selecionado.",
     "content_scope_restricted": "Esta ação exige acesso a toda a biblioteca.",
     "upload_folder_required": "Escolha uma pasta para o envio. Sua conta só pode adicionar mídia às pastas às quais tem acesso.",
+    "widget_folder_required": "Escolha uma pasta para guardar o widget. A sua conta só pode guardar novos widgets nas pastas atribuídas.",
+    "content_folder_not_found": "A pasta de destino não foi encontrada.",
     "tag_not_assignable": "Sua conta não pode aplicar uma ou mais destas etiquetas.",
     "role_delegation": "Você só pode conceder a uma função as permissões que possui. Apenas um proprietário pode permitir o gerenciamento de pessoas ou funções.",
     "role_protected": "As funções padrão não podem ser alteradas nem excluídas.",

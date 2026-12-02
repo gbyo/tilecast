@@ -60,18 +60,22 @@ function renderButton(actions: StudioActionGroup[]) {
   );
 }
 
+function stubInputCapabilities(...queries: string[]) {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: queries.includes(query),
+    media: query,
+    onchange: null,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    dispatchEvent: () => false,
+  }));
+}
+
 describe("ActionMenuButton in a browser", () => {
   it("uses a large action drawer on a coarse pointer", async () => {
-    vi.stubGlobal("matchMedia", (query: string) => ({
-      matches: query === "(any-pointer: coarse)",
-      media: query,
-      onchange: null,
-      addListener: () => undefined,
-      removeListener: () => undefined,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-      dispatchEvent: () => false,
-    }));
+    stubInputCapabilities("(any-pointer: coarse)");
     const onOpen = vi.fn();
     renderButton(groups({ onOpen }));
 
@@ -87,6 +91,58 @@ describe("ActionMenuButton in a browser", () => {
     await userEvent.click(screen.getByRole("button", { name: "Open" }));
     expect(onOpen).toHaveBeenCalledExactlyOnceWith();
   });
+
+  it("uses an anchored menu on a wide hybrid touch and trackpad device", async () => {
+    stubInputCapabilities(
+      "(any-pointer: coarse)",
+      "(any-hover: hover) and (any-pointer: fine)",
+    );
+    const onOpen = vi.fn();
+    renderButton(groups({ onOpen }));
+    fireEvent.click(screen.getByRole("button", { name: "Actions for Lobby" }));
+    const command = await screen.findByRole("menuitem", { name: "Open" });
+    expect(command).toBeVisible();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await userEvent.click(command);
+    expect(onOpen).toHaveBeenCalledExactlyOnceWith();
+  });
+
+  it("keeps a phone-width hybrid device on the touch drawer", async () => {
+    stubInputCapabilities(
+      "(any-pointer: coarse)",
+      "(any-hover: hover) and (any-pointer: fine)",
+      "(max-width: 639px)",
+    );
+    renderButton(groups({}));
+    fireEvent.click(screen.getByRole("button", { name: "Actions for Lobby" }));
+    expect(await screen.findByRole("dialog")).toBeVisible();
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
+
+  it.each([false, true])(
+    "wraps long action labels without reducing touch targets (touch=%s)",
+    async (touch) => {
+      stubInputCapabilities(...(touch ? ["(any-pointer: coarse)"] : []));
+      const label = "A very long localized command label ".repeat(5).trim();
+      renderButton([
+        { actions: [{ id: "long", label, icon: "open", onSelect: () => {} }] },
+      ]);
+      fireEvent.click(
+        screen.getByRole("button", { name: "Actions for Lobby" }),
+      );
+      const command = await screen.findByRole(touch ? "button" : "menuitem", {
+        name: label,
+      });
+      expect(command.querySelector("span")).toHaveClass(
+        "min-w-0",
+        "whitespace-normal",
+        "wrap-anywhere",
+      );
+      if (touch) {
+        expect(command).toHaveClass("h-auto", "min-h-11", "whitespace-normal");
+      }
+    },
+  );
 
   it("opens the web menu with grouped actions", async () => {
     const onOpen = vi.fn();
@@ -244,6 +300,21 @@ describe("ActionContextMenu", () => {
     expect(screen.getByRole("menuitem", { name: "Delete" })).toBeVisible();
     await userEvent.click(screen.getByRole("menuitem", { name: "Open" }));
     expect(onOpen).toHaveBeenCalledExactlyOnceWith();
+  });
+
+  it("constrains context menu width and wraps a long command", async () => {
+    const label = "LongTranslatedCommandWithoutSpaces".repeat(4);
+    renderCard([{ actions: [{ id: "long", label, onSelect: () => {} }] }]);
+    fireEvent.contextMenu(screen.getByTestId("card"));
+    const menu = await screen.findByRole("menu");
+    expect(menu).toHaveClass(
+      "max-w-(--available-width)",
+      "min-w-[min(9rem,var(--available-width))]",
+      "overscroll-contain",
+    );
+    const item = screen.getByRole("menuitem", { name: label });
+    expect(item).toHaveClass("min-w-0", "whitespace-normal", "wrap-anywhere");
+    expect(item.querySelector("span")).toHaveClass("wrap-anywhere");
   });
 
   it("renders children without a menu when there are no actions", () => {

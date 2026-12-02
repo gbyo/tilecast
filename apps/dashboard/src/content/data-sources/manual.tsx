@@ -1,3 +1,4 @@
+import { newUuid } from "../../lib/uuid";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -7,6 +8,7 @@ import { toast } from "../../components/ui/toast";
 import { apiErrorMessage } from "../../i18n";
 import { Alert, AlertDescription } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "../../components/ui/toggle-group";
 import { Field, FieldDescription, FieldLabel } from "../../components/ui/field";
 import { Input } from "../../components/ui/input";
 import {
@@ -97,7 +99,7 @@ export function ManualDataSourceEditor({
     (dataSource?.configuration as ManualSourceConfig | undefined) ?? {
       // i18n-ignore: default author-owned column, stored in the configuration
       columns: [{ key: "title", label: "Title", type: "text" }],
-      rows: [{ id: crypto.randomUUID(), values: { title: "" } }],
+      rows: [{ id: newUuid(), values: { title: "" } }],
       dateSelection: {
         enabled: false,
         dateFormat: "auto",
@@ -152,7 +154,7 @@ export function ManualDataSourceEditor({
       return {
         ...current,
         rows: items.map((value, index) => ({
-          id: current.rows[index]?.id ?? crypto.randomUUID(),
+          id: current.rows[index]?.id ?? newUuid(),
           values: { [column.key]: value },
         })),
       };
@@ -299,38 +301,33 @@ export function ManualDataSourceEditor({
         </Field>
       </div>
       <div className="grid gap-2">
-        <div
-          role="group"
+        <ToggleGroup
           aria-label={t("dataSources.manual.entryMode")}
-          className="flex flex-wrap gap-2"
-        >
-          <Button
-            type="button"
-            variant={entryMode === "table" ? "default" : "outline"}
-            aria-pressed={entryMode === "table"}
-            disabled={listInvalid}
-            onClick={() => setEntryMode("table")}
-          >
-            {t("dataSources.manual.tableMode")}
-          </Button>
-          <Button
-            type="button"
-            variant={entryMode === "list" ? "default" : "outline"}
-            aria-pressed={entryMode === "list"}
-            disabled={!canUseSimpleList || tableListInvalid}
-            onClick={() => {
-              if (!canUseSimpleList || tableListInvalid) return;
+          className="flex-wrap"
+          variant="outline"
+          value={[entryMode]}
+          onValueChange={([next]) => {
+            if (next === "table" && !listInvalid) setEntryMode("table");
+            if (next === "list" && canUseSimpleList && !tableListInvalid) {
               setTextListDraft(
                 configuration.rows
                   .map((row) => row.values[textColumn.key] ?? "")
                   .join("\n"),
               );
               setEntryMode("list");
-            }}
+            }
+          }}
+        >
+          <ToggleGroupItem value="table" disabled={listInvalid}>
+            {t("dataSources.manual.tableMode")}
+          </ToggleGroupItem>
+          <ToggleGroupItem
+            value="list"
+            disabled={!canUseSimpleList || tableListInvalid}
           >
             {t("dataSources.manual.simpleList")}
-          </Button>
-        </div>
+          </ToggleGroupItem>
+        </ToggleGroup>
         {!canUseSimpleList && (
           <p className="text-sm text-muted-foreground">
             {t("dataSources.manual.simpleListUnavailable")}
@@ -611,10 +608,7 @@ export function ManualDataSourceEditor({
             onClick={() =>
               setConfiguration((current) => ({
                 ...current,
-                rows: [
-                  ...current.rows,
-                  { id: crypto.randomUUID(), values: {} },
-                ],
+                rows: [...current.rows, { id: newUuid(), values: {} }],
               }))
             }
           >
