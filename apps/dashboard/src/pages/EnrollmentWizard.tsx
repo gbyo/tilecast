@@ -23,8 +23,16 @@ import { FormField } from "../components/FormField";
 import { SecurityQr } from "../components/SecurityQr";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
+import { Field, FieldLabel } from "../components/ui/field";
+import {
+  InputOTP,
+  InputOTPGroup,
+  InputOTPSlot,
+} from "../components/ui/input-otp";
+import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { Spinner } from "../components/ui/spinner";
 import { toast } from "../components/ui/toast";
+import { writeTextToClipboard } from "../lib/clipboard";
 import { securityKey } from "./SecurityPage";
 
 /**
@@ -368,19 +376,35 @@ function AuthenticatorStep({ onDone }: { onDone: () => void }) {
               className="grid gap-3"
               onSubmit={(event) => {
                 event.preventDefault();
-                confirm.mutate();
+                if (/^\d{6}$/.test(code)) confirm.mutate();
               }}
             >
-              <FormField
-                id="enroll-totp-code"
-                label={t("enrollment.authenticator.codeLabel")}
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                autoFocus
-                value={code}
-                onChange={(event) => setCode(event.target.value)}
-              />
-              <LoadingButton type="submit" loading={confirm.isPending}>
+              <Field>
+                <FieldLabel htmlFor="enroll-totp-code">
+                  {t("enrollment.authenticator.codeLabel")}
+                </FieldLabel>
+                <InputOTP
+                  id="enroll-totp-code"
+                  maxLength={6}
+                  pattern={REGEXP_ONLY_DIGITS}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  autoFocus
+                  value={code}
+                  onChange={setCode}
+                >
+                  <InputOTPGroup>
+                    {Array.from({ length: 6 }, (_, index) => (
+                      <InputOTPSlot key={index} index={index} />
+                    ))}
+                  </InputOTPGroup>
+                </InputOTP>
+              </Field>
+              <LoadingButton
+                type="submit"
+                loading={confirm.isPending}
+                disabled={code.length !== 6}
+              >
                 {t("enrollment.authenticator.submit")}
               </LoadingButton>
             </form>
@@ -477,30 +501,15 @@ function RecoveryStep({
             <Button
               variant="secondary"
               onClick={() => {
-                // Without the Clipboard API the chain below never runs, so say so.
-                const clipboard = navigator.clipboard;
-                if (!clipboard) {
+                void writeTextToClipboard(codes.join("\n")).then((success) => {
+                  if (success) setCopied(true);
                   toast.add({
-                    title: t("enrollment.recovery.copyUnavailable"),
-                    type: "error",
+                    title: success
+                      ? "Recovery codes copied."
+                      : t("enrollment.recovery.copyUnavailable"),
+                    type: success ? "success" : "error",
                   });
-                  return;
-                }
-                void clipboard
-                  .writeText(codes.join("\n"))
-                  .then(() => {
-                    setCopied(true);
-                    toast.add({
-                      title: "Recovery codes copied.",
-                      type: "success",
-                    });
-                  })
-                  .catch(() =>
-                    toast.add({
-                      title: "Recovery codes could not be copied.",
-                      type: "error",
-                    }),
-                  );
+                });
               }}
             >
               {copied

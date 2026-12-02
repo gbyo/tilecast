@@ -382,11 +382,17 @@ describe("Studio hosted by the native app", () => {
     renderStudio("/");
     const user = userEvent.setup();
 
-    await user.click(
-      await within(header()).findByRole("button", {
-        name: "Open account menu for Tilecast User",
-      }),
+    const account = await within(header()).findByRole("button", {
+      name: "Open account menu for Tilecast User",
+    });
+    expect(account.querySelector('[data-slot="avatar"]')).toHaveClass(
+      "rounded-full",
+      "after:rounded-full",
     );
+    expect(account.querySelector('[data-slot="avatar-fallback"]')).toHaveClass(
+      "rounded-full",
+    );
+    await user.click(account);
     expect(
       await screen.findByRole("menuitem", { name: "My Account" }),
     ).toBeInTheDocument();

@@ -64,6 +64,7 @@ Revoking the Screen also disables recovery and revokes its bindings.
 - `GET /readyz` — readiness; returns 503 when PostgreSQL, writable media storage, FFmpeg, or FFprobe is unavailable.
 - `GET /api/v1/system/health` — versioned liveness response.
 - `GET /api/v1/system/identity` — public, safe installation bootstrap identity.
+- `GET /api/v1/system/mosaic`, `GET /api/v1/system/mosaic/preview`, `PUT /api/v1/system/mosaic/preferences`, `POST /api/v1/system/mosaic/prompt`, `POST /api/v1/system/mosaic/report`, `POST /api/v1/system/mosaic/deletion` — Mosaic consent, report preview, manual report and deletion. They need `system.manage`. See [Mosaic](mosaic.md).
 
 ## Linux provisioning
 
@@ -489,6 +490,8 @@ Playlist authoring writes a separate working draft. The published normalized Pla
 The review policy is `content.review_policy=off|contributors|everyone`, with `content.allow_self_approval` and `content.auto_publish_on_approval` controls. The old `content.approval_required` setting migrates to `everyone` when true and `off` when false. Assignment still retains the server-side transactional gate: it checks the currently published revision's authorization while holding the revision-bearing row, so single, Display Group, and bulk assignment paths remain protected against edit/assignment races. See [Content review](content-review.md) and [Playlist history](playlist-history.md).
 
 ## Campaigns
+
+The Server clears timing fields for the inactive block schedule type when it saves a Campaign draft or prepares a submission. Weekly blocks use `dailyStart`, `dailyEnd`, and `daysOfWeek`. One-time blocks use `oneTimeStart` and `oneTimeEnd`. Publication also clears inactive timing fields when it creates schedules from an older submission.
 
 Campaigns are scheduling containers, not a Player playback type. `GET/POST /api/v1/campaigns` lists or creates them; `GET /api/v1/campaigns/{id}` reads the draft; `PATCH /api/v1/campaigns/{id}/draft` updates it with `expectedDraftRevision`; `GET /api/v1/campaigns/{id}/preflight` runs readiness, target, root-revision, and schedule validation; and `DELETE /api/v1/campaigns/{id}` archives it. A Campaign draft contains a global time envelope, screen/Display Group destinations, and one or more Playlist/Layout schedule blocks.
 

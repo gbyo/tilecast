@@ -370,17 +370,23 @@ export function FilterChips({
             type="button"
             variant="ghost"
             size="xs"
-            className="h-6 gap-1 rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-normal text-foreground hover:bg-muted/60"
+            className="h-auto min-h-6 max-w-full min-w-0 gap-1 rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-normal text-foreground hover:bg-muted/60"
             // The visible text is repeated verbatim so the accessible name
             // still contains the label a sighted person is reading.
             aria-label={t("filters.remove", {
               label: definition.label,
               value: shown,
             })}
+            title={t("filters.remove", {
+              label: definition.label,
+              value: shown,
+            })}
             onClick={() => onChange(definition.key, "")}
           >
-            <strong className="font-medium">{definition.label}:</strong>
-            <span>{shown}</span>
+            <strong className="max-w-1/2 min-w-0 truncate font-medium">
+              {definition.label}:
+            </strong>
+            <span className="min-w-0 truncate">{shown}</span>
             <X size={13} aria-hidden="true" />
           </Button>
         );
