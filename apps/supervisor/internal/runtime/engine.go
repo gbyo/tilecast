@@ -193,9 +193,10 @@ func (e *Engine) Stop(ctx context.Context, project *types.Project, services []st
 			return fmt.Errorf("%w: container %s claims project %q", ErrNotManaged, summary.ID, project.Name)
 		}
 	}
-	// Stop the dependent Server before PostgreSQL, matching the Compose
-	// dependency order. Never operate on an unknown service.
-	for _, name := range []string{deployment.ServiceServer, deployment.ServicePostgres} {
+	// Stop the optional ingress services first, then the Server and
+	// PostgreSQL. Include managed orphans when stopping the whole project,
+	// but never operate on an unknown service.
+	for _, name := range []string{deployment.ServiceTunnel, deployment.ServiceProxy, deployment.ServiceServer, deployment.ServicePostgres} {
 		if len(services) > 0 && !slices.Contains(services, name) {
 			continue
 		}
