@@ -47,7 +47,23 @@ type Config struct {
 	SetupCodeFile string
 	Packages      PackagesConfig
 	Mosaic        MosaicConfig
+	// Supervisor is the restricted socket of the Tilecast Supervisor in a
+	// Managed installation. Both values are empty in Tilecast Container.
+	Supervisor SupervisorConfig
+	// Inventory records where each described deployment setting came from.
+	Inventory []Variable
 }
+
+// SupervisorConfig locates the Server socket of the Tilecast Supervisor.
+// The Supervisor writes both values into the Managed deployment; their
+// presence is what makes an installation Managed.
+type SupervisorConfig struct {
+	Socket string
+	Token  string
+}
+
+// Managed reports whether the deployment names a Supervisor.
+func (s SupervisorConfig) Managed() bool { return s.Socket != "" }
 
 // MosaicConfig is the deployment policy for Mosaic, the project usage and
 // reliability reporting. Disabled overrides every stored preference and stops
@@ -185,6 +201,7 @@ func Load() (Config, error) {
 		{"TILECAST_SMTP_PASSWORD", &cfg.Notifications.SMTPPassword},
 		{"TILECAST_GITHUB_TOKEN", &cfg.Updates.GitHubToken},
 		{"TILECAST_RELEASE_PUBLISH_TOKEN", &cfg.Updates.PublishToken},
+		{"TILECAST_SUPERVISOR_TOKEN", &cfg.Supervisor.Token},
 	}
 	for _, secret := range secretValues {
 		value, err := secretValue(secret.name)
@@ -194,6 +211,14 @@ func Load() (Config, error) {
 		*secret.dest = value
 	}
 	cfg.PresentationNetworkKey = strings.TrimSpace(cfg.PresentationNetworkKey)
+	cfg.Supervisor.Token = strings.TrimSpace(cfg.Supervisor.Token)
+	cfg.Supervisor.Socket = strings.TrimSpace(os.Getenv("TILECAST_SUPERVISOR_SOCKET"))
+	if (cfg.Supervisor.Socket == "") != (cfg.Supervisor.Token == "") {
+		return Config{}, errors.New("TILECAST_SUPERVISOR_SOCKET and TILECAST_SUPERVISOR_TOKEN_FILE go together")
+	}
+	if cfg.Supervisor.Socket != "" && !strings.HasPrefix(cfg.Supervisor.Socket, "/") {
+		return Config{}, errors.New("TILECAST_SUPERVISOR_SOCKET must be an absolute path")
+	}
 	if cfg.DatabaseURL == "" {
 		return Config{}, errors.New("TILECAST_DATABASE_URL is required")
 	}
@@ -399,6 +424,7 @@ func Load() (Config, error) {
 		}
 	}
 
+	cfg.Inventory = effectiveInventory(cfg)
 	return cfg, nil
 }
 

@@ -35,7 +35,7 @@ func TestReconcileCreatesMissingPhaseOneSetupDocument(t *testing.T) {
 		values[name] = value
 	}
 	for range 2 {
-		job, err := fixture.Supervisor.Reconcile("test")
+		job, err := fixture.Supervisor.Reconcile(supervisor.Local("test"))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -65,7 +65,7 @@ func TestReconcileCreatesMissingPhaseOneSetupDocument(t *testing.T) {
 
 func TestIssueSetupCodeReplacesTheCodeAndRecreatesTheServer(t *testing.T) {
 	fixture := supervisortest.New(t)
-	first, err := fixture.Supervisor.Reconcile("test")
+	first, err := fixture.Supervisor.Reconcile(supervisor.Local("test"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,7 +131,7 @@ func TestIssueSetupCodeAfterSetupIsRefused(t *testing.T) {
 func TestIssueSetupCodeWhileBusyKeepsTheOldCode(t *testing.T) {
 	fixture := supervisortest.New(t)
 	fixture.Engine.Block = make(chan struct{})
-	running, err := fixture.Supervisor.Reconcile("test")
+	running, err := fixture.Supervisor.Reconcile(supervisor.Local("test"))
 	if err != nil {
 		t.Fatal(err)
 	}

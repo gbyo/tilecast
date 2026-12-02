@@ -8,13 +8,16 @@ Supervisor. The decision record is
 Release verification is in
 [`tilecast-managed-release-trust.md`](tilecast-managed-release-trust.md).
 
-Status: Phase 2. The Supervisor, its state, its management protocol,
+Status: Phase 3 (development). The Supervisor, its state, its management protocol,
 `tilecast-admin`, the Debian package, the bootstrap installer, release
 verification with TUF and Sigstore, and the first-run setup code exist.
 There is no TUF repository yet, so no host can install a verified release.
-There is no Studio integration or update operation yet. Do not describe
-Managed as an available installation method until the TUF repository
-exists and the packages qualify on virtual machines.
+Studio can guide first-run setup and show system status, configuration,
+resources, and maintenance jobs. Owners can repair, restart, and change
+mail relay settings. Network changes, signed updates, host-level backups,
+and adoption are later phases. Managed is not an available public
+installation method. Production trust metadata, signed releases, an ARM64
+Server image, and Linux VM and reboot qualification are release blockers.
 
 ## Components
 
@@ -29,14 +32,16 @@ exists and the packages qualify on virtual machines.
 
 ## Host paths
 
-| Path                              | Owner and mode              | Content                                                  |
-| --------------------------------- | --------------------------- | -------------------------------------------------------- |
-| `/etc/tilecast/`                  | root, 0755                  | Configuration.                                           |
-| `/etc/tilecast/secrets/`          | root, 0700                  | One file for each secret, mode 0600.                     |
-| `/var/lib/tilecast/supervisor.db` | root, 0600                  | bbolt state file. No secrets.                            |
-| `/var/lib/tilecast/docker/`       | root, 0700                  | Private Docker client configuration.                     |
-| `/var/lib/tilecast/release/`      | root, 0700                  | Verified TUF metadata and the Sigstore trust root cache. |
-| `/run/tilecast/supervisor.sock`   | root:`tilecast-admin`, 0660 | Management socket.                                       |
+| Path                               | Owner and mode              | Content                                                  |
+| ---------------------------------- | --------------------------- | -------------------------------------------------------- |
+| `/etc/tilecast/`                   | root, 0755                  | Configuration.                                           |
+| `/etc/tilecast/secrets/`           | root, 0700                  | One file for each secret, mode 0600.                     |
+| `/var/lib/tilecast/supervisor.db`  | root, 0600                  | bbolt state file. No secrets.                            |
+| `/var/lib/tilecast/docker/`        | root, 0700                  | Private Docker client configuration.                     |
+| `/var/lib/tilecast/release/`       | root, 0700                  | Verified TUF metadata and the Sigstore trust root cache. |
+| `/run/tilecast/supervisor.sock`    | root:`tilecast-admin`, 0660 | Management socket.                                       |
+| `/run/tilecast/server/`            | root, 0755                  | Directory of the restricted socket.                      |
+| `/run/tilecast/server/server.sock` | root:101, 0660              | Restricted Server socket.                                |
 
 Tilecast data stays in the Docker volumes `tilecast_postgres_data` and
 `tilecast_tilecast_data`, the same volumes that Tilecast Container uses.
@@ -73,11 +78,13 @@ publishes no port.
 
 The Server receives its secrets as files:
 
-| Variable                                 | File                                    |
-| ---------------------------------------- | --------------------------------------- |
-| `TILECAST_DATABASE_URL_FILE`             | `/run/secrets/database_url`             |
-| `TILECAST_PRESENTATION_NETWORK_KEY_FILE` | `/run/secrets/presentation_network_key` |
-| `TILECAST_SETUP_CODE_FILE`               | `/run/secrets/setup_code`               |
+| Variable                                 | File                                           |
+| ---------------------------------------- | ---------------------------------------------- |
+| `TILECAST_DATABASE_URL_FILE`             | `/run/secrets/database_url`                    |
+| `TILECAST_PRESENTATION_NETWORK_KEY_FILE` | `/run/secrets/presentation_network_key`        |
+| `TILECAST_SETUP_CODE_FILE`               | `/run/secrets/setup_code`                      |
+| `TILECAST_SUPERVISOR_TOKEN_FILE`         | `/run/secrets/supervisor_token`                |
+| `TILECAST_SMTP_PASSWORD_FILE`            | `/run/secrets/smtp_password` (when configured) |
 
 PostgreSQL receives `POSTGRES_PASSWORD_FILE`. Each file has mode 0400 and the
 uid of the consuming process: 100 for the Server and 70 for PostgreSQL.
@@ -93,14 +100,15 @@ orphans. A foreign container that claims the project blocks the operation.
 A job is one durable operation. One maintenance job runs at a time. A second
 request receives `409 operation_in_progress`.
 
-| Field         | Meaning                                                                               |
-| ------------- | ------------------------------------------------------------------------------------- |
-| `status`      | `queued`, `running`, `succeeded`, `failed`, or `interrupted`.                         |
-| `phase`       | The current step, for example `render`, `apply`, or `verify`.                         |
-| `resources`   | The latest Compose SDK progress for each image layer, container, network, and volume. |
-| `checkpoints` | Steps that finished, written before the job continues.                                |
-| `error`       | A stable `code` and a message.                                                        |
-| `requester`   | The kernel-reported uid and process ID of the caller, or `supervisor`.                |
+| Field         | Meaning                                                                                       |
+| ------------- | --------------------------------------------------------------------------------------------- |
+| `status`      | `queued`, `running`, `succeeded`, `failed`, or `interrupted`.                                 |
+| `phase`       | The current step, for example `render`, `apply`, or `verify`.                                 |
+| `resources`   | The latest Compose SDK progress for each image layer, container, network, and volume.         |
+| `checkpoints` | Steps that finished, written before the job continues.                                        |
+| `error`       | A stable `code` and a message.                                                                |
+| `requester`   | The kernel-reported uid and process ID of a local caller, `tilecast-server`, or `supervisor`. |
+| `actor`       | Optional Studio user ID and name asserted by the authenticated Server.                        |
 
 A reconcile records the checkpoints `rendered`, `services-up`, `verified`, and
 `committed`. When the Supervisor starts, it marks every unfinished job
@@ -131,12 +139,113 @@ Every response carries `Tilecast-Supervisor-Protocol: 1`.
 | `POST /v1/services/{start,stop,restart}`    | `{"services": ["server"]}`; empty selects all       | `202` and the new job.                                                             |
 | `GET /v1/logs?service=S&tail=N&follow=true` | `S` is `server` or `postgres`; `N` from 1 to 10,000 | Plain text output.                                                                 |
 | `POST /v1/setup-code`                       | `{}`                                                | `202`, the new `code`, `expiresAt`, and the job. `409 setup_complete` after setup. |
+| `POST /v1/server-credential`                | `{}`                                                | `202` and the credential rotation job; does not return the token.                  |
 
 The Supervisor refuses unknown fields, a body larger than 16 KiB, a media
 type other than `application/json`, and more than 16 concurrent requests.
 
 Authorization: the kernel peer uid must be 0, or the account must be a member
 of the `tilecast-admin` group. Other callers receive `403 forbidden`.
+
+## Restricted Server protocol
+
+The Server uses HTTP over `/run/tilecast-supervisor/server.sock` inside its
+container. Only the dedicated host directory is mounted read-only.
+The management socket, Docker socket, and host secret directory are not
+mounted. Mounting the directory instead of the socket lets a running
+Server connect to a replacement socket after Supervisor restart.
+
+The kernel peer uid must be 100. The socket has gid 101 and mode 0660.
+Every request also needs a Bearer token. The token has 256 bits of
+randomness and the Supervisor compares its digest in constant time against
+the current protected `server_credential` file. Run
+`sudo tilecast-admin rotate-server-credential` on the host to replace it. If applying the rotation fails, the Supervisor restores the previous credential and attempts to reconcile the Server back to it. A successful rotation revokes the old credential.
+The previous token stops working immediately. Reconcile recreates the
+Server with its new secret file. A subsequent repair completes an
+interrupted rotation. Only the local management socket can request rotation.
+
+`POST /v1/handshake` negotiates protocol 1 and returns the Supervisor
+version, installation ID, supported operations, and lists of settings the
+Supervisor owns and can change. Subsequent requests require the protocol
+header. The Server checks the link every minute when connected and every
+15 seconds otherwise. Studio requests can trigger a new handshake after
+five seconds. A failed handshake does not change the installation method.
+
+| Operation                                            | Access                                                                                                         |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/status`, `/v1/diagnostics`, `/v1/resources` | Read host and service status.                                                                                  |
+| `GET /v1/jobs`, `/v1/jobs/{id}`                      | Read up to 50 jobs, without local caller IDs.                                                                  |
+| `GET /v1/logs`                                       | Read recent Server or PostgreSQL logs, up to 1,000 lines and 512 KiB, with credentials removed where detected. |
+| `POST /v1/repair`, `/v1/restart`                     | Reconcile or restart existing services.                                                                        |
+| `GET /v1/settings/email`, `PUT /v1/settings/email`   | Read or change the mail relay; never return the password.                                                      |
+
+The socket permits four concurrent requests and 16 KiB request bodies.
+The minimum interval between accepted repair requests is 30 seconds,
+restart requests 60 seconds, and email changes 10 seconds. All three
+operations share a limit of 12 per hour. Limits are in memory and reset
+when the Supervisor restarts. The one-job limit is shared with the local
+management socket.
+
+Studio calls Server routes, not the Unix socket. Each route requires a
+Studio session and `system.manage`. The Owner role is also necessary for
+logs, repair, restart, and email changes. Mutations require CSRF and the
+Server operations rate limit. Integration tokens, OAuth grants, CLI tokens,
+MCP tools, plugins, and Player credentials cannot use these routes.
+The Server records accepted and failed operations in its audit log.
+The Supervisor records its authenticated requester and the asserted user.
+The asserted identity is for attribution, not authorization at the host.
+
+## Guided setup and System settings
+
+The setup code is checked before the Owner enters account details.
+Verification does not consume the code. The transaction that creates the
+first Owner checks the code again. The existing Container flow does not
+require it. After setup, Managed Owners see system checks, first-screen
+pairing, and a finish step. They can leave the steps and return from the
+Studio dashboard. The organization setting `onboarding.state` persists
+`pending`, `completed`, or `dismissed`. Step position is local to the
+browser tab.
+
+Settings → System shows the actual installation method and service health,
+release verification, storage, resource use, configuration ownership,
+diagnostics, and jobs. Network and release settings are read-only.
+Application backups and Player updates use their existing controls.
+Container installations have no host operations. A disconnected or
+incompatible Supervisor leaves local Server checks and existing Container
+features available, but does not offer host operations.
+
+The Server reads deployment settings at start. Studio distinguishes
+Supervisor-owned, externally configured, and default settings. Only the
+mail relay is editable in Phase 3. The restricted protocol gives the
+current configuration generation as a revision. A change with a stale
+revision is refused; the Supervisor also checks the revision after the
+maintenance slot is acquired.
+
+The mail relay accepts a host, port, connection security, optional
+username, and a password action: keep, replace, or clear. Disabling email
+removes the password. The host secret file `smtp_password` is not in the
+generation, the job record, or the Server response. TLS certificate
+verification is on by default. Skipping verification or permitting
+plaintext authentication is an explicit, insecure option.
+
+Before changing the password or generation, the Supervisor stores a
+root-only recovery record `settings_rollback` in the secret directory. It
+contains the previous generation number and password, if present. The
+same mechanism protects Server credential rotation.
+It is never mounted into a container. The Supervisor recreates the Server
+and waits for readiness. On failure it restores the former configuration
+and password and reconciles again. At startup it resolves an interrupted
+change before serving requests by restoring the old secret and desired
+state if the recovery record still exists. A repair can retry recovery.
+The record is removed after readiness and the final commit checkpoint
+succeed, or after the old secret and desired state are restored.
+A test email uses the existing notification test endpoint and sends to
+the signed-in user's address. Readiness does not prove SMTP delivery.
+
+Studio follows job IDs and reads persistent job history after a refresh
+or Server restart. Interrupted jobs are marked as such before new requests
+are accepted. Startup then reconciles the desired state. Host-level
+update, backup, and network transactions are not part of Phase 3.
 
 ## Issues
 
@@ -264,12 +373,16 @@ readiness (Phase 7).
 
 ## systemd
 
-`tilecast-supervisor.socket` creates the socket. `tilecast-supervisor.service`
-is `Type=notify` with `WatchdogSec=60s`. Docker is a wanted dependency, not a
-required dependency. The management API remains available for diagnostics
-when Docker fails to start or its socket does not exist. The Supervisor sends
-`READY=1` after the API accepts requests and withholds the watchdog ping when
-the state file is unusable. systemd stops restarting the service after five failures in
+`tilecast-supervisor.socket` and `tilecast-supervisor-server.socket` create
+the two sockets. `tilecast-supervisor.service` is `Type=notify` with
+`WatchdogSec=60s`. Docker is a wanted dependency, not a required dependency.
+The management API remains available for diagnostics when Docker fails to
+start or its socket does not exist. If systemd supplies only the management
+socket, the Supervisor serves that socket without the restricted Server
+socket. Restore the Server socket unit and restart the Supervisor to restore
+the Studio connection. The Supervisor sends `READY=1` after the
+API accepts requests and withholds the watchdog ping when the state file is
+unusable. systemd stops restarting the service after five failures in
 ten minutes. Logs go to the journal with `TC_` fields, for example
 `journalctl -u tilecast-supervisor TC_JOB=<id>`.
 
@@ -287,6 +400,7 @@ stdout and progress to stderr. `--json` renders data as JSON.
 | `repair`                                | Reconcile the desired generation and wait for readiness. Asks for confirmation and requires `--yes` without a terminal. |
 | `jobs [id]`                             | Job history or one job.                                                                                                 |
 | `setup-code`                            | Issue a new first-run setup code. Asks for confirmation; requires `--yes` without a terminal.                           |
+| `rotate-server-credential`              | Replace the restricted Server token and recreate the Server.                                                            |
 
 Exit codes: `0` success, `1` failure, `2` usage or missing confirmation, `3`
 Supervisor unreachable, `4` another operation in progress, `5` job failed,

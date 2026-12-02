@@ -124,9 +124,15 @@ closed set: status, doctor, issues, jobs, reconcile, start, stop, restart,
 and logs. Nothing accepts a command, a path, an image, a Compose document, or
 a unit name.
 
-Studio reaches the Supervisor through the Server on a separate socket with a
-narrower operation set and a per-installation credential (Phase 3). The
-protocol is the same.
+Studio reaches the Supervisor through the Server on a separate restricted
+socket. The Server mounts only the socket directory, read-only. The kernel
+peer uid and a per-installation credential are both required. Studio
+sessions with `system.manage` can read status. Only Owners can request
+repairs, restarts, logs, or mail relay changes; mutations require CSRF.
+The restricted protocol negotiates its version, advertises operations,
+and applies independent rate limits. The local administrator can rotate
+the credential; the Server reconnects after restart. See the
+[engineering contract](../tilecast-managed.md#restricted-server-protocol).
 
 ### Jobs and recovery
 
@@ -235,10 +241,10 @@ Server container is recreated.
    Compose SDK and compose-go, the Moby adapter, systemd integration, bbolt
    state, `tilecast-admin`, systemd units, Server `_FILE` secrets, and real
    Docker integration tests.
-2. **Distribution (this change).** nFPM Debian packages, the bootstrap
+2. **Distribution (done).** nFPM Debian packages, the bootstrap
    script, TUF metadata, Sigstore verification of Server images, and the
    first-run bootstrap credential.
-3. **Studio.** Server-to-Supervisor credential and socket, onboarding, System
+3. **Studio (this change).** Server-to-Supervisor credential and socket, onboarding, System
    settings, real progress, and configuration ownership.
 4. **Networking.** Avahi discovery, Caddy, Cloudflare Tunnel, existing proxies,
    mixed local and remote access, and transactional network changes.

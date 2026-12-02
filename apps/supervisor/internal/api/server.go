@@ -1,6 +1,6 @@
 // Package api is the Supervisor management protocol: JSON over HTTP on a
 // local Unix socket. tilecast-admin uses it today. The Server integration
-// uses the same protocol on a separate, narrower socket in a later phase.
+// uses the same protocol on a separate, narrower socket.
 //
 // The protocol exposes a closed set of operations. It has no endpoint that
 // runs a command, reads a host file, accepts a Compose document, names an
@@ -54,10 +54,16 @@ func NewServer(s *supervisor.Supervisor, authorizer Authorizer, logger *slog.Log
 
 // Serve accepts connections on listener until ctx ends.
 func (s *Server) Serve(ctx context.Context, listener net.Listener) error {
+	return serveHTTP(ctx, listener, s.Handler(), s.logger)
+}
+
+// serveHTTP serves handler on a Unix socket listener and records the
+// kernel peer credentials of each connection.
+func serveHTTP(ctx context.Context, listener net.Listener, handler http.Handler, logger *slog.Logger) error {
 	ctx, cancelServe := context.WithCancel(ctx)
 	defer cancelServe()
 	server := &http.Server{
-		Handler:           s.Handler(),
+		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		IdleTimeout:       60 * time.Second,
@@ -70,7 +76,7 @@ func (s *Server) Serve(ctx context.Context, listener net.Listener) error {
 			}
 			return context.WithValue(ctx, contextKey{}, peerResult{peer: peer})
 		},
-		ErrorLog: slog.NewLogLogger(s.logger.Handler(), slog.LevelWarn),
+		ErrorLog: slog.NewLogLogger(logger.Handler(), slog.LevelWarn),
 	}
 	shutdownDone := make(chan struct{})
 	go func() {
@@ -79,7 +85,7 @@ func (s *Server) Serve(ctx context.Context, listener net.Listener) error {
 		shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		if err := server.Shutdown(shutdown); err != nil {
-			s.logger.Warn("management API shutdown", "error", err)
+			logger.Warn("management API shutdown", "error", err)
 			_ = server.Close()
 		}
 	}()
@@ -107,6 +113,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /v1/jobs/{id}", s.getJob)
 	mux.HandleFunc("POST /v1/reconcile", s.reconcile)
 	mux.HandleFunc("POST /v1/setup-code", s.setupCode)
+	mux.HandleFunc("POST /v1/server-credential", s.rotateServerCredential)
 	mux.HandleFunc("POST /v1/services/{action}", s.serviceAction)
 	mux.HandleFunc("GET /v1/logs", s.logs)
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
@@ -207,7 +214,7 @@ func (s *Server) reconcile(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &body) {
 		return
 	}
-	job, err := s.supervisor.Reconcile(requesterOf(r))
+	job, err := s.supervisor.Reconcile(supervisor.Local(requesterOf(r)))
 	s.writeJob(w, job, err)
 }
 
@@ -227,6 +234,16 @@ func (s *Server) setupCode(w http.ResponseWriter, r *http.Request) {
 	default:
 		s.writeJob(w, state.Job{}, err)
 	}
+}
+
+// rotateServerCredential replaces the credential of the Server socket.
+func (s *Server) rotateServerCredential(w http.ResponseWriter, r *http.Request) {
+	var body emptyRequest
+	if !decode(w, r, &body) {
+		return
+	}
+	job, err := s.supervisor.RotateServerCredential(supervisor.Local(requesterOf(r)))
+	s.writeJob(w, job, err)
 }
 
 // ServiceRequest names managed services. An empty list selects all.
@@ -250,7 +267,7 @@ func (s *Server) serviceAction(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_request", "Too many services.")
 		return
 	}
-	job, err := s.supervisor.ServiceAction(action, requesterOf(r), body.Services)
+	job, err := s.supervisor.ServiceAction(action, supervisor.Local(requesterOf(r)), body.Services)
 	s.writeJob(w, job, err)
 }
 

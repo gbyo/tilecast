@@ -200,3 +200,64 @@ func TestReplaceIsLimitedToTheSetupCode(t *testing.T) {
 		t.Fatalf("Replace over a symlink: %v", err)
 	}
 }
+
+// Writers racing to create the same secret each use their own temporary
+// file: exactly one wins, every reader sees its value, and nothing is left
+// behind.
+func TestConcurrentEnsureKeepsOneValue(t *testing.T) {
+	store, dir := newStore(t)
+	const writers = 16
+	var wg sync.WaitGroup
+	created := make(chan bool, writers)
+	for range writers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			ok, err := store.Ensure(ServerCredential, 32)
+			if err != nil {
+				t.Error(err)
+			}
+			created <- ok
+		}()
+	}
+	wg.Wait()
+	close(created)
+	count := 0
+	for ok := range created {
+		if ok {
+			count++
+		}
+	}
+	if count != 1 {
+		t.Fatalf("%d writers created the secret, want 1", count)
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 || entries[0].Name() != ServerCredential {
+		t.Fatalf("directory holds %v", entries)
+	}
+}
+
+func TestRemoveOnlyOptionalSecrets(t *testing.T) {
+	store, _ := newStore(t)
+	if err := store.Put(SMTPPassword, []byte("mail")); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Remove(SMTPPassword); err != nil {
+		t.Fatal(err)
+	}
+	if store.Exists(SMTPPassword) {
+		t.Fatal("mail password still exists")
+	}
+	if err := store.Remove(SMTPPassword); err != nil {
+		t.Fatalf("removing an absent optional secret = %v", err)
+	}
+	if _, err := store.Ensure(PostgresPassword, 32); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Remove(PostgresPassword); err == nil {
+		t.Fatal("the database password was removable")
+	}
+}

@@ -36,6 +36,7 @@ func testSecrets() Secrets {
 		PostgresPassword:       strings.Repeat("ab", 32),
 		PresentationNetworkKey: strings.Repeat("cd", 32),
 		SetupCode:              []byte(`{"version":1,"sha256":"` + strings.Repeat("ef", 32) + `","issuedAt":"2026-12-01T12:00:00.123456789Z","expiresAt":"2026-12-02T12:00:00Z"}`),
+		ServerCredential:       strings.Repeat("9f", 32),
 	}
 }
 
@@ -304,9 +305,14 @@ func TestManagedLayoutMatchesTilecastContainer(t *testing.T) {
 	}
 }
 
+// mounts lists the data mounts. The read-only Server socket directory is
+// not data and has no counterpart in Tilecast Container.
 func mounts(service types.ServiceConfig) []string {
 	var out []string
 	for _, volume := range service.Volumes {
+		if volume.Type == types.VolumeTypeBind && volume.Target == ServerSocketTarget {
+			continue
+		}
 		out = append(out, volume.Source+":"+volume.Target)
 	}
 	return out
@@ -341,5 +347,172 @@ func TestSetupCodeReachesOnlyTheServer(t *testing.T) {
 	bad.SetupCode = []byte(`ABCD-EFGH-JKMN`)
 	if _, err := Render(context.Background(), testDesired(), bad, DefaultPolicy(), t.TempDir()); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("a plaintext code in place of the document: %v", err)
+	}
+}
+
+func TestServerSocketDirectoryIsTheOnlyHostMount(t *testing.T) {
+	project, err := Render(context.Background(), testDesired(), testSecrets(), DefaultPolicy(), t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var binds []types.ServiceVolumeConfig
+	for name, service := range project.Services {
+		for _, volume := range service.Volumes {
+			if volume.Type == types.VolumeTypeBind {
+				if name != ServiceServer {
+					t.Fatalf("%s has a bind mount %+v", name, volume)
+				}
+				binds = append(binds, volume)
+			}
+		}
+	}
+	if len(binds) != 1 || binds[0].Source != DefaultServerSocketDir || binds[0].Target != ServerSocketTarget || !binds[0].ReadOnly {
+		t.Fatalf("bind mounts = %+v", binds)
+	}
+	server := project.Services[ServiceServer]
+	if got := server.Environment["TILECAST_SUPERVISOR_SOCKET"]; got == nil || *got != ServerSocketTarget+"/server.sock" {
+		t.Fatalf("socket variable = %v", got)
+	}
+	if server.Labels[ServerSecretsLabel] == "" || strings.Contains(server.Labels[ServerSecretsLabel], strings.Repeat("9f", 4)) {
+		t.Fatalf("secrets label = %q", server.Labels[ServerSecretsLabel])
+	}
+
+	cases := map[string]func(*types.Project){
+		"writable socket mount": func(p *types.Project) { mutateServerBind(p, func(v *types.ServiceVolumeConfig) { v.ReadOnly = false }) },
+		"another host path": func(p *types.Project) {
+			mutateServerBind(p, func(v *types.ServiceVolumeConfig) { v.Source = "/run/tilecast" })
+		},
+		"docker socket": func(p *types.Project) {
+			mutateServerBind(p, func(v *types.ServiceVolumeConfig) { v.Source = "/var/run" })
+		},
+		"another target": func(p *types.Project) {
+			mutateServerBind(p, func(v *types.ServiceVolumeConfig) { v.Target = "/data/socket" })
+		},
+		"propagation": func(p *types.Project) {
+			mutateServerBind(p, func(v *types.ServiceVolumeConfig) { v.Bind = &types.ServiceVolumeBind{Propagation: "rshared"} })
+		},
+		"relabel": func(p *types.Project) {
+			mutateServerBind(p, func(v *types.ServiceVolumeConfig) { v.Bind = &types.ServiceVolumeBind{SELinux: "z"} })
+		},
+		"postgres bind": func(p *types.Project) {
+			postgres := p.Services[ServicePostgres]
+			postgres.Volumes = append(postgres.Volumes, types.ServiceVolumeConfig{Type: types.VolumeTypeBind, Source: DefaultServerSocketDir, Target: ServerSocketTarget, ReadOnly: true})
+			p.Services[ServicePostgres] = postgres
+		},
+		"second bind": func(p *types.Project) {
+			server := p.Services[ServiceServer]
+			server.Volumes = append(server.Volumes, types.ServiceVolumeConfig{Type: types.VolumeTypeBind, Source: "/etc/tilecast", Target: "/etc/tilecast", ReadOnly: true})
+			p.Services[ServiceServer] = server
+		},
+	}
+	for name, mutate := range cases {
+		t.Run(name, func(t *testing.T) {
+			project, err := Render(context.Background(), testDesired(), testSecrets(), DefaultPolicy(), t.TempDir())
+			if err != nil {
+				t.Fatal(err)
+			}
+			mutate(project)
+			if err := CheckProject(project, testDesired(), DefaultPolicy()); err == nil {
+				t.Fatal("policy accepted the project")
+			}
+		})
+	}
+}
+
+func mutateServerBind(project *types.Project, change func(*types.ServiceVolumeConfig)) {
+	server := project.Services[ServiceServer]
+	for i := range server.Volumes {
+		if server.Volumes[i].Type == types.VolumeTypeBind {
+			change(&server.Volumes[i])
+		}
+	}
+	project.Services[ServiceServer] = server
+}
+
+func TestCheckServerSocketDir(t *testing.T) {
+	admin := "/run/tilecast/supervisor.sock"
+	for _, dir := range []string{"", "/run/tilecast/server", "/var/lib/tilecast/server-socket"} {
+		if err := CheckServerSocketDir(dir, admin); err != nil {
+			t.Errorf("%q refused: %v", dir, err)
+		}
+	}
+	for _, dir := range []string{"/run/tilecast", "/run", "/", "run/tilecast/server", "/run/tilecast/server/", "/run/tilecast/../tilecast/server"} {
+		if err := CheckServerSocketDir(dir, admin); err == nil {
+			t.Errorf("%q accepted", dir)
+		}
+	}
+	if err := CheckServerSocketDir("/run/tilecast/server", "/run/tilecast/server/admin.sock"); err == nil {
+		t.Error("a directory that holds the management socket was accepted")
+	}
+}
+
+func TestEmailSettingsRenderAsTypedValues(t *testing.T) {
+	desired := testDesired()
+	desired.Email = &EmailSettings{Host: "smtp.example.org", Port: 587, Username: "signage", TLS: EmailTLSStartTLS, PasswordSet: true}
+	secrets := testSecrets()
+	secrets.SMTPPassword = "correct horse"
+	project, err := Render(context.Background(), desired, secrets, DefaultPolicy(), t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := project.Services[ServiceServer]
+	for key, want := range map[string]string{
+		"TILECAST_SMTP_HOST": "smtp.example.org", "TILECAST_SMTP_PORT": "587", "TILECAST_SMTP_USERNAME": "signage",
+		"TILECAST_SMTP_TLS": "starttls", "TILECAST_SMTP_PASSWORD_FILE": "/run/secrets/smtp_password",
+	} {
+		if got := server.Environment[key]; got == nil || *got != want {
+			t.Errorf("%s = %v, want %s", key, got, want)
+		}
+	}
+	for key, value := range server.Environment {
+		if value != nil && strings.Contains(*value, "correct horse") {
+			t.Fatalf("%s carries the mail password", key)
+		}
+	}
+	withPassword := server.Labels[ServerSecretsLabel]
+
+	desired.Email.PasswordSet = false
+	secrets.SMTPPassword = ""
+	project, err = Render(context.Background(), desired, secrets, DefaultPolicy(), t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	server = project.Services[ServiceServer]
+	if _, ok := project.Secrets["smtp_password"]; ok || server.Environment["TILECAST_SMTP_PASSWORD_FILE"] != nil {
+		t.Fatal("an unused mail password is still referenced")
+	}
+	if server.Labels[ServerSecretsLabel] == withPassword {
+		t.Fatal("removing the mail password did not change the secrets label")
+	}
+
+	desired.Email.PasswordSet = true
+	if _, err := Render(context.Background(), desired, secrets, DefaultPolicy(), t.TempDir()); err == nil {
+		t.Fatal("a missing mail password secret was accepted")
+	}
+}
+
+func TestEmailSettingsValidation(t *testing.T) {
+	valid := EmailSettings{Host: "mail.example.org", Port: 465, TLS: EmailTLSImplicit}
+	if err := valid.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	for name, change := range map[string]func(*EmailSettings){
+		"scheme":                func(e *EmailSettings) { e.Host = "smtp://mail.example.org" },
+		"port in host":          func(e *EmailSettings) { e.Host = "mail.example.org:25" },
+		"newline in host":       func(e *EmailSettings) { e.Host = "mail.example.org\nTILECAST_X=1" },
+		"newline in username":   func(e *EmailSettings) { e.Username = "a\nb" },
+		"port":                  func(e *EmailSettings) { e.Port = 0 },
+		"tls":                   func(e *EmailSettings) { e.TLS = "ssl" },
+		"plaintext over tls":    func(e *EmailSettings) { e.AllowPlaintextAuth = true },
+		"password without user": func(e *EmailSettings) { e.PasswordSet = true },
+	} {
+		settings := valid
+		change(&settings)
+		if err := settings.Validate(); err == nil {
+			t.Errorf("%s: accepted %+v", name, settings)
+		}
+	}
+	if err := ValidateEmailPassword("line\nbreak"); err == nil {
+		t.Error("a multi-line password was accepted")
 	}
 }

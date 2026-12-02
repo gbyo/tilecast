@@ -20,7 +20,7 @@ import (
 
 func TestReconcileCommitsAKnownGoodGeneration(t *testing.T) {
 	fixture := supervisortest.New(t)
-	job, err := fixture.Supervisor.Reconcile("test")
+	job, err := fixture.Supervisor.Reconcile(supervisor.Local("test"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +58,7 @@ func TestReconcileCommitsAKnownGoodGeneration(t *testing.T) {
 func TestFailedApplyIsNotKnownGood(t *testing.T) {
 	fixture := supervisortest.New(t)
 	fixture.Engine.ApplyErr = errors.New("image pull failed")
-	job, err := fixture.Supervisor.Reconcile("test")
+	job, err := fixture.Supervisor.Reconcile(supervisor.Local("test"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -78,7 +78,7 @@ func TestFailedApplyIsNotKnownGood(t *testing.T) {
 func TestForeignContainersBlockChanges(t *testing.T) {
 	fixture := supervisortest.New(t)
 	fixture.Engine.Foreign = []string{"abc123"}
-	job, err := fixture.Supervisor.Reconcile("test")
+	job, err := fixture.Supervisor.Reconcile(supervisor.Local("test"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,16 +98,16 @@ func TestForeignContainersBlockChanges(t *testing.T) {
 func TestOneMaintenanceJobAtATime(t *testing.T) {
 	fixture := supervisortest.New(t)
 	fixture.Engine.Block = make(chan struct{})
-	first, err := fixture.Supervisor.Reconcile("test")
+	first, err := fixture.Supervisor.Reconcile(supervisor.Local("test"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := fixture.Supervisor.ServiceAction(supervisor.JobRestart, "test", nil); !errors.Is(err, jobs.ErrBusy) {
+	if _, err := fixture.Supervisor.ServiceAction(supervisor.JobRestart, supervisor.Local("test"), nil); !errors.Is(err, jobs.ErrBusy) {
 		t.Fatalf("second job = %v, want ErrBusy", err)
 	}
 	close(fixture.Engine.Block)
 	fixture.WaitJob(t, first.ID)
-	job, err := fixture.Supervisor.ServiceAction(supervisor.JobRestart, "test", []string{"server"})
+	job, err := fixture.Supervisor.ServiceAction(supervisor.JobRestart, supervisor.Local("test"), []string{"server"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,17 +121,17 @@ func TestOneMaintenanceJobAtATime(t *testing.T) {
 
 func TestServiceActionsAreClosed(t *testing.T) {
 	fixture := supervisortest.New(t)
-	if _, err := fixture.Supervisor.ServiceAction(supervisor.JobStop, "test", []string{"unrelated-app"}); !errors.Is(err, runtime.ErrNotManaged) {
+	if _, err := fixture.Supervisor.ServiceAction(supervisor.JobStop, supervisor.Local("test"), []string{"unrelated-app"}); !errors.Is(err, runtime.ErrNotManaged) {
 		t.Fatalf("unknown service = %v", err)
 	}
-	if _, err := fixture.Supervisor.ServiceAction("exec", "test", nil); err == nil {
+	if _, err := fixture.Supervisor.ServiceAction("exec", supervisor.Local("test"), nil); err == nil {
 		t.Fatal("unknown action was accepted")
 	}
 }
 
 func TestStartRequiresSecretsButStopAndRestartDoNot(t *testing.T) {
 	fixture := supervisortest.New(t)
-	start, err := fixture.Supervisor.ServiceAction(supervisor.JobStart, "test", []string{"postgres"})
+	start, err := fixture.Supervisor.ServiceAction(supervisor.JobStart, supervisor.Local("test"), []string{"postgres"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -142,7 +142,7 @@ func TestStartRequiresSecretsButStopAndRestartDoNot(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, action := range []string{supervisor.JobStop, supervisor.JobRestart} {
-		job, err := fixture.Supervisor.ServiceAction(action, "test", []string{"postgres"})
+		job, err := fixture.Supervisor.ServiceAction(action, supervisor.Local("test"), []string{"postgres"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -150,14 +150,14 @@ func TestStartRequiresSecretsButStopAndRestartDoNot(t *testing.T) {
 			t.Fatalf("%s job = %+v", action, final)
 		}
 	}
-	job, err := fixture.Supervisor.ServiceAction(supervisor.JobStart, "test", []string{"postgres"})
+	job, err := fixture.Supervisor.ServiceAction(supervisor.JobStart, supervisor.Local("test"), []string{"postgres"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if final := fixture.WaitJob(t, job.ID); final.Status != state.JobFailed || final.Error == nil || final.Error.Code != "render_failed" {
 		t.Fatalf("start without secret = %+v", final)
 	}
-	job, err = fixture.Supervisor.Reconcile("test")
+	job, err = fixture.Supervisor.Reconcile(supervisor.Local("test"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -181,7 +181,7 @@ func TestStatusReportsIssuesWhileServerIsDown(t *testing.T) {
 	if status.Deployment == nil || status.Deployment.ServerVersion != "0.27.0" {
 		t.Fatalf("deployment = %+v", status.Deployment)
 	}
-	job, _ := fixture.Supervisor.Reconcile("test")
+	job, _ := fixture.Supervisor.Reconcile(supervisor.Local("test"))
 	fixture.WaitJob(t, job.ID)
 	for _, issue := range fixture.Supervisor.Status(context.Background()).Issues {
 		if keys[issue.Key] && (strings.HasPrefix(issue.Key, "service-missing-") || issue.Key == "server-not-ready") {
@@ -219,7 +219,7 @@ func TestRecoverWaitsForBusyMaintenanceSlot(t *testing.T) {
 		t.Fatal(err)
 	}
 	fixture.Engine.Block = make(chan struct{})
-	first, err := fixture.Supervisor.Reconcile("test")
+	first, err := fixture.Supervisor.Reconcile(supervisor.Local("test"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -319,7 +319,7 @@ func TestRecoveryRetryRespectsOperatorStop(t *testing.T) {
 		case <-time.After(10 * time.Millisecond):
 		}
 	}
-	job, err := fixture.Supervisor.ServiceAction(supervisor.JobStop, "test", nil)
+	job, err := fixture.Supervisor.ServiceAction(supervisor.JobStop, supervisor.Local("test"), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

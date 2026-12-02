@@ -22,53 +22,130 @@ import (
 	"github.com/coreos/go-systemd/v22/dbus"
 )
 
-// Listener returns the management socket. When systemd passed a socket
-// through socket activation, the Supervisor uses it and systemd owns its
-// permissions. Otherwise the Supervisor creates the socket with mode 0660
-// and the administration group.
-func Listener(path, group string) (net.Listener, bool, error) {
-	listeners, err := activation.Listeners()
+// Socket names that the socket units pass with FileDescriptorName.
+const (
+	AdminSocketName  = "admin"
+	ServerSocketName = "server"
+)
+
+// SocketSpec describes one Unix socket the Supervisor serves.
+type SocketSpec struct {
+	// Name is the FileDescriptorName of the socket unit.
+	Name string
+	// Unit is the socket unit; systemd uses it as the name when the unit
+	// sets no FileDescriptorName.
+	Unit string
+	Path string
+	// Group, or GID when Group is empty, owns the socket created without
+	// socket activation. Mode is its permission.
+	Group string
+	GID   int
+	Mode  os.FileMode
+	// DirMode is the mode of a directory the Supervisor creates.
+	DirMode os.FileMode
+	// Optional permits systemd activation without this listener. Direct
+	// runs still create every configured listener.
+	Optional bool
+}
+
+// Listeners returns listeners in spec order, omitting missing optional
+// sockets during activation. systemd owns activated socket permissions;
+// only direct runs create sockets. activated reports whether any socket
+// came from systemd.
+func Listeners(specs ...SocketSpec) ([]net.Listener, bool, error) {
+	named, err := activation.ListenersWithNames()
 	if err != nil {
 		return nil, false, fmt.Errorf("read activated sockets: %w", err)
 	}
-	for _, listener := range listeners {
-		if listener != nil && listener.Addr().Network() == "unix" {
-			return listener, true, nil
-		}
-	}
+	return listenersForActivation(named, specs...)
+}
 
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return nil, false, fmt.Errorf("create socket directory: %w", err)
-	}
-	if info, err := os.Lstat(path); err == nil {
-		// Remove only a stale socket. A symbolic link or a regular file at
-		// the path is left in place and reported.
-		if info.Mode()&fs.ModeSocket == 0 {
-			return nil, false, fmt.Errorf("%s exists and is not a socket", path)
+func listenersForActivation(named map[string][]net.Listener, specs ...SocketSpec) ([]net.Listener, bool, error) {
+	activated := len(named) > 0
+	listeners := make([]net.Listener, 0, len(specs))
+	fail := func(err error) ([]net.Listener, bool, error) {
+		for _, listener := range listeners {
+			listener.Close()
 		}
-		if err := os.Remove(path); err != nil {
-			return nil, false, fmt.Errorf("remove stale socket: %w", err)
+		return nil, false, err
+	}
+	for _, spec := range specs {
+		if listener := activatedListener(named, spec); listener != nil {
+			listeners = append(listeners, listener)
+			continue
 		}
+		if activated {
+			if spec.Optional {
+				continue
+			}
+			return fail(fmt.Errorf("required activated socket %s is missing", spec.Name))
+		}
+		listener, err := createListener(spec)
+		if err != nil {
+			return fail(err)
+		}
+		listeners = append(listeners, listener)
 	}
-	listener, err := net.ListenUnix("unix", &net.UnixAddr{Name: path, Net: "unix"})
-	if err != nil {
-		return nil, false, fmt.Errorf("listen on %s: %w", path, err)
-	}
-	listener.SetUnlinkOnClose(true)
-	if err := os.Chmod(path, 0o660); err != nil {
-		listener.Close()
-		return nil, false, fmt.Errorf("protect socket: %w", err)
-	}
-	if group != "" {
-		if resolved, err := user.LookupGroup(group); err == nil {
-			gid, _ := strconv.Atoi(resolved.Gid)
-			if err := os.Chown(path, -1, gid); err != nil && os.Geteuid() == 0 {
-				listener.Close()
-				return nil, false, fmt.Errorf("set socket group: %w", err)
+	return listeners, activated, nil
+}
+
+func activatedListener(named map[string][]net.Listener, spec SocketSpec) net.Listener {
+	for _, name := range []string{spec.Name, spec.Unit} {
+		for _, listener := range named[name] {
+			if listener != nil && listener.Addr().Network() == "unix" {
+				return listener
 			}
 		}
 	}
-	return listener, false, nil
+	return nil
+}
+
+func createListener(spec SocketSpec) (net.Listener, error) {
+	dirMode := spec.DirMode
+	if dirMode == 0 {
+		dirMode = 0o755
+	}
+	if err := os.MkdirAll(filepath.Dir(spec.Path), dirMode); err != nil {
+		return nil, fmt.Errorf("create socket directory: %w", err)
+	}
+	if info, err := os.Lstat(spec.Path); err == nil {
+		// Remove only a stale socket. A symbolic link or a regular file at
+		// the path is left in place and reported.
+		if info.Mode()&fs.ModeSocket == 0 {
+			return nil, fmt.Errorf("%s exists and is not a socket", spec.Path)
+		}
+		if err := os.Remove(spec.Path); err != nil {
+			return nil, fmt.Errorf("remove stale socket: %w", err)
+		}
+	}
+	listener, err := net.ListenUnix("unix", &net.UnixAddr{Name: spec.Path, Net: "unix"})
+	if err != nil {
+		return nil, fmt.Errorf("listen on %s: %w", spec.Path, err)
+	}
+	listener.SetUnlinkOnClose(true)
+	mode := spec.Mode
+	if mode == 0 {
+		mode = 0o660
+	}
+	if err := os.Chmod(spec.Path, mode); err != nil {
+		listener.Close()
+		return nil, fmt.Errorf("protect socket: %w", err)
+	}
+	gid := -1
+	if spec.Group != "" {
+		if resolved, err := user.LookupGroup(spec.Group); err == nil {
+			gid, _ = strconv.Atoi(resolved.Gid)
+		}
+	} else if spec.GID > 0 {
+		gid = spec.GID
+	}
+	if gid >= 0 {
+		if err := os.Chown(spec.Path, -1, gid); err != nil && os.Geteuid() == 0 {
+			listener.Close()
+			return nil, fmt.Errorf("set socket group: %w", err)
+		}
+	}
+	return listener, nil
 }
 
 // Ready tells systemd that the Supervisor accepts requests.

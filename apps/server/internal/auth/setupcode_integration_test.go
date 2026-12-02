@@ -71,6 +71,14 @@ func TestSetupCodeGatesFirstOwner(t *testing.T) {
 	if required, err := service.SetupRequired(ctx); err != nil || !required {
 		t.Fatalf("setup must still be open: %v %v", required, err)
 	}
+	// Studio checks the code before it asks for the account. The check does
+	// not consume the code, and a wrong code counts toward the lockout.
+	if err := service.VerifySetupCode(ctx, "k7qm 4rtx 9wzc"); err != nil {
+		t.Fatalf("verify correct code: %v", err)
+	}
+	if err := service.VerifySetupCode(ctx, "AAAA-AAAA-AAAA"); !errors.Is(err, auth.ErrSetupCodeInvalid) {
+		t.Fatalf("verify wrong code: %v", err)
+	}
 
 	var wg sync.WaitGroup
 	results := make([]error, 4)
@@ -122,5 +130,8 @@ func TestSetupCodeGatesFirstOwner(t *testing.T) {
 	service.RequireSetupCode(expired)
 	if _, err := service.Setup(ctx, input("late", "K7QM-4RTX-9WZC")); !errors.Is(err, auth.ErrSetupComplete) {
 		t.Fatalf("expired code after setup: %v", err)
+	}
+	if err := service.VerifySetupCode(ctx, "K7QM-4RTX-9WZC"); !errors.Is(err, auth.ErrSetupComplete) {
+		t.Fatalf("verify after setup: %v", err)
 	}
 }

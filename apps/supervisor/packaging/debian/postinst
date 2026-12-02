@@ -13,9 +13,9 @@ configure)
 		systemd-sysusers /usr/lib/sysusers.d/tilecast.conf
 		systemd-tmpfiles --create /usr/lib/tmpfiles.d/tilecast.conf
 		systemctl daemon-reload
-		systemctl enable tilecast-supervisor.socket tilecast-supervisor.service >/dev/null
+		systemctl enable tilecast-supervisor.socket tilecast-supervisor-server.socket tilecast-supervisor.service >/dev/null
 		if [ -f /var/lib/tilecast/supervisor.db ]; then
-			systemctl restart tilecast-supervisor.socket tilecast-supervisor.service
+			systemctl restart tilecast-supervisor.socket tilecast-supervisor-server.socket tilecast-supervisor.service
 		fi
 	else
 		echo "tilecast-supervisor: systemd is not running; enable tilecast-supervisor.socket and tilecast-supervisor.service when it is." >&2

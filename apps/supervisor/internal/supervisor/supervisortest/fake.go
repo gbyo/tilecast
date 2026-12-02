@@ -35,6 +35,8 @@ type Engine struct {
 	Running     bool
 	Block       chan struct{}
 	InfoError   error
+	// ApplyHook can fail an apply for a given project.
+	ApplyHook func(*types.Project) error
 }
 
 func (e *Engine) record(call string) {
@@ -74,15 +76,23 @@ func (e *Engine) Apply(ctx context.Context, project *types.Project, progress run
 	}
 	progress.Resource("Container tilecast-server-1", "", "Started", "", "Done", 100)
 	e.mu.Lock()
-	defer e.mu.Unlock()
 	err := e.ApplyErr
 	if len(e.ApplyErrors) > 0 {
 		err = e.ApplyErrors[0]
 		e.ApplyErrors = e.ApplyErrors[1:]
 	}
+	hook := e.ApplyHook
+	e.mu.Unlock()
 	if err != nil {
 		return err
 	}
+	if hook != nil {
+		if err := hook(project); err != nil {
+			return err
+		}
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
 	e.Running = true
 	return nil
 }
@@ -125,6 +135,19 @@ func (e *Engine) Logs(_ context.Context, _, service string, _ runtime.LogOptions
 	}
 	_, err := fmt.Fprintf(w, "%s log line\n", service)
 	return err
+}
+
+func (e *Engine) Usage(context.Context, string) ([]runtime.ServiceUsage, error) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if !e.Running {
+		return []runtime.ServiceUsage{}, nil
+	}
+	cpu := 3.5
+	return []runtime.ServiceUsage{
+		{Service: "postgres", MemoryBytes: 64 << 20, MemoryLimitBytes: 4 << 30},
+		{Service: "server", CPUPercent: &cpu, MemoryBytes: 180 << 20, MemoryLimitBytes: 4 << 30},
+	}, nil
 }
 
 func (e *Engine) ProjectContainers(context.Context, string) ([]string, []string, error) {

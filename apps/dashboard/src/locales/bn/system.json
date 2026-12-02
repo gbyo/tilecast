@@ -1,0 +1,587 @@
+{
+  "common": {
+    "ownerOnly": "শুধু একজন মালিক এটি করতে পারেন।",
+    "refresh": "রিফ্রেশ করুন",
+    "dismiss": "বন্ধ করুন",
+    "unavailable": "এই ইনস্টলেশনে এখন উপলব্ধ নয়।"
+  },
+  "connection": {
+    "reconnecting": {
+      "title": "Tilecast-এর সঙ্গে পুনরায় সংযোগ হচ্ছে",
+      "description": "Tilecast পুনরায় চালু হচ্ছে বা সাময়িকভাবে অপ্রাপ্য। ফিরে এলে এই পৃষ্ঠা আপডেট হবে। স্ক্রিনে কনটেন্ট চলতে থাকবে।"
+    },
+    "failed": "সিস্টেম তথ্য পাওয়া যায় না",
+    "unavailable": {
+      "title": "সিস্টেম ব্যবস্থাপনা বর্তমানে অপ্রাপ্য",
+      "description": "Tilecast চলছে, কিন্তু Studio হোস্টে Tilecast Supervisor-এর সঙ্গে সংযোগ করতে পারছে না। সংযোগ ফিরলে অবস্থা, মেরামত ও ইনস্টলেশন সেটিংস আবার পাওয়া যাবে। সমস্যা থাকলে হোস্টে sudo tilecast-admin status চালান।"
+    },
+    "rejected": {
+      "title": "সুপারভাইজার এই সার্ভারটিকে গ্রহণ করেনি",
+      "description": "Tilecast চলছে, কিন্তু Supervisor এই Server-এর ক্রেডেনশিয়াল গ্রহণ করেনি। সংযোগ ফেরাতে হোস্টে sudo tilecast-admin repair চালান।"
+    },
+    "incompatible": {
+      "title": "সুপারভাইজার আপডেট করতে হবে",
+      "description": "এই হোস্টে Tilecast Supervisor-এর ব্যবস্থাপনা প্রোটোকল Tilecast-এর এই সংস্করণের থেকে আলাদা। Tilecast চলতে থাকবে; Studio থেকে ইনস্টলেশন পরিচালনা করতে Supervisor ও Tilecast একসঙ্গে আপডেট করুন।"
+    },
+    "state": {
+      "connected": "সংযুক্ত",
+      "unavailable": "সংযোগ নেই",
+      "incompatible": "আপডেট প্রয়োজন"
+    }
+  },
+  "health": {
+    "healthy": {
+      "title": "Tilecast সাধারণভাবে চলছে",
+      "managed": "সব পরিষেবা চালু আছে এবং Supervisor কোনো সমস্যার কথা জানায়নি।",
+      "container": "সার্ভার, তার ডেটাবেস এবং মিডিয়া স্টোরেজ কাজ করছে।"
+    },
+    "attention": {
+      "title": "Tilecast-এর দিকে নজর দেওয়া প্রয়োজন",
+      "managed": "Tilecast চলছে। নিচের বিষয়গুলো পর্যালোচনা করুন।",
+      "container": "Tilecast চলছে। নিচের বিষয়গুলো পর্যালোচনা করুন।"
+    },
+    "critical": {
+      "title": "Tilecast একটি সমস্যা আছে",
+      "managed": "Tilecast-এর একটি অংশ কাজ করছে না। সমস্যা ও সমাধান জানতে ডায়াগনস্টিকস ও মেরামত দেখুন।",
+      "container": "Tilecast-এর একটি অংশ কাজ করছে না। ডেটাবেস ও মিডিয়া স্টোরেজ পরীক্ষা করুন।"
+    },
+    "unknown": {
+      "title": "ইনস্টলেশন অবস্থা পাওয়া যায় না",
+      "managed": "Tilecast চলছে, কিন্তু Supervisor ইনস্টলেশনের অবস্থা জানায়নি।",
+      "container": "Tilecast চলছে, কিন্তু এর অবস্থা জানা যায়নি।"
+    }
+  },
+  "overview": {
+    "maintenanceTitle": "রক্ষণাবেক্ষণ চলছে",
+    "maintenanceHint": "স্ক্রিনে কনটেন্ট চলতে থাকবে। Tilecast পুনরায় চালু হলে Studio সাময়িকভাবে বিচ্ছিন্ন হতে পারে।",
+    "issuesTitle_one": "{{count}}টি বিষয়ে নজর দিতে হবে",
+    "issuesTitle_other": "{{count}}টি বিষয়ে নজর দিতে হবে",
+    "reviewIssues": "পর্যালোচনা করুন",
+    "installationTitle": "ইনস্টলেশন",
+    "servicesTitle": "পরিষেবা",
+    "servicesHint": "Studio ও স্ক্রিন চালানোর জন্য প্রয়োজনীয় পরিষেবাগুলো।",
+    "storageTitle": "স্টোরেজ",
+    "openStorage": "বিবরণ"
+  },
+  "method": {
+    "managed": "Tilecast Managed",
+    "managedHint": "Tilecast Supervisor হোস্টে এই ইনস্টলেশন চালায়, পরীক্ষা করে ও মেরামত করে।",
+    "container": "Tilecast Container",
+    "containerHint": "আপনি নিজের কনটেইনার সেটআপে Tilecast চালান এবং কনফিগারেশন পরিচালনা করেন।"
+  },
+  "facts": {
+    "method": "ইনস্টলেশন পদ্ধতি",
+    "version": "Tilecast সংস্করণ",
+    "channel": "রিলিজ চ্যানেল",
+    "verification": "রিলিজ যাচাই",
+    "supervisorVersion": "Supervisor-এর সংস্করণ",
+    "uptime": "চলমান সময়"
+  },
+  "release": {
+    "verified": "যাচাই করা হয়েছে",
+    "unverified": "যাচাই করা হয়নি",
+    "notApplicable": "আপনার দ্বারা পরিচালিত",
+    "unknown": "অজানা",
+    "verifiedAt": "স্বাক্ষরিত রিলিজ মেটাডেটা ও ইমেজের সত্যায়ন {{date}}-এ যাচাই করা হয়েছে।",
+    "notApplicableHint": "Tilecast Container আপনার নির্বাচিত ইমেজ ব্যবহার করে। ডাউনলোডের সময় স্বাক্ষর যাচাই করুন।",
+    "unverifiedHint": "এই ইনস্টলেশনে ডেভেলপমেন্ট ইমেজ চলছে, যা স্বাক্ষরিত রিলিজ মেটাডেটা দিয়ে যাচাই করা হয়নি।",
+    "channels": {
+      "stable": "স্থিতিশীল",
+      "beta": "বিটা",
+      "development": "ডেভেলপমেন্ট"
+    }
+  },
+  "services": {
+    "server": "Tilecast Server",
+    "database": "ডেটাবেস",
+    "media": "মিডিয়া প্রক্রিয়াকরণ",
+    "supervisor": "Tilecast Supervisor",
+    "states": {
+      "running": "চলছে",
+      "ready": "প্রস্তুত",
+      "unavailable": "পাওয়া যায় না"
+    }
+  },
+  "issues": {
+    "title": "সমস্যা",
+    "hint": "হোস্টে Supervisor যে সমস্যাগুলো শনাক্ত করেছে, সেগুলোর অর্থ ও সমাধান।",
+    "loading": "সমস্যা পরীক্ষা করা হচ্ছে…",
+    "unavailable": "Supervisor-এর সঙ্গে সংযোগ না থাকলে এটি অপ্রাপ্য।",
+    "noneTitle": "কোনো সমস্যা নেই",
+    "noneDescription": "Supervisor পরিষেবা, স্টোরেজ ও ইনস্টল করা রিলিজ পরীক্ষা করেছে।",
+    "since": "{{date}} থেকে",
+    "why": "কেন এটি গুরুত্বপূর্ণ",
+    "availability": "Tilecast",
+    "whatToDo": "কী করবেন",
+    "unknownImpact": "Supervisor এমন একটি সমস্যার কথা জানিয়েছে যার বিবরণ Studio-এর এই সংস্করণে নেই।",
+    "unknownAction": "বিস্তারিত জানতে হোস্টে sudo tilecast-admin doctor চালান।",
+    "impact": {
+      "running": "চলতে থাকে",
+      "degraded": "সীমিত কার্যকারিতা",
+      "down": "পাওয়া যায় না"
+    },
+    "deploymentMissing": {
+      "title": "ইনস্টলেশন কনফিগার করা হয়নি",
+      "impact": "Tilecast চালানোর কনফিগারেশন Supervisor-এর কাছে নেই।",
+      "action": "হোস্টে Tilecast Managed ইনস্টলার আবার চালান। বিদ্যমান ডেটা সংরক্ষিত থাকবে।"
+    },
+    "secretsUnavailable": {
+      "title": "ইনস্টলেশনের একটি সুরক্ষিত ফাইল অনুপস্থিত",
+      "impact": "Tilecast ডেটাবেস পাসওয়ার্ড এবং অন্যান্য সুরক্ষিত ফাইল ছাড়া আবার শুরু করতে পারে না।",
+      "action": "পুনরুদ্ধারের কপি থেকে /etc/tilecast/secrets-এর ফাইলগুলো পুনরুদ্ধার করুন। Tilecast নিজে থেকে সেগুলো কখনো প্রতিস্থাপন করে না।"
+    },
+    "runtimeUnavailable": {
+      "title": "কন্টেইনার রানটাইম সাড়া দিচ্ছে না",
+      "impact": "কন্টেইনার রানটাইম সাড়া না দেওয়া পর্যন্ত Supervisor Tilecast পরীক্ষা বা মেরামত করতে পারবে না।",
+      "action": "হোস্টে Docker সেবা পরীক্ষা করুন, যেমন sudo systemctl status docker চালিয়ে।"
+    },
+    "runtimeUnsupported": {
+      "title": "কন্টেইনার রানটাইমের সংস্করণ অনেক পুরোনো",
+      "impact": "এই সংস্করণের সাথে সমাধান এবং আপডেট কাজ করতে পারে না।",
+      "action": "হোস্টে Docker সংস্করণ 25 বা পরবর্তীতে আপডেট করুন।"
+    },
+    "serviceMissing": {
+      "title": "{{service}} ইনস্টল করা হয় না",
+      "impact": "হোস্টে Tilecast-এর একটি উপাদান অনুপস্থিত।",
+      "action": "পরিষেবা পুনরায় তৈরি ও তার ডেটা সংরক্ষণ করতে মেরামত শুরু করুন।"
+    },
+    "serviceStopped": {
+      "title": "{{service}} বন্ধ রয়েছে",
+      "impact": "পরিষেবা বন্ধ থাকলে Studio ও স্ক্রিনগুলো আপডেট নাও পেতে পারে।",
+      "action": "পরিষেবা পুনরায় চালু করতে মেরামত শুরু করুন।"
+    },
+    "serviceRestarting": {
+      "title": "{{service}} বারবার পুনরায় চালু হচ্ছে",
+      "impact": "পরিষেবাটি চালু হয়ে আবার বন্ধ হচ্ছে, ফলে Tilecast মাঝে মাঝে অপ্রাপ্য হতে পারে।",
+      "action": "নিচের লগ দেখুন, তারপর মেরামত শুরু করুন। সমস্যা থাকলে হোস্টে sudo tilecast-admin doctor চালান।"
+    },
+    "serviceUnhealthy": {
+      "title": "{{service}} ঠিকমতো সাড়া দিচ্ছে না",
+      "impact": "পরিষেবা চলছে, তবে স্বাস্থ্য পরীক্ষায় উত্তীর্ণ হয়নি।",
+      "action": "সেবাটি পুনরায় চালু করুন। সমস্যা না মিটলে মেরামত শুরু করুন।"
+    },
+    "serverNotReady": {
+      "title": "Tilecast Server প্রস্তুত নয়",
+      "impact": "সার্ভার প্রস্তুত না হওয়া পর্যন্ত স্ক্রিন নতুন কনটেন্ট নাও পেতে পারে।",
+      "action": "সার্ভার পুনরায় চালু করুন। সমস্যার সমাধান না হলে মেরামত শুরু করুন।"
+    },
+    "projectConflict": {
+      "title": "এই হোস্টে আরেকটি Tilecast ইনস্টলেশন আছে",
+      "impact": "অন্য কনটেইনারগুলো Tilecast নাম ব্যবহার করছে। Supervisor সেগুলো পরিচালনা করে না, তাই কোনো পরিবর্তন করবে না।",
+      "action": "অন্য ইনস্টলেশন সরান অথবা মাইগ্রেশন উপলভ্য হলে Tilecast Managed-এ স্থানান্তর করুন।"
+    },
+    "lowDisk": {
+      "title": "স্টোরেজে জায়গা কম",
+      "impact": "মাত্র {{free}} খালি আছে। আপলোড, ব্যাকআপ ও আপডেটের জন্য জায়গা দরকার।",
+      "action": "পুরোনো ব্যাকআপ বা অব্যবহৃত মিডিয়া মুছুন, অথবা হোস্টের স্টোরেজ বাড়ান।"
+    },
+    "jobInterrupted": {
+      "title": "একটি রক্ষণাবেক্ষণ অপারেশন বাধাগ্রস্ত হয়েছে",
+      "impact": "অপারেশন শেষ হওয়ার আগেই Supervisor বন্ধ হয়েছে, যেমন হোস্ট পুনরায় চালুর সময়।",
+      "action": "ইনস্টলেশনকে নির্ধারিত কনফিগারেশনে ফিরিয়ে আনতে মেরামত শুরু করুন।"
+    },
+    "releaseUnverified": {
+      "title": "এই ইনস্টলেশনে যাচাই না করা ইমেজ চলছে",
+      "impact": "Tilecast চলছে, কিন্তু স্বাক্ষরিত রিলিজ মেটাডেটার বিপরীতে ইমেজ যাচাই করা হয়নি।",
+      "action": "এই ইনস্টলেশন শুধু ডেভেলপমেন্টের জন্য ব্যবহার করুন। যাচাইকৃত ইনস্টলেশনের জন্য প্রকাশিত রিলিজ ব্যবহার করুন।"
+    },
+    "linkMissing": {
+      "title": "Studio-এর Supervisor-এর সঙ্গে সংযোগ বিচ্ছিন্ন হয়েছে",
+      "impact": "Tilecast চলছে, তবে Studio বর্তমান অবস্থা দেখাতে বা মেরামত শুরু করতে পারে না।",
+      "action": "হোস্টে Supervisor পরীক্ষা করুন। এটি উপলব্ধ হলে Studio স্বয়ংক্রিয়ভাবে আবার সংযোগ করবে।"
+    },
+    "stateUnreadable": {
+      "title": "Supervisor নিজের রেকর্ড পড়তে পারছে না",
+      "impact": "Tilecast চলছে, তবে মেরামত ও অপারেশনের ইতিহাস অপ্রাপ্য।",
+      "action": "হোস্টে sudo tilecast-admin doctor চালান।"
+    }
+  },
+  "repairs": {
+    "title": "মেরামত",
+    "hint": "Tilecast পুনরুদ্ধারের নিরাপদ অপারেশন। স্ক্রিনে বিদ্যমান কনটেন্ট চলতে থাকবে।",
+    "restartServer": "Tilecast Server পুনরায় চালু করুন",
+    "restartDatabase": "ডেটাবেস পুনরায় চালু করুন",
+    "hostOnly": "Tilecast শুধু হোস্টে বন্ধ করা যায়, কারণ বন্ধ হলে Studio থেকে আবার চালু করা যায় না:",
+    "repair": {
+      "action": "ইনস্টলেশন মেরামত করুন",
+      "confirmTitle": "এই ইনস্টলেশন মেরামত করবেন?",
+      "confirmBody": "Supervisor প্রতিটি পরিষেবা কনফিগারেশনের সঙ্গে মিলিয়ে দেখে এবং পার্থক্য থাকলে পুনরায় তৈরি করে। Tilecast পুনরায় চালু হতে পারে এবং Studio এক মিনিট অপ্রাপ্য থাকতে পারে।"
+    },
+    "restart": {
+      "action": "পুনরায় চালু",
+      "confirmTitle": "{{service}} পুনরায় চালু করবেন?",
+      "confirmBody": "Studio ও স্ক্রিনের সংযোগ এক মিনিট পর্যন্ত বিচ্ছিন্ন হতে পারে। স্ক্রিনে বিদ্যমান কনটেন্ট চলতে থাকবে।"
+    },
+    "targets": {
+      "server": "Tilecast Server",
+      "postgres": "ডেটাবেস",
+      "all": "Tilecast"
+    }
+  },
+  "jobs": {
+    "historyTitle": "রক্ষণাবেক্ষণের ইতিহাস",
+    "historyHint": "Studio বা হোস্ট থেকে শুরু করা Supervisor-এর অপারেশনগুলো।",
+    "loading": "কাজের তথ্য লোড হচ্ছে…",
+    "loadingHistory": "রক্ষণাবেক্ষণের ইতিহাস লোড হচ্ছে…",
+    "none": "এখনো কোনো অপারেশন নেই।",
+    "reconnecting": "Tilecast পুনরায় চালু হচ্ছে। পুনরায় সংযোগ করা হচ্ছে…",
+    "stepsLabel": "সম্পন্ন ধাপ",
+    "requestedBy": "অনুরোধকারী",
+    "started": "শুরু হয়েছে",
+    "finished": "শেষ",
+    "technicalDetails": "প্রযুক্তিগত বিবরণ",
+    "interruptedHint": "এই অপারেশন শেষ হওয়ার আগেই Supervisor বন্ধ হয়েছে। সম্পন্ন করতে মেরামত শুরু করুন।",
+    "failedHint": "আবার চেষ্টা করার আগে এই পৃষ্ঠায় সমস্যাগুলি দেখুন।",
+    "kinds": {
+      "reconcile": "পুনরাবৃত্তি",
+      "start": "সেবা চালু করুন",
+      "stop": "সেবা বন্ধ করুন",
+      "restart": "পুনরায় চালু",
+      "setup-code": "নতুন সিস্টেম কোড",
+      "email-settings": "ইমেইল পরিবর্তন",
+      "server-credential": "Server-এর ক্রেডেনশিয়াল পরিবর্তন",
+      "other": "রক্ষণাবেক্ষণ"
+    },
+    "requester": {
+      "studioUser": "Studio-তে {{name}}",
+      "studio": "Tilecast Studio",
+      "supervisor": "Tilecast, স্বয়ংক্রিয়ভাবে",
+      "local": "হোস্টের একজন প্রশাসক"
+    },
+    "status": {
+      "queued": "অপেক্ষায়",
+      "running": "চলছে",
+      "succeeded": "সম্পন্ন",
+      "failed": "ব্যর্থ",
+      "interrupted": "বিরত"
+    },
+    "phases": {
+      "waiting": "শুরুর অপেক্ষায়…",
+      "prepare": "পরিবর্তনের প্রস্তুতি চলছে…",
+      "render": "কনফিগারেশন প্রস্তুত হচ্ছে…",
+      "apply": "পরিষেবা চালু হচ্ছে…",
+      "verify": "Tilecast-এর সাড়ার অপেক্ষায়…",
+      "rollback": "আগের সেটিংস পুনরুদ্ধার হচ্ছে…",
+      "start": "শুরু হচ্ছে…",
+      "stop": "বন্ধ হচ্ছে…",
+      "restart": "পুনরায় শুরু...",
+      "setup-code": "সেটআপ কোড সংরক্ষণ করা হচ্ছে…",
+      "server-credential": "ক্রেডেনশিয়াল প্রতিস্থাপন করা হচ্ছে…"
+    },
+    "checkpoints": {
+      "rendered": "কনফিগারেশন প্রস্তুত",
+      "services-up": "পরিষেবা চালু হয়েছে",
+      "verified": "Tilecast সাড়া দিয়েছে",
+      "committed": "কার্যকর কনফিগারেশন হিসেবে সংরক্ষিত",
+      "secret-stored": "সুরক্ষিত ফাইল সংরক্ষিত",
+      "generation-stored": "নতুন কনফিগারেশন সংরক্ষিত",
+      "rolled-back": "আগের সেটিংস পুনরুদ্ধার করা হয়েছে",
+      "rollback-failed": "আগের সেটিংস পুনরুদ্ধার করা যায়নি",
+      "setup-code-stored": "সেটআপ কোড সংরক্ষিত",
+      "start-done": "পরিষেবা চালু হয়েছে",
+      "stop-done": "পরিষেবা বন্ধ হয়েছে",
+      "restart-done": "পরিষেবা পুনরায় চালু হয়েছে"
+    },
+    "errors": {
+      "apply_failed": "পরিষেবাগুলো চালু হয়নি।",
+      "verify_failed": "Tilecast নির্ধারিত সময়ে প্রস্তুত হয়নি।",
+      "change_rolled_back": "পরিবর্তন সম্পন্ন হয়নি; আগের সেটিংস পুনরুদ্ধার করা হয়েছে।",
+      "rollback_failed": "পরিবর্তন ব্যর্থ হয়েছে এবং আগের সেটিংস পুনরুদ্ধার করা যায়নি।",
+      "interrupted": "অপারেশন শেষ হওয়ার আগেই Supervisor বন্ধ হয়েছে।",
+      "docker_unavailable": "কনটেইনার রানটাইম সাড়া দেয়নি।",
+      "project_conflict": "এই হোস্টে অন্য একটি ইনস্টলেশন Tilecast নাম ব্যবহার করছে।",
+      "render_failed": "কনফিগারেশন প্রস্তুত করা যায়নি।",
+      "secret_write_failed": "সুরক্ষিত ফাইল সংরক্ষণ করা যায়নি।",
+      "revision_conflict": "অপারেশন অপেক্ষায় থাকা অবস্থায় কনফিগারেশন বদলেছে।",
+      "state_unavailable": "Supervisor অপারেশনটি রেকর্ড করতে পারেনি।",
+      "other": "অপারেশন ব্যর্থ হয়েছে।"
+    }
+  },
+  "logs": {
+    "title": "পরিষেবার লগ",
+    "hint": "পরিষেবার সাম্প্রতিক আউটপুট, সংক্ষিপ্ত এবং ক্রেডেনশিয়াল ছাড়া।",
+    "show": "লগ দেখুন",
+    "service": "পরিষেবা",
+    "lines": "লাইন",
+    "copy": "অনুলিপি",
+    "copied": "লগ কপি হয়েছে",
+    "copyFailed": "লগ কপি করা যায়নি",
+    "loading": "লগ লোড হচ্ছে…",
+    "outputLabel": "{{service}}-এর লগ",
+    "empty": "কোনো আউটপুট নেই।",
+    "truncated": "লগ Studio-তে দেখানো অংশের চেয়ে বড়। পুরো লগ দেখতে হোস্টে sudo tilecast-admin logs চালান।",
+    "redactedHint": "Studio-তে লগ পৌঁছানোর আগেই পাসওয়ার্ড, টোকেন ও সংযোগ স্ট্রিং সরানো হয়।"
+  },
+  "diagnostics": {
+    "title": "গবেষণা চেক",
+    "hint": "Supervisor-এর সব পরীক্ষা আবার চালান।",
+    "run": "পরীক্ষা চালান",
+    "running": "চেক চালান...",
+    "currentTitle": "বর্তমান অপারেশন",
+    "containerTitle": "হোস্ট ডায়াগনস্টিকস",
+    "containerHint": "এই ইনস্টলেশন Tilecast Container ব্যবহার করে, তাই Studio হোস্ট অ্যাক্সেস করতে পারে না। পরিষেবা ও লগ পরীক্ষার জন্য কনটেইনার টুল ব্যবহার করুন।",
+    "applicationTitle": "অ্যাপ্লিকেশন ম্যানেজমেন্ট",
+    "applicationHint": "Tilecast-এর অভ্যন্তরীণ পরীক্ষা ও পরিষ্কারকরণ। সব ইনস্টলেশন পদ্ধতিতে একইভাবে কাজ করে।",
+    "results": {
+      "pass": "সফল",
+      "warn": "মনোযোগ দরকার",
+      "fail": "ব্যর্থ",
+      "skip": "এড়ানো হয়েছে"
+    },
+    "checks": {
+      "state": "Supervisor-এর রেকর্ড",
+      "deployment": "ইনস্টলেশন কনফিগেশন",
+      "release": "রিলিজ যাচাই",
+      "secrets": "সুরক্ষিত ফাইল",
+      "systemd": "হোস্টের পরিষেবা",
+      "runtime": "কনটেইনার রানটাইম",
+      "services": "Tilecast পরিষেবা",
+      "readiness": "Tilecast Server-এর প্রস্তুতি",
+      "link": "Studio সংযোগ",
+      "diskState": "Supervisor-এর স্টোরেজ",
+      "diskRuntime": "কন্টিনার স্টোরেজ",
+      "serviceServer": "Tilecast Server",
+      "serviceDatabase": "ডেটাবেস",
+      "runtimeUnit": "Docker পরিষেবা",
+      "supervisorUnit": "Supervisor পরিষেবা",
+      "other": "দেখুন {{id}}"
+    }
+  },
+  "network": {
+    "addressTitle": "ঠিকানা",
+    "addressHint": "ব্রাউজার ও স্ক্রিন যে ঠিকানায় Tilecast-এর সঙ্গে সংযোগ করে।",
+    "address": "Tilecast ঠিকানা",
+    "https": "HTTPS",
+    "httpsOn": "চালু",
+    "httpsOff": "বন্ধ",
+    "httpsOffHint": "Tilecast বিশ্বস্ত স্থানীয় নেটওয়ার্কের বাইরে থেকে অ্যাক্সেস করা গেলে HTTPS ব্যবহার করুন।",
+    "listening": "প্রকাশিত ঠিকানা",
+    "listeningHint": "হোস্টের যে ঠিকানা ও পোর্টে Tilecast সংযোগ গ্রহণ করে।",
+    "settingsTitle": "নেটওয়ার্ক সিস্টেম",
+    "managedReadOnly": "Tilecast ইনস্টল করার সময় এই সেটিংস বেছে নেওয়া হয়েছিল। Studio থেকে এগুলো পরিবর্তন করা এখনো সম্ভব নয়।",
+    "containerReadOnly": "এই সেটিংস কনটেইনার কনফিগারেশনে নির্ধারিত। Studio সেগুলো পরিবর্তন করে না।"
+  },
+  "updates": {
+    "installedTitle": "ইনস্টল করা রিলিজ",
+    "installedHint": "এই ইনস্টলেশনে Tilecast Server-এর সংস্করণ।",
+    "build": "বিল্ড",
+    "howTitle": "আপডেট ইনস্টল",
+    "managedHow": "Studio থেকে Tilecast-এর নতুন রিলিজ ইনস্টল করা এখনো সম্ভব নয়। সুবিধাটি এলে Supervisor রিলিজ যাচাই করবে, ব্যাকআপ নেবে এবং আপডেট ব্যর্থ হলে তা পুনরুদ্ধার করবে।",
+    "containerHow": "যেভাবে ইনস্টল করেছেন সেভাবেই আপডেট করুন। যেমন, পছন্দের রিলিজের নতুন ইমেজ ডাউনলোড করে কনটেইনার পুনরায় চালু করুন।",
+    "playersTitle": "প্লেয়ার আপডেট",
+    "playersHint": "আপনার স্ক্রিনগুলিতে Tilecast Player এর আপডেটগুলি আলাদাভাবে পরিচালিত হয়।",
+    "openPlayerUpdates": "প্লেয়ার আপডেট"
+  },
+  "storage": {
+    "spaceTitle": "মহাকাশ",
+    "spaceHint": "Tilecast যে স্থানে ডেটা রাখে সেখানে উপলভ্য জায়গা।",
+    "dataFilesystem": "Tilecast ডেটা",
+    "hostFilesystem": "হোস্টের কনটেইনার স্টোরেজ",
+    "hostHint": "হোস্টের স্টোরেজ অন্য সব পরিষেবার সঙ্গে ভাগ করা হয়। এটি Tilecast ডেটার একই স্টোরেজ হতে পারে।",
+    "usedOfTotal": "{{total}}-এর মধ্যে {{used}} ব্যবহৃত ({{percent}})",
+    "freeAmount": "{{free}} খালি",
+    "freeSpace": "খালি জায়গা",
+    "freeOfTotal": "{{total}}-এর মধ্যে {{free}} খালি",
+    "lowHint": "জায়গা কমে আসছে।",
+    "lowTitle": "স্টোরেজে জায়গা কম",
+    "lowDescription": "খালি জায়গা Tilecast-এর সংরক্ষিত সীমার নিচে নামলে আপলোড ও ব্যাকআপ বন্ধ হয়। নিচের কাজগুলো করে জায়গা খালি করুন।",
+    "categoriesTitle": "স্টোরেজের ব্যবহার",
+    "measuredAt": "{{date}}-এ পরিমাপ করা হয়েছে। মোট হিসাবে প্রতিটি ফোল্ডারের ফাইল অন্তর্ভুক্ত।",
+    "notMeasured": "মাত্রা না",
+    "incomplete": "আংশিক পরিমাপ: দ্রুত গণনার জন্য ফোল্ডারটি অনেক বড়।",
+    "databaseHint": "কনটেন্ট, অ্যাকাউন্ট, ইতিহাস ও স্ন্যাপশট।",
+    "filesCount_one": "{{count}}টি ফাইল",
+    "filesCount_other": "{{count}}টি ফাইল",
+    "categories": {
+      "media": "মিডিয়া লাইব্রেরি",
+      "backups": "ব্যাকআপ",
+      "updates": "Player Update ফাইলগুলি",
+      "packages": "এক্সটেনশন প্যাকেজ",
+      "database": "ডেটাবেস"
+    },
+    "recoveryTitle": "জায়গা খালি করুন",
+    "recoveryHint": "স্থান খালি করতে Tilecast নিজে থেকে কখনো ফাইল মুছে ফেলে না।",
+    "recovery": {
+      "backups": "সার্ভিস সার্ভিস",
+      "media": "মিডিয়া পর্যালোচনা করুন",
+      "updates": "Player আপডেট ফাইল পরিচালনা করুন"
+    },
+    "settingsTitle": "স্টোরেজ সেটিংস"
+  },
+  "performance": {
+    "tilecastTitle": "Tilecast",
+    "tilecastHint": "Tilecast Server নিজের কার্যক্রম সম্পর্কে যে মেট্রিক সংগ্রহ করে।",
+    "serverMemory": "সার্ভার স্মৃতি ব্যবহার",
+    "serverMemoryHint": "Server প্রক্রিয়া {{reserved}} সংরক্ষিত রেখেছে।",
+    "databaseConnections": "ডাটাবেস সংযোগ",
+    "connectionsInUse": "{{maximum}}-এর মধ্যে {{inUse}} ব্যবহৃত",
+    "mediaProcessing": "মিডিয়া প্রক্রিয়াকরণ",
+    "mediaJobs": "{{running}} চলছে, {{queued}} অপেক্ষায়",
+    "mediaWorkers_one": "একবারে {{count}}টি ওয়ার্কার মিডিয়া প্রক্রিয়া করে।",
+    "mediaWorkers_other": "একবারে {{count}}টি ওয়ার্কার মিডিয়া প্রক্রিয়া করে।",
+    "connectedScreens": "সংযুক্ত স্ক্রিন",
+    "pendingCommands": "অপেক্ষমাণ স্ক্রিন কমান্ড",
+    "containersTitle": "Tilecast পরিষেবা",
+    "containersHint": "গত এক সেকেন্ডে প্রতিটি Tilecast সেবার কন্টেইনার রানটাইমের পরিমাপ।",
+    "containerUse": "{{memory}} মেমরি, {{cpu}} CPU",
+    "notMeasured": "মাত্রা না",
+    "memoryLimit": "এটি {{limit}} পর্যন্ত ব্যবহার করতে পারে।",
+    "hostTitle": "সম্পূর্ণ হোস্ট",
+    "hostHint": "হোস্টের সক্ষমতা, সেখানে চলা অন্য সব পরিষেবার সঙ্গে ভাগ করা।",
+    "hostCpus": "পেশাদার",
+    "hostMemory": "মেমরি",
+    "settingsTitle": "কর্মক্ষমতা সিস্টেম",
+    "settingsHint": "Tilecast চালু হওয়ার সময় এই সেটিংস পড়ে।"
+  },
+  "configuration": {
+    "secretStored": "নিরাপদে সংরক্ষিত",
+    "secretMissing": "সেট করা নেই",
+    "notSet": "সেট করা নেই",
+    "on": "চালু",
+    "off": "বন্ধ",
+    "owners": {
+      "editable": "Tilecast পরিচালনা করে। এই পৃষ্ঠায় পরিবর্তন করতে পারেন।",
+      "installation": "এই সেটিং ইনস্টলেশনের কনফিগারেশন থেকে পরিচালিত হয়।",
+      "external": "এই সেটিং ইনস্টলেশনের কনফিগারেশন থেকে পরিচালিত হয়।",
+      "externalDefault": "ইনস্টলেশনের কনফিগারেশনে বিল্ট-ইন ডিফল্ট মান নির্ধারণ করা হয়েছে।",
+      "default": "অন্তর্নির্মিত ডিফল্ট।"
+    },
+    "keys": {
+      "TILECAST_PUBLIC_URL": "পাবলিক ঠিকানা",
+      "TILECAST_HTTP_ADDR": "লিসেনিং ঠিকানা",
+      "TILECAST_COOKIE_SECURE": "নিরাপদ সাইন-ইন কুকি",
+      "TILECAST_MDNS_ENABLED": "স্থানীয় নেটওয়ার্কে আবিষ্কার",
+      "TILECAST_WEBAUTHN_RP_ID": "পাসকি ডোমেইন",
+      "TILECAST_WEBAUTHN_ORIGINS": "পাসকি ঠিকানাগুলো",
+      "TILECAST_SMTP_HOST": "মেইল সার্ভার",
+      "TILECAST_SMTP_PORT": "মেল সার্ভার পোর্ট",
+      "TILECAST_SMTP_USERNAME": "মেইল ব্যবহারকারীর নাম",
+      "TILECAST_SMTP_TLS": "Mail Connection নিরাপত্তা",
+      "TILECAST_SMTP_ALLOW_INSECURE": "সার্টিফিকেট যাচাই এড়িয়ে যান",
+      "TILECAST_SMTP_ALLOW_PLAINTEXT_AUTH": "এনক্রিপশন ছাড়া সাইন ইন",
+      "TILECAST_SMTP_PASSWORD": "ইমেল পাসওয়ার্ড",
+      "TILECAST_MEDIA_ROOT": "মিডিয়া ফোল্ডার",
+      "TILECAST_BACKUP_ROOT": "Backup ফোল্ডার",
+      "TILECAST_UPDATE_ROOT": "Player আপডেট ফোল্ডার",
+      "TILECAST_PACKAGES_ROOT": "Extension প্যাকেজ ফোলার",
+      "TILECAST_MAX_UPLOAD_BYTES": "সর্বোচ্চ আপলোড আকার",
+      "TILECAST_MEDIA_RESERVED_FREE_BYTES": "মিডিয়ার জন্য সংরক্ষিত খালি জায়গা",
+      "TILECAST_BACKUP_RESERVED_FREE_BYTES": "ব্যাকআপের জন্য সংরক্ষিত খালি জায়গা",
+      "TILECAST_KEEP_ORIGINALS": "মূল ফাইলগুলো রাখুন",
+      "TILECAST_UPDATE_RETENTION_DAYS": "Player আপডেট ফাইল রাখার দিন",
+      "TILECAST_MEDIA_WORKERS": "মিডিয়া প্রসেসিং ওয়ার্কার",
+      "TILECAST_VIDEO_MAX_WIDTH": "ভিডিওর সর্বোচ্চ প্রস্থ",
+      "TILECAST_VIDEO_MAX_HEIGHT": "ভিডিওর সর্বোচ্চ উচ্চতা",
+      "TILECAST_VIDEO_MAX_FRAME_RATE": "ভিডিওর সর্বোচ্চ ফ্রেম রেট",
+      "TILECAST_ENV": "এনভায়রনমেন্ট",
+      "TILECAST_LOG_LEVEL": "লগের বিস্তারিত স্তর",
+      "TILECAST_SESSION_TTL": "সাইন-ইন সেশনের মেয়াদ",
+      "TILECAST_FONT_CATALOG_ENABLED": "ক্যাটোগ্রাফি",
+      "TILECAST_MOSAIC_DISABLED": "ব্যবহার রিপোর্টিং বন্ধ",
+      "TILECAST_DATABASE_URL": "ডাটাবেস সংযোগ",
+      "TILECAST_PRESENTATION_NETWORK_KEY": "Presentation Network কী",
+      "TILECAST_SUPERVISOR_TOKEN": "Supervisor ক্রেডেনশিয়াল"
+    }
+  },
+  "email": {
+    "relayTitle": "মেল সার্ভার",
+    "managedHint": "Tilecast এই সার্ভারের মাধ্যমে ইমেল বিজ্ঞপ্তি পাঠায়। পাসওয়ার্ড হোস্টের সুরক্ষিত ফাইলে সংরক্ষিত হয় এবং পরে আর দেখানো হয় না।",
+    "containerHint": "কনটেইনার কনফিগারেশনে মেল সার্ভার নির্ধারিত। Studio সেটি দেখায়, পরিবর্তন করে না।",
+    "loading": "ইমেল সেটিংস লোড হচ্ছে…",
+    "enabled": "ইমেইল পাঠান",
+    "host": "মেল সার্ভার",
+    "hostHint": "হোস্টনাম বা IP ঠিকানা, পোর্ট ছাড়া।",
+    "port": "পোর্ট",
+    "security": "সংযোগ নিরাপত্তা",
+    "tls": {
+      "starttls": "STARTTLS (সাধারণত পোর্ট 587)",
+      "implicit": "TLS (সাধারণত পোর্ট 465)",
+      "none": "কোনোটিই নয়"
+    },
+    "tlsHint": {
+      "starttls": "প্রস্তাবিত। সংযোগ স্থাপনের পর তা এনক্রিপ্ট করা হয়।",
+      "implicit": "সংযোগ শুরু থেকেই এনক্রিপ্টেড থাকে।",
+      "none": "শুধু নিজের নেটওয়ার্কের ভেতরে থাকা মেল সার্ভারের জন্য ব্যবহার করুন।"
+    },
+    "username": "ব্যবহারকারীর নাম",
+    "password": "পাসওয়ার্ড",
+    "passwordHint": "মেল সার্ভারে সাইন-ইন প্রয়োজন না হলে খালি রাখুন।",
+    "passwordStoredPlaceholder": "সংরক্ষিত",
+    "passwordStoredHint": "একটি পাসওয়ার্ড সংরক্ষিত আছে। প্রতিস্থাপন করতে নতুন পাসওয়ার্ড দিন।",
+    "clearPassword": "সংরক্ষিত পাসওয়ার্ড সরান",
+    "allowInsecure": "সার্টিফিকেট যাচাই এড়িয়ে যান",
+    "allowInsecureHint": "আপনার নিজস্ব সার্টিফিকেট কর্তৃপক্ষের সার্টিফিকেট ব্যবহারকারী মেল সার্ভারের জন্য। সংযোগ এনক্রিপ্টেড থাকে।",
+    "allowPlaintextAuth": "এনক্রিপশন ছাড়া সাইন ইন অনুমোদন করুন",
+    "allowPlaintextAuthHint": "পাসওয়ার্ড এনক্রিপশন ছাড়াই পাঠানো হয়। শুধু আপনার নিয়ন্ত্রণাধীন নেটওয়ার্কে ব্যবহার করুন।",
+    "apply": "প্রয়োগ করুন",
+    "applying": "প্রয়োগ করা হচ্ছে…",
+    "applyHint": "নতুন সেটিংস প্রয়োগ করতে Tilecast পুনরায় চালু হবে। স্ক্রিনে কনটেন্ট চলতে থাকবে।",
+    "testTitle": "পরীক্ষা",
+    "sendTest": "টেস্ট ইমেইল পাঠান",
+    "sendingTest": "পাঠানো হচ্ছে…",
+    "testHint": "আপনার নিজের ঠিকানাতে একটি বার্তা পাঠান।",
+    "testSent": "একটি পরীক্ষা ইমেল {{address}} এ পাঠানো হয়।",
+    "rulesTitle": "বিজ্ঞাপনের নিয়ম",
+    "rulesHint": "Tilecast কী জানাবে, কত ঘনঘন এবং কাকে জানাবে তা বেছে নিন।",
+    "openNotifications": "বিজ্ঞপ্তি",
+    "validation": {
+      "host": "পোর্ট বা স্কিম ছাড়া একটি হোস্টের নাম বা IP ঠিকানা লিখুন।",
+      "port": "১ থেকে ৬৫৫৩৫-এর মধ্যে একটি পোর্ট লিখুন।",
+      "username": "সর্বোচ্চ ২৫৬টি অক্ষর ব্যবহার করুন।",
+      "password": "সর্বোচ্চ ১০২৪ অক্ষরের একটি লাইন ব্যবহার করুন।",
+      "usernameNeeded": "পাসওয়ার্ড ব্যবহারের জন্য ব্যবহারকারীর নাম প্রয়োজন।"
+    }
+  },
+  "onboarding": {
+    "eyebrow": "শুরু করুন",
+    "title": "Tilecast সেটআপ শেষ করুন",
+    "progress": "ধাপ {{current}} / {{total}}",
+    "skip": "পরে শেষ করুন",
+    "continue": "চালিয়ে যান",
+    "back": "পেছনে",
+    "steps": {
+      "check": "সিস্টেম পরীক্ষা",
+      "screen": "প্রথম স্ক্রিন",
+      "finish": "সম্পন্ন"
+    },
+    "check": {
+      "title": "Tilecast প্রস্তুত কি না পরীক্ষা করুন",
+      "description": "এই পরীক্ষাগুলো আপনার হোস্টে Tilecast ও Supervisor থেকে আসে।",
+      "rerun": "আবার দেখুন",
+      "server": "Tilecast Server",
+      "database": "ডেটাবেস",
+      "media": "মিডিয়া স্টোরেজ ও প্রসেসিং",
+      "supervisor": "Tilecast Supervisor",
+      "release": "রিলিজ যাচাই",
+      "address": "ঠিকানা",
+      "pass": "প্রস্তুত",
+      "fail": "প্রস্তুত নয়",
+      "pending": "পরীক্ষা হচ্ছে…",
+      "skip": "চেক না",
+      "addressValue": "স্ক্রিন ও ব্রাউজার {{address}} ব্যবহার করে।",
+      "problems": "Tilecast একটি সমস্যা শনাক্ত করেছে যার দিকে নজর দেওয়া দরকার। এখন এগিয়ে যান এবং পরে <link>সমস্যা নির্ণয় ও মেরামত</link>-এ দেখুন।"
+    },
+    "screen": {
+      "title": "প্রথম স্ক্রিন যোগ করুন",
+      "description": "টিভি বা ছোট কম্পিউটারে Tilecast Player ইনস্টল করে দেখানো কোডটি লিখুন। পরে স্ক্রিন বিভাগ থেকেও এটি করতে পারবেন।",
+      "skip": "এখন এড়িয়ে যান",
+      "added": "স্ক্রিন যোগ করা হয়েছে",
+      "addedDescription": "{{name}} পেয়ার করা হয়েছে। এবার দেখানোর জন্য কনটেন্ট দিন।"
+    },
+    "finish": {
+      "title": "Tilecast প্রস্তুত",
+      "description": "আপনার ইনস্টলেশন প্রস্তুত। এবার মিডিয়া আপলোড করে একটি প্লেলিস্ট তৈরি করুন এবং স্ক্রিনে সেটি বরাদ্দ করুন।",
+      "open": "Tilecast Studio খুলুন",
+      "settings": "সিস্টেম সিস্টেম",
+      "settingsHint": "অবস্থা, স্টোরেজ, ইমেল ও মেরামত সেটিংস → সিস্টেমে রয়েছে।"
+    },
+    "card": {
+      "title": "Tilecast সেটআপ শেষ করুন",
+      "description": "ইনস্টল করুন এবং আপনার প্রথম স্ক্রিন যোগ করুন।",
+      "continue": "সিস্টেম চলুন",
+      "dismiss": "বন্ধ করুন"
+    },
+    "saveFailed": "সেটআপের অগ্রগতি সংরক্ষণ করা যায়নি।",
+    "timezoneSaveFailed": "নির্বাচিত সময় অঞ্চল সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন বা পরে সাধারণ সেটিংসে পরিবর্তন করুন।"
+  }
+}

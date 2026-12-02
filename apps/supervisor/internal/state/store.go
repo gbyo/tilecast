@@ -46,6 +46,8 @@ var (
 	ErrNotFound = errors.New("record not found")
 	// ErrSchema answers a state file written by a newer Supervisor.
 	ErrSchema = errors.New("state file has an unsupported schema")
+	// ErrRevisionConflict answers a change based on an older generation.
+	ErrRevisionConflict = errors.New("the deployment changed since it was read")
 )
 
 // Installation is the identity of the Managed installation on this host. It
@@ -157,6 +159,17 @@ func (s *Store) Installation() (Installation, error) {
 // PutDesired stores a validated desired state as the next generation and
 // makes it the desired generation in the same transaction.
 func (s *Store) PutDesired(desired deployment.DesiredState, reason string) (Generation, error) {
+	return s.putDesired(desired, reason, nil)
+}
+
+// PutDesiredAt stores the next generation only when expected is still the
+// desired generation. A caller that read an older generation receives
+// ErrRevisionConflict and changes nothing.
+func (s *Store) PutDesiredAt(expected uint64, desired deployment.DesiredState, reason string) (Generation, error) {
+	return s.putDesired(desired, reason, &expected)
+}
+
+func (s *Store) putDesired(desired deployment.DesiredState, reason string, expected *uint64) (Generation, error) {
 	if err := desired.Validate(); err != nil {
 		return Generation{}, err
 	}
@@ -164,6 +177,11 @@ func (s *Store) PutDesired(desired deployment.DesiredState, reason string) (Gene
 	err := s.db.Update(func(tx *bolt.Tx) error {
 		if tx.Bucket(bucketMeta).Get(keyInstallation) == nil {
 			return ErrNotInitialized
+		}
+		if expected != nil {
+			if current := decodeUint(tx.Bucket(bucketMeta).Get(keyDesired)); current != *expected {
+				return fmt.Errorf("%w: generation %d is no longer the desired generation (now %d)", ErrRevisionConflict, *expected, current)
+			}
 		}
 		deployments := tx.Bucket(bucketDeployments)
 		number, err := deployments.NextSequence()

@@ -1,0 +1,208 @@
+// Package managedtest serves a fake Tilecast Supervisor Server socket for
+// tests of the Server side. It checks the credential and the protocol
+// header like the real Supervisor and records each request.
+package managedtest
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+)
+
+// Token is the Server credential the fake accepts.
+const Token = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+
+// Request is one recorded request.
+type Request struct {
+	Method string
+	Path   string
+	Body   map[string]any
+}
+
+// Supervisor is a fake Server socket.
+type Supervisor struct {
+	Socket string
+
+	mu        sync.Mutex
+	requests  []Request
+	protocol  int
+	responses map[string]response
+	server    *http.Server
+	listener  net.Listener
+}
+
+type response struct {
+	status int
+	body   string
+}
+
+// New serves a fake Supervisor on a short socket path.
+func New(t testing.TB) *Supervisor {
+	t.Helper()
+	dir, err := os.MkdirTemp("/tmp", "tcm")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(dir) })
+	fake := &Supervisor{Socket: filepath.Join(dir, "s.sock"), protocol: 1, responses: map[string]response{}}
+	fake.SetDefaults()
+	fake.Start(t)
+	return fake
+}
+
+// Start listens on the socket again, for example after Stop.
+func (f *Supervisor) Start(t testing.TB) {
+	t.Helper()
+	listener, err := net.Listen("unix", f.Socket)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.listener = listener
+	server := &http.Server{Handler: http.HandlerFunc(f.serve), ReadHeaderTimeout: time.Second}
+	f.server = server
+	go func() { _ = server.Serve(listener) }()
+	t.Cleanup(f.Stop)
+}
+
+// Stop closes the socket, like a stopped Supervisor.
+func (f *Supervisor) Stop() {
+	if f.server != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+		defer cancel()
+		_ = f.server.Shutdown(ctx)
+		f.server = nil
+		_ = os.Remove(f.Socket)
+	}
+}
+
+// SetProtocol makes the fake speak another protocol.
+func (f *Supervisor) SetProtocol(protocol int) {
+	f.mu.Lock()
+	f.protocol = protocol
+	f.mu.Unlock()
+}
+
+// Respond sets the answer for "METHOD /path".
+func (f *Supervisor) Respond(route string, status int, data any) {
+	encoded, _ := json.Marshal(map[string]any{"data": data})
+	f.mu.Lock()
+	f.responses[route] = response{status: status, body: string(encoded)}
+	f.mu.Unlock()
+}
+
+// RespondError sets an error answer for "METHOD /path".
+func (f *Supervisor) RespondError(route string, status int, code, message string) {
+	encoded, _ := json.Marshal(map[string]any{"error": map[string]string{"code": code, "message": message}})
+	f.mu.Lock()
+	f.responses[route] = response{status: status, body: string(encoded)}
+	f.mu.Unlock()
+}
+
+// Requests returns the recorded requests.
+func (f *Supervisor) Requests() []Request {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]Request(nil), f.requests...)
+}
+
+// Job is a running job fixture.
+func Job(id, kind, status string) map[string]any {
+	job := map[string]any{"id": id, "kind": kind, "status": status, "requester": "studio", "progress": 10, "phase": "apply", "createdAt": "2026-12-01T12:00:00Z"}
+	return job
+}
+
+// SetDefaults installs a healthy installation.
+func (f *Supervisor) SetDefaults() {
+	f.Respond("GET /v1/status", http.StatusOK, map[string]any{
+		"supervisor":   map[string]any{"version": "0.28.0", "protocol": 1},
+		"installation": map[string]any{"id": "7d1f3c1e-5b7a-4c35-9a2b-1f0e2d3c4b5a", "createdAt": "2026-12-01T10:00:00Z"},
+		"deployment": map[string]any{
+			"generations": map[string]any{"desired": 3, "applied": 3, "knownGood": 3},
+			"channel":     "stable", "serverVersion": "0.28.0", "publicUrl": "http://192.168.1.20:8080",
+			"bindings": []map[string]any{{"address": "127.0.0.1", "port": 8080}, {"address": "192.168.1.20", "port": 8080}},
+		},
+		"engine":   map[string]any{"version": "29.5.2", "apiVersion": "1.54", "supported": true, "cpus": 4, "memoryBytes": 8 << 30},
+		"services": []map[string]any{{"service": "postgres", "state": "running", "health": "healthy", "restarts": 0}, {"service": "server", "state": "running", "health": "healthy", "restarts": 0}},
+		"issues":   []any{},
+		"storage":  []map[string]any{{"id": "disk-docker", "freeBytes": 40 << 30, "totalBytes": 100 << 30}},
+		"release":  map[string]any{"verified": true, "commit": strings.Repeat("ab", 20), "serverSigner": "https://github.com/gbyo/tilecast/.github/workflows/server-release.yml@refs/heads/main", "verifiedAt": "2026-12-01T10:00:00Z"},
+	})
+	f.Respond("GET /v1/diagnostics", http.StatusOK, map[string]any{"checks": []map[string]any{{"id": "docker", "status": "pass"}}, "issues": []any{}})
+	f.Respond("GET /v1/jobs", http.StatusOK, []any{Job("0193b6b2-7c8d-7e4f-9a1b-2c3d4e5f6a7b", "reconcile", "succeeded")})
+	f.Respond("GET /v1/resources", http.StatusOK, []map[string]any{{"service": "server", "cpuPercent": 2.5, "memoryBytes": 120 << 20, "memoryLimitBytes": 8 << 30}})
+	f.Respond("POST /v1/repair", http.StatusAccepted, Job("0193b6b2-7c8d-7e4f-9a1b-2c3d4e5f6a7c", "reconcile", "queued"))
+	f.Respond("POST /v1/restart", http.StatusAccepted, Job("0193b6b2-7c8d-7e4f-9a1b-2c3d4e5f6a7d", "restart", "queued"))
+	f.Respond("GET /v1/settings/email", http.StatusOK, map[string]any{"revision": 3, "email": nil})
+	f.Respond("PUT /v1/settings/email", http.StatusAccepted, Job("0193b6b2-7c8d-7e4f-9a1b-2c3d4e5f6a7e", "email-settings", "queued"))
+}
+
+func (f *Supervisor) serve(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	if r.Header.Get("Authorization") != "Bearer "+Token {
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = io.WriteString(w, `{"error":{"code":"invalid_credential","message":"The Server credential is missing or not valid."}}`)
+		return
+	}
+	var body map[string]any
+	if r.Body != nil {
+		_ = json.NewDecoder(io.LimitReader(r.Body, 64<<10)).Decode(&body)
+	}
+	f.mu.Lock()
+	f.requests = append(f.requests, Request{Method: r.Method, Path: r.URL.Path, Body: body})
+	protocol := f.protocol
+	f.mu.Unlock()
+	if r.URL.Path == "/v1/handshake" {
+		protocols, _ := body["protocols"].([]any)
+		for _, value := range protocols {
+			if value == float64(protocol) {
+				fmt.Fprintf(w, `{"data":{"protocol":%d,"supervisorVersion":"0.28.0","installationId":"7d1f3c1e-5b7a-4c35-9a2b-1f0e2d3c4b5a","operations":["status","diagnostics","jobs","resources","logs","repair","restart","email-settings"],"managedSettings":["TILECAST_PUBLIC_URL","TILECAST_SMTP_HOST"],"editableSettings":["TILECAST_SMTP_HOST","TILECAST_SMTP_PORT","TILECAST_SMTP_USERNAME","TILECAST_SMTP_TLS","TILECAST_SMTP_ALLOW_INSECURE","TILECAST_SMTP_ALLOW_PLAINTEXT_AUTH","TILECAST_SMTP_PASSWORD"]}}`, protocol)
+				return
+			}
+		}
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = io.WriteString(w, `{"error":{"code":"protocol_unsupported","message":"This Supervisor speaks another protocol."}}`)
+		return
+	}
+	if r.Header.Get("Tilecast-Supervisor-Protocol") != fmt.Sprint(protocol) {
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = io.WriteString(w, `{"error":{"code":"protocol_mismatch","message":"Negotiate the protocol first."}}`)
+		return
+	}
+	if r.URL.Path == "/v1/logs" {
+		w.Header().Set("Content-Type", "text/plain")
+		_, _ = io.WriteString(w, "2026-12-01T12:00:00Z server started\n2026-12-01T12:00:01Z ready\n")
+		return
+	}
+	route := r.Method + " " + r.URL.Path
+	if strings.HasPrefix(r.URL.Path, "/v1/jobs/") {
+		route = r.Method + " /v1/jobs/{id}"
+		f.mu.Lock()
+		_, ok := f.responses[route]
+		f.mu.Unlock()
+		if !ok {
+			id := strings.TrimPrefix(r.URL.Path, "/v1/jobs/")
+			encoded, _ := json.Marshal(map[string]any{"data": Job(id, "reconcile", "running")})
+			_, _ = w.Write(encoded)
+			return
+		}
+	}
+	f.mu.Lock()
+	answer, ok := f.responses[route]
+	f.mu.Unlock()
+	if !ok {
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = io.WriteString(w, `{"error":{"code":"not_found","message":"not found"}}`)
+		return
+	}
+	w.WriteHeader(answer.status)
+	_, _ = io.WriteString(w, answer.body)
+}

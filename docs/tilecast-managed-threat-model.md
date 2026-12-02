@@ -27,11 +27,12 @@ record is [`adr/tilecast-managed.md`](adr/tilecast-managed.md).
    Docker to do.
 3. **Supervisor to managed containers.** The Server and PostgreSQL are
    untrusted from the point of view of the Supervisor. They receive only
-   their own secrets as files. They have no Docker socket and no Supervisor
-   socket in Phase 1.
+   their own secrets as files. They have no Docker socket or management socket.
 4. **Server to Supervisor (Phase 3).** Studio requests reach the Supervisor
    through the Server on a separate socket with a per-installation credential
-   and a smaller operation set.
+   and a smaller operation set. The kernel peer uid must be 100 and the token
+   must match the current root-only credential. The directory is mounted
+   read-only; PostgreSQL has no mount.
 5. **Release publisher to Supervisor.** TUF metadata signed with offline
    hardware keys authenticates the release inventory and its freshness.
    Sigstore build provenance authenticates the Server image publisher. See
@@ -73,26 +74,41 @@ record is [`adr/tilecast-managed.md`](adr/tilecast-managed.md).
 
 ## A compromised Tilecast Server
 
-Phase 1 gives the Server no path to the Supervisor. A compromised Server can
-read its own secrets, its database, and its media. It cannot reach the Docker
-socket, the secret directory, or the Supervisor socket.
+A compromised Server can read its own secrets, database, and media.
+It holds its restricted Supervisor credential. It can read status, issues,
+resources, bounded logs, and job history, and request repair, restart, or
+mail relay changes. It can impersonate a Studio actor to the Supervisor.
+The Supervisor never trusts that actor for host authorization. Each request
+passes independent validation and policy. It cannot:
 
-From Phase 3, a compromised Server holds the Server-to-Supervisor
-credential. It can then request only the operations of that socket: read
-status and issues, start the documented update and backup jobs, and propose
-network settings. Each request passes the same validation and policy as a
-local request. It cannot:
-
-- name an image, a digest, a repository, or a registry. Updates select a
-  release from verified TUF metadata;
+- name an image, a digest, a repository, or a registry;
+- change network settings, install an update, start a host backup, stop the
+  installation, issue a setup code, or rotate its credential;
 - supply Compose content, a host path, a command, a unit, or a proxy
   configuration fragment;
 - read a secret through the protocol;
 - disable verification, downgrade below the TUF rollback floor, or remove
   volumes.
 
-It can cause denial of service, for example by repeated restarts. The Phase 3
-socket must rate-limit these operations. Every job records its requester.
+It can cause denial of service, for example by repeated restarts. The
+restricted socket limits concurrency to four requests, separates accepted
+repairs by 30 seconds, restarts by 60 seconds, and email changes by 10 seconds,
+and allows at most 12 of these operations per hour. The limits reset on
+Supervisor restart. A single durable maintenance job runs at a time.
+
+The public Server checks Studio session credentials, `system.manage`, the
+Owner role for host mutations and logs, and CSRF for mutations. Integration,
+OAuth, MCP, Player, and plugin credentials have no access. The Server
+records audit rows without secrets. Supervisor attribution distinguishes
+the authenticated Server from its asserted Studio user.
+
+SMTP changes have a root-only recovery record, separate from the database,
+that preserves the old password during the transaction. The Supervisor
+recovers it before accepting requests after a crash. Logs are bounded and
+redacted, but arbitrary application output can contain sensitive data;
+only Owners can read them. TLS certificate checks and plaintext
+authentication may be explicitly relaxed by an Owner; those options
+reduce mail connection security.
 
 ## Residual risks
 

@@ -7,6 +7,7 @@ package runtime
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -21,6 +22,7 @@ import (
 	"github.com/docker/compose/v5/pkg/api"
 	"github.com/docker/compose/v5/pkg/compose"
 	"github.com/moby/moby/api/pkg/stdcopy"
+	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/client"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/deployment"
 )
@@ -28,6 +30,9 @@ import (
 // MinimumAPIVersion is the oldest Docker Engine API the Supervisor accepts.
 // API 1.44 is Docker Engine 25.0.
 const MinimumAPIVersion = "1.44"
+
+// PullTimeout bounds an image download independently of readiness.
+const PullTimeout = 20 * time.Minute
 
 // ErrNotManaged answers a request for a resource the Supervisor does not own.
 var ErrNotManaged = errors.New("resource is not part of the managed project")
@@ -85,6 +90,9 @@ type EngineInfo struct {
 	Architecture  string `json:"architecture"`
 	RootDir       string `json:"rootDir"`
 	Supported     bool   `json:"supported"`
+	// CPUs and MemoryBytes describe the whole host as the Engine sees it.
+	CPUs        int   `json:"cpus,omitempty"`
+	MemoryBytes int64 `json:"memoryBytes,omitempty"`
 }
 
 // Info reads the Engine version and storage root.
@@ -103,6 +111,8 @@ func (e *Engine) Info(ctx context.Context) (EngineInfo, error) {
 	}
 	if system, err := e.api.Info(ctx, client.InfoOptions{}); err == nil {
 		info.RootDir = system.Info.DockerRootDir
+		info.CPUs = system.Info.NCPU
+		info.MemoryBytes = system.Info.MemTotal
 	}
 	return info, nil
 }
@@ -124,7 +134,7 @@ func (e *Engine) Apply(ctx context.Context, project *types.Project, progress Pro
 	// Pull has its own deadline; the health wait below receives the full
 	// timeout independently. The project's missing-image policy allows
 	// cached digest-pinned images to be used when the registry is offline.
-	if err := pullWithDeadline(ctx, timeout, func(pullCtx context.Context) error {
+	if err := pullWithDeadline(ctx, PullTimeout, func(pullCtx context.Context) error {
 		return service.Pull(pullCtx, project, api.PullOptions{})
 	}); err != nil {
 		return fmt.Errorf("pull images: %w", err)
@@ -283,6 +293,67 @@ func (e *Engine) Services(ctx context.Context, projectName string) ([]ServiceSta
 	}
 	slices.SortFunc(statuses, func(a, b ServiceStatus) int { return strings.Compare(a.Service, b.Service) })
 	return statuses, nil
+}
+
+// ServiceUsage is the resource use of one managed container, as the
+// Engine measures it for that container only.
+type ServiceUsage struct {
+	Service string `json:"service"`
+	// CPUPercent is the share of one CPU over the last second; 200 means
+	// two full CPUs. Nil when the Engine reported no usable sample.
+	CPUPercent       *float64 `json:"cpuPercent,omitempty"`
+	MemoryBytes      uint64   `json:"memoryBytes"`
+	MemoryLimitBytes uint64   `json:"memoryLimitBytes,omitempty"`
+}
+
+// Usage samples the running managed containers. The Engine takes two
+// samples one second apart, so a call takes about a second.
+func (e *Engine) Usage(ctx context.Context, projectName string) ([]ServiceUsage, error) {
+	list, err := e.api.ContainerList(ctx, client.ContainerListOptions{Filters: managedFilters(projectName)})
+	if err != nil {
+		return nil, fmt.Errorf("list managed containers: %w", err)
+	}
+	usage := make([]ServiceUsage, 0, len(list.Items))
+	for _, summary := range list.Items {
+		result, err := e.api.ContainerStats(ctx, summary.ID, client.ContainerStatsOptions{IncludePreviousSample: true})
+		if err != nil {
+			return nil, fmt.Errorf("read container statistics: %w", err)
+		}
+		var stats container.StatsResponse
+		err = json.NewDecoder(io.LimitReader(result.Body, 1<<20)).Decode(&stats)
+		result.Body.Close()
+		if err != nil {
+			return nil, fmt.Errorf("decode container statistics: %w", err)
+		}
+		usage = append(usage, serviceUsage(summary.Labels[api.ServiceLabel], stats))
+	}
+	slices.SortFunc(usage, func(a, b ServiceUsage) int { return strings.Compare(a.Service, b.Service) })
+	return usage, nil
+}
+
+// serviceUsage applies the calculation of docker stats: memory excludes
+// the reclaimable page cache, and CPU is the container share of the host
+// CPU time between the two samples.
+func serviceUsage(service string, stats container.StatsResponse) ServiceUsage {
+	memory := stats.MemoryStats.Usage
+	for _, key := range []string{"inactive_file", "total_inactive_file"} {
+		if inactive, ok := stats.MemoryStats.Stats[key]; ok && inactive < memory {
+			memory -= inactive
+			break
+		}
+	}
+	result := ServiceUsage{Service: service, MemoryBytes: memory, MemoryLimitBytes: stats.MemoryStats.Limit}
+	cpuDelta := float64(stats.CPUStats.CPUUsage.TotalUsage) - float64(stats.PreCPUStats.CPUUsage.TotalUsage)
+	systemDelta := float64(stats.CPUStats.SystemUsage) - float64(stats.PreCPUStats.SystemUsage)
+	cpus := float64(stats.CPUStats.OnlineCPUs)
+	if cpus == 0 {
+		cpus = float64(len(stats.CPUStats.CPUUsage.PercpuUsage))
+	}
+	if stats.PreCPUStats.SystemUsage > 0 && systemDelta > 0 && cpuDelta >= 0 && cpus > 0 {
+		percent := cpuDelta / systemDelta * cpus * 100
+		result.CPUPercent = &percent
+	}
+	return result
 }
 
 // LogOptions select container output.

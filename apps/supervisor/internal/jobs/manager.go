@@ -42,6 +42,7 @@ type Func func(ctx context.Context, report *Reporter) error
 type Request struct {
 	Kind       string
 	Requester  string
+	Actor      *state.Actor
 	Generation uint64
 	Services   []string
 	// AfterJob restricts a retry to the last accepted job, so automatic
@@ -86,6 +87,7 @@ func (m *Manager) Start(request Request, run Func) (state.Job, error) {
 	job, err := m.store.CreateJob(state.Job{
 		Kind:       request.Kind,
 		Requester:  request.Requester,
+		Actor:      request.Actor,
 		Generation: request.Generation,
 		Services:   request.Services,
 	})
@@ -250,6 +252,12 @@ type Reporter struct {
 
 // Logger returns the job logger.
 func (r *Reporter) Logger() *slog.Logger { return r.logger }
+
+// Generation records the generation selected after acquiring maintenance.
+func (r *Reporter) Generation(number uint64) error {
+	_, err := r.store.UpdateJob(r.jobID, func(j *state.Job) { j.Generation = number })
+	return err
+}
 
 // Phase records the current phase and its progress percentage.
 func (r *Reporter) Phase(name string, progress int) {

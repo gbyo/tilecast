@@ -61,6 +61,9 @@ func (s *Supervisor) IssueSetupCode(ctx context.Context, requester string) (Issu
 	// The secret is replaced inside the job, so a busy Supervisor changes
 	// nothing and the old code keeps working.
 	job, err := s.jobs.Start(jobs.Request{Kind: JobSetupCode, Requester: requester, Generation: generation.Number}, func(ctx context.Context, report *jobs.Reporter) error {
+		if err := s.requireRecoveredSettings(); err != nil {
+			return err
+		}
 		report.Phase("setup-code", 1)
 		if err := s.secrets.Replace(secrets.SetupCode, document); err != nil {
 			return &jobs.CodedError{Code: "secret_write_failed", Message: "The setup code could not be stored", Err: err}

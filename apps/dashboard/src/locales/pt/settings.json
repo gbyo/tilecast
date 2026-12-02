@@ -646,7 +646,8 @@
       "content": "Conteúdo e reprodução",
       "players": "Gerenciamento Player",
       "operations": "Operações",
-      "tools": "Ferramentas do sistema"
+      "tools": "Ferramentas do sistema",
+      "system": "Sistema"
     },
     "items": {
       "general": "Geral",
@@ -668,14 +669,20 @@
       "retention": "Retenção de dados",
       "backups": "Backup e restauração",
       "notifications": "Notificações",
-      "system": "Sistema",
+      "system": "Visão geral",
       "content-review": "Revisão de conteúdo",
       "snapshots": "Histórico de instantâneos",
       "integrations": "Tokens de integração",
       "import-export": "Importar e exportar",
       "dependency-graph": "Explorador de Dependências",
       "preferences": "Preferências",
-      "roles": "Funções"
+      "roles": "Funções",
+      "system-network": "Rede",
+      "system-updates": "Atualizações",
+      "system-storage": "Armazenamento",
+      "system-performance": "Desempenho",
+      "system-email": "e-mail",
+      "system-diagnostics": "Diagnóstico e reparação"
     },
     "sections": {
       "general": {
@@ -756,7 +763,7 @@
       },
       "system": {
         "title": "Sistema",
-        "description": "Diagnósticos seguros e ações de manutenção deliberadas."
+        "description": "Integridade, versões e manutenção desta instalação."
       },
       "content-review": {
         "title": "Revisão de conteúdo",
@@ -785,6 +792,30 @@
       "roles": {
         "title": "Funções",
         "description": "Decida o que as pessoas podem fazer. Use as funções integradas ou crie as suas próprias e atribua-as na página Usuários."
+      },
+      "system-network": {
+        "title": "Rede",
+        "description": "Como navegadores e telas acessam esta instalação."
+      },
+      "system-updates": {
+        "title": "Atualizações",
+        "description": "A versão instalada do Tilecast e como é verificada."
+      },
+      "system-storage": {
+        "title": "Armazenamento",
+        "description": "Espaço livre e uso do armazenamento."
+      },
+      "system-performance": {
+        "title": "Desempenho",
+        "description": "Uso de recursos do Tilecast e do host."
+      },
+      "system-email": {
+        "title": "e-mail",
+        "description": "O servidor de e-mail que envia as notificações."
+      },
+      "system-diagnostics": {
+        "title": "Diagnóstico e reparação",
+        "description": "Problemas, reparos, logs e histórico de manutenção."
       }
     }
   },
@@ -1954,7 +1985,8 @@
       "categoriesHint": "Selecione nenhum para receber todas as categorias.",
       "adding": "Adicionando…",
       "add": "Adicionar webhook"
-    }
+    },
+    "smtpSetupManaged": "Configure o servidor de e-mail em <link>Sistema → E-mail</link>."
   },
   "operations": {
     "system": {

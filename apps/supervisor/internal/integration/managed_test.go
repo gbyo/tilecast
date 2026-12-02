@@ -105,7 +105,7 @@ func TestManagedLifecycleOnDocker(t *testing.T) {
 	h := newHarness(t, ctx, docker, serverImage, fmt.Sprintf("localhost:%d/tilecast-server", registryPort.Num()))
 
 	t.Run("reconcile upgrades the setup secret and verifies the deployment", func(t *testing.T) {
-		job := h.run(t, func() (state.Job, error) { return h.supervisor.Reconcile("integration") })
+		job := h.run(t, func() (state.Job, error) { return h.supervisor.Reconcile(supervisor.Local("integration")) })
 		for _, checkpoint := range []string{supervisor.CheckpointRendered, supervisor.CheckpointPulledUp, supervisor.CheckpointVerified, supervisor.CheckpointCommitted} {
 			if !job.Reached(checkpoint) {
 				t.Fatalf("checkpoint %s missing: %+v", checkpoint, job.Checkpoints)
@@ -174,7 +174,7 @@ func TestManagedLifecycleOnDocker(t *testing.T) {
 
 	t.Run("reconcile is idempotent", func(t *testing.T) {
 		before := containerIDs(t, ctx, docker, h.desired.ProjectName)
-		h.run(t, func() (state.Job, error) { return h.supervisor.Reconcile("integration") })
+		h.run(t, func() (state.Job, error) { return h.supervisor.Reconcile(supervisor.Local("integration")) })
 		after := containerIDs(t, ctx, docker, h.desired.ProjectName)
 		if !slices.Equal(before, after) {
 			t.Fatalf("an unchanged deployment recreated containers: %v -> %v", before, after)
@@ -182,14 +182,18 @@ func TestManagedLifecycleOnDocker(t *testing.T) {
 	})
 
 	t.Run("stop, start, and restart", func(t *testing.T) {
-		h.run(t, func() (state.Job, error) { return h.supervisor.ServiceAction(supervisor.JobStop, "integration", nil) })
+		h.run(t, func() (state.Job, error) {
+			return h.supervisor.ServiceAction(supervisor.JobStop, supervisor.Local("integration"), nil)
+		})
 		status := h.supervisor.Status(ctx)
 		if !slices.ContainsFunc(status.Issues, func(i supervisor.Issue) bool { return i.Key == "server-not-ready" }) {
 			t.Fatalf("issues while stopped = %+v", status.Issues)
 		}
-		h.run(t, func() (state.Job, error) { return h.supervisor.ServiceAction(supervisor.JobStart, "integration", nil) })
 		h.run(t, func() (state.Job, error) {
-			return h.supervisor.ServiceAction(supervisor.JobRestart, "integration", []string{deployment.ServiceServer})
+			return h.supervisor.ServiceAction(supervisor.JobStart, supervisor.Local("integration"), nil)
+		})
+		h.run(t, func() (state.Job, error) {
+			return h.supervisor.ServiceAction(supervisor.JobRestart, supervisor.Local("integration"), []string{deployment.ServiceServer})
 		})
 		waitReady(t, ctx, h)
 	})
@@ -202,7 +206,7 @@ func TestManagedLifecycleOnDocker(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		job, err := h.supervisor.Reconcile("integration")
+		job, err := h.supervisor.Reconcile(supervisor.Local("integration"))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -229,12 +233,17 @@ func TestManagedLifecycleOnDocker(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		credential, err := h.secrets.Read(secrets.ServerCredential)
+		if err != nil {
+			t.Fatal(err)
+		}
 		policy := deployment.DefaultPolicy()
 		policy.Repositories[deployment.ServiceServer] = deployment.Repository(serverImage)
 		project, err := deployment.Render(ctx, h.desired, deployment.Secrets{
 			PostgresPassword:       strings.TrimSpace(string(password)),
 			PresentationNetworkKey: strings.TrimSpace(string(key)),
 			SetupCode:              setupDocument,
+			ServerCredential:       strings.TrimSpace(string(credential)),
 		}, policy, t.TempDir())
 		if err != nil {
 			t.Fatal(err)
@@ -313,7 +322,7 @@ func TestManagedLifecycleOnDocker(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, targets := range [][]string{{deployment.ServiceServer}, nil} {
-			job, err := h.supervisor.ServiceAction(supervisor.JobRestart, "integration", targets)
+			job, err := h.supervisor.ServiceAction(supervisor.JobRestart, supervisor.Local("integration"), targets)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -323,7 +332,7 @@ func TestManagedLifecycleOnDocker(t *testing.T) {
 			}
 		}
 
-		h.run(t, func() (state.Job, error) { return h.supervisor.Reconcile("integration") })
+		h.run(t, func() (state.Job, error) { return h.supervisor.Reconcile(supervisor.Local("integration")) })
 	})
 }
 

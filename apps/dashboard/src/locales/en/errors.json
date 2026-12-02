@@ -43,6 +43,18 @@
     "setup_code_required": "Enter the setup code that the installer printed.",
     "setup_code_invalid": "The setup code is not correct.",
     "setup_code_expired": "The setup code has expired. Run tilecast-admin setup-code on the server to issue a new one.",
-    "setup_code_locked": "Too many incorrect setup codes. Wait 15 minutes, or run tilecast-admin setup-code on the server to issue a new one."
+    "setup_code_locked": "Too many incorrect setup codes. Wait 15 minutes, or run tilecast-admin setup-code on the server to issue a new one.",
+    "studio_session_required": "System management is available only in Tilecast Studio.",
+    "owner_required": "Only an Owner can manage the installation.",
+    "not_managed": "This installation is not Tilecast Managed.",
+    "supervisor_unavailable": "The Tilecast Supervisor is not reachable. Tilecast keeps running; system management returns when it is back.",
+    "supervisor_incompatible": "The Tilecast Supervisor on this host needs an update before Studio can manage the installation.",
+    "maintenance_in_progress": "Another maintenance operation is running. Wait for it to finish.",
+    "maintenance_rate_limited": "This operation ran recently. Try again shortly.",
+    "configuration_changed": "The installation configuration changed. Reload it and try again.",
+    "confirmation_required": "Confirm the operation to continue.",
+    "container_runtime_unavailable": "The container runtime on the host did not respond.",
+    "supervisor_error": "The Tilecast Supervisor could not complete the request.",
+    "setup_code_not_used": "This installation does not use a setup code."
   }
 }

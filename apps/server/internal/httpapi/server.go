@@ -20,6 +20,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/authz"
 	"github.com/tilecast/tilecast/apps/server/internal/backup"
 	"github.com/tilecast/tilecast/apps/server/internal/campaigns"
+	"github.com/tilecast/tilecast/apps/server/internal/config"
 	"github.com/tilecast/tilecast/apps/server/internal/contenthealth"
 	"github.com/tilecast/tilecast/apps/server/internal/demo"
 	"github.com/tilecast/tilecast/apps/server/internal/devices"
@@ -33,6 +34,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/integrations"
 	"github.com/tilecast/tilecast/apps/server/internal/layouts"
 	"github.com/tilecast/tilecast/apps/server/internal/livestream"
+	"github.com/tilecast/tilecast/apps/server/internal/managed"
 	"github.com/tilecast/tilecast/apps/server/internal/media"
 	"github.com/tilecast/tilecast/apps/server/internal/mosaic"
 	"github.com/tilecast/tilecast/apps/server/internal/notify"
@@ -90,6 +92,14 @@ type Dependencies struct {
 	// Demo is set only when TILECAST_ENV is demo. It is the single switch for
 	// every Demo Mode behavior in the request layer.
 	Demo *demo.Runtime
+	// Managed is the Supervisor link of a Tilecast Managed installation.
+	// Nil is Tilecast Container.
+	Managed *managed.Link
+	// Deployment records where each described deployment setting came
+	// from, for the configuration ownership view.
+	Deployment []config.Variable
+	// StorageRoots are the directories that the storage view measures.
+	StorageRoots StorageRoots
 }
 
 type OperationsConfig struct {
@@ -152,6 +162,10 @@ type server struct {
 	publicURL                     string
 	installLimiter                *rateLimiter
 	demo                          *demo.Runtime
+	managedLink                   *managed.Link
+	deploymentInventory           []config.Variable
+	storageRoots                  StorageRoots
+	storage                       *storageCache
 }
 
 type contextKey string
@@ -224,6 +238,10 @@ func New(deps Dependencies) *API {
 		backupWorker:         deps.BackupWorker,
 		backupLimits:         deps.BackupLimits,
 		demo:                 deps.Demo,
+		managedLink:          deps.Managed,
+		deploymentInventory:  deploymentSettings(deps.Deployment),
+		storageRoots:         deps.StorageRoots,
+		storage:              &storageCache{},
 	}
 	if s.fleet != nil {
 		// The command path lives on the server, so bulk sending and single
@@ -458,6 +476,39 @@ func (s *server) setup(w http.ResponseWriter, r *http.Request) {
 	capabilities, _ := auth.BuiltinCapabilities(auth.RoleOwner)
 	s.setSessionCookie(w, session)
 	writeJSON(w, http.StatusCreated, map[string]any{"data": map[string]any{"user": session.User, "csrfToken": session.CSRFToken, "capabilities": capabilities.Strings()}})
+}
+
+type setupCodeRequest struct {
+	SetupCode string `json:"setupCode"`
+}
+
+// verifySetupCode lets Studio confirm the setup code before it asks for
+// the Owner account. The code stays valid; setup consumes it.
+func (s *server) verifySetupCode(w http.ResponseWriter, r *http.Request) {
+	var body setupCodeRequest
+	if err := decodeJSONLimit(w, r, &body, 1<<10); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
+		return
+	}
+	err := s.auth.VerifySetupCode(r.Context(), body.SetupCode)
+	switch {
+	case err == nil:
+		w.WriteHeader(http.StatusNoContent)
+	case errors.Is(err, auth.ErrSetupCodeNotUsed):
+		writeError(w, http.StatusNotFound, "setup_code_not_used", err.Error())
+	case errors.Is(err, auth.ErrSetupComplete):
+		writeError(w, http.StatusConflict, "setup_complete", err.Error())
+	case errors.Is(err, auth.ErrSetupCodeRequired):
+		writeError(w, http.StatusForbidden, "setup_code_required", err.Error())
+	case errors.Is(err, auth.ErrSetupCodeInvalid):
+		writeError(w, http.StatusForbidden, "setup_code_invalid", err.Error())
+	case errors.Is(err, auth.ErrSetupCodeExpired):
+		writeError(w, http.StatusForbidden, "setup_code_expired", err.Error())
+	case errors.Is(err, auth.ErrSetupCodeLocked):
+		writeError(w, http.StatusTooManyRequests, "setup_code_locked", err.Error())
+	default:
+		s.internalError(w, r, err)
+	}
 }
 
 type loginRequest struct {

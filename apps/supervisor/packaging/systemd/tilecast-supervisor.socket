@@ -5,6 +5,7 @@ PartOf=tilecast-supervisor.service
 
 [Socket]
 ListenStream=/run/tilecast/supervisor.sock
+FileDescriptorName=admin
 SocketUser=root
 SocketGroup=tilecast-admin
 SocketMode=0660

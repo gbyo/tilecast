@@ -15,6 +15,7 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/api"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/deployment"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/host"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/jobs"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/runtime"
@@ -24,12 +25,15 @@ import (
 )
 
 type globalOptions struct {
-	configDir  string
-	stateDir   string
-	socket     string
-	dockerHost string
-	adminGroup string
-	logLevel   string
+	configDir    string
+	stateDir     string
+	socket       string
+	serverSocket string
+	serverUID    int
+	serverGID    int
+	dockerHost   string
+	adminGroup   string
+	logLevel     string
 }
 
 func main() {
@@ -53,6 +57,11 @@ func rootCommand() *cobra.Command {
 	flags.StringVar(&options.configDir, "config-dir", "/etc/tilecast", "configuration and protected secrets")
 	flags.StringVar(&options.stateDir, "state-dir", "/var/lib/tilecast", "durable Supervisor state")
 	flags.StringVar(&options.socket, "socket", api.DefaultSocket, "management socket")
+	flags.StringVar(&options.serverSocket, "server-socket", api.DefaultServerSocket, "restricted socket for Tilecast Server; empty disables it")
+	flags.IntVar(&options.serverUID, "server-uid", api.ServerUID, "kernel account of the Server process that may use the Server socket")
+	flags.IntVar(&options.serverGID, "server-gid", api.ServerGID, "group of the Server socket")
+	_ = flags.MarkHidden("server-uid")
+	_ = flags.MarkHidden("server-gid")
 	flags.StringVar(&options.dockerHost, "docker-host", "unix:///var/run/docker.sock", "Docker Engine endpoint")
 	flags.StringVar(&options.adminGroup, "admin-group", "tilecast-admin", "host group allowed to use the management socket")
 	flags.StringVar(&options.logLevel, "log-level", "info", "debug, info, warn, or error")
@@ -114,19 +123,47 @@ func run(parent context.Context, options *globalOptions) error {
 	if err := service.InterruptUnfinished(); err != nil {
 		return err
 	}
+	if err := service.RecoverSettings(); err != nil {
+		// Keep the local management socket available for repair.
+		logger.Error("recover uncommitted settings", "error", err)
+	}
 
-	listener, activated, err := host.Listener(options.socket, options.adminGroup)
+	serverSocketDir := ""
+	if options.serverSocket != "" {
+		if filepath.Base(options.serverSocket) != "server.sock" {
+			return fmt.Errorf("server socket must be named server.sock: %q", options.serverSocket)
+		}
+		serverSocketDir = filepath.Dir(options.serverSocket)
+	}
+	if err := deployment.CheckServerSocketDir(serverSocketDir, options.socket); err != nil {
+		return err
+	}
+	policy := deployment.DefaultPolicy()
+	policy.ServerSocketDir = serverSocketDir
+	service.SetPolicy(policy)
+
+	specs := []host.SocketSpec{{Name: host.AdminSocketName, Unit: "tilecast-supervisor.socket", Path: options.socket, Group: options.adminGroup, Mode: 0o660}}
+	if options.serverSocket != "" {
+		specs = append(specs, host.SocketSpec{Name: host.ServerSocketName, Unit: "tilecast-supervisor-server.socket", Path: options.serverSocket, GID: options.serverGID, Mode: 0o660, Optional: true})
+	}
+	listeners, activated, err := host.Listeners(specs...)
 	if err != nil {
 		return err
 	}
-	authorizer := api.Authorizer{Group: options.adminGroup}
-	server := api.NewServer(service, authorizer, logger)
-	serveErr := make(chan error, 1)
-	go func() { serveErr <- server.Serve(ctx, listener) }()
+	serveErr := make(chan error, len(listeners))
+	admin := api.NewServer(service, api.Authorizer{Group: options.adminGroup}, logger)
+	go func() { serveErr <- admin.Serve(ctx, listeners[0]) }()
+	if len(listeners) > 1 {
+		credential := func() ([]byte, error) { return secretStore.Read(secrets.ServerCredential) }
+		link := api.NewLinkServer(service, credential, []int{options.serverUID}, logger)
+		go func() { serveErr <- link.Serve(ctx, listeners[1]) }()
+	} else if options.serverSocket != "" {
+		logger.Warn("Server socket unavailable; host management remains available")
+	}
 
 	go host.Watchdog(ctx, logger, store.Ping)
 	host.Ready("Accepting management requests")
-	logger.Info("Supervisor started", "version", supervisor.Version, "socket", options.socket, "socketActivated", activated)
+	logger.Info("Supervisor started", "version", supervisor.Version, "socket", options.socket, "serverSocket", options.serverSocket, "socketActivated", activated)
 	recoveryDone := make(chan struct{})
 	go func() {
 		defer close(recoveryDone)
@@ -134,11 +171,11 @@ func run(parent context.Context, options *globalOptions) error {
 	}()
 
 	var apiErr error
-	serving := true
+	remaining := len(listeners)
 	select {
 	case <-ctx.Done():
 	case apiErr = <-serveErr:
-		serving = false
+		remaining--
 		if apiErr != nil {
 			logger.Error("management API stopped", "error", apiErr)
 		}
@@ -148,8 +185,10 @@ func run(parent context.Context, options *globalOptions) error {
 	logger.Info("Supervisor stopping")
 	// Stop request handling and background reconciliation before waiting for
 	// jobs, so neither can add a worker after the wait begins.
-	if serving {
-		apiErr = <-serveErr
+	for range remaining {
+		if err := <-serveErr; apiErr == nil {
+			apiErr = err
+		}
 	}
 	<-recoveryDone
 	waited := make(chan struct{})

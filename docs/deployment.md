@@ -44,6 +44,7 @@ suffix names the file:
 - `TILECAST_SMTP_PASSWORD_FILE`
 - `TILECAST_GITHUB_TOKEN_FILE`
 - `TILECAST_RELEASE_PUBLISH_TOKEN_FILE`
+- `TILECAST_SUPERVISOR_TOKEN_FILE` (Managed only)
 
 Use Compose or Docker secrets to keep these values out of the container
 environment. Set the variable or its `_FILE` form, not both: the Server
@@ -58,6 +59,15 @@ the expiry of a one-time code, never the code. When it is set, first-run
 setup requires the code, and a missing or malformed file stops the Server.
 Tilecast Managed writes and rotates this file (`tilecast-admin setup-code`).
 Tilecast Container does not set it and keeps the open first-run setup.
+
+Managed also sets `TILECAST_SUPERVISOR_SOCKET` and
+`TILECAST_SUPERVISOR_TOKEN_FILE` together. These are installation-owned.
+The token file is copied into the Server container with mode 0400 and
+uid 100, gid 101. The restricted socket directory is the only host bind
+mount. Do not mount the Docker socket or the local administration socket.
+A disconnected socket does not change the installation to Container.
+The public installer still installs Tilecast Container; Managed remains
+in development. See [Tilecast Managed](tilecast-managed.md).
 
 ## HTTPS reverse proxy
 

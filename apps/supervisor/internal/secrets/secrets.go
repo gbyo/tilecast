@@ -25,6 +25,14 @@ const (
 	// only secret that the Supervisor replaces, and only on an explicit
 	// request from a local administrator.
 	SetupCode = "setup_code"
+	// ServerCredential authenticates Tilecast Server on the Server socket.
+	// It is a random token; only the Supervisor and the Server have it.
+	ServerCredential = "server_credential"
+	// SMTPPassword is the mail relay password that an Owner entered in
+	// Studio. It exists only when one is configured.
+	SMTPPassword = "smtp_password"
+	// SettingsRollback is a root-only recovery record. Never mount it into a container.
+	SettingsRollback = "settings_rollback"
 )
 
 // maxSecretBytes caps a secret file. Every Managed secret is a short token.
@@ -101,12 +109,21 @@ func (s *Store) Ensure(name string, randomBytes int) (bool, error) {
 	if randomBytes < 16 || randomBytes > 1024 {
 		return false, fmt.Errorf("secret %s: invalid length %d", name, randomBytes)
 	}
-	raw := make([]byte, randomBytes)
-	if _, err := rand.Read(raw); err != nil {
+	value, err := NewToken(randomBytes)
+	if err != nil {
 		return false, fmt.Errorf("generate secret %s: %w", name, err)
 	}
-	value := []byte(hex.EncodeToString(raw))
 	return s.writeNew(name, value)
+}
+
+// NewToken returns randomBytes of cryptographic randomness as lowercase
+// hexadecimal.
+func NewToken(randomBytes int) ([]byte, error) {
+	raw := make([]byte, randomBytes)
+	if _, err := rand.Read(raw); err != nil {
+		return nil, err
+	}
+	return []byte(hex.EncodeToString(raw)), nil
 }
 
 // Read returns the content of a secret after it checks the file.
@@ -163,7 +180,11 @@ func (s *Store) Put(name string, value []byte) error {
 
 // replaceable lists the secrets that may be replaced. Replacing a database
 // password or a data encryption key would make existing data unreadable.
-var replaceable = map[string]bool{SetupCode: true}
+// The Server credential and the mail password protect nothing at rest.
+var replaceable = map[string]bool{SetupCode: true, ServerCredential: true, SMTPPassword: true}
+
+// removable lists the optional secrets that may be deleted.
+var removable = map[string]bool{SMTPPassword: true, SettingsRollback: true}
 
 // Replace atomically replaces a replaceable secret. A crash leaves either
 // the old or the new content, never a partial file.
@@ -183,7 +204,7 @@ func (s *Store) Replace(name string, value []byte) error {
 	temp := "." + name + "." + rand.Text() + ".replace"
 	file, err := s.root.OpenFile(temp, os.O_WRONLY|os.O_CREATE|os.O_EXCL|syscall.O_NOFOLLOW, 0o600)
 	if err != nil {
-		return fmt.Errorf("create secret %s: %w", name, err)
+		return err
 	}
 	defer s.root.Remove(temp)
 	_, writeErr := file.Write(value)
@@ -242,6 +263,25 @@ func (s *Store) writeNew(name string, value []byte) (bool, error) {
 		return false, err
 	}
 	return true, nil
+}
+
+// Remove deletes a removable secret. Only optional secrets that an
+// administrator configured can be removed; generated deployment secrets
+// are never deleted.
+func (s *Store) Remove(name string) error {
+	if err := validName(name); err != nil {
+		return err
+	}
+	if !removable[name] {
+		return fmt.Errorf("secret %s is never removed", name)
+	}
+	if err := s.root.Remove(name); err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return s.syncDir()
+		}
+		return fmt.Errorf("remove secret %s: %w", name, err)
+	}
+	return s.syncDir()
 }
 
 func (s *Store) syncDir() error {

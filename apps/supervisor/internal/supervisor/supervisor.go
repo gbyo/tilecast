@@ -13,6 +13,7 @@ import (
 	"log/slog"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/compose-spec/compose-go/v2/types"
@@ -57,6 +58,7 @@ type Engine interface {
 	Services(ctx context.Context, projectName string) ([]runtime.ServiceStatus, error)
 	Logs(ctx context.Context, projectName, service string, options runtime.LogOptions, w io.Writer) error
 	ProjectContainers(ctx context.Context, projectName string) (managed, foreign []string, err error)
+	Usage(ctx context.Context, projectName string) ([]runtime.ServiceUsage, error)
 }
 
 // Paths are the host locations the Supervisor uses.
@@ -79,6 +81,11 @@ type Supervisor struct {
 	policy  deployment.Policy
 	// ApplyTimeout bounds how long a reconcile waits for healthy services.
 	ApplyTimeout time.Duration
+
+	started time.Time
+	// serverContact is the Unix time of the last request that the Server
+	// authenticated on the Server socket.
+	serverContact atomic.Int64
 }
 
 // New returns a Supervisor.
@@ -86,8 +93,12 @@ func New(store *state.Store, secretStore *secrets.Store, engine Engine, manager 
 	return &Supervisor{
 		store: store, secrets: secretStore, engine: engine, jobs: manager, logger: logger, paths: paths,
 		probe: httpReadiness, setup: httpSetupState, policy: deployment.DefaultPolicy(), ApplyTimeout: 5 * time.Minute,
+		started: time.Now(),
 	}
 }
+
+// Policy returns the deployment policy.
+func (s *Supervisor) Policy() deployment.Policy { return s.policy }
 
 // SetPolicy replaces the deployment policy. Integration tests use it to
 // approve a local registry.
@@ -116,20 +127,37 @@ func (s *Supervisor) project(ctx context.Context, generation state.Generation) (
 	if err != nil {
 		return nil, err
 	}
+	// Installations from before Phase 3 have no Server credential yet.
+	// Ensure never replaces an existing one.
+	if _, err := s.secrets.Ensure(secrets.ServerCredential, 32); err != nil {
+		return nil, err
+	}
+	credential, err := s.secrets.Read(secrets.ServerCredential)
+	if err != nil {
+		return nil, err
+	}
+	var smtpPassword []byte
+	if email := generation.Desired.Email; email != nil && email.PasswordSet {
+		if smtpPassword, err = s.secrets.Read(secrets.SMTPPassword); err != nil {
+			return nil, err
+		}
+	}
 	return deployment.Render(ctx, generation.Desired, deployment.Secrets{
 		PostgresPassword:       strings.TrimSpace(string(password)),
 		PresentationNetworkKey: strings.TrimSpace(string(key)),
 		SetupCode:              setupCode,
+		ServerCredential:       strings.TrimSpace(string(credential)),
+		SMTPPassword:           string(smtpPassword),
 	}, s.policy, s.paths.StateDir)
 }
 
 // Reconcile starts a job that makes the host match the desired generation.
 // The job is idempotent: it changes only what differs.
-func (s *Supervisor) Reconcile(requester string) (state.Job, error) {
-	return s.reconcileJob(requester, "")
+func (s *Supervisor) Reconcile(origin Origin) (state.Job, error) {
+	return s.reconcileJob(origin, "")
 }
 
-func (s *Supervisor) reconcileJob(requester, afterJob string) (state.Job, error) {
+func (s *Supervisor) reconcileJob(origin Origin, afterJob string) (state.Job, error) {
 	generation, err := s.store.Desired()
 	if errors.Is(err, state.ErrNotFound) {
 		return state.Job{}, ErrNoDeployment
@@ -137,8 +165,19 @@ func (s *Supervisor) reconcileJob(requester, afterJob string) (state.Job, error)
 	if err != nil {
 		return state.Job{}, err
 	}
-	return s.jobs.Start(jobs.Request{Kind: JobReconcile, Requester: requester, Generation: generation.Number, AfterJob: afterJob}, func(ctx context.Context, report *jobs.Reporter) error {
-		return s.reconcile(ctx, report, generation)
+	return s.jobs.Start(jobs.Request{Kind: JobReconcile, Requester: origin.Requester, Actor: origin.Actor, Generation: generation.Number, AfterJob: afterJob}, func(ctx context.Context, report *jobs.Reporter) error {
+		if err := s.RecoverSettings(); err != nil {
+			return err
+		}
+		// The recovery may have restored a different desired generation.
+		current, err := s.store.Desired()
+		if err != nil {
+			return err
+		}
+		if err := report.Generation(current.Number); err != nil {
+			return err
+		}
+		return s.reconcile(ctx, report, current)
 	})
 }
 
@@ -219,7 +258,7 @@ func (s *Supervisor) verify(ctx context.Context, desired deployment.DesiredState
 
 // ServiceAction starts a start, stop, or restart job for managed services.
 // An empty list selects every managed service.
-func (s *Supervisor) ServiceAction(kind, requester string, services []string) (state.Job, error) {
+func (s *Supervisor) ServiceAction(kind string, origin Origin, services []string) (state.Job, error) {
 	if !slices.Contains([]string{JobStart, JobStop, JobRestart}, kind) {
 		return state.Job{}, fmt.Errorf("unknown service action %q", kind)
 	}
@@ -235,10 +274,19 @@ func (s *Supervisor) ServiceAction(kind, requester string, services []string) (s
 	if err != nil {
 		return state.Job{}, err
 	}
-	return s.jobs.Start(jobs.Request{Kind: kind, Requester: requester, Generation: generation.Number, Services: services}, func(ctx context.Context, report *jobs.Reporter) error {
+	return s.jobs.Start(jobs.Request{Kind: kind, Requester: origin.Requester, Actor: origin.Actor, Generation: generation.Number, Services: services}, func(ctx context.Context, report *jobs.Reporter) error {
+		if err := s.requireRecoveredSettings(); err != nil {
+			return err
+		}
+		generation, err := s.store.Desired()
+		if err != nil {
+			return err
+		}
+		if err := report.Generation(generation.Number); err != nil {
+			return err
+		}
 		report.Phase("render", 5)
 		var project *types.Project
-		var err error
 		if kind == JobStart {
 			// Compose injects environment-sourced secrets again when it starts
 			// an existing container. Keep their values in the project only.
@@ -324,7 +372,7 @@ func (s *Supervisor) Recover(ctx context.Context) {
 			backoff = min(backoff*2, 5*time.Minute)
 			continue
 		}
-		job, err := s.reconcileJob("supervisor", previousJob)
+		job, err := s.reconcileJob(Local(RequesterSupervisor), previousJob)
 		if errors.Is(err, jobs.ErrSuperseded) {
 			return
 		}
