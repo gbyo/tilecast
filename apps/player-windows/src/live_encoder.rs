@@ -157,17 +157,17 @@ pub fn ensure_parameter_sets(unit: Vec<u8>, parameter_sets: Option<&[u8]>) -> Ve
     }
 }
 
-/// Whether an Annex B keyframe carries a Baseline-compatible SPS (profile
-/// 66, or 77/88/100 with constraint_set1 meaning Constrained Baseline
-/// decodable) followed by PPS and IDR.
+/// Whether an Annex B keyframe matches Studio's Constrained Baseline,
+/// level 3.1 codec contract.
 pub fn is_baseline_keyframe(unit: &[u8]) -> bool {
+    if !player_client::live_stream::is_valid_access_unit(unit, true) {
+        return false;
+    }
     let Some(sps) = unit.windows(4).position(|w| w[..3] == [0, 0, 1] && w[3] & 0x1f == 7) else { return false };
     let Some(&profile_idc) = unit.get(sps + 4) else { return false };
     let constraint = unit.get(sps + 5).copied().unwrap_or(0);
-    let types = nal_types(unit);
-    let ordered = matches!((types.iter().position(|t| *t == 7), types.iter().position(|t| *t == 8), types.iter().position(|t| *t == 5)),
-        (Some(s), Some(p), Some(i)) if s < i && p < i);
-    ordered && (profile_idc == 66 || (matches!(profile_idc, 77 | 88 | 100) && constraint & 0x40 != 0))
+    let level = unit.get(sps + 6).copied().unwrap_or(u8::MAX);
+    profile_idc == 66 && constraint & 0x40 != 0 && level <= 31
 }
 
 /// What an encoder probe found.
@@ -298,8 +298,10 @@ pub fn run_encoder_loop<S, E, F>(
         for unit in units {
             let data =
                 if unit.keyframe { ensure_parameter_sets(unit.data, parameter_sets.as_deref()) } else { unit.data };
-            if unit.keyframe && !is_baseline_keyframe(&data) {
-                sink.failed("encoder_keyframe");
+            if (unit.keyframe && !is_baseline_keyframe(&data))
+                || (!unit.keyframe && !player_client::live_stream::is_valid_access_unit(&data, false))
+            {
+                sink.failed("encoder_access_unit");
                 return;
             }
             if !sink.push(EncodedVideoChunk {
@@ -425,8 +427,7 @@ mod platform {
                     };
                     if let Some(unit) = units.into_iter().find(|unit| unit.keyframe) {
                         let unit = ensure_parameter_sets(unit.data, encoder.parameter_sets().as_deref());
-                        return is_baseline_keyframe(&unit)
-                            && unit.len() <= player_client::live_stream::MAX_ACCESS_UNIT_BYTES;
+                        return is_baseline_keyframe(&unit);
                     }
                 }
                 false
@@ -528,6 +529,10 @@ mod tests {
         assert_eq!(ensure_parameter_sets(fixed.clone(), Some(&SPS_PPS)), fixed, "already restartable");
         let high = [&[0, 0, 0, 1, 0x67, 100, 0, 0x1f][..], &SPS_PPS[8..], &IDR[..]].concat();
         assert!(!is_baseline_keyframe(&high), "High profile is not Baseline");
+        let unconstrained = [&[0, 0, 0, 1, 0x67, 66, 0, 0x1f][..], &SPS_PPS[8..], &IDR[..]].concat();
+        assert!(!is_baseline_keyframe(&unconstrained), "constraint_set1 is required");
+        let level_4 = [&[0, 0, 0, 1, 0x67, 66, 0xc0, 40][..], &SPS_PPS[8..], &IDR[..]].concat();
+        assert!(!is_baseline_keyframe(&level_4), "level 3.1 is the maximum");
         assert!(!is_baseline_keyframe(&IDR), "an IDR without parameter sets");
     }
 

@@ -497,13 +497,7 @@ mod imp {
         (width > 0 && height > 0).then_some((width as u32, height as u32))
     }
 
-    /// One captured window: tight BGRA rows, top to bottom.
-    #[derive(Debug)]
-    pub struct CapturedBgra {
-        pub width: u32,
-        pub height: u32,
-        pub pixels: Vec<u8>,
-    }
+    pub use webview_host::capture::CapturedBgra;
 
     /// A persistent Windows Graphics Capture session of the player's own
     /// window: the DWM frame, including the trusted Runtime view and every
@@ -527,7 +521,7 @@ mod imp {
         _apartment: Apartment,
     }
 
-    struct Apartment;
+    struct Apartment(std::marker::PhantomData<std::rc::Rc<()>>);
     impl Drop for Apartment {
         fn drop(&mut self) {
             // SAFETY: balances the RoInitialize in WindowCapture::open on
@@ -573,7 +567,7 @@ mod imp {
             // the Media Foundation session made (RoInitialize then succeeds
             // with S_FALSE); the guard balances it.
             unsafe { RoInitialize(RO_INIT_MULTITHREADED) }.map_err(|_| "com_init")?;
-            let apartment = Apartment;
+            let apartment = Apartment(std::marker::PhantomData);
 
             let levels = [D3D_FEATURE_LEVEL_11_0];
             let mut device: Option<ID3D11Device> = None;
@@ -623,7 +617,7 @@ mod imp {
             let item: GraphicsCaptureItem =
                 unsafe { interop.CreateForWindow(HWND(window)) }.map_err(|_| "capture_item")?;
             let size = item.Size().map_err(|_| "capture_item")?;
-            if size.Width <= 0 || size.Height <= 0 {
+            if size.Width <= 0 || size.Height <= 0 || size.Width > 8192 || size.Height > 8192 {
                 return Err("capture_item");
             }
             let pool = Direct3D11CaptureFramePool::CreateFreeThreaded(
@@ -783,7 +777,7 @@ mod imp {
 
     /// Media Foundation for one thread: an MTA plus MFStartup, undone on
     /// drop. Every MF object below lives and dies on that thread.
-    pub struct MfSession(());
+    pub struct MfSession(std::marker::PhantomData<std::rc::Rc<()>>);
 
     impl std::fmt::Debug for MfSession {
         fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -806,7 +800,7 @@ mod imp {
                 unsafe { CoUninitialize() };
                 return Err("media_foundation");
             }
-            Ok(Self(()))
+            Ok(Self(std::marker::PhantomData))
         }
     }
 
@@ -980,9 +974,9 @@ mod imp {
                 CODECAPI_AVEncCommonMeanBitRate, CODECAPI_AVEncCommonRateControlMode,
                 CODECAPI_AVEncMPVDefaultBPictureCount, CODECAPI_AVEncMPVGOPSize, CODECAPI_AVLowLatencyMode, ICodecAPI,
                 IMFMediaEventGenerator, IMFTransform, MF_MT_AVG_BITRATE, MF_MT_FRAME_RATE, MF_MT_FRAME_SIZE,
-                MF_MT_INTERLACE_MODE, MF_MT_MAJOR_TYPE, MF_MT_MPEG_SEQUENCE_HEADER, MF_MT_MPEG2_PROFILE,
-                MF_MT_PIXEL_ASPECT_RATIO, MF_MT_SUBTYPE, MF_TRANSFORM_ASYNC, MF_TRANSFORM_ASYNC_UNLOCK,
-                MFCreateMediaType, MFMediaType_Video, MFT_MESSAGE_NOTIFY_BEGIN_STREAMING,
+                MF_MT_INTERLACE_MODE, MF_MT_MAJOR_TYPE, MF_MT_MPEG_SEQUENCE_HEADER, MF_MT_MPEG2_LEVEL,
+                MF_MT_MPEG2_PROFILE, MF_MT_PIXEL_ASPECT_RATIO, MF_MT_SUBTYPE, MF_TRANSFORM_ASYNC,
+                MF_TRANSFORM_ASYNC_UNLOCK, MFCreateMediaType, MFMediaType_Video, MFT_MESSAGE_NOTIFY_BEGIN_STREAMING,
                 MFT_MESSAGE_NOTIFY_START_OF_STREAM, MFT_OUTPUT_STREAM_CAN_PROVIDE_SAMPLES,
                 MFT_OUTPUT_STREAM_PROVIDES_SAMPLES, MFVideoFormat_H264, MFVideoFormat_NV12,
                 MFVideoInterlace_Progressive, eAVEncCommonRateControlMode_CBR, eAVEncH264VProfile_Base,
@@ -1037,6 +1031,7 @@ mod imp {
                     .SetUINT32(&MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive.0 as u32)
                     .map_err(|_| "encoder_type")?;
                 output.SetUINT32(&MF_MT_MPEG2_PROFILE, eAVEncH264VProfile_Base.0 as u32).map_err(|_| "encoder_type")?;
+                output.SetUINT32(&MF_MT_MPEG2_LEVEL, 31).map_err(|_| "encoder_type")?;
                 transform.SetOutputType(0, &output, 0).map_err(|_| "encoder_output_type")?;
                 let input = MFCreateMediaType().map_err(|_| "encoder_type")?;
                 input.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Video).map_err(|_| "encoder_type")?;
@@ -1425,13 +1420,7 @@ mod imp {
         None
     }
 
-    /// One captured window: tight BGRA rows, top to bottom.
-    #[derive(Debug)]
-    pub struct CapturedBgra {
-        pub width: u32,
-        pub height: u32,
-        pub pixels: Vec<u8>,
-    }
+    pub use webview_host::capture::CapturedBgra;
 
     pub fn capture_window_bgra(
         _window: *mut std::ffi::c_void,
@@ -1511,8 +1500,14 @@ mod tests {
             let (jpeg, w, h) = crate::capture::encode_jpeg_fit(&frame, width, height, bytes).expect("bounded JPEG");
             assert_eq!((w, h), (initial.width, initial.height));
             assert!(jpeg.starts_with(&[0xff, 0xd8]) && jpeg.len() <= bytes as usize);
-            let decoded = image::load_from_memory(&jpeg).expect("decodable JPEG");
-            assert_eq!((decoded.width(), decoded.height()), (w, h));
+            let request = player_core::RendererCaptureRequest {
+                request_id: uuid::Uuid::new_v4(),
+                max_width: width,
+                max_height: height,
+                max_bytes: bytes,
+            };
+            let captured = player_core::CapturedFrame::new(request, jpeg, w, h).expect("Core accepts JPEG");
+            assert_eq!(captured.dimensions(), (w, h));
         }
 
         // SAFETY: the fixture HWND remains live on its pumping UI thread.

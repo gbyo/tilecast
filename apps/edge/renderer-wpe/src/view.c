@@ -62,6 +62,30 @@ tc_view_reply_json (TcHost *host, WebKitScriptMessageReply *reply, const char *j
   webkit_script_message_reply_return_value (reply, value);
 }
 
+/* A live native process with an unready WebKit document cannot play anything.
+ * Keep one monotonic deadline across repeated web-process terminations. */
+static gboolean
+runtime_ready_timeout (gpointer user_data)
+{
+  TcHost *host = user_data;
+  host->runtime_ready_source = 0;
+  if (!host->runtime_ready) {
+    g_warning ("view: runtime readiness timed out; restarting renderer");
+    host->exit_code = 1;
+    tc_ipc_stop (host, "runtime_not_ready");
+    g_main_loop_quit (host->loop);
+  }
+  return G_SOURCE_REMOVE;
+}
+
+static void
+load_runtime (TcHost *host)
+{
+  if (host->runtime_ready_source == 0)
+    host->runtime_ready_source = g_timeout_add_seconds (90, runtime_ready_timeout, host);
+  webkit_web_view_load_uri (host->view, RUNTIME_URI);
+}
+
 void
 tc_view_reload_runtime (TcHost *host)
 {
@@ -69,7 +93,7 @@ tc_view_reload_runtime (TcHost *host)
   tc_remote_web_reset (host);
   host->runtime_ready = FALSE;
   g_clear_pointer (&host->runtime_support, json_node_unref);
-  webkit_web_view_load_uri (host->view, RUNTIME_URI);
+  load_runtime (host);
 }
 
 void
@@ -157,11 +181,11 @@ forward_page_message (TcHost *host, JsonObject *message)
       host->runtime_support = json_node_copy (support);
     }
     host->runtime_ready = TRUE;
+    g_clear_handle_id (&host->runtime_ready_source, g_source_remove);
     tc_protocol_send_ready (host);
     if (host->current_plugins_json != NULL)
       tc_view_deliver (host, "plugin.state", host->current_plugins_json);
-    if (host->current_activation_json != NULL)
-      tc_view_deliver (host, "presentation.activate", host->current_activation_json);
+    tc_protocol_deliver_activation (host);
     return;
   }
 
@@ -421,6 +445,11 @@ tc_view_create (TcHost *host, GError **error)
    * preserves it (RuntimeDirectoryPreserve=yes). */
   if (g_file_test (host->web_frames_dir, G_FILE_TEST_IS_DIR))
     webkit_web_context_add_path_to_sandbox (host->web_context, host->web_frames_dir, TRUE);
+  /* tcpresentsrc connects to the AirPlay relay sockets (present-relay.c). The
+   * web process has its own network namespace, so the relay is the only way
+   * the forwarded RTP reaches it. */
+  if (host->present_dir != NULL)
+    webkit_web_context_add_path_to_sandbox (host->web_context, host->present_dir, TRUE);
   host->network_session = webkit_network_session_new_ephemeral ();
   tc_schemes_register (host);
 
@@ -483,6 +512,6 @@ tc_view_create (TcHost *host, GError **error)
     wpe_toplevel_fullscreen (toplevel);
   wpe_toplevel_set_title (toplevel, "Tilecast");
 
-  webkit_web_view_load_uri (host->view, RUNTIME_URI);
+  load_runtime (host);
   return TRUE;
 }

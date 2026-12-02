@@ -134,6 +134,7 @@ var definitions = []Definition{
 	{Key: "managed_kiosk.admin_session_minutes", Category: "reliability", Type: "int", Default: 15.0, Min: number(1), Max: number(120), Scope: ScopePolicy, Title: "Maintenance session duration"},
 	{Key: "linux_kiosk.fullscreen_enabled", Category: "reliability", Type: "bool", Default: true, Scope: ScopePolicy, Title: "Kiosk fullscreen", Description: "Keeps Tilecast in a frameless fullscreen kiosk window on Linux. TILECAST_WINDOWED=1 remains a local development override.", Immediate: true},
 	{Key: "linux_kiosk.prevent_display_sleep", Category: "reliability", Type: "bool", Default: true, Scope: ScopePolicy, Title: "Prevent display sleep", Description: "Asks the Linux desktop session to keep the display awake while Tilecast Player is running.", Immediate: true},
+	{Key: "edge.airplay.beta_enabled", Category: "reliability", Type: "bool", Default: false, Scope: ScopePolicy, Title: "AirPlay (Beta)", Description: "Allow this Tilecast Edge screen to receive single-screen AirPlay. Beta support is still being qualified on real hardware.", Immediate: true},
 	{Key: "accessibility.control_assist_enabled", Category: "accessibility", Type: "bool", Default: true, Scope: ScopePolicy, Title: "Accessibility Control Assist", Description: "Hardened players request this behavior by default, but the Android service still requires deliberate local enablement."},
 	{Key: "accessibility.return_delay_seconds", Category: "accessibility", Type: "int", Default: 10.0, Min: number(3), Max: number(300), Scope: ScopePolicy, Title: "Return delay"},
 	{Key: "accessibility.allowed_packages", Category: "accessibility", Type: "package_list", Default: []any{}, Scope: ScopePolicy, Title: "Maintenance applications"},
@@ -185,7 +186,7 @@ var definitions = []Definition{
 	{Key: "preference.appearance", Category: "interface", Type: "enum", Default: "system", Allowed: []string{"system", "light", "dark"}, Scope: ScopePreference, Title: "Appearance", Immediate: true},
 	// "system" follows the browser. Studio falls back to English for any
 	// language it does not ship, so this list grows only with a locale.
-	{Key: "preference.language", Category: "interface", Type: "enum", Default: "system", Allowed: []string{"system", "en", "es", "ru"}, Scope: ScopePreference, Title: "Language", Immediate: true},
+	{Key: "preference.language", Category: "interface", Type: "enum", Default: "system", Allowed: []string{"system", "en", "es", "ru", "fr", "hi", "pt", "bn", "zh", "nl"}, Scope: ScopePreference, Title: "Language", Immediate: true},
 	{Key: "preference.density", Category: "interface", Type: "enum", Default: "comfortable", Allowed: []string{"comfortable", "compact"}, Scope: ScopePreference, Title: "Interface density", Immediate: true},
 	{Key: "preference.reduced_motion", Category: "interface", Type: "bool", Default: false, Scope: ScopePreference, Title: "Reduced motion", Immediate: true},
 	{Key: "preference.time_format", Category: "interface", Type: "enum", Default: "organization", Allowed: []string{"organization", "12-hour", "24-hour"}, Scope: ScopePreference, Title: "Time format"},

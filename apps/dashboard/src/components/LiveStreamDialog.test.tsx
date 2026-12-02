@@ -123,6 +123,56 @@ describe("LiveStreamDialog", () => {
     );
   });
 
+  it("opens on the latest preview capture and fades the stream in over it", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            data: {
+              id: "session-1",
+              screenId: "screen-1",
+              active: true,
+              expiresAt: "2026-07-30T12:00:15Z",
+              frameIntervalMillis: 125,
+              maxWidth: 640,
+              maxHeight: 360,
+              maxFrameBytes: 102400,
+            },
+          }),
+          { status: 201 },
+        ),
+      )
+      .mockResolvedValue(new Response(null, { status: 204 }));
+    const view = render(
+      <LiveStreamDialog
+        open
+        screenId="screen-1"
+        screenName="Lobby"
+        csrfToken="csrf"
+        posterUrl="/api/v1/screens/screen-1/preview/image?v=1"
+        onClose={() => undefined}
+      />,
+    );
+
+    const poster = view.baseElement.querySelector(
+      'img[src="/api/v1/screens/screen-1/preview/image?v=1"]',
+    );
+    expect(poster?.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getByText("Connecting to player…")).toBeTruthy();
+    const image = await screen.findByAltText("Live Tilecast output from Lobby");
+    expect(image.parentElement?.className).toContain("opacity-0");
+
+    fireEvent.load(image);
+    expect(image.parentElement?.className).toContain("opacity-100");
+    expect(screen.getByText("Live")).toBeTruthy();
+    expect(
+      screen
+        .getByText("Connecting to player…")
+        .closest("[aria-live]")
+        ?.getAttribute("aria-hidden"),
+    ).toBe("true");
+  });
+
   it("automatically reconnects after a transport error", async () => {
     vi.spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(
@@ -348,6 +398,7 @@ describe("LiveStreamDialog", () => {
 
   it("negotiates H.264, plays it, and falls back to MJPEG when decoding fails", async () => {
     webCodecs.offered = [
+      "h264-720p30",
       "h264-720p15",
       "h264-540p15",
       "h264-540p10",
@@ -372,13 +423,13 @@ describe("LiveStreamDialog", () => {
     };
     const selected = {
       ...negotiating,
-      profile: "h264-720p15",
+      profile: "h264-720p30",
       transport: "h264",
       codec: "avc1.42e01f",
-      frameIntervalMillis: 67,
+      frameIntervalMillis: 33,
       maxWidth: 1280,
       maxHeight: 720,
-      targetBitrate: 1500000,
+      targetBitrate: 2500000,
     };
     const fallback = {
       ...base,
@@ -442,14 +493,14 @@ describe("LiveStreamDialog", () => {
     ).toBeTruthy();
     expect(requests[0]?.body).toEqual({ acceptProfiles: webCodecs.offered });
 
-    // The Player chose H.264 720p15: the viewer renders a canvas.
+    // The Player chose H.264 720p30: the viewer renders a canvas.
     const canvas = await screen.findByRole(
       "img",
       { name: "Live Tilecast output from Lobby" },
       { timeout: 3000 },
     );
     expect(canvas.tagName).toBe("CANVAS");
-    expect(webCodecs.streams).toHaveLength(1);
+    await waitFor(() => expect(webCodecs.streams).toHaveLength(1));
     const stream = webCodecs.streams[0]!;
     expect(stream.options.url).toBe(
       "/api/v1/screens/screen-1/live-stream/session-h264/h264",
@@ -458,7 +509,7 @@ describe("LiveStreamDialog", () => {
     act(() => stream.options.callbacks.onFirstFrame());
     expect(screen.getByText("Live")).toBeTruthy();
     expect(
-      screen.getByText("15 FPS · 1280×720 · H.264 (about 1.5 Mbit/s)"),
+      screen.getByText("30 FPS · 1280×720 · H.264 (about 2.5 Mbit/s)"),
     ).toBeTruthy();
 
     // Decoding fails for good: the lease restarts offering MJPEG only.
@@ -489,5 +540,51 @@ describe("LiveStreamDialog", () => {
     expect(restart?.body).toEqual({
       acceptProfiles: ["mjpeg-540p10", "mjpeg-360p8"],
     });
+  });
+
+  it("preserves portrait frame bounds", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            data: {
+              id: "portrait-session",
+              screenId: "screen-1",
+              active: true,
+              expiresAt: "2026-07-30T12:00:15Z",
+              frameIntervalMillis: 125,
+              maxWidth: 640,
+              maxHeight: 640,
+              maxFrameBytes: 102400,
+            },
+          }),
+          { status: 201 },
+        ),
+      )
+      .mockResolvedValue(new Response(null, { status: 204 }));
+    render(
+      <LiveStreamDialog
+        open
+        screenId="screen-1"
+        screenName="Lobby"
+        csrfToken="csrf"
+        onClose={() => undefined}
+        initialWidth={1080}
+        initialHeight={1920}
+      />,
+    );
+    const image = await screen.findByAltText("Live Tilecast output from Lobby");
+    const viewport = image.closest<HTMLElement>("[style]");
+    expect(viewport?.style.aspectRatio).toBe("1080 / 1920");
+    Object.defineProperty(image, "naturalWidth", {
+      configurable: true,
+      value: 360,
+    });
+    Object.defineProperty(image, "naturalHeight", {
+      configurable: true,
+      value: 640,
+    });
+    fireEvent.load(image);
+    expect(viewport?.style.aspectRatio).toBe("360 / 640");
   });
 });

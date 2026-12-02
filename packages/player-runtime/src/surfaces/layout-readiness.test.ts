@@ -3,12 +3,15 @@ import { createActor } from "xstate";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ManualClock } from "../clock/scheduler";
 import { zoneMachine } from "../engine/zone-machine";
+import { presentationMachine } from "../engine/presentation-machine";
+import { Stage } from "./stage";
 import type {
   RuntimeItem,
+  RuntimeCapabilitiesV1,
   RuntimeLayoutZone,
   RuntimeLayoutZoneMediaItem,
 } from "../host/contract";
-import { LayoutSurface } from "./layout-surface";
+import { LayoutSurface, ZONE_VIDEO_TIMEOUT_MS } from "./layout-surface";
 import type { SurfaceSink } from "./surface";
 
 const entry = (
@@ -109,6 +112,79 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+it("declares the layout zones before reporting the canvas shown", async () => {
+  const clock = new ManualClock({ wallMs: 0 });
+  const log: string[] = [];
+  const item: RuntimeItem = {
+    id: "layout",
+    kind: "layout",
+    src: "",
+    durationMs: null,
+    fitMode: "contain",
+    audioEnabled: false,
+    volume: 0,
+    videoStartOffsetMs: null,
+    videoEndOffsetMs: null,
+    layout: {
+      canvasWidth: 100,
+      canvasHeight: 100,
+      background: "#000",
+      zones: [
+        {
+          id: "zone",
+          x: 0,
+          y: 0,
+          width: 100,
+          height: 100,
+          layer: 0,
+          opacity: 1,
+          playlistItems: [entry("unloaded", "video")],
+        },
+      ],
+    },
+  };
+  const actor = createActor(presentationMachine, {
+    input: {
+      items: [item],
+      generation: 1,
+      synchronized: false,
+      previousItemId: null,
+      firstMount: 1,
+      clock,
+      reporter: {
+        evidence: (kind) => log.push(kind),
+        playbackError: () => {},
+        websiteRecovered: () => {},
+      },
+    },
+  });
+  const a = document.createElement("div");
+  const b = document.createElement("div");
+  document.body.append(a, b);
+  const stage = new Stage(a, b, {
+    clock,
+    capabilities: {} as RuntimeCapabilitiesV1,
+    send: (ev) => actor.send(ev),
+    animationScale: 0,
+  });
+  actor.subscribe((snapshot) => stage.update(snapshot.context.stage));
+  actor.start();
+  try {
+    await settle();
+    expect(log).toEqual([
+      "item-started",
+      "layout-zone-declared",
+      "layout-shown",
+    ]);
+    b.querySelector("video")!.dispatchEvent(new Event("canplay"));
+    await settle();
+    expect(log).toContain("layout-zone-rendered");
+  } finally {
+    stage.clear();
+    actor.stop();
+  }
+});
+
 describe("Layout child media readiness", () => {
   it("enables native looping only after playback starts, including resume", async () => {
     let started!: () => void;
@@ -152,7 +228,7 @@ describe("Layout child media readiness", () => {
   it("resumes video without duplicating frame observers and releases the decoder", async () => {
     const h = harness([entry("clip", "video")]);
     const video = h.zone.querySelector("video")!;
-    const request = vi.fn(() => 1);
+    const request = vi.fn((_callback: VideoFrameRequestCallback) => 1);
     const cancel = vi.fn();
     Object.assign(video, {
       requestVideoFrameCallback: request,
@@ -160,6 +236,12 @@ describe("Layout child media readiness", () => {
     });
     video.dispatchEvent(new Event("canplay"));
     await settle();
+    // The zone holds the video until a first frame has been presented.
+    expect(request).toHaveBeenCalledOnce();
+    request.mock.calls[0]![0](0, {} as VideoFrameCallbackMetadata);
+    await settle();
+    request.mockClear();
+    cancel.mockClear();
     await h.surface.activate();
     await settle();
     h.surface.pause();
@@ -303,6 +385,10 @@ describe("Layout child media readiness", () => {
     video.dispatchEvent(new Event("canplay"));
     await settle();
     expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
+    // An engine may report a media-time update during preparation. It must
+    // not spend the first progress report before the zone accepts the video.
+    video.currentTime = 0.25;
+    video.dispatchEvent(new Event("timeupdate"));
     expect(h.playbackEvidence).not.toHaveBeenCalled();
     await h.surface.activate();
     await settle();
@@ -383,11 +469,18 @@ describe("Layout child media readiness", () => {
         h.clock.advance(100);
         expect(first.parentElement).toBe(h.zone);
         expect(animate).not.toHaveBeenCalled();
-        h.zone
-          .querySelector('img[src="tcmedia://next"]')!
-          .dispatchEvent(new Event("load"));
+        const next = h.zone.querySelector<HTMLImageElement>(
+          'img[src="tcmedia://next"]',
+        )!;
+        // Staged above the outgoing item, but transparent until it fades.
+        expect(next.style.opacity).toBe("0");
+        next.dispatchEvent(new Event("load"));
         await settle();
-        expect(animate).toHaveBeenCalledTimes(2);
+        // Only the incoming item fades; the outgoing one stays opaque under
+        // it, so the zone behind them never shows through mid-dissolve.
+        expect(animate.mock.contexts).toEqual([next]);
+        expect(first.parentElement).toBe(h.zone);
+        expect(first.style.opacity).toBe("");
       } finally {
         delete (HTMLElement.prototype as Partial<HTMLElement>).animate;
         vi.unstubAllGlobals();
@@ -428,5 +521,102 @@ describe("Layout child media readiness", () => {
     expect(actor.getSnapshot().context.shown).toBe(2);
     expect(onReady).toHaveBeenCalledOnce();
     actor.stop();
+  });
+});
+
+describe("Layout video watchdog", () => {
+  it("skips a video that never becomes ready, preserving the previous item until failure", async () => {
+    const h = harness(
+      [entry("first"), entry("stuck", "video"), entry("third")],
+      "previous",
+    );
+    await h.surface.activate();
+    h.zone.querySelector("img")!.dispatchEvent(new Event("load"));
+    await settle();
+    h.clock.advance(100);
+    await settle();
+    expect(
+      h.zone.querySelector('[data-tilecast-zone-item="stuck"]'),
+    ).not.toBeNull();
+    h.clock.advance(ZONE_VIDEO_TIMEOUT_MS - 1);
+    expect(h.sink.zoneFailed).not.toHaveBeenCalled();
+    h.clock.advance(1);
+    expect(h.sink.zoneFailed).toHaveBeenCalledWith(
+      "zone",
+      "video readiness timeout",
+    );
+    const next = h.zone.querySelector<HTMLImageElement>(
+      '[data-tilecast-zone-item="third"]',
+    )!;
+    next.dispatchEvent(new Event("load"));
+    await settle();
+    expect(next.style.opacity).toBe("");
+  });
+
+  it("bounds play() that never resolves, and ignores its late resolution", async () => {
+    let finish!: () => void;
+    vi.mocked(HTMLMediaElement.prototype.play).mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const h = harness([entry("stuck", "video"), entry("next")]);
+    await h.surface.activate();
+    h.zone.querySelector("video")!.dispatchEvent(new Event("canplay"));
+    await settle();
+    h.clock.advance(ZONE_VIDEO_TIMEOUT_MS);
+    expect(h.sink.zoneFailed).toHaveBeenCalledWith(
+      "zone",
+      "video readiness timeout",
+    );
+    finish();
+    await settle();
+    expect(
+      h.zone.querySelector('[data-tilecast-zone-item="next"]'),
+    ).not.toBeNull();
+    expect(h.zone.querySelector("video")).toBeNull();
+  });
+
+  it("refreshes the progress deadline, suspends it while paused, and skips a frozen video", async () => {
+    const h = harness([entry("clip", "video"), entry("next")]);
+    await h.surface.activate();
+    const video = h.zone.querySelector("video")!;
+    video.dispatchEvent(new Event("canplay"));
+    await settle();
+    h.clock.advance(ZONE_VIDEO_TIMEOUT_MS - 1);
+    video.currentTime = 1;
+    video.dispatchEvent(new Event("timeupdate"));
+    h.surface.pause();
+    h.clock.advance(ZONE_VIDEO_TIMEOUT_MS * 2);
+    expect(h.sink.zoneFailed).not.toHaveBeenCalled();
+    await h.surface.activate();
+    await settle();
+    h.clock.advance(ZONE_VIDEO_TIMEOUT_MS - 1);
+    video.currentTime = 2;
+    video.dispatchEvent(new Event("timeupdate"));
+    h.clock.advance(ZONE_VIDEO_TIMEOUT_MS - 1);
+    expect(h.sink.zoneFailed).not.toHaveBeenCalled();
+    h.clock.advance(1);
+    expect(h.sink.zoneFailed).toHaveBeenCalledWith(
+      "zone",
+      "video progress timeout",
+    );
+    expect(
+      h.zone.querySelector('[data-tilecast-zone-item="next"]'),
+    ).not.toBeNull();
+    h.surface.dispose();
+    expect(h.clock.pendingTimers).toBe(0);
+  });
+
+  it("does not fail a completed final video in a non-looping playlist", async () => {
+    const h = harness([entry("clip", "video")]);
+    await h.surface.activate();
+    const video = h.zone.querySelector("video")!;
+    video.dispatchEvent(new Event("canplay"));
+    await settle();
+    video.dispatchEvent(new Event("ended"));
+    h.clock.advance(ZONE_VIDEO_TIMEOUT_MS * 2);
+    expect(h.sink.zoneFailed).not.toHaveBeenCalled();
   });
 });

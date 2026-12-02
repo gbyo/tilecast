@@ -29,9 +29,18 @@ import { applyAutoFit, buildRenderNode } from "../compat/render-tree-dom";
 import type { MediaSurface, SurfaceEnvironment, SurfaceSink } from "./surface";
 import type { WidgetExecution } from "@tilecast/widget-sdk/executor";
 import { ImageSurface } from "./image-surface";
-import { HtmlVideoSurface } from "./video-surface";
+import { HtmlVideoSurface, VIDEO_PROGRESS_INTERVAL_MS } from "./video-surface";
+import {
+  CROSSFADE_MS,
+  fadeIn,
+  type RunningTransition,
+} from "../transitions/crossfade";
 import { ComponentWidgetSurface } from "./component-widget-surface";
 import { WidgetSurface } from "./widget-surface";
+
+// A video zone needs its own bound: the host cannot infer a zone's current
+// media kind from the layout. Allow several progress-report intervals.
+export const ZONE_VIDEO_TIMEOUT_MS = 3 * VIDEO_PROGRESS_INTERVAL_MS;
 
 export class LayoutSurface implements MediaSurface {
   readonly element: HTMLDivElement;
@@ -45,6 +54,7 @@ export class LayoutSurface implements MediaSurface {
   private active = false;
   private readonly widgetMounts: WidgetExecution[] = [];
   private disposed = false;
+  private declared = false;
   private readonly declarations: { id: string; rotating: boolean }[] = [];
 
   constructor(
@@ -93,20 +103,28 @@ export class LayoutSurface implements MediaSurface {
   }
 
   prepare(): Promise<void> {
+    // The stage emits layout-shown as soon as prepare resolves. The native
+    // host must know every required zone before it can accept that evidence.
+    this.declareZones();
     return Promise.resolve();
   }
 
-  activate(): Promise<void> {
-    if (this.disposed || this.active) return Promise.resolve();
-    applyAutoFit(this.element);
-    this.active = true;
-    // Tell the host what each mounted zone owes before it can go silent.
+  private declareZones(): void {
+    if (this.declared || this.disposed) return;
+    this.declared = true;
     for (const zone of this.declarations) {
       this.env.sink.evidence(
         zone.rotating ? "layout-zone-rotating" : "layout-zone-declared",
         zone.id,
       );
     }
+  }
+
+  activate(): Promise<void> {
+    if (this.disposed || this.active) return Promise.resolve();
+    applyAutoFit(this.element);
+    this.active = true;
+    this.declareZones();
     for (const zone of this.playlistLifecycles) zone.activate();
     for (const surface of this.nested) void surface.activate();
     return Promise.resolve();
@@ -321,15 +339,16 @@ export class LayoutSurface implements MediaSurface {
     let visible: MediaSurface | null = null;
     let current: { activate(): void; pause(): void } | null = null;
     let mounted = -1;
-    let transition: Animation[] = [];
+    let transition: RunningTransition | null = null;
     let transitionToken = 0;
     const frames = new Set<number>();
+    const watchdog = new TimerGroup(this.env.clock);
     const cancelTransition = () => {
       transitionToken += 1;
       for (const frame of frames) cancelAnimationFrame(frame);
       frames.clear();
-      for (const animation of transition) animation.cancel();
-      transition = [];
+      transition?.cancel();
+      transition = null;
     };
     const release = (surface: MediaSurface) => {
       surface.dispose();
@@ -341,6 +360,7 @@ export class LayoutSurface implements MediaSurface {
       input: { items, loop, clock: this.env.clock, onReady },
     });
     this.zoneTeardowns.push(() => {
+      watchdog.cancelAll();
       cancelTransition();
       for (const frame of frames) cancelAnimationFrame(frame);
       frames.clear();
@@ -363,6 +383,7 @@ export class LayoutSurface implements MediaSurface {
       const { epoch } = snapshot.context;
       if (epoch === mounted || this.disposed) return;
       mounted = epoch;
+      watchdog.cancelAll();
       const selected = zoneEntry({ ...snapshot.context, items });
       if (!selected) return;
       const { entry } = selected;
@@ -383,6 +404,7 @@ export class LayoutSurface implements MediaSurface {
       const failed = (message: string) => {
         if (!isCurrent()) return;
         failedOnce = true;
+        watchdog.cancelAll();
         activation += 1;
         cancelTransition();
         zoneFailed(message);
@@ -401,6 +423,21 @@ export class LayoutSurface implements MediaSurface {
         actor.send({ type: "MEDIA_FAILED", epoch });
       };
       let completed = false;
+      const armVideoWatchdog = () => {
+        watchdog.cancelAll();
+        if (
+          entry.kind !== "video" ||
+          !isCurrent() ||
+          !this.active ||
+          (completed && !selected.loop)
+        )
+          return;
+        watchdog.after(ZONE_VIDEO_TIMEOUT_MS, () =>
+          failed(
+            accepted ? "video progress timeout" : "video readiness timeout",
+          ),
+        );
+      };
       const zoneSink: SurfaceSink = {
         ...this.env.sink,
         failed,
@@ -414,6 +451,7 @@ export class LayoutSurface implements MediaSurface {
           if (!isCurrent() || !this.active || !accepted || completed) return;
           completed = true;
           if (selected.loop) return;
+          watchdog.cancelAll();
           if (source === "end-offset") incoming.pause();
           actor.send({ type: "MEDIA_ENDED", epoch });
         },
@@ -421,8 +459,10 @@ export class LayoutSurface implements MediaSurface {
           completed = false;
         },
         evidence: (kind) => {
-          if (isCurrent() && this.active && accepted)
+          if (isCurrent() && this.active && accepted) {
+            if (kind === "video-progress") armVideoWatchdog();
             this.env.sink.evidence(kind, zoneId);
+          }
         },
       };
       const media =
@@ -459,7 +499,12 @@ export class LayoutSurface implements MediaSurface {
             incoming = new ImageSurface(item);
             break;
           case "video":
-            incoming = new HtmlVideoSurface(item, environment, epoch);
+            // The outgoing item stays up until this one has a frame to show,
+            // as on the stage: a playing video can still present nothing.
+            incoming = new HtmlVideoSurface(item, environment, epoch, {
+              presentFirstFrame: true,
+              canReportProgress: () => isCurrent() && this.active && accepted,
+            });
             break;
           case "widget":
             incoming =
@@ -490,7 +535,14 @@ export class LayoutSurface implements MediaSurface {
       element.style.width = "100%";
       element.style.height = "100%";
       element.style.borderRadius = `${entry.radius ?? 0}px`;
-      element.style.visibility = "hidden";
+      // Staged transparent until show() fades it in (or cuts to it). Media
+      // stays visible while staged: an engine need not present a hidden
+      // video's frames, and the first-frame wait needs one. Other content is
+      // also hidden until it is activated, as before.
+      element.style.opacity = "0";
+      if (entry.kind !== "image" && entry.kind !== "video") {
+        element.style.visibility = "hidden";
+      }
       owned.add(incoming);
       if (
         entry.kind === "remote-web" &&
@@ -502,34 +554,36 @@ export class LayoutSurface implements MediaSurface {
       const show = () => {
         const outgoing = visible;
         visible = incoming;
-        if (!outgoing || outgoing === incoming) return;
+        const replacing = outgoing !== null && outgoing !== incoming;
         if (
+          replacing &&
           (entry.transition === "fade" || entry.transition === "crossfade") &&
           this.env.animationScale > 0 &&
           typeof element.animate === "function"
         ) {
-          const options: KeyframeAnimationOptions = {
-            duration: 300 * this.env.animationScale,
-            easing: "ease",
-            fill: "both",
-          };
-          transition = [
-            element.animate([{ opacity: 0 }, { opacity: 1 }], options),
-            outgoing.element.animate([{ opacity: 1 }, { opacity: 0 }], options),
-          ];
-          const running = transition;
+          // Only the incoming item fades, above the outgoing one, which stays
+          // opaque until the fade ends. Fading both exposes the zone behind
+          // them and dips the picture in the middle of every dissolve.
+          const running = fadeIn(
+            element,
+            CROSSFADE_MS * this.env.animationScale,
+          );
+          transition = running;
           const token = transitionToken;
-          void Promise.all(running.map((animation) => animation.finished))
-            .catch(() => undefined)
-            .then(() => {
-              if (token !== transitionToken) return;
-              release(outgoing);
-              if (transition === running) transition = [];
-            });
-        } else release(outgoing);
+          void running.finished.then(() => {
+            if (token !== transitionToken) return;
+            release(outgoing);
+            if (transition === running) transition = null;
+          });
+          return;
+        }
+        element.style.removeProperty("opacity");
+        if (replacing) release(outgoing);
       };
       const activate = () => {
-        if (!isCurrent() || !this.active || !prepared || activating) return;
+        if (!isCurrent() || !this.active || activating) return;
+        armVideoWatchdog();
+        if (!prepared) return;
         activating = true;
         const token = ++activation;
         container.style.visibility = "visible";
@@ -554,6 +608,7 @@ export class LayoutSurface implements MediaSurface {
               )
                 return;
               accepted = true;
+              armVideoWatchdog();
               show();
               actor.send({ type: "MEDIA_READY", epoch });
             };
@@ -572,11 +627,13 @@ export class LayoutSurface implements MediaSurface {
       current = {
         activate,
         pause: () => {
+          watchdog.cancelAll();
           activation += 1;
           activating = false;
           for (const surface of owned) surface.pause();
         },
       };
+      armVideoWatchdog();
       incoming.prepare().then(
         () => {
           if (!isCurrent()) return;

@@ -2,7 +2,7 @@
 name = "hello-services"
 version = "0.1.0"
 edition.workspace = true
-license.workspace = true
+license = "Apache-2.0"
 repository.workspace = true
 publish = false
 description = "Sample Package API v3 guest: screens report over tilecast.call_v1"

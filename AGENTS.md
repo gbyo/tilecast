@@ -1,6 +1,8 @@
 # Tilecast agent guide
 
-This file applies to the entire repository. Read it before changing Tilecast. More specific `AGENTS.md` files may be added beneath individual applications later; when present, the closest file takes precedence.
+This file applies to the entire repository. Read it before changing Tilecast. Read the nearest directory-specific `AGENTS.md` as well, including when the agent does not load it automatically; the closest file takes precedence.
+
+For pull request reviews, read [REVIEW.md](REVIEW.md) and apply its relevant checks across affected consumers. Prioritize concrete regressions and respect the applicable engineering contracts.
 
 ## Agent development discipline
 
@@ -8,19 +10,20 @@ Favor the smallest **complete** change that solves the requested problem, not th
 
 - Read the affected flow before editing. Trace callers, shared owners, tests, fixtures, generated outputs, and compatibility or migration implications; fix root causes at the appropriate shared layer.
 - Reuse existing Tilecast components, contracts, utilities, platform facilities, and dependencies before introducing new abstractions, configuration, or packages. Do not build speculative flexibility.
+- Before building non-trivial, general-purpose functionality from scratch (parsers, protocol clients, codecs, cryptography, date/time or text handling, UI primitives), look for a mature open-source dependency that already solves it. Prefer one when it is actively maintained, AGPL-3.0-compatible, works offline and self-hosted without a proprietary service, fits the target platforms' constraints (Edge sandbox and binary size, Android API 23, Windows, browser bundle size), and does not duplicate a dependency already in the workspace. Never hand-roll cryptography. Keep Tilecast-specific policy and contracts in Tilecast code. Name the dependency and the alternatives you considered in the PR handoff, and update the owning lockfile.
 - Complete all affected paths, including relevant tests and documentation. Add a focused test for new non-trivial logic and validate the change with the applicable checks; report what was not verified.
 - Never optimize away trust-boundary validation, error handling, accessibility, data safety, offline reliability, or hardware-specific requirements.
 - All product, architecture, security, cross-platform, and release rules in this file and more specific guides take precedence over minimizing a diff. A larger shared implementation is preferable to a shorter platform-only workaround when ownership requires it.
 
-These principles are self-contained. No external agent plugin or skill is required to contribute.
+These principles are self-contained. No external agent plugin or skill is required to contribute. The optional [repository Agent Skills](CONTRIBUTING.md#optional-agent-workflows) in `.agents/skills/` (mirrored in `.claude/skills/`) describe recurring workflows. Use the relevant skill when appropriate, but always follow these rules, the nearest agent guide, and the engineering contracts even if skills are unavailable.
 
 ## Product and license
 
 Tilecast is a polished, open-source, self-hosted digital signage platform.
 
 - Product name: **Tilecast**
-- Tagline: **Open signage, built to stay on.**
-- License: **AGPL-3.0-only**
+- Tagline: **Signage without strings.**
+- License: **AGPL-3.0-only** for the core; **Apache-2.0** for the SDKs and public contracts listed in [LICENSING.md](LICENSING.md). Preserve these boundaries and do not add AGPL-only code or runtime dependencies to the Apache-licensed SDKs.
 - Deployment model: one organization per installation
 - Primary users: schools, libraries, churches, local governments, nonprofits, and small businesses
 - Server must remain self-hostable without a proprietary cloud dependency
@@ -37,35 +40,7 @@ See [`docs/architecture.md`](docs/architecture.md), [`docs/player-protocol.md`](
 
 ## Repository map
 
-```text
-apps/server/                 Go/Chi Server, PostgreSQL, authentication, API, embedded Studio/Browser assets
-apps/cli/                    Go remote-management CLI
-apps/dashboard/              React/TypeScript Tilecast Studio and plugin host
-apps/docs/                   public Astro/Starlight documentation site
-apps/ios/                    SwiftUI iOS/iPadOS Studio host and native bridge
-apps/player-android/         Android TV/Google TV/Fire TV Compose host + native Player Core adapter
-apps/player-web/             experimental Browser Player
-apps/player-windows/         Windows native Player host (Rust + WebView2)
-apps/setup-relay/            phone setup relay (Cloudflare Worker, own lockfile)
-apps/edge/                   Linux Edge host (Rust, WPE, systemd, hardware integration)
-apps/player-linux/           legacy Linux Electron Player and helper; maintain compatibility/migration
-crates/player-{types,state,cas,client,core}/  shared native Player crates
-packages/presentation-model/ shared pure presentation decisions
-packages/player-runtime/     shared presentation execution
-packages/player-contracts/   cross-host conformance fixtures and contracts
-packages/{manifest,layout,settings}-schema/  shared versioned contracts
-packages/{plugin,widget,data-source,package}-sdk/  extension contracts and tools
-packages/{widget-kit,design-tokens,api-schema,native-bridge-schema}/  shared UI and API contracts
-plugins/                     bundled first-party plugin modules
-widgets/                     widget modules and fixtures
-data-sources/                data-source modules
-marketplace/                 curated external package catalog
-deploy/                      Docker and deployment integration
-docs/                        engineering contracts and architecture decisions
-scripts/                     generation, checks, and development tools
-```
-
-Use the actual directory and its owning documentation as the source of truth; this map is a navigation aid, not a complete ownership matrix. The Server is a modular monolith: preserve small domain packages and thin HTTP handlers, and keep SQL out of Studio and unrelated handlers.
+See the [repository layout](docs/architecture.md#repository-layout) for the full map of applications, shared crates and packages, extension modules, and deployment tools. The actual directory and its owning documentation are the source of truth. The Server is a modular monolith: preserve small domain packages and thin HTTP handlers, and keep SQL out of Studio and unrelated handlers.
 
 ## Player architecture and platform ownership
 
@@ -76,7 +51,7 @@ Read [`docs/player-core.md`](docs/player-core.md) and [`docs/player-core-readine
 - **Platforms** own OS integration, process lifecycle, storage and credentials, renderer hosting, hardware providers, network facilities, distribution, and update installation. Runtime payload presentation data stays opaque to Core.
 - **Browser Player** uses its own browser host and session model while consuming shared presentation contracts; read [`docs/browser-player.md`](docs/browser-player.md). It is experimental, not automatically qualified for every browser.
 - **Linux Edge** has binding process, privilege, sandbox, offline, and update guarantees in [`docs/tilecast-edge.md`](docs/tilecast-edge.md) and [`apps/edge/AGENTS.md`](apps/edge/AGENTS.md). Legacy Electron exists for migration and compatibility; do not introduce a second presentation implementation.
-- **Android** uses a Kotlin/Compose host and a Rust Player Core adapter; read [`docs/android-development.md`](docs/android-development.md). **Windows** uses the shared native architecture; read [`docs/tilecast-windows.md`](docs/tilecast-windows.md). **iOS/iPadOS** hosts Studio rather than duplicating its application features; read [`docs/ios-app.md`](docs/ios-app.md).
+- **Android** uses a Kotlin/Compose host and a Rust Player Core adapter; read [`docs/android-development.md`](docs/android-development.md). **Windows** uses the shared native architecture; read [`docs/tilecast-windows.md`](docs/tilecast-windows.md). **macOS** is in development on the same architecture; read [`docs/tilecast-macos.md`](docs/tilecast-macos.md). Windows and macOS share their Core composition in `crates/webview-host`, which calls no OS API; each platform supplies the narrow seams in `webview_host::host`. **iOS/iPadOS** hosts Studio rather than duplicating its application features; read [`docs/ios-app.md`](docs/ios-app.md).
 
 Do not depend on Edge crates or Edge wire framing from shared Player crates. Keep independent platform behavior consistent through natural-owner contracts and conformance fixtures, not copied implementations. Preserve shipped SQLite migration bytes and all Edge security, offline, crash, update, and renderer-isolation guarantees. Host adapters provide time and random IDs; pure shared values do not perform I/O. Run `python3 scripts/ci/check-player-architecture.py` when changing the shared architecture.
 
@@ -95,7 +70,8 @@ workflow, a version rule, or a release script.
   upload Actions artifacts and never create a GitHub release. The legacy Electron
   Linux Player keeps `linux-player-release.yml` for its own line.
 - The update version code is one rule, `(core code) * 100 + slot` from 0.26.0 on,
-  implemented in the Go server, Edge, the Windows Player and the release scripts.
+  implemented in the Go server, Edge, `crates/webview-host` (the Windows and
+  macOS Players) and the release scripts.
   `packages/player-contracts/fixtures/release-versions.json` is the one corpus
   each implementation runs. Change the rule everywhere and in the corpus in one
   change. A Beta and its Stable must have different codes.
@@ -124,7 +100,7 @@ workflow, a version rule, or a release script.
 - migrations: Goose SQL files embedded into the server binary
 - structured logging: `slog` JSON handler
 - WebSocket library: `github.com/coder/websocket`
-- mDNS library: `github.com/grandcat/zeroconf`
+- mDNS library: `github.com/libp2p/zeroconf/v2`
 
 The server applies migrations before accepting traffic. The production container compiles the dashboard and copies hashed Vite assets into the server embed directory before compiling the Go binary.
 
@@ -244,7 +220,7 @@ Media rows must reference generated asset IDs. Uploaded filenames are metadata o
 - Preserve domain query ownership and typed API boundaries in `apps/dashboard/src/api/` and `apps/dashboard/src/data/`. Keep local draft state distinct from Server state; plugin-owned UI and operations stay inside their extension interfaces.
 - Build for mobile and desktop together. Reuse established loading, empty, error, confirmation, and feedback patterns. Controls must be usable by keyboard/touch, never hover-only; respect focus order, contrast, and reduced motion.
 - Keep Studio restrained and operational: useful density, clear hierarchy, neutral application chrome, restrained motion, no fabricated analytics or claims that unfinished features exist. Pair status color with text; do not use organization branding as Studio chrome.
-- Studio supports English, Spanish, and Russian using react-i18next. Follow [`docs/localization.md`](docs/localization.md): new user-visible strings go through `t()` and all locale files, not hard-coded UI English. Preserve existing English copy during key conversion when tests rely on it, and run the relevant i18n scan.
+- Studio uses react-i18next. Follow [`docs/localization.md`](docs/localization.md) and the current language registry: new user-visible strings go through `t()` and all supported locale files, not hard-coded UI English. Preserve existing English copy during key conversion when tests rely on it, and run the relevant i18n scan.
 
 Studio in the browser must remain functional without a native host. Native iOS routes and actions follow the bridge contract in [`docs/ios-app.md`](docs/ios-app.md), rather than adding feature-specific SwiftUI duplicates.
 
@@ -289,25 +265,7 @@ Do not make Cloudflare mandatory. Do not expose PostgreSQL. Outside a trusted LA
 
 ## Build and verification
 
-Use the smallest relevant test suite while developing; run the required broader checks before handoff. Commands below are entrypoints, not evidence that a platform was tested. See [`docs/testing.md`](docs/testing.md), platform READMEs, and the root `Makefile` for prerequisites and full scopes.
-
-```sh
-make doctor AREA=dashboard # or server|edge|windows|android|media|docs
-make check                 # root integration checks (not a substitute for native/hardware tests)
-make build                 # full workspace/Server/Android debug build; requires platform toolchains
-make player-check player-test
-make edge-check edge-test
-make windows-check windows-test
-make android-check
-npm run build:player-web
-npm run docs:build
-```
-
-- For extensions, run `make plugins-check`, `make widgets-check`, and `make data-sources-check`, plus relevant package tests. Regenerate via the supported tools; do not edit generated contracts.
-- For Server and authentication/protocol changes, run relevant Go tests and PostgreSQL integration tests with `TEST_DATABASE_URL`. The test role must be able to create and drop isolated test databases. Check authorization, credential revocation, and Server/Player compatibility.
-- For Studio changes, run focused Vitest, typecheck/build, lint, i18n, and accessibility-relevant UI tests. For Browser Player changes, use its own tests and contract/e2e checks in [`docs/browser-player.md`](docs/browser-player.md).
-- For Android native changes, run JVM tests and Rust host tests; use instrumented tests and real devices for focus, playback, WebView, and hardware behavior. For Edge, verify Linux WPE/systemd and device-specific behavior separately. For Windows, verify WebView2 on Windows.
-- Test pairing, reconnect, identity mismatch, revocation, offline playback, and recovery when touching related code. Do not reuse historical green results as proof for a changed branch.
+Use the smallest relevant test suite while developing. Read [Testing and CI](docs/testing.md#verification-entrypoints) for the required platform and subsystem checks and run the applicable broader checks before handoff. Follow the platform READMEs and root Makefile for prerequisites. Do not substitute static or simulated tests for required OS or hardware verification.
 
 In the PR handoff, state the exact checks run, any failures or skips, and remaining device or release-qualification risks. Never claim CI, emulator, or physical-device coverage without evidence.
 
@@ -339,6 +297,10 @@ The source `apps/server/internal/web/static/index.html` is a development fallbac
 This repository may have user-owned uncommitted work. Inspect `git status` before editing. Preserve unrelated changes. Do not use `git reset --hard`, `git checkout --`, or other destructive cleanup commands. Use `apply_patch` for intentional source edits and formatters only for mechanical formatting.
 
 Use `rg` and `rg --files` for searches. Keep modules focused and comments limited to behavior that is not obvious from the code.
+
+## Issue metadata
+
+When creating or triaging GitHub issues, follow [`.github/ISSUE_TAXONOMY.md`](.github/ISSUE_TAXONOMY.md). Use native Bug, Feature, or Task types; use Priority and Effort issue fields for planning; use labels only for area/component or cross-cutting/automation metadata. Never add the retired `bug`, `enhancement`, or `local LLM` labels.
 
 ## Documentation requirements
 

@@ -4074,7 +4074,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** @description Requires an authenticated dashboard session. Creates a reusable Widget or catalog App. An App recipe may atomically provision one hidden managed Data Source while preserving normal dependency and manifest behavior. */
+    /** @description Requires an authenticated content author with write scope. Creates a reusable Widget or catalog App, directly in the specified folder. Restricted accounts must specify a writable folder. An App recipe may atomically provision one hidden managed Data Source. */
     post: operations["createWidget"];
     delete?: never;
     options?: never;
@@ -4831,7 +4831,7 @@ export interface paths {
     put?: never;
     /**
      * Activate a Takeover
-     * @description Requires an authenticated dashboard user. Activating a takeover is immediate and disruptive; when the organization requires reauthentication, the current account password travels in the body and a wrong one answers 401.
+     * @description Requires an authenticated dashboard user. Activating a takeover is immediate and disruptive; when the organization requires reauthentication, the current account password travels in the body and a wrong one answers 401. An activation never cancels another Takeover. On each screen the strongest class is shown, then the latest activation; a weaker Takeover waits there.
      */
     post: operations["createTakeover"];
     delete?: never;
@@ -4871,7 +4871,7 @@ export interface paths {
     put?: never;
     /**
      * Cancel an active Takeover
-     * @description Requires an authenticated dashboard user.
+     * @description Requires an authenticated dashboard user. Ending an emergency or life_safety Takeover needs a non-empty reason.
      */
     post: operations["cancelTakeover"];
     delete?: never;
@@ -5352,6 +5352,126 @@ export interface paths {
      * @description Requires an authenticated dashboard user.
      */
     post: operations["runSystemMaintenance"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/mosaic": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read Mosaic reporting status
+     * @description Read the installation's Mosaic consent, category choices, reporting schedule and deletion state. Requires the system.manage capability and the read scope. The response never contains the signing key.
+     */
+    get: operations["getMosaic"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/mosaic/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Preview the next Mosaic report
+     * @description Build the exact report the next transmission would send, through the same builder and registry validation, without sending it. Pass categories to preview another selection. Requires the system.manage capability and the read scope.
+     */
+    get: operations["previewMosaicReport"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/mosaic/preferences": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Save Mosaic preferences
+     * @description Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+     */
+    put: operations["putMosaicPreferences"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/mosaic/prompt": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Claim the one-time Mosaic consent prompt
+     * @description Report whether this administrator should see the one-time consent dialog. Only the first caller receives show true. Closing the dialog does not record a decision. Requires the system.manage capability, the write scope and the CSRF token.
+     */
+    post: operations["claimMosaicPrompt"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/mosaic/report": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Send a Mosaic report now
+     * @description Send a report immediately. Allowed once an hour and only while reporting is enabled. Requires the system.manage capability, the admin scope and the CSRF token.
+     */
+    post: operations["sendMosaicReport"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/mosaic/deletion": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Delete submitted Mosaic data
+     * @description Ask the collector to delete the data it retains for this installation and retire the installation's Mosaic identity. If the collector cannot be reached, the request is kept and retried. Requires the system.manage capability, the admin scope and the CSRF token.
+     */
+    post: operations["deleteMosaicData"];
     delete?: never;
     options?: never;
     head?: never;
@@ -7626,6 +7746,90 @@ export interface components {
       ffmpegAvailable: boolean;
       ffprobeAvailable: boolean;
     };
+    MosaicCategories: {
+      installation: boolean;
+      reliability: boolean;
+      features: boolean;
+    };
+    MosaicPreferencesRequest: {
+      revision: number;
+      /** @enum {string} */
+      decision: "share" | "decline";
+      categories: components["schemas"]["MosaicCategories"];
+    };
+    MosaicStatus: {
+      /** @enum {string} */
+      consent: "pending" | "enabled" | "declined";
+      categories: components["schemas"]["MosaicCategories"];
+      recommended: components["schemas"]["MosaicCategories"];
+      policyVersion: number;
+      currentPolicyVersion: number;
+      reviewRequired: boolean;
+      revision: number;
+      /** Format: date-time */
+      decidedAt?: string;
+      promptPending: boolean;
+      identityAssigned: boolean;
+      /** Format: uri */
+      documentation: string;
+      metrics: {
+        total: number;
+      };
+      categoryInfo: {
+        /** @enum {string} */
+        id: "installation" | "reliability" | "features";
+        required: boolean;
+        requires?: string;
+        description: string;
+        metrics: number;
+      }[];
+      reporting: {
+        /** @enum {string} */
+        availability:
+          "available" | "disabled_by_deployment" | "development_build" | "demo";
+        /** @enum {string} */
+        status:
+          | "idle"
+          | "scheduled"
+          | "sent"
+          | "collector_unavailable"
+          | "rate_limited"
+          | "paused_by_collector"
+          | "rejected"
+          | "clock_skew"
+          | "identity_reset"
+          | "report_invalid"
+          | "cancelled";
+        /** Format: uri */
+        destination: string;
+        intervalHours: number;
+        /** Format: date-time */
+        lastSuccessAt?: string;
+        /** Format: date-time */
+        lastAttemptAt?: string;
+        /** Format: date-time */
+        nextReportAt?: string;
+        /** Format: date-time */
+        manualAvailableAt?: string;
+      };
+      deletion: {
+        /** @enum {string} */
+        status: "none" | "pending" | "completed";
+        /** Format: date-time */
+        requestedAt?: string;
+        /** Format: date-time */
+        completedAt?: string;
+      };
+    };
+    MosaicPreview: {
+      /** @description The report document exactly as it would be sent, or null when no category is selected. Its fields are defined by apps/mosaic/contract/metrics.json. */
+      report: {
+        [key: string]: unknown;
+      } | null;
+      bytes: number;
+      /** Format: uri */
+      destination: string;
+    };
     SnapshotUsage: {
       totalBytes: number;
       count: number;
@@ -7685,16 +7889,8 @@ export interface components {
       active: boolean;
       /** Format: date-time */
       expiresAt: string;
-      /**
-       * @description Selected Watch Live profile. Absent until the Player first reconciles the lease; the limits are then the legacy profile.
-       * @enum {string}
-       */
-      profile?:
-        | "h264-720p15"
-        | "h264-540p15"
-        | "h264-540p10"
-        | "mjpeg-540p10"
-        | "mjpeg-360p8";
+      /** @description Selected Watch Live profile. Absent until the Player first reconciles the lease; the limits are then the legacy profile. */
+      profile?: string;
       /** @enum {string} */
       transport: "h264" | "mjpeg";
       /** @description WebCodecs codec string of an H.264 profile. */
@@ -7741,7 +7937,7 @@ export interface components {
         [key: string]: unknown;
       };
     };
-    /** @description Compact takeover row returned by the takeover list, with live per-state screen counts. The per-screen breakdown requires the detail read. */
+    /** @description Compact takeover row returned by the takeover list, with live per-state screen counts. Playing, preparing, and failed counts include only screens where this Takeover is shown; a screen where a stronger, or a newer equal, Takeover is shown counts as suspended. The per-screen breakdown requires the detail read. */
     Takeover: {
       /** Format: uuid */
       id: string;
@@ -7752,6 +7948,7 @@ export interface components {
       playlistName: string;
       /** @enum {string} */
       status: "active" | "expired" | "cancelled";
+      class: components["schemas"]["TakeoverClass"];
       /** Format: date-time */
       activatedAt?: string | null;
       /** Format: date-time */
@@ -7763,7 +7960,13 @@ export interface components {
       activeCount: number;
       preparingCount: number;
       failedCount: number;
+      suspendedCount: number;
     };
+    /**
+     * @description Orders Takeovers that share a screen, strongest first. The strongest class is shown; a weaker Takeover waits on that screen until the stronger one ends.
+     * @enum {string}
+     */
+    TakeoverClass: "life_safety" | "emergency" | "operator" | "automation";
     TakeoverList: {
       items: components["schemas"]["Takeover"][];
       total: number;
@@ -7785,6 +7988,15 @@ export interface components {
       activatedAt?: string | null;
       /** Format: date-time */
       restoredAt?: string | null;
+      /** @description True while this Takeover is active on the screen but another Takeover is shown there. */
+      suspended: boolean;
+      /** @description The Takeover shown on the screen while this one is suspended. */
+      suspendedBy?: null | {
+        /** Format: uuid */
+        id: string;
+        name: string;
+        class: components["schemas"]["TakeoverClass"];
+      };
     };
     /** @description Takeover detail with the per-screen rollout states. Unlike the list row, the detail carries no aggregate counts. */
     TakeoverDetail: {
@@ -7794,6 +8006,7 @@ export interface components {
       description: string;
       /** @enum {string} */
       status: "active" | "expired" | "cancelled";
+      class: components["schemas"]["TakeoverClass"];
       /** Format: uuid */
       playlistId: string;
       playlistName: string;
@@ -7811,7 +8024,10 @@ export interface components {
       id: string;
       /** @enum {string} */
       status: "active";
+      class: components["schemas"]["TakeoverClass"];
       affectedCount: number;
+      /** @description Target screens where a stronger, or a newer equal, Takeover is shown. */
+      suspendedCount: number;
       /** Format: date-time */
       expiresAt: string;
     };
@@ -10425,15 +10641,15 @@ export interface components {
       daysOfWeek?: number[];
       targets: {
         /** @enum {string} */
-        type: "screen" | "group";
+        type: "screen" | "group" | "location";
         /** Format: uuid */
         id: string;
         name?: string;
       }[];
     };
+    /** @description A screen, a Display Group, or a location. A location reaches every active screen at it and every member of a Display Group that holds one of those screens. Display Control schedules cannot target a location. */
     ScheduleTarget: {
-      /** @enum {string} */
-      type: "screen" | "group";
+      type: string;
       /** Format: uuid */
       id: string;
       name?: string;
@@ -11041,6 +11257,9 @@ export interface components {
     CompiledWebPresentation: {
       mode: string;
       url?: string;
+      /** Format: uuid */
+      dataSourceId?: string;
+      urlTemplatesEnabled?: boolean;
       bundleId?: string;
       entryPoint?: string;
       integritySha256?: string;
@@ -11083,6 +11302,11 @@ export interface components {
     };
     WidgetInput: {
       provider: components["schemas"]["WidgetProvider"];
+      /**
+       * Format: uuid
+       * @description Create only. Destination folder. Omit for the library root; restricted accounts must specify a writable folder.
+       */
+      folderId?: string;
       /** @enum {string|null} */
       presetId?:
         | "leaderboard"
@@ -11672,6 +11896,13 @@ export interface components {
     };
     WebsiteConfig: {
       url: string;
+      /**
+       * Format: uuid
+       * @description Optional Data Source whose records `{data.*}` URL variables read. Setting it requires the `datasource.read` capability.
+       */
+      dataSourceId?: string;
+      /** @description Expands `{screen.id}`, `{date}`, `{time}`, `{datetime}` and `{data.*}` in query parameter values. A Website that enables it requires a Player that reports `web.remote` 3. A URL that contains a placeholder is rejected unless this is true. */
+      urlTemplatesEnabled?: boolean;
       displayUrl: string;
       allowedHosts: string[];
       javascriptEnabled: boolean;
@@ -24453,7 +24684,14 @@ export interface operations {
           };
         };
       };
-      /** @description Provider unknown, Data Source incompatible, or a selected field does not exist */
+      /** @description Destination folder not found or not accessible */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Destination folder required, provider unknown, Data Source incompatible, or a selected field does not exist */
       422: {
         headers: {
           [name: string]: unknown;
@@ -26247,6 +26485,12 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": {
+          /**
+           * @description Takeover class. life_safety and automation are not available from Studio.
+           * @default operator
+           * @enum {string}
+           */
+          class?: "operator" | "emergency";
           name: string;
           description?: string;
           /** Format: uuid */
@@ -26279,7 +26523,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Invalid targets, playlist, or expiration */
+      /** @description Invalid class, targets, playlist, or expiration */
       422: {
         headers: {
           [name: string]: unknown;
@@ -26366,6 +26610,13 @@ export interface operations {
       };
       /** @description Takeover already ended */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description takeover_reason_required when an emergency or life_safety Takeover is ended without a reason, or the reason is too long. */
+      422: {
         headers: {
           [name: string]: unknown;
         };
@@ -27669,6 +27920,280 @@ export interface operations {
       };
       /** @description Unsupported action */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getMosaic: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Mosaic status */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MosaicStatus"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing capability */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  previewMosaicReport: {
+    parameters: {
+      query?: {
+        /** @description Comma-separated categories (installation, reliability, features). */
+        categories?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Report preview */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MosaicPreview"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing capability */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unknown category, or a dependent category without installation statistics */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  putMosaicPreferences: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MosaicPreferencesRequest"];
+      };
+    };
+    responses: {
+      /** @description Saved preferences */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MosaicStatus"];
+          };
+        };
+      };
+      /** @description Invalid request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing capability or CSRF token */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Preferences changed since they were read, or Mosaic is disabled by deployment policy */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Invalid decision or category combination */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  claimMosaicPrompt: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Prompt decision */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              show: boolean;
+            };
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing capability or CSRF token */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  sendMosaicReport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Status after the attempt */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MosaicStatus"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing capability or CSRF token */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Reporting is not enabled or not available on this server */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description A report was sent in the last hour */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  deleteMosaicData: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deletion requested */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MosaicStatus"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing capability or CSRF token */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Nothing was submitted, or an earlier deletion is still pending */
+      409: {
         headers: {
           [name: string]: unknown;
         };

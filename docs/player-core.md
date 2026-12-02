@@ -101,15 +101,36 @@ shared Player crate. Edge retains temporary repository reexports for its callers
 
 CAS trusts bytes only after size and SHA-256 verification. Preserve immutable
 objects, partial downloads, resume, pins, eviction, limits, corruption detection,
-and crash reconciliation. Define `SpaceProbe::available_bytes(path)` in CAS.
+and crash reconciliation. Before Core downloads required media and Widget
+bundles, it rejects different sizes for the same digest. Claims with the same
+digest and size share one download.
+
+Define `SpaceProbe::available_bytes(path)` in CAS.
 Edge supplies statvfs. Audit secure object opening on each host. A portable
 adapter must preserve link and regular-file checks.
 The shared CAS is implemented in `crates/player-cas`. Linux free-space providers
 live in `edge-cas::space` and call `edge-platform::disk::available_bytes`.
-The shared crate has no Edge dependency. Its secure Unix opening uses the same
-no-follow, nonblocking flags and opened-file checks on Linux and macOS, and its
-Windows opening rejects reparse points and non-regular files. Privileged
+The shared crate has no Edge dependency. It owns the one Unix opener,
+`player_cas::UnixSecureOpener`, which only Unix builds compile. Edge, Android,
+and macOS use it. Do not write another Unix opener in a host. It uses no-follow,
+nonblocking flags and opened-file checks. The Windows host supplies its own
+opener, which rejects reparse points and non-regular files. Privileged
 Edge helpers do not depend on CAS, state, the server client, or Core.
+
+The store checks that a verified object still exists before it returns an
+object or skips a download. A missing file invalidates its object row, so a
+later fetch can repair it without a restart. Capacity checks count the actual
+size of idle partial files and the full expected size of open writers. Under
+cache or free-space pressure, the store removes idle, unprotected partials
+before it evicts verified objects. A cache-clear command also removes idle
+partials. Active writers, durable pins and preparation leases protect their
+content from eviction.
+
+Manifest preparation holds a process-local lease for the complete required
+download set. The lease releases on cancellation or failure. On success,
+Core commits the pending manifest and its durable pins in one transaction
+while the lease is still held. Pin cleanup reads the current durable stages
+and target in the same database operation as the cleanup.
 
 ## Server identity and credentials
 
@@ -140,13 +161,21 @@ the 30-minute session limit, and the identity check before pairing starts.
 Each host draws the session state and supplies the relay address.
 The shared macOS and Linux gates and all selected Edge jobs passed.
 Core now owns binding-scoped offline manifest reads, stale pending retirement,
-active-hours and disabled gates, pending grace and trial deadlines, evidence
+active-hours and disabled gates, pending grace and trial deadlines (a future persisted pending timestamp
+after a backward clock correction expires the grace), evidence
 requirements for promotion, and verified pin lifetime. Core tests check that
 acceptance alone cannot promote a manifest, a changed target cannot become
 active, and a changed binding resets trial state. Core drives offline activation
 ordering and wake timers. Hosts project Runtime documents and supply opaque
 comparison keys. Edge retains Runtime document comparison, projection, and
 surface construction. Core checks packaged and connected support before a trial.
+A host can also report an external presentation
+(`OfflineActivationHost::external_presentation`). Core then shows it instead of
+the selection and the active-hours and disabled gates, and holds a pending
+trial. Only a takeover target outranks it: Core calls
+`yield_external_presentation` and shows the takeover. Edge uses this for
+AirPlay Present ([`tilecast-edge-airplay.md`](tilecast-edge-airplay.md) §6.1).
+The other hosts keep the default (no external presentation).
 
 ### Activation trials
 
@@ -157,9 +186,12 @@ the binding and the pending digest.
 1. Core records the trial as running before the host shows the manifest.
 2. Core promotes the manifest only when the current renderer accepted exactly
    that activation and reported content evidence for it.
-3. Only two facts fail a trial: the renderer refused the whole activation, or
-   no accepted content evidence arrived in 30 seconds. A host also fails a
-   trial when it cannot issue the activation.
+3. A trial fails if the renderer refuses the whole activation, no accepted
+   content evidence arrives in 30 seconds of monotonic elapsed time (independent
+   of wall-clock corrections), or promotion fails at the trial
+   deadline (reason `promotion_failed`). A host also fails a trial when it
+   cannot issue the activation. A pending manifest with unavailable content
+   or unsupported requirements does not block the committed presentation.
 4. An item failure does not fail a trial. The Runtime isolates the failed item
    and continues to the next item, which can supply the evidence. Hosts send
    item failures to `RendererCoordinator::item_failed`, never to `rejected`.
@@ -183,7 +215,7 @@ Every native host reports the manifest stages through
 `pendingManifestVersion`. The heartbeat reports
 `lastSynchronizationError: activation_trial_failed:<reason>` instead, unless a
 preparation error for a newer target applies. The reasons are
-`renderer_refused`, `no_content_evidence`, `activation_rejected`, and
+`renderer_refused`, `no_content_evidence`, `activation_rejected`, `promotion_failed`, and
 `trial_interrupted`.
 
 The manifest digest identifies the Server's answer. The version is a label.
@@ -257,7 +289,11 @@ preparation-worker supervision, verified content preparation, repair, pin identi
 and target-bound pending storage. Core tests use SQLite and CAS to check repair
 and replacement during a fetch.
 Core worker tests cover replacement and shutdown cancellation, deterministic
-rejection, transient retries, and cached-content repair.
+rejection, transient retries, and cached-content repair. A separate, bounded
+repair worker verifies the binding's active manifest even when a newer target
+is rejected, backlogged, or downloading. It fetches verified bytes and refreshes
+only active pins, rechecking the active digest before writing; target status,
+pending, and activation facts are unchanged.
 Core tests cover identity order, saved claims, storage failure, session
 retirement, polling outcomes, reset suppression, and the enrollment retry budget.
 The four existing Edge pairing integration tests pass after orchestration moves.
@@ -356,13 +392,18 @@ Do not duplicate presentation-default calculations in Core.
 
 Core decides whether the content on screen is doing what that content owes.
 A connected renderer, an answering renderer, and healthy playback are three
-different facts. Only the last one is playback health. The reference for the
+different facts. Only the last one is playback health. A connected renderer that
+never declares readiness is restarted after a 90-second startup budget,
+independently of the playback recovery ladder. The reference for the
 semantics is `apps/player-linux/src/core/render-progress.ts`.
 
 The recovery supervisor does not reset on every accepted evidence event. Core
 resets it when an event is a sign of life and the current item is not overdue
 on evidence it owes. Absence of new pixels is not absence of healthy playback.
-Generic renderer liveness must not hide evidence that is still owed.
+Generic renderer liveness must not hide evidence that is still owed. Item starts
+and transitions do not reset the no-render budget; repeated failures must
+recover even while the playlist advances. An explicit empty Widget skip may
+sustain health without proving activation.
 
 | Content           | Owes                                     | May stay unchanged            |
 | ----------------- | ---------------------------------------- | ----------------------------- |
@@ -375,8 +416,8 @@ Generic renderer liveness must not hide evidence that is still owed.
 
 The Runtime declares the zones of a Layout. It reports `layout_zone_declared`
 for a zone that owes one first render and `layout_zone_rotating` for a zone
-that also owes continuing renders. It reports them when the Layout becomes
-visible, with the zone identifier. A declaration is not progress. Only the
+that also owes continuing renders. It reports them during preparation, before
+reporting the Layout shown, with the zone identifier. A declaration is not progress. Only the
 Runtime knows which placements it mounted, so Core and the host never derive
 zones from the manifest. A host that does not forward declarations gets a
 Layout judged on its first render only. That is weaker detection, never a
@@ -574,20 +615,28 @@ The experimental Browser Player in `apps/player-web` uses Player Runtime and
 shared presentation contracts without native appliance Core; see
 [Browser Player](browser-player.md) for its separately qualified host model.
 Other browser-based platforms may reuse that family after qualification.
-This project does not currently build a macOS, Tizen, or webOS Player.
+This project does not currently build a Tizen or webOS Player.
 The Windows Player (`apps/player-windows`) is the second native host: it
 proves the extraction by composing the same shared crates with a WebView2
 renderer instead of a second Player implementation.
 It does not replace Runtime or Presentation Model, rewrite shipped migrations,
 create a universal updater or IPC framework, change Player API behavior,
-relax privilege boundaries, or decide macOS process topology.
+or relax privilege boundaries.
+The macOS Player (`apps/player-macos`) is the third native host. It is in
+development; see [`tilecast-macos.md`](tilecast-macos.md).
+The Windows and macOS hosts share one composition crate,
+`crates/webview-host`. It is a host layer, not a sixth shared Player crate:
+no shared Player crate depends on it, and it calls no OS API. Each platform
+supplies narrow seams (`webview_host::host`) for identity, device facts, the
+renderer, capture, updates, sealing, free space, and secure opening.
 
 At completion, a new native host needs platform composition, a renderer host,
 capability providers, lifecycle, distribution, and secure media delivery.
 It must not need another implementation of pairing, reconciliation, manifests,
 offline selection, idempotency, Activity, recovery, or content verification.
-Record remaining macOS work in a readiness review. Do not create the app.
-The current review is [`player-core-readiness.md`](player-core-readiness.md).
+The readiness review is [`player-core-readiness.md`](player-core-readiness.md).
+The macOS platform contract and its remaining work are in
+[`tilecast-macos.md`](tilecast-macos.md).
 
 ## Current characterization
 

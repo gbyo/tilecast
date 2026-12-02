@@ -225,8 +225,9 @@ capture and encoding. A failed Watch Live capture drops its frame. It
 never suspends anything. Repeated preview failures suspend previews
 under Core health policy while Studio sees `unavailable`.
 
-The Player tests each H.264 profile with the profile's dimensions, frame
-rate, and bitrate. Only a hardware encoder can advertise `h264-720p15`.
+The Player tests each supported H.264 profile with the profile's dimensions,
+frame rate, and bitrate. Only a hardware encoder can advertise `h264-720p15`.
+The Player does not advertise `h264-720p30`.
 The Player advertises `mjpeg-360p8` before the probe completes and if no
 H.264 encoder passes. See [Watch Live](live-streaming.md) for the contract.
 

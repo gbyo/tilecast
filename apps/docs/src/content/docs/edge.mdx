@@ -2,7 +2,7 @@
 title: Tilecast Edge
 description: Tilecast Edge is the service-based Linux Player with a WPE WebKit renderer. See what Edge does, how it differs from the AppImage Player, and which guide to read next.
 hero:
-  tagline: The service-based Linux Player for Tilecast. Every Tilecast release includes it.
+  tagline: The service-based Linux Player for Tilecast.
   actions:
     - text: Check requirements
       link: requirements/
@@ -15,6 +15,8 @@ hero:
 import { Aside, Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
 
 Tilecast Edge is the Linux Player. It replaces the Electron-based AppImage Player with a Linux system service and a WPE WebKit renderer. Each Tilecast release includes an Edge archive for `x86_64` and one for `aarch64`.
+
+See [requirements](requirements/) for the supported configuration and hardware that still needs a pilot.
 
 Screens that already run the [AppImage Player](../players/install-linux/) keep running it until you [migrate](migrate/) them.
 
@@ -76,7 +78,7 @@ See [Edge requirements](requirements/) and [Edge compatibility](compatibility/) 
 
 ## Not part of Edge 1
 
-- **AirPlay receiver.** Use the AppImage Player for [AirPlay Present](../operations/airplay-present/).
+- **AirPlay Display Groups.** Single-screen AirPlay is available as an opt-in Beta on Edge: enable it in that screen's **Settings** in Studio. Display Group AirPlay sessions still stay on the AppImage Player while Edge supports only one receiver at a time.
 - **Peer-to-peer content delivery.** Every Edge Player downloads from Tilecast Server. The earlier "Edge Fabric" design is not part of Edge 1.
 - **Android-only features** such as Managed Kiosk and Power Assist.
 

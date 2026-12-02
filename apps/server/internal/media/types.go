@@ -192,6 +192,7 @@ type WidgetInput struct {
 	Name          string          `json:"name"`
 	Description   string          `json:"description"`
 	Configuration json.RawMessage `json:"configuration"`
+	FolderID      *uuid.UUID      `json:"folderId,omitempty"`
 }
 
 // DataSource is a reusable, non-visual data connection. It is a top-level record
@@ -709,6 +710,8 @@ type CalendarPreview struct {
 
 type WebsiteConfig struct {
 	URL                    string     `json:"url"`
+	DataSourceID           string     `json:"dataSourceId,omitempty"`
+	URLTemplatesEnabled    bool       `json:"urlTemplatesEnabled,omitempty"`
 	DisplayURL             string     `json:"displayUrl"`
 	AllowedHosts           []string   `json:"allowedHosts"`
 	JavaScriptEnabled      bool       `json:"javascriptEnabled"`

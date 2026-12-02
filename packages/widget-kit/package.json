@@ -2,7 +2,7 @@
   "name": "@tilecast/widget-kit",
   "version": "1.0.0",
   "private": true,
-  "license": "AGPL-3.0-only",
+  "license": "Apache-2.0",
   "description": "The Tilecast signage visual system for Widgets V2: display tokens, the Lit base element, clock, geometry and motion controllers, formatting and status templates.",
   "type": "module",
   "exports": {
@@ -17,7 +17,7 @@
     "lit": "^3.3.3"
   },
   "devDependencies": {
-    "jsdom": "^30.1.1",
+    "jsdom": "^31.0.1",
     "typescript": "~6.0.3",
     "vitest": "^5.0.2"
   }
