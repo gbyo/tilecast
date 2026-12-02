@@ -563,11 +563,7 @@ function StreamConnectionOverlay({
           <strong>{t("liveStream.unavailable")}</strong>
           <span className="text-sm text-slate-300">{errorMessage}</span>
           {canRetry && error !== "replaced" ? (
-            <Button
-              className="mt-2"
-              variant="outline"
-              onClick={onRetry}
-            >
+            <Button className="mt-2" variant="outline" onClick={onRetry}>
               {t("liveStream.retry")}
             </Button>
           ) : null}
