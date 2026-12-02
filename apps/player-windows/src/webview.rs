@@ -128,7 +128,6 @@ struct RemoteSurface {
     child: *mut std::ffi::c_void,
     controller: Option<ICoreWebView2Controller>,
     webview: Option<ICoreWebView2>,
-    profile_name: String,
     _tokens: Vec<i64>,
 }
 
@@ -1277,16 +1276,16 @@ fn remote_create(cell: &SharedHost, spec: crate::remote_web::SurfaceSpec) {
             options.SetProfileName(&HSTRING::from(profile_name.as_str())).ok()?;
             options.SetIsInPrivateModeEnabled(in_private).ok()?;
         }
-        Some((env10, options, profile_name))
+        Some((env10, options))
     })();
-    let Some((env10, options, profile_name)) = controller_options else {
+    let Some((env10, options)) = controller_options else {
         crate::win32::destroy_remote_child(child);
         emit_remote(cell, Some(&surface_id), "failed", Some(crate::remote_web::UNAVAILABLE));
         return;
     };
     let admitted = match take_host(cell) {
         Some(mut host) => {
-            let surface = RemoteSurface { child, controller: None, webview: None, profile_name, _tokens: Vec::new() };
+            let surface = RemoteSurface { child, controller: None, webview: None, _tokens: Vec::new() };
             let admitted = host.remote_views.insert(spec, surface).map(|_| ());
             put_host(cell, host);
             admitted

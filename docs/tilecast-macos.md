@@ -201,13 +201,13 @@ untrusted certificate fails the load, and the surface reports
 
 **Website data.** `RemoteDataPolicy` chooses the store:
 
-| Policy                | Selected by                                        | Store                                    | When the surface ends                   |
-| --------------------- | -------------------------------------------------- | ---------------------------------------- | --------------------------------------- |
-| `EphemeralSurface`    | cookies `disabled`                                 | New non-persistent store for the surface | The store is cleared and released       |
-| `IsolatedNoDomStorage`| cookies allowed, `domStorageEnabled: false`        | New non-persistent store for the surface | The store is cleared and released       |
-| `PersistentFirstParty`| `first_party` with DOM storage                     | Persistent store `…A101`                 | Cookies outside the allowed hosts of every open first-party surface are deleted |
-| `PersistentAll`       | `first_and_third_party` with DOM storage           | Persistent store `…A102`                 | Kept                                    |
-| `YouTube`             | YouTube content                                    | Persistent store `…A103`                 | Kept                                    |
+| Policy                 | Selected by                                 | Store                                    | When the surface ends                                                           |
+| ---------------------- | ------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------- |
+| `EphemeralSurface`     | cookies `disabled`                          | New non-persistent store for the surface | The store is cleared and released                                               |
+| `IsolatedNoDomStorage` | cookies allowed, `domStorageEnabled: false` | New non-persistent store for the surface | The store is cleared and released                                               |
+| `PersistentFirstParty` | `first_party` with DOM storage              | Persistent store `…A101`                 | Cookies outside the allowed hosts of every open first-party surface are deleted |
+| `PersistentAll`        | `first_and_third_party` with DOM storage    | Persistent store `…A102`                 | Kept                                                                            |
+| `YouTube`              | YouTube content                             | Persistent store `…A103`                 | Kept                                                                            |
 
 The persistent stores come from `WKWebsiteDataStore dataStoreForIdentifier:`
 (macOS 14) with three fixed identifiers, so the number of stores does not
