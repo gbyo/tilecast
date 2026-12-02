@@ -140,6 +140,26 @@ describe("the guided first sign-in", () => {
     expect(screen.getByText("Passkey")).toBeTruthy();
   });
 
+  const groupedCodes = ["123 456", "123-456"];
+  it.each(groupedCodes)("accepts a pasted code %s", async (code) => {
+    stubServer();
+    renderWizard();
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: "Get started" }),
+    );
+    const field = await screen.findByLabelText("Six-digit code");
+    await user.click(field);
+    await user.paste(code);
+    expect(field).toHaveValue("123456");
+    await user.click(
+      screen.getByRole("button", { name: "Confirm and continue" }),
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Save your recovery codes" }),
+    ).toBeTruthy();
+  });
+
   it("walks the authenticator, recovery code, and passkey steps in order", async () => {
     stubServer();
     const onFinish = renderWizard();
