@@ -8,7 +8,7 @@ import { SettingsActionBar } from "./SettingsActionBar";
 afterEach(cleanup);
 
 describe("SettingsActionBar", () => {
-  it("floats unsaved actions at the bottom of the viewport", () => {
+  it("keeps unsaved actions sticky within their settings pane", () => {
     render(
       <SettingsActionBar
         dirty
@@ -22,8 +22,8 @@ describe("SettingsActionBar", () => {
       .getByText("Unsaved changes")
       .closest('[aria-live="polite"]');
     expect(status).not.toBeNull();
-    expect(status).toHaveClass("fixed", "left-1/2", "z-40");
-    expect(status).not.toHaveClass("sticky");
+    expect(status).toHaveClass("sticky", "z-30", "w-full");
+    expect(status).not.toHaveClass("fixed");
     expect(
       screen.getByRole("button", { name: "Save changes" }),
     ).toBeInTheDocument();

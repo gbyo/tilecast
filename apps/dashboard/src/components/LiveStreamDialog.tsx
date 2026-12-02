@@ -612,9 +612,7 @@ function LiveStreamDetails({
                         Math.round(1_000 / session.frameIntervalMillis),
                       width: session.maxWidth,
                       height: session.maxHeight,
-                      megabits: (
-                        (session.targetBitrate ?? 0) / 1_000_000
-                      ).toFixed(1),
+                      megabits: ((session.targetBitrate ?? 0) / 1_000_000).toFixed(1),
                     },
                   ),
           }}

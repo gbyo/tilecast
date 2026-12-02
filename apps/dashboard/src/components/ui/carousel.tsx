@@ -101,17 +101,19 @@ function Carousel({
     api.on("select", onSelect);
 
     return () => {
-      api?.off("select", onSelect);
+      api.off("reInit", onSelect);
+      api.off("select", onSelect);
     };
   }, [api, onSelect]);
 
-  const contextValue = React.useMemo<CarouselContextProps>(
+  const resolvedOrientation =
+    orientation || (opts?.axis === "y" ? "vertical" : "horizontal");
+  const context = React.useMemo(
     () => ({
       carouselRef,
-      api,
+      api: api,
       opts,
-      orientation:
-        orientation || (opts?.axis === "y" ? "vertical" : "horizontal"),
+      orientation: resolvedOrientation,
       scrollPrev,
       scrollNext,
       canScrollPrev,
@@ -121,7 +123,7 @@ function Carousel({
       carouselRef,
       api,
       opts,
-      orientation,
+      resolvedOrientation,
       scrollPrev,
       scrollNext,
       canScrollPrev,
@@ -130,7 +132,7 @@ function Carousel({
   );
 
   return (
-    <CarouselContext.Provider value={contextValue}>
+    <CarouselContext.Provider value={context}>
       <div
         onKeyDownCapture={handleKeyDown}
         className={cn("relative", className)}

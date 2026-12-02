@@ -241,9 +241,13 @@ function usePreviewCapture(
     ? api.screenPreviewImageUrl(screenId, timestamp ?? preview.updatedAt)
     : null;
 
-  useEffect(() => {
+  // Reset a failed image when a new capture (or screen) arrives, before paint.
+  const captureKey = imageUrl;
+  const [failedCapture, setFailedCapture] = useState(captureKey);
+  if (captureKey !== failedCapture) {
+    setFailedCapture(captureKey);
     setImageLoadFailed(false);
-  }, [timestamp]);
+  }
 
   useEffect(() => {
     if (!timestamp) return;

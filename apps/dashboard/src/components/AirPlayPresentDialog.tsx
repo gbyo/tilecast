@@ -665,8 +665,7 @@ function AirPlaySessionContent({
               ? t("airplay.audioNone")
               : t("airplay.audioGatewayOnly", {
                   name:
-                    audioDisplayName ??
-                    t("airplay.audioOptions.gatewayOnly"),
+                    audioDisplayName ?? t("airplay.audioOptions.gatewayOnly"),
                 })}
           </dd>
         </div>

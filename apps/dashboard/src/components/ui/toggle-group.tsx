@@ -33,11 +33,10 @@ function ToggleGroup({
     spacing?: number;
     orientation?: "horizontal" | "vertical";
   }) {
-  const contextValue = React.useMemo(
+  const context = React.useMemo(
     () => ({ variant, size, spacing, orientation }),
     [variant, size, spacing, orientation],
   );
-
   return (
     <ToggleGroupPrimitive
       data-slot="toggle-group"
@@ -52,7 +51,7 @@ function ToggleGroup({
       )}
       {...props}
     >
-      <ToggleGroupContext.Provider value={contextValue}>
+      <ToggleGroupContext.Provider value={context}>
         {children}
       </ToggleGroupContext.Provider>
     </ToggleGroupPrimitive>
