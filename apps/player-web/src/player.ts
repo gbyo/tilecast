@@ -400,8 +400,8 @@ export class BrowserPlayer {
     }
   }
 
-  private exclusively<T>(run: () => Promise<T>): Promise<T> {
-    return navigator.locks.request("tilecast-player-cas", run);
+  private async exclusively<T>(run: () => Promise<T>): Promise<T> {
+    return await navigator.locks.request("tilecast-player-cas", run);
   }
 
   private async openActivity(slotId: string): Promise<void> {

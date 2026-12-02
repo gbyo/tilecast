@@ -1,10 +1,10 @@
 [Unit]
 Description=Tilecast Supervisor
 Documentation=https://tilecast.org/administration/managed/
-Requires=tilecast-supervisor.socket docker.service
-# The Server socket is wanted, not required: tilecast-admin keeps working
-# when it is unavailable.
-Wants=tilecast-supervisor-server.socket network-online.target
+Requires=tilecast-supervisor.socket
+# Docker and the Server socket are wanted, not required: tilecast-admin keeps
+# working when either is unavailable.
+Wants=docker.service tilecast-supervisor-server.socket network-online.target
 After=tilecast-supervisor.socket tilecast-supervisor-server.socket docker.service network-online.target
 # Five failed starts in ten minutes stop the restart loop. The Supervisor
 # then stays down until an administrator runs systemctl reset-failed and
@@ -43,7 +43,8 @@ ReadWritePaths=/var/lib/tilecast /etc/tilecast /run/tilecast
 # Optional dedicated backup mount. Additional paths require a local
 # administrator's explicit systemd drop-in and Supervisor approval.
 ReadWritePaths=-/mnt/tilecast-backups
-ReadOnlyPaths=/run/docker.sock /var/run/docker.sock
+# ProtectSystem already protects the Docker socket path from writes. Do not
+# bind mount the socket itself: it may be absent or replaced by Docker.
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes

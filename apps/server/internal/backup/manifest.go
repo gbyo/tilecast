@@ -10,9 +10,10 @@ import (
 	"time"
 )
 
-// FormatVersion identifies the archive layout. Readers must reject archives
-// with a newer format version.
-const FormatVersion = 1
+// FormatVersion identifies the archive layout and restore semantics. Version
+// 2 requires per-release cache reconciliation; older readers must reject it.
+// Version 1 archives remain readable.
+const FormatVersion = 2
 
 // ManifestPath is the archive entry holding the manifest. It is always the
 // final entry so checksums for every component can be computed while the

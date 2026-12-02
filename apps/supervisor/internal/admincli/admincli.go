@@ -49,20 +49,27 @@ func (e *exitError) Error() string { return e.err.Error() }
 func (e *exitError) Unwrap() error { return e.err }
 
 type options struct {
-	socket  string
-	json    bool
-	quiet   bool
-	timeout time.Duration
-	yes     bool
-	stdin   io.Reader
-	isTTY   func() bool
+	socket    string
+	json      bool
+	quiet     bool
+	timeout   time.Duration
+	yes       bool
+	stdin     io.Reader
+	isTTY     func() bool
+	apiClient *api.Client
 }
 
 // Main runs the command and returns the process exit code.
 func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	root := newRoot(&options{stdin: stdin, isTTY: func() bool { return term.IsTerminal(int(os.Stdin.Fd())) }})
+	opts := &options{stdin: stdin, isTTY: func() bool { return term.IsTerminal(int(os.Stdin.Fd())) }}
+	defer func() {
+		if opts.apiClient != nil {
+			opts.apiClient.CloseIdleConnections()
+		}
+	}()
+	root := newRoot(opts)
 	root.SetArgs(args)
 	root.SetOut(stdout)
 	root.SetErr(stderr)
@@ -128,7 +135,12 @@ To manage content and screens remotely, use the tilecast CLI or Studio.`,
 	return root
 }
 
-func (o *options) client() *api.Client { return api.NewClient(o.socket) }
+func (o *options) client() *api.Client {
+	if o.apiClient == nil {
+		o.apiClient = api.NewClient(o.socket)
+	}
+	return o.apiClient
+}
 
 func (o *options) context(parent context.Context) (context.Context, context.CancelFunc) {
 	if o.timeout <= 0 {

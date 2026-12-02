@@ -148,7 +148,16 @@ services:
     pull_policy: missing
     restart: unless-stopped
     # Metrics stay on the loopback interface of the container.
-    command: ["tunnel", "--no-autoupdate", "--metrics", "127.0.0.1:20241", "run", "--token-file", "/run/secrets/tunnel_token"]
+    command:
+      [
+        "tunnel",
+        "--no-autoupdate",
+        "--metrics",
+        "127.0.0.1:20241",
+        "run",
+        "--token-file",
+        "/run/secrets/tunnel_token",
+      ]
     secrets:
       # The official image runs as nonroot (uid and gid 65532).
       - source: tunnel_token

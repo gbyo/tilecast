@@ -192,6 +192,7 @@ type WidgetInput struct {
 	Name          string          `json:"name"`
 	Description   string          `json:"description"`
 	Configuration json.RawMessage `json:"configuration"`
+	FolderID      *uuid.UUID      `json:"folderId,omitempty"`
 }
 
 // DataSource is a reusable, non-visual data connection. It is a top-level record

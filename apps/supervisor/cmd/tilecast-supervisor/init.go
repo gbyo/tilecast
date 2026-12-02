@@ -178,7 +178,7 @@ func initialize(cmd *cobra.Command, global *globalOptions, options *initOptions)
 	if err != nil {
 		return err
 	}
-	if err := desired.Validate(); err != nil {
+	if err := deployment.DefaultPolicy().ValidateDesired(desired); err != nil {
 		return err
 	}
 

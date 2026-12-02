@@ -823,7 +823,19 @@
   },
   {
     "version": 139,
-    "file": "00139_backup_pre_update_kind.sql",
+    "file": "00139_schedule_location_targets.sql",
+    "owner": "core",
+    "sha256": "6362cd756b8cc6dddf27004b83755e13acd8e033aaf9f64c3d4d39a4bf0bcf5f"
+  },
+  {
+    "version": 140,
+    "file": "00140_preview_capture_trigger.sql",
+    "owner": "core",
+    "sha256": "6bd9ffb1288fcc739c806ca7b7ffc857ef1e4e323f74c6c4526b5713f66ad71c"
+  },
+  {
+    "version": 142,
+    "file": "00142_backup_pre_update_kind.sql",
     "owner": "core",
     "sha256": "4468ec4754333176c449ab30d4782574260efed38653b6186d5e8ed6713d0838"
   }

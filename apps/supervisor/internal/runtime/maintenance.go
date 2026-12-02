@@ -244,7 +244,7 @@ func (b *tailBuffer) Bytes() []byte { return slices.Clone(b.data) }
 // Pull downloads the images of a project without changing a container,
 // so an update can fetch its candidate before it stops anything.
 func (e *Engine) Pull(ctx context.Context, project *types.Project, progress Progress) error {
-	service, err := e.compose(progress)
+	service, err := e.compose(project.Name, progress, nil)
 	if err != nil {
 		return err
 	}
