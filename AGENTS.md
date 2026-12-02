@@ -130,7 +130,7 @@ workflow, a version rule, or a release script.
 - migrations: Goose SQL files embedded into the server binary
 - structured logging: `slog` JSON handler
 - WebSocket library: `github.com/coder/websocket`
-- mDNS library: `github.com/grandcat/zeroconf`
+- mDNS library: `github.com/libp2p/zeroconf/v2`
 
 The server applies migrations before accepting traffic. The production container compiles the dashboard and copies hashed Vite assets into the server embed directory before compiling the Go binary.
 

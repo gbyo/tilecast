@@ -72,6 +72,11 @@
     "sharp": "^0.35.5",
     "yaml": "^2.9.1"
   },
+  "overrides": {
+    "httpsnippet": {
+      "form-data": "4.0.6"
+    }
+  },
   "allowScripts": {
     "electron@42.11.18": true
   }

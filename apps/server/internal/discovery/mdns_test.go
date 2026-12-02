@@ -1,6 +1,66 @@
 package discovery
 
-import "testing"
+import (
+	"context"
+	"os"
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/libp2p/zeroconf/v2"
+	"github.com/tilecast/tilecast/apps/server/internal/devices"
+)
+
+// Run on a multicast-capable test network. Ordinary unit-test environments
+// (including some CI containers) cannot send or receive LAN multicast.
+func TestAdvertiseDNSService(t *testing.T) {
+	if os.Getenv("TILECAST_TEST_MDNS") != "1" {
+		t.Skip("set TILECAST_TEST_MDNS=1 on a multicast-capable test network")
+	}
+	identity := devices.Identity{OrganizationName: "Discovery Test", InstallationID: "123e4567-e89b-12d3-a456-426614174000"}
+	const publicURL = "https://tilecast-test.local:8443/"
+	server, err := Advertise(identity, publicURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer server.Shutdown()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	entries := make(chan *zeroconf.ServiceEntry)
+	done := make(chan error, 1)
+	go func() { done <- zeroconf.Browse(ctx, "_tilecast._tcp", "local.", entries) }()
+	var discovered *zeroconf.ServiceEntry
+	for {
+		select {
+		case entry, ok := <-entries:
+			if !ok {
+				entries = nil
+				continue
+			}
+			if !slices.Contains(entry.Text, "installation-id="+identity.InstallationID) {
+				continue
+			}
+			discovered = entry
+			// Keep draining until Browse returns; the library sends results on
+			// the channel without selecting on context cancellation.
+			cancel()
+		case err := <-done:
+			if err != nil {
+				t.Fatal(err)
+			}
+			if discovered == nil {
+				t.Fatal("Tilecast DNS-SD advertisement was not discovered")
+			}
+			// Names returned by the resolver use DNS presentation escaping.
+			if discovered.Instance != `Tilecast\ -\ Discovery\ Test` || discovered.Port != 8443 ||
+				!slices.Contains(discovered.Text, "base-url=https://tilecast-test.local:8443") ||
+				!slices.Contains(discovered.Text, "path=/api/v1/system/identity") || !slices.Contains(discovered.Text, "api-version=v1") {
+				t.Fatalf("unexpected DNS-SD advertisement: %+v", discovered)
+			}
+			return
+		}
+	}
+}
 
 func TestAdvertisedPort(t *testing.T) {
 	tests := []struct {
