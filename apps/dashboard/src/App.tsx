@@ -35,6 +35,10 @@ import { UpdateDeploymentPresentation } from "./settings/UpdateDeploymentPresent
 import { MediaAssetPresentation } from "./pages/MediaAssetPresentation";
 import { PlaylistDetailsPresentation } from "./native-presentation/PlaylistDetailsPresentation";
 import {
+  PlaylistHistoryPresentation,
+  PlaylistItemPresentation,
+} from "./native-presentation/PlaylistItemPresentation";
+import {
   AddScreensPresentation,
   AirPlayPresentation,
 } from "./native-presentation/ScreenWorkflowPresentations";
@@ -128,6 +132,8 @@ const presentationRoutes: RouteObject[] = [
   { path: "playlist-preview/:id", element: <PlaylistPreviewPage /> },
   { path: "asset/:id", element: <MediaAssetPresentation /> },
   { path: "playlist-create", element: <PlaylistCreatePresentation /> },
+  { path: "playlist-history/:id", element: <PlaylistHistoryPresentation /> },
+  { path: "playlist-item/:id/:itemId", element: <PlaylistItemPresentation /> },
   {
     path: "playlist-details/:id/:tab?",
     element: <PlaylistDetailsPresentation />,

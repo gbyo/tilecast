@@ -19,6 +19,7 @@ import {
   ItemTitle,
 } from "./ui/item";
 import { toast } from "./ui/toast";
+import { useNativePresentation, usePresentationChrome } from "@/native-presentation/presentationContext";
 
 const initialRevisionCount = 5;
 const revisionPageSize = 10;
@@ -29,13 +30,15 @@ export function PlaylistRevisionsPanel({
   playlistId,
   canRestore,
   embedded = false,
+  native = false,
 }: {
   playlistId: string;
   canRestore: boolean;
   /** Render inside the shared history Drawer without repeating its title. */
   embedded?: boolean;
+  native?: boolean;
 }) {
-  const { t } = useTranslation("playlists");
+  const { t } = useTranslation(["playlists", "common"]);
   const formatLocale = useFormatLocale();
   const auth = useAuth();
   const client = useQueryClient();
@@ -71,6 +74,25 @@ export function PlaylistRevisionsPanel({
       });
     },
   });
+
+  const presentation = useNativePresentation();
+  usePresentationChrome(
+    native
+      ? {
+          header: {
+            title: t("editor.historyTitle"),
+            navigation: "back",
+            navigationLabel: t("common:actions.close"),
+          },
+          dismissible: !restore.isPending,
+          size: "full",
+        }
+      : {},
+    (action) => {
+      if (native && action === "back" && !restore.isPending)
+        presentation?.close();
+    },
+  );
 
   if (revisions.isLoading)
     return (

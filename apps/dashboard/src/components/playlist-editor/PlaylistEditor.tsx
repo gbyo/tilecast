@@ -518,10 +518,42 @@ export function PlaylistEditorPage() {
   const selectedIndex = selectedItem ? items.indexOf(selectedItem) : -1;
   const removingItem = items.find((item) => item.id === removingItemId);
 
+  // The native page has its own query cache. Do not hand off a playlist
+  // while an edit or a server write still belongs to this editor.
+  const canHandOff = () =>
+    !dirty &&
+    !save.isPending &&
+    !saveTagRule.isPending &&
+    itemDrafts.current.size === 0 &&
+    reorderPending.current === 0 &&
+    !publish.isPending &&
+    !duplicate.isPending &&
+    !remove.isPending &&
+    !updateItem.isPending &&
+    !deleteItem.isPending &&
+    !bulkUpdate.isPending &&
+    !addingLayoutRef.current &&
+    !picker &&
+    !layoutPicker;
+
   const openHistory = () => {
-    setHistoryOpen(true);
-    setDetailsOpen(false);
-    setItemInspectorOpen(false);
+    const fallback = () => {
+      setHistoryOpen(true);
+      setDetailsOpen(false);
+      setItemInspectorOpen(false);
+    };
+    if (!canHandOff()) {
+      fallback();
+      return;
+    }
+    openNativeWorkflow(
+      {
+        path: presentationPath("playlist-history", id),
+        title: t("editor.historyTitle"),
+        size: "full",
+      },
+      fallback,
+    );
   };
   const openDetails = (tab: PlaylistDetailsTab = "general") => {
     const fallback = () => {
@@ -530,20 +562,7 @@ export function PlaylistEditorPage() {
       setHistoryOpen(false);
       setItemInspectorOpen(false);
     };
-    // A second WebView must never replace a draft that still belongs to
-    // this editor, or race a metadata or timeline write.
-    if (
-      dirty ||
-      save.isPending ||
-      saveTagRule.isPending ||
-      itemDrafts.current.size > 0 ||
-      reorderPending.current > 0 ||
-      publish.isPending ||
-      updateItem.isPending ||
-      deleteItem.isPending ||
-      bulkUpdate.isPending ||
-      addingLayout
-    ) {
+    if (!canHandOff()) {
       fallback();
       return;
     }
@@ -557,11 +576,26 @@ export function PlaylistEditorPage() {
     );
   };
   const selectItem = (itemId: string) => {
-    setSelectedItemId(itemId);
-    setItemInspectorOpen(true);
-    setHistoryOpen(false);
-    setDetailsOpen(false);
-    setEditorError("");
+    const fallback = () => {
+      setSelectedItemId(itemId);
+      setItemInspectorOpen(true);
+      setHistoryOpen(false);
+      setDetailsOpen(false);
+      setEditorError("");
+    };
+    const item = items.find((entry) => entry.id === itemId);
+    if (desktop || !item || !canHandOff()) {
+      fallback();
+      return;
+    }
+    openNativeWorkflow(
+      {
+        path: presentationPath("playlist-item", id, itemId),
+        title: item.assetName,
+        size: "compact",
+      },
+      fallback,
+    );
   };
   // Closing the inline inspector returns focus to the row it described.
   const closeInlineInspector = () => {
