@@ -12,7 +12,6 @@ import {
   type SurfaceEvents,
 } from "../live-stream/LiveStreamSurface";
 import { MJPEG_PROFILE_IDS, profileById } from "../live-stream/protocol";
-import { presentationPath } from "../native-presentation/openNativePresentation";
 import { cn } from "../lib/utils";
 import { livePreviewFrameStyle } from "./livePreviewFrameStyle";
 import { Button } from "./ui/button";
@@ -47,7 +46,7 @@ type LiveStreamView = "negotiating" | "mjpeg" | "h264";
  * always MJPEG. A newer server sends no `profile` until the Player first
  * reconciles; a viewer that offered H.264 waits for that choice.
  */
-export function liveStreamView(
+function liveStreamView(
   session: WireLiveStreamSession,
   offered: readonly string[],
 ): LiveStreamView {
@@ -58,11 +57,6 @@ export function liveStreamView(
       : "mjpeg";
   }
   return session.transport === "h264" ? "h264" : "mjpeg";
-}
-
-/** The native presentation route of a screen's live stream. */
-export function liveStreamPresentationPath(screenId: string) {
-  return presentationPath("live-stream", screenId);
 }
 
 /**
