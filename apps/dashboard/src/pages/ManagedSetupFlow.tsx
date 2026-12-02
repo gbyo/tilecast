@@ -4,6 +4,11 @@ import { Copy, KeyRound, ShieldCheck } from "lucide-react";
 import { api } from "../api/client";
 import { ApiError } from "../api/errors";
 import { useAuth } from "../auth/AuthProvider";
+import {
+  openRecoverySession,
+  type RecoverySession,
+} from "../api/domains/recovery";
+import { RecoveryWizard } from "./RecoveryWizard";
 import { makeSetupSchema } from "../auth/schemas";
 import { apiErrorMessage } from "../i18n";
 import { writeTextToClipboard } from "../lib/clipboard";
@@ -115,7 +120,7 @@ const RECOVERY_COMMAND = "sudo tilecast-admin setup-code"; // i18n-ignore: host 
  */
 export function ManagedSetupFlow() {
   const { t } = useTranslation(["auth", "common", "errors"]);
-  const { setup, error, isSubmitting } = useAuth();
+  const { setup, error, isSubmitting, status } = useAuth();
   // Setup code failures are explained from the catalog, in the reader's
   // language, rather than with the Server's message.
   const codeMessage = useCallback(
@@ -129,6 +134,10 @@ export function ManagedSetupFlow() {
     [t],
   );
   const [step, setStep] = useState<Step>("welcome");
+  // Restoring an existing installation uses the same setup code step and
+  // then hands over to the restore wizard. The session lives in memory.
+  const [restoring, setRestoring] = useState(false);
+  const [recovery, setRecovery] = useState<RecoverySession>();
   const [setupCode, setSetupCode] = useState("");
   const [codeError, setCodeError] = useState<string>();
   const [checkingCode, setCheckingCode] = useState(false);
@@ -193,6 +202,10 @@ export function ManagedSetupFlow() {
     setCheckingCode(true);
     setCodeError(undefined);
     try {
+      if (restoring) {
+        setRecovery(await openRecoverySession(setupCode.trim()));
+        return;
+      }
       await api.verifySetupCode(setupCode.trim());
       setStep("account");
     } catch (failure) {
@@ -241,6 +254,19 @@ export function ManagedSetupFlow() {
     </header>
   );
 
+  if (recovery)
+    return (
+      <RecoveryWizard
+        session={recovery}
+        onExit={() => {
+          setRecovery(undefined);
+          setRestoring(false);
+          setSetupCode("");
+          setStep("welcome");
+        }}
+      />
+    );
+
   if (step === "welcome")
     return (
       <div className="grid gap-6 py-2 text-center">
@@ -255,9 +281,32 @@ export function ManagedSetupFlow() {
             {t("setup.managed.welcome.description")}
           </p>
         </div>
-        <Button size="lg" onClick={() => setStep("secure")} autoFocus>
+        <Button
+          size="lg"
+          onClick={() => {
+            setRestoring(false);
+            setStep("secure");
+          }}
+          autoFocus
+        >
           {t("setup.managed.welcome.start")}
         </Button>
+        {status?.restoreAvailable ? (
+          <div className="grid gap-2">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setRestoring(true);
+                setStep("secure");
+              }}
+            >
+              {t("setup.restore.offer")}
+            </Button>
+            <p className="text-xs text-muted-foreground">
+              {t("setup.restore.offerHint")}
+            </p>
+          </div>
+        ) : null}
       </div>
     );
 
