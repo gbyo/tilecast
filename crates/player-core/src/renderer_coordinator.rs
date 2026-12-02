@@ -225,8 +225,13 @@ impl RendererCoordinator {
             // never mistaken for a stall. Liveness while content-specific
             // evidence is still owed does not, so generic renderer liveness
             // cannot hide a frozen zone, video or page that never rendered.
+            // An explicit empty Widget is an intentional skip, not a failed
+            // render. It can sustain recovery health without proving activation.
+            let intentional_skip = report.kind == crate::ProgressEvidence::WidgetEmpty
+                && expectation == crate::Expectation::Website
+                && report.item_id.is_some();
             if concerns_current_item
-                && bears_liveness(report.kind, expectation)
+                && (intentional_skip || (bears_liveness(report.kind, expectation) && self.health.has_rendered()))
                 && self.health.assess(now_ms, &self.tolerances).is_healthy()
             {
                 self.supervisor.on_progress(now_ms, &self.config);
@@ -269,7 +274,12 @@ impl RendererCoordinator {
             self.supervisor.reset_clock(now.unix_millis());
             return HealAction::None;
         }
-        if self.health.awaiting_website_first_render(now.unix_millis(), &self.tolerances) {
+        // A new Website occurrence gets its first-render budget, but repeated
+        // failed occurrences cannot extend the global no-render budget forever.
+        let elapsed = now.unix_millis().saturating_sub(self.supervisor.last_progress_at_ms);
+        if self.health.awaiting_website_first_render(now.unix_millis(), &self.tolerances)
+            && elapsed < self.config.stall_threshold_ms.saturating_add(self.tolerances.website_first_render_ms)
+        {
             // The first render of a Website has its own budget, which the
             // general playback threshold must not cut short.
             return HealAction::None;
@@ -325,7 +335,11 @@ impl RendererCoordinator {
                 .current()
                 .map_or((None, crate::Expectation::Indefinite), |(id, expectation)| (Some(id.to_owned()), expectation));
             return PlaybackHealth::Stalled(Stall {
-                reason: StallReason::RendererNotResponding,
+                reason: if item_id.is_some() && !self.health.has_rendered() {
+                    StallReason::NeverRendered
+                } else {
+                    StallReason::RendererNotResponding
+                },
                 expectation,
                 since_ms: self.supervisor.last_progress_at_ms,
                 item_id,
@@ -930,7 +944,7 @@ mod tests {
         });
         let (first_at, first) = actions[0];
         assert_eq!(first, HealAction::Reactivate);
-        assert!(first_at > 90 * SEC + 3 * MIN - 30 * SEC && first_at <= 90 * SEC + 3 * MIN + 30 * SEC, "{first_at}");
+        assert_eq!(first_at, 3 * MIN, "liveness before the first render must not reset the stall clock");
         let cause = rig.core.last_recovery().unwrap();
         assert_eq!(cause.stall.reason, StallReason::NeverRendered);
         assert_eq!(cause.stall.since_ms, SEC);
@@ -1061,5 +1075,36 @@ mod tests {
         assert_eq!(core.evaluate_recovery(now(10_000_000)), HealAction::None);
         assert!(core.clear_safe_mode(now(10_000_001)));
         assert!(!core.is_safe_mode());
+    }
+
+    #[test]
+    fn failed_occurrences_cannot_reset_the_no_render_budget() {
+        for expectation in [Expectation::Still, Expectation::Video, Expectation::Website] {
+            let mut rig = Rig::new(expectation);
+            let actions = rig.run(10 * SEC, 10 * MIN, |rig, at| {
+                rig.report(ProgressEvidence::ItemStarted, None, at);
+                rig.core.item_failed(rig.connection, rig.reference, Some(ShortToken::new("decode_error").unwrap()));
+                rig.report(ProgressEvidence::ItemTransition, None, at);
+            });
+            assert_eq!(actions[0].1, HealAction::Reactivate);
+            assert!(actions[0].0 <= 3 * MIN + 90 * SEC);
+            assert!(!rig.core.has_activation_evidence());
+        }
+    }
+
+    #[test]
+    fn successful_renders_and_intentional_empty_widgets_sustain_health() {
+        for (expectation, evidence) in
+            [(Expectation::Still, ProgressEvidence::ImageShown), (Expectation::Website, ProgressEvidence::WidgetEmpty)]
+        {
+            let mut rig = Rig::new(expectation);
+            let actions = rig.run(10 * SEC, 2 * HOUR, |rig, at| {
+                rig.report(ProgressEvidence::ItemStarted, None, at);
+                rig.report(evidence, None, at);
+                rig.report(ProgressEvidence::ItemTransition, None, at);
+            });
+            assert!(actions.is_empty());
+            assert_eq!(rig.core.has_activation_evidence(), evidence != ProgressEvidence::WidgetEmpty);
+        }
     }
 }
