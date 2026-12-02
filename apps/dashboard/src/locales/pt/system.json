@@ -514,7 +514,7 @@
     "validation": {
       "localAddress": "Escolha um endereço deste host.",
       "port": "Digite uma porta entre 1 e 65535.",
-      "hostnameFormat": "Use apenas letras, dígitos, hífens e pontos.",
+      "hostnameFormat": "Digite um nome .local com letras, dígitos, hífens e pontos ou use um endereço IPv4 privado.",
       "hostname": {
         "required": "Digite o nome de host público.",
         "format": "Use letras, dígitos, hífens e pontos, por exemplo signage.example.org.",
@@ -548,7 +548,7 @@
       "vpnHint": "Este é um endereço de VPN. Apenas dispositivos na VPN podem usá-lo.",
       "port": "Porta",
       "localHostname": "Nome local (opcional)",
-      "localHostnameHint": "Um nome que seu DNS local resolve para este endereço. Deixe em branco para usar o endereço.",
+      "localHostnameHint": "Use um nome .local que resolva para este endereço. Deixe em branco apenas para um endereço IPv4 privado.",
       "discovery": "Permitir que as telas encontrem o Tilecast",
       "discoveryHint": "As telas desta rede listam o Tilecast sem digitar um endereço.",
       "remoteLegend": "Acesso remoto",
