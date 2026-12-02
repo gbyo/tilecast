@@ -123,7 +123,7 @@ export function ScreenActivitySummary({
             {t("screenActivity.lists.eventsEmpty")}
           </p>
         ) : data ? (
-          <ItemGroup className="gap-0 divide-y divide-border">
+          <ItemGroup role="list" className="gap-0 divide-y divide-border">
             {data.currentIssue && (
               <Item
                 size="xs"
@@ -335,7 +335,7 @@ function ActivityList({
     <section className="min-w-0 space-y-2" aria-label={title}>
       <h3 className="text-sm font-semibold">{title}</h3>
       {items.length ? (
-        <ItemGroup className="gap-0 divide-y divide-border border-y border-border">
+        <ItemGroup role="list" className="gap-0 divide-y divide-border border-y border-border">
           {items.map((item) => (
             <Item
               key={item.id}

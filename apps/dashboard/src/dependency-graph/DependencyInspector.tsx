@@ -122,7 +122,7 @@ function RelationshipRows({
       </EmptyNote>
     );
   return (
-    <ItemGroup className="gap-0.5">
+    <ItemGroup role="list" className="gap-0.5">
       {links.map((link) => {
         const key = side === "dependencies" ? link.from : link.to;
         const node = index.nodesByKey.get(key)!;
@@ -272,7 +272,7 @@ function TypeRelations({
       </EmptyNote>
     );
   return (
-    <ItemGroup className="gap-0.5">
+    <ItemGroup role="list" className="gap-0.5">
       {edges.map((edge) => {
         const other = side === "dependencies" ? edge.fromType : edge.toType;
         const presentation = typePresentation[other];
@@ -374,7 +374,7 @@ function ResourceList({
   describe: (node: DependencyNode) => string;
 }) {
   return (
-    <ItemGroup className="gap-0.5">
+    <ItemGroup role="list" className="gap-0.5">
       {nodes.map((node) => {
         const key = nodeKey(node.type, node.id);
         return (
@@ -480,7 +480,7 @@ function OverviewInspector({
         {t("graph.inspector.overviewDescription")}
       </p>
       <Section title={t("graph.inspector.resourceTypes")}>
-        <ItemGroup className="gap-0.5">
+        <ItemGroup role="list" className="gap-0.5">
           {typeOrder.map((type) => {
             const presentation = typePresentation[type];
             const Icon = presentation.icon;
