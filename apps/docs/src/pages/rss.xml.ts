@@ -13,7 +13,9 @@ export const GET: APIRoute = async ({ site }) => {
     customData: `<language>en</language><atom:link href="${new URL("rss.xml", site)}" rel="self" type="application/rss+xml"/>`,
     items: (await getNewsPosts()).map(({ id, data }) => ({
       title: data.title,
-      description: data.historical ? `From the release archive. ${data.description}` : data.description,
+      description: data.historical
+        ? `From the release archive. ${data.description}`
+        : data.description,
       pubDate: data.publishedAt,
       link: new URL(newsPath(id), site).href,
     })),
