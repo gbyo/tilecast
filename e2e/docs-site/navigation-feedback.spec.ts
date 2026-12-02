@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
+  // These tests cover product behavior after the visitor chooses no analytics.
+  await page.addInitScript(() =>
+    localStorage.setItem("tilecast-website-analytics", "denied"),
+  );
   await page.route("https://www.clarity.ms/**", (route) => route.abort());
 });
 
