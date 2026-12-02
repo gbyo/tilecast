@@ -107,6 +107,10 @@ try {
     TILECAST_MEDIA_ROOT: join(temporary, "media"),
     TILECAST_UPDATE_ROOT: join(temporary, "updates"),
     TILECAST_BACKUP_ROOT: join(temporary, "backups"),
+    TILECAST_PACKAGES_ROOT: join(temporary, "packages"),
+    // Keep the encryption key outside every exportable root, but retain it
+    // for stop/start cycles during this fixture.
+    TILECAST_SECRETS_KEY_FILE: join(temporary, "secrets", "kek.json"),
   };
   // A planned stop is part of a test (a server outage), not a crash.
   let plannedStop = false;
