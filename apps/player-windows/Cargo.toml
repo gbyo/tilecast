@@ -35,7 +35,7 @@ zip.workspace = true
 [target.'cfg(windows)'.dependencies]
 webview2-com.workspace = true
 windows-window.workspace = true
-windows-collections = "0.3.2"
+windows-collections = "0.100.0"
 windows-core.workspace = true
 windows = { workspace = true, features = [
     "Foundation",
