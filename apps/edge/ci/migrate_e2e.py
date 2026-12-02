@@ -383,6 +383,12 @@ def setup():
                 handle.write("[Service]\n" + dropin)
     run("systemctl", "daemon-reload")
 
+    setup_server_and_legacy(public)
+
+
+def setup_server_and_legacy(public, reuse_server=False):
+    """Create a real paired Legacy fixture, also used by the Wayland tests."""
+    environment = env()
     # A real server with a published playlist.
     cluster = os.listdir("/etc/postgresql")[0]
     hba = f"/etc/postgresql/{cluster}/main/pg_hba.conf"
@@ -393,7 +399,15 @@ def setup():
     subprocess.run(["sudo", "-u", "postgres", "createuser", "--superuser", "root"], capture_output=True)
     run("dropdb", "--if-exists", e2e.DATABASE)
     run("createdb", e2e.DATABASE)
-    run("go", "build", "-o", os.path.join(WORK, "tilecast"), "./cmd/tilecast-server", cwd=e2e.SERVER, env=environment)
+    # The Wayland lane uses an isolated container with read-only source
+    # and build mounts. Reuse the exact fixture server built by this job.
+    cached_server = "/target/migration-fixture-server"
+    if reuse_server:
+        shutil.copyfile(cached_server, os.path.join(WORK, "tilecast"))
+        os.chmod(os.path.join(WORK, "tilecast"), 0o755)
+    else:
+        run("go", "build", "-o", os.path.join(WORK, "tilecast"), "./cmd/tilecast-server", cwd=e2e.SERVER, env=environment)
+        shutil.copy2(os.path.join(WORK, "tilecast"), cached_server)
     save("server-env.json", {
         "TILECAST_DATABASE_URL": f"postgres://root@localhost:5432/{e2e.DATABASE}?sslmode=disable",
         "TILECAST_HTTP_ADDR": f"127.0.0.1:{e2e.PORT}", "TILECAST_PUBLIC_URL": e2e.BASE,

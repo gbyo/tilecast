@@ -31,7 +31,8 @@
     "saving": "Enregistrement…",
     "skip": "Ignorer",
     "submit": "Envoyer",
-    "toggleOptions": "Afficher ou masquer les options"
+    "toggleOptions": "Afficher ou masquer les options",
+    "copy": "Copier"
   },
   "status": {
     "loading": "Chargement…"

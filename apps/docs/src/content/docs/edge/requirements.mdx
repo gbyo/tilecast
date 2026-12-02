@@ -31,7 +31,7 @@ Edge also needs the kernel to allow unprivileged user namespaces, which is the D
 
 ## Display
 
-Edge draws with WPE WebKit instead of Electron. The installer and the migration run Edge directly on the display (DRM/KMS) on the first console, without a desktop session. A computer that must keep its desktop session can't use this release of Edge.
+Edge draws with WPE WebKit instead of Electron. The default installer and migration run Edge directly on the display (DRM/KMS) on the first console without a desktop session. The experimental Wayland profile requires an explicitly compatible signed release, an active local unlocked Wayland session, a usable output and compositor presentation feedback. It is not production-qualified; X11 is not supported by Edge.
 
 Output depends on the real graphics hardware, rotation, connectors, hardware decoding, CEC and DDC/CI, so check a pilot screen with the display you plan to use.
 
