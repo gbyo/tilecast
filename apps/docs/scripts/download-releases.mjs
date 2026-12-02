@@ -32,6 +32,9 @@ function normalize(release) {
     edgeArm64: `tilecast-edge-${v}-aarch64.tar.zst`,
     windowsX64: `tilecast-windows-${v}-x86_64.msix`,
     windowsArm64: `tilecast-windows-${v}-aarch64.msix`,
+    managedInstaller: "tilecast-managed-install.sh",
+    managedAmd64: `tilecast-supervisor_${v}_amd64.deb`,
+    managedArm64: `tilecast-supervisor_${v}_arm64.deb`,
     checksums: "SHA256SUMS",
   };
   const assets = {};

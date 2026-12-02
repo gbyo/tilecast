@@ -168,6 +168,10 @@ export default defineConfig({
             { slug: "getting-started" },
             { slug: "download" },
             { label: "Find the right setup", slug: "setup" },
+            {
+              label: "Choose an installation method",
+              slug: "setup/installation-methods",
+            },
             { label: "Install Tilecast", slug: "installation" },
             { slug: "setup/choose-a-server" },
             { slug: "setup/network-readiness" },

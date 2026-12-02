@@ -1,0 +1,45 @@
+---
+// Tilecast Managed files of a published release. They are listed only when
+// deploy/managed/readiness.json is enabled and the release carries them;
+// before that, a release may hold qualification builds that are not for
+// installation, so none is linked.
+import readiness from "../../../../deploy/managed/readiness.json";
+import { managedStatus } from "../managed/status.mjs";
+
+interface Asset {
+  name: string;
+  url: string;
+  size: number;
+  sha256: string | null;
+}
+interface Props {
+  release: { tag: string; assets: Partial<Record<string, Asset>> };
+}
+const { release } = Astro.props;
+const status = managedStatus(readiness);
+const files = [
+  { label: "Installer", asset: release.assets.managedInstaller },
+  { label: "Package for amd64", asset: release.assets.managedAmd64 },
+  { label: "Package for arm64", asset: release.assets.managedArm64 },
+].filter((file) => file.asset);
+const listed = status.enabled && release.tag === `v${status.launch?.version}` && files.length > 0;
+const size = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MiB`;
+---
+
+{
+  listed ? (
+    <ul>
+      {files.map(({ label, asset }) => (
+        <li>
+          <a href={asset!.url}>{label}</a> ({size(asset!.size)})
+          {asset!.sha256 && <code>{asset!.sha256}</code>}
+        </li>
+      ))}
+    </ul>
+  ) : (
+    <p>
+      Not released yet: {status.label.toLowerCase()}. No Tilecast Managed
+      package is offered for installation.
+    </p>
+  )
+}
