@@ -13143,8 +13143,11 @@ type WidgetInput struct {
 	// Configuration Provider-specific configuration. Native text Widgets omit textScale for automatic bounds-first sizing or use 25–500 percent; contentPadding defaults to 10 percent per edge and accepts 0–40.
 	Configuration map[string]interface{} `json:"configuration"`
 	Description   *string                `json:"description,omitempty"`
-	Name          string                 `json:"name"`
-	PresetId      *WidgetInputPresetId   `json:"presetId,omitempty"`
+
+	// FolderId Create only. Destination folder. Omit for the library root; restricted accounts must specify a writable folder.
+	FolderId *openapi_types.UUID  `json:"folderId,omitempty"`
+	Name     string               `json:"name"`
+	PresetId *WidgetInputPresetId `json:"presetId,omitempty"`
 
 	// Provider Closed renderable Widget or App identifier from the release-owned content-definition catalog.
 	Provider WidgetProvider `json:"provider"`
@@ -19860,13 +19863,13 @@ type ClientInterface interface {
 	// CreateWidgetWithBody performs a POST /api/v1/widgets (the `CreateWidget` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Requires an authenticated dashboard session. Creates a reusable Widget or catalog App. An App recipe may atomically provision one hidden managed Data Source while preserving normal dependency and manifest behavior.
+	// Requires an authenticated content author with write scope. Creates a reusable Widget or catalog App, directly in the specified folder. Restricted accounts must specify a writable folder. An App recipe may atomically provision one hidden managed Data Source.
 	CreateWidgetWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CreateWidget performs a POST /api/v1/widgets (the `CreateWidget` operationId) request.
 	// Takes a body of the `application/json` content type.
 	//
-	// Requires an authenticated dashboard session. Creates a reusable Widget or catalog App. An App recipe may atomically provision one hidden managed Data Source while preserving normal dependency and manifest behavior.
+	// Requires an authenticated content author with write scope. Creates a reusable Widget or catalog App, directly in the specified folder. Restricted accounts must specify a writable folder. An App recipe may atomically provision one hidden managed Data Source.
 	CreateWidget(ctx context.Context, body CreateWidgetJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CompileWidgetPreviewWithBody performs a POST /api/v1/widgets/compile-preview (the `CompileWidgetPreview` operationId) request,
@@ -29148,7 +29151,7 @@ func (c *Client) ResetUserSecurity(ctx context.Context, id openapi_types.UUID, p
 // CreateWidgetWithBody performs a POST /api/v1/widgets (the `CreateWidget` operationId) request,
 // with any type of body and a specified content type.
 //
-// Requires an authenticated dashboard session. Creates a reusable Widget or catalog App. An App recipe may atomically provision one hidden managed Data Source while preserving normal dependency and manifest behavior.
+// Requires an authenticated content author with write scope. Creates a reusable Widget or catalog App, directly in the specified folder. Restricted accounts must specify a writable folder. An App recipe may atomically provision one hidden managed Data Source.
 func (c *Client) CreateWidgetWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCreateWidgetRequestWithBody(c.Server, contentType, body)
 	if err != nil {
@@ -29164,7 +29167,7 @@ func (c *Client) CreateWidgetWithBody(ctx context.Context, contentType string, b
 // CreateWidget performs a POST /api/v1/widgets (the `CreateWidget` operationId) request.
 // Takes a body of the `application/json` content type.
 //
-// Requires an authenticated dashboard session. Creates a reusable Widget or catalog App. An App recipe may atomically provision one hidden managed Data Source while preserving normal dependency and manifest behavior.
+// Requires an authenticated content author with write scope. Creates a reusable Widget or catalog App, directly in the specified folder. Restricted accounts must specify a writable folder. An App recipe may atomically provision one hidden managed Data Source.
 func (c *Client) CreateWidget(ctx context.Context, body CreateWidgetJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCreateWidgetRequest(c.Server, body)
 	if err != nil {
@@ -54492,7 +54495,7 @@ type ClientWithResponsesInterface interface {
 	// CreateWidgetWithBodyWithResponse performs a POST /api/v1/widgets (the `CreateWidget` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Requires an authenticated dashboard session. Creates a reusable Widget or catalog App. An App recipe may atomically provision one hidden managed Data Source while preserving normal dependency and manifest behavior.
+	// Requires an authenticated content author with write scope. Creates a reusable Widget or catalog App, directly in the specified folder. Restricted accounts must specify a writable folder. An App recipe may atomically provision one hidden managed Data Source.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	CreateWidgetWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateWidgetResponse, error)
@@ -54500,7 +54503,7 @@ type ClientWithResponsesInterface interface {
 	// CreateWidgetWithResponse performs a POST /api/v1/widgets (the `CreateWidget` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Requires an authenticated dashboard session. Creates a reusable Widget or catalog App. An App recipe may atomically provision one hidden managed Data Source while preserving normal dependency and manifest behavior.
+	// Requires an authenticated content author with write scope. Creates a reusable Widget or catalog App, directly in the specified folder. Restricted accounts must specify a writable folder. An App recipe may atomically provision one hidden managed Data Source.
 	CreateWidgetWithResponse(ctx context.Context, body CreateWidgetJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateWidgetResponse, error)
 
 	// CompileWidgetPreviewWithBodyWithResponse performs a POST /api/v1/widgets/compile-preview (the `CompileWidgetPreview` operationId) request,
@@ -81200,7 +81203,7 @@ func (c *ClientWithResponses) ResetUserSecurityWithResponse(ctx context.Context,
 // CreateWidgetWithBodyWithResponse performs a POST /api/v1/widgets (the `CreateWidget` operationId) request,
 // with any type of body and a specified content type.
 //
-// Requires an authenticated dashboard session. Creates a reusable Widget or catalog App. An App recipe may atomically provision one hidden managed Data Source while preserving normal dependency and manifest behavior.
+// Requires an authenticated content author with write scope. Creates a reusable Widget or catalog App, directly in the specified folder. Restricted accounts must specify a writable folder. An App recipe may atomically provision one hidden managed Data Source.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) CreateWidgetWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateWidgetResponse, error) {
@@ -81214,7 +81217,7 @@ func (c *ClientWithResponses) CreateWidgetWithBodyWithResponse(ctx context.Conte
 // CreateWidgetWithResponse performs a POST /api/v1/widgets (the `CreateWidget` operationId) request.
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Requires an authenticated dashboard session. Creates a reusable Widget or catalog App. An App recipe may atomically provision one hidden managed Data Source while preserving normal dependency and manifest behavior.
+// Requires an authenticated content author with write scope. Creates a reusable Widget or catalog App, directly in the specified folder. Restricted accounts must specify a writable folder. An App recipe may atomically provision one hidden managed Data Source.
 func (c *ClientWithResponses) CreateWidgetWithResponse(ctx context.Context, body CreateWidgetJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateWidgetResponse, error) {
 	rsp, err := c.CreateWidget(ctx, body, reqEditors...)
 	if err != nil {
@@ -94160,6 +94163,9 @@ func ParseCreateWidgetResponse(rsp *http.Response) (*CreateWidgetResponse, error
 			return nil, err
 		}
 		response.JSON201 = &dest
+
+	case rsp.StatusCode == 404:
+		break // No content-type
 
 	case rsp.StatusCode == 422:
 		break // No content-type
