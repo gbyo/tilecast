@@ -70,3 +70,24 @@ func TestInitialNetworkPreservesRequestedBindings(t *testing.T) {
 		})
 	}
 }
+
+func TestInitialNetworkPreservesExplicitPublicURL(t *testing.T) {
+	bindings, err := parseBindings([]string{"192.168.1.42:8080"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		url    string
+		reject bool
+	}{
+		{"http://signage.local:8080", false},
+		{"http://signage.local:9080", true},
+		{"http://192.168.1.43:8080", true},
+		{"https://signage.example.org:443", false},
+	} {
+		_, err := initialNetwork(deployment.DesiredState{Bindings: bindings, PublicURL: tc.url})
+		if (err != nil) != tc.reject {
+			t.Errorf("%s: %v", tc.url, err)
+		}
+	}
+}
