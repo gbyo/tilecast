@@ -12,6 +12,7 @@ import { Alert, AlertDescription } from "../components/ui/alert";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { NativeDownloadLink } from "../native-host/NativeDownloadLink";
+import { nativeExportFilename } from "../native-host/fileExport";
 import {
   Empty,
   EmptyDescription,
@@ -309,7 +310,10 @@ export function BackupPanel({ owner }: { owner: boolean }) {
                     <NativeDownloadLink
                       variant="ghost"
                       href={`/api/v1/system/backups/${archive.id}/download`}
-                      filename={archive.fileName}
+                      filename={nativeExportFilename(
+                        archive.fileName,
+                        `tilecast-backup-${archive.id}.tar`,
+                      )}
                     >
                       <Download size={15} aria-hidden="true" />{" "}
                       {t("backups.download")}

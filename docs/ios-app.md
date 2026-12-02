@@ -542,6 +542,8 @@ The path is valid when it is an ordinary same-origin Studio path: it starts with
 
 Studio can offer `systemFileExport`-aware download controls for settings JSON, backup archives, and Activity CSV exports. A browser keeps its normal download behavior, and older hosts retain their existing fallback. The page fetches the same-origin attachment using its existing web session (no redirects); settings JSON can be created directly within Studio. Only the explicitly requested file bytes cross the bridge.
 
+If an imported backup name does not meet the native filename requirements, Studio uses `tilecast-backup-<archive-id>.tar` for the exported copy. The Server archive and its download URL do not change.
+
 The `system/file-export` protocol starts with an opaque request identifier and a safe filename, then appends acknowledged base64 chunks of at most 256 KiB decoded. Finish closes the staged file and opens the iOS system share sheet, including Save to Files. Cancel, an invalid transfer, an idle timeout, or document withdrawal removes incomplete staging. Native permits one export at a time with an 8 GiB maximum and never accepts a URL, directory, credential, or arbitrary path. Staged files use iOS file protection, are removed on share completion, and are swept at the next launch if interrupted. The app does not promise background downloads. Other attachments still use the existing unsupported-download notice.
 
 ### Native media intake

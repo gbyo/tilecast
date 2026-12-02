@@ -3,6 +3,25 @@ import type { FileExportPayload } from "./protocol";
 
 const chunkBytes = 256 * 1024;
 
+/** Match the native filename contract before choosing a staging name. The
+ * fallback must be a known-safe name supplied by the export's owner. */
+export function nativeExportFilename(filename: string, fallback: string) {
+  if (
+    !filename ||
+    filename.startsWith(".") ||
+    new TextEncoder().encode(filename).byteLength > 200
+  ) {
+    return fallback;
+  }
+  for (const character of filename) {
+    const code = character.charCodeAt(0);
+    if (character === "/" || character === "\\" || code < 32 || code === 127) {
+      return fallback;
+    }
+  }
+  return filename;
+}
+
 /** The native host stages one bounded chunk at a time using the existing
  * web session's bytes, never a URL, credential, or native path. */
 export async function exportNativeFile(
