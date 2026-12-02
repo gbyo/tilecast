@@ -4,10 +4,12 @@ import type {
   ManagedNetworkView,
 } from "../../../api/domains/installation";
 import {
+  addressChoices,
   buildRequest,
   hostnameProblem,
   initialState,
   linuxInstallCommand,
+  proxyAddressChoices,
   proxyExample,
   setupOf,
   upstreamOf,
@@ -80,6 +82,50 @@ const report: ManagedInterfaceReport = {
 };
 
 describe("network setup model", () => {
+  it("offers public IPv4 and IPv6 only for managed HTTPS", () => {
+    const publicOnly: ManagedInterfaceReport = {
+      interfaces: [
+        {
+          ...report.interfaces[0]!,
+          addresses: [
+            {
+              ...report.interfaces[0]!.addresses[0]!,
+              address: "203.0.113.10",
+              scope: "public",
+              usable: false,
+              reason: "public",
+            },
+            {
+              ...report.interfaces[0]!.addresses[0]!,
+              address: "2001:db8::10",
+              family: "ipv6",
+              scope: "public",
+              usable: false,
+              reason: "public",
+            },
+          ],
+        },
+      ],
+    };
+    expect(addressChoices(publicOnly)).toEqual([]);
+    expect(proxyAddressChoices(publicOnly).map((item) => item.address)).toEqual([
+      "203.0.113.10",
+      "2001:db8::10",
+    ]);
+  });
+
+  it("does not build proxy examples before an upstream is selected", () => {
+    const state = {
+      ...initialState(view(), undefined),
+      upstream: "network" as const,
+      upstreamAddress: "",
+    };
+    expect(upstreamOf(state, 8080)).toBe("");
+    expect(proxyExample("caddy", "signage.example.org", "")).toBe("");
+    expect(proxyExample("nginx", "signage.example.org", "http://:8080")).toBe(
+      "",
+    );
+  });
   it("maps each setup to typed settings", () => {
     const local = initialState(view(), report);
     expect(setupOf(view().network)).toBe("local");
