@@ -39,11 +39,17 @@ export function ColorInput({
     : /^#[0-9a-f]{6}$/i;
   const rgb = valid.test(value) ? value.slice(0, 7) : fallback;
   const change = (next: string) => {
-    if (validOnly) {
-      const accepted = valid.test(next);
-      setDraft({ base: accepted ? next : value, text: next });
-      if (accepted) onChange(next);
-    } else onChange(next);
+    if (validOnly) setDraft({ base: value, text: next });
+    else onChange(next);
+  };
+  const commitText = () => {
+    if (!validOnly) return;
+    setDraft({ base: value, text: value });
+    if (valid.test(text) && text !== value) onChange(text);
+  };
+  const changePicker = (next: string) => {
+    setDraft({ base: value, text: value });
+    if (next !== value) onChange(next);
   };
   return (
     <InputGroup>
@@ -55,7 +61,7 @@ export function ColorInput({
           value={rgb}
           className="size-7 cursor-pointer rounded-sm border-0 bg-transparent p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring any-pointer-coarse:size-11 disabled:cursor-not-allowed"
           onChange={(event) =>
-            change(
+            changePicker(
               event.target.value +
                 (allowAlpha && valid.test(value) ? value.slice(7) : ""),
             )
@@ -71,8 +77,15 @@ export function ColorInput({
         aria-invalid={props["aria-invalid"] || (validOnly && !valid.test(text))}
         onChange={(event) => change(event.target.value)}
         onBlur={(event) => {
-          if (validOnly) setDraft({ base: value, text: value });
+          commitText();
           props.onBlur?.(event);
+        }}
+        onKeyDown={(event) => {
+          props.onKeyDown?.(event);
+          if (validOnly && event.key === "Enter" && !event.defaultPrevented) {
+            event.preventDefault();
+            event.currentTarget.blur();
+          }
         }}
       />
       {clearLabel && value && !props.disabled && (

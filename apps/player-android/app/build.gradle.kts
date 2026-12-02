@@ -18,7 +18,12 @@ val tilecastNdkVersion = "29.0.14206865"
 
 android {
     namespace = "org.tilecast.player"
-    compileSdk = 37
+    // Compose 1.13 requires API 37.1 at build time; minSdk stays 23.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
     // Pinned: the native Player Core build must not drift with the CI image.
     // NDK r28+ aligns 64-bit libraries to 16 KB by default; the explicit
     // max-page-size flags in .cargo/config.toml cover 32-bit ARM as well.
