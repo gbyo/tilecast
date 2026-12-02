@@ -44,7 +44,7 @@ function localHttpHost(host: string): boolean {
   )
     return true;
   if (!/^\d+\.\d+\.\d+\.\d+$/.test(host)) return false;
-  const [first, second] = host.split(".").map(Number);
+  const [first, second = -1] = host.split(".").map(Number);
   return (
     first === 10 ||
     first === 127 ||
