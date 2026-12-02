@@ -418,6 +418,21 @@ func (s *Supervisor) appendHistory(result UpdateResult) {
 	}
 }
 
+// finishUpdate stores the terminal outcome and clears the transaction in
+// one durable state operation. The maintenance job serializes history writes.
+func (s *Supervisor) finishUpdate(result UpdateResult) error {
+	history, err := s.UpdateHistory()
+	if err != nil {
+		return err
+	}
+	history = slices.DeleteFunc(history, func(entry UpdateResult) bool { return entry.ID == result.ID })
+	history = append([]UpdateResult{result}, history...)
+	if len(history) > maxUpdateHistory {
+		history = history[:maxUpdateHistory]
+	}
+	return s.store.PutRecordAndDelete(state.RecordUpdateHistory, history, state.RecordUpdateTransaction)
+}
+
 // PendingUpdate returns the uncommitted update, if any.
 func (s *Supervisor) PendingUpdate() (*UpdateTransaction, error) {
 	record, err := s.readUpdate()
@@ -888,10 +903,18 @@ func (s *Supervisor) verifyCandidate(ctx context.Context, desired deployment.Des
 		return &jobs.CodedError{Code: "verify_failed", Message: "The running services could not be inspected", Err: err}
 	}
 	want := deployment.Digest(desired.Images.Server)
+	found := false
 	for _, service := range services {
-		if service.Service == deployment.ServiceServer && service.ImageDigest != "" && service.ImageDigest != want {
+		if service.Service != deployment.ServiceServer {
+			continue
+		}
+		if found || service.ImageDigest == "" || service.ImageDigest != want {
 			return &jobs.CodedError{Code: "build_identity_mismatch", Message: "The running Server is not the image of the signed release"}
 		}
+		found = true
+	}
+	if !found {
+		return &jobs.CodedError{Code: "build_identity_mismatch", Message: "The running Server image could not be confirmed"}
 	}
 	if desired.Network != nil {
 		if _, err := s.verifyRoutes(ctx, desired, installationID); err != nil {
@@ -902,8 +925,9 @@ func (s *Supervisor) verifyCandidate(ctx context.Context, desired deployment.Des
 	return nil
 }
 
-// commitUpdate removes the maintenance fence, verifies the result, and
-// removes the transaction. Removing the record is the commit point.
+// commitUpdate records the irreversible decision to retain candidate data
+// before removing the maintenance fence. The transaction stays until the
+// unfenced deployment passes its checks; recovery is forward-only.
 func (s *Supervisor) commitUpdate(ctx context.Context, report *jobs.Reporter, record *updateRecord, candidate state.Generation) error {
 	report.Phase(StageComplete, 92)
 	final := candidate.Desired
@@ -912,9 +936,11 @@ func (s *Supervisor) commitUpdate(ctx context.Context, report *jobs.Reporter, re
 	record.View.UpdatedAt = time.Now().UTC()
 	finalGeneration := candidate
 	if record.View.FinalGeneration != 0 {
-		if stored, err := s.store.Generation(record.View.FinalGeneration); err == nil {
-			finalGeneration = stored
+		stored, err := s.store.Generation(record.View.FinalGeneration)
+		if err != nil {
+			return &jobs.CodedError{Code: "commit_failed", Message: "The committed deployment is not readable. Run tilecast-admin update recover", Err: err}
 		}
+		finalGeneration = stored
 	}
 	if record.View.FinalGeneration == 0 {
 		stored, err := s.store.PutDesiredAndRecord(candidate.Number, final, "commit update to "+record.View.To, state.RecordUpdateTransaction, func(generation state.Generation) any {
@@ -922,26 +948,28 @@ func (s *Supervisor) commitUpdate(ctx context.Context, report *jobs.Reporter, re
 			return record
 		})
 		if err != nil {
-			return s.rollbackUpdate(ctx, report, record, &jobs.CodedError{Code: "state_write_failed", Message: "The update could not be committed", Err: err})
+			return &jobs.CodedError{Code: "state_write_failed", Message: "The update decision could not be stored. Run tilecast-admin update recover", Err: err}
 		}
 		finalGeneration = stored
 	}
+	// The final generation and committing phase are the durable decision
+	// to keep the candidate data. The unfenced Server can acknowledge
+	// writes as soon as it starts. Recovery must only move forward now.
 	if err := s.reconcileWith(ctx, report, finalGeneration, true); err != nil {
-		return s.rollbackUpdate(ctx, report, record, &jobs.CodedError{Code: "commit_failed", Message: "The new version did not restart after its checks", Err: err})
+		return &jobs.CodedError{Code: "commit_failed", Message: "The committed version did not restart. Run tilecast-admin update recover; data will not be rolled back", Err: err}
 	}
-	if got := s.loopbackIdentity(ctx, final); got != record.View.InstallationID {
-		return s.rollbackUpdate(ctx, report, record, &jobs.CodedError{Code: "identity_mismatch", Message: "The new version reports a different installation identity"})
+	if err := s.verifyCandidate(ctx, finalGeneration.Desired, record.View.InstallationID); err != nil {
+		return &jobs.CodedError{Code: "commit_failed", Message: "The committed version did not pass its final checks. Run tilecast-admin update recover", Err: err}
 	}
 	return s.finishCommit(report, record)
 }
 
 func (s *Supervisor) finishCommit(report *jobs.Reporter, record *updateRecord) error {
-	s.appendHistory(UpdateResult{
+	if err := s.finishUpdate(UpdateResult{
 		ID: record.View.ID, JobID: record.View.JobID, From: record.View.From, To: record.View.To,
 		Result: ResultCommitted, RecoveryPoint: record.View.RecoveryPoint, Actor: record.View.Actor,
 		StartedAt: record.View.CreatedAt, FinishedAt: time.Now().UTC(),
-	})
-	if err := s.store.DeleteRecord(state.RecordUpdateTransaction); err != nil {
+	}); err != nil {
 		return &jobs.CodedError{Code: "commit_failed", Message: "The update works, but it could not be recorded as committed. Run tilecast-admin update recover", Err: err}
 	}
 	s.pruneRecoveryPoints(record.View.ID)
@@ -971,9 +999,8 @@ func (s *Supervisor) abortUpdate(ctx context.Context, report *jobs.Reporter, rec
 		// start the previous Server later.
 		s.logger.Error("restart the previous Server after a failed update", "error", err)
 	}
-	s.appendHistory(result)
-	if deleteErr := s.store.DeleteRecord(state.RecordUpdateTransaction); deleteErr != nil {
-		s.logger.Error("remove the update transaction", "error", deleteErr)
+	if finishErr := s.finishUpdate(result); finishErr != nil {
+		return &jobs.CodedError{Code: "state_write_failed", Message: "The failed update outcome could not be recorded", Err: errors.Join(cause, err, finishErr)}
 	}
 	if err != nil {
 		return &jobs.CodedError{Code: code, Message: message + " The previous version could not be restarted yet. Run repair", Err: errors.Join(cause, err)}
@@ -985,6 +1012,9 @@ func (s *Supervisor) abortUpdate(ctx context.Context, report *jobs.Reporter, rec
 // applies the previous generation. It is idempotent: a resumed rollback
 // enters with the phase it reached.
 func (s *Supervisor) rollbackUpdate(ctx context.Context, report *jobs.Reporter, record *updateRecord, cause error) error {
+	if record.View.FinalGeneration != 0 {
+		return &jobs.CodedError{Code: "commit_failed", Message: "The update is committed to the new data. Run tilecast-admin update recover", Err: cause}
+	}
 	code, message := updateFailure(cause)
 	if record.View.Failure == nil {
 		record.View.Failure = &ReleaseError{Code: code, Message: message}
@@ -1074,13 +1104,12 @@ func (s *Supervisor) rollbackUpdate(ctx context.Context, report *jobs.Reporter, 
 	if got := s.loopbackIdentity(ctx, reapply.Desired); got != record.View.InstallationID {
 		return fail("the previous version reports a different installation identity", fmt.Errorf("identity %q", got))
 	}
-	s.appendHistory(UpdateResult{
+	if err := s.finishUpdate(UpdateResult{
 		ID: record.View.ID, JobID: record.View.JobID, From: record.View.From, To: record.View.To,
 		Result: ResultRolledBack, Code: code, Message: message, RecoveryPoint: record.View.RecoveryPoint,
 		Actor: record.View.Actor, StartedAt: record.View.CreatedAt, FinishedAt: time.Now().UTC(),
-	})
-	if err := s.store.DeleteRecord(state.RecordUpdateTransaction); err != nil {
-		s.logger.Error("remove the update transaction after rollback", "error", err)
+	}); err != nil {
+		return &jobs.CodedError{Code: "state_write_failed", Message: "The rollback outcome could not be recorded", Err: errors.Join(cause, err)}
 	}
 	if report != nil {
 		_ = report.Checkpoint(CheckpointUpdateRolledBack)
@@ -1400,13 +1429,12 @@ func (s *Supervisor) RecoverUpdate() error {
 	}
 	switch record.View.Phase {
 	case UpdatePrepared, UpdateStoppingServer, UpdateBackupRunning, UpdateBackupCreated, UpdateBackupProtected:
-		s.appendHistory(UpdateResult{
+		s.logger.Warn("an update was interrupted before the new version started", "transaction", record.View.ID, "phase", record.View.Phase)
+		return s.finishUpdate(UpdateResult{
 			ID: record.View.ID, JobID: record.View.JobID, From: record.View.From, To: record.View.To,
 			Result: ResultInterrupted, Code: "interrupted", Message: "The Supervisor stopped before the new version started. The previous version starts again.",
 			RecoveryPoint: record.View.RecoveryPoint, Actor: record.View.Actor, StartedAt: record.View.CreatedAt, FinishedAt: time.Now().UTC(),
 		})
-		s.logger.Warn("an update was interrupted before the new version started", "transaction", record.View.ID, "phase", record.View.Phase)
-		return s.store.DeleteRecord(state.RecordUpdateTransaction)
 	case UpdateRollbackFailed:
 		s.logger.Error("an update rollback failed earlier and waits for tilecast-admin update recover", "transaction", record.View.ID)
 		return nil
@@ -1461,16 +1489,11 @@ func (s *Supervisor) startRecovery(origin Origin, record *updateRecord) (state.J
 	return s.jobs.Start(jobs.Request{Kind: JobUpdateRecover, Requester: origin.Requester, Actor: origin.Actor, Generation: record.View.CandidateGeneration}, func(ctx context.Context, report *jobs.Reporter) error {
 		record.View.JobID = report.JobID()
 		if record.View.Phase == UpdateCommitting && record.View.FinalGeneration != 0 {
-			pointers, err := s.store.Pointers()
-			if err == nil && pointers.KnownGood == record.View.FinalGeneration {
-				// The commit reconcile finished; only the record remained.
-				return s.finishCommit(report, record)
-			}
-			candidate, err := s.store.Generation(record.View.CandidateGeneration)
+			final, err := s.store.Generation(record.View.FinalGeneration)
 			if err != nil {
-				return s.rollbackUpdate(ctx, report, record, err)
+				return &jobs.CodedError{Code: "commit_failed", Message: "The committed deployment is not readable", Err: err}
 			}
-			return s.commitUpdate(ctx, report, record, candidate)
+			return s.commitUpdate(ctx, report, record, final)
 		}
 		cause := &jobs.CodedError{Code: "interrupted", Message: "The Supervisor stopped while the new version was being installed or checked."}
 		return s.rollbackUpdate(ctx, report, record, cause)

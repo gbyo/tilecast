@@ -422,6 +422,7 @@ function DestinationForm({
   const destination = view.destination;
   const [hostKey, setHostKey] = useState<ManagedHostKey | undefined>();
   const [hostKeyConfirmed, setHostKeyConfirmed] = useState(false);
+  const [scannedEndpoint, setScannedEndpoint] = useState<string>();
   const form = useForm<DestinationValues, unknown, DestinationOutput>({
     resolver: zodResolver(makeDestinationSchema(t, view)),
     defaultValues: {
@@ -457,13 +458,11 @@ function DestinationForm({
     "offsite-configure",
   );
   const scan = useMutation({
-    mutationFn: () =>
-      scanManagedHostKey(
-        { host: form.getValues("host"), port: Number(form.getValues("port")) },
-        auth.status?.csrfToken ?? "",
-      ),
+    mutationFn: (endpoint: { host: string; port: number }) =>
+      scanManagedHostKey(endpoint, auth.status?.csrfToken ?? ""),
     retry: false,
-    onSuccess: (key) => {
+    onSuccess: (key, endpoint) => {
+      setScannedEndpoint(`${endpoint.host.trim().toLowerCase()}:${endpoint.port}`);
       setHostKey(key);
       setHostKeyConfirmed(false);
       void client.invalidateQueries({ queryKey: installationKeys.offsite });
@@ -478,8 +477,18 @@ function DestinationForm({
   const errors = form.formState.errors;
   const existingHostKey =
     destination?.type === "sftp" ? destination.sftp?.hostKey : undefined;
-  const sftpKeyReady =
-    Boolean(existingHostKey) || (hostKey && hostKeyConfirmed);
+  const endpoint = `${form.watch("host").trim().toLowerCase()}:${Number(form.watch("port"))}`;
+  const existingEndpoint = destination?.sftp
+    ? `${destination.sftp.host.toLowerCase()}:${destination.sftp.port}`
+    : undefined;
+  const confirmedKey = hostKey
+    ? hostKeyConfirmed && scannedEndpoint === endpoint
+      ? hostKey.authorizedKey
+      : undefined
+    : existingEndpoint === endpoint
+      ? existingHostKey
+      : undefined;
+  const sftpKeyReady = Boolean(confirmedKey);
   const submit = form.handleSubmit((values) => {
     if (values.type === "sftp" && !sftpKeyReady) return;
     const change: ManagedOffsiteChange = {
@@ -497,7 +506,7 @@ function DestinationForm({
                   port: values.port,
                   user: values.user,
                   path: values.path,
-                  hostKey: hostKey?.authorizedKey ?? existingHostKey ?? "",
+                  hostKey: confirmedKey ?? "",
                 },
               }
             : {
@@ -657,7 +666,13 @@ function DestinationForm({
                 size="sm"
                 className="w-fit"
                 disabled={scan.isPending || !form.watch("host")}
-                onClick={() => scan.mutate()}
+                onClick={() => {
+                    setHostKeyConfirmed(false);
+                    scan.mutate({
+                      host: form.getValues("host"),
+                      port: Number(form.getValues("port")),
+                    });
+                  }}
               >
                 {t("backups.form.fetchHostKey")}
               </Button>
