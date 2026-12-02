@@ -340,7 +340,7 @@ To add a destination, add a Studio route with `navigation` metadata and a locali
 
 ## Native presentations
 
-Studio owns the content. SwiftUI owns the presentation. A supported Studio surface can show in a native SwiftUI sheet with native chrome, and Studio renders everything inside it. The surfaces include Live Stream, layout and playlist previews, media asset details, incident details, update deployment status, playlist creation, display group editing, media organization, plugin repository setup, font management, role management, and Player release and deployment workflows. A browser keeps its own popup, Sheet, or Drawer. The Layout editor saves the draft first, then opens the sheet, as it does for the popup. The decision record is [ADR: two WebPages, one data store](adr/ios-native-presentations.md).
+Studio owns the content. SwiftUI owns the presentation. A supported Studio surface can show in a native SwiftUI sheet with native chrome, and Studio renders everything inside it. The surfaces include Live Stream, layout and playlist previews, media asset details, incident details, update deployment status, playlist creation, display group editing, media organization, plugin repository setup, marketplace install and update reviews, font management, role management, Quick Present, and Player release and deployment workflows. A browser keeps its own popup, Sheet, or Drawer. The Layout editor saves the draft first, then opens the sheet, as it does for the popup. The decision record is [ADR: two WebPages, one data store](adr/ios-native-presentations.md).
 
 ### Two pages, one data store
 

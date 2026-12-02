@@ -171,7 +171,8 @@ export function MediaOrganizerCreatePresentation() {
     !(kind === "folder" && permissions.createFolders) &&
     !(kind === "collection" && permissions.createCollections) &&
     !(kind === "tag" && permissions.createTags)
-  ) return <Unavailable />;
+  )
+    return <Unavailable />;
   if (kind !== "folder" && kind !== "collection" && kind !== "tag") {
     return <Unavailable />;
   }
@@ -207,14 +208,19 @@ export function MediaOrganizerManagePresentation() {
   if (access.isPending) return <Loading />;
   const error = access.error ?? folders.error ?? collections.error ?? tags.error;
   if (error) return <LoadError error={error} />;
-  if (!permissions.createFolders && !permissions.createCollections && !permissions.createTags) {
+  if (
+    !permissions.createFolders &&
+    !permissions.createCollections &&
+    !permissions.createTags
+  ) {
     return <Unavailable />;
   }
   if (
     (permissions.createFolders && !folders.data) ||
     (permissions.createCollections && !collections.data) ||
     (permissions.createTags && !tags.data)
-  ) return <Loading />;
+  )
+    return <Loading />;
   return (
     <ManageOrganizationDialog
       embedded
@@ -275,7 +281,12 @@ export function RolePresentation() {
 }
 
 function validFamily(family: string | undefined): family is UpdateFamilyTab {
-  return family === "android" || family === "linux" || family === "edge" || family === "windows";
+  return (
+    family === "android" ||
+    family === "linux" ||
+    family === "edge" ||
+    family === "windows"
+  );
 }
 
 export function DeployPlayerUpdatePresentation() {
@@ -291,7 +302,11 @@ export function DeployPlayerUpdatePresentation() {
     enabled,
     refetchInterval: 10000,
   });
-  const screens = useQuery({ ...screenQueries.list(), enabled, refetchInterval: 10000 });
+  const screens = useQuery({
+    ...screenQueries.list(),
+    enabled,
+    refetchInterval: 10000,
+  });
   const groups = useQuery({
     queryKey: ["screen-groups"],
     queryFn: () => api.screenGroups(),
@@ -313,7 +328,9 @@ export function DeployPlayerUpdatePresentation() {
   return (
     <DeployUpdateSheet
       embedded
-      releases={releases.data.items.filter((release) => releaseUpdateTab(release) === family)}
+      releases={releases.data.items.filter(
+        (release) => releaseUpdateTab(release) === family,
+      )}
       screens={screens.data.items}
       groups={groups.data.items}
       preselected={releaseId}
@@ -336,7 +353,13 @@ export function ReleaseSourcePresentation() {
   if (!owner) return <Unavailable />;
   if (releases.error) return <LoadError error={releases.error} />;
   if (!releases.data) return <Loading />;
-  return <ReleaseSourceDialog embedded github={releases.data.githubAuth} onClose={close} />;
+  return (
+    <ReleaseSourceDialog
+      embedded
+      github={releases.data.githubAuth}
+      onClose={close}
+    />
+  );
 }
 
 export function ReleaseUploadPresentation() {
@@ -351,7 +374,11 @@ export function ReleaseUploadPresentation() {
       embedded
       family={family}
       onClose={() => presentation?.close()}
-      onImported={() => presentation?.navigate(`/settings/player/updates?view=releases&platform=${family}`)}
+      onImported={() =>
+        presentation?.navigate(
+          `/settings/player/updates?view=releases&platform=${family}`,
+        )
+      }
     />
   );
 }
@@ -396,7 +423,12 @@ export function PackageReviewPresentation() {
   const enabled = allowed && valid && Boolean(id) && Boolean(presentation);
   const packages = usePackageLifecycle(csrf);
   const installReview = useQuery({
-    queryKey: ["native-package-review", presentation?.presentationId, id, "install"],
+    queryKey: [
+      "native-package-review",
+      presentation?.presentationId,
+      id,
+      "install",
+    ],
     queryFn: () => api.resolveMarketplacePackage(id ?? "", csrf),
     enabled: enabled && mode === "install",
     staleTime: Infinity,
@@ -405,7 +437,12 @@ export function PackageReviewPresentation() {
     refetchOnReconnect: false,
   });
   const updateReview = useQuery({
-    queryKey: ["native-package-review", presentation?.presentationId, id, "update"],
+    queryKey: [
+      "native-package-review",
+      presentation?.presentationId,
+      id,
+      "update",
+    ],
     queryFn: () => api.checkPackageUpdate(id ?? "", csrf),
     enabled: enabled && mode === "update",
     staleTime: Infinity,
@@ -418,9 +455,20 @@ export function PackageReviewPresentation() {
   const error = mode === "install" ? installReview.error : updateReview.error;
   if (error) return <LoadError error={error} />;
   if (mode === "update" && updateReview.data && !updateReview.data.available) {
-    return <div className="p-4"><Alert><AlertDescription>{t("packages.upToDate")}</AlertDescription></Alert></div>;
+    return (
+      <div className="p-4">
+        <Alert>
+          <AlertDescription>
+            {t("storeDetail.status.upToDate", {
+              version: updateReview.data.installed.version,
+            })}
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
   }
-  const review = mode === "install" ? installReview.data : updateReview.data?.latest;
+  const review =
+    mode === "install" ? installReview.data : updateReview.data?.latest;
   if (!review) return <Loading />;
   if (review.packageId !== id) return <Unavailable />;
   const mutation = mode === "install" ? packages.install : packages.applyUpdate;
@@ -428,7 +476,9 @@ export function PackageReviewPresentation() {
     <PackageReviewDialog
       embedded
       open
-      onOpenChange={(open) => { if (!open) presentation?.close(); }}
+      onOpenChange={(open) => {
+        if (!open) presentation?.close();
+      }}
       review={review}
       installed={mode === "update" ? updateReview.data?.installed : undefined}
       updatePlane={mode === "install" ? "catalog" : undefined}
@@ -437,8 +487,14 @@ export function PackageReviewPresentation() {
       error={mutation.error}
       onConfirm={() => {
         const onSuccess = () => presentation?.close();
-        if (mode === "install") packages.install.mutate({ packageId: id }, { onSuccess });
-        else packages.applyUpdate.mutate({ packageId: id, digest: review.digest }, { onSuccess });
+        if (mode === "install") {
+          packages.install.mutate({ packageId: id }, { onSuccess });
+        } else {
+          packages.applyUpdate.mutate(
+            { packageId: id, digest: review.digest },
+            { onSuccess },
+          );
+        }
       }}
     />
   );

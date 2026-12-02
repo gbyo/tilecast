@@ -136,12 +136,24 @@ const presentationRoutes: RouteObject[] = [
   { path: "plugin-repository-add", element: <AddRepositoryPresentation /> },
   { path: "font-google", element: <FontPresentation /> },
   { path: "font-upload", element: <FontPresentation upload /> },
-  { path: "media-organizer-create/:kind", element: <MediaOrganizerCreatePresentation /> },
-  { path: "media-organizer-manage", element: <MediaOrganizerManagePresentation /> },
+  {
+    path: "media-organizer-create/:kind",
+    element: <MediaOrganizerCreatePresentation />,
+  },
+  {
+    path: "media-organizer-manage",
+    element: <MediaOrganizerManagePresentation />,
+  },
   { path: "role/:mode/:key?", element: <RolePresentation /> },
-  { path: "player-deploy/:family/:releaseId?", element: <DeployPlayerUpdatePresentation /> },
+  {
+    path: "player-deploy/:family/:releaseId?",
+    element: <DeployPlayerUpdatePresentation />,
+  },
   { path: "player-release-source", element: <ReleaseSourcePresentation /> },
-  { path: "player-release-upload/:family", element: <ReleaseUploadPresentation /> },
+  {
+    path: "player-release-upload/:family",
+    element: <ReleaseUploadPresentation />,
+  },
   {
     path: "update-deployment/:id",
     element: <UpdateDeploymentPresentation />,

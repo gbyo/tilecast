@@ -95,7 +95,11 @@ function PlayerUpdatesWorkspace({
   const openDeploy = (releaseId?: string) => {
     openNativeWorkflow(
       {
-        path: presentationPath("player-deploy", family, ...(releaseId ? [releaseId] : [])),
+        path: presentationPath(
+          "player-deploy",
+          family,
+          ...(releaseId ? [releaseId] : []),
+        ),
         title: t("updates.panel.deployAction"),
         size: "full",
       },

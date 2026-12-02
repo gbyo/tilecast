@@ -146,7 +146,12 @@ export function AddCustomRepositoryDialog({
           )}
         </div>
         <WorkflowFooter>
-          <Button variant="outline" type="button" disabled={install.isPending} onClick={close}>
+          <Button
+            variant="outline"
+            type="button"
+            disabled={install.isPending}
+            onClick={close}
+          >
             {t("common:actions.cancel")}
           </Button>
           <Button

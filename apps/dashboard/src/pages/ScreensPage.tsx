@@ -3077,7 +3077,14 @@ export function ScreenDetailPage() {
         actions={
           <>
             {canAssignScreens(auth.status) && (
-              <Button size="sm" onClick={() => openQuickPresent("screen", screen.id, () => setQuickPresentOpen(true))}>
+              <Button
+                size="sm"
+                onClick={() =>
+                  openQuickPresent("screen", screen.id, () =>
+                    setQuickPresentOpen(true),
+                  )
+                }
+              >
                 <Play aria-hidden="true" /> {t("detail.present")}
               </Button>
             )}

@@ -119,7 +119,12 @@ export function PlaylistCreateDialog({
           )}
         </div>
         <WorkflowFooter>
-          <Button type="button" variant="outline" disabled={create.isPending} onClick={onClose}>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={create.isPending}
+            onClick={onClose}
+          >
             {t("common:actions.cancel")}
           </Button>
           <Button

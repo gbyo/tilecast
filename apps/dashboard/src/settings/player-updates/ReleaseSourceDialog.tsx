@@ -129,7 +129,9 @@ export function ReleaseSourceDialog({
       title={flow ? t("updates.setup.authTitle") : t("updates.console.configureSource")}
       busy={start.isPending || disconnect.isPending}
       open
-      onOpenChange={(open) => !open && !start.isPending && !disconnect.isPending && onClose()}
+      onOpenChange={(open) => {
+        if (!open && !start.isPending && !disconnect.isPending) onClose();
+      }}
     >
       <WorkflowContent className="max-h-[90dvh] overflow-y-auto">
         <WorkflowHeader>

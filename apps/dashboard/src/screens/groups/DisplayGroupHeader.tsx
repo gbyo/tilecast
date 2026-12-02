@@ -80,7 +80,11 @@ export function DisplayGroupHeader({
           <Button
             type="button"
             variant="secondary"
-            onClick={() => openQuickPresent("group", group.id, () => setQuickPresentOpen(true))}
+            onClick={() =>
+              openQuickPresent("group", group.id, () =>
+                setQuickPresentOpen(true),
+              )
+            }
           >
             {t("groups.detail.showNow")}
           </Button>
