@@ -121,7 +121,7 @@ type OffsiteRetained struct {
 // OffsiteView is what Studio and tilecast-admin show. It never contains a
 // credential.
 type OffsiteView struct {
-	Configured  bool               `json:"configured"`
+	Configured  bool                `json:"configured"`
 	Destination *restic.Destination `json:"destination,omitempty"`
 	// Description names the destination for people.
 	Description     string           `json:"description,omitempty"`
@@ -361,12 +361,12 @@ type OffsiteChange struct {
 	Retention       restic.Retention
 	AutomaticCopies bool
 	// Create initializes a new repository when the location has none.
-	Create          bool
-	Password        CredentialAction
-	NewPassword     string
-	S3Key           CredentialAction
-	S3AccessKeyID   string
-	S3SecretKey     string
+	Create        bool
+	Password      CredentialAction
+	NewPassword   string
+	S3Key         CredentialAction
+	S3AccessKeyID string
+	S3SecretKey   string
 }
 
 // ScanHostKey reads the host key of an SFTP server for confirmation.

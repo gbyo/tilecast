@@ -190,20 +190,20 @@ type UpdateTransaction struct {
 	JobID string `json:"jobId"`
 	Phase string `json:"phase"`
 	// From and To are coordinated release versions.
-	From               string         `json:"from"`
-	To                 string         `json:"to"`
-	PreviousGeneration uint64         `json:"previousGeneration"`
-	CandidateGeneration uint64        `json:"candidateGeneration,omitempty"`
-	FinalGeneration    uint64         `json:"finalGeneration,omitempty"`
-	InstallationID     string         `json:"installationId"`
-	PreviousBuild      *ServerBuild   `json:"previousBuild,omitempty"`
-	CandidateBuild     *ServerBuild   `json:"candidateBuild,omitempty"`
-	RecoveryPoint      *RecoveryPoint `json:"recoveryPoint,omitempty"`
-	Changes            []string       `json:"changes"`
-	Failure            *ReleaseError  `json:"failure,omitempty"`
-	Actor              *state.Actor   `json:"actor,omitempty"`
-	CreatedAt          time.Time      `json:"createdAt"`
-	UpdatedAt          time.Time      `json:"updatedAt"`
+	From                string         `json:"from"`
+	To                  string         `json:"to"`
+	PreviousGeneration  uint64         `json:"previousGeneration"`
+	CandidateGeneration uint64         `json:"candidateGeneration,omitempty"`
+	FinalGeneration     uint64         `json:"finalGeneration,omitempty"`
+	InstallationID      string         `json:"installationId"`
+	PreviousBuild       *ServerBuild   `json:"previousBuild,omitempty"`
+	CandidateBuild      *ServerBuild   `json:"candidateBuild,omitempty"`
+	RecoveryPoint       *RecoveryPoint `json:"recoveryPoint,omitempty"`
+	Changes             []string       `json:"changes"`
+	Failure             *ReleaseError  `json:"failure,omitempty"`
+	Actor               *state.Actor   `json:"actor,omitempty"`
+	CreatedAt           time.Time      `json:"createdAt"`
+	UpdatedAt           time.Time      `json:"updatedAt"`
 }
 
 // updateRecord is the durable record: the public view and the candidate
@@ -319,13 +319,13 @@ func (s *Supervisor) assessmentInput(generation state.Generation) (release.Insta
 		platform = s.hostPlatform
 	}
 	return release.Installed{
-			Version: desired.ServerVersion, Platform: platform, Images: desired.Images,
-			UsesProxy:  network.Remote.Mode == deployment.RemoteManagedHTTPS,
-			UsesTunnel: network.Remote.Mode == deployment.RemoteCloudflareTunnel,
-		}, release.Host{
-			DeploymentSchemaMin: deployment.MinSchemaVersion, DeploymentSchemaMax: deployment.SchemaVersion,
-			SupervisorProtocol: state.ProtocolVersion,
-		}
+		Version: desired.ServerVersion, Platform: platform, Images: desired.Images,
+		UsesProxy:  network.Remote.Mode == deployment.RemoteManagedHTTPS,
+		UsesTunnel: network.Remote.Mode == deployment.RemoteCloudflareTunnel,
+	}, release.Host{
+		DeploymentSchemaMin: deployment.MinSchemaVersion, DeploymentSchemaMax: deployment.SchemaVersion,
+		SupervisorProtocol: state.ProtocolVersion,
+	}
 }
 
 // CheckUpdates refreshes the signed metadata and stores what the policy
@@ -1478,4 +1478,44 @@ func (s *Supervisor) startRecovery(origin Origin, record *updateRecord) (state.J
 // sameFilesystem reports whether two paths are on one file system.
 func sameFilesystem(a, b string) bool {
 	return deviceOf(a) != 0 && deviceOf(a) == deviceOf(b)
+}
+
+// UpdatesView is the update overview of Studio and tilecast-admin.
+type UpdatesView struct {
+	Installed  *InstalledRelease    `json:"installed,omitempty"`
+	Policy     UpdatePolicy         `json:"policy"`
+	Check      *UpdateCheck         `json:"check,omitempty"`
+	Pending    *UpdateTransaction   `json:"pending,omitempty"`
+	History    []UpdateResult       `json:"history"`
+	Supervisor SupervisorUpdateView `json:"supervisor"`
+	// Configured is false for a build without a release trust anchor.
+	Configured bool `json:"configured"`
+}
+
+// Updates returns the update overview.
+func (s *Supervisor) Updates() (UpdatesView, error) {
+	view := UpdatesView{History: []UpdateResult{}, Supervisor: s.SupervisorUpdate()}
+	_, unconfigured := s.releases.(unconfiguredSource)
+	view.Configured = !unconfigured
+	if generation, err := s.store.Desired(); err == nil {
+		installed := installedRelease(generation)
+		view.Installed = &installed
+	} else if !errors.Is(err, state.ErrNotFound) {
+		return view, err
+	}
+	policy, err := s.UpdatePolicy()
+	if err != nil {
+		return view, err
+	}
+	view.Policy = policy
+	if view.Check, err = s.LastUpdateCheck(); err != nil {
+		return view, err
+	}
+	if view.Pending, err = s.PendingUpdate(); err != nil {
+		return view, err
+	}
+	if view.History, err = s.UpdateHistory(); err != nil {
+		return view, err
+	}
+	return view, nil
 }

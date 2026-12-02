@@ -421,8 +421,8 @@ func cliRestoreApply(ctx context.Context, logger *slog.Logger, args []string) {
 		Limits:                  cliLimits(cfg),
 		SkipPreRestoreBackup:    *skipPreRestore,
 		ConfirmIdentityMismatch: *confirmMismatch,
-		Progress: out.progress,
-		Logger:   logger,
+		Progress:                out.progress,
+		Logger:                  logger,
 	})
 	if err != nil {
 		code := "restore_failed"
