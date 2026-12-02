@@ -236,9 +236,11 @@ function OffsiteSummary({ view }: { view: ManagedOffsite }) {
             {status.lastCheck ? (
               <StatusText tone={status.lastCheck.ok ? "success" : "danger"}>
                 {t(
-                  status.lastCheck.full
-                    ? "backups.lastCheckFull"
-                    : "backups.lastCheckMetadata",
+                  !status.lastCheck.ok
+                    ? "backups.lastFailure"
+                    : status.lastCheck.full
+                      ? "backups.lastCheckFull"
+                      : "backups.lastCheckMetadata",
                   {
                     time: formatDateTime(status.lastCheck.at, locale),
                   },

@@ -141,23 +141,38 @@ func (e *Engine) RunMaintenance(ctx context.Context, project *types.Project, des
 		scanned <- scanner.Err()
 	}()
 
+	// Container exit can precede the final multiplexed output. Drain before
+	// closing the attachment; on errors close it first, then join both readers.
+	drain := func() error {
+		var copyErr error
+		select {
+		case copyErr = <-copied:
+		case <-time.After(30 * time.Second):
+			attached.Close()
+			<-copied
+			copyErr = errors.New("maintenance output did not close after container exit")
+		}
+		return errors.Join(copyErr, <-scanned)
+	}
 	select {
 	case <-ctx.Done():
 		stopCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 45*time.Second)
 		timeout := 30
 		_, _ = e.api.ContainerStop(stopCtx, id, client.ContainerStopOptions{Timeout: &timeout})
 		cancel()
+		attached.Close()
+		_ = drain()
 		return MaintenanceResult{Stderr: stderr.Bytes()}, ctx.Err()
 	case response := <-wait.Result:
-		attached.Close()
-		<-copied
-		scanErr := <-scanned
+		scanErr := drain()
 		result := MaintenanceResult{ExitCode: int(response.StatusCode), Stderr: stderr.Bytes()}
 		if response.Error != nil && response.Error.Message != "" {
 			return result, fmt.Errorf("maintenance container: %s", response.Error.Message)
 		}
 		return result, scanErr
 	case err := <-wait.Error:
+		attached.Close()
+		_ = drain()
 		return MaintenanceResult{Stderr: stderr.Bytes()}, fmt.Errorf("wait for the maintenance container: %w", err)
 	}
 }

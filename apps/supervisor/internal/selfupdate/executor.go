@@ -155,11 +155,22 @@ func (e *Executor) Execute(ctx context.Context) error {
 		if result == ResultSucceeded {
 			e.Dir.Prune(request.Candidate.File, request.Previous.File)
 		}
+		// A failed rollback remains actionable; retain its request and state copy.
+		if result == ResultRollbackFailed {
+			return nil
+		}
 		return e.Dir.RemoveRequest()
 	}
-	for _, p := range []Package{request.Candidate, request.Previous} {
+	packages := []Package{request.Candidate, request.Previous}
+	if request.Phase == "rolling-back" {
+		packages = []Package{request.Previous}
+	}
+	for _, p := range packages {
 		if err := CheckPackage(ctx, e.Host, e.Dir, p); err != nil {
 			e.Logger.Error("a retained package does not verify", "file", p.File, "error", err)
+			if request.Phase != "" {
+				return finish(ResultRollbackFailed, "package_invalid", "A package needed to finish recovery did not verify: "+err.Error())
+			}
 			return finish(ResultRolledBack, "package_invalid", "A package did not verify, so nothing was installed: "+err.Error())
 		}
 	}

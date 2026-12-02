@@ -180,6 +180,10 @@ func TestExecutorReportsAFailedRollback(t *testing.T) {
 	if result.Result != ResultRollbackFailed {
 		t.Fatalf("result = %+v", result)
 	}
+	pending, err := executor.Dir.ReadRequest()
+	if err != nil || pending == nil || pending.Phase != "rolling-back" {
+		t.Fatalf("rollback request = %+v, error = %v", pending, err)
+	}
 }
 
 func TestExecutorRefusesAPackageThatDoesNotVerify(t *testing.T) {

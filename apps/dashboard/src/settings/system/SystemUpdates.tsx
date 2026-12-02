@@ -1058,7 +1058,19 @@ function SupervisorUpdate({
             </AlertDescription>
           </Alert>
         ) : null}
-        {operation.jobId ? <WatchedJob id={operation.jobId} /> : null}
+        {operation.jobId ? (
+          <div className="grid gap-2">
+            <WatchedJob id={operation.jobId} />
+            <Button
+              variant="ghost"
+              size="sm"
+              className="w-fit"
+              onClick={operation.dismiss}
+            >
+              {t("updates.dismiss")}
+            </Button>
+          </div>
+        ) : null}
       </div>
     </SystemSection>
   );

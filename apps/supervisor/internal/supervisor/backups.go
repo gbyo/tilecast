@@ -644,7 +644,7 @@ func (s *Supervisor) Replicate(origin Origin, archive string) (state.Job, error)
 		if err := s.pendingUpdate(); err != nil {
 			return err
 		}
-		err := s.replicate(ctx, report, *config, archive, false)
+		err := s.replicate(ctx, report, *config, archive, strings.HasSuffix(archive, "-pre-update.tar"))
 		if err != nil {
 			s.recordOffsiteFailure("copy", err)
 		}
