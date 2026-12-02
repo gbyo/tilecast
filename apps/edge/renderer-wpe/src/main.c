@@ -136,6 +136,15 @@ enforce_webkit_sandbox (void)
 #endif
 }
 
+static void
+cleanup_present_relay (TcHost *host)
+{
+  g_clear_pointer (&host->present, tc_present_relay_free);
+  if (host->present_dir != NULL)
+    g_rmdir (host->present_dir);
+  g_clear_pointer (&host->present_dir, g_free);
+}
+
 int
 main (int argc, char **argv)
 {
@@ -254,15 +263,6 @@ main (int argc, char **argv)
   g_setenv ("TILECAST_MEDIA_SOCKET", host.media_socket, TRUE);
   /* tcwebsrc (gst-tcmedia.c) resolves tcweb://cap/<capability> here. */
   g_setenv ("TILECAST_WEB_FRAMES_DIR", host.web_frames_dir, TRUE);
-  host.present_dir = g_dir_make_tmp ("tilecast-present-XXXXXX", &error);
-  if (host.present_dir == NULL) {
-    g_warning ("cannot create the AirPlay relay directory: %s", error->message);
-    g_clear_error (&error);
-  } else {
-    g_setenv ("TILECAST_PRESENT_DIR", host.present_dir, TRUE);
-  }
-  host.present = tc_present_relay_new (host.present_dir, host.media_socket);
-  tc_present_relay_on_stopped (host.present, on_present_relay_stopped, &host);
   const char *existing = g_getenv ("GST_PLUGIN_PATH");
   g_autofree char *plugin_path =
     existing && *existing ? g_strjoin (":", host.gst_plugin_dir, existing, NULL) : g_strdup (host.gst_plugin_dir);
@@ -288,6 +288,15 @@ main (int argc, char **argv)
     g_printerr ("tilecast-renderer-wpe: cannot open %s display: %s\n", platform ? platform : "drm", error->message);
     return 4;
   }
+  host.present_dir = g_dir_make_tmp ("tilecast-present-XXXXXX", &error);
+  if (host.present_dir == NULL) {
+    g_warning ("cannot create the AirPlay relay directory: %s", error->message);
+    g_clear_error (&error);
+  } else {
+    g_setenv ("TILECAST_PRESENT_DIR", host.present_dir, TRUE);
+  }
+  host.present = tc_present_relay_new (host.present_dir, host.media_socket);
+  tc_present_relay_on_stopped (host.present, on_present_relay_stopped, &host);
   if (host.platform == TC_PLATFORM_WAYLAND)
     g_signal_connect (host.display, "disconnected", G_CALLBACK (on_wayland_disconnected), &host);
   wpe_display_set_primary (host.display);
@@ -301,6 +310,8 @@ main (int argc, char **argv)
     g_warning ("cannot set the motion preference: %s", settings_error->message);
   if (!tc_view_create (&host, &error)) {
     g_printerr ("tilecast-renderer-wpe: cannot create the web view: %s\n", error->message);
+    cleanup_present_relay (&host);
+    tc_desktop_session_close (&desktop);
     return 4;
   }
 
@@ -308,6 +319,7 @@ main (int argc, char **argv)
     const char *reason = NULL;
     if (!tc_desktop_session_current (&desktop, &reason)) {
       g_printerr ("wayland: %s\n", reason);
+      cleanup_present_relay (&host);
       tc_desktop_session_close (&desktop);
       return 4;
     }
@@ -328,10 +340,7 @@ main (int argc, char **argv)
   tc_desktop_session_close (&desktop);
   tc_live_encoder_stop_all (&host);
   tc_remote_web_stop (&host);
-  g_clear_pointer (&host.present, tc_present_relay_free);
-  if (host.present_dir != NULL)
-    g_rmdir (host.present_dir);
-  g_free (host.present_dir);
+  cleanup_present_relay (&host);
   g_clear_pointer (&host.runtime_support, json_node_unref);
 
   tc_preview_detach_view (&host);
