@@ -1171,7 +1171,7 @@
     "loading": "Loading backups…",
     "loadError": "Backups could not be loaded.",
     "title": "Installation backups",
-    "description": "Full backups include the database, media files, thumbnails, variants, and cached player updates.",
+    "description": "Full backups include the database, media files, thumbnails, and variants. Player update artifacts are excluded. Keep copies of directly uploaded releases.",
     "queuing": "Queuing…",
     "create": "Create backup",
     "lastSuccessful": "Last successful backup:",
@@ -2079,6 +2079,121 @@
       "manage": "Add or remove organization fonts",
       "missing": "Removed font (uses the fallback)",
       "loadingFont": "Loading font…"
+    }
+  },
+  "mosaic": {
+    "title": "Mosaic",
+    "summary": "Mosaic is Tilecast's usage and reliability reporting. When it is on, this server sends one report a day with limited statistics to the Tilecast project.",
+    "loading": "Loading Mosaic status…",
+    "loadError": "Mosaic status could not be loaded. {{error}}",
+    "privacyLink": "How Mosaic handles data",
+    "categories": {
+      "legend": "Information to share",
+      "requiresInstallation": "Requires installation statistics.",
+      "installation": {
+        "title": "Installation statistics",
+        "description": "Software versions, screen counts and platforms."
+      },
+      "reliability": {
+        "title": "Reliability and performance",
+        "description": "Playback stability, hardware compatibility and update outcomes."
+      },
+      "features": {
+        "title": "Feature usage",
+        "description": "Aggregate counts of widgets, plugins and other features."
+      }
+    },
+    "preview": {
+      "toggle": "Show the report that would be sent",
+      "nothing": "No categories are selected, so nothing would be sent.",
+      "error": "The preview could not be built. {{error}}",
+      "loading": "Building the preview…",
+      "summary": "{{size}}, sent to {{destination}}. This is the exact report, built by the same code that sends it.",
+      "label": "Mosaic report preview"
+    },
+    "dialog": {
+      "title": "Help improve Tilecast",
+      "description": "Mosaic shares limited installation statistics with the Tilecast project to help us improve reliability, hardware support and future releases.",
+      "privacy": "Your content, credentials, screen names and personal information are never included.",
+      "decline": "Don't share",
+      "continue": "Share selected data",
+      "savedSharing": "Mosaic preferences saved.",
+      "savedDeclined": "Mosaic is off. Nothing will be shared.",
+      "conflict": "Another administrator already saved Mosaic preferences. Showing their choice.",
+      "saveFailed": "Preferences were not saved. {{error}}"
+    },
+    "state": {
+      "enabled": "Sharing",
+      "declined": "Not sharing",
+      "pending": "No choice yet",
+      "disabled": "Disabled by deployment"
+    },
+    "availability": {
+      "disabledTitle": "Disabled by deployment policy",
+      "disabledBody": "TILECAST_MOSAIC_DISABLED is set on this server. Mosaic sends nothing, and these settings cannot change that.",
+      "developmentTitle": "This build does not send reports",
+      "developmentBody": "Development builds never contact the Mosaic collector. Your choice is saved and applies to release builds.",
+      "demoTitle": "Demo Mode does not send reports",
+      "demoBody": "Demo installations never contact the Mosaic collector."
+    },
+    "pending": {
+      "title": "Mosaic is waiting for a choice",
+      "body": "Nothing is shared until an administrator chooses. You can decide now or later.",
+      "action": "Review and choose"
+    },
+    "review": {
+      "title": "Mosaic has changed",
+      "body": "Newer reports can include information you have not reviewed. It is not sent until you review it.",
+      "action": "Review changes"
+    },
+    "actions": {
+      "save": "Save Mosaic preferences",
+      "discard": "Discard changes",
+      "saved": "Mosaic preferences saved.",
+      "failed": "The request did not complete. {{error}}",
+      "reportSent": "Report sent.",
+      "sendNow": "Send report now",
+      "sendLater": "You can send another report after {{time}}.",
+      "disable": "Turn off reporting",
+      "disableConfirmTitle": "Turn off Mosaic?",
+      "disableConfirmBody": "This server stops sending reports. Reports already sent are deleted from the collector after 30 days, or now if you also delete submitted data."
+    },
+    "details": {
+      "frequency": "Frequency",
+      "daily": "About once a day",
+      "everyHours": "About every {{hours}} hours",
+      "status": "Last result",
+      "lastSuccess": "Last successful report",
+      "never": "Never",
+      "next": "Next report",
+      "notScheduled": "Not scheduled",
+      "destination": "Destination",
+      "deletion": "Data deletion"
+    },
+    "status": {
+      "idle": "Not reporting",
+      "scheduled": "Scheduled",
+      "sent": "Sent",
+      "collector_unavailable": "Collector unreachable, will retry",
+      "rate_limited": "Collector busy, will retry",
+      "paused_by_collector": "Collector paused, will retry",
+      "rejected": "Report refused by the collector",
+      "clock_skew": "Server clock is wrong, will retry",
+      "identity_reset": "Identity replaced, will retry",
+      "report_invalid": "Report failed validation and was not sent",
+      "cancelled": "Cancelled after a preference change"
+    },
+    "deletion": {
+      "action": "Delete submitted data",
+      "completed": "Submitted data deleted.",
+      "pending": "Deletion requested. It will be retried until the collector confirms it.",
+      "confirmTitle": "Delete submitted data?",
+      "confirmBody": "The collector deletes the reports it keeps for this installation, and this server gets a new Mosaic identity. Published project-wide totals that already include this installation cannot be changed.",
+      "state": {
+        "none": "Not requested",
+        "pending": "Pending",
+        "completed": "Completed"
+      }
     }
   }
 }

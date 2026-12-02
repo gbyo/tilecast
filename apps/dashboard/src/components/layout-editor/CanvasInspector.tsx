@@ -2,7 +2,7 @@ import { AlignCenter } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { LayoutDocument } from "../../api/types";
 import { Field, FieldLabel } from "../ui/field";
-import { Input } from "../ui/input";
+import { ColorInput } from "../ColorInput";
 import {
   Select,
   SelectContent,
@@ -117,12 +117,13 @@ export function CanvasInspector({
           <FieldLabel htmlFor="canvas-background">
             {t("inspector.fields.background")}
           </FieldLabel>
-          <Input
+          <ColorInput
             id="canvas-background"
-            type="color"
-            value={document.canvas.backgroundColor.slice(0, 7)}
-            onChange={(event) =>
-              update((d) => (d.canvas.backgroundColor = event.target.value))
+            allowAlpha
+            validOnly
+            value={document.canvas.backgroundColor}
+            onChange={(next) =>
+              update((d) => (d.canvas.backgroundColor = next))
             }
           />
         </Field>

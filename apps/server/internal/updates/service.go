@@ -18,6 +18,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/avast/apkparser"
@@ -288,6 +289,8 @@ type Service struct {
 	key      ed25519.PublicKey
 	maxAPK   int64
 	github   *githubAuthorization
+	// Serialize artifact replacement with Purge's post-commit file removal.
+	uploadMu sync.Mutex
 }
 
 type ImportedRelease struct {
@@ -527,18 +530,46 @@ func (s *Service) ImportUpload(ctx context.Context, artifactPath, artifactName s
 		}
 	}
 
+	defer os.Remove(part) //nolint:errcheck
+	s.uploadMu.Lock()
+	defer s.uploadMu.Unlock()
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return ImportedRelease{}, err
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
 	var existingID uuid.UUID
 	var existingHash, existingCert, existingVerification, existingCache, existingSource string
-	err = s.db.QueryRow(ctx, `SELECT id,apk_sha256,signing_certificate_sha256,verification_status,cache_status,source FROM player_releases WHERE player_family=$1 AND architecture=$2 AND version_code=$3`, family, architecture, manifest.VersionCode).Scan(&existingID, &existingHash, &existingCert, &existingVerification, &existingCache, &existingSource)
+	var existingRaw []byte
+	var existingSignature string
+	err = tx.QueryRow(ctx, `SELECT id,apk_sha256,signing_certificate_sha256,verification_status,cache_status,source,manifest_bytes,manifest_signature FROM player_releases WHERE player_family=$1 AND architecture=$2 AND version_code=$3 FOR UPDATE`, family, architecture, manifest.VersionCode).Scan(&existingID, &existingHash, &existingCert, &existingVerification, &existingCache, &existingSource, &existingRaw, &existingSignature)
 	if err == nil {
-		_ = os.Remove(part)
 		if existingHash == artifactHash && existingCert == strings.ToLower(manifest.SigningCertificateSHA256) && existingVerification == "verified" && existingCache == "cached" {
 			return ImportedRelease{ID: existingID, Manifest: manifest, Source: existingSource, CacheStatus: existingCache, VerificationStatus: existingVerification, Duplicate: true}, nil
+		}
+		// A restored direct upload has no provider URL. Recover only the
+		// original signed release and keep its ID for existing deployments.
+		if existingSource == "upload" && existingCache == "missing" && existingVerification == "verified_manifest" &&
+			existingHash == artifactHash && existingCert == strings.ToLower(manifest.SigningCertificateSHA256) &&
+			bytes.Equal(existingRaw, raw) && existingSignature == strings.TrimSpace(string(signature)) {
+			if _, err := tx.Exec(ctx, `UPDATE player_releases SET cache_status='cached',cache_downloaded_bytes=$2,verification_status='verified',verification_error=NULL,updated_at=now() WHERE id=$1`, existingID, written); err != nil {
+				return ImportedRelease{}, err
+			}
+			if err := os.Rename(part, filepath.Join(s.root, existingID.String()+suffix)); err != nil {
+				return ImportedRelease{}, err
+			}
+			if err := tx.Commit(ctx); err != nil {
+				return ImportedRelease{}, err
+			}
+			return ImportedRelease{ID: existingID, Manifest: manifest, Source: existingSource, CacheStatus: "cached", VerificationStatus: "verified"}, nil
 		}
 		return ImportedRelease{}, errors.New("this version code already exists with different or invalid release data")
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
 		_ = os.Remove(part)
+		return ImportedRelease{}, err
+	}
+	if err := tx.Rollback(ctx); err != nil {
 		return ImportedRelease{}, err
 	}
 	var latestVersion int64
@@ -802,6 +833,8 @@ func (s *Service) ArtifactPath(ctx context.Context, releaseID uuid.UUID) (string
 // uncached state that a later download can restore. The returned flag reports
 // whether the record was removed.
 func (s *Service) Purge(ctx context.Context, releaseID uuid.UUID) (bool, error) {
+	s.uploadMu.Lock()
+	defer s.uploadMu.Unlock()
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return false, err
