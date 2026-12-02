@@ -1171,7 +1171,7 @@
     "loading": "Loading backups…",
     "loadError": "Backups could not be loaded.",
     "title": "Installation backups",
-    "description": "Full backups include the database, media files, thumbnails, variants, and cached player updates.",
+    "description": "Regular backups include the database, media files, thumbnails, and variants, but omit Player update files. Provider releases can be downloaded again. Before restoring, keep the original Player file, manifest, and signature for direct uploads; you must upload them again if missing. Pre-restore backups also preserve verified direct uploads.",
     "queuing": "Queuing…",
     "create": "Create backup",
     "lastSuccessful": "Last successful backup:",

@@ -189,6 +189,10 @@ export function PlaylistPicker({
     (canChoosePlaylists && playlists.isError) ||
     (canChooseLayouts && layouts.isError);
 
+  const hasMore =
+    (canChoosePlaylists && playlists.hasNextPage) ||
+    (canChooseLayouts && layouts.hasNextPage);
+
   return (
     <Dialog
       open={open}
@@ -240,9 +244,11 @@ export function PlaylistPicker({
               </AlertDescription>
             </Alert>
           ) : !choices.length ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">
-              {search ? noMatchCopy : noneCopy}
-            </p>
+            hasMore ? null : (
+              <p className="py-6 text-center text-sm text-muted-foreground">
+                {search ? noMatchCopy : noneCopy}
+              </p>
+            )
           ) : (
             <ItemGroup className="gap-2">
               {choices.map((choice) => {
@@ -330,7 +336,7 @@ export function PlaylistPicker({
               })}
             </ItemGroup>
           )}
-          {(playlists.hasNextPage || layouts.hasNextPage) && (
+          {hasMore && (
             <Button
               type="button"
               variant="outline"

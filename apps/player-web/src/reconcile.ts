@@ -27,6 +27,7 @@ export interface ServerSelection {
   current?: {
     selected?: PresentationSelection;
     nextEvaluationAt?: string;
+    synchronization?: { manifestVersion: number };
   };
 }
 
@@ -71,15 +72,36 @@ export async function reconcileSelection(
 ): Promise<ReconcileResult> {
   const { api, binding } = dependencies;
   const now = dependencies.now ?? Date.now;
-  const before = now();
-  // The manifest request establishes the Screen's manifest state, which the
-  // selection read depends on, so it cannot run in parallel with it.
-  const manifest = await api.request<Manifest>("/api/v1/player/manifest");
-  const [config, selection] = await Promise.all([
-    api.request<PlayerConfig>("/api/v1/player/config"),
-    api.request<ServerSelection>("/api/v1/player/browser/selection"),
-  ]);
-  const clockOffsetMs = Date.parse(manifest.serverTime) - (before + now()) / 2;
+  const readInputs = async () => {
+    const before = now();
+    // The manifest request establishes the Screen's manifest state, which the
+    // selection read depends on, so it cannot run in parallel with it.
+    const manifest = await api.request<Manifest>("/api/v1/player/manifest");
+    const [config, selection] = await Promise.all([
+      api.request<PlayerConfig>("/api/v1/player/config"),
+      api.request<ServerSelection>("/api/v1/player/browser/selection"),
+    ]);
+    const clockOffsetMs =
+      Date.parse(manifest.serverTime) - (before + now()) / 2;
+    return { manifest, config, selection, clockOffsetMs };
+  };
+  const isConsistent = ({
+    manifest,
+    selection,
+  }: Awaited<ReturnType<typeof readInputs>>) => {
+    const version = selection.current?.synchronization?.manifestVersion;
+    return version === undefined || version === manifest.manifestVersion;
+  };
+  let inputs = await readInputs();
+  if (!isConsistent(inputs)) {
+    // A change (such as a takeover) between the two requests can name
+    // content the older manifest cannot render. Retry before publishing an
+    // idle/unavailable surface or ending the playing presentation.
+    inputs = await readInputs();
+    if (!isConsistent(inputs))
+      throw new Error("Manifest changed during selection");
+  }
+  const { manifest, config, selection, clockOffsetMs } = inputs;
   const selected = selection.current?.selected ?? null;
   const next = selection.current?.nextEvaluationAt;
   const plan = planPresentation({
