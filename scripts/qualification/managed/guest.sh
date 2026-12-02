@@ -365,7 +365,11 @@ step_services() {
   kill -CONT "$pid" 2>/dev/null || true
   after=$(systemctl show tilecast-supervisor.service -p NRestarts --value)
   local waited=$(($(now) - deadline + 240))
-  journalctl -u tilecast-supervisor.service --since "@$since" --no-pager 2>/dev/null | grep -q "Watchdog timeout" && timedout=yes
+  # Read the journal first: with pipefail, grep -q closing the pipe early
+  # would fail the pipeline.
+  local journal
+  journal=$(journalctl -u tilecast-supervisor.service --since "@$since" --no-pager 2>/dev/null || true)
+  grep -q "Watchdog timeout" <<<"$journal" && timedout=yes
   if [[ $timedout == yes && $current != "$pid" ]] && tilecast-admin --quiet status >/dev/null 2>&1 && ready 127.0.0.1; then
     pass $id "three units active; watchdog $watchdog restarted a stopped Supervisor (process $pid -> $current, NRestarts $before -> $after); Tilecast kept answering"
   else
