@@ -22674,7 +22674,7 @@ type ClientInterface interface {
 
 	// ListUpdateRecommendations Recommend Stable Player updates for screens in scope
 	//
-	// Read-only advisory recommendations from the signed local release catalog. Requires screen.read. Creation still checks scope and a fully verified artifact.
+	// Read-only advisory recommendations from the signed local release catalog. Requires an authenticated dashboard user with screen.read and read scope. Creation still checks scope and a fully verified artifact.
 	//
 	// Corresponds with GET /api/v1/update-deployments/recommendations (the `ListUpdateRecommendations` operationId).
 	ListUpdateRecommendations(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -32902,7 +32902,7 @@ func (c *Client) PreviewUpdateDeployment(ctx context.Context, params *PreviewUpd
 
 // ListUpdateRecommendations Recommend Stable Player updates for screens in scope
 //
-// Read-only advisory recommendations from the signed local release catalog. Requires screen.read. Creation still checks scope and a fully verified artifact.
+// Read-only advisory recommendations from the signed local release catalog. Requires an authenticated dashboard user with screen.read and read scope. Creation still checks scope and a fully verified artifact.
 //
 // Corresponds with GET /api/v1/update-deployments/recommendations (the `ListUpdateRecommendations` operationId).
 func (c *Client) ListUpdateRecommendations(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -61278,7 +61278,7 @@ type ClientWithResponsesInterface interface {
 
 	// ListUpdateRecommendationsWithResponse Recommend Stable Player updates for screens in scope
 	//
-	// Read-only advisory recommendations from the signed local release catalog. Requires screen.read. Creation still checks scope and a fully verified artifact.
+	// Read-only advisory recommendations from the signed local release catalog. Requires an authenticated dashboard user with screen.read and read scope. Creation still checks scope and a fully verified artifact.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -91155,7 +91155,7 @@ func (c *ClientWithResponses) PreviewUpdateDeploymentWithResponse(ctx context.Co
 
 // ListUpdateRecommendationsWithResponse Recommend Stable Player updates for screens in scope
 //
-// Read-only advisory recommendations from the signed local release catalog. Requires screen.read. Creation still checks scope and a fully verified artifact.
+// Read-only advisory recommendations from the signed local release catalog. Requires an authenticated dashboard user with screen.read and read scope. Creation still checks scope and a fully verified artifact.
 //
 // Returns a wrapper object for the known response body format(s).
 //

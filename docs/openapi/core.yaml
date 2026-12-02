@@ -11801,10 +11801,12 @@ paths:
   /api/v1/update-deployments/recommendations:
     get:
       operationId: listUpdateRecommendations
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
       summary: Recommend Stable Player updates for screens in scope
       description: >-
         Read-only advisory recommendations from the signed local release catalog.
-        Requires screen.read. Creation still checks scope and a fully verified artifact.
+        Requires an authenticated dashboard user with screen.read and read scope.
+        Creation still checks scope and a fully verified artifact.
       responses:
         "200":
           description: Screen update recommendations

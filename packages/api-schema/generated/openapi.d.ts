@@ -6505,7 +6505,7 @@ export interface paths {
     };
     /**
      * Recommend Stable Player updates for screens in scope
-     * @description Read-only advisory recommendations from the signed local release catalog. Requires screen.read. Creation still checks scope and a fully verified artifact.
+     * @description Read-only advisory recommendations from the signed local release catalog. Requires an authenticated dashboard user with screen.read and read scope. Creation still checks scope and a fully verified artifact.
      */
     get: operations["listUpdateRecommendations"];
     put?: never;
