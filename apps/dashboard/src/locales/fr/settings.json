@@ -1324,6 +1324,31 @@
     "screens_many": "Écrans {{count}}"
   },
   "updates": {
+    "overview": {
+      "title": "Vue d’ensemble",
+      "allPlayers": "Tous les lecteurs",
+      "availableBuilds": "Mettre à jour plusieurs écrans",
+      "reviewScreens": "Examiner les mises à jour de {{count}} écrans",
+      "search": "Rechercher des écrans",
+      "noScreens": "Aucun écran correspondant",
+      "noScreensHint": "Essayez une autre recherche ou famille de lecteurs.",
+      "updateScreen": "Mettre à jour {{name}}",
+      "update": "Mettre à jour",
+      "ownerPrepare": "Le propriétaire doit d’abord préparer cette version.",
+      "reviewHint": "Vérifiez les écrans sélectionnés et choisissez quand installer.",
+      "changeVersion": "Choisir une autre version",
+      "prepareHint": "Tilecast téléchargera et vérifiera la version signée avant le déploiement. Gardez cette fenêtre ouverte jusqu’à la fin de la préparation.",
+      "preparing": "Préparation de la version…",
+      "prepareFailed": "Impossible de préparer la version. Vérifiez son état dans Versions et réessayez.",
+      "planChanged": "Le plan de mise à jour a changé. Vérifiez à nouveau les écrans, la version et le moment de l’installation.",
+      "status": {
+        "available": "Mises à jour disponibles",
+        "current": "Aucune version stable plus récente",
+        "updating": "Mise à jour / intervention requise",
+        "unavailable": "Aucune version compatible",
+        "unknown": "Version inconnue"
+      }
+    },
     "console": {
       "incompatibleTargets": "Écrans incompatibles : {{count}}.",
       "playerFamily": "Famille Player",

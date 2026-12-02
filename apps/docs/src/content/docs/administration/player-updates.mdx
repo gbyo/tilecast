@@ -7,7 +7,25 @@ Use **Settings** > **Player updates** to deploy signed Tilecast Player releases.
 
 import { Steps, TabItem, Tabs } from "@astrojs/starlight/components";
 
-## Find or add a release
+## Update a screen
+
+**Overview** opens by default and shows the installed version, recommended
+compatible Stable release, and update status across Player families.
+
+<Steps>
+
+1. Find the screen and select **Update**. The recommended version and screen are already selected. You can also open the screen detail from **Screens**, or review multiple screens with the same recommended build.
+2. Review the selected screens and version. Select an installation mode and optional canary, then select **Deploy update**.
+
+</Steps>
+
+Owners can prepare a signed GitHub artifact as part of this review. Keep the
+review open while the server downloads and verifies it; Tilecast checks the
+selected screens again before creating a rollout. Administrators need an
+already-prepared artifact. If selected screens require different builds, review
+each build separately. Select **View rollout** to follow an existing update.
+
+## Find or add a release (advanced)
 
 Choose **Android**, **Linux Legacy**, **Tilecast Edge**, or **Windows** in the **Player family** filter, then open **Releases**. Your family and view stay in the URL, so bookmarks and browser navigation restore them.
 
@@ -38,12 +56,12 @@ Select **Upload and verify**. Transfer shows actual upload progress. Verificatio
 
 Cache removal asks for confirmation and is unavailable while an active or paused deployment uses the release. A GitHub artifact can be downloaded again. A purged direct upload must be uploaded again.
 
-## Deploy an update
+## Choose a release and targets manually
 
 <Steps>
 
 1. Select **Deploy update**, or choose an artifact's **Deploy** action in **Releases**.
-2. Choose a ready release in **Release**. Check the architecture for Edge or Windows, then select **Continue**.
+2. Choose a ready release in **Release**, or if you are an Owner, a signed GitHub release that can be prepared. Check the architecture for Edge or Windows, then select **Continue**.
 3. Search for screens or Display Groups in **Targets**. Add targets or use **Select all eligible**. Review the resolved screen count and warnings, then select **Continue**.
 4. Choose **Install now**, **Download only**, or **Maintenance window** in **Rollout**. For a maintenance window, choose a future date and time in your browser's local timezone.
 5. Enable **Canary rollout** if you want a small cohort to update first. Choose a size smaller than the eligible fleet. Remaining screens wait until every canary succeeds.
@@ -59,7 +77,7 @@ Offline screens can receive queued commands after reconnecting, within the seven
 
 ## Follow a rollout
 
-**Deployments** opens by default. Active deployments and attention states appear before recent history. Each row shows a version, architecture, status, target count, and a sentence describing the outcome.
+Open **Deployments** to see active rollouts and history. Active deployments and attention states appear before recent history. Each row shows a version, architecture, status, target count, and a sentence describing the outcome.
 
 Select **View rollout** to inspect screens. Use **Needs attention**, **In progress**, **Finished**, or **All**, and search by screen name. Each screen shows its current and expected version, canary status, and last report. Downloading shows actual bytes and percentage; installation and reconnection show status without a percentage.
 

@@ -208,3 +208,35 @@ func TestUpdatePreviewIsAdvisoryAndScopeBound(t *testing.T) {
 		t.Fatal("creation must re-check verification/cache")
 	}
 }
+
+func TestSignedManifestPreviewCannotCreateDeployment(t *testing.T) {
+	f := newEdgeFixture(t)
+	release := f.edgeRelease(t, "x86_64")
+	screen := f.screen(t, "Lobby", "linux", "edge", "x86_64", 1000)
+	if _, err := f.pool.Exec(f.ctx, `UPDATE player_releases SET source='github',github_release_id=1,github_tag='v0.2.0',apk_download_url='https://github.com/gbyo/tilecast/releases/download/v0.2.0/tilecast-edge.tar.zst',cache_status='missing',verification_status='verified_manifest' WHERE id=$1`, release); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(f.ctx, `INSERT INTO device_credentials(id,screen_id,public_id,secret_hash) VALUES($1,$2,$3,$4)`, uuid.New(), screen, uuid.NewString(), make([]byte, 32)); err != nil {
+		t.Fatal(err)
+	}
+	selection := updateSelection{ReleaseID: release, ScreenIDs: []uuid.UUID{screen}}
+	if _, status := f.preview(t, selection, "owner"); status != 422 {
+		t.Fatalf("uncached ordinary preview status = %d", status)
+	}
+	selection.AllowUncached = true
+	if p, status := f.preview(t, selection, "owner"); status != 200 || p.EligibleCount != 1 {
+		t.Fatalf("signed manifest preview status=%d preview=%#v", status, p)
+	}
+	request := requestWithTestPrincipal(httptest.NewRequest(http.MethodGet, "/api/v1/update-deployments/recommendations", nil), auth.Session{User: auth.User{ID: f.user, Role: "owner"}})
+	response := httptest.NewRecorder()
+	f.server.listUpdateRecommendations(response, request)
+	var result struct {
+		Data struct{ Items []updateRecommendation }
+	}
+	if response.Code != 200 || json.Unmarshal(response.Body.Bytes(), &result) != nil || len(result.Data.Items) != 1 || result.Data.Items[0].ReleaseID == nil || *result.Data.Items[0].ReleaseID != release {
+		t.Fatalf("recommendations status=%d body=%s", response.Code, response.Body)
+	}
+	if id, _ := f.deploy(t, release, screen); id != uuid.Nil {
+		t.Fatal("uncached manifest must never create an update deployment")
+	}
+}

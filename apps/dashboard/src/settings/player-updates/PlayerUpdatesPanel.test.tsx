@@ -46,7 +46,7 @@ function Probe() {
   );
 }
 function mount(
-  url = "/settings/player/updates?platform=edge",
+  url = "/settings/player/updates?platform=edge&view=deployments",
   manageable = true,
 ) {
   const client = new QueryClient({
@@ -74,6 +74,13 @@ beforeEach(() => {
     items: [release, { ...release, id: "r2", architecture: "aarch64" }],
   });
   vi.spyOn(api, "updateDeployments").mockResolvedValue({ items: [deployment] });
+  vi.spyOn(api, "updateRecommendations").mockResolvedValue({
+    items: [
+      { screenId: "s1", releaseId: "r1", status: "available" },
+      { screenId: "s2", releaseId: "r1", status: "available" },
+      { screenId: "s3", releaseId: "r2", status: "available" },
+    ],
+  });
   vi.spyOn(api, "updateDeployment").mockResolvedValue(detail);
   vi.spyOn(api, "screens").mockResolvedValue({
     items: fleet,
@@ -124,7 +131,7 @@ describe("Player Updates workspace", () => {
       within(activeCard as HTMLElement).queryByText("Incompatible screens: 1."),
     ).not.toBeInTheDocument();
   });
-  it("defaults to Deployments, shows one semantic row, and keeps GitHub auth out of page chrome", async () => {
+  it("shows one semantic deployment row and keeps GitHub auth out of page chrome", async () => {
     mount();
     expect(screen.getByRole("tab", { name: "Deployments" })).toHaveAttribute(
       "aria-selected",
@@ -141,6 +148,99 @@ describe("Player Updates workspace", () => {
     expect(
       screen.queryByRole("button", { name: "Connect GitHub" }),
     ).not.toBeInTheDocument();
+  });
+  it("defaults to fleet overview and opens a review with the screen and artifact already selected", async () => {
+    mount("/settings/player/updates");
+    expect(screen.getByRole("tab", { name: "Overview" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(
+      screen.getByRole("combobox", { name: "Player family" }),
+    ).toHaveTextContent("All Players");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Update Lobby" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Lobby")).toBeInTheDocument();
+    expect(within(dialog).queryByRole("combobox")).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        within(dialog).getByRole("button", { name: "Deploy update" }),
+      ).toBeEnabled(),
+    );
+    expect(api.previewUpdateDeployment).toHaveBeenCalledWith(
+      { releaseId: "r1", screenIds: ["s1"], groupIds: [] },
+      "csrf",
+    );
+  });
+  it("prepares an uncached signed artifact, rechecks the targets, then deploys", async () => {
+    const catalog = await api.playerReleases();
+    const current = {
+      ...release,
+      cacheStatus: "missing" as const,
+      verificationStatus: "verified_manifest" as const,
+    };
+    let prepared = false;
+    vi.mocked(api.playerReleases).mockImplementation(() =>
+      Promise.resolve({
+        ...catalog,
+        items: [prepared ? release : current],
+      }),
+    );
+    const cache = vi.spyOn(api, "cachePlayerRelease").mockImplementation(() => {
+      prepared = true;
+      return Promise.resolve({ id: "r1", cacheStatus: "downloading" });
+    });
+    const create = vi
+      .spyOn(api, "createUpdateDeployment")
+      .mockResolvedValue({ id: "d1", targetCount: 1 });
+    mount("/settings/player/updates");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Update Lobby" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    const submit = within(dialog).getByRole("button", {
+      name: "Deploy update",
+    });
+    await waitFor(() => expect(submit).toBeEnabled());
+    expect(api.previewUpdateDeployment).toHaveBeenCalledWith(
+      { releaseId: "r1", screenIds: ["s1"], groupIds: [], allowUncached: true },
+      "csrf",
+    );
+    expect(create).not.toHaveBeenCalled();
+    await userEvent.click(submit);
+    await waitFor(() => expect(cache).toHaveBeenCalledWith("r1", "csrf"));
+    expect(create).not.toHaveBeenCalled();
+    await waitFor(
+      () =>
+        expect(create).toHaveBeenCalledWith(
+          expect.objectContaining({
+            releaseId: "r1",
+            screenIds: ["s1"],
+            mode: "install_now",
+          }),
+          "csrf",
+        ),
+      { timeout: 4000 },
+    );
+    expect(api.previewUpdateDeployment).toHaveBeenCalledWith(
+      { releaseId: "r1", screenIds: ["s1"], groupIds: [] },
+      "csrf",
+    );
+    expect(cache.mock.invocationCallOrder[0]).toBeLessThan(
+      create.mock.invocationCallOrder[0]!,
+    );
+  });
+  it("groups only screens with the same recommended artifact", async () => {
+    mount("/settings/player/updates");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Review 2 screen updates" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Lobby")).toBeInTheDocument();
+    expect(within(dialog).getByText("Library")).toBeInTheDocument();
+    expect(within(dialog).queryByText("ARM Hall")).not.toBeInTheDocument();
   });
   it("uses a compact table for completed deployment history", async () => {
     vi.mocked(api.updateDeployments).mockResolvedValue({
@@ -299,7 +399,11 @@ describe("Player Updates workspace", () => {
       defaultOptions: { queries: { retry: false } },
     });
     render(
-      <MemoryRouter initialEntries={["/settings/player/updates?platform=edge"]}>
+      <MemoryRouter
+        initialEntries={[
+          "/settings/player/updates?platform=edge&view=deployments",
+        ]}
+      >
         <QueryClientProvider client={client}>
           <PlayerUpdatesPanel owner manageable />
         </QueryClientProvider>

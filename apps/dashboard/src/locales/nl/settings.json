@@ -1322,6 +1322,31 @@
     }
   },
   "updates": {
+    "overview": {
+      "title": "Overzicht",
+      "allPlayers": "Alle spelers",
+      "availableBuilds": "Meerdere schermen bijwerken",
+      "reviewScreens": "Updates voor {{count}} schermen controleren",
+      "search": "Schermen zoeken",
+      "noScreens": "Geen passende schermen",
+      "noScreensHint": "Probeer een andere zoekopdracht of spelerfamilie.",
+      "updateScreen": "{{name}} bijwerken",
+      "update": "Bijwerken",
+      "ownerPrepare": "Een eigenaar moet deze release eerst voorbereiden.",
+      "reviewHint": "Controleer de geselecteerde schermen en kies wanneer je wilt installeren.",
+      "changeVersion": "Andere versie kiezen",
+      "prepareHint": "Tilecast downloadt en verifieert de ondertekende release vóór de uitrol. Houd dit venster open totdat de voorbereiding klaar is.",
+      "preparing": "Release voorbereiden…",
+      "prepareFailed": "De release kon niet worden voorbereid. Controleer de status bij Releases en probeer het opnieuw.",
+      "planChanged": "Het updateplan is gewijzigd. Controleer de schermen, versie en timing opnieuw.",
+      "status": {
+        "available": "Updates beschikbaar",
+        "current": "Geen nieuwere stabiele release",
+        "updating": "Wordt bijgewerkt / aandacht nodig",
+        "unavailable": "Geen compatibele release",
+        "unknown": "Versie onbekend"
+      }
+    },
     "console": {
       "incompatibleTargets": "Incompatibele schermen: {{count}}.",
       "playerFamily": "Player-familie",

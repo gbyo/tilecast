@@ -101,6 +101,10 @@ export function checkPlayerReleases(csrfToken: string) {
   return apiPost("/api/v1/player-releases/check", { csrfToken });
 }
 
+export function listUpdateRecommendations() {
+  return apiGet("/api/v1/update-deployments/recommendations");
+}
+
 export function configureGitHubReleases(clientId: string, csrfToken: string) {
   return apiPost("/api/v1/player-releases/github/configuration", {
     body: { clientId },

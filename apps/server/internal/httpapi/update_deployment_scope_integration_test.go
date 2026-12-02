@@ -82,6 +82,11 @@ func TestUpdateDeploymentRoutesAreScoped(t *testing.T) {
 	}
 	screen(mine, westWing, "West Lobby")
 	screen(theirs, eastWing, "East Lobby")
+	for _, id := range []uuid.UUID{mine, theirs} {
+		if _, err = pool.Exec(ctx, `INSERT INTO device_credentials(id,screen_id,public_id,secret_hash) VALUES($1,$2,$3,$4)`, uuid.New(), id, uuid.NewString(), make([]byte, 32)); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if _, err = pool.Exec(ctx, `INSERT INTO player_releases(id,source,channel,version_code,version_name,application_id,minimum_sdk,release_notes,published_at,apk_name,apk_size,apk_sha256,signing_certificate_sha256,manifest,manifest_signature,cache_status,verification_status,imported_by) VALUES($1,'upload','stable',11,'0.11.0','org.tilecast.player',23,'',now(),'tilecast-player.apk',1024,$2,$3,'{}'::jsonb,'signature','cached','verified',$4)`, releaseID, "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee", userID); err != nil {
 		t.Fatal(err)
 	}
@@ -123,6 +128,15 @@ func TestUpdateDeploymentRoutesAreScoped(t *testing.T) {
 	}
 	if len(list.Data.Items) != 1 || list.Data.Items[0].TargetCount != 1 {
 		t.Fatalf("scoped list = %#v, want one deployment counting one screen", list.Data.Items)
+	}
+
+	recorder = httptest.NewRecorder()
+	s.listUpdateRecommendations(recorder, deploymentRequest(http.MethodGet, "/api/v1/update-deployments/recommendations", userID, "administrator"))
+	var recommendations struct {
+		Data struct{ Items []updateRecommendation }
+	}
+	if recorder.Code != http.StatusOK || json.Unmarshal(recorder.Body.Bytes(), &recommendations) != nil || len(recommendations.Data.Items) != 1 || recommendations.Data.Items[0].ScreenID != mine {
+		t.Fatalf("scoped recommendations status=%d body=%s", recorder.Code, recorder.Body.String())
 	}
 
 	// The detail read lists only the caller's screen.

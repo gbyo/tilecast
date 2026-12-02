@@ -200,11 +200,24 @@ publishes. See [`release-process.md`](release-process.md).
 ## Studio and player flow
 
 The full-width **Settings → Player Updates** workspace has a Player family
-filter and two views: **Deployments** and **Releases**. The URL stores the
+filter (all Player families by default) and three views: **Overview**,
+**Deployments** and **Releases**. Overview is the default. The URL stores the
 family in `platform` and the view in `view`. Studio preserves unrelated
 query parameters. A family change discards the deployment draft.
 
-Owners select **Sync releases** to refresh the fixed GitHub catalog.
+Overview starts from screens, not artifacts. It shows current versions, the
+latest compatible Stable release, unknown/unavailable screens, and active
+rollouts. An update action opens the Rollout review with the build and screen
+already selected. Multiple screens recommended the same concrete artifact can
+be reviewed together, including from a selection on Screens. Different artifacts
+are reviewed separately. Screen detail uses the same recommendation.
+Owners can approve a signed uncached artifact in the review; Studio starts the
+existing server cache job and waits for full verification before a fresh
+preflight and create request. Keep the review open until submission succeeds.
+Closing it does not cancel the cache job, but does stop the unsubmitted rollout.
+Administrators can only deploy already prepared artifacts.
+
+Owners can select **Sync releases** to refresh the fixed GitHub catalog.
 **More → Upload release** accepts the exact three-file set above.
 The upload dialog separates transfer progress from server verification.
 The server applies the same manifest-signature, artifact hash, size, platform,
@@ -289,11 +302,10 @@ architecture does not enable the migration command.
 
 ## Deployment preflight and creation
 
-Owners and Administrators select **Deploy update** to open a three-stage workflow.
-Desktop uses a right-side Sheet.
-Narrow layouts use a Drawer with the same body and footer.
+Owners and Administrators can also select **Deploy update** to open the advanced three-stage workflow.
+The screen-first path opens the final review directly; it uses the same preflight and rollout controls.
 
-1. **Release** selects a verified cached artifact.
+1. **Release** selects a verified cached artifact (or an Owner selects a signed, uncached GitHub artifact).
    Edge and Windows choices show the family and architecture.
 2. **Targets** searches screens and Display Groups.
    Server preflight expands groups and removes duplicate screens.
@@ -310,6 +322,13 @@ Narrow layouts use a Drawer with the same body and footer.
 `screenIds`, and `groupIds`.
 The operation requires an Owner or Administrator session, CSRF, and write scope.
 It authorizes direct and expanded targets.
+Optional `allowUncached: true` permits advisory planning from a signed GitHub
+manifest; it never allows deployment creation from an uncached artifact.
+
+`GET /api/v1/update-deployments/recommendations` returns read-only, scoped
+recommendations for paired native screens, using the local signed Stable catalog
+and the same family, architecture, SDK, and updater compatibility evaluation as
+preflight. Recommendations do not authorize or enqueue commands.
 It reads a consistent database snapshot without changing deployments,
 commands, audit records, release cache, or provider state.
 

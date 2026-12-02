@@ -48,7 +48,7 @@ import { Input } from "../../components/ui/input";
 import { RadioGroup, RadioGroupItem } from "../../components/ui/radio-group";
 import { Switch } from "../../components/ui/switch";
 import { Spinner } from "../../components/ui/spinner";
-import { artifactIdentity, deployable, modeLabel } from "./model";
+import { artifactIdentity, deployable, plannable, modeLabel } from "./model";
 
 export type TargetChoice = {
   value: string;
@@ -112,10 +112,12 @@ export function DeployReleaseStage({
   releases,
   releaseId,
   onReleaseChange,
+  canPrepare = false,
 }: {
   releases: PlayerRelease[];
   releaseId: string;
   onReleaseChange: (value: string) => void;
+  canPrepare?: boolean;
 }) {
   const { t } = useTranslation(["settings", "common"]);
   const locale = useFormatLocale();
@@ -124,7 +126,7 @@ export function DeployReleaseStage({
       <FieldLegend variant="label" className="sr-only">
         {t("updates.panel.releaseLabel")}
       </FieldLegend>
-      {!releases.some(deployable) && (
+      {!releases.some((release) => plannable(release, canPrepare)) && (
         <Alert>
           <AlertDescription>
             {t("updates.console.noReadyRelease")}
@@ -152,7 +154,7 @@ export function DeployReleaseStage({
                   id={`release-${release.id}`}
                   aria-label={`${release.versionName} · ${artifactIdentity(release, t)} · ${release.channel === "beta" ? t("updates.panel.channelBeta") : t("updates.panel.channelStable")}`}
                   value={release.id}
-                  disabled={!deployable(release)}
+                  disabled={!plannable(release, canPrepare)}
                 />
                 <FieldContent>
                   <FieldLabel
@@ -707,6 +709,8 @@ export function DeployFooter({
   onBack,
   onContinue,
   onDeploy,
+  quick = false,
+  preparing = false,
 }: {
   stage: number;
   pending: boolean;
@@ -716,6 +720,8 @@ export function DeployFooter({
   onBack: () => void;
   onContinue: () => void;
   onDeploy: () => void;
+  quick?: boolean;
+  preparing?: boolean;
 }) {
   const { t } = useTranslation(["settings", "common"]);
   const canContinue =
@@ -723,16 +729,20 @@ export function DeployFooter({
   return (
     <div className="flex w-full flex-wrap items-center justify-between gap-2">
       <Button variant="ghost" disabled={pending} onClick={onBack}>
-        {stage === 1 ? t("common:actions.cancel") : t("common:actions.back")}
+        {stage === 1 || quick
+          ? t("common:actions.cancel")
+          : t("common:actions.back")}
       </Button>
       <Button
         disabled={pending || !canContinue}
         onClick={stage === 3 ? onDeploy : onContinue}
       >
         {pending && <Spinner />}
-        {stage === 3
-          ? t("updates.panel.deployAction")
-          : t("updates.console.continue")}
+        {preparing
+          ? t("updates.overview.preparing")
+          : stage === 3
+            ? t("updates.panel.deployAction")
+            : t("updates.console.continue")}
       </Button>
     </div>
   );
