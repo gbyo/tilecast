@@ -252,7 +252,7 @@ describe("Layout editor drag: snap-then-clamp", () => {
     const placement = await screen.findByText("New text");
     const placementEl = placement.closest<HTMLElement>(".layout-placement")!;
     dragBy(placementEl, 5000, 5000);
-    const handle = screen.getByRole("button", { name: "Resize", exact: true });
+    const handle = screen.getByRole("button", { name: "Resize" });
     const artwork = placementEl.closest(".layout-canvas")!;
     expect(artwork).not.toContainElement(handle);
     expect(artwork.parentElement).toContainElement(handle);

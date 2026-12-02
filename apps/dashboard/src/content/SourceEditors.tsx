@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
 
 import { Button } from "../components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "../components/ui/toggle-group";
 
 import {
   widgetCategories,
@@ -249,23 +250,22 @@ export function WidgetProviderGallery({
             onChange={(event) => setSearch(event.target.value)}
             className="max-w-xs"
           />
-          <div
-            className="flex flex-wrap items-center gap-1"
+          <ToggleGroup
+            className="flex-wrap"
+            spacing={1}
+            size="sm"
+            value={[category]}
+            onValueChange={([next]) => {
+              if (next) setCategory(next);
+            }}
             aria-label={t("widgets.gallery.categoriesLabel")}
           >
             {["All", ...categories].map((name) => (
-              <Button
-                type="button"
-                key={name}
-                variant={category === name ? "secondary" : "ghost"}
-                size="sm"
-                aria-pressed={category === name}
-                onClick={() => setCategory(name)}
-              >
+              <ToggleGroupItem key={name} value={name}>
                 {widgetCategoryLabel(t, name)}
-              </Button>
+              </ToggleGroupItem>
             ))}
-          </div>
+          </ToggleGroup>
         </div>
         <div className="grid gap-6">
           {category === "All" && !needle && featured.length > 0 && (
