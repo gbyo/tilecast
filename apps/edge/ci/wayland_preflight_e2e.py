@@ -110,8 +110,17 @@ def check_migration(public, state, display_pid):
         state.unlink()
     wait_migrator_idle()
     process = subprocess.Popen(arguments, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    def settling_or_exited():
+        if process.poll() is not None:
+            return True
+        try:
+            return m.attempt()["phase"] == "settling"
+        except FileNotFoundError:
+            # A retry clears the previous attempt before publishing its new state.
+            return False
+
     try:
-        until(lambda: m.attempt()["phase"] == "settling" or process.poll() is not None, 180)
+        until(settling_or_exited, 180)
         assert process.poll() is None, process.communicate()[0] if process.poll() is not None else ""
         state.touch()
         output, _ = process.communicate(timeout=300)
