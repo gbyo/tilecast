@@ -12826,7 +12826,10 @@ export interface operations {
         headers: {
           [name: string]: unknown;
         };
-        content?: never;
+        content: {
+          "application/zstd": string;
+          "multipart/byteranges": string;
+        };
       };
       /** @description The selected release ID or asset is unavailable */
       404: {
