@@ -138,6 +138,21 @@ enforce_webkit_sandbox (void)
 #endif
 }
 
+/* WPE's synchronous Wayland roundtrip cannot be cancelled from the GLib
+ * main loop. Bound the read-only probe at process level, including the
+ * presentation registry exchange. Exiting releases the compositor and lease
+ * descriptors even if the compositor never answers. */
+static void
+on_wayland_probe_timeout (int signal_number)
+{
+  (void) signal_number;
+  static const char message[] = "wayland: desktop_probe_timeout\n";
+  if (write (STDERR_FILENO, message, sizeof message - 1) < 0) {
+    /* The exit status still reports failure. */
+  }
+  _exit (4);
+}
+
 static void
 cleanup_present_relay (TcHost *host)
 {
@@ -163,6 +178,7 @@ main (int argc, char **argv)
   g_autofree char *web_frames_dir = NULL;
   gboolean console = FALSE;
   gboolean probe_drm = FALSE;
+  gboolean probe_wayland = FALSE;
   gboolean crash_backtrace = FALSE;
   int exit_after = 0;
   GOptionEntry entries[] = {
@@ -181,6 +197,8 @@ main (int argc, char **argv)
     { "console", 0, 0, G_OPTION_ARG_NONE, &console, "Write page console messages to stderr (development)", NULL },
     { "exit-after", 0, 0, G_OPTION_ARG_INT, &exit_after, "Exit after N seconds (CI)", "N" },
     { "probe-drm", 0, 0, G_OPTION_ARG_NONE, &probe_drm, "Print the DRM/KMS outputs as JSON and exit (read-only)", NULL },
+    { "probe-wayland", 0, 0, G_OPTION_ARG_NONE, &probe_wayland,
+      "Check the authorized Wayland session and its outputs without opening a window", NULL },
     { "crash-backtrace", 0, 0, G_OPTION_ARG_NONE, &crash_backtrace, "Print a backtrace on a fatal signal (development)", NULL },
     { NULL },
   };
@@ -189,6 +207,10 @@ main (int argc, char **argv)
   g_autoptr (GError) error = NULL;
   if (!g_option_context_parse (options, &argc, &argv, &error)) {
     g_printerr ("tilecast-renderer-wpe: %s\n", error->message);
+    return 2;
+  }
+  if (probe_drm && probe_wayland) {
+    g_printerr ("tilecast-renderer-wpe: choose one output probe\n");
     return 2;
   }
   if (probe_drm)
@@ -223,6 +245,10 @@ main (int argc, char **argv)
     }
     desktop.uid = (uid_t) id;
     desktop.seat = desktop_seat ? desktop_seat : "seat0";
+  }
+  if (probe_wayland && !desktop.uid) {
+    g_printerr ("tilecast-renderer-wpe: --probe-wayland requires an authorized desktop UID\n");
+    return 2;
   }
   if (size != NULL && sscanf (size, "%dx%d", &host.headless_width, &host.headless_height) != 2) {
     g_printerr ("tilecast-renderer-wpe: --headless-size must be WxH\n");
@@ -282,13 +308,38 @@ main (int argc, char **argv)
     g_snprintf (descriptor, sizeof descriptor, "%d", display);
     g_setenv ("WAYLAND_SOCKET", descriptor, TRUE);
   }
+  if (probe_wayland) {
+    struct sigaction action = { .sa_handler = on_wayland_probe_timeout };
+    sigemptyset (&action.sa_mask);
+    if (sigaction (SIGALRM, &action, NULL) != 0) {
+      g_printerr ("wayland: desktop_probe_deadline_unavailable\n");
+      tc_desktop_session_close (&desktop);
+      return 4;
+    }
+    alarm (5);
+  }
   host.display = create_display (host.platform);
   gboolean display_connected = wpe_display_connect (host.display, &error);
   if (desktop.uid)
     g_unsetenv ("WAYLAND_SOCKET");
   if (!display_connected) {
     g_printerr ("tilecast-renderer-wpe: cannot open %s display: %s\n", platform ? platform : "drm", error->message);
+    tc_desktop_session_close (&desktop);
     return 4;
+  }
+  if (probe_wayland) {
+    const char *reason = NULL;
+    gboolean current = tc_desktop_session_current (&desktop, &reason);
+    guint outputs = wpe_display_get_n_screens (host.display);
+    tc_desktop_session_close (&desktop);
+    g_clear_object (&host.display);
+    alarm (0);
+    if (!current || outputs == 0) {
+      g_printerr ("wayland: %s\n", current ? "desktop_output_unavailable" : reason);
+      return 4;
+    }
+    g_print ("{\"usable\":true,\"outputs\":%u}\n", outputs);
+    return 0;
   }
   host.present_dir = g_dir_make_tmp ("tilecast-present-XXXXXX", &error);
   if (host.present_dir == NULL) {

@@ -4,6 +4,7 @@
 import argparse
 import array
 from contextlib import ExitStack
+import json
 import os
 from pathlib import Path
 import pwd
@@ -85,6 +86,17 @@ def offer_probe_descriptor():
             channel.sendmsg([bytes.fromhex(OFFER.read_text())], [(socket.SOL_SOCKET, socket.SCM_RIGHTS, rights)])
             print(os.fstat(display.fileno()).st_ino, flush=True)
         channel.recv(1)
+
+
+def stall_display():
+    # The handoff accepts only a display whose listener belongs to the
+    # desktop user, so this account must call listen(). Never accept.
+    path = Path(sys.argv[2])
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as stalled:
+        stalled.bind(str(path))
+        stalled.listen()
+        print("ready", flush=True)
+        sys.stdin.read()
 
 
 def sandboxed_web_processes(renderer_pid):
@@ -177,7 +189,7 @@ def main():
         until(lambda: (runtime / "wayland-test").exists() or compositor.poll() is not None)
         assert compositor.poll() is None, (root / "weston.log").read_text()
 
-        def launch(label):
+        def launch(label, *renderer_options):
             home = root / "renderer"
             if not home.exists():
                 home.mkdir(mode=0o700)
@@ -191,7 +203,8 @@ def main():
                     stack, [sys.executable, __file__, "--launch", str(listener.fileno()), args.renderer,
                             "--platform=wayland", f"--desktop-uid={desktop.pw_uid}",
                             f"--socket={root / 'no-daemon.sock'}", f"--media-socket={root / 'media.sock'}",
-                            f"--runtime-dir={args.runtime}", f"--gst-plugin-dir={args.gst}", "--exit-after=15"],
+                            f"--runtime-dir={args.runtime}", f"--gst-plugin-dir={args.gst}", "--exit-after=15",
+                            *renderer_options],
                     env=dict(env, HOME=str(home), XDG_RUNTIME_DIR=str(home), TMPDIR=str(temp), WAYLAND_DEBUG="client"),
                     pass_fds=(listener.fileno(),), stdout=stream, stderr=stream, **identity(renderer),
                 )
@@ -224,6 +237,36 @@ def main():
             subprocess.run([sys.executable, __file__, "--bad-rights", str(count)], check=True, timeout=5,
                            **identity(desktop))
             rejected(receiver, trace, "desktop_handoff_unavailable")
+
+        receiver, trace = launch("display-probe", "--probe-wayland")
+        probe = offer_probe()
+        assert receiver.wait(timeout=8) == 0, trace.read_text()
+        assert probe.wait(timeout=5) == 0
+        trace_content = trace.read_text()
+        assert "get_xdg_surface(" not in trace_content, trace_content
+        reports = [json.loads(line) for line in trace_content.splitlines() if line.startswith("{")]
+        assert reports == [{"usable": True, "outputs": 1}], trace_content
+        # The compositor can accept a socket while never answering a registry
+        # request. A socket with no reader simulates that without timing races.
+        frozen = runtime / "wayland-frozen"
+        stack.callback(frozen.unlink, missing_ok=True)
+        stalled = start(stack, [sys.executable, __file__, "--stall-display", str(frozen)],
+                        stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, **identity(desktop))
+        if read_line(stalled) != "ready":
+            raise RuntimeError("stalled display fixture failed")
+        receiver, trace = launch("display-probe-frozen", "--probe-wayland")
+        probe = start(stack, [sys.executable, __file__, "--probe-rights", str(frozen)],
+                      stdout=subprocess.PIPE, text=True, **identity(desktop))
+        rejected(receiver, trace, "desktop_probe_timeout")
+        assert probe.wait(timeout=5) == 0
+        stop(stalled)
+        frozen.unlink()
+        state.touch()
+        receiver, trace = launch("display-probe-locked", "--probe-wayland")
+        probe = offer_probe()
+        rejected(receiver, trace, "desktop_session_locked")
+        assert probe.wait(timeout=5) == 0
+        state.unlink()
 
         receiver, trace = launch("descriptor-lifetime")
         probe = offer_probe()
@@ -259,7 +302,7 @@ def main():
         stop(connector)
         rejected(receiver, trace, "desktop_handoff_closed")
         stop(compositor)
-        print("Wayland desktop transport passed UID, descriptor, WebKit inheritance, lock, logout, reconnect and lease checks")
+        print("Wayland desktop transport passed UID, descriptor, WebKit inheritance, preflight, lock, logout, reconnect and lease checks")
 
 
 if __name__ == "__main__":
@@ -269,5 +312,7 @@ if __name__ == "__main__":
         offer_bad_descriptor()
     elif len(sys.argv) > 1 and sys.argv[1] == "--probe-rights":
         offer_probe_descriptor()
+    elif len(sys.argv) > 1 and sys.argv[1] == "--stall-display":
+        stall_display()
     else:
         main()

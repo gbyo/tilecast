@@ -2,6 +2,7 @@
 #include "wayland-handoff.h"
 
 #include <glib-unix.h>
+#include <poll.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -119,6 +120,11 @@ tc_desktop_session_open (TcDesktopSession *desktop, const char **reason)
 gboolean
 tc_desktop_session_current (TcDesktopSession *desktop, const char **reason)
 {
+  struct pollfd lease = { .fd = desktop->channel, .events = POLLIN };
+  if (poll (&lease, 1, 0) != 0) {
+    *reason = "desktop_handoff_closed";
+    return FALSE;
+  }
   g_autofree char *active = resolve_session (desktop, reason);
   if (!active)
     return FALSE;

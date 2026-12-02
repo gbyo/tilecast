@@ -142,6 +142,13 @@ Only the selected user should enable it. A missing compositor does not
 activate the renderer. A rejected offer closes the connector lease so a
 later attempt can obtain a fresh connection.
 
+The renderer's `--probe-wayland` option uses the same authorized socket
+handoff. It connects to WPEPlatform and reports the number of outputs the
+compositor exposes. It requires the same live lease and unlocked session
+as the production renderer. The probe opens no window, starts no WebKit
+page, and provides no presentation evidence. The migrator still needs the
+offline playback self-test and fresh evidence during settlement.
+
 ## Readiness, settlement, and Activity
 
 The Linux host reports separate daemon health, session availability, and
@@ -182,11 +189,15 @@ It does not count as a renderer crash or a software update failure by itself.
   The remote website helper stays headless and isolated. It never
   receives a desktop descriptor.
 
-Investigate WPE's frame-displayed signal against Wayland presentation
-feedback. Treat a discarded presentation as no evidence. The xdg-shell
-`suspended` state can provide a negative signal, but the absence of that
-state is insufficient to prove visibility. Confirm exact signal semantics
-for each compositor in the acceptance matrix.
+WPE WebKit 2.54.3 emits `buffer-rendered` from the Wayland frame callback.
+It can also emit it for a buffer rejected during a geometry change. WPE
+receives `wp_presentation` feedback only for its optional Sysprof tracing
+in that build. Use compositor presentation feedback for evidence and tie
+it to the current surface, activation, and output. A `discarded` result
+provides no evidence. The xdg-shell `suspended` state can close an interval
+early. The absence of that state is insufficient to prove visibility.
+Confirm the signal behavior for each compositor in the acceptance matrix.
+[WPE WebKit 2.54.3 Wayland view](https://github.com/WebKit/WebKit/blob/wpewebkit-2.54.3/Source/WebKit/WPEPlatform/wpe/wayland/WPEViewWayland.cpp),
 [xdg-shell protocol](https://gitlab.freedesktop.org/wayland/wayland-protocols/-/blob/main/stable/xdg-shell/xdg-shell.xml),
 [presentation-time protocol](https://gitlab.freedesktop.org/wayland/wayland-protocols/-/blob/main/stable/presentation-time/presentation-time.xml)
 
