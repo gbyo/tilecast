@@ -30,6 +30,7 @@ export function PlaylistDetailsPresentation() {
   const playlist = useQuery({
     ...playlistQueries.detail(id),
     enabled: allowed && Boolean(id),
+    refetchOnMount: "always",
   });
   if (!allowed || !id) {
     return (
@@ -40,7 +41,7 @@ export function PlaylistDetailsPresentation() {
       </div>
     );
   }
-  if (playlist.error) {
+  if (playlist.error && (!playlist.data || !playlist.isFetchedAfterMount)) {
     return (
       <div className="p-4">
         <Alert variant="destructive">
@@ -49,7 +50,7 @@ export function PlaylistDetailsPresentation() {
       </div>
     );
   }
-  if (!playlist.data) {
+  if (!playlist.data || !playlist.isFetchedAfterMount) {
     return (
       <div className="p-4">
         <Spinner />

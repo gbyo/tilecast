@@ -538,6 +538,10 @@ export function PlaylistEditorPage() {
       saveTagRule.isPending ||
       itemDrafts.current.size > 0 ||
       reorderPending.current > 0 ||
+      publish.isPending ||
+      updateItem.isPending ||
+      deleteItem.isPending ||
+      bulkUpdate.isPending ||
       addingLayout
     ) {
       fallback();

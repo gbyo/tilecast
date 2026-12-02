@@ -19,13 +19,14 @@ import {
 } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "@/api/client";
-import type { Screen, UpdateDeploymentDetail } from "@/api/types";
+import type { Playlist, Screen, UpdateDeploymentDetail } from "@/api/types";
 import { NativeHostProvider } from "@/native-host/NativeHostProvider";
 import { ActivityIncidentPresentation } from "@/pages/ActivityIncidentPresentation";
 import { IncidentsTab } from "@/pages/ActivityIncidentsTab";
 import { UpdateDeploymentPresentation } from "@/settings/UpdateDeploymentPresentation";
 import { NativePresentationHost } from "./NativePresentationHost";
 import { PlaylistCreatePresentation } from "./WorkflowPresentations";
+import { PlaylistDetailsPresentation } from "./PlaylistDetailsPresentation";
 import { PlaylistCreateDialog } from "@/components/playlist-editor/PlaylistCreateDialog";
 import { builtinCapabilities } from "../test/capabilities";
 
@@ -418,5 +419,122 @@ describe("playlist creation presentation", () => {
     expect(await screen.findByRole("dialog")).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(close).toHaveBeenCalledOnce();
+  });
+});
+
+describe("playlist details as a native presentation", () => {
+  const routes: RouteObject[] = [
+    {
+      path: "playlist-details/:id/:tab?",
+      element: <PlaylistDetailsPresentation />,
+    },
+  ];
+  const playlist: Playlist = {
+    id: "p1",
+    name: "Lobby loop",
+    description: "",
+    revision: 3,
+    draftRevision: 3,
+    publishedRevision: 2,
+    hasUnpublishedChanges: true,
+    createdAt: "2026-01-01T00:00:00Z",
+    updatedAt: "2026-01-01T00:00:00Z",
+    items: [],
+    itemCount: 0,
+    warnings: [],
+    layoutUsage: [{ id: "l1", name: "Lobby Split", published: true }],
+    usage: { screens: [], schedules: [], campaigns: [] },
+    sourceType: "static",
+  };
+
+  beforeEach(() => {
+    vi.spyOn(api, "playlist").mockResolvedValue(playlist);
+    vi.spyOn(api, "contentTags").mockResolvedValue([]);
+  });
+
+  it("preserves edits until the user confirms native back dismissal", async () => {
+    const host = installNativeHost("presentation");
+    renderPresentationRoutes(routes);
+    await show(host, "/__native/modal/playlist-details/p1/general");
+    const name = await screen.findByRole("textbox", { name: "Name" });
+    expect(name).toHaveValue("Lobby loop");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await userEvent.type(name, " updated");
+    await waitFor(() =>
+      expect(host.ofType("presentation/update")).toContainEqual(
+        expect.objectContaining({
+          presentationId: "p-1",
+          dismissible: false,
+          header: expect.objectContaining({ navigation: "back" }),
+        }),
+      ),
+    );
+    host.deliver("presentation/action", {
+      presentationId: "p-1",
+      actionId: "back",
+    });
+    await userEvent.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Cancel",
+      }),
+    );
+    expect(name).toHaveValue("Lobby loop updated");
+    expect(host.ofType("presentation/close")).toHaveLength(0);
+    await userEvent.click(screen.getByRole("button", { name: "Done" }));
+    await userEvent.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Discard changes",
+      }),
+    );
+    await waitFor(() =>
+      expect(host.ofType("presentation/close")).toEqual([
+        { presentationId: "p-1" },
+      ]),
+    );
+  });
+
+  it("saves metadata and unlocks dismissal without publishing", async () => {
+    const update = vi
+      .spyOn(api, "updatePlaylist")
+      .mockResolvedValue({ ...playlist, name: "Lobby loop updated" });
+    const host = installNativeHost("presentation");
+    renderPresentationRoutes(routes);
+    await show(host, "/__native/modal/playlist-details/p1/general");
+    await userEvent.type(
+      await screen.findByRole("textbox", { name: "Name" }),
+      " updated",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save details" }),
+    );
+    await waitFor(() =>
+      expect(update).toHaveBeenCalledWith(
+        "p1",
+        { name: "Lobby loop updated", description: "" },
+        "csrf",
+      ),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Save details" })).toBeDisabled(),
+    );
+    await waitFor(() =>
+      expect(host.ofType("presentation/update").at(-1)).toEqual(
+        expect.objectContaining({ dismissible: true }),
+      ),
+    );
+  });
+
+  it("opens usage links in the main Studio page, not the sheet router", async () => {
+    const host = installNativeHost("presentation");
+    renderPresentationRoutes(routes);
+    await show(host, "/__native/modal/playlist-details/p1/usage");
+    await userEvent.click(
+      await screen.findByRole("link", { name: /Lobby Split/ }),
+    );
+    await waitFor(() =>
+      expect(host.ofType("presentation/navigate")).toEqual([
+        { presentationId: "p-1", path: "/layouts/l1" },
+      ]),
+    );
   });
 });
