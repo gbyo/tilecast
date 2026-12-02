@@ -330,6 +330,17 @@ func loadDatabaseContents(ctx context.Context, opts ApplyOptions, manifest Manif
 		}
 	}
 
+	// Migrations can insert initial rows (for example, mosaic_state). The
+	// archive contains the exact contents of every rebuilt table, so remove
+	// those seed rows before COPY. Do not truncate the migration ledger.
+	tables := make([]string, 0, len(schemaTables))
+	for _, name := range schemaTables {
+		tables = append(tables, quoteIdentifier(name))
+	}
+	if _, err := conn.Exec(ctx, "TRUNCATE TABLE "+strings.Join(tables, ", ")); err != nil {
+		return fmt.Errorf("clear rebuilt tables before data load: %w", err)
+	}
+
 	loaded := make(map[string]bool, len(manifestTables))
 	_, err = walkArchive(opts.ArchivePath, opts.Limits, func(entry archiveEntry) error {
 		table, ok := tableFromArchivePath(entry.Path)
@@ -389,6 +400,11 @@ func loadDatabaseContents(ctx context.Context, opts ApplyOptions, manifest Manif
 	// Bring the restored data forward to this binary's schema.
 	if err := database.Migrate(ctx, opts.DatabaseURL); err != nil {
 		return fmt.Errorf("migrate restored database to the current version: %w", err)
+	}
+
+	// Normalize cache state for each release whose verified file is absent.
+	if err := resetRestoredPlayerUpdateCache(ctx, conn, manifest); err != nil {
+		return err
 	}
 
 	// Confirm the restored identity matches the archive.

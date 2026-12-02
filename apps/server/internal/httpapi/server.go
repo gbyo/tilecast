@@ -35,6 +35,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/layouts"
 	"github.com/tilecast/tilecast/apps/server/internal/livestream"
 	"github.com/tilecast/tilecast/apps/server/internal/media"
+	"github.com/tilecast/tilecast/apps/server/internal/mosaic"
 	"github.com/tilecast/tilecast/apps/server/internal/notify"
 	"github.com/tilecast/tilecast/apps/server/internal/oauth"
 	"github.com/tilecast/tilecast/apps/server/internal/playbackplan"
@@ -74,6 +75,7 @@ type Dependencies struct {
 	Integrations         *integrations.Service
 	Approvals            *approvals.Service
 	Snapshots            *snapshots.Service
+	Mosaic               *mosaic.Service
 	Span                 *span.Service
 	PresentationNetworks *presentnet.Service
 	DB                   *pgxpool.Pool
@@ -141,6 +143,7 @@ type server struct {
 	oauth                         *oauth.Service
 	approvals                     *approvals.Service
 	snapshots                     *snapshots.Service
+	mosaic                        *mosaic.Service
 	span                          *span.Service
 	presentationNetworks          *presentnet.Service
 	liveStreams                   *livestream.Service
@@ -217,6 +220,7 @@ func New(deps Dependencies) *API {
 		oauth:                oauth.NewService(deps.DB),
 		approvals:            deps.Approvals,
 		snapshots:            deps.Snapshots,
+		mosaic:               deps.Mosaic,
 		span:                 deps.Span,
 		presentationNetworks: deps.PresentationNetworks,
 		liveStreams:          livestream.NewService(deps.Devices),

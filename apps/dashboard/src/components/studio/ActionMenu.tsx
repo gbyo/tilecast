@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactElement, type ReactNode } from "react";
+import { Fragment, type ReactElement, type ReactNode } from "react";
 import { MoreHorizontal } from "lucide-react";
 import { Button } from "../ui/button";
 import {
@@ -36,6 +36,7 @@ import {
   useAnyCoarsePointer,
   useFineHoverPointer,
 } from "../../hooks/use-media-query";
+import { usePhoneLayout } from "../../hooks/use-phone-layout";
 import { ActionIcon } from "./actionIcons";
 
 /**
@@ -113,7 +114,9 @@ function ActionGroups({
   const label = (entry: StudioMenuEntry) => (
     <>
       {entry.icon && <ActionIcon token={entry.icon} />}
-      {entry.label}
+      <span className="min-w-0 flex-1 whitespace-normal wrap-anywhere">
+        {entry.label}
+      </span>
     </>
   );
   const command = (action: StudioAction) => (
@@ -125,7 +128,9 @@ function ActionGroups({
     >
       {label(action)}
       {surface === "dropdown" && action.shortcut && (
-        <DropdownMenuShortcut>{action.shortcut}</DropdownMenuShortcut>
+        <DropdownMenuShortcut className="shrink-0 whitespace-nowrap">
+          {action.shortcut}
+        </DropdownMenuShortcut>
       )}
     </Item>
   );
@@ -140,7 +145,10 @@ function ActionGroups({
                 <SubTrigger disabled={entry.disabled}>
                   {label(entry)}
                 </SubTrigger>
-                <SubContent aria-label={entry.label}>
+                <SubContent
+                  aria-label={entry.label}
+                  className="w-max min-w-[min(9rem,var(--available-width))] max-w-[min(20rem,var(--available-width))]"
+                >
                   {entry.items.map(command)}
                 </SubContent>
               </Sub>
@@ -158,7 +166,9 @@ function TouchActionGroups({ groups }: { groups: StudioActionGroup[] }) {
   const label = (entry: StudioMenuEntry) => (
     <>
       {entry.icon && <ActionIcon token={entry.icon} />}
-      {entry.label}
+      <span className="min-w-0 flex-1 whitespace-normal wrap-anywhere">
+        {entry.label}
+      </span>
     </>
   );
   const actionButton = (
@@ -171,7 +181,7 @@ function TouchActionGroups({ groups }: { groups: StudioActionGroup[] }) {
         <Button
           type="button"
           variant={action.role === "destructive" ? "destructive" : "ghost"}
-          className="w-full justify-start"
+          className="h-auto min-h-11 w-full min-w-0 justify-start py-2 text-start whitespace-normal"
           disabled={disabled}
         />
       }
@@ -182,15 +192,19 @@ function TouchActionGroups({ groups }: { groups: StudioActionGroup[] }) {
   );
 
   return (
-    <div className="grid min-h-0 gap-2 overflow-y-auto px-4 pb-4">
+    <div className="grid min-h-0 min-w-0 gap-2 overflow-y-auto overscroll-contain px-4 pb-4">
       {groups.map((group, index) => (
         <section
           key={group.actions.map((entry) => entry.id).join(":")}
-          className={index === 0 ? "grid gap-1" : "grid gap-1 border-t pt-2"}
+          className={
+            index === 0
+              ? "grid min-w-0 gap-1"
+              : "grid min-w-0 gap-1 border-t pt-2"
+          }
         >
           {group.actions.map((entry) =>
             "items" in entry ? (
-              <div key={entry.id} className="grid gap-1">
+              <div key={entry.id} className="grid min-w-0 gap-1">
                 <p className="flex min-h-8 items-center gap-2 px-2.5 text-xs font-medium text-muted-foreground">
                   {label(entry)}
                 </p>
@@ -236,8 +250,12 @@ export function ActionMenuButton({
   triggerIcon?: ReactNode;
 }) {
   const visible = actionsForSurface(actions, "dropdown");
-  const touch = useAnyCoarsePointer();
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const coarse = useAnyCoarsePointer();
+  const canHover = useFineHoverPointer();
+  const phone = usePhoneLayout();
+  // Keep phone and touch-only workflows large; an iPad with a trackpad
+  // can use the anchored menu without giving up its coarse-pointer targets.
+  const showDrawer = coarse && (phone || !canHover);
 
   if (visible.length === 0) return null;
 
@@ -245,15 +263,15 @@ export function ActionMenuButton({
     <Button variant={variant} size={size} className={triggerClassName} />
   );
 
-  if (touch) {
+  if (showDrawer) {
     return (
-      <Drawer open={drawerOpen} onOpenChange={setDrawerOpen} showSwipeHandle>
+      <Drawer showSwipeHandle>
         <DrawerTrigger render={trigger} aria-label={label}>
           {triggerIcon ?? <MoreHorizontal aria-hidden="true" />}
         </DrawerTrigger>
         <DrawerContent aria-label={label}>
           <DrawerHeader>
-            <DrawerTitle>{label}</DrawerTitle>
+            <DrawerTitle className="wrap-anywhere">{label}</DrawerTitle>
           </DrawerHeader>
           <TouchActionGroups groups={visible} />
         </DrawerContent>
@@ -266,7 +284,11 @@ export function ActionMenuButton({
       <DropdownMenuTrigger render={trigger} aria-label={label}>
         {triggerIcon ?? <MoreHorizontal aria-hidden="true" />}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align={align} aria-label={label}>
+      <DropdownMenuContent
+        align={align}
+        aria-label={label}
+        className="w-max min-w-[min(12rem,var(--available-width))] max-w-[min(20rem,var(--available-width))]"
+      >
         <ActionGroups groups={visible} surface="dropdown" />
       </DropdownMenuContent>
     </DropdownMenu>
@@ -315,7 +337,7 @@ export function ActionContextMenu({
         <ContextMenuGroup>
           {title ? (
             <>
-              <ContextMenuLabel className="max-w-52 truncate">
+              <ContextMenuLabel className="line-clamp-2 wrap-anywhere">
                 {title}
               </ContextMenuLabel>
               <ContextMenuSeparator />

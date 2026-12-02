@@ -56,6 +56,17 @@ paths:
           content:
             text/x-shellscript:
               schema: { type: string }
+  /install-edge.sh:
+    get:
+      operationId: installEdgeScript
+      description: Public. Download the Tilecast Edge bootstrap with this installation's Server URL.
+      responses:
+        "200":
+          description: Edge shell installer
+          content:
+            text/x-shellscript:
+              schema: { type: string }
+        "429": { description: Installation rate limit exceeded }
   /install/tilecast-player.service:
     get:
       operationId: installLinuxPlayerService
@@ -122,6 +133,103 @@ paths:
       responses:
         "200": { description: Verified Linux Player AppImage metadata }
         "404": { description: No installable Linux Player release is cached }
+  /api/v1/install/edge:
+    get:
+      operationId: edgeInstallAvailability
+      description: Public. Read the configured Server URL and cached Stable Edge releases for installation.
+      responses:
+        "200":
+          description: Installation address and architecture availability
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [serverUrl, releases]
+                    properties:
+                      serverUrl: { type: string, format: uri }
+                      releases:
+                        type: array
+                        items:
+                          {
+                            $ref: "#/components/schemas/InstallableEdgeRelease",
+                          }
+        "429": { description: Installation rate limit exceeded }
+  /api/v1/install/edge/latest/{architecture}:
+    parameters:
+      - name: architecture
+        in: path
+        required: true
+        schema: { type: string, enum: [x86_64, aarch64] }
+    get:
+      operationId: installableEdgeRelease
+      description: Public. Select the latest cached, verified Stable Edge release for this architecture.
+      responses:
+        "200":
+          description: Release identity for the asset requests
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/InstallableEdgeRelease" }
+        "400": { description: Unsupported Edge architecture }
+        "404": { description: No verified Stable Edge release is cached }
+        "429": { description: Installation rate limit exceeded }
+  /api/v1/install/edge/releases/{releaseId}/{asset}:
+    parameters:
+      - name: releaseId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - name: asset
+        in: path
+        required: true
+        schema: { type: string, enum: [envelope, signature, archive] }
+    get:
+      operationId: installableEdgeAsset
+      description: >-
+        Public. Download an asset of one cached, verified Stable Edge release.
+        The envelope is returned as the exact signed JSON bytes; verify the signature against the raw response, not a re-encoded object. The archive accepts byte ranges.
+      parameters:
+        - in: header
+          name: Range
+          required: false
+          description: HTTP byte range for the archive only. Ignored for the signed envelope and signature.
+          schema: { type: string }
+      responses:
+        "200":
+          description: Signed envelope, its Base64 Ed25519 signature, or its archive
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+            text/plain:
+              schema: { type: string }
+            application/zstd:
+              schema: { type: string, format: binary }
+        "206":
+          description: Requested byte range
+          content:
+            application/zstd:
+              schema: { type: string, format: binary }
+            multipart/byteranges:
+              schema: { type: string, format: binary }
+        "404": { description: The selected release ID or asset is unavailable }
+        "416": { description: Byte range is not satisfiable }
+        "429": { description: Installation rate limit exceeded }
+    head:
+      operationId: headInstallableEdgeAsset
+      description: Public. Inspect an asset from the selected release.
+      responses:
+        "200": { description: Verified release asset metadata }
+        "404": { description: The selected release ID or asset is unavailable }
+        "429": { description: Installation rate limit exceeded }
   /api/v1/install/airplay/uxplay:
     get:
       operationId: installableUxPlayArtifact
@@ -7963,7 +8071,7 @@ paths:
   /api/v1/widgets:
     post:
       operationId: createWidget
-      description: Requires an authenticated dashboard session. Creates a reusable Widget or catalog App. An App recipe may atomically provision one hidden managed Data Source while preserving normal dependency and manifest behavior.
+      description: Requires an authenticated content author with write scope. Creates a reusable Widget or catalog App, directly in the specified folder. Restricted accounts must specify a writable folder. An App recipe may atomically provision one hidden managed Data Source.
       security: [{ sessionCookie: [] }, { userBearer: [] }]
       requestBody:
         required: true
@@ -7980,8 +8088,11 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/Asset" }
-        "422": { description: "Provider unknown, Data Source incompatible, or a
-              selected field does not exist" }
+        "404": { description: "Destination folder not found or not accessible" }
+        "422":
+          {
+            description: "Destination folder required, provider unknown, Data Source incompatible, or a selected field does not exist",
+          }
   /api/v1/provider-catalog:
     get:
       operationId: providerCatalog
@@ -10075,6 +10186,160 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/MaintenanceResult" }
         "422": { description: Unsupported action }
+  /api/v1/system/mosaic:
+    get:
+      operationId: getMosaic
+      summary: Read Mosaic reporting status
+      description: >-
+        Read the installation's Mosaic consent, category choices, reporting
+        schedule and deletion state. Requires the system.manage capability and
+        the read scope. The response never contains the signing key.
+      responses:
+        "200":
+          description: Mosaic status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/MosaicStatus" }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Missing capability }
+  /api/v1/system/mosaic/preview:
+    get:
+      operationId: previewMosaicReport
+      summary: Preview the next Mosaic report
+      description: >-
+        Build the exact report the next transmission would send, through the
+        same builder and registry validation, without sending it. Pass
+        categories to preview another selection. Requires the system.manage
+        capability and the read scope.
+      parameters:
+        - in: query
+          name: categories
+          required: false
+          description: Comma-separated categories (installation, reliability, features).
+          schema: { type: string, maxLength: 64 }
+      responses:
+        "200":
+          description: Report preview
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/MosaicPreview" }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Missing capability }
+        "422":
+          description: "Unknown category, or a dependent category without installation statistics"
+  /api/v1/system/mosaic/preferences:
+    put:
+      operationId: putMosaicPreferences
+      summary: Save Mosaic preferences
+      description: >-
+        Save the installation's Mosaic decision. share saves the selected
+        categories; decline saves every category as disabled. Reliability and
+        feature usage require installation statistics. The revision must match
+        the stored revision. Requires the system.manage capability, the admin
+        scope and the CSRF token.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MosaicPreferencesRequest" }
+      responses:
+        "200":
+          description: Saved preferences
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/MosaicStatus" }
+        "400": { description: Invalid request }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Missing capability or CSRF token }
+        "409":
+          description: "Preferences changed since they were read, or Mosaic is disabled by deployment policy"
+        "422": { description: Invalid decision or category combination }
+  /api/v1/system/mosaic/prompt:
+    post:
+      operationId: claimMosaicPrompt
+      summary: Claim the one-time Mosaic consent prompt
+      description: >-
+        Report whether this administrator should see the one-time consent
+        dialog. Only the first caller receives show true. Closing the dialog
+        does not record a decision. Requires the system.manage capability, the
+        write scope and the CSRF token.
+      responses:
+        "200":
+          description: Prompt decision
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [show]
+                    properties:
+                      show: { type: boolean }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Missing capability or CSRF token }
+  /api/v1/system/mosaic/report:
+    post:
+      operationId: sendMosaicReport
+      summary: Send a Mosaic report now
+      description: >-
+        Send a report immediately. Allowed once an hour and only while
+        reporting is enabled. Requires the system.manage capability, the admin
+        scope and the CSRF token.
+      responses:
+        "200":
+          description: Status after the attempt
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/MosaicStatus" }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Missing capability or CSRF token }
+        "409":
+          {
+            description: Reporting is not enabled or not available on this server,
+          }
+        "429": { description: A report was sent in the last hour }
+  /api/v1/system/mosaic/deletion:
+    post:
+      operationId: deleteMosaicData
+      summary: Delete submitted Mosaic data
+      description: >-
+        Ask the collector to delete the data it retains for this installation
+        and retire the installation's Mosaic identity. If the collector cannot
+        be reached, the request is kept and retried. Requires the system.manage
+        capability, the admin scope and the CSRF token.
+      responses:
+        "202":
+          description: Deletion requested
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/MosaicStatus" }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Missing capability or CSRF token }
+        "409":
+          description: "Nothing was submitted, or an earlier deletion is still pending"
   /api/v1/system/settings/export:
     get:
       description: Requires an authenticated dashboard user.
@@ -12586,6 +12851,127 @@ components:
         workerCount: { type: integer, minimum: 1 }
         ffmpegAvailable: { type: boolean }
         ffprobeAvailable: { type: boolean }
+    MosaicCategories:
+      type: object
+      additionalProperties: false
+      required: [installation, reliability, features]
+      properties:
+        installation: { type: boolean }
+        reliability: { type: boolean }
+        features: { type: boolean }
+    MosaicPreferencesRequest:
+      type: object
+      additionalProperties: false
+      required: [revision, decision, categories]
+      properties:
+        revision: { type: integer, minimum: 1 }
+        decision: { type: string, enum: [share, decline] }
+        categories: { $ref: "#/components/schemas/MosaicCategories" }
+    MosaicStatus:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          consent,
+          categories,
+          recommended,
+          policyVersion,
+          currentPolicyVersion,
+          reviewRequired,
+          revision,
+          promptPending,
+          reporting,
+          deletion,
+          documentation,
+          categoryInfo,
+          identityAssigned,
+          metrics,
+        ]
+      properties:
+        consent: { type: string, enum: [pending, enabled, declined] }
+        categories: { $ref: "#/components/schemas/MosaicCategories" }
+        recommended: { $ref: "#/components/schemas/MosaicCategories" }
+        policyVersion: { type: integer, minimum: 0 }
+        currentPolicyVersion: { type: integer, minimum: 1 }
+        reviewRequired: { type: boolean }
+        revision: { type: integer, minimum: 1 }
+        decidedAt: { type: string, format: date-time }
+        promptPending: { type: boolean }
+        identityAssigned: { type: boolean }
+        documentation: { type: string, format: uri }
+        metrics:
+          type: object
+          additionalProperties: false
+          required: [total]
+          properties:
+            total: { type: integer, minimum: 0 }
+        categoryInfo:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, required, description, metrics]
+            properties:
+              id: { type: string, enum: [installation, reliability, features] }
+              required: { type: boolean }
+              requires: { type: string }
+              description: { type: string }
+              metrics: { type: integer, minimum: 0 }
+        reporting:
+          type: object
+          additionalProperties: false
+          required: [availability, status, destination, intervalHours]
+          properties:
+            availability:
+              {
+                type: string,
+                enum:
+                  [available, disabled_by_deployment, development_build, demo],
+              }
+            status:
+              type: string
+              enum:
+                [
+                  idle,
+                  scheduled,
+                  sent,
+                  collector_unavailable,
+                  rate_limited,
+                  paused_by_collector,
+                  rejected,
+                  clock_skew,
+                  identity_reset,
+                  report_invalid,
+                  cancelled,
+                ]
+            destination: { type: string, format: uri }
+            intervalHours: { type: integer, minimum: 24, maximum: 720 }
+            lastSuccessAt: { type: string, format: date-time }
+            lastAttemptAt: { type: string, format: date-time }
+            nextReportAt: { type: string, format: date-time }
+            manualAvailableAt: { type: string, format: date-time }
+        deletion:
+          type: object
+          additionalProperties: false
+          required: [status]
+          properties:
+            status: { type: string, enum: [none, pending, completed] }
+            requestedAt: { type: string, format: date-time }
+            completedAt: { type: string, format: date-time }
+    MosaicPreview:
+      type: object
+      additionalProperties: false
+      required: [report, bytes, destination]
+      properties:
+        report:
+          description: >-
+            The report document exactly as it would be sent, or null when no
+            category is selected. Its fields are defined by
+            apps/mosaic/contract/metrics.json.
+          type: [object, "null"]
+          additionalProperties: true
+        bytes: { type: integer, minimum: 0 }
+        destination: { type: string, format: uri }
     SnapshotUsage:
       type: object
       additionalProperties: false
@@ -15082,6 +15468,15 @@ components:
         status: { type: string, enum: [pending, connected, denied, expired] }
         login: { type: string }
         retryAfterSeconds: { type: integer, minimum: 0 }
+    InstallableEdgeRelease:
+      type: object
+      additionalProperties: false
+      required: [releaseId, architecture, versionName, versionCode]
+      properties:
+        releaseId: { type: string, format: uuid }
+        architecture: { type: string, enum: [x86_64, aarch64] }
+        versionName: { type: string }
+        versionCode: { type: integer, format: int64, minimum: 1 }
     InstallableLinuxPlayerRelease:
       type: object
       additionalProperties: false
@@ -15444,8 +15839,9 @@ components:
         playerFamily:
           type: string
           description: >-
-            `android`, `electron-linux`, `edge`, `windows` or `browser`. The server keeps
-            only these values; another value is recorded as absent.
+            Known values are `android`, `electron-linux`, `edge`, `windows`, and
+            `browser`. The Server also preserves valid future identifiers in
+            screen inventory. A malformed or missing value is recorded as absent.
         playerArchitecture:
           type: string
           description: >-
@@ -17063,15 +17459,21 @@ components:
             additionalProperties: false
             required: [type, id]
             properties:
-              type: { type: string, enum: [screen, group] }
+              type: { type: string, enum: [screen, group, location] }
               id: { type: string, format: uuid }
               name: { type: string }
     ScheduleTarget:
       type: object
+      description: >-
+        A screen, a Display Group, or a location. A location reaches every
+        active screen at it and every member of a Display Group that holds one
+        of those screens. Display Control schedules cannot target a location.
       additionalProperties: false
       required: [type, id]
       properties:
-        type: { type: string, enum: [screen, group] }
+        type:
+          type: string
+          x-extensible-enum: [screen, group, location]
         id: { type: string, format: uuid }
         name: { type: string }
     Schedule:
@@ -17977,6 +18379,10 @@ components:
       required: [provider, name, configuration]
       properties:
         provider: { $ref: "#/components/schemas/WidgetProvider" }
+        folderId:
+          type: string
+          format: uuid
+          description: "Create only. Destination folder. Omit for the library root; restricted accounts must specify a writable folder."
         presetId:
           {
             enum:

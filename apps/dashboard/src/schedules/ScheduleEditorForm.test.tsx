@@ -432,7 +432,9 @@ describe("Targets", () => {
     );
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     expect(
-      await screen.findByText("Select at least one screen or group."),
+      await screen.findByText(
+        "Select at least one screen, group, or location.",
+      ),
     ).toBeInTheDocument();
     expect(api.updateSchedule).not.toHaveBeenCalled();
   });
@@ -459,7 +461,7 @@ describe("Targets", () => {
     await user.click(screen.getByRole("combobox", { name: "Add targets" }));
     await user.type(
       await screen.findByRole("combobox", {
-        name: "Search screens and Display Groups",
+        name: "Search screens, Display Groups, and locations",
       }),
       "Reading",
     );
@@ -479,6 +481,27 @@ describe("Targets", () => {
     ]);
   });
 
+  it("offers locations and saves one as a location target", async () => {
+    const { api, user } = await open();
+    await user.click(screen.getByRole("combobox", { name: "Add targets" }));
+    expect(await screen.findByText("Locations")).toBeInTheDocument();
+    const option = await screen.findByRole("option", { name: /Main Library/ });
+    expect(option).toHaveTextContent("Location · 3 screens");
+    await user.click(option);
+    await user.keyboard("{Escape}");
+    expect(
+      await screen.findByRole("button", { name: "Remove Main Library" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/A location schedule reaches every screen there/),
+    ).toBeInTheDocument();
+    await save(api, user);
+    expect(saveInput(api).targets).toEqual([
+      { type: "group", id: "g1" },
+      { type: "location", id: "loc-1" },
+    ]);
+  });
+
   it("explains that grouped screens share one schedule", async () => {
     await open();
     expect(
@@ -488,6 +511,27 @@ describe("Targets", () => {
     ).toBeInTheDocument();
     void lobby;
     void libraries;
+  });
+
+  it("removes location targets and hides locations for Display Control", async () => {
+    const { user } = await open({
+      targets: [
+        ...morning.targets,
+        { type: "location", id: "loc-1", name: "Main Library" },
+      ],
+    });
+    expect(
+      screen.getByRole("button", { name: "Remove Main Library" }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: /Display control/ }));
+    expect(
+      screen.queryByRole("button", { name: "Remove Main Library" }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("combobox", { name: "Add targets" }));
+    await screen.findByRole("option", { name: /Libraries/ });
+    expect(
+      screen.queryByRole("option", { name: /Main Library/ }),
+    ).not.toBeInTheDocument();
   });
 });
 

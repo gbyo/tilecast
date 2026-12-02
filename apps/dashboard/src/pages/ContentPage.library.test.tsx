@@ -243,7 +243,10 @@ describe("asset action failure feedback", () => {
     );
     expect(await screen.findByText("Old-1")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("checkbox", { name: "Select Old-1" }));
-    fireEvent.click(screen.getByRole("button", { name: "Delete permanently" }));
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: "Delete permanently" }),
+    );
     const dialog = await screen.findByRole("alertdialog");
     fireEvent.click(
       within(dialog).getByRole("button", { name: "Delete permanently" }),
