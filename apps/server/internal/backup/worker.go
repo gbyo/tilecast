@@ -195,6 +195,11 @@ func clearOrphanedTemp(tmpDir string, now time.Time) {
 }
 
 func (w *Worker) claimAndRun(ctx context.Context) {
+	// A maintenance fence pauses new jobs. Queued jobs wait for an
+	// unfenced process.
+	if w.svc.guard.Maintenance() != "" {
+		return
+	}
 	row := w.svc.db.QueryRow(ctx, `UPDATE backup_jobs SET status = 'running', locked_at = now(), locked_by = $1, updated_at = now()
 		WHERE id = (SELECT id FROM backup_jobs WHERE status = 'queued' OR (status = 'running' AND locked_at < now() - interval '15 minutes' AND kind <> 'restore')
 			ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED)
@@ -487,6 +492,9 @@ func auditSummary(action string) string {
 // due. Missed slots (for example while the server was off) trigger a single
 // catch-up run.
 func (w *Worker) tickSchedule(ctx context.Context) {
+	if w.svc.guard.Maintenance() != "" {
+		return
+	}
 	cfg, err := w.readScheduleSettings(ctx)
 	if err != nil {
 		w.logger.Error("read backup schedule settings failed", "error", err)

@@ -26,6 +26,52 @@ func (s *server) restoreGate(next http.Handler) http.Handler {
 	})
 }
 
+// maintenanceAllowed lists the unsafe requests that stay available while a
+// Tilecast Managed update is not committed: signing in, so an Owner can
+// watch the update in Studio.
+var maintenanceAllowed = map[string]bool{
+	"/api/v1/auth/login":                 true,
+	"/api/v1/auth/logout":                true,
+	"/api/v1/auth/mfa/verify":            true,
+	"/api/v1/auth/mfa/passkey/options":   true,
+	"/api/v1/auth/passkey/login/options": true,
+	"/api/v1/auth/passkey/login":         true,
+}
+
+// maintenanceGate fences a Server that a Tilecast Managed update started
+// but has not committed. Reads stay available. Administrator mutations,
+// pairing, and enrollment are refused, because a rollback restores the
+// recovery point and would discard them. Paired Players keep their
+// credential-authenticated requests: their operational writes (status,
+// activity, proof of play) after the recovery point can be lost on
+// rollback, which the update contract documents.
+func (s *server) maintenanceGate(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if s.backups == nil || s.backups.Guard().Maintenance() == "" {
+			next.ServeHTTP(w, r)
+			return
+		}
+		switch r.Method {
+		case http.MethodGet, http.MethodHead, http.MethodOptions:
+			next.ServeHTTP(w, r)
+			return
+		}
+		path := r.URL.Path
+		if !strings.HasPrefix(path, "/api/") || maintenanceAllowed[path] || isDeviceCredential(r) {
+			next.ServeHTTP(w, r)
+			return
+		}
+		w.Header().Set("Retry-After", "30")
+		writeError(w, http.StatusServiceUnavailable, "maintenance_in_progress", "Tilecast is finishing an update. Changes are paused until it completes.")
+	})
+}
+
+// isDeviceCredential reports a paired Player request. The credential is
+// verified by the route; this only selects the gate rule.
+func isDeviceCredential(r *http.Request) bool {
+	return strings.HasPrefix(r.Header.Get("Authorization"), "Bearer tc_device_")
+}
+
 // blockDuringBackup rejects operations that would mutate Tilecast-managed
 // files while a backup snapshot is being created. Database-only mutations
 // stay available because the snapshot is transactionally consistent.

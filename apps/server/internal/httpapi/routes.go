@@ -21,6 +21,7 @@ func (s *server) routes() chi.Router {
 	r.Use(s.securityHeaders)
 	r.Use(s.requestLog)
 	r.Use(s.restoreGate)
+	r.Use(s.maintenanceGate)
 	r.Get("/healthz", s.health)
 	// Linux provisioning. Unauthenticated on purpose: a machine being installed
 	// has no credential yet, and these serve only what an operator has already

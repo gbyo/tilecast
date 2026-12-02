@@ -2,6 +2,7 @@ package backup
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -22,7 +23,24 @@ const (
 	KindScheduled  Kind = "scheduled"
 	KindPreRestore Kind = "pre_restore"
 	KindImported   Kind = "imported"
+	// KindPreUpdate is the recovery point of a Tilecast Managed update. The
+	// Supervisor creates it with the previous Server while that Server is
+	// stopped, and restores it when the update rolls back.
+	KindPreUpdate Kind = "pre_update"
 )
+
+// ErrInsufficientSpace answers a backup that would not fit on its volume
+// with the reserved free space left.
+var ErrInsufficientSpace = errors.New("not enough space on the backup volume")
+
+// ParseKind accepts the kinds a command line may request.
+func ParseKind(value string) (Kind, bool) {
+	switch Kind(value) {
+	case KindManual, KindPreUpdate:
+		return Kind(value), true
+	}
+	return "", false
+}
 
 // fileComponent maps a directory on disk to an archive prefix.
 type fileComponent struct {
@@ -283,8 +301,11 @@ func archiveDirectory(ctx context.Context, writer *archiveWriter, component file
 
 func archiveFileName(now time.Time, kind Kind) string {
 	suffix := ""
-	if kind == KindPreRestore {
+	switch kind {
+	case KindPreRestore:
 		suffix = "-pre-restore"
+	case KindPreUpdate:
+		suffix = "-pre-update"
 	}
 	return fmt.Sprintf("tilecast-backup-%s%s.tar", now.Format("20060102T150405Z"), suffix)
 }
@@ -311,7 +332,7 @@ func checkBackupDiskSpace(ctx context.Context, opts CreateOptions) error {
 	}
 	needed := estimate + estimate/10 + opts.ReservedFreeBytes
 	if int64(available) < needed {
-		return fmt.Errorf("not enough space on the backup volume: about %d bytes needed, %d available", needed, available)
+		return fmt.Errorf("%w: about %d bytes needed, %d available", ErrInsufficientSpace, needed, available)
 	}
 	return nil
 }

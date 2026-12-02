@@ -820,5 +820,11 @@
     "file": "00138_mosaic.sql",
     "owner": "core",
     "sha256": "be81606ba3df90e575f5b8d5a3ae0633eb6688abaa8c7c1d170911b55161fe64"
+  },
+  {
+    "version": 139,
+    "file": "00139_backup_pre_update_kind.sql",
+    "owner": "core",
+    "sha256": "4468ec4754333176c449ab30d4782574260efed38653b6186d5e8ed6713d0838"
   }
 ]

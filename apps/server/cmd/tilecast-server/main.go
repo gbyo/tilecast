@@ -64,7 +64,7 @@ import (
 func main() {
 	if len(os.Args) > 1 {
 		switch os.Args[1] {
-		case "backup", "restore", "mfa":
+		case "backup", "restore", "mfa", "maintenance":
 			runCLI(os.Args[1], os.Args[2:])
 			return
 		case "serve":
@@ -155,6 +155,10 @@ func serve() {
 	presentationService.SetPresentationReadiness(playlistService)
 	playlistService.SetPresentationOverrides(presentationService)
 	backupGuard := backup.NewGuard()
+	if cfg.MaintenanceMode != "" {
+		backupGuard.SetMaintenance(cfg.MaintenanceMode)
+		logger.Warn("maintenance fence is active; administrator changes, pairing, and background work are paused until the host operation commits", "mode", cfg.MaintenanceMode)
+	}
 	takeoverService := takeovers.NewService(db, playlistService, deviceService, time.Duration(cfg.Operations.MaxTakeoverDurationHours)*time.Hour)
 	managedPresentationService := managedpresentations.NewService(db)
 	pluginService := plugins.NewService(db, deviceService, plugins.WithLogger(logger), plugins.WithTakeovers(takeoverService), plugins.WithManagedPresentations(managedPresentationService), plugins.WithBackgroundJobsAllowed(backupGuard.BackgroundJobsAllowed), plugins.WithPublicURL(cfg.PublicURL), plugins.WithScreens(deviceService), plugins.WithDataSourceInvalidator(playlistService), plugins.WithAttachments(mediaService))
