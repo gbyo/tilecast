@@ -12,12 +12,13 @@ import {
 } from "../components/studio/StudioCollapsible";
 import { Field, FieldLabel } from "../components/ui/field";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "../components/ui/select";
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+} from "../components/ui/combobox";
 import { Textarea } from "../components/ui/textarea";
 import { useNativePresentation } from "../native-presentation/presentationContext";
 import { formatLocationAddress } from "../settings/LocationsPanel";
@@ -84,24 +85,36 @@ export function LocationPicker({
       <FieldLabel htmlFor="screen-location" className="text-sm font-medium">
         {t("picker.locationLabel")}
       </FieldLabel>
-      <Select
-        items={items}
+      <Combobox
+        items={items.map((item) => item.value)}
+        itemToStringLabel={(id) =>
+          items.find((item) => item.value === id)?.label ?? id
+        }
         value={value ?? "__unassigned__"}
         onValueChange={(next) =>
           onChange(next === "__unassigned__" || !next ? undefined : next)
         }
       >
-        <SelectTrigger id="screen-location" className="w-full">
-          <SelectValue placeholder={t("shared.unassigned")} />
-        </SelectTrigger>
-        <SelectContent>
-          {items.map((item) => (
-            <SelectItem key={item.value} value={item.value}>
-              {item.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+        <ComboboxInput
+          id="screen-location"
+          placeholder={t("shared.unassigned")}
+          className="w-full"
+        />
+        <ComboboxContent>
+          <ComboboxEmpty>{t("list.noMatchingLocations")}</ComboboxEmpty>
+          <ComboboxList>
+            {(id: string) => (
+              <ComboboxItem
+                key={id}
+                value={id}
+                className="whitespace-normal wrap-anywhere"
+              >
+                {items.find((item) => item.value === id)?.label ?? id}
+              </ComboboxItem>
+            )}
+          </ComboboxList>
+        </ComboboxContent>
+      </Combobox>
       {selected && formatLocationAddress(selected) && (
         <small className="text-xs text-muted-foreground">
           {formatLocationAddress(selected)}

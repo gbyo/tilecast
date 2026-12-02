@@ -39,6 +39,8 @@ export type PlaylistPickerProps = {
   title?: string;
   description?: string;
   confirmLabel?: string;
+  confirming?: boolean;
+  confirmError?: string;
   /**
    * Also offer published Layouts. Schedules can target either, while a playlist zone
    * inside a Layout can only hold a playlist.
@@ -62,6 +64,8 @@ export function PlaylistPicker({
   title,
   description,
   confirmLabel,
+  confirming = false,
+  confirmError,
   includeLayouts = false,
   allowedKinds,
   selectedId = "",
@@ -197,6 +201,7 @@ export function PlaylistPicker({
     >
       <DialogContent
         initialFocus={searchRef}
+        showCloseButton={!confirming}
         className="flex max-h-[min(90dvh,45rem)] max-w-xl flex-col gap-3 overflow-hidden"
       >
         <DialogHeader>
@@ -256,10 +261,13 @@ export function PlaylistPicker({
                         type="button"
                         className="w-full text-left hover:bg-muted"
                         aria-pressed={active}
+                        disabled={confirming}
                       />
                     }
                     onClick={() => select(choice)}
-                    onDoubleClick={() => onConfirm(choice)}
+                    onDoubleClick={() => {
+                      if (!confirming) onConfirm(choice);
+                    }}
                   >
                     <ItemMedia
                       variant="image"
@@ -355,16 +363,22 @@ export function PlaylistPicker({
             </ItemContent>
           </Item>
         )}
+        {confirmError && (
+          <Alert variant="destructive">
+            <AlertDescription>{confirmError}</AlertDescription>
+          </Alert>
+        )}
         <DialogFooter className="border-t border-border pt-3">
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" disabled={confirming} onClick={onClose}>
             {t("common:actions.cancel")}
           </Button>
           <Button
             variant="default"
-            disabled={!selected}
+            disabled={!selected || confirming}
+            aria-busy={confirming || undefined}
             onClick={() => selected && onConfirm(selected)}
           >
-            {resolvedConfirmLabel}
+            {confirming ? t("common:status.loading") : resolvedConfirmLabel}
           </Button>
         </DialogFooter>
       </DialogContent>
