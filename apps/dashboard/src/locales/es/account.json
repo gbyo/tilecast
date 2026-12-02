@@ -53,7 +53,11 @@
         "on": "Verificación en dos pasos activada",
         "required": "Verificación en dos pasos requerida, aún no configurada",
         "off": "Sin verificación en dos pasos"
-      }
+      },
+      "search": "Buscar usuarios",
+      "allRoles": "Todos los roles",
+      "allStatuses": "Todos los estados",
+      "noMatches": "Ningún usuario coincide con estos filtros."
     },
     "editDialog": {
       "title": "Editar {{name}}",
