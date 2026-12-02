@@ -55,7 +55,12 @@ import { apiErrorMessage } from "../../i18n";
 import { toast } from "../ui/toast";
 import { useAuth } from "../../auth/AuthProvider";
 import { ContentPicker, type ContentPickerResult } from "../content-picker";
-import { UsedByPanel } from "../../content/UsedByPanel";
+import { PlaylistUsagePanel } from "./PlaylistUsagePanel";
+import { usePlaylistDetailsDraft } from "./usePlaylistDetailsDraft";
+import {
+  presentationPath,
+  useOpenNativeWorkflow,
+} from "../../native-presentation/openNativePresentation";
 import { PlaylistRevisionsPanel } from "../PlaylistRevisionsPanel";
 import { useDesktopLayout } from "../../hooks/use-desktop-layout";
 import {
@@ -105,10 +110,6 @@ export function PlaylistEditorPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const query = useQuery(playlistQueries.detail(id));
 
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [metadataDirty, setMetadataDirty] = useState(false);
-  const [tagRuleDirty, setTagRuleDirty] = useState(false);
   const [picker, setPicker] = useState(false);
   const [layoutPicker, setLayoutPicker] = useState(false);
   const [addingLayout, setAddingLayout] = useState(false);
@@ -119,10 +120,6 @@ export function PlaylistEditorPage() {
   const [itemInspectorOpen, setItemInspectorOpen] = useState(false);
   const [selectedItemId, setSelectedItemId] = useState<string>();
   const [draggedItemId, setDraggedItemId] = useState<string>();
-  const [sourceType, setSourceType] = useState<"static" | "tag">("static");
-  const [tagMatch, setTagMatch] = useState<"any" | "all">("any");
-  const [tagIds, setTagIds] = useState<string[]>([]);
-  const [tagImageSeconds, setTagImageSeconds] = useState(10);
   const desktop = useDesktopLayout();
   const [addFailure, setAddFailure] = useState("");
   const [editorError, setEditorError] = useState("");
@@ -140,19 +137,32 @@ export function PlaylistEditorPage() {
     queryFn: api.contentTags,
   });
 
-  useEffect(() => {
-    if (!query.data) return;
-    if (!metadataDirty) {
-      setName(query.data.name);
-      setDescription(query.data.description);
-    }
-    if (!tagRuleDirty) {
-      setSourceType(query.data.sourceType ?? "static");
-      setTagMatch(query.data.tagRule?.match ?? "any");
-      setTagIds(query.data.tagRule?.tags.map((tag) => tag.id) ?? []);
-      setTagImageSeconds((query.data.tagRule?.imageDurationMs ?? 10000) / 1000);
-    }
-  }, [metadataDirty, query.data, tagRuleDirty]);
+  const {
+    name,
+    description,
+    metadataDirty,
+    tagRuleDirty,
+    sourceType,
+    tagMatch,
+    tagIds,
+    tagImageSeconds,
+    setName,
+    setDescription,
+    setMetadataDirty,
+    setTagRuleDirty,
+    setSourceType,
+    setTagMatch,
+    setTagIds,
+    setTagImageSeconds,
+    save,
+    saveTagRule,
+  } = usePlaylistDetailsDraft({
+    id,
+    csrf,
+    playlist: query.data,
+    onError: setEditorError,
+  });
+  const openNativeWorkflow = useOpenNativeWorkflow();
 
   const dirty = metadataDirty || tagRuleDirty;
   // Selection and return-flow state live outside the path, so only a path
@@ -173,38 +183,6 @@ export function PlaylistEditorPage() {
 
   const update = (playlist: Playlist) =>
     client.setQueryData(playlistQueries.detail(id).queryKey, playlist);
-
-  const save = useMutation({
-    mutationFn: () => api.updatePlaylist(id, { name, description }, csrf),
-    onSuccess: (playlist) => {
-      toast.add({ title: t("editor.toasts.detailsSaved"), type: "success" });
-      update(playlist);
-      setMetadataDirty(false);
-      setEditorError("");
-    },
-    onError: (error) => setEditorError(apiErrorMessage(error)),
-  });
-
-  const saveTagRule = useMutation({
-    mutationFn: () =>
-      api.setPlaylistTagRule(
-        id,
-        {
-          enabled: sourceType === "tag",
-          match: tagMatch,
-          imageDurationMs: Math.round(tagImageSeconds * 1000),
-          tagIds,
-        },
-        csrf,
-      ),
-    onSuccess: (playlist) => {
-      toast.add({ title: t("editor.toasts.sourceSaved"), type: "success" });
-      update(playlist);
-      setTagRuleDirty(false);
-      setEditorError("");
-    },
-    onError: (error) => setEditorError(apiErrorMessage(error)),
-  });
 
   const publish = useMutation({
     mutationFn: () => {
@@ -546,10 +524,33 @@ export function PlaylistEditorPage() {
     setItemInspectorOpen(false);
   };
   const openDetails = (tab: PlaylistDetailsTab = "general") => {
-    setDetailsTab(tab);
-    setDetailsOpen(true);
-    setHistoryOpen(false);
-    setItemInspectorOpen(false);
+    const fallback = () => {
+      setDetailsTab(tab);
+      setDetailsOpen(true);
+      setHistoryOpen(false);
+      setItemInspectorOpen(false);
+    };
+    // A second WebView must never replace a draft that still belongs to
+    // this editor, or race a metadata or timeline write.
+    if (
+      dirty ||
+      save.isPending ||
+      saveTagRule.isPending ||
+      itemDrafts.current.size > 0 ||
+      reorderPending.current > 0 ||
+      addingLayout
+    ) {
+      fallback();
+      return;
+    }
+    openNativeWorkflow(
+      {
+        path: presentationPath("playlist-details", id, tab),
+        title: t("details.title"),
+        size: "full",
+      },
+      fallback,
+    );
   };
   const selectItem = (itemId: string) => {
     setSelectedItemId(itemId);
@@ -632,39 +633,7 @@ export function PlaylistEditorPage() {
     />
   );
 
-  const usage = (
-    <UsedByPanel
-      emptyMessage={t("editor.usage.empty")}
-      groups={[
-        {
-          label: t("editor.usage.groups.layouts"),
-          items: (playlist.layoutUsage ?? []).map((layout) => ({
-            id: layout.id,
-            name: layout.name,
-            hint: layout.published
-              ? t("editor.usage.publishedHint")
-              : t("editor.usage.draftHint"),
-          })),
-          to: (layoutId) => `/layouts/${layoutId}`,
-        },
-        {
-          label: t("editor.usage.groups.screens"),
-          items: playlist.usage?.screens ?? [],
-          to: (screenId) => `/screens/${screenId}`,
-        },
-        {
-          label: t("editor.usage.groups.schedules"),
-          items: playlist.usage?.schedules ?? [],
-          to: (scheduleId) => `/schedules/${scheduleId}`,
-        },
-        {
-          label: t("editor.usage.groups.campaigns"),
-          items: playlist.usage?.campaigns ?? [],
-          to: (campaignId) => `/campaigns/${campaignId}`,
-        },
-      ]}
-    />
-  );
+  const usage = <PlaylistUsagePanel playlist={playlist} />;
 
   return (
     <section className="grid grid-cols-[minmax(0,1fr)] gap-5">

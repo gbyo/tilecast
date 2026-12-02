@@ -65,6 +65,7 @@ const tagMatchOptions: {
 ];
 
 export function PlaylistDetailsDrawer({
+  embedded = false,
   desktop,
   open,
   tab,
@@ -94,6 +95,7 @@ export function PlaylistDetailsDrawer({
   onSaveMetadata,
   onSaveTagRule,
 }: {
+  embedded?: boolean;
   desktop: boolean;
   open: boolean;
   tab: PlaylistDetailsTab;
@@ -340,6 +342,27 @@ export function PlaylistDetailsDrawer({
       </div>
     </Tabs>
   );
+
+  if (embedded) {
+    return (
+      <div className="flex min-h-svh flex-col">
+        <p className="px-4 pt-4 pb-3 text-sm text-muted-foreground">
+          {t("details.drawerDescription")}
+        </p>
+        {body}
+        <div className="border-t p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <Button
+            className="w-full"
+            variant="outline"
+            disabled={metadataSaving || tagRuleSaving}
+            onClick={onClose}
+          >
+            {t("details.done")}
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   if (desktop) {
     return (

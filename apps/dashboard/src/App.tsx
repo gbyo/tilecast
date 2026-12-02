@@ -33,6 +33,7 @@ import { ActivityIncidentPresentation } from "./pages/ActivityIncidentPresentati
 import { PairScreenPresentation } from "./pairing/PairScreenPresentation";
 import { UpdateDeploymentPresentation } from "./settings/UpdateDeploymentPresentation";
 import { MediaAssetPresentation } from "./pages/MediaAssetPresentation";
+import { PlaylistDetailsPresentation } from "./native-presentation/PlaylistDetailsPresentation";
 import {
   AddRepositoryPresentation,
   DeployPlayerUpdatePresentation,
@@ -123,6 +124,10 @@ const presentationRoutes: RouteObject[] = [
   { path: "playlist-preview/:id", element: <PlaylistPreviewPage /> },
   { path: "asset/:id", element: <MediaAssetPresentation /> },
   { path: "playlist-create", element: <PlaylistCreatePresentation /> },
+  {
+    path: "playlist-details/:id/:tab?",
+    element: <PlaylistDetailsPresentation />,
+  },
   {
     path: "package-review/:mode/:id",
     element: <PackageReviewPresentation />,
