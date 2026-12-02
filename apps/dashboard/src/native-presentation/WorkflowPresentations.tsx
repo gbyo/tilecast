@@ -1,9 +1,20 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { api } from "@/api/client";
 import { useAuth } from "@/auth/AuthProvider";
 import { hasCapability } from "@/auth/capabilities";
+import { useMyAccess, useMediaPermissions } from "@/content/mediaPermissions";
+import { contentKeys, contentQueries } from "@/data/content";
+import {
+  CreateOrganizerDialog,
+  ManageOrganizationDialog,
+} from "@/pages/ContentPage";
+import {
+  RoleEditorDialog,
+  type RoleEditorMode,
+} from "@/settings/access/RoleEditorDialog";
+import { useRoles } from "@/settings/access/roleNames";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
 import { PlaylistCreateDialog } from "@/components/playlist-editor/PlaylistCreateDialog";
@@ -116,6 +127,139 @@ export function FontPresentation({ upload = false }: { upload?: boolean }) {
       embedded
       onClose={() => presentation?.close()}
       onAdded={() => presentation?.close()}
+    />
+  );
+}
+
+function Loading() {
+  return (
+    <div className="p-4">
+      <Spinner />
+    </div>
+  );
+}
+
+function LoadError({ error }: { error: unknown }) {
+  return (
+    <div className="p-4">
+      <Alert variant="destructive">
+        <AlertDescription>{apiErrorMessage(error)}</AlertDescription>
+      </Alert>
+    </div>
+  );
+}
+
+export function MediaOrganizerCreatePresentation() {
+  const { kind } = useParams();
+  const auth = useAuth();
+  const access = useMyAccess();
+  const permissions = useMediaPermissions();
+  const presentation = useNativePresentation();
+  if (access.isPending) return <Loading />;
+  if (access.isError) return <LoadError error={access.error} />;
+  if (
+    !(kind === "folder" && permissions.createFolders) &&
+    !(kind === "collection" && permissions.createCollections) &&
+    !(kind === "tag" && permissions.createTags)
+  ) return <Unavailable />;
+  if (kind !== "folder" && kind !== "collection" && kind !== "tag") {
+    return <Unavailable />;
+  }
+  return (
+    <CreateOrganizerDialog
+      embedded
+      kind={kind}
+      csrf={auth.status?.csrfToken ?? ""}
+      onClose={() => presentation?.close()}
+      onCreated={() => undefined}
+    />
+  );
+}
+
+export function MediaOrganizerManagePresentation() {
+  const auth = useAuth();
+  const access = useMyAccess();
+  const permissions = useMediaPermissions();
+  const presentation = useNativePresentation();
+  const client = useQueryClient();
+  const folders = useQuery({
+    ...contentQueries.folders(),
+    enabled: permissions.createFolders,
+  });
+  const collections = useQuery({
+    ...contentQueries.collections(),
+    enabled: permissions.createCollections,
+  });
+  const tags = useQuery({
+    ...contentQueries.tags(),
+    enabled: permissions.createTags,
+  });
+  if (access.isPending) return <Loading />;
+  const error = access.error ?? folders.error ?? collections.error ?? tags.error;
+  if (error) return <LoadError error={error} />;
+  if (!permissions.createFolders && !permissions.createCollections && !permissions.createTags) {
+    return <Unavailable />;
+  }
+  if (
+    (permissions.createFolders && !folders.data) ||
+    (permissions.createCollections && !collections.data) ||
+    (permissions.createTags && !tags.data)
+  ) return <Loading />;
+  return (
+    <ManageOrganizationDialog
+      embedded
+      open
+      folders={permissions.createFolders ? folders.data ?? [] : []}
+      collections={permissions.createCollections ? collections.data ?? [] : []}
+      tags={permissions.createTags ? tags.data ?? [] : []}
+      csrf={auth.status?.csrfToken ?? ""}
+      onClose={() => presentation?.close()}
+      onChanged={() => {
+        void client.invalidateQueries({ queryKey: contentKeys.folders });
+        void client.invalidateQueries({ queryKey: contentKeys.collections });
+        void client.invalidateQueries({ queryKey: contentKeys.tags });
+      }}
+    />
+  );
+}
+
+export function RolePresentation() {
+  const { mode, key } = useParams();
+  const auth = useAuth();
+  const presentation = useNativePresentation();
+  const canManage = hasCapability(auth.status, "roles.manage");
+  const canView = canManage || hasCapability(auth.status, "users.manage");
+  const roles = useRoles(canView);
+  const catalog = useQuery({
+    queryKey: ["role-capabilities"],
+    queryFn: api.capabilityCatalog,
+    enabled: canView,
+  });
+  if (!canView || (mode !== "view" && !canManage)) return <Unavailable />;
+  if (roles.error || catalog.error) {
+    return <LoadError error={roles.error ?? catalog.error} />;
+  }
+  if (!roles.data || !catalog.data) return <Loading />;
+  const role = roles.data.find((item) => item.key === key);
+  let editor: RoleEditorMode;
+  if (mode === "create" && (!key || role)) {
+    editor = { kind: "create", from: role };
+  } else if (mode === "edit" && role?.editable) {
+    editor = { kind: "edit", role };
+  } else if (mode === "view" && role) {
+    editor = { kind: "view", role };
+  } else {
+    return <Unavailable />;
+  }
+  return (
+    <RoleEditorDialog
+      embedded
+      mode={editor}
+      catalog={catalog.data}
+      roles={roles.data}
+      csrf={auth.status?.csrfToken ?? ""}
+      onClose={() => presentation?.close()}
+      onSaved={() => presentation?.close()}
     />
   );
 }

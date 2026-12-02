@@ -1,3 +1,12 @@
+import {
+  WorkflowDialog,
+  WorkflowContent,
+  WorkflowDescription,
+  WorkflowFooter,
+  WorkflowHeader,
+  WorkflowTitle,
+} from "@/native-presentation/WorkflowDialog";
+import { useOpenNativeWorkflow } from "@/native-presentation/openNativePresentation";
 import { contentKeys, contentQueries } from "../data/content";
 
 import { formatDurationClock } from "../lib/formatDuration";
@@ -1613,9 +1622,9 @@ function MediaAssetListRow({
   );
 }
 
-type OrganizerKind = "folder" | "collection" | "tag";
+export type OrganizerKind = "folder" | "collection" | "tag";
 
-const organizerCopy = {
+export const organizerCopy = {
   folder: {
     titleKey: "media.organizer.folderTitle",
     labelKey: "media.organizer.folderLabel",
@@ -1649,6 +1658,7 @@ const organizerCopy = {
 >;
 
 export function CreateOrganizerDialog({
+  embedded = false,
   kind,
   csrf,
   open = true,
@@ -1656,6 +1666,7 @@ export function CreateOrganizerDialog({
   onOpenChangeComplete,
   onCreated,
 }: {
+  embedded?: boolean;
   kind: OrganizerKind;
   csrf: string;
   open?: boolean;
@@ -1684,18 +1695,21 @@ export function CreateOrganizerDialog({
     },
   });
   return (
-    <Dialog
+    <WorkflowDialog
+      embedded={embedded}
+      title={t(copy.titleKey)}
+      busy={create.isPending}
       open={open}
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open && !create.isPending) onClose();
       }}
       onOpenChangeComplete={onOpenChangeComplete}
     >
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t(copy.titleKey)}</DialogTitle>
-          <DialogDescription>{t(copy.hintKey)}</DialogDescription>
-        </DialogHeader>
+      <WorkflowContent>
+        <WorkflowHeader>
+          <WorkflowTitle>{t(copy.titleKey)}</WorkflowTitle>
+          <WorkflowDescription>{t(copy.hintKey)}</WorkflowDescription>
+        </WorkflowHeader>
         <form
           className="grid gap-4"
           onSubmit={(event) => {
@@ -1738,18 +1752,23 @@ export function CreateOrganizerDialog({
               </AlertDescription>
             </Alert>
           )}
-          <DialogFooter>
-            <Button variant="outline" type="button" onClick={onClose}>
+          <WorkflowFooter>
+            <Button
+              variant="outline"
+              type="button"
+              disabled={create.isPending}
+              onClick={onClose}
+            >
               {t("common:actions.cancel")}
             </Button>
             <Button type="submit" disabled={create.isPending}>
               {create.isPending && <Spinner aria-hidden="true" />}
               {t(copy.titleKey)}
             </Button>
-          </DialogFooter>
+          </WorkflowFooter>
         </form>
-      </DialogContent>
-    </Dialog>
+      </WorkflowContent>
+    </WorkflowDialog>
   );
 }
 
@@ -1875,7 +1894,8 @@ function ManageOrganizerRow({
   );
 }
 
-function ManageOrganizationDialog({
+export function ManageOrganizationDialog({
+  embedded = false,
   folders,
   collections,
   tags,
@@ -1884,6 +1904,7 @@ function ManageOrganizationDialog({
   onChanged,
   onClose,
 }: {
+  embedded?: boolean;
   folders: ContentFolder[];
   collections: ContentCollection[];
   tags: ContentTag[];
@@ -1964,17 +1985,19 @@ function ManageOrganizationDialog({
     },
   ];
   return (
-    <Dialog
+    <WorkflowDialog
+      embedded={embedded}
+      title={t("media.manage.title")}
       open={open}
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
     >
-      <DialogContent className="max-h-[85dvh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{t("media.manage.title")}</DialogTitle>
-          <DialogDescription>{t("media.manage.description")}</DialogDescription>
-        </DialogHeader>
+      <WorkflowContent className="max-h-[85dvh] overflow-y-auto">
+        <WorkflowHeader>
+          <WorkflowTitle>{t("media.manage.title")}</WorkflowTitle>
+          <WorkflowDescription>{t("media.manage.description")}</WorkflowDescription>
+        </WorkflowHeader>
         <div className="grid gap-5">
           {sections.map((section) => (
             <section key={section.title} className="grid gap-2">
@@ -2012,8 +2035,8 @@ function ManageOrganizationDialog({
             </section>
           ))}
         </div>
-      </DialogContent>
-    </Dialog>
+      </WorkflowContent>
+    </WorkflowDialog>
   );
 }
 
@@ -2061,6 +2084,30 @@ export function ContentOrganizer({
   const [managing, setManaging] = useState(false);
   const { t } = useTranslation(["content", "common"]);
   const [organizing, setOrganizing] = useState(false);
+  const openNativeWorkflow = useOpenNativeWorkflow();
+  const createOrganizer = (kind: OrganizerKind) => {
+    openNativeWorkflow(
+      {
+        path: presentationPath("media-organizer-create", kind),
+        title: t(organizerCopy[kind].titleKey),
+        size: "compact",
+      },
+      () => {
+        setCreating(kind);
+        setCreateOpen(true);
+      },
+    );
+  };
+  const manageOrganization = () => {
+    openNativeWorkflow(
+      {
+        path: presentationPath("media-organizer-manage"),
+        title: t("media.manage.title"),
+        size: "full",
+      },
+      () => setManaging(true),
+    );
+  };
   const [busy, setBusy] = useState(false);
   const reportError = (cause: unknown) =>
     toast.add({ title: apiErrorMessage(cause), type: "error" });
@@ -2136,10 +2183,7 @@ export function ContentOrganizer({
             >
               {permissions.createFolders && (
                 <DropdownMenuItem
-                  onClick={() => {
-                    setCreating("folder");
-                    setCreateOpen(true);
-                  }}
+                  onClick={() => createOrganizer("folder")}
                 >
                   <FolderPlus size={15} aria-hidden="true" />{" "}
                   {t("media.organizer.folderTitle")}
@@ -2147,10 +2191,7 @@ export function ContentOrganizer({
               )}
               {permissions.createCollections && (
                 <DropdownMenuItem
-                  onClick={() => {
-                    setCreating("collection");
-                    setCreateOpen(true);
-                  }}
+                  onClick={() => createOrganizer("collection")}
                 >
                   <Library size={15} aria-hidden="true" />{" "}
                   {t("media.organizer.collectionTitle")}
@@ -2158,10 +2199,7 @@ export function ContentOrganizer({
               )}
               {permissions.createTags && (
                 <DropdownMenuItem
-                  onClick={() => {
-                    setCreating("tag");
-                    setCreateOpen(true);
-                  }}
+                  onClick={() => createOrganizer("tag")}
                 >
                   <Tags size={15} aria-hidden="true" />{" "}
                   {t("media.organizer.tagTitle")}
@@ -2172,7 +2210,7 @@ export function ContentOrganizer({
                 tags.length > 0) && (
                 <>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => setManaging(true)}>
+                  <DropdownMenuItem onClick={manageOrganization}>
                     <Pencil size={15} aria-hidden="true" />{" "}
                     {t("media.organize.manage")}
                   </DropdownMenuItem>

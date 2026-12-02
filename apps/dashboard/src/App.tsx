@@ -37,7 +37,10 @@ import {
   AddRepositoryPresentation,
   DisplayGroupPresentation,
   FontPresentation,
+  MediaOrganizerCreatePresentation,
+  MediaOrganizerManagePresentation,
   PlaylistCreatePresentation,
+  RolePresentation,
 } from "./native-presentation/WorkflowPresentations";
 import { PlaylistPreviewPage } from "./pages/PlaylistPreviewPage";
 import { SchedulesPage, ScheduleEditorPage } from "./pages/SchedulesPage";
@@ -120,6 +123,9 @@ const presentationRoutes: RouteObject[] = [
   { path: "plugin-repository-add", element: <AddRepositoryPresentation /> },
   { path: "font-google", element: <FontPresentation /> },
   { path: "font-upload", element: <FontPresentation upload /> },
+  { path: "media-organizer-create/:kind", element: <MediaOrganizerCreatePresentation /> },
+  { path: "media-organizer-manage", element: <MediaOrganizerManagePresentation /> },
+  { path: "role/:mode/:key?", element: <RolePresentation /> },
   {
     path: "update-deployment/:id",
     element: <UpdateDeploymentPresentation />,
