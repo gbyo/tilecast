@@ -2,7 +2,7 @@ import { formatBytes } from "../lib/formatBytes";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDateTime } from "../lib/dateTime";
 import { useTranslation } from "react-i18next";
-import { Download, RotateCcw, ShieldCheck, Trash2 } from "lucide-react";
+import { Download, MoreHorizontal, RotateCcw, ShieldCheck, Trash2 } from "lucide-react";
 import { api, ApiError } from "../api/client";
 import { apiErrorMessage, translateKnown, useFormatLocale } from "../i18n";
 import type { BackupArchive, BackupJob } from "../api/types";
@@ -11,6 +11,12 @@ import { useConfirm } from "../components/ConfirmDialog";
 import { Alert, AlertDescription } from "../components/ui/alert";
 import { Badge } from "../components/ui/badge";
 import { Button, buttonVariants } from "../components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "../components/ui/dropdown-menu";
 import {
   Empty,
   EmptyDescription,
@@ -312,8 +318,12 @@ export function BackupPanel({ owner }: { owner: boolean }) {
                       <Download size={15} aria-hidden="true" />{" "}
                       {t("backups.download")}
                     </a>
-                    <Button
-                      variant="ghost"
+                    <DropdownMenu>
+                      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={t("common:a11y.more")} />}>
+                        <MoreHorizontal aria-hidden="true" />
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                    <DropdownMenuItem
                       disabled={busy}
                       onClick={() => {
                         void toast
@@ -330,8 +340,8 @@ export function BackupPanel({ owner }: { owner: boolean }) {
                     >
                       <RotateCcw size={15} aria-hidden="true" />{" "}
                       {t("backups.restore")}
-                    </Button>
-                    <Button
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
                       variant="destructive"
                       disabled={busy}
                       onClick={() => remove.mutate(archive)}
@@ -341,7 +351,9 @@ export function BackupPanel({ owner }: { owner: boolean }) {
                     >
                       <Trash2 size={15} aria-hidden="true" />{" "}
                       {t("common:actions.delete")}
-                    </Button>
+                    </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </ItemActions>
                 </Item>
               ))}

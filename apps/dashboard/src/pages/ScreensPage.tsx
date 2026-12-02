@@ -3545,7 +3545,7 @@ export function ScreenDetailPage() {
             <TabsList
               aria-label={t("detail.deviceNav")}
               variant="line"
-              className="sticky top-0 z-10 grid w-full grid-cols-4 rounded-none border-b border-border bg-popover p-0"
+              className="sticky top-0 z-10 w-full rounded-none border-b border-border bg-popover"
             >
               <TabsTrigger value="playback">
                 {t("detail.sectionPlayback")}
@@ -3561,6 +3561,7 @@ export function ScreenDetailPage() {
               </TabsTrigger>
             </TabsList>
 
+            <TabsContent value="playback">
             {manageSection === "playback" && (
               <section
                 className="space-y-3"
@@ -3583,6 +3584,8 @@ export function ScreenDetailPage() {
               </section>
             )}
 
+            </TabsContent>
+            <TabsContent value="health">
             {manageSection === "health" && isBrowserPlayer && (
               <section
                 className="space-y-3"
@@ -4334,6 +4337,8 @@ export function ScreenDetailPage() {
               </section>
             )}
 
+            </TabsContent>
+            <TabsContent value="maintenance">
             {manageSection === "maintenance" &&
               isBrowserPlayer &&
               canManageScreens(auth.status) && (
@@ -4484,6 +4489,8 @@ export function ScreenDetailPage() {
                   locale={formatLocale}
                 />
               )}
+            </TabsContent>
+            <TabsContent value="device">
             {manageSection === "device" && (
               <>
                 <section className="grid gap-x-8 gap-y-6 border-y border-border py-4 md:grid-cols-2">
@@ -4616,7 +4623,7 @@ export function ScreenDetailPage() {
                   </CardHeader>
                   <CardContent>
                     {playerHistory.data?.items.length ? (
-                      <ItemGroup className="gap-0 divide-y divide-border">
+                      <ItemGroup role="list" className="gap-0 divide-y divide-border">
                         {playerHistory.data.items.map((hardware) => (
                           <Item
                             key={hardware.id}
@@ -4722,6 +4729,7 @@ export function ScreenDetailPage() {
                 )}
               </>
             )}
+            </TabsContent>
           </Tabs>
         </ScreenDetailPanel>
 

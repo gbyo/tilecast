@@ -20,6 +20,7 @@ import { api } from "../api/client";
 import type { DataSource, DataSourceProvider } from "../api/types";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
+import { ScrollArea } from "../components/ui/scroll-area";
 import {
   Collapsible,
   CollapsibleChevron,
@@ -611,7 +612,7 @@ function DataSourceSelectionDialog({
         }
       }}
     >
-      <DialogContent className="max-h-[85dvh] overflow-y-auto">
+      <DialogContent className="flex max-h-[85dvh] flex-col overflow-hidden">
         <DialogHeader>
           <DialogTitle>{t("dataSources.picker.dialogTitle")}</DialogTitle>
           <DialogDescription>
@@ -627,7 +628,8 @@ function DataSourceSelectionDialog({
             onChange={(event) => setQuery(event.target.value)}
           />
         )}
-        <ItemGroup className="gap-1">
+        <ScrollArea className="min-h-0 flex-1">
+        <ItemGroup role="group" className="gap-1 p-1">
           {allowEmpty && (
             <Item
               variant={!value ? "muted" : "outline"}
@@ -707,6 +709,7 @@ function DataSourceSelectionDialog({
             {t("dataSources.picker.noMatch", { query })}
           </p>
         )}
+        </ScrollArea>
         <DialogFooter>
           {canCreate && (
             <Button type="button" onClick={onConnect}>

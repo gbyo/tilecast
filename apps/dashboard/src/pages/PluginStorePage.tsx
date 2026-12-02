@@ -73,7 +73,7 @@ const categoryLabelKeys = {
  * in a carousel until the person searches or narrows the filters.
  */
 export function PluginStorePage() {
-  const { t } = useTranslation("plugins");
+  const { t } = useTranslation(["plugins", "common"]);
   const auth = useAuth();
   const store = usePluginStore();
   const refresh = useRefreshMarketplaceCatalog(auth.status?.csrfToken ?? "");
@@ -140,6 +140,7 @@ export function PluginStorePage() {
         <Alert variant="destructive">
           <CircleAlert aria-hidden="true" />
           <AlertDescription>{t("list.loadError")}</AlertDescription>
+          <Button variant="outline" onClick={() => void store.refetch()}>{t("common:actions.retry")}</Button>
         </Alert>
       )}
 
@@ -161,12 +162,14 @@ export function PluginStorePage() {
         onSourceChange={setSource}
       />
 
-      <StoreResults
-        loading={store.isLoading}
-        views={views}
-        featured={featured}
-        filtered={filtered}
-      />
+      {(!store.isError || store.data) && (
+        <StoreResults
+          loading={store.isLoading}
+          views={views}
+          featured={featured}
+          filtered={filtered}
+        />
+      )}
     </main>
   );
 }
