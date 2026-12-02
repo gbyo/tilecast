@@ -1,7 +1,8 @@
 //! Server manifests: the target and the prepared stages.
 //!
 //! * The target ([`put_target`]) is the server's latest valid answer from the
-//!   ordinary manifest endpoint. Preparation works only toward it.
+//!   ordinary manifest endpoint. New pending preparation works only toward it;
+//!   committed content may be repaired without changing stages.
 //! * `pending` is written only after every object it needs is verified, and
 //!   only while it is still the target ([`put_pending_for_target`]); a
 //!   preparation that finishes after a newer manifest arrived is discarded.

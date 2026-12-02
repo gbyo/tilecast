@@ -106,9 +106,11 @@ Edge supplies statvfs. Audit secure object opening on each host. A portable
 adapter must preserve link and regular-file checks.
 The shared CAS is implemented in `crates/player-cas`. Linux free-space providers
 live in `edge-cas::space` and call `edge-platform::disk::available_bytes`.
-The shared crate has no Edge dependency. Its secure Unix opening uses the same
-no-follow, nonblocking flags and opened-file checks on Linux and macOS, and its
-Windows opening rejects reparse points and non-regular files. Privileged
+The shared crate has no Edge dependency. It owns the one Unix opener,
+`player_cas::UnixSecureOpener`, which only Unix builds compile. Edge, Android,
+and macOS use it. Do not write another Unix opener in a host. It uses no-follow,
+nonblocking flags and opened-file checks. The Windows host supplies its own
+opener, which rejects reparse points and non-regular files. Privileged
 Edge helpers do not depend on CAS, state, the server client, or Core.
 
 The store checks that a verified object still exists before it returns an
@@ -281,7 +283,11 @@ preparation-worker supervision, verified content preparation, repair, pin identi
 and target-bound pending storage. Core tests use SQLite and CAS to check repair
 and replacement during a fetch.
 Core worker tests cover replacement and shutdown cancellation, deterministic
-rejection, transient retries, and cached-content repair.
+rejection, transient retries, and cached-content repair. A separate, bounded
+repair worker verifies the binding's active manifest even when a newer target
+is rejected, backlogged, or downloading. It fetches verified bytes and refreshes
+only active pins, rechecking the active digest before writing; target status,
+pending, and activation facts are unchanged.
 Core tests cover identity order, saved claims, storage failure, session
 retirement, polling outcomes, reset suppression, and the enrollment retry budget.
 The four existing Edge pairing integration tests pass after orchestration moves.
@@ -380,13 +386,18 @@ Do not duplicate presentation-default calculations in Core.
 
 Core decides whether the content on screen is doing what that content owes.
 A connected renderer, an answering renderer, and healthy playback are three
-different facts. Only the last one is playback health. The reference for the
+different facts. Only the last one is playback health. A connected renderer that
+never declares readiness is restarted after a 90-second startup budget,
+independently of the playback recovery ladder. The reference for the
 semantics is `apps/player-linux/src/core/render-progress.ts`.
 
 The recovery supervisor does not reset on every accepted evidence event. Core
 resets it when an event is a sign of life and the current item is not overdue
 on evidence it owes. Absence of new pixels is not absence of healthy playback.
-Generic renderer liveness must not hide evidence that is still owed.
+Generic renderer liveness must not hide evidence that is still owed. Item starts
+and transitions do not reset the no-render budget; repeated failures must
+recover even while the playlist advances. An explicit empty Widget skip may
+sustain health without proving activation.
 
 | Content           | Owes                                     | May stay unchanged            |
 | ----------------- | ---------------------------------------- | ----------------------------- |
@@ -399,8 +410,8 @@ Generic renderer liveness must not hide evidence that is still owed.
 
 The Runtime declares the zones of a Layout. It reports `layout_zone_declared`
 for a zone that owes one first render and `layout_zone_rotating` for a zone
-that also owes continuing renders. It reports them when the Layout becomes
-visible, with the zone identifier. A declaration is not progress. Only the
+that also owes continuing renders. It reports them during preparation, before
+reporting the Layout shown, with the zone identifier. A declaration is not progress. Only the
 Runtime knows which placements it mounted, so Core and the host never derive
 zones from the manifest. A host that does not forward declarations gets a
 Layout judged on its first render only. That is weaker detection, never a
