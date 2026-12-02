@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"net/netip"
-	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -587,30 +586,53 @@ func (s *Supervisor) ResetNetworkContext(ctx context.Context, origin Origin, add
 		if err := next.Validate(); err != nil {
 			return &jobs.CodedError{Code: "invalid_setting", Message: "The local network settings are not valid", Err: err}
 		}
-		for _, binding := range next.Bindings {
-			if slices.Contains(current.Desired.Bindings, binding) {
-				continue
-			}
-			if err := s.prober.PortFree(binding.Address, binding.Port); err != nil {
-				return &jobs.CodedError{Code: "port_in_use", Message: fmt.Sprintf("Another program uses %s", netip.AddrPortFrom(netip.MustParseAddr(binding.Address), uint16(binding.Port)))}
+		// Recovery must not replace a working generation with a binding
+		// the host cannot publish. Use the same host and port checks as
+		// the wizard, and fail closed when interface ownership is unknown.
+		checks := s.preflight(ctx, current.Desired, next)
+		for _, check := range checks {
+			if check.Status == "fail" || (reset.Local.Enabled && check.Code == "interfaces_unreadable") {
+				return &jobs.CodedError{Code: "preflight_failed", Message: check.Detail}
 			}
 		}
-		if err := s.secrets.Remove(secrets.TunnelToken); err != nil {
-			return err
-		}
-		generation, err := s.store.PutDesiredAt(current.Number, next, "network reset by a local administrator")
+		expected := s.loopbackIdentity(ctx, current.Desired)
+		token, err := s.readOptionalSecret(secrets.TunnelToken)
 		if err != nil {
 			return err
 		}
-		current = generation
-		if err := report.Generation(current.Number); err != nil {
+		record := &transactionRecord{
+			View: NetworkTransaction{
+				ID: uuid.NewString(), JobID: report.JobID(), Phase: PhaseApplying,
+				PreviousGeneration: current.Number, PreviousOrigin: current.Desired.PublicURL,
+				CandidateOrigin: next.PublicURL, Checks: checks, Actor: origin.Actor,
+				CreatedAt: time.Now().UTC(),
+			},
+			Previous: current.Desired, PreviousToken: token, TokenTouched: token != nil,
+		}
+		if err := s.writeTransaction(record, true); err != nil {
 			return err
 		}
-		if err := s.reconcileWith(ctx, report, current, true); err != nil {
-			return err
+		if err := report.Checkpoint(CheckpointNetworkPrepared); err != nil {
+			return s.rollbackNetwork(ctx, report, record, err)
 		}
-		s.refreshDiscovery(context.WithoutCancel(ctx))
-		return nil
+		if err := s.secrets.Remove(secrets.TunnelToken); err != nil {
+			return s.rollbackNetwork(ctx, report, record, err)
+		}
+		generation, err := s.store.PutDesiredAt(current.Number, next, "network reset by a local administrator")
+		if err != nil {
+			return s.rollbackNetwork(ctx, report, record, err)
+		}
+		record.View.CandidateGeneration = generation.Number
+		if err := s.writeTransaction(record, false); err != nil {
+			return s.rollbackNetwork(ctx, report, record, err)
+		}
+		if err := report.Generation(generation.Number); err != nil {
+			return s.rollbackNetwork(ctx, report, record, err)
+		}
+		if err := report.Checkpoint(CheckpointNetworkApplied); err != nil {
+			return s.rollbackNetwork(ctx, report, record, err)
+		}
+		return s.completeNetwork(ctx, report, record, generation, expected)
 	})
 }
 
