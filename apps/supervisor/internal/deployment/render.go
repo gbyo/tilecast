@@ -141,6 +141,16 @@ func render(ctx context.Context, desired DesiredState, secrets *Secrets, policy 
 	if err := checkProject(project, desired, policy, secrets != nil); err != nil {
 		return nil, err
 	}
+	if secrets == nil {
+		// Compose 5.8 injects environment-sourced secrets even on Start.
+		// Existing containers retain the files copied during Apply. Do not
+		// ask Compose to inject them again on a lifecycle-only operation.
+		for name, service := range project.Services {
+			service.Secrets = nil
+			project.Services[name] = service
+		}
+		project.Secrets = nil
+	}
 	return project, nil
 }
 

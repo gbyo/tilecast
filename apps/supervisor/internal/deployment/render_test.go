@@ -96,13 +96,16 @@ func TestLifecycleProjectDoesNotRequireOrContainSecrets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if project.Name != desired.ProjectName || len(project.Services) != 2 || len(project.Environment) != 0 {
+	if project.Name != desired.ProjectName || len(project.Services) != 2 || len(project.Environment) != 0 || len(project.Secrets) != 0 {
 		t.Fatal("lifecycle project has unexpected services, name or secret content")
 	}
 	if err := CheckProject(project, desired, DefaultPolicy()); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("apply policy accepted a project without secret values: %v", err)
 	}
 	for name, service := range project.Services {
+		if len(service.Secrets) != 0 {
+			t.Fatalf("%s lifecycle service would inject secrets", name)
+		}
 		if service.PullPolicy != "missing" {
 			t.Fatalf("service %s pull policy = %q", name, service.PullPolicy)
 		}

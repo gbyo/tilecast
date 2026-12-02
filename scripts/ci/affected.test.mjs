@@ -409,7 +409,11 @@ test("ordinary server business logic and dashboard HTTP do not select players", 
     "apps/server/internal/auth/passwords.go",
     "apps/server/internal/scheduling/service.go",
   ])
-    assert.deepEqual(selected([path]), ["container", "e2e", "server", "supervisor"], path);
+    assert.deepEqual(
+      selected([path]),
+      ["container", "e2e", "server", "supervisor"],
+      path,
+    );
 });
 test("device APIs and manifest/config producers select player consumers", () => {
   for (const path of [
