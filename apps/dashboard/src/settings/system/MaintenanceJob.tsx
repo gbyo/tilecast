@@ -193,6 +193,7 @@ function JobTechnicalDetails({ job }: { job: ManagedJob }) {
         <div className="mt-2 grid gap-1 rounded-lg bg-muted/50 p-3 font-mono text-xs">
           {job.error ? (
             <p className="break-words">
+              {/* architecture-ignore: raw Supervisor detail under Technical details; JobFailure shows the translated explanation */}
               {job.error.code}: {job.error.message}
             </p>
           ) : null}
