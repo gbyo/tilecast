@@ -626,7 +626,7 @@ func (s *Supervisor) cancelNetworkForReset(ctx context.Context) error {
 		return fmt.Errorf("%w: job %s", jobs.ErrBusy, id)
 	}
 
-	ticker := time.NewTicker(25 * time.Millisecond)
+	ticker := time.NewTicker(100 * time.Millisecond)
 	defer ticker.Stop()
 	cancelled := false
 	for s.jobs.Running() == id {
@@ -638,7 +638,7 @@ func (s *Supervisor) cancelNetworkForReset(ctx context.Context) error {
 			if err != nil {
 				return err
 			}
-			if record != nil && record.View.Phase == PhaseAwaitingConfirmation {
+			if record != nil && record.View.JobID == id && record.View.Phase == PhaseAwaitingConfirmation {
 				err := s.CancelNetwork(record.View.ID)
 				switch {
 				case err == nil:
