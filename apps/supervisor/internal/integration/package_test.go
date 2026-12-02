@@ -295,7 +295,9 @@ func TestPackageInstallOnSystemdHost(t *testing.T) {
 	step("host repair remains available without the Server socket", func(t *testing.T) {
 		host.t = t
 		host.must("systemctl stop tilecast-supervisor.service")
-		defer host.must("systemctl unmask tilecast-supervisor-server.socket && systemctl start tilecast-supervisor-server.socket && systemctl restart tilecast-supervisor.service")
+		// systemd refuses to listen on a socket whose service already runs, so
+		// the service stops before the socket starts.
+		defer host.must("systemctl stop tilecast-supervisor.service && systemctl unmask tilecast-supervisor-server.socket && systemctl start tilecast-supervisor-server.socket && systemctl start tilecast-supervisor.service")
 		host.must("systemctl mask --now tilecast-supervisor-server.socket")
 		host.must("systemctl start tilecast-supervisor.socket")
 		host.must("tilecast-admin status --json | jq -e '.deployment != null'")
@@ -326,7 +328,8 @@ func TestPackageInstallOnSystemdHost(t *testing.T) {
 			return strings.TrimSpace(host.must("docker ps -q --filter label=com.docker.compose.project=tilecast --filter label=com.docker.compose.service=server"))
 		}
 		before := serverID()
-		rotated := host.must("tilecast-admin setup-code --yes")
+		// The Supervisor restart in the step before starts a reconcile job.
+		rotated := host.waitFor("setup code rotation", "tilecast-admin setup-code --yes", 3*time.Minute)
 		match := regexp.MustCompile(`Setup code: ([0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4})`).FindStringSubmatch(rotated)
 		if match == nil || match[1] == setupCode {
 			t.Fatal("rotation did not issue a new setup code")
