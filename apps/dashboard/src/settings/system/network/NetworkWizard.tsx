@@ -65,6 +65,7 @@ import {
   buildRequest,
   hostnameProblem,
   initialState,
+  proxyAddressChoices,
   proxyExample,
   remoteModeOf,
   upstreamOf,
@@ -130,10 +131,12 @@ export function NetworkWizard({
   view,
   onClose,
   onStarted,
+  onApplying,
 }: {
   view: ManagedNetworkView;
   onClose: () => void;
   onStarted: () => void;
+  onApplying: (origin: string) => void;
 }) {
   const { t } = useTranslation("system");
   const interfaces = useQuery(installationQueries.interfaces());
@@ -146,6 +149,7 @@ export function NetworkWizard({
       interfacesError={interfaces.error}
       onClose={onClose}
       onStarted={onStarted}
+      onApplying={onApplying}
     />
   );
 }
@@ -171,12 +175,14 @@ function WizardBody({
   interfacesError,
   onClose,
   onStarted,
+  onApplying,
 }: {
   view: ManagedNetworkView;
   report: Parameters<typeof initialState>[1];
   interfacesError: unknown;
   onClose: () => void;
   onStarted: () => void;
+  onApplying: (origin: string) => void;
 }) {
   const { t } = useTranslation(["system", "common"]);
   const auth = useAuth();
@@ -189,6 +195,7 @@ function WizardBody({
   const [errors, setErrors] = useState<Errors>({});
   const [acknowledged, setAcknowledged] = useState(false);
   const choices = useMemo(() => addressChoices(report), [report]);
+  const proxyChoices = useMemo(() => proxyAddressChoices(report), [report]);
   const set = <K extends keyof WizardState>(key: K, value: WizardState[K]) =>
     setState((current) => ({ ...current, [key]: value }));
   const mode = remoteModeOf(state);
@@ -287,7 +294,12 @@ function WizardBody({
               {t(`network.wizard.${step}Title`)}
             </h3>
           </div>
-          <Button variant="ghost" size="sm" onClick={onClose}>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={apply.isPending}
+            onClick={onClose}
+          >
             {t("common:actions.cancel")}
           </Button>
         </header>
@@ -301,6 +313,7 @@ function WizardBody({
             set={set}
             errors={errors}
             choices={choices}
+            proxyChoices={proxyChoices}
             interfacesError={interfacesError}
             view={view}
             tokenStored={tokenStored}
@@ -328,6 +341,7 @@ function WizardBody({
           {step !== "choose" ? (
             <Button
               variant="outline"
+              disabled={apply.isPending}
               onClick={() => setStep(step === "review" ? "details" : "choose")}
             >
               <ArrowLeft aria-hidden="true" />
@@ -359,7 +373,11 @@ function WizardBody({
                   plan.data.passkeys.affectedUsers > 0 &&
                   !acknowledged)
               }
-              onClick={() => apply.mutate()}
+              onClick={() => {
+                if (!plan.data?.plan.ready) return;
+                onApplying(plan.data.plan.studioOrigin);
+                apply.mutate();
+              }}
             >
               {t("network.wizard.apply")}
             </Button>
@@ -470,6 +488,7 @@ function DetailsStep({
   set,
   errors,
   choices,
+  proxyChoices,
   interfacesError,
   view,
   tokenStored,
@@ -478,6 +497,7 @@ function DetailsStep({
   set: <K extends keyof WizardState>(key: K, value: WizardState[K]) => void;
   errors: Errors;
   choices: ReturnType<typeof addressChoices>;
+  proxyChoices: ReturnType<typeof proxyAddressChoices>;
   interfacesError: unknown;
   view: ManagedNetworkView;
   tokenStored: boolean;
@@ -627,7 +647,7 @@ function DetailsStep({
               <Field data-invalid={errors.proxyAddresses ? true : undefined}>
                 <FieldLabel>{t("network.wizard.proxyAddresses")}</FieldLabel>
                 <div className="grid gap-2">
-                  {choices.map((choice) => (
+                  {proxyChoices.map((choice) => (
                     <Field
                       key={`${choice.interface}-${choice.address}`}
                       orientation="horizontal"
@@ -837,33 +857,35 @@ function ExternalProxyFields({
         />
         <FieldError>{errors.publicPort}</FieldError>
       </Field>
-      <Guidance title={t("network.wizard.proxyGuideTitle")}>
-        <p>{t("network.wizard.proxyGuide.upstream")}</p>
-        <CopyBlock value={upstream} label={t("network.wizard.upstream")} />
-        <p>{t("network.wizard.proxyGuide.requirements")}</p>
-        <Tabs defaultValue="caddy">
-          <TabsList>
+      {upstream && proxyExample("caddy", state.hostname, upstream) ? (
+        <Guidance title={t("network.wizard.proxyGuideTitle")}>
+          <p>{t("network.wizard.proxyGuide.upstream")}</p>
+          <CopyBlock value={upstream} label={t("network.wizard.upstream")} />
+          <p>{t("network.wizard.proxyGuide.requirements")}</p>
+          <Tabs defaultValue="caddy">
+            <TabsList>
+              {PROXY_KINDS.map((kind) => (
+                <TabsTrigger key={kind} value={kind}>
+                  {t(`network.wizard.proxyKinds.${kind}`)}
+                </TabsTrigger>
+              ))}
+            </TabsList>
             {PROXY_KINDS.map((kind) => (
-              <TabsTrigger key={kind} value={kind}>
-                {t(`network.wizard.proxyKinds.${kind}`)}
-              </TabsTrigger>
+              <TabsContent key={kind} value={kind}>
+                <CopyBlock
+                  multiline
+                  value={proxyExample(
+                    kind,
+                    state.hostname.trim().toLowerCase(),
+                    upstream,
+                  )}
+                  label={t(`network.wizard.proxyKinds.${kind}`)}
+                />
+              </TabsContent>
             ))}
-          </TabsList>
-          {PROXY_KINDS.map((kind) => (
-            <TabsContent key={kind} value={kind}>
-              <CopyBlock
-                multiline
-                value={proxyExample(
-                  kind,
-                  state.hostname.trim().toLowerCase(),
-                  upstream,
-                )}
-                label={t(`network.wizard.proxyKinds.${kind}`)}
-              />
-            </TabsContent>
-          ))}
-        </Tabs>
-      </Guidance>
+          </Tabs>
+        </Guidance>
+      ) : null}
     </>
   );
 }
