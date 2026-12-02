@@ -210,7 +210,10 @@ func (s *Service) updateOrganization(ctx context.Context, user uuid.UUID, revisi
 			}
 		}
 	}
-	if err = s.hardLimits(constraints); err != nil {
+	if err = s.hardLimits(validated); err != nil {
+		return Document{}, err
+	}
+	if err = s.validateTakeoverDurations(constraints); err != nil {
 		return Document{}, err
 	}
 	if err = s.validateBranding(ctx, constraints); err != nil {
@@ -764,10 +767,23 @@ func (s *Service) hardLimits(v map[string]any) error {
 	if enabled, _ := v["website.private_http_enabled"].(bool); enabled && !s.limits.PrivateHTTPAllowed {
 		return errors.New("setting_exceeds_hard_limit: private HTTP is disabled at deployment")
 	}
-	if defaultDuration, ok := v["takeover.default_duration_minutes"].(float64); ok {
-		if maximum, ok := v["takeover.maximum_duration_minutes"].(float64); ok && defaultDuration > maximum {
-			return errors.New("invalid_setting_value: default takeover duration exceeds maximum")
-		}
+	return nil
+}
+
+// Only explicit overrides are checked by hardLimits. When comparing the two
+// Takeover durations, an inherited (or previously stored) maximum is bounded
+// by the deployment cap without writing that computed value to the document.
+func (s *Service) validateTakeoverDurations(v map[string]any) error {
+	defaultDuration, ok := v["takeover.default_duration_minutes"].(float64)
+	if !ok {
+		return nil
+	}
+	maximum, hasMaximum := v["takeover.maximum_duration_minutes"].(float64)
+	if cap := float64(s.limits.MaxTakeoverMinutes); cap > 0 && (!hasMaximum || cap < maximum) {
+		maximum, hasMaximum = cap, true
+	}
+	if hasMaximum && defaultDuration > maximum {
+		return errors.New("invalid_setting_value: default takeover duration exceeds maximum")
 	}
 	return nil
 }

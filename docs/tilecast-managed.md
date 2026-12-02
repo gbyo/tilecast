@@ -140,22 +140,22 @@ The protocol is HTTP with JSON bodies on the management socket. Responses use
 the Server envelope: `{"data": ...}` or `{"error": {"code", "message"}}`.
 Every response carries `Tilecast-Supervisor-Protocol: 1`.
 
-| Operation                                   | Request                                             | Result                                                                             |
-| ------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `GET /v1/status`                            | —                                                   | Supervisor, installation, deployment, Engine, services, running job, and issues.   |
-| `GET /v1/doctor`                            | —                                                   | Diagnostic checks and issues.                                                      |
-| `GET /v1/issues`                            | —                                                   | Open issues.                                                                       |
-| `GET /v1/jobs?limit=N`                      | `N` from 1 to 200                                   | Recent jobs, newest first.                                                         |
-| `GET /v1/jobs/{id}`                         | —                                                   | One job.                                                                           |
-| `POST /v1/reconcile`                        | `{}`                                                | `202` and the new job.                                                             |
-| `POST /v1/services/{start,stop,restart}`    | `{"services": ["server"]}`; empty selects all       | `202` and the new job.                                                             |
-| `GET /v1/logs?service=S&tail=N&follow=true` | `S` is `server` or `postgres`; `N` from 1 to 10,000 | Plain text output.                                                                 |
-| `POST /v1/setup-code`                       | `{}`                                                | `202`, the new `code`, `expiresAt`, and the job. `409 setup_complete` after setup. |
-| `POST /v1/server-credential`                | `{}`                                                | `202` and the credential rotation job; does not return the token.                  |
-| `GET /v1/network`                           | —                                                   | Network settings, addresses, discovery, certificate, and a pending change.         |
-| `GET /v1/network/interfaces`                | —                                                   | Host interfaces and the recommended local address.                                 |
-| `POST /v1/network/cancel`                   | `{}`                                                | Restores the settings of a change that waits for confirmation.                     |
-| `POST /v1/network/reset`                    | `{"address", "port", "loopbackOnly"}`, all optional  | `202` and a job that turns off remote access. With `loopbackOnly`, omit the address and port. |
+| Operation                                   | Request                                             | Result                                                                                        |
+| ------------------------------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `GET /v1/status`                            | —                                                   | Supervisor, installation, deployment, Engine, services, running job, and issues.              |
+| `GET /v1/doctor`                            | —                                                   | Diagnostic checks and issues.                                                                 |
+| `GET /v1/issues`                            | —                                                   | Open issues.                                                                                  |
+| `GET /v1/jobs?limit=N`                      | `N` from 1 to 200                                   | Recent jobs, newest first.                                                                    |
+| `GET /v1/jobs/{id}`                         | —                                                   | One job.                                                                                      |
+| `POST /v1/reconcile`                        | `{}`                                                | `202` and the new job.                                                                        |
+| `POST /v1/services/{start,stop,restart}`    | `{"services": ["server"]}`; empty selects all       | `202` and the new job.                                                                        |
+| `GET /v1/logs?service=S&tail=N&follow=true` | `S` is `server` or `postgres`; `N` from 1 to 10,000 | Plain text output.                                                                            |
+| `POST /v1/setup-code`                       | `{}`                                                | `202`, the new `code`, `expiresAt`, and the job. `409 setup_complete` after setup.            |
+| `POST /v1/server-credential`                | `{}`                                                | `202` and the credential rotation job; does not return the token.                             |
+| `GET /v1/network`                           | —                                                   | Network settings, addresses, discovery, certificate, and a pending change.                    |
+| `GET /v1/network/interfaces`                | —                                                   | Host interfaces and the recommended local address.                                            |
+| `POST /v1/network/cancel`                   | `{}`                                                | Restores the settings of a change that waits for confirmation.                                |
+| `POST /v1/network/reset`                    | `{"address", "port", "loopbackOnly"}`, all optional | `202` and a job that turns off remote access. With `loopbackOnly`, omit the address and port. |
 
 The Supervisor refuses unknown fields, a body larger than 16 KiB, a media
 type other than `application/json`, and more than 16 concurrent requests.
@@ -394,14 +394,14 @@ change also checks each real route. A check requests
 `GET /api/v1/system/identity` and requires `200` and the installation ID that
 the Server reports through loopback.
 
-| Route           | Check                                                                                                     | Gate                     |
-| --------------- | --------------------------------------------------------------------------------------------------------- | ------------------------ |
-| Local           | The local origin, connected to the local address; if a hostname is configured, also through the host name service (including mDNS). | Yes |
-| Host only       | The recovery origin through loopback when no other routes are configured.                                  | Yes                      |
-| Managed proxy   | The Studio origin, connected to the first proxy address, with a certificate trusted by the system roots.  | Yes, for up to 3 minutes |
-| Managed, public | The Studio origin through DNS. Many routers do not loop a public address back, so a failure is a warning. | No                       |
-| Tunnel          | The Studio origin through DNS and the Cloudflare edge.                                                    | Yes, for up to 3 minutes |
-| External proxy  | The upstream binding, then the Studio origin through DNS.                                                 | Yes                      |
+| Route           | Check                                                                                                                               | Gate                     |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| Local           | The local origin, connected to the local address; if a hostname is configured, also through the host name service (including mDNS). | Yes                      |
+| Host only       | The recovery origin through loopback when no other routes are configured.                                                           | Yes                      |
+| Managed proxy   | The Studio origin, connected to the first proxy address, with a certificate trusted by the system roots.                            | Yes, for up to 3 minutes |
+| Managed, public | The Studio origin through DNS. Many routers do not loop a public address back, so a failure is a warning.                           | No                       |
+| Tunnel          | The Studio origin through DNS and the Cloudflare edge.                                                                              | Yes, for up to 3 minutes |
+| External proxy  | The upstream binding, then the Studio origin through DNS.                                                                           | Yes                      |
 
 Route checks send no credentials or cookies, follow no redirects, read at
 most 64 KiB, and time out after 10 seconds. They refuse unspecified,
@@ -653,19 +653,19 @@ ten minutes. Logs go to the journal with `TC_` fields, for example
 `tilecast-admin` talks only to the management socket. It writes data to
 stdout and progress to stderr. `--json` renders data as JSON.
 
-| Command                                  | Action                                                                                                                  |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `status`                                 | Overview and open issues.                                                                                               |
-| `doctor`                                 | All diagnostic checks.                                                                                                  |
-| `logs [server\|postgres] [-f] [-n N]`    | Service output.                                                                                                         |
-| `start`, `stop`, `restart [service...]`  | Service actions. `stop` and `restart` ask for confirmation and require `--yes` without a terminal.                      |
-| `repair`                                 | Reconcile the desired generation and wait for readiness. Asks for confirmation and requires `--yes` without a terminal. |
-| `jobs [id]`                              | Job history or one job.                                                                                                 |
-| `setup-code`                             | Issue a new first-run setup code. Asks for confirmation; requires `--yes` without a terminal.                           |
-| `rotate-server-credential`               | Replace the restricted Server token and recreate the Server.                                                            |
-| `network [status]`                       | Studio address, Player addresses, remote access, discovery, certificate, and a pending change.                          |
-| `network interfaces`                     | Host interfaces and the recommended local address.                                                                      |
-| `network cancel`                         | Undo a network change that waits for confirmation.                                                                      |
+| Command                                                                     | Action                                                                                                                                        |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `status`                                                                    | Overview and open issues.                                                                                                                     |
+| `doctor`                                                                    | All diagnostic checks.                                                                                                                        |
+| `logs [server\|postgres] [-f] [-n N]`                                       | Service output.                                                                                                                               |
+| `start`, `stop`, `restart [service...]`                                     | Service actions. `stop` and `restart` ask for confirmation and require `--yes` without a terminal.                                            |
+| `repair`                                                                    | Reconcile the desired generation and wait for readiness. Asks for confirmation and requires `--yes` without a terminal.                       |
+| `jobs [id]`                                                                 | Job history or one job.                                                                                                                       |
+| `setup-code`                                                                | Issue a new first-run setup code. Asks for confirmation; requires `--yes` without a terminal.                                                 |
+| `rotate-server-credential`                                                  | Replace the restricted Server token and recreate the Server.                                                                                  |
+| `network [status]`                                                          | Studio address, Player addresses, remote access, discovery, certificate, and a pending change.                                                |
+| `network interfaces`                                                        | Host interfaces and the recommended local address.                                                                                            |
+| `network cancel`                                                            | Undo a network change that waits for confirmation.                                                                                            |
 | `network reset [--address A] [--port P]` or `network reset --loopback-only` | Turn off remote access, remove the tunnel token, and keep or set one local address, or keep only the recovery binding. Asks for confirmation. |
 
 Exit codes: `0` success, `1` failure, `2` usage or missing confirmation, `3`

@@ -13718,7 +13718,10 @@ export interface operations {
   };
   installEdgeScript: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Select the configured local Player origin or the public origin. */
+        network?: "local" | "public";
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -13733,6 +13736,20 @@ export interface operations {
         content: {
           "text/x-shellscript": string;
         };
+      };
+      /** @description Invalid network selection */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No local Player origin is configured */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Installation rate limit exceeded */
       429: {
