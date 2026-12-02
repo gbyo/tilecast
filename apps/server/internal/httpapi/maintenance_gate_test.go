@@ -40,6 +40,13 @@ func TestMaintenanceGateFencesMutationsButNotReadsOrPlayers(t *testing.T) {
 		{http.MethodPost, "/api/v1/pairing-sessions", "", http.StatusServiceUnavailable},
 		{http.MethodPost, "/api/v1/auth/login", "", http.StatusNoContent},
 		{http.MethodPost, "/api/v1/player/heartbeat", "Bearer tc_device_abc.def", http.StatusNoContent},
+		{http.MethodPost, "/api/v1/player/commands/id/acknowledge", "Bearer tc_device_abc.def", http.StatusNoContent},
+		{http.MethodPost, "/api/v1/player/commands/id/result", "Bearer tc_device_abc.def", http.StatusNoContent},
+		{http.MethodPost, "/api/v1/player/update-deployments/id/status", "Bearer tc_device_abc.def", http.StatusNoContent},
+		{http.MethodPost, "/api/v1/player/pairing-sessions", "Bearer tc_device_abc.def", http.StatusServiceUnavailable},
+		{http.MethodGet, "/api/v1/player/pairing-sessions/id", "Pairing secret", http.StatusServiceUnavailable},
+		{http.MethodPost, "/api/v1/player/enroll", "Bearer tc_device_abc.def", http.StatusServiceUnavailable},
+		{http.MethodPost, "/api/v1/playlists", "Bearer tc_device_abc.def", http.StatusServiceUnavailable},
 		{http.MethodPost, "/api/v1/devices/enroll", "Pairing secret", http.StatusServiceUnavailable},
 	}
 	for _, r := range cases {

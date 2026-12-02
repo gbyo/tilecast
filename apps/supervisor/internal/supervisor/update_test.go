@@ -558,7 +558,7 @@ func TestFailureAfterTheCommitDecisionRollsForward(t *testing.T) {
 	if job.Error == nil || job.Error.Code != "commit_incomplete" {
 		t.Fatalf("update = %+v", job.Error)
 	}
-	if h.maint.RestoreCount() != 0 {
+	if h.maint.RestoreCount() != 0 || h.maint.CurrentSchema() != 101 {
 		t.Fatalf("a committed update restored its recovery point %d times", h.maint.RestoreCount())
 	}
 	pending, err := h.Supervisor.PendingUpdate()
@@ -582,5 +582,17 @@ func TestFailureAfterTheCommitDecisionRollsForward(t *testing.T) {
 	}
 	if pending, _ := h.Supervisor.PendingUpdate(); pending != nil {
 		t.Fatalf("the transaction remained after the commit: %+v", pending)
+	}
+}
+
+func TestCandidateWithoutImageDigestRollsBack(t *testing.T) {
+	h := newUpdateHarness(t)
+	h.Engine.OmitServerDigest = true
+	job := h.install(t)
+	if job.Status != state.JobFailed || job.Error == nil || job.Error.Code != "build_identity_mismatch" {
+		t.Fatalf("update = %+v", job)
+	}
+	if h.maint.RestoreCount() != 1 || !job.Reached(supervisor.CheckpointUpdateRolledBack) {
+		t.Fatal("the unverifiable candidate must be rolled back while fenced")
 	}
 }

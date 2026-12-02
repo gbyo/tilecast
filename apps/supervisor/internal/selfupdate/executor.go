@@ -155,11 +155,22 @@ func (e *Executor) Execute(ctx context.Context) error {
 		if result == ResultSucceeded {
 			e.Dir.Prune(request.Candidate.File, request.Previous.File)
 		}
+		// A failed rollback remains actionable; retain its request and state copy.
+		if result == ResultRollbackFailed {
+			return nil
+		}
 		return e.Dir.RemoveRequest()
 	}
-	for _, p := range []Package{request.Candidate, request.Previous} {
+	packages := []Package{request.Candidate, request.Previous}
+	if request.Phase == "rolling-back" {
+		packages = []Package{request.Previous}
+	}
+	for _, p := range packages {
 		if err := CheckPackage(ctx, e.Host, e.Dir, p); err != nil {
 			e.Logger.Error("a retained package does not verify", "file", p.File, "error", err)
+			if request.Phase != "" {
+				return finish(ResultRollbackFailed, "package_invalid", "A package needed to finish recovery did not verify: "+err.Error())
+			}
 			return finish(ResultRolledBack, "package_invalid", "A package did not verify, so nothing was installed: "+err.Error())
 		}
 	}
@@ -246,19 +257,23 @@ func (e *Executor) install(ctx context.Context, p Package) error {
 
 func (e *Executor) rollback(ctx context.Context, request *Request, backup string, finish func(string, string, string) error, code, message string) error {
 	request.Phase = "rolling-back"
-	_ = e.Dir.WriteRequest(*request)
-	_, _ = e.Host.Run(ctx, "systemctl", append([]string{"stop"}, units...)...)
+	if err := e.Dir.WriteRequest(*request); err != nil {
+		return err
+	}
+	if _, err := e.Host.Run(ctx, "systemctl", append([]string{"stop"}, units...)...); err != nil {
+		return finish(ResultRollbackFailed, code, message+" The Supervisor could not be stopped for state recovery.")
+	}
+	// dpkg postinst can start the service. Restore its state before the
+	// previous binary has any opportunity to open the database.
+	if e.StateFile != "" {
+		if err := copyFile(backup, e.StateFile); err != nil {
+			e.Logger.Error("restore the Supervisor state", "error", err)
+			return finish(ResultRollbackFailed, code, message+" The saved Supervisor state could not be restored. The backup is kept.")
+		}
+	}
 	if err := e.install(ctx, request.Previous); err != nil {
 		e.Logger.Error("the previous package did not install", "error", err)
-		e.startUnits(ctx)
 		return finish(ResultRollbackFailed, code, message+" The previous package could not be reinstalled. Both packages are kept in "+string(e.Dir)+".")
-	}
-	if e.StateFile != "" {
-		if _, err := os.Stat(backup); err == nil {
-			if err := copyFile(backup, e.StateFile); err != nil {
-				e.Logger.Error("restore the Supervisor state", "error", err)
-			}
-		}
 	}
 	e.startUnits(ctx)
 	if err := e.waitHealthy(ctx, request.Previous.Version, 0); err != nil {

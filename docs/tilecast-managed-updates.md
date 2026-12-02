@@ -26,9 +26,11 @@ changes and background work. Tilecast checks its health and identity before
 it removes the fence. Players can continue to play downloaded content during
 the outage. New content and commands need a connection to the Server.
 
-If the candidate fails, the Supervisor restores the previous release and
-the recovery point. Reports from Players during the update can be lost.
-Do not start a different update if recovery is incomplete.
+If the candidate fails before the commit decision, the Supervisor restores
+the previous release and the recovery point. Reports from Players during
+the update can be lost. After the commit decision, recovery completes the
+new release without restoring the old data. Do not start a different
+update if recovery is incomplete.
 
 On the host, use these commands when Studio is not available:
 
@@ -90,6 +92,13 @@ OpenSSH client. Open the Backups panel in Studio and set up off-site copies.
 - For a local destination, mount the separate disk first. A local
   administrator must approve its directory with
   `sudo tilecast-admin backup root approve DIRECTORY`.
+  The packaged service permits writes to the optional dedicated mount
+  `/mnt/tilecast-backups`. Mount it before the Supervisor starts.
+  For a different directory, use `sudo systemctl edit tilecast-supervisor`
+  to add a drop-in with `[Service]` and `ReadWritePaths=/absolute/backup/path`.
+  Use the exact mounted directory, not its parent or the file system root.
+  Restart the Supervisor before approving the directory. Approval tests
+  write access inside the service sandbox. Keep `ProtectSystem=strict`.
 - For SFTP, authorize the Supervisor public key on the backup server.
   Compare the displayed host-key fingerprint with the value from the
   backup server administrator before you confirm it.

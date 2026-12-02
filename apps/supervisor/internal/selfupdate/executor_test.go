@@ -30,6 +30,8 @@ type fakeHost struct {
 	// healthy reports the running Supervisor version; empty is down.
 	healthy func(installed string) (string, int, error)
 	fields  map[string][3]string
+	// beforeInstall simulates a package post-install script opening state.
+	beforeInstall func(string) error
 }
 
 func (h *fakeHost) Run(_ context.Context, name string, args ...string) ([]byte, error) {
@@ -56,6 +58,11 @@ func (h *fakeHost) Run(_ context.Context, name string, args ...string) ([]byte, 
 		fields := h.fields[file]
 		if fields[1] == h.failInstall {
 			return []byte("dpkg: error processing package tilecast-supervisor (--install):\n subprocess installed post-installation script returned error exit status 1"), errors.New("exit status 1")
+		}
+		if h.beforeInstall != nil {
+			if err := h.beforeInstall(fields[1]); err != nil {
+				return nil, err
+			}
 		}
 		h.installed = fields[1]
 		return nil, nil
@@ -173,6 +180,10 @@ func TestExecutorReportsAFailedRollback(t *testing.T) {
 	if result.Result != ResultRollbackFailed {
 		t.Fatalf("result = %+v", result)
 	}
+	pending, err := executor.Dir.ReadRequest()
+	if err != nil || pending == nil || pending.Phase != "rolling-back" {
+		t.Fatalf("rollback request = %+v, error = %v", pending, err)
+	}
 }
 
 func TestExecutorRefusesAPackageThatDoesNotVerify(t *testing.T) {
@@ -249,5 +260,32 @@ func TestRequestRefusesUnsafeFiles(t *testing.T) {
 	_ = dir
 	if DebianVersion("0.28.0-beta.2") != "0.28.0~beta.2" {
 		t.Fatal("a beta must sort before its stable release")
+	}
+}
+
+func TestRollbackRestoresStateBeforePackageCanStartService(t *testing.T) {
+	executor, host, request := setup(t)
+	host.beforeInstall = func(version string) error {
+		if version == request.Candidate.DebianVersion {
+			return os.WriteFile(executor.StateFile, []byte("new schema"), 0o600)
+		}
+		data, err := os.ReadFile(executor.StateFile)
+		if err != nil || string(data) != "state before" {
+			return fmt.Errorf("old service opened wrong state: %q, %v", data, err)
+		}
+		return nil
+	}
+	host.healthy = func(installed string) (string, int, error) {
+		if installed == request.Candidate.DebianVersion {
+			return "", 0, errors.New("not ready")
+		}
+		return request.Previous.Version, 1, nil
+	}
+	if err := executor.Execute(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	result, err := executor.Dir.ReadResult()
+	if err != nil || result == nil || result.Result != ResultRolledBack {
+		t.Fatalf("result = %+v, %v", result, err)
 	}
 }

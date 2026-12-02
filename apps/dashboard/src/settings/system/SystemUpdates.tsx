@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -20,7 +20,6 @@ import {
   setManagedUpdatePolicy,
   updateManagedSupervisor,
   type ManagedAvailableRelease,
-  type ManagedJob,
   type ManagedUpdatePlan,
   type ManagedUpdateResult,
   type ManagedUpdates as ManagedUpdatesView,
@@ -73,6 +72,7 @@ import {
 } from "./shared";
 import { useReleaseFacts } from "./SystemOverview";
 import { useMaintenanceOperation } from "./useOperation";
+import { stageOf, stages } from "./updateStages";
 
 type T = TFunction<"system">;
 
@@ -416,14 +416,17 @@ function UpdateDialog({
   const { t } = useTranslation("system");
   const auth = useAuth();
   const [password, setPassword] = useState("");
-  const plan = useMutation({
-    mutationFn: () =>
+  // Planning is read-only, although the endpoint uses POST with CSRF.
+  // Never reuse a prior preflight or refetch it in the background.
+  const plan = useQuery({
+    queryKey: [...installationKeys.updates, "plan", release.version],
+    queryFn: () =>
       planManagedUpdate(release.version, auth.status?.csrfToken ?? ""),
     retry: false,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
-  const { mutate } = plan;
-  // The plan runs once when the dialog opens; it changes nothing.
-  useEffect(() => mutate(), [mutate]);
   const result: ManagedUpdatePlan | undefined = plan.data;
   return (
     <Dialog open onOpenChange={(open) => (!open ? onClose() : undefined)}>
@@ -452,7 +455,8 @@ function UpdateDialog({
             id="install-update"
             onSubmit={(event) => {
               event.preventDefault();
-              if (password) onInstall(password);
+              if (password && result.installable && !plan.isFetching)
+                onInstall(password);
             }}
           >
             <Field>
@@ -482,7 +486,7 @@ function UpdateDialog({
           <Button
             type="submit"
             form="install-update"
-            disabled={!result?.installable || !password || pending}
+            disabled={!result?.installable || plan.isFetching || !password || pending}
           >
             {pending ? t("updates.starting") : t("updates.install")}
           </Button>
@@ -515,12 +519,13 @@ const serviceNames = ["server", "postgres", "proxy", "tunnel"] as const;
 
 function PlanChecks({ plan }: { plan: ManagedUpdatePlan }) {
   const { t } = useTranslation("system");
+  const locale = useFormatLocale();
   return (
     <div className="grid gap-2">
       {plan.recoveryEstimateBytes > 0 ? (
         <p className="text-sm">
           {t("updates.recoveryEstimate", {
-            size: formatBytes(plan.recoveryEstimateBytes),
+            size: formatBytes(plan.recoveryEstimateBytes, locale),
           })}
         </p>
       ) : null}
@@ -538,13 +543,25 @@ function PlanChecks({ plan }: { plan: ManagedUpdatePlan }) {
         className="grid gap-1.5 text-sm"
         aria-label={t("updates.checksLabel")}
       >
-        {plan.checks.map((check, index) => {
+        {Array.from(
+          new Map(
+            plan.checks.map(
+              (check) =>
+                [
+                  JSON.stringify([
+                    check.id,
+                    check.code,
+                    check.status,
+                    check.detail,
+                  ]),
+                  check,
+                ] as const,
+            ),
+          ),
+        ).map(([key, check]) => {
           const id = planCheckIds.find((known) => known === check.id);
           return (
-            <li
-              key={`${check.id}-${check.code ?? ""}-${index}`}
-              className="grid gap-0.5"
-            >
+            <li key={key} className="grid gap-0.5">
               <StatusText tone={checkTone[check.status]}>
                 {id ? t(`updates.checks.${id}`) : check.id}
               </StatusText>
@@ -559,35 +576,6 @@ function PlanChecks({ plan }: { plan: ManagedUpdatePlan }) {
       </ul>
     </div>
   );
-}
-
-const stages = [
-  "checking-compatibility",
-  "verifying-release",
-  "downloading-update",
-  "creating-backup",
-  "verifying-backup",
-  "installing-update",
-  "checking-health",
-  "completing-update",
-] as const;
-
-type Stage = (typeof stages)[number] | "restoring-previous-version";
-
-/** Maps a job phase to a stage. Reconcile steps belong to installing. */
-export function stageOf(job: Pick<ManagedJob, "phase">): Stage | undefined {
-  switch (job.phase) {
-    case "render":
-    case "apply":
-    case "verify":
-      return "installing-update";
-    case "verify-routes":
-      return "checking-health";
-    case "rollback":
-    case "restoring-previous-version":
-      return "restoring-previous-version";
-  }
-  return stages.find((stage) => stage === job.phase);
 }
 
 /**
@@ -677,6 +665,7 @@ function PendingUpdate({
   );
   const [password, setPassword] = useState("");
   const failed = pending.phase === "rollback-failed";
+  const committing = pending.phase === "committing";
   return (
     <div className="grid gap-3 rounded-lg border p-4">
       <p className="font-medium">
@@ -698,7 +687,7 @@ function PendingUpdate({
           }}
         >
           <p className="text-sm text-muted-foreground">
-            {t("updates.recoverHint")}
+            {t(committing ? "updates.reconnecting" : "updates.recoverHint")}
           </p>
           <Field>
             <FieldLabel htmlFor="recover-password">
@@ -717,7 +706,7 @@ function PendingUpdate({
             className="w-fit"
             disabled={!password || recover.pending}
           >
-            {t("updates.recover")}
+            {t(committing ? "updates.stages.completing-update" : "updates.recover")}
           </Button>
           <p className="text-xs text-muted-foreground">
             {t("updates.recoverLocal")}
@@ -1032,7 +1021,7 @@ function SupervisorUpdate({
               <p className="font-medium">
                 {t("updates.supervisor.available", {
                   version: available.version,
-                  size: formatBytes(available.sizeBytes),
+                  size: formatBytes(available.sizeBytes, locale),
                 })}
               </p>
               <p className="text-sm text-muted-foreground">
@@ -1069,7 +1058,19 @@ function SupervisorUpdate({
             </AlertDescription>
           </Alert>
         ) : null}
-        {operation.jobId ? <WatchedJob id={operation.jobId} /> : null}
+        {operation.jobId ? (
+          <div className="grid gap-2">
+            <WatchedJob id={operation.jobId} />
+            <Button
+              variant="ghost"
+              size="sm"
+              className="w-fit"
+              onClick={operation.dismiss}
+            >
+              {t("updates.dismiss")}
+            </Button>
+          </div>
+        ) : null}
       </div>
     </SystemSection>
   );

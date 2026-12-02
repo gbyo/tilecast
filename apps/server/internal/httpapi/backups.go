@@ -53,13 +53,20 @@ func (s *server) maintenanceGate(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
+		path := r.URL.Path
+		// Pairing polling can consume an approval and issue enrollment
+		// credentials even though its HTTP method is GET.
+		if strings.HasPrefix(path, "/api/v1/player/pairing-sessions/") {
+			w.Header().Set("Retry-After", "30")
+			writeError(w, http.StatusServiceUnavailable, "maintenance_in_progress", "Tilecast is finishing an update. Changes are paused until it completes.")
+			return
+		}
 		switch r.Method {
 		case http.MethodGet, http.MethodHead, http.MethodOptions:
 			next.ServeHTTP(w, r)
 			return
 		}
-		path := r.URL.Path
-		if !strings.HasPrefix(path, "/api/") || maintenanceAllowed[path] || isDeviceCredential(r) {
+		if !strings.HasPrefix(path, "/api/") || maintenanceAllowed[path] || isMaintenancePlayerWrite(r) {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -68,10 +75,24 @@ func (s *server) maintenanceGate(next http.Handler) http.Handler {
 	})
 }
 
-// isDeviceCredential reports a paired Player request. The credential is
-// verified by the route; this only selects the gate rule.
-func isDeviceCredential(r *http.Request) bool {
-	return strings.HasPrefix(r.Header.Get("Authorization"), "Bearer tc_device_")
+// isMaintenancePlayerWrite admits only the operational write routes that
+// require a permanent Player credential. The route authenticates it.
+func isMaintenancePlayerWrite(r *http.Request) bool {
+	if r.Method != http.MethodPost || !strings.HasPrefix(r.Header.Get("Authorization"), "Bearer tc_device_") {
+		return false
+	}
+	path := strings.Split(strings.TrimPrefix(r.URL.Path, "/api/v1/player/"), "/")
+	if !strings.HasPrefix(r.URL.Path, "/api/v1/player/") {
+		return false
+	}
+	if len(path) == 1 {
+		return path[0] == "heartbeat"
+	}
+	if len(path) != 3 || path[1] == "" {
+		return false
+	}
+	return (path[0] == "commands" && (path[2] == "acknowledge" || path[2] == "result")) ||
+		(path[0] == "update-deployments" && path[2] == "status")
 }
 
 // blockDuringBackup rejects operations that would mutate Tilecast-managed

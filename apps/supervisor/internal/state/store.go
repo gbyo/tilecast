@@ -729,6 +729,20 @@ func (s *Store) Record(name string, value any) error {
 	})
 }
 
+// PutRecordAndDelete stores an outcome and removes its transaction atomically.
+func (s *Store) PutRecordAndDelete(name string, value any, remove string) error {
+	if !records[name] || !records[remove] || name == remove {
+		return fmt.Errorf("invalid record transition %q to %q", remove, name)
+	}
+	return s.db.Update(func(tx *bolt.Tx) error {
+		meta := tx.Bucket(bucketMeta)
+		if err := putJSON(meta, []byte("record/"+name), value); err != nil {
+			return err
+		}
+		return meta.Delete([]byte("record/" + remove))
+	})
+}
+
 // DeleteRecord removes a record. Removing a missing record succeeds.
 func (s *Store) DeleteRecord(name string) error {
 	if !records[name] {

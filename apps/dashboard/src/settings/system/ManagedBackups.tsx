@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useForm } from "react-hook-form";
+import { useForm, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { CloudUpload, KeyRound, ShieldCheck } from "lucide-react";
@@ -51,6 +51,7 @@ import {
   useInstallationStatus,
 } from "./shared";
 import { useMaintenanceOperation } from "./useOperation";
+import { confirmedSftpKey } from "./backupHostKey";
 
 type T = TFunction<"system">;
 
@@ -98,12 +99,11 @@ export function ManagedBackups({
 
 function OffsiteSection({ latestArchiveId }: { latestArchiveId?: string }) {
   const { t } = useTranslation("system");
-  const locale = useFormatLocale();
   const query = useQuery(installationQueries.offsite());
   const [editing, setEditing] = useState(false);
   const operation = useMaintenanceOperation(
     (
-      input: { kind: "copy" | "check" | "full" | "prune"; archiveId?: string },
+      input: OffsiteAction,
       csrf: string,
     ) => {
       switch (input.kind) {
@@ -129,7 +129,6 @@ function OffsiteSection({ latestArchiveId }: { latestArchiveId?: string }) {
     return <Loading label={t("backups.offsiteLoading")} />;
   }
   const view = query.data;
-  const status = view.status as OffsiteStatus;
   return (
     <section
       className="grid gap-4 rounded-xl border border-border p-4"
@@ -165,103 +164,13 @@ function OffsiteSection({ latestArchiveId }: { latestArchiveId?: string }) {
           </AlertDescription>
         </Alert>
       ) : null}
+      {!editing ? <OffsiteSummary view={view} /> : null}
       {view.configured && !editing ? (
-        <dl className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-[auto_1fr]">
-          <dt className="text-muted-foreground">{t("backups.destination")}</dt>
-          <dd className="break-all">{view.description}</dd>
-          <dt className="text-muted-foreground">{t("backups.retention")}</dt>
-          <dd>
-            {t("backups.retentionValue", {
-              daily: view.retention.keepDaily,
-              weekly: view.retention.keepWeekly,
-              monthly: view.retention.keepMonthly,
-            })}
-          </dd>
-          <dt className="text-muted-foreground">
-            {t("backups.automaticCopies")}
-          </dt>
-          <dd>{view.automaticCopies ? t("common.on") : t("common.off")}</dd>
-          <dt className="text-muted-foreground">{t("backups.lastCopy")}</dt>
-          <dd>
-            {status.lastCopy
-              ? t("backups.lastCopyValue", {
-                  time: formatDateTime(status.lastCopy.at, locale),
-                  added: formatBytes(status.lastCopy.addedBytes),
-                })
-              : t("backups.never")}
-          </dd>
-          <dt className="text-muted-foreground">{t("backups.lastCheck")}</dt>
-          <dd>
-            {status.lastCheck ? (
-              <StatusText tone={status.lastCheck.ok ? "success" : "danger"}>
-                {t(
-                  status.lastCheck.full
-                    ? "backups.lastCheckFull"
-                    : "backups.lastCheckMetadata",
-                  {
-                    time: formatDateTime(status.lastCheck.at, locale),
-                  },
-                )}
-              </StatusText>
-            ) : (
-              t("backups.never")
-            )}
-          </dd>
-        </dl>
-      ) : null}
-      {view.sameDisk && !editing ? (
-        <Alert>
-          <AlertDescription>{t("backups.sameDisk")}</AlertDescription>
-        </Alert>
-      ) : null}
-      {status.lastFailure && !editing ? (
-        <Alert variant="destructive">
-          <AlertTitle>{t("backups.lastFailure")}</AlertTitle>
-          <AlertDescription>
-            {offsiteError(
-              t,
-              status.lastFailure.code,
-              status.lastFailure.message,
-            )}
-          </AlertDescription>
-        </Alert>
-      ) : null}
-      {view.configured && !editing ? (
-        <div className="flex flex-wrap gap-2">
-          <Button
-            size="sm"
-            disabled={!latestArchiveId || operation.pending}
-            onClick={() =>
-              operation.run({ kind: "copy", archiveId: latestArchiveId })
-            }
-          >
-            {t("backups.copyLatest")}
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={operation.pending}
-            onClick={() => operation.run({ kind: "check" })}
-          >
-            {t("backups.checkMetadata")}
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={operation.pending}
-            onClick={() => operation.run({ kind: "full" })}
-          >
-            {t("backups.checkFull")}
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={operation.pending}
-            onClick={() => operation.run({ kind: "prune" })}
-          >
-            {t("backups.prune")}
-          </Button>
-        </div>
+        <OffsiteActions
+          latestArchiveId={latestArchiveId}
+          pending={operation.pending}
+          run={operation.run}
+        />
       ) : null}
       {operation.error ? (
         <Alert variant="destructive">
@@ -288,6 +197,133 @@ function OffsiteSection({ latestArchiveId }: { latestArchiveId?: string }) {
       ) : null}
       {view.configured && !editing ? <Snapshots /> : null}
     </section>
+  );
+}
+
+function OffsiteSummary({ view }: { view: ManagedOffsite }) {
+  const { t } = useTranslation("system");
+  const locale = useFormatLocale();
+  const status = view.status as OffsiteStatus;
+  return (
+    <>
+      {view.configured ? (
+        <dl className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-[auto_1fr]">
+          <dt className="text-muted-foreground">{t("backups.destination")}</dt>
+          <dd className="break-all">{view.description}</dd>
+          <dt className="text-muted-foreground">{t("backups.retention")}</dt>
+          <dd>
+            {t("backups.retentionValue", {
+              daily: view.retention.keepDaily,
+              weekly: view.retention.keepWeekly,
+              monthly: view.retention.keepMonthly,
+            })}
+          </dd>
+          <dt className="text-muted-foreground">
+            {t("backups.automaticCopies")}
+          </dt>
+          <dd>{view.automaticCopies ? t("common.on") : t("common.off")}</dd>
+          <dt className="text-muted-foreground">{t("backups.lastCopy")}</dt>
+          <dd>
+            {status.lastCopy
+              ? t("backups.lastCopyValue", {
+                  time: formatDateTime(status.lastCopy.at, locale),
+                  added: formatBytes(status.lastCopy.addedBytes, locale),
+                })
+              : t("backups.never")}
+          </dd>
+          <dt className="text-muted-foreground">{t("backups.lastCheck")}</dt>
+          <dd>
+            {status.lastCheck ? (
+              <StatusText tone={status.lastCheck.ok ? "success" : "danger"}>
+                {t(
+                  !status.lastCheck.ok
+                    ? "backups.lastFailure"
+                    : status.lastCheck.full
+                      ? "backups.lastCheckFull"
+                      : "backups.lastCheckMetadata",
+                  {
+                    time: formatDateTime(status.lastCheck.at, locale),
+                  },
+                )}
+              </StatusText>
+            ) : (
+              t("backups.never")
+            )}
+          </dd>
+        </dl>
+      ) : null}
+      {view.sameDisk ? (
+        <Alert>
+          <AlertDescription>{t("backups.sameDisk")}</AlertDescription>
+        </Alert>
+      ) : null}
+      {status.lastFailure ? (
+        <Alert variant="destructive">
+          <AlertTitle>{t("backups.lastFailure")}</AlertTitle>
+          <AlertDescription>
+            {offsiteError(
+              t,
+              status.lastFailure.code,
+              status.lastFailure.message,
+            )}
+          </AlertDescription>
+        </Alert>
+      ) : null}
+    </>
+  );
+}
+
+type OffsiteAction = {
+  kind: "copy" | "check" | "full" | "prune";
+  archiveId?: string;
+};
+
+function OffsiteActions({
+  latestArchiveId,
+  pending,
+  run,
+}: {
+  latestArchiveId?: string;
+  pending: boolean;
+  run: (input: OffsiteAction) => void;
+}) {
+  const { t } = useTranslation("system");
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button
+        size="sm"
+        disabled={!latestArchiveId || pending}
+        onClick={() =>
+          run({ kind: "copy", archiveId: latestArchiveId })
+        }
+      >
+        {t("backups.copyLatest")}
+      </Button>
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={pending}
+        onClick={() => run({ kind: "check" })}
+      >
+        {t("backups.checkMetadata")}
+      </Button>
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={pending}
+        onClick={() => run({ kind: "full" })}
+      >
+        {t("backups.checkFull")}
+      </Button>
+      <Button
+        size="sm"
+        variant="ghost"
+        disabled={pending}
+        onClick={() => run({ kind: "prune" })}
+      >
+        {t("backups.prune")}
+      </Button>
+    </div>
   );
 }
 
@@ -422,6 +458,7 @@ function DestinationForm({
   const destination = view.destination;
   const [hostKey, setHostKey] = useState<ManagedHostKey | undefined>();
   const [hostKeyConfirmed, setHostKeyConfirmed] = useState(false);
+  const [scannedEndpoint, setScannedEndpoint] = useState<string>();
   const form = useForm<DestinationValues, unknown, DestinationOutput>({
     resolver: zodResolver(makeDestinationSchema(t, view)),
     defaultValues: {
@@ -457,13 +494,13 @@ function DestinationForm({
     "offsite-configure",
   );
   const scan = useMutation({
-    mutationFn: () =>
-      scanManagedHostKey(
-        { host: form.getValues("host"), port: Number(form.getValues("port")) },
-        auth.status?.csrfToken ?? "",
-      ),
+    mutationFn: (endpoint: { host: string; port: number }) =>
+      scanManagedHostKey(endpoint, auth.status?.csrfToken ?? ""),
     retry: false,
-    onSuccess: (key) => {
+    onSuccess: (key, endpoint) => {
+      setScannedEndpoint(
+        `${endpoint.host.trim().toLowerCase()}:${endpoint.port}`,
+      );
       setHostKey(key);
       setHostKeyConfirmed(false);
       void client.invalidateQueries({ queryKey: installationKeys.offsite });
@@ -478,8 +515,22 @@ function DestinationForm({
   const errors = form.formState.errors;
   const existingHostKey =
     destination?.type === "sftp" ? destination.sftp?.hostKey : undefined;
-  const sftpKeyReady =
-    Boolean(existingHostKey) || (hostKey && hostKeyConfirmed);
+  const endpoint = `${form
+    .watch("host")
+    .trim()
+    .toLowerCase()}:${Number(form.watch("port"))}`;
+  const existingEndpoint = destination?.sftp
+    ? `${destination.sftp.host.toLowerCase()}:${destination.sftp.port}`
+    : undefined;
+  const confirmedKey = confirmedSftpKey({
+    endpoint,
+    existingEndpoint,
+    existingHostKey,
+    scannedEndpoint,
+    scannedKey: hostKey,
+    confirmed: hostKeyConfirmed,
+  });
+  const sftpKeyReady = Boolean(confirmedKey) && !scan.isPending && !scan.error;
   const submit = form.handleSubmit((values) => {
     if (values.type === "sftp" && !sftpKeyReady) return;
     const change: ManagedOffsiteChange = {
@@ -497,7 +548,7 @@ function DestinationForm({
                   port: values.port,
                   user: values.user,
                   path: values.path,
-                  hostKey: hostKey?.authorizedKey ?? existingHostKey ?? "",
+                  hostKey: confirmedKey ?? "",
                 },
               }
             : {
@@ -560,353 +611,46 @@ function DestinationForm({
           </FieldDescription>
         </Field>
         {type === "local" ? (
-          view.approvedRoots.length === 0 ? (
-            <Alert>
-              <AlertTitle>{t("backups.form.noRootsTitle")}</AlertTitle>
-              <AlertDescription className="grid gap-2">
-                {t("backups.form.noRoots")}
-                <HostCommand command="sudo tilecast-admin backup root approve /mnt/backup" />
-              </AlertDescription>
-            </Alert>
-          ) : (
-            <>
-              <Field data-invalid={Boolean(errors.root)}>
-                <FieldLabel htmlFor="offsite-root">
-                  {t("backups.form.root")}
-                </FieldLabel>
-                <NativeSelect id="offsite-root" {...form.register("root")}>
-                  {view.approvedRoots.map((root) => (
-                    <NativeSelectOption key={root} value={root}>
-                      {root}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
-                <FieldDescription>
-                  {t("backups.form.rootHint")}
-                </FieldDescription>
-                <FieldError>{errors.root?.message}</FieldError>
-              </Field>
-              <Field data-invalid={Boolean(errors.directory)}>
-                <FieldLabel htmlFor="offsite-directory">
-                  {t("backups.form.directory")}
-                </FieldLabel>
-                <Input id="offsite-directory" {...form.register("directory")} />
-                <FieldError>{errors.directory?.message}</FieldError>
-              </Field>
-            </>
-          )
+          <LocalDestinationFields form={form} view={view} />
         ) : null}
         {type === "sftp" ? (
-          <>
-            <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
-              <Field data-invalid={Boolean(errors.host)}>
-                <FieldLabel htmlFor="offsite-host">
-                  {t("backups.form.host")}
-                </FieldLabel>
-                <Input
-                  id="offsite-host"
-                  autoComplete="off"
-                  {...form.register("host")}
-                />
-                <FieldError>{errors.host?.message}</FieldError>
-              </Field>
-              <Field data-invalid={Boolean(errors.port)}>
-                <FieldLabel htmlFor="offsite-port">
-                  {t("backups.form.port")}
-                </FieldLabel>
-                <Input
-                  id="offsite-port"
-                  inputMode="numeric"
-                  {...form.register("port")}
-                />
-              </Field>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field data-invalid={Boolean(errors.user)}>
-                <FieldLabel htmlFor="offsite-user">
-                  {t("backups.form.user")}
-                </FieldLabel>
-                <Input
-                  id="offsite-user"
-                  autoComplete="off"
-                  {...form.register("user")}
-                />
-                <FieldError>{errors.user?.message}</FieldError>
-              </Field>
-              <Field data-invalid={Boolean(errors.path)}>
-                <FieldLabel htmlFor="offsite-path">
-                  {t("backups.form.path")}
-                </FieldLabel>
-                <Input id="offsite-path" {...form.register("path")} />
-                <FieldError>{errors.path?.message}</FieldError>
-              </Field>
-            </div>
-            <div className="grid gap-3 rounded-lg bg-muted/40 p-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <KeyRound aria-hidden="true" className="size-4" />
-                <p className="text-sm font-medium">
-                  {t("backups.form.hostKeyTitle")}
-                </p>
-              </div>
-              <p className="text-sm text-muted-foreground">
-                {t("backups.form.hostKeyHint")}
-              </p>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="w-fit"
-                disabled={scan.isPending || !form.watch("host")}
-                onClick={() => scan.mutate()}
-              >
-                {t("backups.form.fetchHostKey")}
-              </Button>
-              {scan.error ? (
-                <Alert variant="destructive">
-                  <AlertDescription>
-                    {apiErrorMessage(scan.error)}
-                  </AlertDescription>
-                </Alert>
-              ) : null}
-              {hostKey ? (
-                <div className="grid gap-2 text-sm">
-                  <p>
-                    {t("backups.form.fingerprint")}{" "}
-                    <code className="break-all font-mono text-xs">
-                      {hostKey.fingerprint}
-                    </code>
-                  </p>
-                  <label className="flex items-start gap-2">
-                    <Checkbox
-                      checked={hostKeyConfirmed}
-                      onCheckedChange={(checked) =>
-                        setHostKeyConfirmed(checked === true)
-                      }
-                    />
-                    <span>{t("backups.form.confirmFingerprint")}</span>
-                  </label>
-                </div>
-              ) : existingHostKey ? (
-                <p className="text-sm">
-                  {t("backups.form.confirmedFingerprint")}{" "}
-                  <code className="break-all font-mono text-xs">
-                    {view.hostKeyFingerprint}
-                  </code>
-                </p>
-              ) : null}
-              {view.publicKey ? (
-                <div className="grid gap-1 text-sm">
-                  <p>{t("backups.form.publicKey")}</p>
-                  <code className="block max-w-full overflow-x-auto rounded-md bg-muted px-3 py-2 font-mono text-xs">
-                    {view.publicKey}
-                  </code>
-                </div>
-              ) : null}
-            </div>
-          </>
+          <SftpDestinationFields
+            form={form}
+            view={view}
+            hostKey={hostKey}
+            hostKeyConfirmed={hostKeyConfirmed}
+            scannedEndpoint={scannedEndpoint}
+            endpoint={endpoint}
+            existingHostKey={existingHostKey}
+            existingEndpoint={existingEndpoint}
+            scanning={scan.isPending}
+            scanError={scan.error}
+            onConfirm={setHostKeyConfirmed}
+            onScan={() => {
+              setHostKeyConfirmed(false);
+              scan.mutate({
+                host: form.getValues("host"),
+                port: Number(form.getValues("port")),
+              });
+            }}
+          />
         ) : null}
         {type === "s3" ? (
-          <>
-            <Field data-invalid={Boolean(errors.endpoint)}>
-              <FieldLabel htmlFor="offsite-endpoint">
-                {t("backups.form.endpoint")}
-              </FieldLabel>
-              <Input
-                id="offsite-endpoint"
-                placeholder="https://s3.example.com"
-                {...form.register("endpoint")}
-              />
-              <FieldError>{errors.endpoint?.message}</FieldError>
-            </Field>
-            <Field data-invalid={Boolean(errors.bucket)}>
-              <FieldLabel htmlFor="offsite-bucket">
-                {t("backups.form.bucket")}
-              </FieldLabel>
-              <Input id="offsite-bucket" {...form.register("bucket")} />
-              <FieldError>{errors.bucket?.message}</FieldError>
-            </Field>
-            <Collapsible>
-              <CollapsibleTrigger className="w-fit text-sm font-medium underline-offset-4 hover:underline focus-visible:underline">
-                {t("backups.form.more")}
-              </CollapsibleTrigger>
-              <CollapsibleContent className="mt-3 grid gap-4 sm:grid-cols-2">
-                <Field>
-                  <FieldLabel htmlFor="offsite-prefix">
-                    {t("backups.form.prefix")}
-                  </FieldLabel>
-                  <Input id="offsite-prefix" {...form.register("prefix")} />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="offsite-region">
-                    {t("backups.form.region")}
-                  </FieldLabel>
-                  <Input id="offsite-region" {...form.register("region")} />
-                </Field>
-              </CollapsibleContent>
-            </Collapsible>
-            {view.credentialsSet && destination?.type === "s3" ? (
-              <Field orientation="horizontal">
-                <Switch
-                  id="replace-s3"
-                  checked={form.watch("replaceS3Key")}
-                  onCheckedChange={(checked) =>
-                    form.setValue("replaceS3Key", checked)
-                  }
-                />
-                <FieldLabel htmlFor="replace-s3">
-                  {t("backups.form.replaceS3Key")}
-                </FieldLabel>
-              </Field>
-            ) : null}
-            {replaceS3Key ? (
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field>
-                  <FieldLabel htmlFor="offsite-access-key">
-                    {t("backups.form.accessKeyId")}
-                  </FieldLabel>
-                  <Input
-                    id="offsite-access-key"
-                    autoComplete="off"
-                    {...form.register("accessKeyId")}
-                  />
-                </Field>
-                <Field data-invalid={Boolean(errors.secretAccessKey)}>
-                  <FieldLabel htmlFor="offsite-secret-key">
-                    {t("backups.form.secretAccessKey")}
-                  </FieldLabel>
-                  <Input
-                    id="offsite-secret-key"
-                    type="password"
-                    autoComplete="new-password"
-                    {...form.register("secretAccessKey")}
-                  />
-                  <FieldError>{errors.secretAccessKey?.message}</FieldError>
-                </Field>
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                {t("backups.form.s3KeyKept")}
-              </p>
-            )}
-          </>
+          <S3DestinationFields
+            form={form}
+            view={view}
+            replaceS3Key={replaceS3Key}
+          />
         ) : null}
       </FieldGroup>
 
-      <FieldGroup>
-        <p className="text-sm font-medium">{t("backups.form.passwordTitle")}</p>
-        <p className="max-w-prose text-sm text-muted-foreground">
-          {t("backups.form.passwordWarning")}
-        </p>
-        {view.passwordSet ? (
-          <Field orientation="horizontal">
-            <Switch
-              id="replace-password"
-              checked={form.watch("replacePassword")}
-              onCheckedChange={(checked) =>
-                form.setValue("replacePassword", checked)
-              }
-            />
-            <FieldLabel htmlFor="replace-password">
-              {t("backups.form.replacePassword")}
-            </FieldLabel>
-          </Field>
-        ) : null}
-        {replacePassword ? (
-          <>
-            <Field data-invalid={Boolean(errors.repositoryPassword)}>
-              <FieldLabel htmlFor="repository-password">
-                {t("backups.form.repositoryPassword")}
-              </FieldLabel>
-              <div className="flex flex-wrap gap-2">
-                <Input
-                  id="repository-password"
-                  className="max-w-sm font-mono"
-                  autoComplete="off"
-                  spellCheck={false}
-                  {...form.register("repositoryPassword")}
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() =>
-                    form.setValue("repositoryPassword", generatePassword(), {
-                      shouldValidate: true,
-                    })
-                  }
-                >
-                  {t("backups.form.generate")}
-                </Button>
-              </div>
-              <FieldDescription>
-                {t("backups.form.repositoryPasswordHint")}
-              </FieldDescription>
-              <FieldError>{errors.repositoryPassword?.message}</FieldError>
-            </Field>
-            <Field data-invalid={Boolean(errors.savedPassword)}>
-              <label className="flex items-start gap-2 text-sm">
-                <Checkbox
-                  checked={form.watch("savedPassword")}
-                  onCheckedChange={(checked) =>
-                    form.setValue("savedPassword", checked === true, {
-                      shouldValidate: true,
-                    })
-                  }
-                />
-                <span>{t("backups.form.savedPassword")}</span>
-              </label>
-              <FieldError>{errors.savedPassword?.message}</FieldError>
-            </Field>
-          </>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            {t("backups.form.passwordKept")}
-          </p>
-        )}
-      </FieldGroup>
+      <RepositoryPasswordFields
+        form={form}
+        view={view}
+        replacePassword={replacePassword}
+      />
 
-      <FieldGroup>
-        <p className="text-sm font-medium">
-          {t("backups.form.retentionTitle")}
-        </p>
-        <div className="grid gap-4 sm:grid-cols-3">
-          {(["keepDaily", "keepWeekly", "keepMonthly"] as const).map((name) => (
-            <Field key={name} data-invalid={Boolean(errors[name])}>
-              <FieldLabel htmlFor={`retention-${name}`}>
-                {t(`backups.form.${name}`)}
-              </FieldLabel>
-              <Input
-                id={`retention-${name}`}
-                inputMode="numeric"
-                {...form.register(name)}
-              />
-              <FieldError>{errors[name]?.message}</FieldError>
-            </Field>
-          ))}
-        </div>
-        <FieldDescription>{t("backups.form.retentionHint")}</FieldDescription>
-        <Field orientation="horizontal">
-          <Switch
-            id="automatic-copies"
-            checked={form.watch("automaticCopies")}
-            onCheckedChange={(checked) =>
-              form.setValue("automaticCopies", checked)
-            }
-          />
-          <FieldLabel htmlFor="automatic-copies">
-            {t("backups.form.automaticCopies")}
-          </FieldLabel>
-        </Field>
-        <Field orientation="horizontal">
-          <Switch
-            id="create-repository"
-            checked={form.watch("create")}
-            onCheckedChange={(checked) => form.setValue("create", checked)}
-          />
-          <FieldLabel htmlFor="create-repository">
-            {t("backups.form.create")}
-          </FieldLabel>
-        </Field>
-      </FieldGroup>
+      <RetentionFields form={form} />
 
       <Field
         data-invalid={Boolean(errors.currentPassword)}
@@ -958,6 +702,421 @@ function DestinationForm({
         </Button>
       </div>
     </form>
+  );
+}
+
+type DestinationFormState = UseFormReturn<
+  DestinationValues,
+  unknown,
+  DestinationOutput
+>;
+
+type DestinationFieldProps = {
+  form: DestinationFormState;
+  view: ManagedOffsite;
+};
+
+function LocalDestinationFields({ form, view }: DestinationFieldProps) {
+  const { t } = useTranslation("system");
+  const errors = form.formState.errors;
+  return view.approvedRoots.length === 0 ? (
+      <Alert>
+        <AlertTitle>{t("backups.form.noRootsTitle")}</AlertTitle>
+        <AlertDescription className="grid gap-2">
+          {t("backups.form.noRoots")}
+          <HostCommand command="sudo tilecast-admin backup root approve /mnt/tilecast-backups" />
+        </AlertDescription>
+      </Alert>
+    ) : (
+      <>
+        <Field data-invalid={Boolean(errors.root)}>
+          <FieldLabel htmlFor="offsite-root">
+            {t("backups.form.root")}
+          </FieldLabel>
+          <NativeSelect id="offsite-root" {...form.register("root")}>
+            {view.approvedRoots.map((root) => (
+              <NativeSelectOption key={root} value={root}>
+                {root}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+          <FieldDescription>
+            {t("backups.form.rootHint")}
+          </FieldDescription>
+          <FieldError>{errors.root?.message}</FieldError>
+        </Field>
+        <Field data-invalid={Boolean(errors.directory)}>
+          <FieldLabel htmlFor="offsite-directory">
+            {t("backups.form.directory")}
+          </FieldLabel>
+          <Input id="offsite-directory" {...form.register("directory")} />
+          <FieldError>{errors.directory?.message}</FieldError>
+        </Field>
+      </>
+    );
+}
+
+function SftpDestinationFields({
+  form,
+  view,
+  hostKey,
+  hostKeyConfirmed,
+  scannedEndpoint,
+  endpoint,
+  existingHostKey,
+  existingEndpoint,
+  scanning,
+  scanError,
+  onConfirm,
+  onScan,
+}: DestinationFieldProps & {
+  hostKey?: ManagedHostKey;
+  hostKeyConfirmed: boolean;
+  scannedEndpoint?: string;
+  endpoint: string;
+  existingHostKey?: string;
+  existingEndpoint?: string;
+  scanning: boolean;
+  scanError: unknown;
+  onConfirm: (confirmed: boolean) => void;
+  onScan: () => void;
+}) {
+  const { t } = useTranslation("system");
+  const errors = form.formState.errors;
+  return (
+    <>
+      <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
+        <Field data-invalid={Boolean(errors.host)}>
+          <FieldLabel htmlFor="offsite-host">
+            {t("backups.form.host")}
+          </FieldLabel>
+          <Input
+            id="offsite-host"
+            autoComplete="off"
+            {...form.register("host")}
+          />
+          <FieldError>{errors.host?.message}</FieldError>
+        </Field>
+        <Field data-invalid={Boolean(errors.port)}>
+          <FieldLabel htmlFor="offsite-port">
+            {t("backups.form.port")}
+          </FieldLabel>
+          <Input
+            id="offsite-port"
+            inputMode="numeric"
+            {...form.register("port")}
+          />
+        </Field>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field data-invalid={Boolean(errors.user)}>
+          <FieldLabel htmlFor="offsite-user">
+            {t("backups.form.user")}
+          </FieldLabel>
+          <Input
+            id="offsite-user"
+            autoComplete="off"
+            {...form.register("user")}
+          />
+          <FieldError>{errors.user?.message}</FieldError>
+        </Field>
+        <Field data-invalid={Boolean(errors.path)}>
+          <FieldLabel htmlFor="offsite-path">
+            {t("backups.form.path")}
+          </FieldLabel>
+          <Input id="offsite-path" {...form.register("path")} />
+          <FieldError>{errors.path?.message}</FieldError>
+        </Field>
+      </div>
+      <div className="grid gap-3 rounded-lg bg-muted/40 p-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <KeyRound aria-hidden="true" className="size-4" />
+          <p className="text-sm font-medium">
+            {t("backups.form.hostKeyTitle")}
+          </p>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          {t("backups.form.hostKeyHint")}
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="w-fit"
+          disabled={scanning || !form.watch("host")}
+          onClick={onScan}
+        >
+          {t("backups.form.fetchHostKey")}
+        </Button>
+        {scanError ? (
+          <Alert variant="destructive">
+            <AlertDescription>
+              {apiErrorMessage(scanError)}
+            </AlertDescription>
+          </Alert>
+        ) : null}
+        {hostKey && scannedEndpoint === endpoint ? (
+          <div className="grid gap-2 text-sm">
+            <p>
+              {t("backups.form.fingerprint")}{" "}
+              <code className="break-all font-mono text-xs">
+                {hostKey.fingerprint}
+              </code>
+            </p>
+            <label className="flex items-start gap-2">
+              <Checkbox
+                checked={hostKeyConfirmed}
+                onCheckedChange={(checked) =>
+                  onConfirm(checked === true)
+                }
+              />
+              <span>{t("backups.form.confirmFingerprint")}</span>
+            </label>
+          </div>
+        ) : !hostKey && existingHostKey && existingEndpoint === endpoint ? (
+          <p className="text-sm">
+            {t("backups.form.confirmedFingerprint")}{" "}
+            <code className="break-all font-mono text-xs">
+              {view.hostKeyFingerprint}
+            </code>
+          </p>
+        ) : null}
+        {view.publicKey ? (
+          <div className="grid gap-1 text-sm">
+            <p>{t("backups.form.publicKey")}</p>
+            <code className="block max-w-full overflow-x-auto rounded-md bg-muted px-3 py-2 font-mono text-xs">
+              {view.publicKey}
+            </code>
+          </div>
+        ) : null}
+      </div>
+    </>
+  );
+}
+
+function S3DestinationFields({
+  form,
+  view,
+  replaceS3Key,
+}: DestinationFieldProps & { replaceS3Key: boolean }) {
+  const { t } = useTranslation("system");
+  const errors = form.formState.errors;
+  return (
+    <>
+      <Field data-invalid={Boolean(errors.endpoint)}>
+        <FieldLabel htmlFor="offsite-endpoint">
+          {t("backups.form.endpoint")}
+        </FieldLabel>
+        <Input
+          id="offsite-endpoint"
+          placeholder="https://s3.example.com"
+          {...form.register("endpoint")}
+        />
+        <FieldError>{errors.endpoint?.message}</FieldError>
+      </Field>
+      <Field data-invalid={Boolean(errors.bucket)}>
+        <FieldLabel htmlFor="offsite-bucket">
+          {t("backups.form.bucket")}
+        </FieldLabel>
+        <Input id="offsite-bucket" {...form.register("bucket")} />
+        <FieldError>{errors.bucket?.message}</FieldError>
+      </Field>
+      <Collapsible>
+        <CollapsibleTrigger className="w-fit text-sm font-medium underline-offset-4 hover:underline focus-visible:underline">
+          {t("backups.form.more")}
+        </CollapsibleTrigger>
+        <CollapsibleContent className="mt-3 grid gap-4 sm:grid-cols-2">
+          <Field>
+            <FieldLabel htmlFor="offsite-prefix">
+              {t("backups.form.prefix")}
+            </FieldLabel>
+            <Input id="offsite-prefix" {...form.register("prefix")} />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="offsite-region">
+              {t("backups.form.region")}
+            </FieldLabel>
+            <Input id="offsite-region" {...form.register("region")} />
+          </Field>
+        </CollapsibleContent>
+      </Collapsible>
+      {view.credentialsSet && view.destination?.type === "s3" ? (
+        <Field orientation="horizontal">
+          <Switch
+            id="replace-s3"
+            checked={form.watch("replaceS3Key")}
+            onCheckedChange={(checked) =>
+              form.setValue("replaceS3Key", checked)
+            }
+          />
+          <FieldLabel htmlFor="replace-s3">
+            {t("backups.form.replaceS3Key")}
+          </FieldLabel>
+        </Field>
+      ) : null}
+      {replaceS3Key ? (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field>
+            <FieldLabel htmlFor="offsite-access-key">
+              {t("backups.form.accessKeyId")}
+            </FieldLabel>
+            <Input
+              id="offsite-access-key"
+              autoComplete="off"
+              {...form.register("accessKeyId")}
+            />
+          </Field>
+          <Field data-invalid={Boolean(errors.secretAccessKey)}>
+            <FieldLabel htmlFor="offsite-secret-key">
+              {t("backups.form.secretAccessKey")}
+            </FieldLabel>
+            <Input
+              id="offsite-secret-key"
+              type="password"
+              autoComplete="new-password"
+              {...form.register("secretAccessKey")}
+            />
+            <FieldError>{errors.secretAccessKey?.message}</FieldError>
+          </Field>
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          {t("backups.form.s3KeyKept")}
+        </p>
+      )}
+    </>
+  );
+}
+
+function RepositoryPasswordFields({
+  form,
+  view,
+  replacePassword,
+}: DestinationFieldProps & { replacePassword: boolean }) {
+  const { t } = useTranslation("system");
+  const errors = form.formState.errors;
+  return (
+    <FieldGroup>
+      <p className="text-sm font-medium">{t("backups.form.passwordTitle")}</p>
+      <p className="max-w-prose text-sm text-muted-foreground">
+        {t("backups.form.passwordWarning")}
+      </p>
+      {view.passwordSet ? (
+        <Field orientation="horizontal">
+          <Switch
+            id="replace-password"
+            checked={form.watch("replacePassword")}
+            onCheckedChange={(checked) =>
+              form.setValue("replacePassword", checked)
+            }
+          />
+          <FieldLabel htmlFor="replace-password">
+            {t("backups.form.replacePassword")}
+          </FieldLabel>
+        </Field>
+      ) : null}
+      {replacePassword ? (
+        <>
+          <Field data-invalid={Boolean(errors.repositoryPassword)}>
+            <FieldLabel htmlFor="repository-password">
+              {t("backups.form.repositoryPassword")}
+            </FieldLabel>
+            <div className="flex flex-wrap gap-2">
+              <Input
+                id="repository-password"
+                className="max-w-sm font-mono"
+                autoComplete="off"
+                spellCheck={false}
+                {...form.register("repositoryPassword")}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() =>
+                  form.setValue("repositoryPassword", generatePassword(), {
+                    shouldValidate: true,
+                  })
+                }
+              >
+                {t("backups.form.generate")}
+              </Button>
+            </div>
+            <FieldDescription>
+              {t("backups.form.repositoryPasswordHint")}
+            </FieldDescription>
+            <FieldError>{errors.repositoryPassword?.message}</FieldError>
+          </Field>
+          <Field data-invalid={Boolean(errors.savedPassword)}>
+            <label className="flex items-start gap-2 text-sm">
+              <Checkbox
+                checked={form.watch("savedPassword")}
+                onCheckedChange={(checked) =>
+                  form.setValue("savedPassword", checked === true, {
+                    shouldValidate: true,
+                  })
+                }
+              />
+              <span>{t("backups.form.savedPassword")}</span>
+            </label>
+            <FieldError>{errors.savedPassword?.message}</FieldError>
+          </Field>
+        </>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          {t("backups.form.passwordKept")}
+        </p>
+      )}
+    </FieldGroup>
+  );
+}
+
+function RetentionFields({ form }: { form: DestinationFormState }) {
+  const { t } = useTranslation("system");
+  const errors = form.formState.errors;
+  return (
+    <FieldGroup>
+      <p className="text-sm font-medium">
+        {t("backups.form.retentionTitle")}
+      </p>
+      <div className="grid gap-4 sm:grid-cols-3">
+        {(["keepDaily", "keepWeekly", "keepMonthly"] as const).map((name) => (
+          <Field key={name} data-invalid={Boolean(errors[name])}>
+            <FieldLabel htmlFor={`retention-${name}`}>
+              {t(`backups.form.${name}`)}
+            </FieldLabel>
+            <Input
+              id={`retention-${name}`}
+              inputMode="numeric"
+              {...form.register(name)}
+            />
+            <FieldError>{errors[name]?.message}</FieldError>
+          </Field>
+        ))}
+      </div>
+      <FieldDescription>{t("backups.form.retentionHint")}</FieldDescription>
+      <Field orientation="horizontal">
+        <Switch
+          id="automatic-copies"
+          checked={form.watch("automaticCopies")}
+          onCheckedChange={(checked) =>
+            form.setValue("automaticCopies", checked)
+          }
+        />
+        <FieldLabel htmlFor="automatic-copies">
+          {t("backups.form.automaticCopies")}
+        </FieldLabel>
+      </Field>
+      <Field orientation="horizontal">
+        <Switch
+          id="create-repository"
+          checked={form.watch("create")}
+          onCheckedChange={(checked) => form.setValue("create", checked)}
+        />
+        <FieldLabel htmlFor="create-repository">
+          {t("backups.form.create")}
+        </FieldLabel>
+      </Field>
+    </FieldGroup>
   );
 }
 
@@ -1014,7 +1173,7 @@ function Snapshots() {
               <span className="text-muted-foreground">
                 {snapshot.archive}
                 {snapshot.sizeBytes
-                  ? ` · ${formatBytes(snapshot.sizeBytes)}`
+                  ? ` · ${formatBytes(snapshot.sizeBytes, locale)}`
                   : ""}
                 {snapshot.protected ? ` · ${t("backups.protected")}` : ""}
               </span>
@@ -1107,7 +1266,7 @@ function RecoveryPoints() {
               </span>
               <span className="text-muted-foreground">
                 {formatDateTime(point.recoveryPoint.createdAt, locale)} ·{" "}
-                {formatBytes(point.recoveryPoint.sizeBytes)} ·{" "}
+                {formatBytes(point.recoveryPoint.sizeBytes, locale)} ·{" "}
                 {point.recoveryPoint.archive}
               </span>
             </li>

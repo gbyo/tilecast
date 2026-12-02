@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -41,6 +42,8 @@ func (s *server) checkManagedUpdates(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
 		return
 	}
+	// Release provenance and disk inspection can exceed the normal HTTP deadline.
+	_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(7 * time.Minute))
 	value, err := s.managedLink.CheckUpdates(r.Context(), actorFor(r))
 	if err != nil {
 		s.writeManagedError(w, r, err)
@@ -63,6 +66,8 @@ func (s *server) planManagedUpdate(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, "invalid_setting", "version must be a release version.")
 		return
 	}
+	// Release provenance and disk inspection can exceed the normal HTTP deadline.
+	_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(7 * time.Minute))
 	value, err := s.managedLink.PlanUpdate(r.Context(), body.Version)
 	if err != nil {
 		s.writeManagedError(w, r, err)
@@ -309,7 +314,7 @@ func (s *server) copyManagedOffsite(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, r, err)
 		return
 	}
-	if archive.Status != "complete" {
+	if archive.Status != "complete" || archive.Verification != "verified" {
 		writeError(w, http.StatusConflict, "backup_not_usable", "Only a complete, verified backup can be copied off-site.")
 		return
 	}
