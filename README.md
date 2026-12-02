@@ -60,7 +60,9 @@ See [the documentation](https://tilecast.org/) for the full feature set.
 
 Tilecast Player runs on Android-based signage devices, Linux, and Windows.
 
-Android support covers Android TV, Google TV, Fire TV, and compatible dedicated players. The repository also contains the Linux players and **Tilecast Edge**, the newer Linux player architecture built around Tilecast's shared Player Runtime. **Tilecast Player for Windows** is the native Windows host of the same shared Player Core and Player Runtime, for Windows 10 and Windows 11 PCs on x64 and ARM64; see [`docs/tilecast-windows.md`](docs/tilecast-windows.md).
+Android support covers Android TV, Google TV, Fire TV, and compatible dedicated players. For dedicated Linux signage, use [Tilecast Edge](https://tilecast.org/edge/) on compatible hardware. The Linux AppImage Player remains supported in maintenance mode for existing installations, graphical desktop sessions, and features such as Display Group AirPlay.
+
+**Tilecast Player for Windows** is the native Windows host of the shared Player Core and Player Runtime, for Windows 10 and Windows 11 PCs on x64 and ARM64. See [the Windows engineering guide](docs/tilecast-windows.md).
 
 Player development and platform-specific details live in [`apps/`](apps/) and [`docs/`](docs/).
 
