@@ -387,6 +387,7 @@ function AuthenticatorStep({ onDone }: { onDone: () => void }) {
                   id="enroll-totp-code"
                   maxLength={6}
                   pattern={REGEXP_ONLY_DIGITS}
+                  pasteTransformer={(pasted) => pasted.replace(/[\s-]/g, "")}
                   inputMode="numeric"
                   autoComplete="one-time-code"
                   autoFocus
