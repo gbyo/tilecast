@@ -329,7 +329,16 @@
     "kindScreen": "Scherm",
     "none": "Nog geen doelstellingen.",
     "sharedNote": "Schermen in een weergavegroep delen altijd één schema en de bijbehorende reserve-inhoud.",
-    "unknown": "Geselecteerd doel"
+    "unknown": "Geselecteerd doel",
+    "searchAll": "Zoek schermen, weergavegroepen en locaties",
+    "loadingAll": "Schermen, groepen en locaties laden…",
+    "loadErrorAll": "Schermen, weergavegroepen en locaties konden niet worden geladen.",
+    "emptyAll": "Geen schermen, weergavegroepen of locaties gevonden.",
+    "locations": "Locaties",
+    "locationDetail_one": "Locatie · {{count}} scherm",
+    "locationDetail_other": "Locatie · {{count}} schermen",
+    "kindLocation": "Locatie",
+    "locationNote": "Een locatieschema geldt voor alle schermen op die locatie en alle schermen in een weergavegroep die er een van bevat."
   },
   "priority": {
     "customValue": "Aangepast ({{priority}})",

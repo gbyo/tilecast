@@ -116,7 +116,8 @@ export function PlaylistEditorPage() {
   const [picker, setPicker] = useState(false);
   const [layoutPicker, setLayoutPicker] = useState(false);
   const [layoutPickerSession, setLayoutPickerSession] = useState(0);
-  const layoutAddLock = useRef(false);
+  const [addingLayout, setAddingLayout] = useState(false);
+  const addingLayoutRef = useRef(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [detailsTab, setDetailsTab] = useState<PlaylistDetailsTab>("general");
@@ -268,7 +269,7 @@ export function PlaylistEditorPage() {
   // latest unsaved input for its item, because the inspector builds it from
   // the item as last rendered, which may predate an edit still in flight.
   const itemDrafts = useRef(new Map<string, PlaylistItemInput>());
-  const itemQueue = useRef<Promise<unknown>>(Promise.resolve());
+  const itemQueue = useRef<Promise<unknown> | null>(null);
   const editItem = (item: PlaylistItem, edited: PlaylistItemInput) => {
     const input = mergeItemEdit(
       itemInput(item),
@@ -277,19 +278,21 @@ export function PlaylistEditorPage() {
     );
     itemDrafts.current.set(item.id, input);
     setItemWrites((count) => count + 1);
-    itemQueue.current = itemQueue.current.then(async () => {
-      try {
-        const latest = itemDrafts.current.get(item.id);
-        if (latest !== input) return;
-        await updateItem.mutateAsync({ itemId: item.id, input });
-      } catch {
-        // onError reports it; later edits still run.
-      } finally {
-        if (itemDrafts.current.get(item.id) === input)
-          itemDrafts.current.delete(item.id);
-        setItemWrites((count) => count - 1);
-      }
-    });
+    itemQueue.current = (itemQueue.current ?? Promise.resolve()).then(
+      async () => {
+        try {
+          const latest = itemDrafts.current.get(item.id);
+          if (latest !== input) return;
+          await updateItem.mutateAsync({ itemId: item.id, input });
+        } catch {
+          // onError reports it; later edits still run.
+        } finally {
+          if (itemDrafts.current.get(item.id) === input)
+            itemDrafts.current.delete(item.id);
+          setItemWrites((count) => count - 1);
+        }
+      },
+    );
   };
 
   const updateItem = useMutation({
@@ -454,10 +457,11 @@ export function PlaylistEditorPage() {
   }, [canManage, searchParams]);
 
   const addLayout = async (layoutId: string) => {
-    if (layoutAddLock.current) return;
-    layoutAddLock.current = true;
-    setLayoutPicker(false);
+    if (addingLayoutRef.current) return;
+    addingLayoutRef.current = true;
     setAddWrites((count) => count + 1);
+    setAddingLayout(true);
+    setAddFailure("");
     try {
       const items = query.data?.items ?? [];
       const authoring = playlistAuthoringDefaults(items, "layout");
@@ -478,6 +482,7 @@ export function PlaylistEditorPage() {
         csrf,
       );
       update(next);
+      setLayoutPicker(false);
       setAddFailure("");
       toast.add({ title: t("editor.toasts.layoutAdded"), type: "success" });
     } catch (error) {
@@ -487,8 +492,9 @@ export function PlaylistEditorPage() {
           : t("editor.layoutAddError"),
       );
     } finally {
-      layoutAddLock.current = false;
       setAddWrites((count) => count - 1);
+      addingLayoutRef.current = false;
+      setAddingLayout(false);
     }
   };
 
@@ -975,10 +981,14 @@ export function PlaylistEditorPage() {
         title={t("editor.addLayoutTitle")}
         description={t("editor.addLayoutDescription")}
         confirmLabel={t("editor.pickerConfirm")}
+        confirming={addingLayout}
+        confirmError={addFailure}
         onConfirm={(choice) => {
           if (choice.kind === "layout") void addLayout(choice.layout.id);
         }}
-        onClose={() => setLayoutPicker(false)}
+        onClose={() => {
+          if (!addingLayoutRef.current) setLayoutPicker(false);
+        }}
       />
 
       <AlertDialog

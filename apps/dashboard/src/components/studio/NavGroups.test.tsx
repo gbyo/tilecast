@@ -1,14 +1,22 @@
 // @vitest-environment jsdom
 
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, useLocation } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SidebarNavigation } from "./SidebarNavigation.fixture";
 import { mockAuthAs } from "../../test/capabilities";
+import { SidebarTrigger } from "../ui/sidebar";
+
+const viewport = vi.hoisted(() => ({ mobile: false }));
+vi.mock("@/hooks/use-mobile", () => ({
+  useIsMobile: () => viewport.mobile,
+}));
 
 beforeEach(() => {
+  viewport.mobile = false;
   mockAuthAs("owner");
 });
 
@@ -40,6 +48,10 @@ function stubFormsFetch(items: { grantedCapabilities: GrantedCapability[] }[]) {
   );
 }
 
+function CurrentPath() {
+  return <output data-testid="current-path">{useLocation().pathname}</output>;
+}
+
 function renderNav(pathname = "/") {
   stubFormsFetch([]);
   const client = new QueryClient({
@@ -48,11 +60,44 @@ function renderNav(pathname = "/") {
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[pathname]}>
-        <SidebarNavigation />
+        <SidebarNavigation>
+          <SidebarTrigger />
+          <CurrentPath />
+        </SidebarNavigation>
       </MemoryRouter>
     </QueryClientProvider>,
   );
 }
+
+describe("sidebar navigation and focus", () => {
+  it("closes the mobile sheet after navigating to a destination", async () => {
+    viewport.mobile = true;
+    const user = userEvent.setup();
+    renderNav();
+    await user.click(screen.getByRole("button", { name: "Toggle Sidebar" }));
+    const sheet = await screen.findByRole("dialog");
+    await user.click(screen.getByRole("link", { name: "Fleet" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("current-path")).toHaveTextContent("/screens"),
+    );
+    await waitFor(() => expect(sheet).not.toHaveAttribute("data-open"));
+  });
+
+  it("removes a collapsed offcanvas sidebar from focus navigation", async () => {
+    const user = userEvent.setup();
+    renderNav();
+    const link = screen.getByRole("link", { name: "Fleet" });
+    const container = link.closest('[data-slot="sidebar-container"]');
+    const trigger = screen.getByRole("button", { name: "Toggle Sidebar" });
+    link.focus();
+    expect(link).toHaveFocus();
+    await user.keyboard("{Control>}b{/Control}");
+    expect(container).toHaveAttribute("inert");
+    expect(trigger).toHaveFocus();
+    await user.click(trigger);
+    expect(container).not.toHaveAttribute("inert");
+  });
+});
 
 describe("static sidebar groups", () => {
   it("keeps every destination visible and category labels noninteractive", () => {
