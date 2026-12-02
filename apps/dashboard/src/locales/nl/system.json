@@ -513,7 +513,7 @@
     "validation": {
       "localAddress": "Kies een adres van deze host.",
       "port": "Voer een poort tussen 1 en 65535 in.",
-      "hostnameFormat": "Gebruik alleen letters, cijfers, koppeltekens en punten.",
+      "hostnameFormat": "Voer een .local-naam in met letters, cijfers, koppeltekens en punten, of gebruik een privé-IPv4-adres.",
       "hostname": {
         "required": "Voer de openbare hostnaam in.",
         "format": "Gebruik letters, cijfers, koppeltekens en punten, bijvoorbeeld signage.example.org.",
@@ -547,7 +547,7 @@
       "vpnHint": "Dit is een VPN-adres. Alleen apparaten in de VPN kunnen het gebruiken.",
       "port": "Poort",
       "localHostname": "Lokale naam (optioneel)",
-      "localHostnameHint": "Een naam die uw lokale DNS naar dit adres laat verwijzen. Laat leeg om het adres te gebruiken.",
+      "localHostnameHint": "Gebruik een .local-naam die naar dit adres verwijst. Laat dit alleen leeg voor een privé-IPv4-adres.",
       "discovery": "Schermen Tilecast laten vinden",
       "discoveryHint": "Schermen in dit netwerk tonen Tilecast zonder dat u een adres invoert.",
       "remoteLegend": "Externe toegang",
