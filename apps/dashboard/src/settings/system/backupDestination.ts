@@ -140,6 +140,8 @@ export function useSftpHostKey<V extends LocationValues & FieldValues, O>(
   const [key, setKey] = useState<ManagedHostKey | undefined>();
   const [confirmed, setConfirmed] = useState(false);
   const [scannedEndpoint, setScannedEndpoint] = useState<string>();
+  // A host key scan reads the remote server and changes no Server state.
+  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
   const scan = useMutation({
     mutationFn: scanKey,
     retry: false,

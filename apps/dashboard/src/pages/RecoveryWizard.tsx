@@ -602,6 +602,8 @@ function ConnectRepository({
     undefined,
     onScanned,
   );
+  // Connecting starts a recovery job; the wizard follows that job by its ID.
+  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
   const connect = useMutation({
     mutationFn: (values: RepositoryOutput) =>
       connectRecoveryRepository(token, {
@@ -826,6 +828,8 @@ function ConfirmRestore({
   const locale = useFormatLocale();
   const [typed, setTyped] = useState("");
   const [typedError, setTypedError] = useState(false);
+  // The restore runs as a job that the wizard follows by its ID.
+  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
   const start = useMutation({
     mutationFn: () =>
       restoreInstallation(
