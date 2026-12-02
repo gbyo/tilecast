@@ -10,7 +10,7 @@ jobs:
   validate:
     name: iOS CI
     runs-on: macos-26
-    timeout-minutes: 40
+    timeout-minutes: 50
     permissions:
       contents: read
     defaults:
@@ -52,7 +52,9 @@ jobs:
       # Core tests. A stuck WebKit process must not consume the entire Core-test
       # timeout or hide which surface stalled.
       - name: Core tests
-        timeout-minutes: 10
+        # A cold simulator and test service can take several minutes to start.
+        # Keep a separate bounded budget for this suite.
+        timeout-minutes: 15
         run: >
           xcodebuild test-without-building
           -project Tilecast.xcodeproj -scheme Tilecast

@@ -10,7 +10,12 @@ import {
 import { formatBytes } from "../lib/formatBytes";
 import { settingsKeys, settingsQueries } from "../data/settings";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type UseQueryResult,
+} from "@tanstack/react-query";
 import {
   Airplay,
   CircleAlert,
@@ -147,6 +152,12 @@ import { Badge } from "../components/ui/badge";
 import { RadioGroup, RadioGroupItem } from "../components/ui/radio-group";
 import { Button, buttonVariants } from "../components/ui/button";
 import { ButtonGroup } from "../components/ui/button-group";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "../components/ui/dropdown-menu";
 import {
   Card,
   CardAction,
@@ -2610,6 +2621,74 @@ export function ScreensPairRoute() {
   );
 }
 
+function ScreenCommandHistory({
+  commands,
+  locale,
+}: {
+  commands: UseQueryResult<Awaited<ReturnType<typeof api.screenCommands>>>;
+  locale: string;
+}) {
+  const { t } = useTranslation(["screens", "common"]);
+  return (
+    <section className="space-y-3">
+      <h3 className="text-sm font-semibold">{t("detail.recentOps")}</h3>
+      {commands.isLoading ? (
+        <div
+          className="space-y-2"
+          role="status"
+          aria-label={t("detail.loadingOps")}
+        >
+          <Skeleton className="h-14 w-full" />
+          <Skeleton className="h-14 w-full" />
+        </div>
+      ) : commands.isError ? (
+        <Alert variant="destructive">
+          <AlertDescription>{apiErrorMessage(commands.error)}</AlertDescription>
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-fit"
+            onClick={() => void commands.refetch()}
+            disabled={commands.isFetching}
+          >
+            {t("common:actions.retry")}
+          </Button>
+        </Alert>
+      ) : !commands.data?.items.length ? (
+        <Empty className="border border-dashed">
+          <EmptyHeader>
+            <EmptyDescription>{t("detail.noOps")}</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      ) : (
+        <ItemGroup className="gap-2">
+          {commands.data.items.map((c) => (
+            <Item key={c.id} variant="outline" size="sm">
+              <ItemContent className="min-w-0">
+                <ItemTitle className="wrap-anywhere">
+                  {c.type?.replaceAll("_", " ") ?? t("detail.unknownCommand")}
+                </ItemTitle>
+                <ItemDescription>
+                  {new Date(c.createdAt).toLocaleString(locale)}
+                </ItemDescription>
+                <ItemDescription className="line-clamp-none wrap-anywhere">
+                  {c.resultCode?.replaceAll("_", " ") ?? t("detail.noResult")}
+                </ItemDescription>
+              </ItemContent>
+              <Badge
+                variant={c.state === "failed" ? "destructive" : "secondary"}
+                className="whitespace-normal"
+              >
+                {c.state}
+              </Badge>
+            </Item>
+          ))}
+        </ItemGroup>
+      )}
+    </section>
+  );
+}
+
 export function ScreenDetailPage() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
@@ -4270,32 +4349,10 @@ export function ScreenDetailPage() {
                       {t("detail.commandQueued")}
                     </p>
                   )}
-                  <section className="space-y-3">
-                    <h3 className="text-sm font-semibold">
-                      {t("detail.recentOps")}
-                    </h3>
-                    <div className="grid gap-2">
-                      {commands.data?.items?.map((c) => (
-                        <div
-                          key={c.id}
-                          className="space-y-0.5 rounded-lg border border-border px-3 py-2"
-                        >
-                          <p className="text-sm font-medium">
-                            {c.type?.replaceAll("_", " ") ??
-                              t("detail.unknownCommand")}
-                          </p>
-                          <p className="text-sm text-muted-foreground">
-                            {c.state} ·{" "}
-                            {new Date(c.createdAt).toLocaleString(formatLocale)}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {c.resultCode?.replaceAll("_", " ") ??
-                              t("detail.noResult")}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  </section>
+                  <ScreenCommandHistory
+                    commands={commands}
+                    locale={formatLocale}
+                  />
                 </div>
               )}
             {manageSection === "maintenance" &&
@@ -4336,132 +4393,96 @@ export function ScreenDetailPage() {
                     >
                       {t("detail.identify")}
                     </Button>
-                    <Button
-                      variant="destructive"
-                      onClick={() =>
-                        requestScreenCommand({
-                          kind: "confirm",
-                          title: t("detail.clearCacheTitle"),
-                          description: t("detail.clearCacheBody"),
-                          confirmLabel: t("detail.clearCacheAction"),
-                          destructive: true,
-                          commandType: "clear_media_cache",
-                          payload: {},
-                        })
-                      }
-                    >
-                      {t("detail.clearCacheAction")}
-                    </Button>
-                    <Button
-                      variant="destructive"
-                      onClick={() =>
-                        requestScreenCommand({
-                          kind: "confirm",
-                          title: t("detail.clearSiteTitle"),
-                          description: t("detail.clearSiteBody"),
-                          confirmLabel: t("detail.clearSiteAction"),
-                          destructive: true,
-                          commandType: "clear_website_data",
-                          payload: {},
-                        })
-                      }
-                    >
-                      {t("detail.clearSiteAction")}
-                    </Button>
-                    <Button
-                      variant="destructive"
-                      onClick={() => {
-                        const disabling = !assignment.data?.playbackDisabled;
-                        if (!disabling) {
-                          command.mutate({
-                            type: "enable_playback",
-                            payload: {},
-                          });
-                        } else {
-                          requestScreenCommand({
-                            kind: "confirm",
-                            title: t("detail.disableTitle"),
-                            description: t("detail.disableBody"),
-                            confirmLabel: t("detail.disableAction"),
-                            destructive: true,
-                            commandType: "disable_playback",
-                            payload: {},
-                          });
-                        }
-                      }}
-                    >
-                      {assignment.data?.playbackDisabled
-                        ? t("detail.enablePlayback")
-                        : t("detail.disableAction")}
-                    </Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        render={<Button variant="outline" />}
+                      >
+                        {t("common:a11y.more")}
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem
+                          variant="destructive"
+                          onClick={() =>
+                            requestScreenCommand({
+                              kind: "confirm",
+                              title: t("detail.clearCacheTitle"),
+                              description: t("detail.clearCacheBody"),
+                              confirmLabel: t("detail.clearCacheAction"),
+                              destructive: true,
+                              commandType: "clear_media_cache",
+                              payload: {},
+                            })
+                          }
+                        >
+                          {t("detail.clearCacheAction")}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          variant="destructive"
+                          onClick={() =>
+                            requestScreenCommand({
+                              kind: "confirm",
+                              title: t("detail.clearSiteTitle"),
+                              description: t("detail.clearSiteBody"),
+                              confirmLabel: t("detail.clearSiteAction"),
+                              destructive: true,
+                              commandType: "clear_website_data",
+                              payload: {},
+                            })
+                          }
+                        >
+                          {t("detail.clearSiteAction")}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          variant={
+                            assignment.data?.playbackDisabled
+                              ? "default"
+                              : "destructive"
+                          }
+                          onClick={() => {
+                            const disabling =
+                              !assignment.data?.playbackDisabled;
+                            if (!disabling) {
+                              command.mutate({
+                                type: "enable_playback",
+                                payload: {},
+                              });
+                            } else {
+                              requestScreenCommand({
+                                kind: "confirm",
+                                title: t("detail.disableTitle"),
+                                description: t("detail.disableBody"),
+                                confirmLabel: t("detail.disableAction"),
+                                destructive: true,
+                                commandType: "disable_playback",
+                                payload: {},
+                              });
+                            }
+                          }}
+                        >
+                          {assignment.data?.playbackDisabled
+                            ? t("detail.enablePlayback")
+                            : t("detail.disableAction")}
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
                   {command.isSuccess && (
                     <p className="text-sm text-muted-foreground">
                       {t("detail.commandQueued")}
                     </p>
                   )}
-                  <div className="grid gap-2">
-                    {commands.data?.items?.map((c) => (
-                      <div
-                        key={c.id}
-                        className="space-y-0.5 rounded-lg border border-border px-3 py-2"
-                      >
-                        <p className="text-sm font-medium">
-                          {c.type?.replaceAll("_", " ") ??
-                            t("detail.unknownCommand")}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          {c.state} ·{" "}
-                          {new Date(c.createdAt).toLocaleString(formatLocale)}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {c.resultCode?.replaceAll("_", " ") ??
-                            t("detail.noResult")}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
+                  <ScreenCommandHistory
+                    commands={commands}
+                    locale={formatLocale}
+                  />
                 </section>
               )}
             {manageSection === "maintenance" &&
               !canManageScreens(auth.status) && (
-                <section className="space-y-3">
-                  <h3 className="text-sm font-semibold">
-                    {t("detail.recentOps")}
-                  </h3>
-                  {commands.isLoading ? (
-                    <div className="space-y-2">
-                      <Skeleton className="h-4 w-56" />
-                      <p className="text-sm text-muted-foreground">
-                        {t("detail.loadingOps")}
-                      </p>
-                    </div>
-                  ) : (commands.data?.items?.length ?? 0) === 0 ? (
-                    <p>{t("detail.noOps")}</p>
-                  ) : (
-                    <div className="grid gap-2">
-                      {commands.data?.items?.map((c) => (
-                        <div
-                          key={c.id}
-                          className="space-y-0.5 rounded-lg border border-border px-3 py-2"
-                        >
-                          <p className="text-sm font-medium">
-                            {c.type?.replaceAll("_", " ") ??
-                              t("detail.unknownCommand")}
-                          </p>
-                          <p className="text-sm text-muted-foreground">
-                            {c.state} ·{" "}
-                            {new Date(c.createdAt).toLocaleString(formatLocale)}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {c.resultCode?.replaceAll("_", " ") ??
-                              t("detail.noResult")}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </section>
+                <ScreenCommandHistory
+                  commands={commands}
+                  locale={formatLocale}
+                />
               )}
             {manageSection === "device" && (
               <>

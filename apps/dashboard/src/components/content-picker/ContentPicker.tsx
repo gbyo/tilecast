@@ -317,7 +317,7 @@ export function ContentPicker({
       }}
     >
       {uploads.dialog}
-      <DialogContent className="flex h-[min(54rem,calc(100dvh-2rem))] w-[min(74rem,calc(100vw-2rem))] max-w-none flex-col gap-0 overflow-hidden p-0 max-sm:h-dvh max-sm:w-screen max-sm:rounded-none sm:max-w-none">
+      <DialogContent className="flex h-[min(54rem,calc(100dvh-2rem))] w-[min(74rem,calc(100vw-2rem))] max-w-none flex-col gap-0 overflow-hidden p-0 max-sm:h-dvh max-sm:max-h-dvh max-sm:w-screen max-sm:rounded-none sm:max-w-none">
         <DialogHeader className="gap-1 px-4 pt-4 pb-3 pr-14 sm:px-6 sm:pt-5">
           <DialogTitle className="text-base">{resolvedTitle}</DialogTitle>
           <DialogDescription>{resolvedDescription}</DialogDescription>

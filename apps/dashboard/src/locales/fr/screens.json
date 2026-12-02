@@ -912,7 +912,10 @@
       "playing_many": "Lecture de {{count}}",
       "preparing_many": "{{count}} préparation",
       "failed_many": "Échec de {{count}}",
-      "targeted_many": "{{count}} ciblé"
+      "targeted_many": "{{count}} ciblé",
+      "suspended_one": "{{count}} en attente",
+      "suspended_other": "{{count}} en attente",
+      "suspended_many": "{{count}} en attente"
     },
     "end": "Mettre fin au rachat",
     "endTitle": "Mettre fin au rachat de {{name}} ?",
@@ -966,7 +969,27 @@
     "groupMemberCount_many": "Écrans {{count}}",
     "summarySelected_many": "Écrans {{count}} sélectionnés",
     "summaryGroups_many": "et groupes d'affichage {{count}} sélectionnés",
-    "summaryOffline_many": "· Les écrans sélectionnés {{count}} ne sont pas en ligne"
+    "summaryOffline_many": "· Les écrans sélectionnés {{count}} ne sont pas en ligne",
+    "class": {
+      "life_safety": "Protection des personnes",
+      "emergency": "Urgence",
+      "operator": "Courante",
+      "automation": "Automatique"
+    },
+    "classLabel": "Priorité",
+    "classOperatorHint": "Pour les annonces et les événements. Cette reprise attend la fin d’une reprise d’urgence active.",
+    "classEmergencyHint": "Pour les alertes de sécurité urgentes. Cette reprise a priorité sur les reprises courantes et nécessite un motif pour y mettre fin avant terme.",
+    "strongerActiveTitle_one": "{{count}} reprise de priorité supérieure est active",
+    "strongerActiveTitle_other": "{{count}} reprises de priorité supérieure sont actives",
+    "strongerActiveTitle_many": "{{count}} reprises de priorité supérieure sont actives",
+    "strongerActiveBody": "Sur les écrans concernés, cette reprise attend et commence à la fin de la reprise de priorité supérieure.",
+    "confirmBodyEmergency": "Cette reprise d’urgence a priorité sur les reprises courantes pour les écrans et groupes sélectionnés. Seul un arrêt explicite avec un motif y met fin avant son expiration.",
+    "endBodyEmergency": "Il s’agit d’une reprise d’urgence. La lecture programmée ou de secours reprendra. Un motif est requis pour le dossier d’annulation.",
+    "reasonLabelRequired": "Motif d’annulation (obligatoire)",
+    "endError": "Impossible de mettre fin à la reprise",
+    "startedSuspended_one": "La reprise a commencé. Elle attend sur {{count}} écran la fin d’une reprise de priorité supérieure.",
+    "startedSuspended_other": "La reprise a commencé. Elle attend sur {{count}} écrans la fin d’une reprise de priorité supérieure.",
+    "startedSuspended_many": "La reprise a commencé. Elle attend sur {{count}} écrans la fin d’une reprise de priorité supérieure."
   },
   "detail": {
     "loading": "Écran de chargement…",
@@ -1284,7 +1307,16 @@
     "mapPositionPlaceCenter": "Placer au centre de la carte",
     "mapPositionAriaLabel": "Choisir la position de l'écran sur la carte",
     "mapPositionHint": "Cliquez sur la carte ou faites glisser le marqueur pour définir une position exacte à l'écran.",
-    "sectionPlayback": "Lecture"
+    "sectionPlayback": "Lecture",
+    "airplayBetaTitle": "AirPlay",
+    "betaBadge": "Bêta",
+    "airplayBetaBody": "Recevez AirPlay depuis un iPhone, un iPad ou un Mac sur cet écran Tilecast Edge.",
+    "airplayBetaHint": "La prise en charge bêta peut être moins fiable sur certains matériels. AirPlay sur un seul écran uniquement ; les groupes d’écrans restent indisponibles.",
+    "airplayBetaToggle": "Activer AirPlay bêta",
+    "airplayBetaEnabled": "AirPlay bêta activé.",
+    "airplayBetaDisabled": "AirPlay bêta désactivé.",
+    "airplayBetaSaveError": "Impossible d’enregistrer le réglage AirPlay bêta.",
+    "airplayBetaUnsavedPolicy": "Enregistrez ou annulez les autres modifications des paramètres du Player avant de modifier AirPlay."
   },
   "preview": {
     "snapshotsTitle": "Historique des instantanés",

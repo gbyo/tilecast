@@ -29,7 +29,7 @@ import { applyAutoFit, buildRenderNode } from "../compat/render-tree-dom";
 import type { MediaSurface, SurfaceEnvironment, SurfaceSink } from "./surface";
 import type { WidgetExecution } from "@tilecast/widget-sdk/executor";
 import { ImageSurface } from "./image-surface";
-import { HtmlVideoSurface } from "./video-surface";
+import { HtmlVideoSurface, VIDEO_PROGRESS_INTERVAL_MS } from "./video-surface";
 import {
   CROSSFADE_MS,
   fadeIn,
@@ -37,6 +37,10 @@ import {
 } from "../transitions/crossfade";
 import { ComponentWidgetSurface } from "./component-widget-surface";
 import { WidgetSurface } from "./widget-surface";
+
+// A video zone needs its own bound: the host cannot infer a zone's current
+// media kind from the layout. Allow several progress-report intervals.
+export const ZONE_VIDEO_TIMEOUT_MS = 3 * VIDEO_PROGRESS_INTERVAL_MS;
 
 export class LayoutSurface implements MediaSurface {
   readonly element: HTMLDivElement;
@@ -50,6 +54,7 @@ export class LayoutSurface implements MediaSurface {
   private active = false;
   private readonly widgetMounts: WidgetExecution[] = [];
   private disposed = false;
+  private declared = false;
   private readonly declarations: { id: string; rotating: boolean }[] = [];
 
   constructor(
@@ -98,20 +103,28 @@ export class LayoutSurface implements MediaSurface {
   }
 
   prepare(): Promise<void> {
+    // The stage emits layout-shown as soon as prepare resolves. The native
+    // host must know every required zone before it can accept that evidence.
+    this.declareZones();
     return Promise.resolve();
   }
 
-  activate(): Promise<void> {
-    if (this.disposed || this.active) return Promise.resolve();
-    applyAutoFit(this.element);
-    this.active = true;
-    // Tell the host what each mounted zone owes before it can go silent.
+  private declareZones(): void {
+    if (this.declared || this.disposed) return;
+    this.declared = true;
     for (const zone of this.declarations) {
       this.env.sink.evidence(
         zone.rotating ? "layout-zone-rotating" : "layout-zone-declared",
         zone.id,
       );
     }
+  }
+
+  activate(): Promise<void> {
+    if (this.disposed || this.active) return Promise.resolve();
+    applyAutoFit(this.element);
+    this.active = true;
+    this.declareZones();
     for (const zone of this.playlistLifecycles) zone.activate();
     for (const surface of this.nested) void surface.activate();
     return Promise.resolve();
@@ -329,6 +342,7 @@ export class LayoutSurface implements MediaSurface {
     let transition: RunningTransition | null = null;
     let transitionToken = 0;
     const frames = new Set<number>();
+    const watchdog = new TimerGroup(this.env.clock);
     const cancelTransition = () => {
       transitionToken += 1;
       for (const frame of frames) cancelAnimationFrame(frame);
@@ -346,6 +360,7 @@ export class LayoutSurface implements MediaSurface {
       input: { items, loop, clock: this.env.clock, onReady },
     });
     this.zoneTeardowns.push(() => {
+      watchdog.cancelAll();
       cancelTransition();
       for (const frame of frames) cancelAnimationFrame(frame);
       frames.clear();
@@ -368,6 +383,7 @@ export class LayoutSurface implements MediaSurface {
       const { epoch } = snapshot.context;
       if (epoch === mounted || this.disposed) return;
       mounted = epoch;
+      watchdog.cancelAll();
       const selected = zoneEntry({ ...snapshot.context, items });
       if (!selected) return;
       const { entry } = selected;
@@ -388,6 +404,7 @@ export class LayoutSurface implements MediaSurface {
       const failed = (message: string) => {
         if (!isCurrent()) return;
         failedOnce = true;
+        watchdog.cancelAll();
         activation += 1;
         cancelTransition();
         zoneFailed(message);
@@ -406,6 +423,21 @@ export class LayoutSurface implements MediaSurface {
         actor.send({ type: "MEDIA_FAILED", epoch });
       };
       let completed = false;
+      const armVideoWatchdog = () => {
+        watchdog.cancelAll();
+        if (
+          entry.kind !== "video" ||
+          !isCurrent() ||
+          !this.active ||
+          (completed && !selected.loop)
+        )
+          return;
+        watchdog.after(ZONE_VIDEO_TIMEOUT_MS, () =>
+          failed(
+            accepted ? "video progress timeout" : "video readiness timeout",
+          ),
+        );
+      };
       const zoneSink: SurfaceSink = {
         ...this.env.sink,
         failed,
@@ -419,6 +451,7 @@ export class LayoutSurface implements MediaSurface {
           if (!isCurrent() || !this.active || !accepted || completed) return;
           completed = true;
           if (selected.loop) return;
+          watchdog.cancelAll();
           if (source === "end-offset") incoming.pause();
           actor.send({ type: "MEDIA_ENDED", epoch });
         },
@@ -426,8 +459,10 @@ export class LayoutSurface implements MediaSurface {
           completed = false;
         },
         evidence: (kind) => {
-          if (isCurrent() && this.active && accepted)
+          if (isCurrent() && this.active && accepted) {
+            if (kind === "video-progress") armVideoWatchdog();
             this.env.sink.evidence(kind, zoneId);
+          }
         },
       };
       const media =
@@ -468,6 +503,7 @@ export class LayoutSurface implements MediaSurface {
             // as on the stage: a playing video can still present nothing.
             incoming = new HtmlVideoSurface(item, environment, epoch, {
               presentFirstFrame: true,
+              canReportProgress: () => isCurrent() && this.active && accepted,
             });
             break;
           case "widget":
@@ -545,7 +581,9 @@ export class LayoutSurface implements MediaSurface {
         if (replacing) release(outgoing);
       };
       const activate = () => {
-        if (!isCurrent() || !this.active || !prepared || activating) return;
+        if (!isCurrent() || !this.active || activating) return;
+        armVideoWatchdog();
+        if (!prepared) return;
         activating = true;
         const token = ++activation;
         container.style.visibility = "visible";
@@ -570,6 +608,7 @@ export class LayoutSurface implements MediaSurface {
               )
                 return;
               accepted = true;
+              armVideoWatchdog();
               show();
               actor.send({ type: "MEDIA_READY", epoch });
             };
@@ -588,11 +627,13 @@ export class LayoutSurface implements MediaSurface {
       current = {
         activate,
         pause: () => {
+          watchdog.cancelAll();
           activation += 1;
           activating = false;
           for (const surface of owned) surface.pause();
         },
       };
+      armVideoWatchdog();
       incoming.prepare().then(
         () => {
           if (!isCurrent()) return;

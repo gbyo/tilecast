@@ -107,6 +107,12 @@ const newAnnouncementLayout = {
 };
 
 beforeEach(() => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query === "(any-hover: hover) and (any-pointer: fine)",
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
   HTMLDialogElement.prototype.showModal = function showModal() {
     this.open = true;
     this.setAttribute("open", "");
@@ -137,6 +143,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  vi.unstubAllGlobals();
 });
 
 function renderPage() {
@@ -184,7 +191,7 @@ describe("layout library page", () => {
       "Assembly update",
     );
     await user.click(
-      within(dialog).getByRole("button", { name: /Announcement/ }),
+      within(dialog).getByRole("radio", { name: /Announcement/ }),
     );
     await user.click(
       within(dialog).getByRole("button", { name: "Create layout" }),
@@ -243,7 +250,7 @@ describe("layout library page", () => {
     const nameInput = within(dialog).getByRole("textbox", { name: "Name *" });
     await user.type(nameInput, "Assembly update");
     await user.click(
-      within(dialog).getByRole("button", { name: /Announcement/ }),
+      within(dialog).getByRole("radio", { name: /Announcement/ }),
     );
     await user.click(
       within(dialog).getByRole("button", { name: "Create layout" }),
@@ -257,8 +264,8 @@ describe("layout library page", () => {
       "Assembly update",
     );
     expect(
-      within(dialog).getByRole("button", { name: /Announcement/ }),
-    ).toHaveAttribute("aria-pressed", "true");
+      within(dialog).getByRole("radio", { name: /Announcement/ }),
+    ).toBeChecked();
     expect(
       within(dialog).getByRole("textbox", { name: "Name *" }),
     ).toBeDisabled();
@@ -311,7 +318,7 @@ describe("layout library page", () => {
       "Assembly update",
     );
     await user.click(
-      within(dialog).getByRole("button", { name: /Announcement/ }),
+      within(dialog).getByRole("radio", { name: /Announcement/ }),
     );
     await user.click(
       within(dialog).getByRole("button", { name: "Create layout" }),
@@ -381,7 +388,7 @@ describe("layout library page", () => {
       "Assembly update",
     );
     await user.click(
-      within(dialog).getByRole("button", { name: /Announcement/ }),
+      within(dialog).getByRole("radio", { name: /Announcement/ }),
     );
     await user.click(
       within(dialog).getByRole("button", { name: "Create layout" }),
