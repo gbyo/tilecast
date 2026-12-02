@@ -14,7 +14,8 @@ import type {
 } from "../../api/domains/installation";
 import { rememberWatchedJob, watchedJob } from "../../data/installation";
 import { ManagedBackups } from "./ManagedBackups";
-import { SystemUpdates, stageOf } from "./SystemUpdates";
+import { SystemUpdates } from "./SystemUpdates";
+import { stageOf } from "./updateStages";
 import "../../i18n";
 
 const auth = vi.hoisted(() => ({ role: "owner" }));

@@ -15,14 +15,13 @@ qualification. Do not mark a test as passed until it runs.
 
 ## Additional checks
 
-- Confirm that the maintenance fence remains effective until the commit
-  decision is durable. The current final reconcile removes the fence before
-  the transaction record is deleted. Inspect failures in this interval and
-  test that acknowledged administrative changes cannot be lost by rollback.
-- Confirm that history and transaction deletion remain consistent across
-  failures of the state file. They currently occur in separate operations.
-- Confirm that the candidate health check refuses a missing Server service
-  or missing image digest. The digest comparison skips an empty digest.
+- Run the forward-only commit regression test. The durable final generation
+  commits to candidate data before the fence is removed.
+- Run the atomic outcome and transaction deletion test.
+- Run the missing image digest regression test. Candidate verification now
+  refuses missing or ambiguous image evidence.
+- Test the package rollback with a post-install script that opens state.
+- Test approved backup mounts under the installed systemd sandbox.
 - Test that a failed offline restore does not start a Server with an
   inconsistent database or media volume.
 - Test network and mail settings, permissions, password re-authentication,

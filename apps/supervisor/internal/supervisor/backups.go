@@ -204,6 +204,18 @@ func (s *Supervisor) ApproveRoot(root string) ([]string, error) {
 	if info.Mode().Perm()&0o022 != 0 {
 		return nil, fmt.Errorf("%w: %s must not be writable by other accounts", restic.ErrInvalid, root)
 	}
+	// Approval must be usable inside the installed service's mount
+	// namespace. A local administrator can grant an additional exact
+	// ReadWritePaths entry; do not loosen the Supervisor sandbox here.
+	probe, err := os.CreateTemp(root, ".tilecast-write-check-")
+	if err != nil {
+		return nil, fmt.Errorf("%w: %s is not writable by the Supervisor; check the mount and systemd ReadWritePaths: %v", restic.ErrInvalid, root, err)
+	}
+	closeErr := probe.Close()
+	removeErr := os.Remove(probe.Name())
+	if err := errors.Join(closeErr, removeErr); err != nil {
+		return nil, fmt.Errorf("check backup root: %w", err)
+	}
 	roots := s.ApprovedRoots()
 	if !slices.Contains(roots, root) {
 		roots = append(roots, root)

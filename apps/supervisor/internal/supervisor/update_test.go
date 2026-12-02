@@ -538,3 +538,49 @@ func issueKeys(issues []supervisor.Issue) []string {
 	}
 	return keys
 }
+
+func TestFinalRestartFailureNeverRestoresCandidateData(t *testing.T) {
+	h := newUpdateHarness(t)
+	h.Engine.ApplyHook = func(project *types.Project) error {
+		image := project.Services[deployment.ServiceServer].Image
+		h.maint.Migrate(image)
+		if image == supervisortest.CandidateServerImage && project.Services[deployment.ServiceServer].Environment["TILECAST_MAINTENANCE_MODE"] == nil {
+			return errors.New("final restart failed after writes became possible")
+		}
+		return nil
+	}
+	job := h.install(t)
+	if job.Status != state.JobFailed || job.Error == nil || job.Error.Code != "commit_failed" {
+		t.Fatalf("update = %+v", job)
+	}
+	pending, err := h.Supervisor.PendingUpdate()
+	if err != nil || pending == nil || pending.Phase != supervisor.UpdateCommitting {
+		t.Fatalf("pending = %+v, %v", pending, err)
+	}
+	if h.maint.RestoreCount() != 0 || h.maint.CurrentSchema() != 101 {
+		t.Fatal("the candidate data must be kept after the commit decision")
+	}
+	h.Engine.ApplyHook = nil
+	recovery, err := h.Supervisor.RecoverUpdateNow(supervisor.Local("test"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if job = h.WaitJob(t, recovery.ID); job.Status != state.JobSucceeded || !job.Reached(supervisor.CheckpointUpdateCommitted) {
+		t.Fatalf("forward recovery = %+v", job)
+	}
+	if h.maint.RestoreCount() != 0 {
+		t.Fatal("forward recovery must never restore the old archive")
+	}
+}
+
+func TestCandidateWithoutImageDigestRollsBack(t *testing.T) {
+	h := newUpdateHarness(t)
+	h.Engine.OmitServerDigest = true
+	job := h.install(t)
+	if job.Status != state.JobFailed || job.Error == nil || job.Error.Code != "build_identity_mismatch" {
+		t.Fatalf("update = %+v", job)
+	}
+	if h.maint.RestoreCount() != 1 || !job.Reached(supervisor.CheckpointUpdateRolledBack) {
+		t.Fatal("the unverifiable candidate must be rolled back while fenced")
+	}
+}

@@ -40,6 +40,9 @@ RuntimeDirectoryMode=0755
 RuntimeDirectoryPreserve=yes
 ProtectSystem=strict
 ReadWritePaths=/var/lib/tilecast /etc/tilecast /run/tilecast
+# Optional dedicated backup mount. Additional paths require a local
+# administrator's explicit systemd drop-in and Supervisor approval.
+ReadWritePaths=-/mnt/tilecast-backups
 ReadOnlyPaths=/run/docker.sock /var/run/docker.sock
 ProtectHome=yes
 PrivateTmp=yes

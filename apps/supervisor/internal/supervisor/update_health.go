@@ -26,7 +26,11 @@ func (s *Supervisor) updateIssues(issue func(string, Severity, string, string, .
 			}
 			issue("update-rollback-failed", SeverityCritical, "An update could not be rolled back", detail+" The recovery point, images, and secrets are kept. Run tilecast-admin update recover on the host.", "update-recover")
 		case s.jobs.Running() == "":
-			issue("update-interrupted", SeverityCritical, "An update was interrupted", "The update to "+record.View.To+" stopped in phase "+record.View.Phase+". Recovery restores the previous version from its recovery point.", "update-recover")
+			detail := "The update to " + record.View.To + " stopped in phase " + record.View.Phase + ". Recovery restores the previous version from its recovery point."
+			if record.View.Phase == UpdateCommitting && record.View.FinalGeneration != 0 {
+				detail = "The update to " + record.View.To + " needs to finish. Recovery keeps the new version and its data."
+			}
+			issue("update-interrupted", SeverityCritical, "An update was interrupted", detail, "update-recover")
 		default:
 			issue("update-in-progress", SeverityInfo, "An update is in progress", "Tilecast is updating to "+record.View.To+". Changes are paused until it finishes.")
 		}

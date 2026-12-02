@@ -271,3 +271,28 @@ func TestSchemaOneAndTwoGenerationsCoexist(t *testing.T) {
 		t.Fatalf("schema 2 generation = %+v, %v", current.Desired, err)
 	}
 }
+
+func TestOutcomeAndTransactionRemovalAreAtomic(t *testing.T) {
+	store := open(t, filepath.Join(t.TempDir(), "supervisor.db"))
+	defer store.Close()
+	if err := store.PutRecord(RecordUpdateTransaction, "pending"); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.PutRecordAndDelete(RecordUpdateHistory, make(chan int), RecordUpdateTransaction); err == nil {
+		t.Fatal("an invalid outcome must not remove the transaction")
+	}
+	var pending string
+	if err := store.Record(RecordUpdateTransaction, &pending); err != nil || pending != "pending" {
+		t.Fatalf("transaction = %q, %v", pending, err)
+	}
+	if err := store.PutRecordAndDelete(RecordUpdateHistory, []string{"committed"}, RecordUpdateTransaction); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Record(RecordUpdateTransaction, &pending); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("transaction survived commit: %v", err)
+	}
+	var history []string
+	if err := store.Record(RecordUpdateHistory, &history); err != nil || len(history) != 1 || history[0] != "committed" {
+		t.Fatalf("history = %v, %v", history, err)
+	}
+}

@@ -28,14 +28,17 @@ import (
 
 // Engine records calls and reports configurable results.
 type Engine struct {
-	mu        sync.Mutex
-	Calls     []string
-	Projects  []*types.Project
-	ApplyErr  error
-	Foreign   []string
-	Running   bool
-	Block     chan struct{}
-	InfoError error
+	mu           sync.Mutex
+	Calls        []string
+	Projects     []*types.Project
+	ApplyErr     error
+	Foreign      []string
+	Running      bool
+	serverDigest string
+	// OmitServerDigest simulates unavailable image inspection.
+	OmitServerDigest bool
+	Block            chan struct{}
+	InfoError        error
 	// ApplyHook can fail an apply for a given project.
 	ApplyHook func(*types.Project) error
 	// Published are ports other containers publish.
@@ -88,6 +91,7 @@ func (e *Engine) Apply(ctx context.Context, project *types.Project, progress run
 	}
 	e.mu.Lock()
 	e.Running = true
+	e.serverDigest = deployment.Digest(project.Services[deployment.ServiceServer].Image)
 	e.mu.Unlock()
 	return nil
 }
@@ -113,9 +117,13 @@ func (e *Engine) Services(context.Context, string) ([]runtime.ServiceStatus, err
 	if !e.Running {
 		return []runtime.ServiceStatus{}, nil
 	}
+	digest := e.serverDigest
+	if e.OmitServerDigest {
+		digest = ""
+	}
 	return []runtime.ServiceStatus{
 		{Service: "postgres", State: "running", Health: "healthy", Status: "Up 1 minute (healthy)"},
-		{Service: "server", State: "running", Health: "healthy", Status: "Up 1 minute (healthy)"},
+		{Service: "server", State: "running", Health: "healthy", Status: "Up 1 minute (healthy)", ImageDigest: digest},
 	}, nil
 }
 
