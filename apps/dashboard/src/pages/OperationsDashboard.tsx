@@ -191,7 +191,9 @@ export function OperationsDashboard() {
             <CircleAlert aria-hidden="true" />
             <AlertTitle>{t("operations.loadFailed")}</AlertTitle>
             <AlertDescription>{t("shared.refreshHint")}</AlertDescription>
-            <Button variant="outline" onClick={() => void screens.refetch()}>{t("common:actions.retry")}</Button>
+            <Button variant="outline" onClick={() => void screens.refetch()}>
+              {t("common:actions.retry")}
+            </Button>
           </Alert>
         ) : (
           recap && <OverviewRecap recap={recap} />

@@ -110,7 +110,10 @@ function ToastAction({
     <ToastPrimitive.Action
       data-slot="toast-action"
       render={render}
-      className={cn("h-auto min-h-8 max-w-full whitespace-normal wrap-anywhere", className)}
+      className={cn(
+        "h-auto min-h-8 max-w-full whitespace-normal wrap-anywhere",
+        className,
+      )}
       {...props}
     />
   );

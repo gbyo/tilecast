@@ -48,7 +48,16 @@ export function ScreenDetailPanel({
     <DrawerHeader className="relative pe-16 text-start">
       <DrawerTitle>{title}</DrawerTitle>
       <DrawerDescription>{description}</DrawerDescription>
-      <DrawerClose render={<Button variant="ghost" size="icon-sm" className="absolute end-4 top-4" aria-label={t("actions.close")} />}>
+      <DrawerClose
+        render={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="absolute end-4 top-4"
+            aria-label={t("actions.close")}
+          />
+        }
+      >
         <X aria-hidden="true" />
       </DrawerClose>
     </DrawerHeader>

@@ -321,8 +321,12 @@ export function PresentationNetworksPanel({
 
         {networks.isError && (
           <Alert variant="destructive">
-            <AlertDescription>{apiErrorMessage(networks.error)}</AlertDescription>
-            <Button variant="outline" onClick={() => void networks.refetch()}>{t("common:actions.retry")}</Button>
+            <AlertDescription>
+              {apiErrorMessage(networks.error)}
+            </AlertDescription>
+            <Button variant="outline" onClick={() => void networks.refetch()}>
+              {t("common:actions.retry")}
+            </Button>
           </Alert>
         )}
         {networks.isError && !networks.data ? null : networks.isLoading ? (
@@ -676,11 +680,19 @@ export function PresentationNetworksPanel({
                   </p>
                   {screens.isError && (
                     <Alert variant="destructive">
-                      <AlertDescription>{apiErrorMessage(screens.error)}</AlertDescription>
-                      <Button variant="outline" onClick={() => void screens.refetch()}>{t("common:actions.retry")}</Button>
+                      <AlertDescription>
+                        {apiErrorMessage(screens.error)}
+                      </AlertDescription>
+                      <Button
+                        variant="outline"
+                        onClick={() => void screens.refetch()}
+                      >
+                        {t("common:actions.retry")}
+                      </Button>
                     </Alert>
                   )}
-                  {screens.isError && !screens.data ? null : screens.isLoading ? (
+                  {screens.isError &&
+                  !screens.data ? null : screens.isLoading ? (
                     <span className="text-sm text-muted-foreground">
                       {t("networks.loadingPlayers")}
                     </span>

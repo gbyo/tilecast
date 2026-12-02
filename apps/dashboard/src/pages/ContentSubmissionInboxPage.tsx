@@ -64,8 +64,21 @@ import { ToggleGroup, ToggleGroupItem } from "../components/ui/toggle-group";
 import { hasCapability } from "../auth/capabilities";
 import { usePhoneLayout } from "../hooks/use-phone-layout";
 import { copyText } from "../lib/clipboard";
-import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "../components/ui/drawer";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
+import {
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
+} from "../components/ui/drawer";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../components/ui/select";
 
 const filterDefs = [
   { value: "in_review", labelKey: "submissions.filters.needsReview" },
@@ -369,35 +382,53 @@ export function ContentSubmissionInboxPage() {
       {phone ? (
         <Select
           value={filter || "all"}
-          items={filterDefs.map((def) => ({ value: def.value || "all", label: t(def.labelKey) }))}
-          onValueChange={(next) => { if (next) setFilter(next === "all" ? "" : next as SubmissionFilter); }}
+          items={filterDefs.map((def) => ({
+            value: def.value || "all",
+            label: t(def.labelKey),
+          }))}
+          onValueChange={(next) => {
+            if (next)
+              setFilter(next === "all" ? "" : (next as SubmissionFilter));
+          }}
         >
-          <SelectTrigger className="w-full" aria-label={t("submissions.filterLabel")}><SelectValue /></SelectTrigger>
+          <SelectTrigger
+            className="w-full"
+            aria-label={t("submissions.filterLabel")}
+          >
+            <SelectValue />
+          </SelectTrigger>
           <SelectContent>
-            {filterDefs.map((def) => <SelectItem key={def.value || "all"} value={def.value || "all"}>{t(def.labelKey)}</SelectItem>)}
+            {filterDefs.map((def) => (
+              <SelectItem key={def.value || "all"} value={def.value || "all"}>
+                {t(def.labelKey)}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       ) : (
-      <ToggleGroup
-        className="flex-wrap"
-        value={[filter || "all"]}
-        onValueChange={(values) => {
-          // Pressing the active item would clear the group; keep one filter selected.
-          const next = values[0];
-          if (!next) return;
-          setFilter(next === "all" ? "" : (next as SubmissionFilter));
-        }}
-        variant="outline"
-        size="sm"
-        spacing={1}
-        aria-label={t("submissions.filterLabel")}
-      >
-        {filterDefs.map((def) => (
-          <ToggleGroupItem key={def.value || "all"} value={def.value || "all"}>
-            {t(def.labelKey)}
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
+        <ToggleGroup
+          className="flex-wrap"
+          value={[filter || "all"]}
+          onValueChange={(values) => {
+            // Pressing the active item would clear the group; keep one filter selected.
+            const next = values[0];
+            if (!next) return;
+            setFilter(next === "all" ? "" : (next as SubmissionFilter));
+          }}
+          variant="outline"
+          size="sm"
+          spacing={1}
+          aria-label={t("submissions.filterLabel")}
+        >
+          {filterDefs.map((def) => (
+            <ToggleGroupItem
+              key={def.value || "all"}
+              value={def.value || "all"}
+            >
+              {t(def.labelKey)}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
       )}
       {query.isLoading ? (
         <p className="text-sm text-muted-foreground">
@@ -526,8 +557,20 @@ export function ContentSubmissionInboxPage() {
         }}
       >
         {selected && (
-          <ReviewContent className={phone ? "h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-full" : "w-full gap-0 overflow-hidden sm:max-w-lg"}>
-            <ReviewHeader className={phone ? "relative shrink-0 pe-16 text-start" : "shrink-0 border-b"}>
+          <ReviewContent
+            className={
+              phone
+                ? "h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-full"
+                : "w-full gap-0 overflow-hidden sm:max-w-lg"
+            }
+          >
+            <ReviewHeader
+              className={
+                phone
+                  ? "relative shrink-0 pe-16 text-start"
+                  : "shrink-0 border-b"
+              }
+            >
               <ReviewTitle>
                 {selected.contentName || selected.contentType} ·{" "}
                 {selected.contentId.slice(0, 8)}
@@ -540,97 +583,131 @@ export function ContentSubmissionInboxPage() {
                 )}
               </ReviewDescription>
               {phone && (
-                <DrawerClose render={<Button variant="ghost" size="icon-sm" className="absolute end-4 top-4" aria-label={t("common:actions.close")} />}>
+                <DrawerClose
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      className="absolute end-4 top-4"
+                      aria-label={t("common:actions.close")}
+                    />
+                  }
+                >
                   <X aria-hidden="true" />
                 </DrawerClose>
               )}
             </ReviewHeader>
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
-            <dl className="grid gap-2 text-sm">
-              <div className="flex items-baseline justify-between gap-4">
-                <dt className="text-muted-foreground">
-                  {t("submissions.detail.status")}
-                </dt>
-                <dd>
-                  <SubmissionBadge status={selected.status} />
-                </dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-4">
-                <dt className="text-muted-foreground">
-                  {t("submissions.detail.publishedRevision")}
-                </dt>
-                <dd>
-                  {selected.currentPublishedRevision ??
-                    t("submissions.detail.noRevision")}
-                </dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-4">
-                <dt className="text-muted-foreground">
-                  {t("submissions.detail.impact")}
-                </dt>
-                <dd>
-                  {t("submissions.detail.coverage", {
-                    screens: selected.affectedScreenCount,
-                    locations: selected.affectedLocationCount,
-                  })}
-                </dd>
-              </div>
-              {selected.newerWorkingDraft && (
-                <p className="text-sm text-muted-foreground">
-                  {t("submissions.detail.newerDraft")}
-                </p>
-              )}
-              {selected.reviewNote && (
-                <p className="text-sm text-muted-foreground">
-                  {t("submissions.detail.reviewNote", {
-                    note: selected.reviewNote,
-                  })}
-                </p>
-              )}
-            </dl>
-            <Collapsible className="grid gap-2">
-              <CollapsibleTrigger className="w-fit cursor-pointer text-sm font-medium underline-offset-4 hover:underline">
-                {t("submissions.detail.viewSnapshot")}
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs text-muted-foreground">{t("submissions.detail.snapshotHash")}</span>
-                  <code className="min-w-0 flex-1 break-all text-xs">{selected.snapshotSha256}</code>
-                  <Button type="button" variant="ghost" size="icon-sm" aria-label={t("common:actions.copy")} onClick={() => void copyText(selected.snapshotSha256, { success: t("common:clipboard.copied", { label: t("submissions.detail.snapshotHash") }), failure: t("common:clipboard.copyFailed", { label: t("submissions.detail.snapshotHash") }) })}>
-                    <Copy aria-hidden="true" />
-                  </Button>
+              <dl className="grid gap-2 text-sm">
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="text-muted-foreground">
+                    {t("submissions.detail.status")}
+                  </dt>
+                  <dd>
+                    <SubmissionBadge status={selected.status} />
+                  </dd>
                 </div>
-                <pre className="mt-2 max-h-64 overflow-auto rounded-md bg-muted p-3 font-mono text-xs">
-                  {JSON.stringify(selected.snapshot, null, 2)}
-                </pre>
-              </CollapsibleContent>
-            </Collapsible>
-            {canReview && selected.status === "in_review" && (
-              <div className="grid gap-2">
-                <Field>
-                  <FieldLabel htmlFor="submission-review-note">
-                    {t("submissions.reviewForm.noteLabel")}
-                  </FieldLabel>
-                  <Textarea
-                    id="submission-review-note"
-                    rows={2}
-                    value={notes[selected.id] ?? ""}
-                    placeholder={t("submissions.reviewForm.notePlaceholder")}
-                    onChange={(event) =>
-                      setNotes({ ...notes, [selected.id]: event.target.value })
-                    }
-                  />
-                </Field>
-              </div>
-            )}
-            <p className="text-sm">
-              <Link to={contentHref(selected)} className="font-medium text-primary hover:underline">
-                {t("submissions.detail.openContent")}
-              </Link>
-            </p>
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="text-muted-foreground">
+                    {t("submissions.detail.publishedRevision")}
+                  </dt>
+                  <dd>
+                    {selected.currentPublishedRevision ??
+                      t("submissions.detail.noRevision")}
+                  </dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="text-muted-foreground">
+                    {t("submissions.detail.impact")}
+                  </dt>
+                  <dd>
+                    {t("submissions.detail.coverage", {
+                      screens: selected.affectedScreenCount,
+                      locations: selected.affectedLocationCount,
+                    })}
+                  </dd>
+                </div>
+                {selected.newerWorkingDraft && (
+                  <p className="text-sm text-muted-foreground">
+                    {t("submissions.detail.newerDraft")}
+                  </p>
+                )}
+                {selected.reviewNote && (
+                  <p className="text-sm text-muted-foreground">
+                    {t("submissions.detail.reviewNote", {
+                      note: selected.reviewNote,
+                    })}
+                  </p>
+                )}
+              </dl>
+              <Collapsible className="grid gap-2">
+                <CollapsibleTrigger className="w-fit cursor-pointer text-sm font-medium underline-offset-4 hover:underline">
+                  {t("submissions.detail.viewSnapshot")}
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs text-muted-foreground">
+                      {t("submissions.detail.snapshotHash")}
+                    </span>
+                    <code className="min-w-0 flex-1 break-all text-xs">
+                      {selected.snapshotSha256}
+                    </code>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={t("common:actions.copy")}
+                      onClick={() =>
+                        void copyText(selected.snapshotSha256, {
+                          success: t("common:clipboard.copied", {
+                            label: t("submissions.detail.snapshotHash"),
+                          }),
+                          failure: t("common:clipboard.copyFailed", {
+                            label: t("submissions.detail.snapshotHash"),
+                          }),
+                        })
+                      }
+                    >
+                      <Copy aria-hidden="true" />
+                    </Button>
+                  </div>
+                  <pre className="mt-2 max-h-64 overflow-auto rounded-md bg-muted p-3 font-mono text-xs">
+                    {JSON.stringify(selected.snapshot, null, 2)}
+                  </pre>
+                </CollapsibleContent>
+              </Collapsible>
+              {canReview && selected.status === "in_review" && (
+                <div className="grid gap-2">
+                  <Field>
+                    <FieldLabel htmlFor="submission-review-note">
+                      {t("submissions.reviewForm.noteLabel")}
+                    </FieldLabel>
+                    <Textarea
+                      id="submission-review-note"
+                      rows={2}
+                      value={notes[selected.id] ?? ""}
+                      placeholder={t("submissions.reviewForm.notePlaceholder")}
+                      onChange={(event) =>
+                        setNotes({
+                          ...notes,
+                          [selected.id]: event.target.value,
+                        })
+                      }
+                    />
+                  </Field>
+                </div>
+              )}
+              <p className="text-sm">
+                <Link
+                  to={contentHref(selected)}
+                  className="font-medium text-primary hover:underline"
+                >
+                  {t("submissions.detail.openContent")}
+                </Link>
+              </p>
             </div>
             <div className="shrink-0 space-y-2 overflow-y-auto border-t bg-popover p-4 pb-[max(1rem,env(safe-area-inset-bottom))] max-h-[45dvh] empty:hidden">
-            {canReview && selected.status === "in_review" && (
+              {canReview && selected.status === "in_review" && (
                 <div className="flex flex-wrap gap-2">
                   <Button
                     disabled={busy}
@@ -651,50 +728,50 @@ export function ContentSubmissionInboxPage() {
                     {t("submissions.reviewForm.requestChanges")}
                   </Button>
                 </div>
-            )}
-            {selected.contentType === "campaign"
-              ? canPublishCampaign &&
-                selected.status === "approved" && (
-                  <PublishActions
-                    item={selected}
-                    schedule={schedule[selected.id] ?? ""}
-                    onSchedule={(value) =>
-                      setSchedule({ ...schedule, [selected.id]: value })
-                    }
-                    publish={() => publish.mutate(selected)}
-                    schedulePublication={() =>
-                      schedulePublication.mutate(selected)
-                    }
-                    disabled={busy}
-                  />
-                )
-              : canPublish &&
-                selected.status === "approved" && (
-                  <PublishActions
-                    item={selected}
-                    schedule={schedule[selected.id] ?? ""}
-                    onSchedule={(value) =>
-                      setSchedule({ ...schedule, [selected.id]: value })
-                    }
-                    publish={() => publish.mutate(selected)}
-                    schedulePublication={() =>
-                      schedulePublication.mutate(selected)
-                    }
-                    disabled={busy}
-                  />
-                )}
-            {(selected.contentType === "campaign"
-              ? canPublishCampaign
-              : canPublish) &&
-              selected.status === "scheduled" && (
-                <Button
-                  variant="secondary"
-                  disabled={busy}
-                  onClick={() => cancelSchedule.mutate(selected)}
-                >
-                  {t("submissions.detail.cancelSchedule")}
-                </Button>
               )}
+              {selected.contentType === "campaign"
+                ? canPublishCampaign &&
+                  selected.status === "approved" && (
+                    <PublishActions
+                      item={selected}
+                      schedule={schedule[selected.id] ?? ""}
+                      onSchedule={(value) =>
+                        setSchedule({ ...schedule, [selected.id]: value })
+                      }
+                      publish={() => publish.mutate(selected)}
+                      schedulePublication={() =>
+                        schedulePublication.mutate(selected)
+                      }
+                      disabled={busy}
+                    />
+                  )
+                : canPublish &&
+                  selected.status === "approved" && (
+                    <PublishActions
+                      item={selected}
+                      schedule={schedule[selected.id] ?? ""}
+                      onSchedule={(value) =>
+                        setSchedule({ ...schedule, [selected.id]: value })
+                      }
+                      publish={() => publish.mutate(selected)}
+                      schedulePublication={() =>
+                        schedulePublication.mutate(selected)
+                      }
+                      disabled={busy}
+                    />
+                  )}
+              {(selected.contentType === "campaign"
+                ? canPublishCampaign
+                : canPublish) &&
+                selected.status === "scheduled" && (
+                  <Button
+                    variant="secondary"
+                    disabled={busy}
+                    onClick={() => cancelSchedule.mutate(selected)}
+                  >
+                    {t("submissions.detail.cancelSchedule")}
+                  </Button>
+                )}
             </div>
           </ReviewContent>
         )}

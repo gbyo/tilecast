@@ -67,7 +67,9 @@ describe("sign-in with a second factor", () => {
   it("allows revealing a password without submitting the login form", async () => {
     const fetchMock = vi.fn((input: string | Request) => {
       if (requestUrl(input).endsWith("/auth/status"))
-        return Promise.resolve(jsonResponse({ ...status, passkeysAvailable: false }));
+        return Promise.resolve(
+          jsonResponse({ ...status, passkeysAvailable: false }),
+        );
       throw new Error("Unexpected authentication request");
     });
     vi.stubGlobal("fetch", fetchMock);
@@ -83,17 +85,26 @@ describe("sign-in with a second factor", () => {
     expect(password).toHaveValue("example-password");
     await userEvent.click(toggle);
     expect(password).toHaveAttribute("type", "password");
-    expect(fetchMock.mock.calls.some(([input]) => requestUrl(input).endsWith("/auth/login"))).toBe(false);
+    expect(
+      fetchMock.mock.calls.some(([input]) =>
+        requestUrl(input).endsWith("/auth/login"),
+      ),
+    ).toBe(false);
   });
 
   it("associates invalid login fields with their error messages", async () => {
-    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(
-      jsonResponse({ ...status, passkeysAvailable: false }),
-    )));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() =>
+        Promise.resolve(jsonResponse({ ...status, passkeysAvailable: false })),
+      ),
+    );
     renderLogin();
     const password = await screen.findByLabelText("Password");
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
-    await waitFor(() => expect(password).toHaveAttribute("aria-describedby", "password-error"));
+    await waitFor(() =>
+      expect(password).toHaveAttribute("aria-describedby", "password-error"),
+    );
     expect(document.getElementById("password-error")).toBeInTheDocument();
     expect(password).toHaveAttribute("aria-invalid", "true");
   });

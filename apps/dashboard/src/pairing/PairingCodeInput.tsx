@@ -56,15 +56,33 @@ export function PairingCodeInput({
         aria-describedby={error ? errorId : undefined}
       >
         <InputOTPGroup className="min-w-0 flex-1">
-          <InputOTPSlot index={0} className="h-11 w-11 min-w-0 flex-1 font-mono text-base" />
-          <InputOTPSlot index={1} className="h-11 w-11 min-w-0 flex-1 font-mono text-base" />
-          <InputOTPSlot index={2} className="h-11 w-11 min-w-0 flex-1 font-mono text-base" />
+          <InputOTPSlot
+            index={0}
+            className="h-11 w-11 min-w-0 flex-1 font-mono text-base"
+          />
+          <InputOTPSlot
+            index={1}
+            className="h-11 w-11 min-w-0 flex-1 font-mono text-base"
+          />
+          <InputOTPSlot
+            index={2}
+            className="h-11 w-11 min-w-0 flex-1 font-mono text-base"
+          />
         </InputOTPGroup>
         <InputOTPSeparator />
         <InputOTPGroup className="min-w-0 flex-1">
-          <InputOTPSlot index={3} className="h-11 w-11 min-w-0 flex-1 font-mono text-base" />
-          <InputOTPSlot index={4} className="h-11 w-11 min-w-0 flex-1 font-mono text-base" />
-          <InputOTPSlot index={5} className="h-11 w-11 min-w-0 flex-1 font-mono text-base" />
+          <InputOTPSlot
+            index={3}
+            className="h-11 w-11 min-w-0 flex-1 font-mono text-base"
+          />
+          <InputOTPSlot
+            index={4}
+            className="h-11 w-11 min-w-0 flex-1 font-mono text-base"
+          />
+          <InputOTPSlot
+            index={5}
+            className="h-11 w-11 min-w-0 flex-1 font-mono text-base"
+          />
         </InputOTPGroup>
       </InputOTP>
       {error ? <FieldError id={errorId}>{error}</FieldError> : null}

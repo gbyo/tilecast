@@ -36,7 +36,8 @@ export function SelectedContentTray({
       </p>
       {items.length > 0 && (
         <>
-          <ItemGroup role="list"
+          <ItemGroup
+            role="list"
             aria-label={t("picker.tray.selectedContent")}
             className="min-w-0 flex-1 flex-row flex-nowrap gap-1.5 overflow-x-auto py-0.5"
           >

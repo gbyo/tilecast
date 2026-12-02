@@ -140,7 +140,9 @@ export function PluginStorePage() {
         <Alert variant="destructive">
           <CircleAlert aria-hidden="true" />
           <AlertDescription>{t("list.loadError")}</AlertDescription>
-          <Button variant="outline" onClick={() => void store.refetch()}>{t("common:actions.retry")}</Button>
+          <Button variant="outline" onClick={() => void store.refetch()}>
+            {t("common:actions.retry")}
+          </Button>
         </Alert>
       )}
 

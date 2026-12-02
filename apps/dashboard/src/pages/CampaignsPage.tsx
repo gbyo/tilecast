@@ -1,3 +1,4 @@
+import { newUuid } from "../lib/uuid";
 import { useEffect, useMemo, useState } from "react";
 import {
   useInfiniteQuery,
@@ -76,9 +77,25 @@ import { hasCapability } from "../auth/capabilities";
 import { useNavigationWarning } from "../settings/useNavigationWarning";
 import { TimezonePicker } from "../settings/SettingControl";
 import { PlaylistPicker } from "../components/content-picker/PlaylistPicker";
-import { Combobox, ComboboxInput, ComboboxContent, ComboboxEmpty, ComboboxList, ComboboxItem } from "../components/ui/combobox";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../components/ui/dropdown-menu";
-import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "../components/ui/collapsible";
+import {
+  Combobox,
+  ComboboxInput,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxList,
+  ComboboxItem,
+} from "../components/ui/combobox";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "../components/ui/dropdown-menu";
+import {
+  Collapsible,
+  CollapsibleTrigger,
+  CollapsibleContent,
+} from "../components/ui/collapsible";
 
 function nextHour() {
   const date = new Date(Date.now() + 60 * 60 * 1000);
@@ -94,7 +111,7 @@ function makeBlock(
   const start = new Date(Date.now() + 5 * 60 * 1000);
   start.setSeconds(0, 0);
   return {
-    id: crypto.randomUUID(),
+    id: newUuid(),
     name: t("campaigns.editor.defaultBlockName"),
     contentType: type,
     contentId,
@@ -367,8 +384,14 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
     enabled: Boolean(campaignQuery.data),
   });
   const [draft, setDraft] = useState<CampaignSnapshot>();
-  const [savedDraft, setSavedDraft] = useState<{ snapshot: CampaignSnapshot; revision: number }>();
-  const dirty = !!draft && !!savedDraft && JSON.stringify(draft) !== JSON.stringify(savedDraft.snapshot);
+  const [savedDraft, setSavedDraft] = useState<{
+    snapshot: CampaignSnapshot;
+    revision: number;
+  }>();
+  const dirty =
+    !!draft &&
+    !!savedDraft &&
+    JSON.stringify(draft) !== JSON.stringify(savedDraft.snapshot);
   const navigationWarning = useNavigationWarning({
     dirty,
     title: t("settings:actionBar.unsavedTitle"),
@@ -385,7 +408,11 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
   const [expandedBlockId, setExpandedBlockId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (campaignQuery.data && (!savedDraft || (!dirty && campaignQuery.data.draftRevision !== savedDraft.revision))) {
+    if (
+      campaignQuery.data &&
+      (!savedDraft ||
+        (!dirty && campaignQuery.data.draftRevision !== savedDraft.revision))
+    ) {
       const snapshot = snapshotForEdit(campaignQuery.data);
       setDraft(snapshot);
       setSavedDraft({ snapshot, revision: campaignQuery.data.draftRevision });
@@ -398,7 +425,7 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
     onSuccess: (campaign, submitted) => {
       toast.add({ title: "Campaign draft saved.", type: "success" });
       const snapshot = snapshotForEdit(campaign);
-      setDraft((current) => current === submitted ? snapshot : current);
+      setDraft((current) => (current === submitted ? snapshot : current));
       setSavedDraft({ snapshot, revision: campaign.draftRevision });
       queryClient.setQueryData(["campaign", campaignId], campaign);
       void queryClient.invalidateQueries({
@@ -417,11 +444,7 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
   });
   const publish = useMutation({
     mutationFn: () =>
-      api.publishCampaign(
-        campaignId,
-        savedDraft!.revision,
-        csrf,
-      ),
+      api.publishCampaign(campaignId, savedDraft!.revision, csrf),
     onSuccess: () => {
       toast.add({ title: "Campaign published.", type: "success" });
       void queryClient.invalidateQueries({
@@ -587,7 +610,12 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
       </Alert>
     );
 
-  const authoringBusy = restore.isPending || restorePublication.isPending || archive.isPending || rollback.isPending || publish.isPending;
+  const authoringBusy =
+    restore.isPending ||
+    restorePublication.isPending ||
+    archive.isPending ||
+    rollback.isPending ||
+    publish.isPending;
 
   const addBlock = () => {
     if (!selectedContent) return;
@@ -662,7 +690,13 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
               <Button
                 type="button"
                 onClick={() => publish.mutate()}
-                disabled={dirty || authoringBusy || save.isPending || campaignQuery.isError || savedDraft?.revision !== campaign.draftRevision}
+                disabled={
+                  dirty ||
+                  authoringBusy ||
+                  save.isPending ||
+                  campaignQuery.isError ||
+                  savedDraft?.revision !== campaign.draftRevision
+                }
               >
                 <Send size={16} aria-hidden="true" />{" "}
                 {t("campaigns.editor.submitPublish")}
@@ -670,11 +704,23 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
             )}
             {canEdit && (
               <DropdownMenu>
-                <DropdownMenuTrigger render={<Button variant="outline" size="icon" aria-label={t("common:actions.toggleOptions")} />}>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      aria-label={t("common:actions.toggleOptions")}
+                    />
+                  }
+                >
                   <MoreHorizontal aria-hidden="true" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem variant="destructive" disabled={dirty || authoringBusy || save.isPending} onClick={() => setConfirmingArchive(true)}>
+                  <DropdownMenuItem
+                    variant="destructive"
+                    disabled={dirty || authoringBusy || save.isPending}
+                    onClick={() => setConfirmingArchive(true)}
+                  >
                     <Archive aria-hidden="true" />
                     {t("campaigns.editor.archiveButton")}
                   </DropdownMenuItem>
@@ -686,13 +732,23 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
       />
       {campaignQuery.isError && (
         <Alert variant="destructive">
-          <AlertDescription>{apiErrorMessage(campaignQuery.error)}</AlertDescription>
-          <Button variant="outline" onClick={() => void campaignQuery.refetch()}>{t("common:actions.retry")}</Button>
+          <AlertDescription>
+            {apiErrorMessage(campaignQuery.error)}
+          </AlertDescription>
+          <Button
+            variant="outline"
+            onClick={() => void campaignQuery.refetch()}
+          >
+            {t("common:actions.retry")}
+          </Button>
         </Alert>
       )}
       {dirty && (
         <Alert>
-          <AlertDescription>{t("settings:actionBar.unsavedTitle")} · {t("campaigns.editor.saveDraft")}</AlertDescription>
+          <AlertDescription>
+            {t("settings:actionBar.unsavedTitle")} ·{" "}
+            {t("campaigns.editor.saveDraft")}
+          </AlertDescription>
         </Alert>
       )}
       <AlertDialog
@@ -756,7 +812,11 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
         </Alert>
       )}
 
-      <div className="grid gap-6" inert={authoringBusy} aria-busy={authoringBusy}>
+      <div
+        className="grid gap-6"
+        inert={authoringBusy}
+        aria-busy={authoringBusy}
+      >
         <section className="grid gap-3 rounded-xl border border-border p-4">
           <header className="grid gap-1">
             <h3 className="text-base font-semibold">
@@ -856,7 +916,9 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
           {draft.blocks.map((block, index) => (
             <Collapsible
               open={canEdit && expandedBlockId === block.id}
-              onOpenChange={(open) => setExpandedBlockId(open ? block.id : null)}
+              onOpenChange={(open) =>
+                setExpandedBlockId(open ? block.id : null)
+              }
               className="grid gap-3 border-t border-border py-3 first:border-t-0 first:pt-0 last:pb-0"
               key={block.id}
             >
@@ -864,7 +926,16 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
                 <div className="flex min-w-0 items-start justify-between gap-3">
                   <strong className="truncate text-sm">{block.name}</strong>
                   {canEdit && (
-                    <CollapsibleTrigger render={<Button type="button" variant="ghost" size="sm" className="shrink-0" />}>
+                    <CollapsibleTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="shrink-0"
+                        />
+                      }
+                    >
                       {expandedBlockId === block.id ? (
                         <ChevronUp size={15} aria-hidden="true" />
                       ) : (
@@ -942,7 +1013,9 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
                         id={`block-timezone-${block.id}`}
                         label={t("campaigns.editor.blockTimezoneLabel")}
                         value={block.timezone}
-                        onChange={(timezone) => updateBlock(block.id, { timezone })}
+                        onChange={(timezone) =>
+                          updateBlock(block.id, { timezone })
+                        }
                       />
                     </Field>
                     <Field>
@@ -1181,7 +1254,10 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
                     confirmLabel={t("common:actions.confirm")}
                     onClose={() => setContentPickerOpen(false)}
                     onConfirm={(choice) => {
-                      const item = choice.kind === "playlist" ? choice.playlist : choice.layout;
+                      const item =
+                        choice.kind === "playlist"
+                          ? choice.playlist
+                          : choice.layout;
                       setSelectedContent(item.id);
                       setSelectedContentName(item.name);
                       setContentPickerOpen(false);
@@ -1287,7 +1363,10 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
                   items={destinationOptions.map((item) => item.id)}
                   value={destination || null}
                   onValueChange={(next) => setDestination(next ?? "")}
-                  itemToStringLabel={(id) => destinationOptions.find((item) => item.id === id)?.name ?? id}
+                  itemToStringLabel={(id) =>
+                    destinationOptions.find((item) => item.id === id)?.name ??
+                    id
+                  }
                 >
                   <ComboboxInput
                     id="campaign-destination"
@@ -1295,11 +1374,14 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
                     placeholder={t("campaigns.editor.selectDestination")}
                   />
                   <ComboboxContent>
-                    <ComboboxEmpty>{t("campaigns.editor.selectDestination")}</ComboboxEmpty>
+                    <ComboboxEmpty>
+                      {t("campaigns.editor.selectDestination")}
+                    </ComboboxEmpty>
                     <ComboboxList>
                       {(id: string) => (
                         <ComboboxItem key={id} value={id}>
-                          {destinationOptions.find((item) => item.id === id)?.name ?? id}
+                          {destinationOptions.find((item) => item.id === id)
+                            ?.name ?? id}
                         </ComboboxItem>
                       )}
                     </ComboboxList>
@@ -1307,13 +1389,25 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
                 </Combobox>
                 {(destinationType === "screen" ? screens : groups).isError && (
                   <Alert variant="destructive">
-                    <AlertDescription>{apiErrorMessage((destinationType === "screen" ? screens : groups).error)}</AlertDescription>
-                    <Button variant="outline" onClick={() => void (destinationType === "screen" ? screens : groups).refetch()}>
+                    <AlertDescription>
+                      {apiErrorMessage(
+                        (destinationType === "screen" ? screens : groups).error,
+                      )}
+                    </AlertDescription>
+                    <Button
+                      variant="outline"
+                      onClick={() =>
+                        void (
+                          destinationType === "screen" ? screens : groups
+                        ).refetch()
+                      }
+                    >
                       {t("common:actions.retry")}
                     </Button>
                   </Alert>
                 )}
-                {(destinationType === "screen" ? screens : groups).isLoading && <Skeleton className="h-8" />}
+                {(destinationType === "screen" ? screens : groups)
+                  .isLoading && <Skeleton className="h-8" />}
               </Field>
               <Button
                 type="button"
@@ -1397,7 +1491,13 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
                   variant="outline"
                   size="sm"
                   onClick={() => restore.mutate(release.id)}
-                  disabled={dirty || restore.isPending || save.isPending || publish.isPending || restorePublication.isPending}
+                  disabled={
+                    dirty ||
+                    restore.isPending ||
+                    save.isPending ||
+                    publish.isPending ||
+                    restorePublication.isPending
+                  }
                 >
                   <RotateCcw size={16} aria-hidden="true" />{" "}
                   {t("campaigns.editor.restoreDraft")}
@@ -1446,7 +1546,13 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
                     variant="outline"
                     size="sm"
                     onClick={() => restorePublication.mutate(publication.id)}
-                    disabled={dirty || restorePublication.isPending || save.isPending || publish.isPending || restore.isPending}
+                    disabled={
+                      dirty ||
+                      restorePublication.isPending ||
+                      save.isPending ||
+                      publish.isPending ||
+                      restore.isPending
+                    }
                   >
                     {t("campaigns.editor.restoreAsDraft")}
                   </Button>
@@ -1457,7 +1563,12 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
                     variant="outline"
                     size="sm"
                     onClick={() => rollback.mutate(publication.id)}
-                    disabled={dirty || rollback.isPending || save.isPending || publish.isPending}
+                    disabled={
+                      dirty ||
+                      rollback.isPending ||
+                      save.isPending ||
+                      publish.isPending
+                    }
                   >
                     {t("campaigns.editor.rollbackToRelease")}
                   </Button>

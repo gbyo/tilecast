@@ -274,7 +274,11 @@ export function IntegrationTokensPanel({ owner }: { owner: boolean }) {
                     <ItemTitle>{token.name}</ItemTitle>
                     <div className="flex min-w-0 flex-wrap gap-1">
                       {token.scopes.map((scope) => (
-                        <Badge key={scope} variant="secondary" className="h-auto max-w-full whitespace-normal wrap-anywhere">
+                        <Badge
+                          key={scope}
+                          variant="secondary"
+                          className="h-auto max-w-full whitespace-normal wrap-anywhere"
+                        >
                           {t(scopeTitles[scope])}
                         </Badge>
                       ))}

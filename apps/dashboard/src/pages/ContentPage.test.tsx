@@ -762,7 +762,7 @@ describe("content organizer entry point", () => {
     ).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Organize" }));
     const menu = await screen.findByRole("menu", {
-      name: "Organize",
+      name: "Content organization",
     });
     expect(
       within(menu).getByRole("menuitem", { name: "Create folder" }),
@@ -790,7 +790,7 @@ describe("content organizer entry point", () => {
 
     await user.click(screen.getByRole("button", { name: "Organize" }));
     const menu = await screen.findByRole("menu", {
-      name: "Organize",
+      name: "Content organization",
     });
     expect(
       within(menu).queryByRole("menuitem", { name: "Manage" }),

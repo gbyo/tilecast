@@ -158,6 +158,10 @@ export function PlaylistPicker({
     (canChoosePlaylists && playlists.isError) ||
     (canChooseLayouts && layouts.isError);
 
+  const hasMore =
+    (canChoosePlaylists && playlists.hasNextPage) ||
+    (canChooseLayouts && layouts.hasNextPage);
+
   return (
     <Dialog
       open={open}
@@ -192,21 +196,35 @@ export function PlaylistPicker({
               <Skeleton className="h-16 w-full" />
             </div>
           )}
-          {([
-            { enabled: canChoosePlaylists, query: playlists, title: t("picker.playlist.playlistsLoadError") },
-            { enabled: canChooseLayouts, query: layouts, title: t("picker.playlist.layoutsLoadError") },
-          ]).filter(({ enabled, query }) => enabled && query.isError).map(({ query, title }) => (
-            <Alert key={title} variant="destructive">
-              <AlertTitle>{title}</AlertTitle>
-              <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-                <span>{t("picker.playlist.retryRequest")}</span>
-                <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
-                  {t("picker.errors.tryAgain")}
-                </Button>
-              </AlertDescription>
-            </Alert>
-          ))}
-          {!loading && !failed && !choices.length && (
+          {[
+            {
+              enabled: canChoosePlaylists,
+              query: playlists,
+              title: t("picker.playlist.playlistsLoadError"),
+            },
+            {
+              enabled: canChooseLayouts,
+              query: layouts,
+              title: t("picker.playlist.layoutsLoadError"),
+            },
+          ]
+            .filter(({ enabled, query }) => enabled && query.isError)
+            .map(({ query, title }) => (
+              <Alert key={title} variant="destructive">
+                <AlertTitle>{title}</AlertTitle>
+                <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                  <span>{t("picker.playlist.retryRequest")}</span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void query.refetch()}
+                  >
+                    {t("picker.errors.tryAgain")}
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            ))}
+          {!loading && !failed && !choices.length && !hasMore && (
             <p className="py-6 text-center text-sm text-muted-foreground">
               {search ? noMatchCopy : noneCopy}
             </p>
@@ -297,7 +315,7 @@ export function PlaylistPicker({
               })}
             </ItemGroup>
           )}
-          {(playlists.hasNextPage || layouts.hasNextPage) && (
+          {hasMore && (
             <Button
               type="button"
               variant="outline"

@@ -302,7 +302,11 @@ function PreflightResult({
           </p>
           {evaluated > 0 && <Verdict result={result} evaluated={evaluated} />}
           {result.competitors.length > 0 && (
-            <ItemGroup role="list" className="gap-2" aria-label={t("outcome.competitors")}>
+            <ItemGroup
+              role="list"
+              className="gap-2"
+              aria-label={t("outcome.competitors")}
+            >
               {result.competitors.map((competitor) => (
                 <Item
                   key={competitor.scheduleId}

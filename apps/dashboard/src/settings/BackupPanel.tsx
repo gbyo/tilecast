@@ -2,7 +2,13 @@ import { formatBytes } from "../lib/formatBytes";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDateTime } from "../lib/dateTime";
 import { useTranslation } from "react-i18next";
-import { Download, MoreHorizontal, RotateCcw, ShieldCheck, Trash2 } from "lucide-react";
+import {
+  Download,
+  MoreHorizontal,
+  RotateCcw,
+  ShieldCheck,
+  Trash2,
+} from "lucide-react";
 import { api, ApiError } from "../api/client";
 import { apiErrorMessage, translateKnown, useFormatLocale } from "../i18n";
 import type { BackupArchive, BackupJob } from "../api/types";
@@ -319,39 +325,48 @@ export function BackupPanel({ owner }: { owner: boolean }) {
                       {t("backups.download")}
                     </a>
                     <DropdownMenu>
-                      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={t("common:a11y.more")} />}>
+                      <DropdownMenuTrigger
+                        render={
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={t("common:a11y.more")}
+                          />
+                        }
+                      >
                         <MoreHorizontal aria-hidden="true" />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                    <DropdownMenuItem
-                      disabled={busy}
-                      onClick={() => {
-                        void toast
-                          .promise(restore.mutateAsync(archive), {
-                            loading: "Restoring backup…",
-                            success: "Backup restored. Tilecast is restarting.",
-                            error: (error) =>
-                              error instanceof CancelledAction
-                                ? "Restore cancelled."
-                                : "Backup could not be restored.",
-                          })
-                          .catch(() => {});
-                      }}
-                    >
-                      <RotateCcw size={15} aria-hidden="true" />{" "}
-                      {t("backups.restore")}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      variant="destructive"
-                      disabled={busy}
-                      onClick={() => remove.mutate(archive)}
-                      aria-label={t("backups.deleteArchive", {
-                        fileName: archive.fileName,
-                      })}
-                    >
-                      <Trash2 size={15} aria-hidden="true" />{" "}
-                      {t("common:actions.delete")}
-                    </DropdownMenuItem>
+                        <DropdownMenuItem
+                          disabled={busy}
+                          onClick={() => {
+                            void toast
+                              .promise(restore.mutateAsync(archive), {
+                                loading: "Restoring backup…",
+                                success:
+                                  "Backup restored. Tilecast is restarting.",
+                                error: (error) =>
+                                  error instanceof CancelledAction
+                                    ? "Restore cancelled."
+                                    : "Backup could not be restored.",
+                              })
+                              .catch(() => {});
+                          }}
+                        >
+                          <RotateCcw size={15} aria-hidden="true" />{" "}
+                          {t("backups.restore")}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          variant="destructive"
+                          disabled={busy}
+                          onClick={() => remove.mutate(archive)}
+                          aria-label={t("backups.deleteArchive", {
+                            fileName: archive.fileName,
+                          })}
+                        >
+                          <Trash2 size={15} aria-hidden="true" />{" "}
+                          {t("common:actions.delete")}
+                        </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </ItemActions>

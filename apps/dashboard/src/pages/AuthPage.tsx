@@ -30,7 +30,12 @@ import {
 } from "../components/ui/field";
 import { Input } from "../components/ui/input";
 import { Eye, EyeOff } from "lucide-react";
-import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "../components/ui/input-group";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "../components/ui/input-group";
 import { Spinner } from "../components/ui/spinner";
 import { SetupFlow } from "./SetupFlow";
 
@@ -206,29 +211,49 @@ function LoginFormView() {
             autoComplete="username webauthn"
             autoFocus
             aria-invalid={Boolean(form.formState.errors.username)}
-            aria-describedby={form.formState.errors.username ? "username-error" : undefined}
+            aria-describedby={
+              form.formState.errors.username ? "username-error" : undefined
+            }
             {...form.register("username")}
           />
-          <FieldError id="username-error" errors={[form.formState.errors.username]} />
+          <FieldError
+            id="username-error"
+            errors={[form.formState.errors.username]}
+          />
         </Field>
         <Field>
           <FieldLabel htmlFor="password">{t("fields.password")}</FieldLabel>
           <InputGroup>
-          <InputGroupInput
-            id="password"
-            type={passwordVisible ? "text" : "password"}
-            autoComplete="current-password"
-            aria-invalid={Boolean(form.formState.errors.password)}
-            aria-describedby={form.formState.errors.password ? "password-error" : undefined}
-            {...form.register("password")}
-          />
-          <InputGroupAddon align="inline-end">
-            <InputGroupButton type="button" size="icon-sm" aria-label={t("fields.showPassword")} aria-pressed={passwordVisible} onClick={() => setPasswordVisible((visible) => !visible)}>
-              {passwordVisible ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
-            </InputGroupButton>
-          </InputGroupAddon>
+            <InputGroupInput
+              id="password"
+              type={passwordVisible ? "text" : "password"}
+              autoComplete="current-password"
+              aria-invalid={Boolean(form.formState.errors.password)}
+              aria-describedby={
+                form.formState.errors.password ? "password-error" : undefined
+              }
+              {...form.register("password")}
+            />
+            <InputGroupAddon align="inline-end">
+              <InputGroupButton
+                type="button"
+                size="icon-sm"
+                aria-label={t("fields.showPassword")}
+                aria-pressed={passwordVisible}
+                onClick={() => setPasswordVisible((visible) => !visible)}
+              >
+                {passwordVisible ? (
+                  <EyeOff aria-hidden="true" />
+                ) : (
+                  <Eye aria-hidden="true" />
+                )}
+              </InputGroupButton>
+            </InputGroupAddon>
           </InputGroup>
-          <FieldError id="password-error" errors={[form.formState.errors.password]} />
+          <FieldError
+            id="password-error"
+            errors={[form.formState.errors.password]}
+          />
         </Field>
         <Field>
           <Button
@@ -307,10 +332,15 @@ function ChallengeFormView() {
                 inputMode="text"
                 autoFocus
                 aria-invalid={Boolean(form.formState.errors.code)}
-            aria-describedby={form.formState.errors.code ? "code-error" : undefined}
+                aria-describedby={
+                  form.formState.errors.code ? "code-error" : undefined
+                }
                 {...form.register("code")}
               />
-              <FieldError id="code-error" errors={[form.formState.errors.code]} />
+              <FieldError
+                id="code-error"
+                errors={[form.formState.errors.code]}
+              />
             </Field>
             <Field>
               <Button

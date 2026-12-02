@@ -17,8 +17,12 @@ export function analyticsPromptRequired(
   country: string | null,
   privacySignal: boolean,
 ): boolean {
-  return !privacySignal && preference !== "allowed" &&
-    preference !== "denied" && country !== "US";
+  return (
+    !privacySignal &&
+    preference !== "allowed" &&
+    preference !== "denied" &&
+    country !== "US"
+  );
 }
 
 // Read only the country field from the same-origin Cloudflare diagnostic
@@ -36,7 +40,11 @@ export async function visitorCountry(): Promise<string | null> {
       redirect: "error",
       signal: AbortSignal.timeout(1500),
     });
-    if (!response.ok || !response.headers.get("content-type")?.startsWith("text/plain")) return null;
+    if (
+      !response.ok ||
+      !response.headers.get("content-type")?.startsWith("text/plain")
+    )
+      return null;
     return countryFromTrace(await response.text());
   } catch {
     return null;
