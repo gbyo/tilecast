@@ -138,13 +138,16 @@ function server(
   const downloads: string[] = [];
   let current = selectedPlaylist;
   let failing: string | undefined;
+  let selectionVersion: number | undefined;
+  let selectionSource = "assignment";
+  let manifests: Record<string, unknown>[] = [];
   const transport = (async (input: RequestInfo | URL) => {
     const url = new URL(String(input), "https://signage.example.org");
     const path = url.pathname;
     const ok = (data: unknown) =>
       new Response(JSON.stringify({ data }), { status: 200 });
     if (path === "/api/v1/player/manifest")
-      return ok(manifestOverride ?? manifest(1, windows));
+      return ok(manifests.shift() ?? manifestOverride ?? manifest(1, windows));
     if (path === "/api/v1/player/config")
       return ok({
         configRevision: 1,
@@ -159,10 +162,16 @@ function server(
         current: current
           ? {
               selected: {
-                source: "assignment",
+                source: selectionSource,
                 contentType: "playlist",
                 contentId: current,
+                ...(selectionSource === "takeover"
+                  ? { selectionId: id(990) }
+                  : {}),
               },
+              ...(selectionVersion === undefined
+                ? {}
+                : { synchronization: { manifestVersion: selectionVersion } }),
             }
           : {},
       });
@@ -180,6 +189,12 @@ function server(
     downloads,
     select: (value: string | null) => (current = value),
     fail: (value: string | undefined) => (failing = value),
+    manifestSequence: (value: Record<string, unknown>[]) => (manifests = value),
+    selectionVersion: (value: number) => (selectionVersion = value),
+    takeover: (value: string) => {
+      current = value;
+      selectionSource = "takeover";
+    },
   };
 }
 
@@ -313,6 +328,54 @@ describe("exact-closure reconciliation", () => {
     const result = await h.reconcile();
     expect(result.changed && result.plan.kind).toBe("idle");
     expect(h.remote.downloads).toEqual([]);
+  });
+});
+
+describe("manifest and selection consistency", () => {
+  it("refetches when a newly selected presentation is absent from an older manifest", async () => {
+    const h = await setup(PLAYLIST_A);
+    await h.reconcile();
+    h.remote.takeover(PLAYLIST_B);
+    h.remote.selectionVersion(2);
+    const old = manifest(1);
+    h.remote.manifestSequence([
+      { ...old, playlists: [old.playlists[0]] },
+      manifest(2),
+    ]);
+
+    const next = await h.reconcile();
+    expect(next.changed).toBe(true);
+    expect(next.plan.kind).toBe("playing");
+    expect(next.plan.selection).toMatchObject({
+      playlistId: PLAYLIST_B,
+      takeoverId: id(990),
+      source: "takeover",
+    });
+    const accepted = await loadActivation(h.database, "slot");
+    expect(accepted?.policy?.manifestVersion).toBe(2);
+    expect(
+      accepted?.resources.map((resource) => resource.digest).sort(),
+    ).toEqual([digestOf(3), digestOf(4)].sort());
+  });
+
+  it("keeps the accepted activation if the refetch is still inconsistent", async () => {
+    const h = await setup(PLAYLIST_A);
+    await h.reconcile();
+    const before = await loadActivation(h.database, "slot");
+    h.remote.select(PLAYLIST_B);
+    h.remote.selectionVersion(2);
+    const old = manifest(1);
+    h.remote.manifestSequence([
+      { ...old, playlists: [old.playlists[0]] },
+      { ...old, playlists: [old.playlists[0]] },
+    ]);
+
+    await expect(h.reconcile()).rejects.toThrow(
+      "Manifest changed during selection",
+    );
+    const after = await loadActivation(h.database, "slot");
+    expect(after?.activationId).toBe(before?.activationId);
+    expect(h.memoryState.generation).toBe(1);
   });
 });
 
