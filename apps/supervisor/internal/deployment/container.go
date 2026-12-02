@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"maps"
 	"net/netip"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -88,6 +89,12 @@ func ExportContainer(desired DesiredState, credentials ContainerSecrets) Contain
 	}
 	if credentials.PostgresPassword == "" {
 		block("the database password is not available")
+	}
+	// The canonical Container file interpolates this value directly into
+	// URL userinfo. Refuse credentials that would need percent encoding.
+	// Never silently change the actual PostgreSQL password.
+	if url.UserPassword("tilecast", credentials.PostgresPassword).String() != "tilecast:"+credentials.PostgresPassword {
+		block("the database password contains characters that Tilecast Container cannot represent in its database URL")
 	}
 	env["POSTGRES_PASSWORD"] = credentials.PostgresPassword
 	if credentials.PresentationNetworkKey != "" {

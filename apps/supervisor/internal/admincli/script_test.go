@@ -64,7 +64,7 @@ func TestManagedScripts(t *testing.T) {
 			}
 			maint := supervisortest.NewMaintenance()
 			build := maint.Builds[supervisortest.Desired().Images.Server]
-			build.Features = []string{deployment.FeatureExpectedIdentity}
+			build.Features = []string{deployment.FeatureExpectedIdentity, deployment.FeatureRestoreOutcome}
 			maint.Builds[supervisortest.Desired().Images.Server] = build
 			maint.Archives = map[string]string{"tilecast-backup-20261130T120000Z.tar": "7d1f0c2e-3a4b-4c5d-8e6f-112233445566"}
 			maint.OnRestore = func(installation string) { fixture.Prober.SetInstallationID(installation) }

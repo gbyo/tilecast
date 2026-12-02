@@ -398,6 +398,17 @@ func TestFingerprintChangesWithTheHost(t *testing.T) {
 	}
 }
 
+func TestFingerprintIgnoresVerificationTimeAndVolumeUsage(t *testing.T) {
+	inputs := testInputs()
+	snapshot := containerFixture()
+	base := plan(t, snapshot, inputs)
+	inputs.Release.Record.VerifiedAt = inputs.Release.Record.VerifiedAt.Add(time.Minute)
+	snapshot.Volumes[0].SizeBytes += 1024
+	if got := plan(t, snapshot, inputs); got.Fingerprint != base.Fingerprint {
+		t.Fatal("observations changed the fingerprint")
+	}
+}
+
 func TestSettingsAndCredentialsAreAccountedFor(t *testing.T) {
 	snapshot := containerFixture()
 	server := &snapshot.Containers[0]

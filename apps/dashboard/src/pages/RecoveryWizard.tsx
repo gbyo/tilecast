@@ -104,7 +104,12 @@ export function RecoveryWizard({
           t("setup.restore.progress.title"),
           t("setup.restore.progress.description"),
         )}
-        <RestoreProgress token={token} jobId={jobId} onExit={onExit} />
+        <RestoreProgress
+          token={token}
+          jobId={jobId}
+          onExit={leave}
+          onBack={() => setStep("confirm")}
+        />
       </>
     );
 
@@ -903,7 +908,7 @@ function FollowJob({
   onSessionLost?: () => void;
   onFinished?: (job: ManagedJob) => void;
 }) {
-  const { t } = useTranslation("system");
+  const { t } = useTranslation(["system", "common"]);
   const query = useQuery({
     queryKey: ["setup-recovery", "job", jobId],
     queryFn: ({ signal }) => getRecoveryJob(token, jobId, { signal }),
@@ -927,7 +932,17 @@ function FollowJob({
   if (query.error && !reconnecting)
     return (
       <Alert variant="destructive">
-        <AlertDescription>{apiErrorMessage(query.error)}</AlertDescription>
+        <AlertDescription className="grid gap-3">
+          {apiErrorMessage(query.error)}
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => void query.refetch()}>
+              {t("common:actions.retry")}
+            </Button>
+            <Button variant="ghost" onClick={onSessionEnded}>
+              {t("common:actions.close")}
+            </Button>
+          </div>
+        </AlertDescription>
       </Alert>
     );
   if (!query.data)
@@ -953,18 +968,22 @@ function RestoreProgress({
   token,
   jobId,
   onExit,
+  onBack,
 }: {
   token: string;
   jobId: string;
   onExit: () => void;
+  onBack: () => void;
 }) {
-  const { t } = useTranslation("auth");
+  const { t } = useTranslation(["auth", "common"]);
   const client = useQueryClient();
   const [ended, setEnded] = useState(false);
+  const [failed, setFailed] = useState(false);
   // Stable callbacks: the job follower runs them from effects.
   const markEnded = useCallback(() => setEnded(true), []);
   const finished = useCallback((job: ManagedJob) => {
     if (job.status === "succeeded") setEnded(true);
+    else setFailed(true);
   }, []);
   const outcome = useQuery({
     queryKey: ["setup-recovery", "outcome", jobId],
@@ -1003,7 +1022,31 @@ function RestoreProgress({
         onSessionLost={markEnded}
         onFinished={finished}
       />
-      {ended && !outcome.data ? (
+      {failed ? (
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={onBack}>
+            {t("common:actions.back")}
+          </Button>
+          <Button variant="ghost" onClick={onExit}>
+            {t("common:actions.close")}
+          </Button>
+        </div>
+      ) : null}
+      {ended && outcome.isError ? (
+        <Alert variant="destructive">
+          <AlertDescription className="grid gap-3">
+            {apiErrorMessage(outcome.error)}
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" onClick={() => void outcome.refetch()}>
+                {t("common:actions.retry")}
+              </Button>
+              <Button variant="ghost" onClick={onExit}>
+                {t("common:actions.close")}
+              </Button>
+            </div>
+          </AlertDescription>
+        </Alert>
+      ) : ended && !outcome.data ? (
         <p
           className="flex items-center gap-2 text-sm text-muted-foreground"
           role="status"

@@ -23,7 +23,7 @@ func TestCheckIdentity(t *testing.T) {
 		{"expected onto a fresh installation", plan(other), ApplyOptions{ExpectInstallationID: archived}, true, nil},
 		{"expected onto an installation in use", plan(other), ApplyOptions{ExpectInstallationID: archived}, false, ErrNotFresh},
 		{"expected identity differs", plan(other), ApplyOptions{ExpectInstallationID: other}, true, ErrUnexpectedIdentity},
-		{"expected and same installation", plan(archived), ApplyOptions{ExpectInstallationID: archived}, false, nil},
+		{"expected and same installation in use", plan(archived), ApplyOptions{ExpectInstallationID: archived}, false, ErrNotFresh},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

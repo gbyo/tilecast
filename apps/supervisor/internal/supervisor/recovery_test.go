@@ -43,8 +43,9 @@ func newRecoveryHarness(t testing.TB) *recoveryHarness {
 		t.Fatalf("reconcile = %+v", job.Error)
 	}
 	maint := supervisortest.NewMaintenance()
+	maint.CurrentInstallationID = "" // No organization row exists before setup.
 	build := maint.Builds[supervisortest.Desired().Images.Server]
-	build.Features = []string{deployment.FeatureExpectedIdentity}
+	build.Features = []string{deployment.FeatureExpectedIdentity, deployment.FeatureRestoreOutcome}
 	maint.Builds[supervisortest.Desired().Images.Server] = build
 	maint.Archives = map[string]string{restoredArchive: restoredServerID}
 	maint.OnRestore = func(installation string) { f.Prober.SetInstallationID(installation) }
@@ -92,8 +93,67 @@ func TestRecoverySessionAuthorizesOnlyAFreshInstallation(t *testing.T) {
 	}
 	// An installation that is set up cannot be replaced.
 	h.Supervisor.SetSetupStateProbe(func(context.Context, string) (bool, error) { return false, nil })
+	if err := h.Supervisor.AuthorizeRecovery(second.Token); !errors.Is(err, supervisor.ErrRecoveryUnauthorized) {
+		t.Fatalf("existing token after setup = %v", err)
+	}
 	if _, err := h.Supervisor.IssueRecoverySession(context.Background()); !errors.Is(err, supervisor.ErrRecoveryUnavailable) {
 		t.Fatalf("session after setup = %v", err)
+	}
+}
+
+func TestLostRestoreResultFinishesWithRestoredKey(t *testing.T) {
+	h := newRecoveryHarness(t)
+	h.maint.Volume[restoredArchive] = []byte("archive schema=100")
+	h.maint.LoseRestoreResult = true
+	job := h.restore(t, supervisor.InstallationRestoreRequest{Source: supervisor.RestoreFromLocal, Archive: restoredArchive, PresentationNetworkKey: restoredKey})
+	if job.Status != state.JobSucceeded {
+		t.Fatalf("restore = %+v", job.Error)
+	}
+	key, _ := h.Secrets.Read(secrets.PresentationNetworkKey)
+	if string(key) != restoredKey || h.maint.Restores != 1 {
+		t.Fatal("the committed restore was not finished")
+	}
+}
+
+func TestAmbiguousRestoreKeepsVaultUntilRecoveryCanVerifyDatabase(t *testing.T) {
+	h := newRecoveryHarness(t)
+	h.maint.Volume[restoredArchive] = []byte("archive schema=100")
+	h.maint.LoseRestoreResult = true
+	h.maint.Fail["maintenance recover-restore"] = "database_busy"
+	job := h.restore(t, supervisor.InstallationRestoreRequest{Source: supervisor.RestoreFromLocal, Archive: restoredArchive, PresentationNetworkKey: restoredKey})
+	if job.Error == nil || job.Error.Code != "commit_incomplete" {
+		t.Fatalf("restore = %+v", job.Error)
+	}
+	if pending, err := h.Supervisor.PendingRecovery(); err != nil || pending == nil || !h.Secrets.Exists(secrets.RecoveryVault) {
+		t.Fatalf("ambiguous outcome lost rollback evidence: %+v, %v", pending, err)
+	}
+	delete(h.maint.Fail, "maintenance recover-restore")
+	recovery, err := h.Supervisor.RecoverInstallationRestoreNow(supervisor.Local("test"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if job = h.WaitJob(t, recovery.ID); job.Status != state.JobSucceeded {
+		t.Fatalf("resume = %+v", job.Error)
+	}
+	key, _ := h.Secrets.Read(secrets.PresentationNetworkKey)
+	if string(key) != restoredKey || h.maint.Restores != 1 {
+		t.Fatal("recovery failed to finish the committed restore")
+	}
+}
+
+func TestImportRegistersVerifiedArchive(t *testing.T) {
+	h := newRecoveryHarness(t)
+	content := "archive schema=100"
+	job, err := h.Supervisor.ImportArchive(context.Background(), supervisor.Local("test"), restoredArchive, int64(len(content)), strings.NewReader(content))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if job = h.WaitJob(t, job.ID); job.Status != state.JobSucceeded {
+		t.Fatalf("import = %+v", job.Error)
+	}
+	archives, err := h.Supervisor.LocalArchives(context.Background())
+	if err != nil || len(archives) != 1 || archives[0].Status != "complete" || archives[0].Verification != "verified" {
+		t.Fatalf("archives = %+v, %v", archives, err)
 	}
 }
 

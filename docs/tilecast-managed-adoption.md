@@ -36,7 +36,9 @@ The rules:
 2. Make the commit decision durable before the first effect that a
    rollback cannot undo without loss of acknowledged work. After a commit
    decision, recovery goes forward only. A rollback decision is final in
-   the same way.
+   the same way. If a Server transaction commits independently, its
+   durable outcome is authoritative. Record that outcome before starting
+   the Server or discarding the rollback vault.
 3. Remove the record last. Until then, other host changes are refused.
 4. Every step is idempotent. A step checks what already happened, so a
    rollback or a roll-forward that a crash interrupted runs again from the
@@ -98,7 +100,9 @@ data volumes that no container mounts. It never adopts them.
 - the translation from container settings to `DesiredState`, with the
   names of dropped variables;
 - the acknowledgements that the plan needs;
-- a fingerprint of everything the plan depends on.
+- a fingerprint of the facts the plan depends on. Verification times and
+  live volume usage are not part of the fingerprint. Apply still checks
+  that sufficient storage is available.
 
 | Acknowledgement       | Meaning                                                                                   |
 | --------------------- | ----------------------------------------------------------------------------------------- |
@@ -161,12 +165,16 @@ administrator. No Studio or Server operation can start it.
 | `detached`  | Commit: the installation method is `detached`. Nothing reconciles, and every other host change is refused.                    |
 
 A rollback before the commit starts the Managed services again and removes
-the `.env` file. After the commit, the operator starts the project with
+the exported `.env` and `compose.yml` files. After the commit, the operator starts the project with
 `docker compose` in that directory.
 
 `tilecast-admin attach` returns a detached installation without change.
-The Container project must be stopped. An installation that ran a
-different release while detached cannot attach. Re-adoption of a detached
+The Container project must be stopped. Attach starts only PostgreSQL
+first and checks its schema against the saved Server image. If the
+schema is newer, or the check fails, the installation stays detached.
+Attach needs a Server image that supports the database status command.
+On success, the exported files are removed so another detach can run.
+Re-adoption of a detached
 installation is not supported in Phase 6.
 
 ## Installation restore
@@ -180,7 +188,8 @@ identity mismatch.
 ### Sources
 
 - **Local archive.** An archive in the Server backup root. To bring one
-  from the host, run `tilecast-admin recovery import <file>`. Studio cannot
+  from the host, run `tilecast-admin recovery import <file>`. The Server
+  verifies and registers the archive in its catalog. Studio cannot
   upload an archive. The Presentation Network key of the archive is
   optional, from the Container `.env`; without it, Players must receive
   stored Wi-Fi credentials again.
@@ -204,8 +213,10 @@ Studio uses a recovery session:
    once, and stores only its SHA-256 hash with the installation ID and an
    expiry of two hours. A new session replaces the previous one.
 4. Studio sends the token in the `X-Tilecast-Recovery` header. The Server
-   checks only its format. The Supervisor checks the hash in constant time,
-   the installation ID, and the expiry.
+   checks its format and whether setup is still required. The Supervisor
+   checks the hash in constant time, the installation ID, expiry, and
+   first-run setup state. Read-only job polling checks the session without
+   requiring the Server to answer the setup probe.
 
 Every recovery operation also requires a fresh Managed installation, no
 unresolved transaction, and a Server that still waits for first-run setup.
@@ -243,9 +254,15 @@ starts:
 | `restoring` | Restore with `--expect-installation-id`. On failure, the restore command puts the fresh database back. |
 | `restored`  | Commit decision. Install the key and the identity, end the recovery session, and start the Server.     |
 
-Before the commit decision, a failure starts the fresh Server again with
-its own identity and key. After the decision, recovery finishes the
-restore. A restore cannot roll back after the decision; the fresh
+If the restore command fails or its result is lost, the Supervisor asks
+the Server maintenance command to settle any interrupted database and file
+restore under its exclusive database lock. The persisted installation
+identity (which is absent before normal setup) establishes whether the
+archive committed. The Supervisor records that decision before starting
+the Server or removing the vault. If the outcome cannot be verified, the
+record and vault stay in place for another recovery attempt.
+After the commit, recovery installs the key and recreates the Server if
+its secret files changed. A restore cannot roll back after the decision; the fresh
 installation had no accounts to lose. `tilecast-admin recovery recover`
 resolves an interrupted restore.
 

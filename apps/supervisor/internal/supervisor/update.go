@@ -1002,6 +1002,7 @@ func (s *Supervisor) commitUpdate(ctx context.Context, report *jobs.Reporter, re
 		})
 		if err != nil {
 			record.View.Decision = txn.Undecided
+			record.View.FinalGeneration = 0
 			return s.rollbackUpdate(ctx, report, record, &jobs.CodedError{Code: "state_write_failed", Message: "The update could not be committed", Err: err})
 		}
 		finalGeneration = stored

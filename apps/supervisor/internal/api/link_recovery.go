@@ -28,13 +28,13 @@ func (s *LinkServer) registerRecoveryRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/recovery/offsite/host-key", s.versioned(s.recovery(s.hostKey)))
 	mux.HandleFunc("GET /v1/recovery/installations", s.versioned(s.recovery(s.recoveryInstallations)))
 	mux.HandleFunc("POST /v1/recovery/restore", s.versioned(s.recovery(s.recoveryRestore)))
-	mux.HandleFunc("GET /v1/recovery/jobs/{id}", s.versioned(s.recovery(s.recoveryJob)))
+	mux.HandleFunc("GET /v1/recovery/jobs/{id}", s.versioned(s.recoveryJob))
 }
 
 // recovery requires a valid recovery session.
 func (s *LinkServer) recovery(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if err := s.supervisor.AuthorizeRecovery(r.Header.Get(RecoveryHeader)); err != nil {
+		if err := s.supervisor.AuthorizeRecoveryRequest(r.Context(), r.Header.Get(RecoveryHeader)); err != nil {
 			writeError(w, http.StatusUnauthorized, "recovery_unauthorized", "The recovery session is not valid. Enter the setup code again.")
 			return
 		}
@@ -90,7 +90,7 @@ func (s *LinkServer) connectRecoveryRepository(w http.ResponseWriter, r *http.Re
 	if !s.allow(w, "backup-offsite-configure") {
 		return
 	}
-	job, err := s.supervisor.ConfigureOffsite(supervisor.Origin{Requester: supervisor.RequesterServer}, body.change())
+	job, err := s.supervisor.ConfigureRecoveryOffsite(supervisor.Origin{Requester: supervisor.RequesterServer}, body.change(), r.Header.Get(RecoveryHeader))
 	s.writeOperation(w, "backup-offsite-configure", job, err)
 }
 
@@ -116,13 +116,17 @@ func (s *LinkServer) recoveryRestore(w http.ResponseWriter, r *http.Request) {
 
 // recoveryJob shows the jobs of a first-run recovery only.
 func (s *LinkServer) recoveryJob(w http.ResponseWriter, r *http.Request) {
+	if err := s.supervisor.AuthorizeRecoveryJob(r.Header.Get(RecoveryHeader)); err != nil {
+		writeError(w, http.StatusUnauthorized, "recovery_unauthorized", "The recovery session is not valid. Enter the setup code again.")
+		return
+	}
 	id := r.PathValue("id")
 	if _, err := uuid.Parse(id); err != nil {
 		writeError(w, http.StatusNotFound, "job_not_found", "The job does not exist.")
 		return
 	}
 	job, err := s.supervisor.Job(id)
-	if err != nil || (job.Kind != supervisor.JobInstallationRestore && job.Kind != supervisor.JobBackupDestination) {
+	if err != nil || job.Requester != supervisor.RequesterServer || job.Actor != nil || (job.Kind != supervisor.JobInstallationRestore && job.Kind != supervisor.JobBackupDestination) {
 		writeError(w, http.StatusNotFound, "job_not_found", "The job does not exist.")
 		return
 	}
