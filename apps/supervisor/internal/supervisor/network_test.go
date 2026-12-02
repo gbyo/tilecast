@@ -761,3 +761,37 @@ func TestResetNetworkRollsBackAfterApplyFailure(t *testing.T) {
 		t.Fatal("reset lost previous tunnel credential")
 	}
 }
+
+func TestCertificateCacheFollowsDesiredGeneration(t *testing.T) {
+	fixture := supervisortest.New(t)
+	running(t, fixture)
+	current, err := fixture.Store.Desired()
+	if err != nil {
+		t.Fatal(err)
+	}
+	network := localNetwork()
+	network.Remote = deployment.RemoteAccess{
+		Mode: deployment.RemoteExternalProxy, Hostname: "signage.example.org", UpstreamAddress: "127.0.0.1",
+	}
+	first := current.Desired.WithNetwork(network)
+	if _, err := fixture.Store.PutDesired(first, "first remote route"); err != nil {
+		t.Fatal(err)
+	}
+	fixture.Prober.Set("https://signage.example.org", supervisor.IdentityResult{
+		Status: 200, Product: "tilecast", InstallationID: supervisortest.InstallationID,
+		Certificate: &x509.Certificate{NotAfter: time.Now().Add(90 * 24 * time.Hour)},
+	}, nil)
+	view, err := fixture.Supervisor.Network(context.Background())
+	if err != nil || view.Certificate == nil || view.Certificate.State != "valid" {
+		t.Fatalf("initial certificate = %+v, %v", view.Certificate, err)
+	}
+	network.Remote.Port = 8443
+	if _, err := fixture.Store.PutDesired(first.WithNetwork(network), "changed HTTPS port"); err != nil {
+		t.Fatal(err)
+	}
+	fixture.Prober.Set("https://signage.example.org:8443", supervisor.IdentityResult{}, errors.New("connection refused"))
+	view, err = fixture.Supervisor.Network(context.Background())
+	if err != nil || view.Certificate == nil || view.Certificate.State != "unreachable" {
+		t.Fatalf("cached certificate survived the changed route: %+v, %v", view.Certificate, err)
+	}
+}
