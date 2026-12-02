@@ -122,6 +122,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /v1/network/interfaces", s.networkInterfaces)
 	mux.HandleFunc("POST /v1/network/cancel", s.cancelNetwork)
 	mux.HandleFunc("POST /v1/network/reset", s.resetNetwork)
+	registerUpdateRoutes(mux, s)
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, "not_found", "The management operation does not exist.")
 	})

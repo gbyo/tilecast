@@ -4,6 +4,8 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"sync/atomic"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -24,6 +26,73 @@ func (s *server) restoreGate(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// maintenanceAllowed lists the unsafe requests that stay available while a
+// Tilecast Managed update is not committed: signing in, so an Owner can
+// watch the update in Studio.
+var maintenanceAllowed = map[string]bool{
+	"/api/v1/auth/login":                 true,
+	"/api/v1/auth/logout":                true,
+	"/api/v1/auth/mfa/verify":            true,
+	"/api/v1/auth/mfa/passkey/options":   true,
+	"/api/v1/auth/passkey/login/options": true,
+	"/api/v1/auth/passkey/login":         true,
+}
+
+// maintenanceGate fences a Server that a Tilecast Managed update started
+// but has not committed. Reads stay available. Administrator mutations,
+// pairing, and enrollment are refused, because a rollback restores the
+// recovery point and would discard them. Paired Players keep their
+// credential-authenticated requests: their operational writes (status,
+// activity, proof of play) after the recovery point can be lost on
+// rollback, which the update contract documents.
+func (s *server) maintenanceGate(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if s.backups == nil || s.backups.Guard().Maintenance() == "" {
+			next.ServeHTTP(w, r)
+			return
+		}
+		path := r.URL.Path
+		// Pairing polling can consume an approval and issue enrollment
+		// credentials even though its HTTP method is GET.
+		if strings.HasPrefix(path, "/api/v1/player/pairing-sessions/") {
+			w.Header().Set("Retry-After", "30")
+			writeError(w, http.StatusServiceUnavailable, "maintenance_in_progress", "Tilecast is finishing an update. Changes are paused until it completes.")
+			return
+		}
+		switch r.Method {
+		case http.MethodGet, http.MethodHead, http.MethodOptions:
+			next.ServeHTTP(w, r)
+			return
+		}
+		if !strings.HasPrefix(path, "/api/") || maintenanceAllowed[path] || isMaintenancePlayerWrite(r) {
+			next.ServeHTTP(w, r)
+			return
+		}
+		w.Header().Set("Retry-After", "30")
+		writeError(w, http.StatusServiceUnavailable, "maintenance_in_progress", "Tilecast is finishing an update. Changes are paused until it completes.")
+	})
+}
+
+// isMaintenancePlayerWrite admits only the operational write routes of a
+// paired Player. Each of these routes is mounted behind requireDevice, which
+// authenticates the native credential or the Browser Player session cookie,
+// so the gate does not guess from the request headers. Pairing and
+// enrollment do not match.
+func isMaintenancePlayerWrite(r *http.Request) bool {
+	if r.Method != http.MethodPost || !strings.HasPrefix(r.URL.Path, "/api/v1/player/") {
+		return false
+	}
+	path := strings.Split(strings.TrimPrefix(r.URL.Path, "/api/v1/player/"), "/")
+	if len(path) == 1 {
+		return path[0] == "heartbeat"
+	}
+	if len(path) != 3 || path[1] == "" {
+		return false
+	}
+	return (path[0] == "commands" && (path[2] == "acknowledge" || path[2] == "result")) ||
+		(path[0] == "update-deployments" && path[2] == "status")
 }
 
 // blockDuringBackup rejects operations that would mutate Tilecast-managed
@@ -47,7 +116,20 @@ func (s *server) sessionUserID(r *http.Request) *uuid.UUID {
 	return nil
 }
 
+// lastCatalogScan throttles the catalog scan of a Managed installation,
+// where the Supervisor can place an archive restored from the off-site
+// repository into the backup root.
+var lastCatalogScan atomic.Int64
+
 func (s *server) listBackups(w http.ResponseWriter, r *http.Request) {
+	if s.managedLink.Managed() {
+		now := time.Now().Unix()
+		if last := lastCatalogScan.Load(); now-last >= 30 && lastCatalogScan.CompareAndSwap(last, now) {
+			if err := s.backups.ReconcileDisk(r.Context()); err != nil {
+				s.logger.Warn("scan the backup root", "error", err)
+			}
+		}
+	}
 	archives, err := s.backups.List(r.Context())
 	if err != nil {
 		s.internalError(w, r, err)

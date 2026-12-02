@@ -75,6 +75,7 @@ var inventoryEntries = []inventoryEntry{
 	{"TILECAST_DATABASE_URL", SectionSecurity, "", true},
 	{"TILECAST_PRESENTATION_NETWORK_KEY", SectionSecurity, "", true},
 	{"TILECAST_SUPERVISOR_TOKEN", SectionSecurity, "", true},
+	{"TILECAST_MAINTENANCE_MODE", SectionGeneral, "", false},
 }
 
 // takeInventory records the source of each described setting. Load calls

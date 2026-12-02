@@ -63,6 +63,19 @@ type Inventory struct {
 	Services      Services      `json:"services"`
 	Supervisor    Supervisor    `json:"supervisor"`
 	Compatibility Compatibility `json:"compatibility"`
+	// Notes is an optional plain-text summary of the release and the
+	// address of the full release notes. TUF signs it with the rest of the
+	// inventory.
+	Notes *Notes `json:"notes,omitempty"`
+}
+
+// Notes describe a release for administrators.
+type Notes struct {
+	// Summary is plain text, at most 4,000 characters. Studio never renders
+	// it as HTML.
+	Summary string `json:"summary"`
+	// URL is the https address of the full notes.
+	URL string `json:"url"`
 }
 
 // Image is one digest-pinned image and the platforms its digest provides.
@@ -259,6 +272,14 @@ func (i Inventory) Validate() error {
 			add("compatibility.minimumUpgradeFrom %q is not a release version", from)
 		} else if deployment.ValidVersion(i.Version) && Compare(from, i.Version) >= 0 {
 			add("compatibility.minimumUpgradeFrom must be older than the release")
+		}
+	}
+	if notes := i.Notes; notes != nil {
+		if len(notes.Summary) > 4000 || strings.ContainsRune(notes.Summary, 0) {
+			add("notes.summary must be at most 4000 characters of text")
+		}
+		if parsed, err := url.Parse(notes.URL); err != nil || parsed.Scheme != "https" || parsed.Host == "" || parsed.User != nil {
+			add("notes.url must be an https URL")
 		}
 	}
 	if len(problems) > 0 {

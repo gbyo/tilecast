@@ -75,10 +75,21 @@ describe("BackupPanel downloads", () => {
         }),
     );
     window.webkit = { messageHandlers: { tilecastNative: { postMessage } } };
-    const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(new Uint8Array([1, 2]), {
-        headers: { "Content-Disposition": "attachment" },
-      }),
+    // Each request needs its own body: the panel also reads the
+    // installation status, which must not consume the download.
+    const fetch = vi.spyOn(globalThis, "fetch").mockImplementation((input) =>
+      Promise.resolve(
+        (input instanceof Request ? input.url : input.toString()).endsWith(
+          "/download",
+        )
+          ? new Response(new Uint8Array([1, 2]), {
+              headers: { "Content-Disposition": "attachment" },
+            })
+          : Response.json(
+              { error: { code: "not_found", message: "Not found" } },
+              { status: 404 },
+            ),
+      ),
     );
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false } },

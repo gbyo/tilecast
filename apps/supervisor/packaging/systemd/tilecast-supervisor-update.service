@@ -1,0 +1,27 @@
+[Unit]
+Description=Tilecast Supervisor package update
+Documentation=https://tilecast.org/administration/managed/
+# The Supervisor starts this unit after it verified a package from the
+# signed release inventory and wrote a root-only request. At boot the unit
+# resumes an update that a reboot interrupted. Without a request it does
+# nothing.
+ConditionPathExists=/var/lib/tilecast/packages/self-update.json
+After=local-fs.target
+
+[Service]
+Type=oneshot
+# The command takes no argument. It installs only the file named in the
+# request, after it checked the signed digest, the size, and the control
+# fields again, and it reinstalls the previous package when the new
+# Supervisor does not answer.
+ExecStart=/usr/bin/tilecast-supervisor self-update apply
+# dpkg replaces /usr/bin and restarts units, so this unit is not sandboxed
+# like the Supervisor. It runs in its own cgroup: stopping the Supervisor
+# does not stop it.
+TimeoutStartSec=30min
+UMask=0077
+PrivateTmp=yes
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

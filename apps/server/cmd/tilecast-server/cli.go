@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/google/uuid"
@@ -30,11 +31,20 @@ Usage:
   tilecast-server                          Run the Tilecast server (default)
   tilecast-server serve                    Run the Tilecast server
   tilecast-server backup create            Create a full backup into TILECAST_BACKUP_ROOT
-  tilecast-server backup verify <file>     Fully verify a backup archive
+  tilecast-server maintenance info         Show the maintenance interface of this build
+  tilecast-server backup list              List the archives of the backup catalog
+  tilecast-server backup verify <file>     Fully verify a backup archive (--register adds it to the catalog)
   tilecast-server backup inspect <file>    Show a backup archive's manifest
   tilecast-server restore verify <file>    Verify an archive and show the restore plan
   tilecast-server restore apply <file>     Restore a backup (stop the server first)
   tilecast-server mfa reset <username>     Clear a user's multi-factor enrollment
+
+Every backup, restore, and maintenance command accepts --json. It writes one
+JSON event on each line of standard output: "progress", then one "result" or
+one "error" with a stable code. Tilecast Managed reads these events.
+
+Backup flags (tilecast-server backup create):
+  --kind manual|pre_update          Classify the archive (default manual)
 
 Restore flags (tilecast-server restore apply):
   --yes                             Skip the interactive confirmation
@@ -60,15 +70,19 @@ func runCLI(command string, args []string) {
 
 	switch {
 	case command == "backup" && len(args) > 0 && args[0] == "create":
-		cliBackupCreate(ctx, logger)
+		cliBackupCreate(ctx, logger, args[1:])
+	case command == "backup" && len(args) > 0 && args[0] == "list":
+		cliBackupList(ctx, args[1:])
 	case command == "backup" && len(args) > 1 && args[0] == "verify":
-		cliArchiveVerify(ctx, args[1])
+		cliArchiveVerify(ctx, args[1:])
 	case command == "backup" && len(args) > 1 && args[0] == "inspect":
-		cliArchiveInspect(ctx, args[1])
+		cliArchiveInspect(ctx, args[1:])
 	case command == "restore" && len(args) > 1 && args[0] == "verify":
-		cliRestoreVerify(ctx, args[1])
+		cliRestoreVerify(ctx, args[1:])
 	case command == "restore" && len(args) > 0 && args[0] == "apply":
 		cliRestoreApply(ctx, logger, args[1:])
+	case command == "maintenance" && len(args) > 0 && args[0] == "info":
+		cliMaintenanceInfo(args[1:])
 	case command == "mfa" && len(args) > 1 && args[0] == "reset":
 		cliMFAReset(ctx, args[1:])
 	default:
@@ -82,14 +96,13 @@ func signalContext() (context.Context, context.CancelFunc) {
 }
 
 func cliFail(message string, err error) {
-	fmt.Fprintf(os.Stderr, "error: %s: %v\n", message, err)
-	os.Exit(1)
+	out.fail("failed", message, err)
 }
 
 func loadCLIConfig() config.Config {
 	cfg, err := config.Load()
 	if err != nil {
-		cliFail("configuration is invalid", err)
+		out.fail("config_invalid", "configuration is invalid", err)
 	}
 	return cfg
 }
@@ -98,58 +111,77 @@ func cliLimits(cfg config.Config) backup.Limits {
 	return backup.Limits{MaxFiles: cfg.Backup.MaxArchiveFiles, MaxExpandedBytes: cfg.Backup.MaxArchiveBytes}
 }
 
-func cliBackupCreate(ctx context.Context, logger *slog.Logger) {
+func cliBackupCreate(ctx context.Context, logger *slog.Logger, args []string) {
+	flags := flag.NewFlagSet("backup create", flag.ExitOnError)
+	jsonOutput := flags.Bool("json", false, "write JSON events")
+	kindName := flags.String("kind", string(backup.KindManual), "manual or pre_update")
+	if err := flags.Parse(args); err != nil || flags.NArg() != 0 {
+		out.usage("usage: tilecast-server backup create [--json] [--kind manual|pre_update]")
+	}
+	out.json = *jsonOutput
+	kind, ok := backup.ParseKind(*kindName)
+	if !ok {
+		out.usage("--kind must be manual or pre_update")
+	}
 	cfg := loadCLIConfig()
 	db, err := database.Open(ctx, cfg.DatabaseURL)
 	if err != nil {
-		cliFail("database connection failed", err)
+		out.fail("database_unavailable", "database connection failed", err)
 	}
 	defer db.Close()
 
 	guard := backup.NewGuard()
 	service, err := backup.NewService(db, cfg.Backup.Root, guard)
 	if err != nil {
-		cliFail("initialize backup service", err)
+		out.fail("backup_failed", "initialize backup service", err)
 	}
 	jobID, err := service.BeginExternalJob(ctx, "backup")
 	if err != nil {
 		if errors.Is(err, backup.ErrJobActive) {
-			cliFail("cannot start", errors.New("another backup or restore job is already running"))
+			out.fail("job_active", "cannot start", errors.New("another backup or restore job is already running"))
 		}
-		cliFail("record backup job", err)
+		out.fail("backup_failed", "record backup job", err)
 	}
 
-	fmt.Println("Creating backup...")
+	out.text("Creating backup...")
 	result, err := backup.Create(ctx, backup.CreateOptions{
 		DB:                db,
 		MediaRoot:         cfg.Media.Root,
 		UpdatesRoot:       cfg.Updates.Root,
 		BackupRoot:        cfg.Backup.Root,
-		Kind:              backup.KindManual,
+		Kind:              kind,
 		Build:             version.CurrentBuild(),
 		ReservedFreeBytes: cfg.Backup.ReservedFreeBytes,
 		Limits:            cliLimits(cfg),
 		Progress: func(phase string, percent int) {
 			service.TouchExternalJob(ctx, jobID)
-			fmt.Printf("  %-40s %3d%%\n", phase, percent)
+			out.progress(phase, percent)
 		},
 	})
 	service.CompleteExternalJob(ctx, jobID, err)
 	if err != nil {
-		cliFail("backup failed", err)
+		code := "backup_failed"
+		if errors.Is(err, backup.ErrInsufficientSpace) {
+			code = "insufficient_space"
+		}
+		out.fail(code, "backup failed", err)
 	}
-	if err := registerCLIResult(ctx, service, result); err != nil {
+	if err := registerCLIResult(ctx, service, result, kind); err != nil {
 		logger.Warn("backup finished but registering it in the catalog failed", "error", err)
+	}
+	if out.json {
+		out.result(archiveEvent(result.FileName, result.SizeBytes, result.ArchiveSHA256, result.Manifest, kind))
+		return
 	}
 	fmt.Printf("\nBackup complete: %s (%d bytes)\n", result.Path, result.SizeBytes)
 	fmt.Printf("  Tilecast version: %s\n  Server channel: %s\n  Build commit: %s\n  Schema version: %d\n  Files: %d\n", result.Manifest.TilecastVersion, result.Manifest.ServerChannel, result.Manifest.BuildCommit, result.Manifest.SchemaVersion, len(result.Manifest.Files))
 }
 
-func registerCLIResult(ctx context.Context, service *backup.Service, result backup.CreateResult) error {
+func registerCLIResult(ctx context.Context, service *backup.Service, result backup.CreateResult, kind backup.Kind) error {
 	now := result.Manifest.CreatedAt
 	return service.RegisterArchive(ctx, backup.Archive{
 		FileName:         result.FileName,
-		Kind:             backup.KindManual,
+		Kind:             kind,
 		Status:           "complete",
 		SizeBytes:        result.SizeBytes,
 		ArchiveSHA256:    result.ArchiveSHA256,
@@ -164,32 +196,120 @@ func registerCLIResult(ctx context.Context, service *backup.Service, result back
 	})
 }
 
-func cliArchiveVerify(ctx context.Context, path string) {
+func cliArchiveVerify(ctx context.Context, args []string) {
+	flags := flag.NewFlagSet("backup verify", flag.ExitOnError)
+	jsonOutput := flags.Bool("json", false, "write JSON events")
+	register := flags.Bool("register", false, "record the verified archive in the catalog")
+	finalize := flags.Bool("finalize", false, "rename a verified "+backup.PartialSuffix+" file to its archive name")
+	if err := flags.Parse(args); err != nil || flags.NArg() != 1 {
+		out.usage("usage: tilecast-server backup verify [--json] [--register] [--finalize] <file>")
+	}
+	out.json = *jsonOutput
+	path := flags.Arg(0)
 	limits := backup.Limits{}
 	if databaseConfigured() {
 		limits = cliLimits(loadCLIConfig())
 	}
-	fmt.Printf("Verifying %s...\n", path)
+	out.text(fmt.Sprintf("Verifying %s...", path))
+	out.progress("verifying_archive", 10)
 	result, err := backup.Verify(ctx, path, limits)
 	if err != nil {
-		cliFail("verification failed", err)
+		out.fail("verification_failed", "verification failed", err)
+	}
+	kind := backup.Kind("")
+	if *finalize {
+		if path, err = backup.FinalizePartial(path); err != nil {
+			out.fail("finalize_failed", "finalize failed", err)
+		}
+	}
+	if *register {
+		cfg := loadCLIConfig()
+		db, err := database.Open(ctx, cfg.DatabaseURL)
+		if err != nil {
+			out.fail("database_unavailable", "database connection failed", err)
+		}
+		defer db.Close()
+		service, err := backup.NewService(db, cfg.Backup.Root, backup.NewGuard())
+		if err != nil {
+			out.fail("backup_failed", "initialize backup service", err)
+		}
+		if err := service.RegisterVerified(ctx, filepath.Base(path), result); err != nil {
+			out.fail("backup_failed", "register the archive", err)
+		}
+		kind = backup.KindImported
+	}
+	if out.json {
+		out.result(archiveEvent(filepath.Base(path), result.SizeBytes, result.ArchiveSHA256, result.Manifest, kind))
+		return
 	}
 	fmt.Printf("Archive is valid.\n")
 	printManifestSummary(result.Manifest, result.SizeBytes)
 	fmt.Printf("  Archive SHA-256: %s\n", result.ArchiveSHA256)
 }
 
-func cliArchiveInspect(ctx context.Context, path string) {
+func cliArchiveInspect(ctx context.Context, args []string) {
+	path := archiveArgument("backup inspect", args)
 	limits := backup.Limits{}
 	if databaseConfigured() {
 		limits = cliLimits(loadCLIConfig())
 	}
 	manifest, size, err := backup.Inspect(ctx, path, limits)
 	if err != nil {
-		cliFail("inspect failed", err)
+		out.fail("inspect_failed", "inspect failed", err)
+	}
+	if out.json {
+		out.result(archiveEvent(filepath.Base(path), size, "", manifest, ""))
+		return
 	}
 	printManifestSummary(manifest, size)
 	fmt.Println("\nNote: inspect reads only the manifest. Run 'tilecast backup verify' to check every checksum.")
+}
+
+func cliBackupList(ctx context.Context, args []string) {
+	for _, arg := range args {
+		if arg != "--json" {
+			out.usage("usage: tilecast-server backup list [--json]")
+		}
+		out.json = true
+	}
+	cfg := loadCLIConfig()
+	db, err := database.Open(ctx, cfg.DatabaseURL)
+	if err != nil {
+		out.fail("database_unavailable", "database connection failed", err)
+	}
+	defer db.Close()
+	service, err := backup.NewService(db, cfg.Backup.Root, backup.NewGuard())
+	if err != nil {
+		out.fail("backup_failed", "initialize backup service", err)
+	}
+	if err := service.ReconcileDisk(ctx); err != nil {
+		out.fail("backup_failed", "read the backup root", err)
+	}
+	archives, err := service.List(ctx)
+	if err != nil {
+		out.fail("backup_failed", "list backups", err)
+	}
+	if out.json {
+		if archives == nil {
+			archives = []backup.Archive{}
+		}
+		out.result(map[string]any{"archives": archives})
+		return
+	}
+	for _, archive := range archives {
+		fmt.Printf("%s  %-12s %-12s %12d bytes  %s\n", archive.CreatedAt.Format("2006-01-02 15:04"), archive.Kind, archive.Verification, archive.SizeBytes, archive.FileName)
+	}
+}
+
+// archiveArgument parses [--json] <file> and sets the output mode.
+func archiveArgument(name string, args []string) string {
+	flags := flag.NewFlagSet(name, flag.ExitOnError)
+	jsonOutput := flags.Bool("json", false, "write JSON events")
+	if err := flags.Parse(args); err != nil || flags.NArg() != 1 {
+		out.usage("usage: tilecast-server " + name + " [--json] <file>")
+	}
+	out.json = *jsonOutput
+	return flags.Arg(0)
 }
 
 // databaseConfigured reports whether the server configuration names a
@@ -211,20 +331,26 @@ func printManifestSummary(manifest backup.Manifest, size int64) {
 	}
 }
 
-func cliRestoreVerify(ctx context.Context, path string) {
+func cliRestoreVerify(ctx context.Context, args []string) {
+	path := archiveArgument("restore verify", args)
 	cfg := loadCLIConfig()
-	fmt.Printf("Verifying %s...\n", path)
+	out.text(fmt.Sprintf("Verifying %s...", path))
+	out.progress("verifying_archive", 10)
 	if _, err := backup.Verify(ctx, path, cliLimits(cfg)); err != nil {
-		cliFail("verification failed", err)
+		out.fail("verification_failed", "verification failed", err)
 	}
 	db, err := database.Open(ctx, cfg.DatabaseURL)
 	if err != nil {
-		cliFail("database connection failed", err)
+		out.fail("database_unavailable", "database connection failed", err)
 	}
 	defer db.Close()
 	plan, err := backup.Plan(ctx, db, path, cliLimits(cfg))
 	if err != nil {
-		cliFail("restore plan failed", err)
+		out.fail("plan_failed", "restore plan failed", err)
+	}
+	if out.json {
+		out.result(restorePlanEvent(plan))
+		return
 	}
 	fmt.Println("Archive is valid and restorable.")
 	printManifestSummary(plan.Manifest, plan.SizeBytes)
@@ -243,47 +369,56 @@ func cliRestoreApply(ctx context.Context, logger *slog.Logger, args []string) {
 	confirmMismatch := flags.Bool("confirm-identity-mismatch", false, "restore an archive from a different installation")
 	skipPreRestore := flags.Bool("skip-pre-restore-backup", false, "do not create a pre-restore backup first")
 	force := flags.Bool("force", false, "proceed even if a running server holds the database lock")
+	jsonOutput := flags.Bool("json", false, "write JSON events")
 	if err := flags.Parse(args); err != nil {
 		os.Exit(2)
 	}
+	out.json = *jsonOutput
 	if flags.NArg() != 1 {
-		fmt.Fprintln(os.Stderr, "usage: tilecast restore apply [flags] <file>")
-		os.Exit(2)
+		out.usage("usage: tilecast-server restore apply [flags] <file>")
+	}
+	if out.json && !*yes {
+		// JSON output has no terminal for the typed confirmation.
+		out.usage("--json requires --yes")
 	}
 	path := flags.Arg(0)
 	cfg := loadCLIConfig()
 
 	db, err := database.Open(ctx, cfg.DatabaseURL)
 	if err != nil {
-		cliFail("database connection failed", err)
+		out.fail("database_unavailable", "database connection failed", err)
 	}
 	defer db.Close()
 
-	// Refuse to restore underneath a running server.
+	// Refuse to restore underneath a running server. The session lock is
+	// held until this process exits, so a Server cannot start during the
+	// restore either.
 	lockConn, err := pgx.Connect(ctx, cfg.DatabaseURL)
 	if err != nil {
-		cliFail("database connection failed", err)
+		out.fail("database_unavailable", "database connection failed", err)
 	}
 	defer lockConn.Close(context.Background())
 	var free bool
 	if err := lockConn.QueryRow(ctx, `SELECT pg_try_advisory_lock($1)`, backup.ServerAdvisoryLockID).Scan(&free); err != nil {
-		cliFail("check server lock", err)
+		out.fail("database_unavailable", "check server lock", err)
 	}
 	if !free && !*force {
-		cliFail("cannot restore", errors.New("the Tilecast server appears to be running; stop it first (or pass --force if you are certain it is stopped)"))
+		out.fail("server_running", "cannot restore", errors.New("the Tilecast server appears to be running; stop it first (or pass --force if you are certain it is stopped)"))
 	}
 
 	plan, err := backup.Plan(ctx, db, path, cliLimits(cfg))
 	if err != nil {
-		cliFail("restore plan failed", err)
+		out.fail("plan_failed", "restore plan failed", err)
 	}
-	fmt.Println("Restore plan:")
-	printManifestSummary(plan.Manifest, plan.SizeBytes)
-	fmt.Printf("  Current installation: %s\n", plan.CurrentInstallationID)
+	if !out.json {
+		fmt.Println("Restore plan:")
+		printManifestSummary(plan.Manifest, plan.SizeBytes)
+		fmt.Printf("  Current installation: %s\n", plan.CurrentInstallationID)
+	}
 	if plan.IdentityMismatch {
-		fmt.Println("\nWARNING: this archive belongs to a DIFFERENT installation.")
+		out.text("\nWARNING: this archive belongs to a DIFFERENT installation.")
 		if !*confirmMismatch {
-			cliFail("cannot restore", errors.New("pass --confirm-identity-mismatch to restore an archive from a different installation"))
+			out.fail("identity_mismatch", "cannot restore", errors.New("pass --confirm-identity-mismatch to restore an archive from a different installation"))
 		}
 	}
 
@@ -300,10 +435,10 @@ func cliRestoreApply(ctx context.Context, logger *slog.Logger, args []string) {
 	guard := backup.NewGuard()
 	service, err := backup.NewService(db, cfg.Backup.Root, guard)
 	if err != nil {
-		cliFail("initialize backup service", err)
+		out.fail("restore_failed", "initialize backup service", err)
 	}
 
-	fmt.Println("Restoring...")
+	out.text("Restoring...")
 	result, err := backup.Apply(ctx, backup.ApplyOptions{
 		DB:                      db,
 		DatabaseURL:             cfg.DatabaseURL,
@@ -316,17 +451,28 @@ func cliRestoreApply(ctx context.Context, logger *slog.Logger, args []string) {
 		Limits:                  cliLimits(cfg),
 		SkipPreRestoreBackup:    *skipPreRestore,
 		ConfirmIdentityMismatch: *confirmMismatch,
-		Progress: func(phase string, percent int) {
-			fmt.Printf("  %-40s %3d%%\n", phase, percent)
-		},
-		Logger: logger,
+		Progress:                out.progress,
+		Logger:                  logger,
 	})
 	if err != nil {
-		cliFail("restore failed", err)
+		code := "restore_failed"
+		switch {
+		case errors.Is(err, backup.ErrIdentityMismatch):
+			code = "identity_mismatch"
+		case errors.Is(err, backup.ErrRollbackFailed):
+			code = "restore_rollback_failed"
+		}
+		out.fail(code, "restore failed", err)
 	}
 	db.Reset()
 	if err := service.ReconcileDisk(ctx); err != nil {
 		logger.Warn("post-restore catalog reconciliation failed", "error", err)
+	}
+	if out.json {
+		event := restorePlanEvent(plan)
+		event["preRestoreBackup"] = result.PreRestoreBackup
+		out.result(event)
+		return
 	}
 	fmt.Println("\nRestore complete.")
 	if result.PreRestoreBackup != "" {

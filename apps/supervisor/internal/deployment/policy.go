@@ -153,7 +153,7 @@ var serverEnvironment = []string{
 	"TILECAST_SUPERVISOR_SOCKET", "TILECAST_SUPERVISOR_TOKEN_FILE",
 	"TILECAST_SMTP_HOST", "TILECAST_SMTP_PORT", "TILECAST_SMTP_USERNAME", "TILECAST_SMTP_TLS",
 	"TILECAST_SMTP_ALLOW_INSECURE", "TILECAST_SMTP_ALLOW_PLAINTEXT_AUTH", "TILECAST_SMTP_PASSWORD_FILE",
-	"TILECAST_LOCAL_PLAYER_URL",
+	"TILECAST_LOCAL_PLAYER_URL", "TILECAST_MAINTENANCE_MODE",
 }
 
 // ServerManagedVariables are the Server settings that a Managed
@@ -376,6 +376,11 @@ func checkService(name string, service types.ServiceConfig, image, repository st
 			add("%s must not publish ports", name)
 		}
 		return
+	}
+	if value, ok := service.Environment["TILECAST_MAINTENANCE_MODE"]; ok && (value == nil || *value != desired.Maintenance) {
+		add("server maintenance fence is not the desired one")
+	} else if !ok && desired.Maintenance != "" {
+		add("server is missing its maintenance fence")
 	}
 	if value := service.Environment["TILECAST_LOCAL_PLAYER_URL"]; value != nil {
 		if desired.Network == nil || *value != desired.Network.LocalPlayerOrigin() {

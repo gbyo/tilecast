@@ -1965,7 +1965,8 @@
       "manual": "ম্যানুয়াল",
       "scheduled": "নির্ধারিত",
       "preRestore": "পুনরুদ্ধারের আগে",
-      "imported": "ইমপোর্ট করা"
+      "imported": "ইমপোর্ট করা",
+      "preUpdate": "আপডেটের আগে"
     },
     "verification": {
       "unverified": "যাচাই করা হয়নি",

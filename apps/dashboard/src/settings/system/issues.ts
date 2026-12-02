@@ -20,7 +20,18 @@ export type IssueFamily =
   | "jobInterrupted"
   | "releaseUnverified"
   | "linkMissing"
-  | "stateUnreadable";
+  | "stateUnreadable"
+  | "updateInProgress"
+  | "updateRecovery"
+  | "updateRolledBack"
+  | "updateNotStarted"
+  | "releaseMetadata"
+  | "releaseVerificationFailed"
+  | "updateIncompatible"
+  | "supervisorUpdateFailed"
+  | "offsiteUnavailable"
+  | "backupCorrupted"
+  | "recoveryMaterialMissing";
 
 /** Whether Tilecast keeps serving screens while the issue lasts. */
 export type IssueImpact = "running" | "degraded" | "down";
@@ -41,6 +52,26 @@ const families: [RegExp, IssueFamily][] = [
   [/^release-unverified$/, "releaseUnverified"],
   [/^server-link-missing$/, "linkMissing"],
   [/^state-unreadable$/, "stateUnreadable"],
+  [/^(update-in-progress|supervisor-update-pending)$/, "updateInProgress"],
+  [/^update-(interrupted|rollback-failed|unreadable)$/, "updateRecovery"],
+  [/^update-(rolled-back|migration-failed)$/, "updateRolledBack"],
+  [
+    /^(update-failed|update-insufficient-storage|update-backup-failed|update-interrupted-before-install|recovery-point-unverified)$/,
+    "updateNotStarted",
+  ],
+  [/^release-metadata-(expired|unavailable)$/, "releaseMetadata"],
+  [/^release-verification-failed$/, "releaseVerificationFailed"],
+  [/^update-incompatible$/, "updateIncompatible"],
+  [
+    /^supervisor-(update-failed|update-interrupted|package-incompatible|update-unreadable)$/,
+    "supervisorUpdateFailed",
+  ],
+  [
+    /^(offsite-backup-failed|restic-repository-inaccessible|restic-unavailable)$/,
+    "offsiteUnavailable",
+  ],
+  [/^backup-corrupted$/, "backupCorrupted"],
+  [/^recovery-material-missing$/, "recoveryMaterialMissing"],
 ];
 
 const impacts: Record<IssueFamily, IssueImpact> = {
@@ -59,6 +90,17 @@ const impacts: Record<IssueFamily, IssueImpact> = {
   releaseUnverified: "running",
   linkMissing: "running",
   stateUnreadable: "running",
+  updateInProgress: "degraded",
+  updateRecovery: "down",
+  updateRolledBack: "running",
+  updateNotStarted: "running",
+  releaseMetadata: "running",
+  releaseVerificationFailed: "running",
+  updateIncompatible: "running",
+  supervisorUpdateFailed: "running",
+  offsiteUnavailable: "running",
+  backupCorrupted: "running",
+  recoveryMaterialMissing: "running",
 };
 
 export function issueFamily(issue: Pick<ManagedIssue, "key">) {

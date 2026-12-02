@@ -1161,7 +1161,8 @@
       "manual": "Вручную",
       "scheduled": "По расписанию",
       "preRestore": "Перед восстановлением",
-      "imported": "Импортирована"
+      "imported": "Импортирована",
+      "preUpdate": "Перед обновлением"
     },
     "verification": {
       "unverified": "Не проверена",

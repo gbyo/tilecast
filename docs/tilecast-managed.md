@@ -8,15 +8,17 @@ Supervisor. The decision record is
 Release verification is in
 [`tilecast-managed-release-trust.md`](tilecast-managed-release-trust.md).
 
-Status: Phase 4 (development). The Supervisor, its state, its management protocol,
+Status: Phase 5 (development, qualification pending). The Supervisor, its state, its management protocol,
 `tilecast-admin`, the Debian package, the bootstrap installer, release
 verification with TUF and Sigstore, and the first-run setup code exist.
 There is no TUF repository yet, so no host can install a verified release.
 Studio can guide first-run setup and show system status, configuration,
 resources, and maintenance jobs. Owners can repair, restart, and change
 mail relay settings and network settings. Network changes are transactions
-that confirm or roll back. Signed updates, host-level backups, and adoption
-are later phases. Managed is not an available public
+that confirm or roll back. Phase 5 adds signed updates, restore-based rollback, Supervisor package
+updates and host-level backups. See [Managed updates and backups](tilecast-managed-updates.md)
+and [Phase 5 qualification](tilecast-managed-phase5-qualification.md).
+Adoption is a later phase. Managed is not an available public
 installation method. Production trust metadata, signed releases, an ARM64
 Server image, and Linux VM and reboot qualification are release blockers.
 
@@ -231,8 +233,10 @@ browser tab.
 Settings → System shows the actual installation method and service health,
 release verification, storage, resource use, configuration ownership,
 diagnostics, and jobs. Owners change the network under Settings, System,
-Network. Release settings are read-only.
-Application backups and Player updates use their existing controls.
+Network. Owners can check and install verified updates, change the release policy and
+recover an interrupted update. The Backups panel adds off-site copies and
+protected recovery points for Managed installations. Player updates use their
+existing controls.
 Container installations have no host operations. A disconnected or
 incompatible Supervisor leaves local Server checks and existing Container
 features available, but does not offer host operations.

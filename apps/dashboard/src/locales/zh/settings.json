@@ -1161,7 +1161,8 @@
       "manual": "手册",
       "scheduled": "预定",
       "preRestore": "恢复前",
-      "imported": "进口"
+      "imported": "进口",
+      "preUpdate": "更新前"
     },
     "verification": {
       "unverified": "未验证",

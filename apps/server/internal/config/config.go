@@ -56,6 +56,11 @@ type Config struct {
 	// Supervisor is the restricted socket of the Tilecast Supervisor in a
 	// Managed installation. Both values are empty in Tilecast Container.
 	Supervisor SupervisorConfig
+	// MaintenanceMode is set by a Tilecast Managed Supervisor while a host
+	// operation is not committed. "update" fences administrator mutations,
+	// pairing, and background work for the life of the process. Empty is
+	// normal operation.
+	MaintenanceMode string
 	// Inventory records where each described deployment setting came from.
 	Inventory []Variable
 }
@@ -225,6 +230,10 @@ func Load() (Config, error) {
 	}
 	if cfg.Supervisor.Socket != "" && !strings.HasPrefix(cfg.Supervisor.Socket, "/") {
 		return Config{}, errors.New("TILECAST_SUPERVISOR_SOCKET must be an absolute path")
+	}
+	cfg.MaintenanceMode = strings.TrimSpace(os.Getenv("TILECAST_MAINTENANCE_MODE"))
+	if cfg.MaintenanceMode != "" && cfg.MaintenanceMode != "update" {
+		return Config{}, errors.New("TILECAST_MAINTENANCE_MODE must be empty or update")
 	}
 	if cfg.DatabaseURL == "" {
 		return Config{}, errors.New("TILECAST_DATABASE_URL is required")

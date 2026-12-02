@@ -32,6 +32,17 @@ export type ManagedNetworkRequest = Schemas["ManagedNetworkRequest"];
 export type ManagedPasskeyImpact = Schemas["ManagedPasskeyImpact"];
 export type ManagedInterfaceReport = Schemas["ManagedInterfaceReport"];
 export type RemoteMode = ManagedNetwork["remote"]["mode"];
+export type ManagedUpdates = Schemas["ManagedUpdates"];
+export type ManagedUpdateCheck = Schemas["ManagedUpdateCheck"];
+export type ManagedUpdatePlan = Schemas["ManagedUpdatePlan"];
+export type ManagedUpdatePolicy = Schemas["ManagedUpdatePolicy"];
+export type ManagedUpdateResult = Schemas["ManagedUpdateResult"];
+export type ManagedAvailableRelease = Schemas["ManagedAvailableRelease"];
+export type ManagedOffsite = Schemas["ManagedOffsite"];
+export type ManagedOffsiteChange = Schemas["ManagedOffsiteChangeRequest"];
+export type ManagedBackupDestination = Schemas["ManagedBackupDestination"];
+export type ManagedHostKey = Schemas["ManagedHostKey"];
+export type ManagedOffsiteSnapshot = Schemas["ManagedOffsiteSnapshot"];
 
 export function getInstallation(options?: {
   signal?: AbortSignal;
@@ -179,6 +190,157 @@ export async function cancelManagedNetwork(
 ): Promise<void> {
   await apiPost("/api/v1/system/managed/network/transaction/cancel", {
     body: { id },
+    csrfToken,
+  });
+}
+
+export function getManagedUpdates(options?: {
+  signal?: AbortSignal;
+}): Promise<ManagedUpdates> {
+  return apiGet("/api/v1/system/managed/updates", options);
+}
+
+/** Refreshes the signed release metadata. Installs nothing. */
+export function checkManagedUpdates(
+  csrfToken: string,
+): Promise<ManagedUpdateCheck> {
+  return apiPost("/api/v1/system/managed/updates/check", {
+    body: {},
+    csrfToken,
+  });
+}
+
+/** Verifies the selected release and the host. Changes nothing. */
+export function planManagedUpdate(
+  version: string,
+  csrfToken: string,
+): Promise<ManagedUpdatePlan> {
+  return apiPost("/api/v1/system/managed/updates/plan", {
+    body: { version },
+    csrfToken,
+  });
+}
+
+/** Starts a Server update. Studio names only the version. */
+export function installManagedUpdate(
+  input: { version: string; password: string },
+  csrfToken: string,
+): Promise<ManagedJob> {
+  return apiPost("/api/v1/system/managed/updates/install", {
+    body: input,
+    csrfToken,
+  });
+}
+
+export function setManagedUpdatePolicy(
+  input: {
+    channel: "stable" | "beta";
+    pinnedVersion?: string;
+    automaticChecks: boolean;
+  },
+  csrfToken: string,
+): Promise<ManagedUpdatePolicy> {
+  return apiPut("/api/v1/system/managed/updates/policy", {
+    body: input,
+    csrfToken,
+  });
+}
+
+/** Resumes the recovery of an interrupted update. */
+export function recoverManagedUpdate(
+  input: { password: string },
+  csrfToken: string,
+): Promise<ManagedJob> {
+  return apiPost("/api/v1/system/managed/updates/recover", {
+    body: input,
+    csrfToken,
+  });
+}
+
+export function updateManagedSupervisor(
+  input: { version: string; password: string },
+  csrfToken: string,
+): Promise<ManagedJob> {
+  return apiPost("/api/v1/system/managed/supervisor-update", {
+    body: input,
+    csrfToken,
+  });
+}
+
+export function getManagedRecoveryPoints(options?: {
+  signal?: AbortSignal;
+}): Promise<ManagedUpdateResult[]> {
+  return apiGet("/api/v1/system/managed/backups/recovery-points", options);
+}
+
+export function getManagedOffsite(options?: {
+  signal?: AbortSignal;
+}): Promise<ManagedOffsite> {
+  return apiGet("/api/v1/system/managed/backups/offsite", options);
+}
+
+/** Configures the destination. Credentials are sent once, never returned. */
+export function configureManagedOffsite(
+  input: ManagedOffsiteChange,
+  csrfToken: string,
+): Promise<ManagedJob> {
+  return apiPut("/api/v1/system/managed/backups/offsite", {
+    body: input,
+    csrfToken,
+  });
+}
+
+/** Reads the host key an SFTP server presents, for the Owner to compare. */
+export function scanManagedHostKey(
+  input: { host: string; port: number },
+  csrfToken: string,
+): Promise<ManagedHostKey> {
+  return apiPost("/api/v1/system/managed/backups/offsite/host-key", {
+    body: input,
+    csrfToken,
+  });
+}
+
+export function copyManagedBackupOffsite(
+  archiveId: string,
+  csrfToken: string,
+): Promise<ManagedJob> {
+  return apiPost("/api/v1/system/managed/backups/offsite/copy", {
+    body: { archiveId },
+    csrfToken,
+  });
+}
+
+export function checkManagedOffsite(
+  full: boolean,
+  csrfToken: string,
+): Promise<ManagedJob> {
+  return apiPost("/api/v1/system/managed/backups/offsite/check", {
+    body: { full },
+    csrfToken,
+  });
+}
+
+export function listManagedOffsiteSnapshots(options?: {
+  signal?: AbortSignal;
+}): Promise<ManagedOffsiteSnapshot[]> {
+  return apiGet("/api/v1/system/managed/backups/offsite/snapshots", options);
+}
+
+/** Downloads a snapshot into the backup list. Restores nothing. */
+export function stageManagedOffsiteSnapshot(
+  id: string,
+  csrfToken: string,
+): Promise<ManagedJob> {
+  return apiPost(
+    "/api/v1/system/managed/backups/offsite/snapshots/{id}/stage",
+    { params: { path: { id } }, body: {}, csrfToken },
+  );
+}
+
+export function pruneManagedOffsite(csrfToken: string): Promise<ManagedJob> {
+  return apiPost("/api/v1/system/managed/backups/offsite/prune", {
+    body: {},
     csrfToken,
   });
 }

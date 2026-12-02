@@ -218,3 +218,22 @@ func Units(ctx context.Context, names ...string) ([]UnitState, error) {
 	}
 	return units, nil
 }
+
+// StartUpdateExecutor starts the Supervisor package update unit. It is the
+// one unit the Supervisor starts, and its name is fixed here: no request
+// selects a unit. The unit runs outside the Supervisor's service, so it
+// survives the Supervisor stopping.
+func StartUpdateExecutor(ctx context.Context) error {
+	if _, err := os.Stat("/run/systemd/system"); err != nil {
+		return ErrNoSystemBus
+	}
+	conn, err := dbus.NewSystemConnectionContext(ctx)
+	if err != nil {
+		return fmt.Errorf("%w: %v", ErrNoSystemBus, err)
+	}
+	defer conn.Close()
+	if _, err := conn.StartUnitContext(ctx, "tilecast-supervisor-update.service", "replace", nil); err != nil {
+		return fmt.Errorf("start the update executor: %w", err)
+	}
+	return nil
+}

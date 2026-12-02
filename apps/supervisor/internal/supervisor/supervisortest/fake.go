@@ -33,11 +33,14 @@ type Engine struct {
 	Projects []*types.Project
 	ApplyErr error
 	// ApplyErrors overrides ApplyErr for successive calls, including nil.
-	ApplyErrors []error
-	Foreign     []string
-	Running     bool
-	Block       chan struct{}
-	InfoError   error
+	ApplyErrors  []error
+	Foreign      []string
+	Running      bool
+	serverDigest string
+	// OmitServerDigest simulates unavailable image inspection.
+	OmitServerDigest bool
+	Block            chan struct{}
+	InfoError        error
 	// ApplyHook can fail an apply for a given project.
 	ApplyHook func(*types.Project) error
 	// Published are ports other containers publish.
@@ -99,6 +102,7 @@ func (e *Engine) Apply(ctx context.Context, project *types.Project, progress run
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	e.Running = true
+	e.serverDigest = deployment.Digest(project.Services[deployment.ServiceServer].Image)
 	return nil
 }
 
@@ -128,9 +132,13 @@ func (e *Engine) Services(context.Context, string) ([]runtime.ServiceStatus, err
 	if !e.Running {
 		return []runtime.ServiceStatus{}, nil
 	}
+	digest := e.serverDigest
+	if e.OmitServerDigest {
+		digest = ""
+	}
 	return []runtime.ServiceStatus{
 		{Service: "postgres", State: "running", Health: "healthy", Status: "Up 1 minute (healthy)"},
-		{Service: "server", State: "running", Health: "healthy", Status: "Up 1 minute (healthy)"},
+		{Service: "server", State: "running", Health: "healthy", Status: "Up 1 minute (healthy)", ImageDigest: digest},
 	}, nil
 }
 
@@ -425,4 +433,11 @@ func (f *Fixture) WaitJob(t testing.TB, id string) state.Job {
 	}
 	t.Fatalf("job %s did not finish", id)
 	return state.Job{}
+}
+
+// SetBlock replaces the channel that holds later applies.
+func (e *Engine) SetBlock(block chan struct{}) {
+	e.mu.Lock()
+	e.Block = block
+	e.mu.Unlock()
 }

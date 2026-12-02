@@ -5,6 +5,10 @@ import {
   getInstallation,
   getManagedDiagnostics,
   getManagedEmail,
+  getManagedOffsite,
+  getManagedRecoveryPoints,
+  getManagedUpdates,
+  listManagedOffsiteSnapshots,
   getManagedInterfaces,
   getManagedNetwork,
   getManagedJob,
@@ -30,6 +34,10 @@ export const installationKeys = {
   email: ["installation", "email"] as const,
   network: ["installation", "network"] as const,
   interfaces: ["installation", "network", "interfaces"] as const,
+  updates: ["installation", "updates"] as const,
+  offsite: ["installation", "offsite"] as const,
+  snapshots: ["installation", "offsite", "snapshots"] as const,
+  recoveryPoints: ["installation", "recovery-points"] as const,
 };
 
 /** Job states after which nothing changes. */
@@ -180,6 +188,42 @@ export const installationQueries = {
       staleTime: 30_000,
       retry: false,
     }),
+  updates: () =>
+    queryOptions({
+      queryKey: installationKeys.updates,
+      queryFn: ({ signal }) => getManagedUpdates({ signal }),
+      retry: retryable,
+      // An update restarts the Server; keep asking until it is back.
+      refetchInterval: (query) =>
+        isReconnecting(query.state.error)
+          ? 3_000
+          : query.state.data?.pending || query.state.data?.supervisor.pending
+            ? 3_000
+            : 60_000,
+    }),
+  offsite: (enabled = true) =>
+    queryOptions({
+      queryKey: installationKeys.offsite,
+      queryFn: ({ signal }) => getManagedOffsite({ signal }),
+      retry: retryable,
+      enabled,
+      staleTime: 15_000,
+    }),
+  snapshots: () =>
+    queryOptions({
+      queryKey: installationKeys.snapshots,
+      queryFn: ({ signal }) => listManagedOffsiteSnapshots({ signal }),
+      retry: false,
+      staleTime: 30_000,
+    }),
+  recoveryPoints: (enabled = true) =>
+    queryOptions({
+      queryKey: installationKeys.recoveryPoints,
+      queryFn: ({ signal }) => getManagedRecoveryPoints({ signal }),
+      retry: retryable,
+      enabled,
+      staleTime: 30_000,
+    }),
 };
 
 const watchedJobKey = "tilecast.system.watchedJob";
@@ -189,18 +233,20 @@ const watchedJobKey = "tilecast.system.watchedJob";
  * show the result of an operation that restarted the Server. It holds a job
  * ID only, never a request body.
  */
-export function rememberWatchedJob(id: string | undefined) {
+export function rememberWatchedJob(id: string | undefined, scope?: string) {
+  const key = scope ? `${watchedJobKey}.${scope}` : watchedJobKey;
   try {
-    if (id) sessionStorage.setItem(watchedJobKey, id);
-    else sessionStorage.removeItem(watchedJobKey);
+    if (id) sessionStorage.setItem(key, id);
+    else sessionStorage.removeItem(key);
   } catch {
     // Storage may be unavailable; the job history still shows the result.
   }
 }
 
-export function watchedJob(): string | undefined {
+export function watchedJob(scope?: string): string | undefined {
+  const key = scope ? `${watchedJobKey}.${scope}` : watchedJobKey;
   try {
-    return sessionStorage.getItem(watchedJobKey) ?? undefined;
+    return sessionStorage.getItem(key) ?? undefined;
   } catch {
     return undefined;
   }

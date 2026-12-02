@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { CircleCheck, RefreshCw } from "lucide-react";
@@ -9,6 +10,7 @@ import {
 } from "../../data/installation";
 import { apiErrorMessage, useFormatLocale } from "../../i18n";
 import { Alert, AlertDescription } from "../../components/ui/alert";
+import { Button } from "../../components/ui/button";
 import { formatDateTime } from "../../lib/dateTime";
 import {
   Collapsible,
@@ -38,6 +40,18 @@ const knownKinds = [
   "network-change",
   "network-confirm",
   "network-reset",
+  "server-update",
+  "update-recover",
+  "supervisor-update",
+  "backup-destination",
+  "backup-replicate",
+  "backup-check",
+  "backup-stage",
+  "backup-retention",
+  "backup-unlock",
+  "backup-create",
+  "backup-verify",
+  "backup-restore",
 ] as const;
 
 const knownCheckpoints = [
@@ -58,6 +72,28 @@ const knownCheckpoints = [
   "network-verified",
   "network-confirmed",
   "network-rolled-back",
+  "release-verified",
+  "images-ready",
+  "transaction-stored",
+  "recovery-point-created",
+  "recovery-point-verified",
+  "recovery-point-protected",
+  "candidate-applied",
+  "candidate-healthy",
+  "update-committed",
+  "recovery-point-restored",
+  "update-rolled-back",
+  "request-stored",
+  "handed-off",
+  "executor-succeeded",
+  "executor-rolled-back",
+  "executor-rollback-failed",
+  "destination-configured",
+  "archive-copied",
+  "off-site-complete",
+  "repository-checked",
+  "snapshot-staged",
+  "retention-applied",
 ] as const;
 
 const knownPhases = [
@@ -74,6 +110,30 @@ const knownPhases = [
   "preflight",
   "verify-routes",
   "awaiting-confirmation",
+  "checking-compatibility",
+  "verifying-release",
+  "downloading-update",
+  "creating-backup",
+  "verifying-backup",
+  "installing-update",
+  "checking-health",
+  "completing-update",
+  "restoring-previous-version",
+  "validating",
+  "connecting",
+  "creating-repository",
+  "copying-archive",
+  "confirming-snapshot",
+  "recovery-material",
+  "retention",
+  "checking-repository",
+  "downloading",
+  "staging",
+  "verifying",
+  "forgetting",
+  "pruning",
+  "stopping-server",
+  "starting-server",
 ] as const;
 
 const knownErrors = [
@@ -95,6 +155,42 @@ const knownErrors = [
   "network_change_pending",
   "invalid_setting",
   "commit_failed",
+  "update_pending",
+  "update_changed",
+  "insufficient_storage",
+  "backup_failed",
+  "recovery_point_unverified",
+  "recovery_point_unprotected",
+  "candidate_not_ready",
+  "candidate_start_failed",
+  "build_identity_mismatch",
+  "identity_mismatch",
+  "identity_unavailable",
+  "maintenance_unsupported",
+  "download_failed",
+  "rollback_image_unavailable",
+  "metadata_expired",
+  "metadata_unavailable",
+  "verification_failed",
+  "provenance_failed",
+  "package_incompatible",
+  "previous_package_unavailable",
+  "executor_unavailable",
+  "handoff_timeout",
+  "restic_unavailable",
+  "repository_unreachable",
+  "repository_missing",
+  "repository_locked",
+  "repository_corrupt",
+  "wrong_password",
+  "host_key_mismatch",
+  "copy_incomplete",
+  "check_failed",
+  "archive_unavailable",
+  "archive_corrupt",
+  "snapshot_not_found",
+  "credentials_missing",
+  "destination_refused",
 ] as const;
 
 function known<T extends string>(
@@ -307,4 +403,31 @@ export function WatchedJob({ id }: { id: string }) {
       </p>
     );
   return <MaintenanceJobView job={query.data} reconnecting={reconnecting} />;
+}
+
+/**
+ * A followed job with the control that stops following it, so a finished
+ * job never hides the form that started it.
+ */
+export function DismissibleJob({
+  id,
+  onDismiss,
+  className = "grid gap-2",
+  children,
+}: {
+  id: string;
+  onDismiss: () => void;
+  className?: string;
+  children?: ReactNode;
+}) {
+  const { t } = useTranslation("system");
+  return (
+    <div className={className}>
+      {children}
+      <WatchedJob id={id} />
+      <Button variant="ghost" size="sm" className="w-fit" onClick={onDismiss}>
+        {t("updates.dismiss")}
+      </Button>
+    </div>
+  );
 }

@@ -21,6 +21,7 @@ func (s *server) routes() chi.Router {
 	r.Use(s.securityHeaders)
 	r.Use(s.requestLog)
 	r.Use(s.restoreGate)
+	r.Use(s.maintenanceGate)
 	r.Get("/healthz", s.health)
 	// Linux provisioning. Unauthenticated on purpose: a machine being installed
 	// has no credential yet, and these serve only what an operator has already
@@ -289,6 +290,27 @@ func (s *server) routes() chi.Router {
 			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/network/changes", s.changeManagedNetwork)
 			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/network/transaction/confirm", s.confirmManagedNetwork)
 			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/network/transaction/cancel", s.cancelManagedNetwork)
+			// Updates are an Owner identity check; installing one, recovering
+			// one, and updating the Supervisor also need the current password.
+			studioSystem.Get("/system/managed/updates", s.managedUpdates)
+			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/updates/check", s.checkManagedUpdates)
+			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/updates/plan", s.planManagedUpdate)
+			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/updates/install", s.installManagedUpdate)
+			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Put("/system/managed/updates/policy", s.setManagedUpdatePolicy)
+			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/updates/recover", s.recoverManagedUpdate)
+			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/supervisor-update", s.updateManagedSupervisor)
+			// Off-site backups hold credentials and copies of every record:
+			// they need system.backups, which only Owners hold.
+			studioBackups := dashboard.With(s.requireCapability(auth.CapSystemBackups), s.requireStudioSession, s.requireOwner)
+			studioBackups.Get("/system/managed/backups/recovery-points", s.managedRecoveryPoints)
+			studioBackups.Get("/system/managed/backups/offsite", s.managedOffsite)
+			studioBackups.Get("/system/managed/backups/offsite/snapshots", s.managedSnapshots)
+			studioBackups.With(s.operationsRateLimit, s.requireCSRF).Put("/system/managed/backups/offsite", s.configureManagedOffsite)
+			studioBackups.With(s.operationsRateLimit, s.requireCSRF).Post("/system/managed/backups/offsite/host-key", s.scanManagedHostKey)
+			studioBackups.With(s.operationsRateLimit, s.requireCSRF).Post("/system/managed/backups/offsite/copy", s.copyManagedOffsite)
+			studioBackups.With(s.operationsRateLimit, s.requireCSRF).Post("/system/managed/backups/offsite/check", s.checkManagedOffsite)
+			studioBackups.With(s.operationsRateLimit, s.requireCSRF).Post("/system/managed/backups/offsite/snapshots/{id}/stage", s.stageManagedSnapshot)
+			studioBackups.With(s.operationsRateLimit, s.requireCSRF).Post("/system/managed/backups/offsite/prune", s.pruneManagedOffsite)
 			if s.backups != nil {
 				dashboard.With(s.requireCapability(auth.CapSystemBackups), s.requireScope("admin")).Get("/system/backups", s.listBackups)
 				dashboard.With(s.requireCapability(auth.CapSystemBackups), s.requireCSRF, s.requireScope("admin")).Post("/system/backups", s.createBackup)

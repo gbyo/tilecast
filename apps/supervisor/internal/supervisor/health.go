@@ -282,6 +282,8 @@ func (s *Supervisor) inspect(ctx context.Context) (Status, []Check) {
 	if desiredErr == nil {
 		s.networkIssues(ctx, generation, check, issue)
 	}
+	s.updateIssues(issue)
+	s.offsiteIssues(ctx, issue)
 
 	if recent, err := s.store.Jobs(1); err == nil && len(recent) == 1 && recent[0].Status == state.JobInterrupted {
 		issue("job-interrupted", SeverityWarning, "A maintenance operation was interrupted",

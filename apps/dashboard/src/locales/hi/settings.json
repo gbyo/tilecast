@@ -1161,7 +1161,8 @@
       "manual": "मैनुअल",
       "scheduled": "अनुसूचित",
       "preRestore": "पुनर्स्थापित करने से पहले",
-      "imported": "आयातित"
+      "imported": "आयातित",
+      "preUpdate": "अपडेट से पहले"
     },
     "verification": {
       "unverified": "सत्यापित नहीं",

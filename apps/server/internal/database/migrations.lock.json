@@ -838,5 +838,11 @@
     "file": "00141_reported_player_families.sql",
     "owner": "core",
     "sha256": "caf85eac2cacb476310a9f6a9b1ec711ef22835571391edc2be5f84ae8dfadfc"
+  },
+  {
+    "version": 142,
+    "file": "00142_backup_pre_update_kind.sql",
+    "owner": "core",
+    "sha256": "4468ec4754333176c449ab30d4782574260efed38653b6186d5e8ed6713d0838"
   }
 ]

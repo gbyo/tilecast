@@ -219,6 +219,9 @@ func (s *Supervisor) requireRecoveredSettings() error {
 	if err := s.pendingNetworkChange(); err != nil {
 		return err
 	}
+	if err := s.pendingUpdate(); err != nil {
+		return err
+	}
 	_, err := s.secrets.Read(secrets.SettingsRollback)
 	if errors.Is(err, secrets.ErrNotFound) {
 		return nil
@@ -229,6 +232,9 @@ func (s *Supervisor) requireRecoveredSettings() error {
 // RecoverSettings restores an uncommitted change before accepting new work.
 // Startup reconcile then applies the restored generation.
 func (s *Supervisor) RecoverSettings() error {
+	if err := s.recoverOffsite(); err != nil {
+		return err
+	}
 	raw, err := s.secrets.Read(secrets.SettingsRollback)
 	if errors.Is(err, secrets.ErrNotFound) {
 		return nil

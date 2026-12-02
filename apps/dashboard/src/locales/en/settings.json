@@ -1161,7 +1161,8 @@
       "manual": "Manual",
       "scheduled": "Scheduled",
       "preRestore": "Before restore",
-      "imported": "Imported"
+      "imported": "Imported",
+      "preUpdate": "Before update"
     },
     "verification": {
       "unverified": "Not verified",
