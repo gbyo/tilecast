@@ -174,6 +174,10 @@ func render(ctx context.Context, desired DesiredState, secrets *Secrets, policy 
 			Bind:     &types.ServiceVolumeBind{CreateHostPath: true},
 		})
 	}
+	if desired.Maintenance != "" {
+		value := desired.Maintenance
+		server.Environment["TILECAST_MAINTENANCE_MODE"] = &value
+	}
 	if err := applyEmail(&server, project, desired.Email, secrets); err != nil {
 		return nil, err
 	}

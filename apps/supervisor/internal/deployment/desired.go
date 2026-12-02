@@ -101,7 +101,16 @@ type DesiredState struct {
 	// requires it; schema 1 generations derive it from PublicURL and
 	// Bindings (see LegacyNetwork).
 	Network *Network `json:"network,omitempty"`
+	// Maintenance fences the Server while a host operation is not
+	// committed. MaintenanceUpdate is the only value: the candidate of a
+	// Server update runs with it until the update commits. The fence is
+	// part of the container configuration, so a restart or a reboot keeps
+	// it.
+	Maintenance string `json:"maintenance,omitempty"`
 }
+
+// MaintenanceUpdate fences a Server update candidate.
+const MaintenanceUpdate = "update"
 
 // ReleaseRecord is the verification result for the images of a
 // generation. It is evidence for administrators, not an authorization:
@@ -114,6 +123,10 @@ type ReleaseRecord struct {
 	// attestation.
 	ServerSigner string    `json:"serverSigner,omitempty"`
 	VerifiedAt   time.Time `json:"verifiedAt,omitzero"`
+	// ServerCommit is the originating build commit of the Server image,
+	// which differs from Commit when the release inherits the image.
+	// Generations written before Phase 5 have none.
+	ServerCommit string `json:"serverCommit,omitempty"`
 }
 
 // Images are digest-pinned references. A tag alone is refused.
@@ -196,6 +209,12 @@ func (d DesiredState) Validate() error {
 		}
 	}
 	d.validateNetwork(add)
+	if d.Maintenance != "" && d.Maintenance != MaintenanceUpdate {
+		add("maintenance must be empty or %s", MaintenanceUpdate)
+	}
+	if d.Release.ServerCommit != "" && !commitPattern.MatchString(d.Release.ServerCommit) {
+		add("release.serverCommit must be a full lowercase Git commit")
+	}
 	if d.Release.Verified && (!commitPattern.MatchString(d.Release.Commit) || d.Release.ServerSigner == "" || d.Release.VerifiedAt.IsZero()) {
 		add("a verified release needs its commit, signer, and verification time")
 	}
