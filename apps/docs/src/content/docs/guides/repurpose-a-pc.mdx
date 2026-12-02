@@ -1,0 +1,40 @@
+---
+title: Use an old PC for digital signage
+description: Repurpose a spare desktop, laptop, or mini PC as a Tilecast digital signage player. Choose Windows or Linux and check startup, display output, and playback.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+You can reuse a spare PC as the device that runs your sign. Connect it to a display (or use the built-in screen on a laptop) and install a compatible Tilecast Player. You do not need a new PC for each display if the hardware you already have meets the Player's requirements.
+
+## Choose an operating system
+
+- **Windows:** Use the native Windows Player on Windows 10 version 1809 or later, or Windows 11, on x64 or ARM64. It needs WebView2 Evergreen and a signed-in Windows user. Use an operating system that still receives applicable security updates.
+- **Dedicated Linux computer:** Use Tilecast Edge if the computer meets its [requirements](../../edge/requirements/). Edge runs on the first console with DRM/KMS, without a desktop session.
+- **Linux with a desktop:** If the PC must keep its graphical desktop, check the [AppImage Player](../../players/install-linux/) requirements. The legacy Player needs a compatible graphical session and uses a user service.
+
+If a PC can't run a supported Player, consider using it for another task instead of depending on an untested browser or operating system for unattended signage.
+
+## Prepare the PC
+
+<Steps>
+
+1. Back up the files you need before you repurpose the computer. Apply operating system updates and check the condition of the drive, cooling, and power supply.
+2. Connect the display. If you use the Windows Player, make the signage display the primary monitor. Check resolution and orientation in the operating system.
+3. Make sure the PC has enough free storage for downloaded content and Player updates. Connect it to the network that reaches your server.
+4. Install and pair the Player. Follow [Install on Windows](../../players/install-windows/), [Install Edge](../../edge/install/), or [Install the Linux AppImage Player](../../players/install-linux/).
+5. Assign your intended content in Studio. Check the entire presentation for dropped frames, incorrect scaling, and other playback issues.
+
+</Steps>
+
+## Leave it running
+
+Use a dedicated, appropriately restricted account if the Player needs a desktop session. On a laptop, test that closing the lid doesn't suspend the PC if you intend to run an external display. Check the computer's operating system and firmware power settings, and make sure its ventilation stays clear.
+
+A PC that launches Tilecast after user sign-in might still stop at the sign-in screen after a power cut. Test the actual startup path before mounting the display.
+
+## Next steps
+
+- [Start digital signage automatically](../automatic-startup/).
+- [Check the Player capability matrix](../../players/capabilities/).
+- [Verify before you leave the screens unattended](../../setup/production-readiness/).

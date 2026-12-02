@@ -278,6 +278,8 @@ The Widget editor's live preview renders at the current instant by default and c
 
 The Layout preview opens in its own browser popup, leaving the editor available behind it. The current draft is saved before the popup navigates to the preview route, and the canvas retains its aspect ratio below the preview toolbar in both portrait and landscape orientations. Widgets use the shared renderer at the scale of that canvas.
 
+The Playlist preview uses the same live Layout canvas with the published Layout document and the current time. It does not use the draft thumbnail. A Layout item reports ready after Studio loads its document and preview dependencies. A failed document or dependency load reports an item error instead of retaining the preceding crossfade item.
+
 Studio draws a catalog preview for each Widget rather than an icon. The preview is inline SVG built from the definition's `thumbnail` name, follows the active theme, and needs no asset or network request. An unknown or missing name falls back to a generic preview, so a definition from a later release never breaks the gallery.
 
 A Data Source that requires manifest v13 declares `requiresManifestV13` in its definition; the Server reads that metadata from the catalog rather than matching provider names. A Widget may reference more than one Data Source: every configuration field whose control is `data_source`, including fields inside `repeating_group` rows, is followed for manifest projection, usage tracking, deletion protection, assignment compatibility, and catalog invalidation.
