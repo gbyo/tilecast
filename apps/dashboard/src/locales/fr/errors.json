@@ -20,6 +20,8 @@
     "file_read_failed": "Impossible de lire le fichier sélectionné.",
     "content_scope_restricted": "Cette action nécessite l’accès à toute la bibliothèque.",
     "upload_folder_required": "Choisissez un dossier de destination. Votre compte peut uniquement ajouter des médias aux dossiers auxquels il a accès.",
+    "widget_folder_required": "Choisissez un dossier pour enregistrer le widget. Votre compte peut uniquement enregistrer de nouveaux widgets dans les dossiers attribués.",
+    "content_folder_not_found": "Le dossier de destination est introuvable.",
     "tag_not_assignable": "Votre compte ne peut pas appliquer une ou plusieurs de ces étiquettes.",
     "role_delegation": "Vous ne pouvez attribuer à un rôle que les autorisations que vous possédez. Seul un propriétaire peut autoriser la gestion des personnes ou des rôles.",
     "role_protected": "Les rôles intégrés ne peuvent pas être modifiés ni supprimés.",

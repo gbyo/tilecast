@@ -25,14 +25,16 @@ import (
 
 // Engine records calls and reports configurable results.
 type Engine struct {
-	mu        sync.Mutex
-	Calls     []string
-	Projects  []*types.Project
-	ApplyErr  error
-	Foreign   []string
-	Running   bool
-	Block     chan struct{}
-	InfoError error
+	mu       sync.Mutex
+	Calls    []string
+	Projects []*types.Project
+	ApplyErr error
+	// ApplyErrors overrides ApplyErr for successive calls, including nil.
+	ApplyErrors []error
+	Foreign     []string
+	Running     bool
+	Block       chan struct{}
+	InfoError   error
 	// ApplyHook can fail an apply for a given project.
 	ApplyHook func(*types.Project) error
 }
@@ -73,21 +75,34 @@ func (e *Engine) Apply(ctx context.Context, project *types.Project, progress run
 		}
 	}
 	progress.Resource("Container tilecast-server-1", "", "Started", "", "Done", 100)
-	if e.ApplyErr != nil {
-		return e.ApplyErr
+	e.mu.Lock()
+	err := e.ApplyErr
+	if len(e.ApplyErrors) > 0 {
+		err = e.ApplyErrors[0]
+		e.ApplyErrors = e.ApplyErrors[1:]
 	}
-	if e.ApplyHook != nil {
-		if err := e.ApplyHook(project); err != nil {
+	hook := e.ApplyHook
+	e.mu.Unlock()
+	if err != nil {
+		return err
+	}
+	if hook != nil {
+		if err := hook(project); err != nil {
 			return err
 		}
 	}
 	e.mu.Lock()
+	defer e.mu.Unlock()
 	e.Running = true
-	e.mu.Unlock()
 	return nil
 }
 
-func (e *Engine) Start(_ context.Context, _ *types.Project, services []string, _ runtime.Progress, _ time.Duration) error {
+func (e *Engine) Start(_ context.Context, project *types.Project, services []string, _ runtime.Progress, _ time.Duration) error {
+	for _, secret := range project.Secrets {
+		if secret.Environment != "" && project.Environment[secret.Environment] == "" {
+			return fmt.Errorf("start requires the environment-sourced secret %s", secret.Environment)
+		}
+	}
 	e.record("start " + strings.Join(services, ","))
 	return nil
 }

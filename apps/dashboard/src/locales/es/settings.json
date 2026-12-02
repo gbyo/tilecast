@@ -1202,7 +1202,7 @@
     "loading": "Cargando copias…",
     "loadError": "No se pudieron cargar las copias.",
     "title": "Copias de la instalación",
-    "description": "Las copias completas incluyen la base de datos, archivos multimedia, miniaturas, variantes y actualizaciones de reproductor en caché.",
+    "description": "Las copias habituales incluyen la base de datos, archivos multimedia, miniaturas y variantes, pero excluyen los archivos de actualización de Player. Las versiones del proveedor se pueden descargar de nuevo. Antes de restaurar, conserva el archivo original de Player, el manifiesto y la firma de las versiones subidas directamente; tendrás que volver a subirlos si faltan. Las copias previas a la restauración también conservan las subidas directas verificadas.",
     "queuing": "Encolando…",
     "create": "Crear copia",
     "lastSuccessful": "Última copia correcta:",
