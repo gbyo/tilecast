@@ -277,6 +277,11 @@ func (s *Supervisor) completeNetwork(ctx context.Context, report *jobs.Reporter,
 	}
 	if record.View.RequiresConfirmation {
 		if err := s.awaitConfirmation(ctx, report, record); err != nil {
+			// The durable confirmation record is resumed on startup.
+			// An explicit cancellation or expiry still rolls back.
+			if errors.Is(err, context.Canceled) && ctx.Err() != nil && record.View.Phase == PhaseAwaitingConfirmation {
+				return err
+			}
 			return s.rollbackNetwork(ctx, report, record, err)
 		}
 	}
