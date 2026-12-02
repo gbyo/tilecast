@@ -1,10 +1,10 @@
 ---
-const privacyPage = /^\/privacy\/?$/.test(Astro.url.pathname);
+const setupAdvisor = /^\/setup\/?$/.test(Astro.url.pathname);
 ---
 
-{privacyPage && (
+{!setupAdvisor && (
   <section class="analytics-choice" aria-label="Website analytics preferences" data-analytics-choice hidden>
-    <p>Help improve Tilecast's website with optional Google Analytics and Microsoft Clarity.</p>
+    <p>Help improve Tilecast's website with optional Google Analytics and Microsoft Clarity session recordings. <a href="/privacy/">Privacy details</a>.</p>
     <p data-analytics-status aria-live="polite"></p>
     <div class="analytics-actions">
       <button type="button" data-analytics-preference="denied">Decline analytics</button>
@@ -14,32 +14,54 @@ const privacyPage = /^\/privacy\/?$/.test(Astro.url.pathname);
 )}
 
 <script>
-  import { analyticsAllowed, analyticsPreferenceKey, loadAnalytics, readAnalyticsPreference } from "./analytics-consent";
+  import {
+    analyticsAllowed, analyticsPreferenceKey, analyticsPromptRequired,
+    loadAnalytics, visitorCountry,
+  } from "./analytics-consent";
 
-  let preference: string | null = null;
-  try { preference = readAnalyticsPreference(window.localStorage); } catch { /* storage is unavailable */ }
-  if (analyticsAllowed(location.pathname, preference)) loadAnalytics();
+  async function initialize() {
+    const panel = document.querySelector<HTMLElement>("[data-analytics-choice]");
+    if (!panel) return;
 
-  const panel = document.querySelector<HTMLElement>("[data-analytics-choice]");
-  if (panel) {
+    let preference: string | null = null;
+    let storageAvailable = false;
+    try {
+      preference = localStorage.getItem(analyticsPreferenceKey);
+      storageAvailable = true;
+    } catch { /* storage is unavailable */ }
+    const privacySignal = (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true;
+    const country = preference === null && storageAvailable && !privacySignal
+      ? await visitorCountry()
+      : null;
+    const allowed = analyticsAllowed(location.pathname, preference, country, privacySignal);
+    if (allowed) loadAnalytics(preference === "allowed");
 
     const status = panel.querySelector<HTMLElement>("[data-analytics-status]");
-    if (status) status.textContent = preference === "allowed" ? "Analytics allowed" : "Analytics off";
-    panel.hidden = false;
-
+    const privacyPage = /^\/privacy\/?$/.test(location.pathname);
+    panel.hidden = !privacyPage && !analyticsPromptRequired(preference, country, privacySignal);
+    if (status && privacyPage) {
+      status.textContent = privacySignal ? "Analytics off (Global Privacy Control)"
+        : preference === "allowed" ? "Analytics allowed"
+        : allowed ? "Traffic analytics on; session recordings off"
+        : "Analytics off";
+    }
     panel.querySelectorAll<HTMLButtonElement>("[data-analytics-preference]").forEach((button) => {
+      if (privacySignal && button.dataset.analyticsPreference === "allowed") button.disabled = true;
       button.addEventListener("click", () => {
         const choice = button.dataset.analyticsPreference;
         if (choice !== "allowed" && choice !== "denied") return;
+        if (privacySignal && choice === "allowed") return;
         try {
           localStorage.setItem(analyticsPreferenceKey, choice);
           location.reload();
         } catch {
-          if (status) status.textContent = "Your browser did not save the preference. Analytics remains off unless previously allowed.";
+          if (status) status.textContent = "Your browser did not save the preference.";
         }
       });
     });
   }
+
+  void initialize();
 </script>
 
 <style>
