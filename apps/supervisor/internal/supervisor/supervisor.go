@@ -104,6 +104,7 @@ type Supervisor struct {
 	waiters           map[string]chan decision
 	resume            *transactionRecord
 	certCache         *CertificateStatus
+	certCacheGeneration uint64
 	identityCache     discoveryIdentity
 }
 
