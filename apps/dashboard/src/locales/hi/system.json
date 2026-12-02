@@ -313,7 +313,13 @@
       "backup-unlock": "रिपॉज़िटरी अनलॉक",
       "backup-create": "बैकअप",
       "backup-verify": "बैकअप सत्यापन",
-      "backup-restore": "बहाली"
+      "backup-restore": "बहाली",
+      "installation-restore": "इंस्टॉलेशन पुनर्स्थापित करें",
+      "archive-import": "आर्काइव आयात",
+      "adoption": "अपनाना",
+      "adoption-recover": "अपनाने की रिकवरी",
+      "detach": "Tilecast Container पर लौटें",
+      "attach": "Tilecast Managed पर लौटें"
     },
     "requester": {
       "studioUser": "Studio में {{name}}",
@@ -366,7 +372,17 @@
       "forgetting": "पुरानी कॉपी चुनी जा रही हैं…",
       "pruning": "अनुपयोगी डेटा हटाया जा रहा है…",
       "stopping-server": "Tilecast Server रुक रहा है…",
-      "starting-server": "Tilecast Server शुरू हो रहा है…"
+      "starting-server": "Tilecast Server शुरू हो रहा है…",
+      "checking": "जाँच हो रही है…",
+      "restoring": "डेटाबेस और मीडिया पुनर्स्थापित हो रहे हैं…",
+      "backup": "डेटाबेस का बैकअप लिया जा रहा है…",
+      "credentials": "क्रेडेंशियल स्थानांतरित हो रहे हैं…",
+      "download": "इमेज डाउनलोड हो रही हैं…",
+      "stopping": "सेवाएँ रोकी जा रही हैं…",
+      "starting": "सेवाएँ शुरू हो रही हैं…",
+      "committing": "पूरा हो रहा है…",
+      "rolling-back": "पिछली स्थिति बहाल हो रही है…",
+      "exporting": "Container फ़ाइलें लिखी जा रही हैं…"
     },
     "checkpoints": {
       "rendered": "कॉन्फ़िगरेशन तैयार है",
@@ -407,7 +423,14 @@
       "off-site-complete": "ऑफ़-साइट कॉपी पूरी",
       "repository-checked": "रिपॉज़िटरी जाँची गई",
       "snapshot-staged": "कॉपी डाउनलोड और सत्यापित",
-      "retention-applied": "रिटेंशन लागू हुआ"
+      "retention-applied": "रिटेंशन लागू हुआ",
+      "installation-restored": "इंस्टॉलेशन पुनर्स्थापित हुआ",
+      "archive-imported": "आर्काइव जोड़ा गया",
+      "adoption-prepared": "अपनाने की तैयारी हुई",
+      "adoption-committed": "अपनाना पूरा हुआ",
+      "container-exported": "Container फ़ाइलें लिखी गईं",
+      "detached": "Tilecast Container पर लौटाया गया",
+      "attached": "फिर से Managed में"
     },
     "errors": {
       "apply_failed": "सेवाएँ शुरू नहीं हुईं।",
@@ -464,7 +487,20 @@
       "archive_corrupt": "डाउनलोड किया गया बैकअप जाँच में पास नहीं हुआ।",
       "snapshot_not_found": "वह कॉपी इस इंस्टॉलेशन की नहीं है।",
       "credentials_missing": "कोई क्रेडेंशियल नहीं है।",
-      "destination_refused": "यह गंतव्य अनुमत नहीं है।"
+      "destination_refused": "यह गंतव्य अनुमत नहीं है।",
+      "commit_incomplete": "बदलाव रखा गया है, पर पूरा नहीं हुआ। होस्ट पर tilecast-admin repair चलाएँ।",
+      "recovery_unavailable": "केवल नया इंस्टॉलेशन ही पुनर्स्थापना से बदला जा सकता है।",
+      "server_update_required": "यह Tilecast रिलीज़ उस इंस्टॉलेशन को पुनर्स्थापित नहीं कर सकती। पहले वर्तमान रिलीज़ इंस्टॉल करें।",
+      "installation_not_found": "रिपॉज़िटरी में उस इंस्टॉलेशन का कोई रिकवरी दस्तावेज़ नहीं है।",
+      "archive_identity_mismatch": "यह आर्काइव चुने गए इंस्टॉलेशन का नहीं है।",
+      "restore_failed": "पुनर्स्थापना विफल हुई। यह इंस्टॉलेशन जैसा था वैसा ही रखा गया।",
+      "stage_failed": "आर्काइव को बैकअप फ़ोल्डर में नहीं रखा जा सका।",
+      "upload_incomplete": "आर्काइव पूरा नहीं पहुँचा।",
+      "insufficient_space": "पर्याप्त खाली जगह नहीं है।",
+      "adoption_interrupted": "अपनाने की प्रक्रिया बाधित हुई।",
+      "plan_changed": "योजना बनने के बाद इंस्टॉलेशन बदल गया।",
+      "stop_failed": "सेवाएँ रोकी नहीं जा सकीं।",
+      "export_failed": "Container फ़ाइलें लिखी नहीं जा सकीं।"
     }
   },
   "logs": {

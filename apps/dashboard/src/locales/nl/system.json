@@ -313,7 +313,13 @@
       "backup-unlock": "Opslag ontgrendelen",
       "backup-create": "Back-up",
       "backup-verify": "Back-upcontrole",
-      "backup-restore": "Terugzetten"
+      "backup-restore": "Terugzetten",
+      "installation-restore": "Installatie terugzetten",
+      "archive-import": "Archief importeren",
+      "adoption": "Overname",
+      "adoption-recover": "Herstel van overname",
+      "detach": "Terug naar Tilecast Container",
+      "attach": "Terug naar Tilecast Managed"
     },
     "requester": {
       "studioUser": "{{name}} in Studio",
@@ -366,7 +372,17 @@
       "forgetting": "Oude kopieën selecteren…",
       "pruning": "Ongebruikte gegevens verwijderen…",
       "stopping-server": "Tilecast Server stoppen…",
-      "starting-server": "Tilecast Server starten…"
+      "starting-server": "Tilecast Server starten…",
+      "checking": "Controleren…",
+      "restoring": "Database en media terugzetten…",
+      "backup": "Database back-uppen…",
+      "credentials": "Referenties verplaatsen…",
+      "download": "Afbeeldingen downloaden…",
+      "stopping": "Services stoppen…",
+      "starting": "Services starten…",
+      "committing": "Afronden…",
+      "rolling-back": "Vorige status herstellen…",
+      "exporting": "Container-bestanden schrijven…"
     },
     "checkpoints": {
       "rendered": "Configuratie voorbereid",
@@ -407,7 +423,14 @@
       "off-site-complete": "Externe kopie voltooid",
       "repository-checked": "Opslag gecontroleerd",
       "snapshot-staged": "Kopie gedownload en gecontroleerd",
-      "retention-applied": "Bewaarbeleid toegepast"
+      "retention-applied": "Bewaarbeleid toegepast",
+      "installation-restored": "Installatie teruggezet",
+      "archive-imported": "Archief toegevoegd",
+      "adoption-prepared": "Overname voorbereid",
+      "adoption-committed": "Overname voltooid",
+      "container-exported": "Container-bestanden geschreven",
+      "detached": "Teruggekeerd naar Tilecast Container",
+      "attached": "Weer beheerd"
     },
     "errors": {
       "apply_failed": "De services zijn niet gestart.",
@@ -464,7 +487,20 @@
       "archive_corrupt": "De gedownloade back-up is niet door de controle gekomen.",
       "snapshot_not_found": "Die kopie hoort niet bij deze installatie.",
       "credentials_missing": "Er ontbreekt een inloggegeven.",
-      "destination_refused": "Deze bestemming is niet toegestaan."
+      "destination_refused": "Deze bestemming is niet toegestaan.",
+      "commit_incomplete": "De wijziging is bewaard maar niet voltooid. Voer tilecast-admin repair uit op de host.",
+      "recovery_unavailable": "Alleen een nieuwe installatie kan door een terugzetting worden vervangen.",
+      "server_update_required": "Deze Tilecast-release kan die installatie niet terugzetten. Installeer eerst de huidige release.",
+      "installation_not_found": "De opslag heeft geen herstelkdocument voor die installatie.",
+      "archive_identity_mismatch": "Het archief hoort niet bij de gekozen installatie.",
+      "restore_failed": "Het terugzetten is mislukt. Deze installatie is behouden.",
+      "stage_failed": "Het archief kon niet in de back-upmap worden geplaatst.",
+      "upload_incomplete": "Het archief is niet volledig aangekomen.",
+      "insufficient_space": "Er is niet genoeg vrije ruimte.",
+      "adoption_interrupted": "De overname is onderbroken.",
+      "plan_changed": "De installatie is veranderd nadat het plan was gemaakt.",
+      "stop_failed": "De services konden niet worden gestopt.",
+      "export_failed": "De Container-bestanden konden niet worden geschreven."
     }
   },
   "logs": {

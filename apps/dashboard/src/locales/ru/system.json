@@ -315,7 +315,13 @@
       "backup-unlock": "Разблокировка репозитория",
       "backup-create": "Резервная копия",
       "backup-verify": "Проверка резервной копии",
-      "backup-restore": "Восстановление"
+      "backup-restore": "Восстановление",
+      "installation-restore": "Восстановление установки",
+      "archive-import": "Импорт архива",
+      "adoption": "Передача под управление",
+      "adoption-recover": "Восстановление после передачи",
+      "detach": "Возврат в Tilecast Container",
+      "attach": "Возврат в Tilecast Managed"
     },
     "requester": {
       "studioUser": "{{name}} в Studio",
@@ -368,7 +374,17 @@
       "forgetting": "Выбор старых копий…",
       "pruning": "Удаление неиспользуемых данных…",
       "stopping-server": "Остановка Tilecast Server…",
-      "starting-server": "Запуск Tilecast Server…"
+      "starting-server": "Запуск Tilecast Server…",
+      "checking": "Проверка…",
+      "restoring": "Восстановление базы данных и медиафайлов…",
+      "backup": "Создание резервной копии базы данных…",
+      "credentials": "Перенос учётных данных…",
+      "download": "Загрузка образов…",
+      "stopping": "Остановка служб…",
+      "starting": "Запуск служб…",
+      "committing": "Завершение…",
+      "rolling-back": "Восстановление предыдущего состояния…",
+      "exporting": "Запись файлов Container…"
     },
     "checkpoints": {
       "rendered": "Конфигурация подготовлена",
@@ -409,7 +425,14 @@
       "off-site-complete": "Внешняя копия завершена",
       "repository-checked": "Репозиторий проверен",
       "snapshot-staged": "Копия загружена и проверена",
-      "retention-applied": "Хранение применено"
+      "retention-applied": "Хранение применено",
+      "installation-restored": "Установка восстановлена",
+      "archive-imported": "Архив добавлен",
+      "adoption-prepared": "Передача подготовлена",
+      "adoption-committed": "Передача завершена",
+      "container-exported": "Файлы Container записаны",
+      "detached": "Возврат в Tilecast Container выполнен",
+      "attached": "Снова под управлением Managed"
     },
     "errors": {
       "apply_failed": "Не удалось запустить службы.",
@@ -466,7 +489,20 @@
       "archive_corrupt": "Загруженная резервная копия не прошла проверку.",
       "snapshot_not_found": "Эта копия не принадлежит этой установке.",
       "credentials_missing": "Не хватает учётных данных.",
-      "destination_refused": "Это хранилище не разрешено."
+      "destination_refused": "Это хранилище не разрешено.",
+      "commit_incomplete": "Изменение сохранено, но не завершено. Выполните на хосте команду tilecast-admin repair.",
+      "recovery_unavailable": "Восстановление может заменить только новая установка.",
+      "server_update_required": "Этот выпуск Tilecast не может восстановить эту установку. Сначала установите текущий выпуск.",
+      "installation_not_found": "В репозитории нет документа восстановления для этой установки.",
+      "archive_identity_mismatch": "Архив не принадлежит выбранной установке.",
+      "restore_failed": "Восстановление не удалось. Эта установка сохранена.",
+      "stage_failed": "Не удалось разместить архив в папке резервных копий.",
+      "upload_incomplete": "Архив поступил не полностью.",
+      "insufficient_space": "Недостаточно свободного места.",
+      "adoption_interrupted": "Передача под управление была прервана.",
+      "plan_changed": "Установка изменилась после составления плана.",
+      "stop_failed": "Не удалось остановить службы.",
+      "export_failed": "Не удалось записать файлы Container."
     }
   },
   "logs": {

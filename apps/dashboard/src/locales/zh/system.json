@@ -312,7 +312,13 @@
       "backup-unlock": "解锁仓库",
       "backup-create": "备份",
       "backup-verify": "备份验证",
-      "backup-restore": "还原"
+      "backup-restore": "还原",
+      "installation-restore": "还原安装",
+      "archive-import": "归档导入",
+      "adoption": "接管",
+      "adoption-recover": "接管恢复",
+      "detach": "返回 Tilecast Container",
+      "attach": "返回 Tilecast Managed"
     },
     "requester": {
       "studioUser": "Studio 中的 {{name}}",
@@ -365,7 +371,17 @@
       "forgetting": "正在选择旧副本…",
       "pruning": "正在删除未使用的数据…",
       "stopping-server": "正在停止 Tilecast Server…",
-      "starting-server": "正在启动 Tilecast Server…"
+      "starting-server": "正在启动 Tilecast Server…",
+      "checking": "正在检查…",
+      "restoring": "正在还原数据库和媒体…",
+      "backup": "正在备份数据库…",
+      "credentials": "正在迁移凭据…",
+      "download": "正在下载镜像…",
+      "stopping": "正在停止服务…",
+      "starting": "正在启动服务…",
+      "committing": "正在完成…",
+      "rolling-back": "正在恢复之前的状态…",
+      "exporting": "正在写入 Container 文件…"
     },
     "checkpoints": {
       "rendered": "配置已准备",
@@ -406,7 +422,14 @@
       "off-site-complete": "异地复制完成",
       "repository-checked": "仓库已检查",
       "snapshot-staged": "副本已下载并验证",
-      "retention-applied": "已应用保留策略"
+      "retention-applied": "已应用保留策略",
+      "installation-restored": "安装已还原",
+      "archive-imported": "归档已添加",
+      "adoption-prepared": "接管已准备",
+      "adoption-committed": "接管已完成",
+      "container-exported": "Container 文件已写入",
+      "detached": "已返回 Tilecast Container",
+      "attached": "已重新由 Managed 管理"
     },
     "errors": {
       "apply_failed": "服务未能启动。",
@@ -463,7 +486,20 @@
       "archive_corrupt": "下载的备份未通过验证。",
       "snapshot_not_found": "该副本不属于此安装。",
       "credentials_missing": "缺少凭据。",
-      "destination_refused": "不允许使用此目标。"
+      "destination_refused": "不允许使用此目标。",
+      "commit_incomplete": "更改已保留，但未完成。请在主机上运行 tilecast-admin repair。",
+      "recovery_unavailable": "只有全新安装可以被还原替换。",
+      "server_update_required": "此 Tilecast 版本无法还原该安装。请先安装当前版本。",
+      "installation_not_found": "仓库中没有该安装的恢复文档。",
+      "archive_identity_mismatch": "该归档不属于所选安装。",
+      "restore_failed": "还原失败。此安装已保留。",
+      "stage_failed": "无法将归档放入备份文件夹。",
+      "upload_incomplete": "归档未完整接收。",
+      "insufficient_space": "可用空间不足。",
+      "adoption_interrupted": "接管已中断。",
+      "plan_changed": "制定计划后安装发生了变化。",
+      "stop_failed": "无法停止服务。",
+      "export_failed": "无法写入 Container 文件。"
     }
   },
   "logs": {
