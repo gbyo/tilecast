@@ -21,6 +21,16 @@ private `.env`. The installer uses the Stable server image, rejects existing
 Tilecast project containers and volumes, and never installs Docker or deletes
 data. Run subsequent Compose commands from that directory.
 
+`https://tilecast.org/install-container.sh` serves the same installer at a
+permanent address. `https://tilecast.org/install-managed.sh` is the Tilecast
+Managed bootstrap. It installs nothing until `deploy/managed/readiness.json`
+is `enabled`. See [Tilecast Managed packages](release-process.md#tilecast-managed-packages).
+
+The definitions for self-hosted app platforms (CasaOS, Runtipi, and Umbrel)
+are Container installations in `deploy/catalog`. They pin the Server and
+PostgreSQL images of one Stable release and keep the settings of
+`deploy/docker/compose.yml`. See [`deploy/catalog/README.md`](../deploy/catalog/README.md).
+
 `TILECAST_BIND_ADDRESS` limits the published HTTP port to a host IP address.
 An empty value preserves the normal Compose behavior. The installer sets
 loopback for local-only or HTTPS proxy deployments, and the selected private

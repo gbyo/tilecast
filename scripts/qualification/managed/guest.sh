@@ -552,8 +552,14 @@ step_backup_restore() {
     fail $id "the Owner could not sign in after the restore"
     return
   fi
-  api GET /playlists >/dev/null
-  if ! jq -e '[.data[]? | select(.name == "after the backup")] | length == 0' "$WORK/api-body" >/dev/null; then
+  local listed
+  listed=$(api GET /playlists)
+  # The list is a page: {"data": {"items": [...]}}.
+  if [[ $listed != 200 ]] || ! jq -e '.data.items | type == "array"' "$WORK/api-body" >/dev/null; then
+    fail $id "listing playlists after the restore answered $listed"
+    return
+  fi
+  if ! jq -e '[.data.items[] | select(.name == "after the backup")] | length == 0' "$WORK/api-body" >/dev/null; then
     fail $id "the playlist created after the backup survived the restore"
     return
   fi
@@ -566,9 +572,18 @@ step_boot_id() { cat /proc/sys/kernel/random/boot_id; }
 step_after_reboot() {
   local lan
   lan=$(lan_address)
-  local units_ok=yes unit
-  for unit in tilecast-supervisor.socket tilecast-supervisor-server.socket tilecast-supervisor.service; do
-    systemctl is-active --quiet "$unit" || units_ok=no
+  # The step can start while systemd is still starting the units, so wait
+  # for them. A unit that fails stops the wait.
+  local units_ok=no unit state deadline=$(($(now) + 300))
+  while (($(now) < deadline)); do
+    units_ok=yes
+    for unit in tilecast-supervisor.socket tilecast-supervisor-server.socket tilecast-supervisor.service; do
+      state=$(systemctl is-active "$unit" 2>/dev/null || true)
+      [[ $state == failed ]] && deadline=0
+      [[ $state == active ]] || units_ok=no
+    done
+    [[ $units_ok == yes ]] && break
+    sleep 2
   done
   if [[ $units_ok == yes ]] && wait_ready 127.0.0.1 600 && wait_ready "$lan" 120 && login; then
     pass install.guest-reboot-recovers "after a kernel reboot (new boot_id) the units started, Tilecast answered, and the Owner signed in"
