@@ -111,9 +111,10 @@ ensure_prerequisites() {
   [[ -s /etc/ssl/certs/ca-certificates.crt ]] || packages+=(ca-certificates)
   if ((${#packages[@]})); then
     say "Installing required host tools: ${packages[*]}"
-    apt-get update -qq &&
-      DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "${packages[@]}" >/dev/null ||
+    if ! apt-get update -qq ||
+      ! DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "${packages[@]}" >/dev/null; then
       fail "Could not install the required host tools. Check apt and run the installer again."
+    fi
   fi
 }
 
@@ -324,12 +325,13 @@ ensure_setup_code() {
   [[ -n $SETUP_CODE ]] && return
   local output status=0
   output=$(tilecast-admin --quiet setup-code --yes 2>&1) || status=$?
+  SETUP_CODE=$(sed -n 's/^Setup code: //p' <<<"$output")
   if ((status == 0)); then
-    SETUP_CODE=$(printf '%s\n' "$output" | sed -n 's/^Setup code: //p')
-  elif grep -q 'already complete' <<<"$output"; then
+    return
+  elif [[ -z $SETUP_CODE ]] && grep -q 'already complete' <<<"$output"; then
     SETUP_DONE=yes
   else
-    warn "Could not issue a setup code: $output"
+    warn "The setup code command did not finish successfully: $(sed '/^Setup code: /d' <<<"$output")"
   fi
 }
 

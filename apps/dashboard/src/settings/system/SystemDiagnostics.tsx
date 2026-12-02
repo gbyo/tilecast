@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, RefreshCw, Stethoscope, Wrench } from "lucide-react";
 import { api } from "../../api/client";
 import type {
+  InstallationStatus,
   ManagedIssue,
   ManagedJob,
   ManagedRestartTarget,
@@ -95,6 +96,7 @@ function IssueRow({
   const repairs = (issue.repairs ?? []).filter(
     (repair): repair is Repair => repair === "repair" || repair === "restart",
   );
+  const available = new Set(operations);
   return (
     <li className="grid gap-3 py-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -136,7 +138,7 @@ function IssueRow({
                 key={repair}
                 variant="secondary"
                 size="sm"
-                disabled={busy || !operations.includes(repair)}
+                disabled={busy || !available.has(repair)}
                 onClick={() => onRepair(repair, issue)}
               >
                 <Wrench aria-hidden="true" />
@@ -396,23 +398,166 @@ function checkName(
     : "other";
 }
 
-/**
- * Diagnostics and repairs: what went wrong, why it matters, whether Tilecast
- * keeps running, what to do, and the repairs that are safe to start from a
- * browser. Stopping Tilecast stays on the host, because a stopped Server
- * cannot be started again from Studio.
- */
-export function SystemDiagnostics() {
+function Unavailable() {
   const { t } = useTranslation("system");
-  const { isOwner, can } = useCapabilities();
-  const status = useInstallationStatus();
+  return (
+    <p className="text-sm text-muted-foreground">{t("common.unavailable")}</p>
+  );
+}
+
+function restartTargetFor(issue?: ManagedIssue): ManagedRestartTarget {
+  if (issue?.service === "postgres" || issue?.service === "server")
+    return issue.service;
+  return "all";
+}
+
+function CurrentJob({ id, onDismiss }: { id: string; onDismiss: () => void }) {
+  const { t } = useTranslation("system");
+  const query = useQuery(installationQueries.job(id));
+  const ended =
+    (query.data && jobFinished(query.data)) ||
+    (query.error && !isReconnecting(query.error));
+  return (
+    <div className="grid gap-3 rounded-xl bg-muted/40 p-4">
+      <WatchedJob id={id} />
+      {ended ? (
+        <Button variant="ghost" size="sm" className="w-fit" onClick={onDismiss}>
+          {t("common.dismiss")}
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
+function IssueList({
+  issues,
+  connected,
+  canRepair,
+  operations,
+  busy,
+  onRepair,
+}: {
+  issues: ManagedIssue[];
+  connected: boolean;
+  canRepair: boolean;
+  operations: readonly string[];
+  busy: boolean;
+  onRepair: (kind: Repair, issue: ManagedIssue) => void;
+}) {
+  const { t } = useTranslation("system");
+  if (!connected)
+    return (
+      <p className="text-sm text-muted-foreground">{t("issues.unavailable")}</p>
+    );
+  if (issues.length === 0)
+    return (
+      <Empty className="rounded-xl bg-muted/40 py-8">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <Stethoscope aria-hidden="true" />
+          </EmptyMedia>
+          <EmptyTitle>{t("issues.noneTitle")}</EmptyTitle>
+          <EmptyDescription>{t("issues.noneDescription")}</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    );
+  return (
+    <ul className="divide-y divide-border">
+      {issues.map((issue) => (
+        <IssueRow
+          key={issue.key}
+          issue={issue}
+          canRepair={canRepair}
+          operations={operations}
+          busy={busy || !connected}
+          onRepair={onRepair}
+        />
+      ))}
+    </ul>
+  );
+}
+
+function RepairActions({
+  isOwner,
+  busy,
+  canRepair,
+  canRestart,
+  onRepair,
+  onRestart,
+}: {
+  isOwner: boolean;
+  busy: boolean;
+  canRepair: boolean;
+  canRestart: boolean;
+  onRepair: () => void;
+  onRestart: (service: ManagedRestartTarget) => void;
+}) {
+  const { t } = useTranslation("system");
+  return (
+    <>
+      {isOwner ? (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="secondary"
+            disabled={busy || !canRepair}
+            onClick={onRepair}
+          >
+            {t("repairs.repair.action")}
+          </Button>
+          <Button
+            variant="secondary"
+            disabled={busy || !canRestart}
+            onClick={() => onRestart("server")}
+          >
+            {t("repairs.restartServer")}
+          </Button>
+          <Button
+            variant="secondary"
+            disabled={busy || !canRestart}
+            onClick={() => onRestart("postgres")}
+          >
+            {t("repairs.restartDatabase")}
+          </Button>
+        </div>
+      ) : (
+        <OwnerOnly />
+      )}
+      <div className="grid gap-2 text-sm text-muted-foreground">
+        {isOwner && (!canRepair || !canRestart) ? (
+          <p>{t("common.unavailable")}</p>
+        ) : null}
+        <p>{t("repairs.hostOnly")}</p>
+        <HostCommand command="sudo tilecast-admin stop" />
+      </div>
+    </>
+  );
+}
+
+function LogsAccess({
+  isOwner,
+  supported,
+}: {
+  isOwner: boolean;
+  supported: boolean;
+}) {
+  if (!isOwner) return <OwnerOnly />;
+  return supported ? <Logs /> : <Unavailable />;
+}
+
+/** The Supervisor-backed part of Diagnostics on a Managed installation. */
+function ManagedDiagnostics({
+  data,
+  failed,
+}: {
+  data: InstallationStatus;
+  failed: boolean;
+}) {
+  const { t } = useTranslation("system");
+  const { isOwner } = useCapabilities();
   const { confirm, dialog } = useConfirm();
-  const data = status.data;
-  const managed = data?.method === "managed";
-  const connected = !status.error && data?.connection?.state === "connected";
+  const connected = !failed && data.connection?.state === "connected";
   const supported = (name: string) =>
-    connected &&
-    Boolean(data?.operations.some((operation) => operation === name));
+    connected && data.operations.some((operation) => operation === name);
   const operation = useMaintenanceOperation(
     (
       input:
@@ -430,36 +575,10 @@ export function SystemDiagnostics() {
   });
   const busy =
     operation.pending ||
-    (data?.maintenance ?? false) ||
+    data.maintenance ||
     jobBusy(watched, watchedQuery.data, watchedQuery.error);
-  const issues = sortIssues(data?.issues ?? []);
 
-  const startRepair = async (kind: Repair, issue?: ManagedIssue) => {
-    const service: ManagedRestartTarget =
-      issue?.service === "postgres"
-        ? "postgres"
-        : issue?.service === "server"
-          ? "server"
-          : "all";
-    const ok = await confirm({
-      title:
-        kind === "repair"
-          ? t("repairs.repair.confirmTitle")
-          : t("repairs.restart.confirmTitle", {
-              service: t(`repairs.targets.${service}`),
-            }),
-      body:
-        kind === "repair"
-          ? t("repairs.repair.confirmBody")
-          : t("repairs.restart.confirmBody"),
-      action: t(`repairs.${kind}.action`),
-    });
-    if (!ok) return;
-    if (kind === "repair") operation.run({ kind });
-    else operation.run({ kind, service });
-  };
-
-  const restartTarget = async (service: ManagedRestartTarget) => {
+  const restart = async (service: ManagedRestartTarget) => {
     const ok = await confirm({
       title: t("repairs.restart.confirmTitle", {
         service: t(`repairs.targets.${service}`),
@@ -470,149 +589,89 @@ export function SystemDiagnostics() {
     if (ok) operation.run({ kind: "restart", service });
   };
 
+  const repair = async () => {
+    const ok = await confirm({
+      title: t("repairs.repair.confirmTitle"),
+      body: t("repairs.repair.confirmBody"),
+      action: t("repairs.repair.action"),
+    });
+    if (ok) operation.run({ kind: "repair" });
+  };
+
+  const startRepair = (kind: Repair, issue?: ManagedIssue) =>
+    kind === "repair" ? repair() : restart(restartTargetFor(issue));
+
+  return (
+    <>
+      {dialog}
+      {watched ? (
+        <SystemSection title={t("diagnostics.currentTitle")}>
+          <CurrentJob id={watched} onDismiss={operation.dismiss} />
+        </SystemSection>
+      ) : null}
+      {operation.error ? (
+        <Alert variant="destructive">
+          <AlertDescription>
+            {apiErrorMessage(operation.error)}
+          </AlertDescription>
+        </Alert>
+      ) : null}
+      <SystemSection title={t("issues.title")} description={t("issues.hint")}>
+        <IssueList
+          issues={sortIssues(data.issues)}
+          connected={connected}
+          canRepair={isOwner}
+          operations={data.operations}
+          busy={busy}
+          onRepair={(kind, target) => void startRepair(kind, target)}
+        />
+      </SystemSection>
+      <SystemSection title={t("repairs.title")} description={t("repairs.hint")}>
+        <RepairActions
+          isOwner={isOwner}
+          busy={busy}
+          canRepair={supported("repair")}
+          canRestart={supported("restart")}
+          onRepair={() => void repair()}
+          onRestart={(service) => void restart(service)}
+        />
+      </SystemSection>
+      <SystemSection
+        title={t("jobs.historyTitle")}
+        description={t("jobs.historyHint")}
+      >
+        {supported("jobs") ? <JobHistory active={busy} /> : <Unavailable />}
+      </SystemSection>
+      <SystemSection
+        title={t("diagnostics.title")}
+        description={t("diagnostics.hint")}
+      >
+        {supported("diagnostics") ? <Checks /> : <Unavailable />}
+      </SystemSection>
+      <SystemSection title={t("logs.title")} description={t("logs.hint")}>
+        <LogsAccess isOwner={isOwner} supported={supported("logs")} />
+      </SystemSection>
+    </>
+  );
+}
+
+/**
+ * Diagnostics and repairs: what went wrong, why it matters, whether Tilecast
+ * keeps running, what to do, and the repairs that are safe to start from a
+ * browser. Stopping Tilecast stays on the host, because a stopped Server
+ * cannot be started again from Studio.
+ */
+export function SystemDiagnostics() {
+  const { t } = useTranslation("system");
+  const { can } = useCapabilities();
+  const status = useInstallationStatus();
+  const data = status.data;
+
   return (
     <div className="grid gap-10 pt-2">
-      {dialog}
       <ConnectionNotice status={data} error={status.error} />
-      {managed ? (
-        <>
-          {watched ? (
-            <SystemSection title={t("diagnostics.currentTitle")}>
-              <div className="grid gap-3 rounded-xl bg-muted/40 p-4">
-                <WatchedJob id={watched} />
-                {(watchedQuery.data && jobFinished(watchedQuery.data)) ||
-                (watchedQuery.error && !isReconnecting(watchedQuery.error)) ? (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="w-fit"
-                    onClick={operation.dismiss}
-                  >
-                    {t("common.dismiss")}
-                  </Button>
-                ) : null}
-              </div>
-            </SystemSection>
-          ) : null}
-          {operation.error ? (
-            <Alert variant="destructive">
-              <AlertDescription>
-                {apiErrorMessage(operation.error)}
-              </AlertDescription>
-            </Alert>
-          ) : null}
-          <SystemSection
-            title={t("issues.title")}
-            description={t("issues.hint")}
-          >
-            {!data ? (
-              <Loading label={t("issues.loading")} />
-            ) : !connected ? (
-              <p className="text-sm text-muted-foreground">
-                {t("issues.unavailable")}
-              </p>
-            ) : issues.length === 0 ? (
-              <Empty className="rounded-xl bg-muted/40 py-8">
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <Stethoscope aria-hidden="true" />
-                  </EmptyMedia>
-                  <EmptyTitle>{t("issues.noneTitle")}</EmptyTitle>
-                  <EmptyDescription>
-                    {t("issues.noneDescription")}
-                  </EmptyDescription>
-                </EmptyHeader>
-              </Empty>
-            ) : (
-              <ul className="divide-y divide-border">
-                {issues.map((issue) => (
-                  <IssueRow
-                    key={issue.key}
-                    issue={issue}
-                    canRepair={isOwner}
-                    operations={data.operations}
-                    busy={busy || !connected}
-                    onRepair={(kind, target) => void startRepair(kind, target)}
-                  />
-                ))}
-              </ul>
-            )}
-          </SystemSection>
-          <SystemSection
-            title={t("repairs.title")}
-            description={t("repairs.hint")}
-          >
-            {isOwner ? (
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  variant="secondary"
-                  disabled={busy || !supported("repair")}
-                  onClick={() => void startRepair("repair")}
-                >
-                  {t("repairs.repair.action")}
-                </Button>
-                <Button
-                  variant="secondary"
-                  disabled={busy || !supported("restart")}
-                  onClick={() => void restartTarget("server")}
-                >
-                  {t("repairs.restartServer")}
-                </Button>
-                <Button
-                  variant="secondary"
-                  disabled={busy || !supported("restart")}
-                  onClick={() => void restartTarget("postgres")}
-                >
-                  {t("repairs.restartDatabase")}
-                </Button>
-              </div>
-            ) : (
-              <OwnerOnly />
-            )}
-            <div className="grid gap-2 text-sm text-muted-foreground">
-              {isOwner && (!supported("repair") || !supported("restart")) ? (
-                <p>{t("common.unavailable")}</p>
-              ) : null}
-              <p>{t("repairs.hostOnly")}</p>
-              <HostCommand command="sudo tilecast-admin stop" />
-            </div>
-          </SystemSection>
-          <SystemSection
-            title={t("jobs.historyTitle")}
-            description={t("jobs.historyHint")}
-          >
-            {supported("jobs") ? (
-              <JobHistory active={busy} />
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                {t("common.unavailable")}
-              </p>
-            )}
-          </SystemSection>
-          <SystemSection
-            title={t("diagnostics.title")}
-            description={t("diagnostics.hint")}
-          >
-            {supported("diagnostics") ? (
-              <Checks />
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                {t("common.unavailable")}
-              </p>
-            )}
-          </SystemSection>
-          <SystemSection title={t("logs.title")} description={t("logs.hint")}>
-            {isOwner && supported("logs") ? (
-              <Logs />
-            ) : isOwner ? (
-              <p className="text-sm text-muted-foreground">
-                {t("common.unavailable")}
-              </p>
-            ) : (
-              <OwnerOnly />
-            )}
-          </SystemSection>
-        </>
+      {data?.method === "managed" ? (
+        <ManagedDiagnostics data={data} failed={Boolean(status.error)} />
       ) : data ? (
         <SystemSection
           title={t("diagnostics.containerTitle")}

@@ -217,27 +217,17 @@ func initialize(cmd *cobra.Command, global *globalOptions, options *initOptions)
 // a rerun of the installer must not invalidate a code the administrator
 // already has.
 func ensureSetupCode(out io.Writer, store *secrets.Store) error {
-	if store.Exists(secrets.SetupCode) {
+	now := time.Now()
+	code, err := setupcode.Ensure(store, now)
+	if err != nil {
+		return err
+	}
+	if code == "" {
 		fmt.Fprintln(out, "A setup code was issued earlier. To issue a new one, run: tilecast-admin setup-code")
 		return nil
 	}
-	code, document, err := setupcode.Issue(time.Now())
-	if err != nil {
-		return err
-	}
-	if err := store.Put(secrets.SetupCode, document); err != nil {
-		if errors.Is(err, os.ErrExist) {
-			fmt.Fprintln(out, "A setup code was issued earlier. To issue a new one, run: tilecast-admin setup-code")
-			return nil
-		}
-		return err
-	}
-	parsed, err := setupcode.Parse(document)
-	if err != nil {
-		return err
-	}
 	fmt.Fprintf(out, "Setup code: %s\n", code)
-	fmt.Fprintf(out, "The setup code expires at %s. Tilecast does not store it.\n", parsed.ExpiresAt.Local().Format("2006-01-02 15:04 MST"))
+	fmt.Fprintf(out, "The setup code expires at %s. Tilecast does not store it.\n", now.Add(setupcode.TTL).Local().Format("2006-01-02 15:04 MST"))
 	return nil
 }
 

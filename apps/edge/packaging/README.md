@@ -51,7 +51,13 @@ While an update is provisional, the helper also writes `tilecast-edge-update-gua
 
 ## 1. Verify and install the release
 
-A release is a directory tree with `tilecast-edge-release.json` (every file with its size, SHA-256 and mode) and `tilecast-edge-release.json.sig` (an Ed25519 signature with the Tilecast update key, the same key that signs Linux Player updates). Unpack it anywhere.
+For a cached Stable release with the `install-archive` command, the
+[Server bootstrap](../../docs/src/content/docs/edge/install.mdx) runs the
+checks and calls the migrator. The migrator uses the same `edge-release`
+archive verifier as the update helper. The procedure below also works when
+the Server cannot provide a release.
+
+A release is a directory tree with `tilecast-edge-release.json` (every file with its size, SHA-256 and mode) and `tilecast-edge-release.json.sig` (an Ed25519 signature with the Tilecast update key, the same key that signs Linux Player updates). For a release archive, first verify the detached signature on the matching `tilecast-edge-update-<arch>.json` envelope with the command below and the independently trusted release key. Compare the archive's byte count and SHA-256 with `artifactSizeBytes` and `artifactSha256` in that signed envelope. Then unpack the verified archive as an ordinary user in an empty private directory.
 
 The first installation cannot verify the migrator with itself, so verify the manifest first with OpenSSL and the published public key, [`apps/edge/release/tilecast-update-key.pem`](../release/tilecast-update-key.pem) (the same key as the server's `DefaultUpdateManifestPublicKey`):
 
@@ -61,7 +67,9 @@ openssl pkeyutl -verify -rawin -pubin -inkey tilecast-update-key.pem \
   -sigfile <(openssl base64 -d -A -in tilecast-edge-release.json.sig)
 ```
 
-Then, as root:
+Compare the output of `sha256sum bin/tilecast-edge-migrate` with the
+`sha256` in the signed manifest's entry for that exact path. Stop if the
+digest differs. Then, as root:
 
 ```sh
 ./bin/tilecast-edge-migrate install --from .
@@ -90,7 +98,7 @@ The migration follows the binding sequence. It stops at the first failure:
 | 3    | Self-test: read the DRM outputs as `tilecast`, and run the real daemon and renderer on the built-in fixture until each item is proven.     | refused     |
 | 4    | Check the legacy player's cached presentation against the installed capability profile, offline.                                           | refused     |
 | 5    | Hold the migration lock. Hold Edge's commands (probation). Enable the boot recovery.                                                       | rolled back |
-| 6    | Disable and stop the legacy unit, the display manager and the console on tty1. Confirm that no legacy process runs.                        | rolled back |
+| 6    | Disable and stop the legacy unit, display manager and tty1 console; mask the DRM display manager. Confirm that no legacy process runs.     | rolled back |
 | 7    | Leave the legacy AppImage, data and unit files where they are. Record their digests.                                                       |             |
 | 8    | Copy the legacy state for the `tilecast` account and run `tilecastd import-legacy --refresh`. Remove the copy.                             | rolled back |
 | 9    | Enable and start Edge.                                                                                                                     | rolled back |
@@ -98,6 +106,12 @@ The migration follows the binding sequence. It stops at the first failure:
 | 11   | Accept: release Edge's commands, disable the boot recovery.                                                                                |             |
 
 "Refused" means nothing was changed. "Rolled back" means: Edge is disabled and confirmed stopped, then the display session and the legacy unit are restored exactly as they were, and the legacy files are compared with their digests. The attempt's record, with the reason, is in `tilecast-edge-migrate status`.
+
+On DRM hosts the mask applies to the actual display-manager unit, such as
+`lightdm.service`, not its generic alias. Package configuration can restore
+the alias after a disable. The migrator verifies the mask and inactive state
+during settlement, and rolls back if the display manager returns. Rollback
+removes the migration's mask and restores the original display session.
 
 A refusal or rollback names the layer that failed, and keeps at most 320 characters of what the machine said. Examples: `drm_probe_failed: exit status 127: error while loading shared libraries: ...` (the probe could not start), `self_test_failed: renderer_exited: signal 5: ...` (the renderer ended while the self-test host waited; the migrator stops at once, not after 120 s) and `self_test_failed: fixture_import_failed: ...`. The full list is in [`docs/tilecast-edge-sandbox-review.md`](../../../docs/tilecast-edge-sandbox-review.md) §6. The probe, the self-test host and the self-test renderer write standard error to `.err` files in `/run/tilecast-edge-migrate`, not to the journal. After acceptance, the stopped Electron player unit shows `disabled` and `inactive` (its `failed` state is cleared).
 
@@ -148,7 +162,7 @@ An update goes through these steps:
 4. **Confirm**: the candidate daemon reconnects to the server and shows its presentation with fresh playback evidence. After 120 seconds of stable evidence it asks the helper to confirm, then reports success to the server. The helper disarms the guard and removes releases older than the previous one.
 5. **Roll back**: a candidate that does not confirm in time, keeps restarting, or runs after a reboot is rolled back by the guard, which runs the previous release's helper. The previous units and `current` come back, the previous daemon starts, and it reports the failure to the server. The same deployment does not try the release again.
 
-The updater reads system and user unit files from the signed candidate manifest. It installs new `tilecast-*` units in the same activation, applies the fixed sysusers and tmpfiles configuration, then reloads systemd before it starts Edge. Declare startup dependencies in the packaged units. Order new system units that can start during boot after `tilecast-edge-update-guard.service`. The helper does not enable additional system or user units. On rollback it stops and removes unchanged candidate-only system units, removes unchanged candidate-only user unit files, and restores the previous release's system files. Accounts created by sysusers stay on the host.
+The updater reads system and user unit files from the signed candidate manifest. It installs new `tilecast-*` units in the same activation, applies the fixed sysusers and tmpfiles configuration, then reloads systemd before it starts Edge. Declare startup dependencies in the packaged units. Order new executable system services that can start during boot after `tilecast-edge-update-guard.service`. Passive socket units with default dependencies must not be ordered after the guard: their implicit ordering before `sockets.target` would create a cycle with the guard's dependency on D-Bus. Order the socket-activated service after the guard instead. The helper does not enable additional system or user units. On rollback it stops and removes unchanged candidate-only system units, removes unchanged candidate-only user unit files, and restores the previous release's system files. Accounts created by sysusers stay on the host.
 
 The updater that is installed at the start of the update owns activation. A bootstrap release carries the manifest-driven updater in the format the fixed-list helper can read. Follow-up releases sign the bootstrap prerequisite, and Studio blocks their deployment to screens below that version. See the [release process](../../../docs/release-process.md#edge-system-unit-bootstrap). If a screen already runs a release whose units were skipped, its `tilecast-edge-migrate install --from <release>` can install the signed system files before you restart Edge.
 
@@ -165,10 +179,17 @@ A candidate that migrated the state database to a schema the previous release ca
 
 ## Output
 
-The migrator uses the DRM backend: the renderer owns the display on tty1 without a desktop session. A machine that must keep its desktop compositor cannot migrate with this release.
+The migrator defaults to DRM: the renderer owns the display on tty1 without a desktop session. The experimental Wayland mode is an explicit local choice, only with a signed release containing the full desktop profile:
+
+```sh
+sudo /opt/tilecast-edge/current/bin/tilecast-edge-migrate clean-install --desktop SIGNAGE
+sudo /opt/tilecast-edge/current/bin/tilecast-edge-migrate migrate --kiosk KIOSK --desktop SIGNAGE
+```
+
+These are alternatives, not sequential steps. The existing graphical session must be active and unlocked. Specify `--seat` for a non-default seat. For migration, the Legacy account must already have lingering enabled. A refusal leaves Legacy running; rollback first stops the handoff listener and restores the original Legacy unit state without removing the desktop. Retry using the installed migrator with the same explicit profile. The root-owned autostart link is gated by the selected UID and playback listener enablement; the renderer is socket-activated, not enabled directly. See the [desktop design and qualification gates](../../../docs/tilecast-edge-desktop.md).
 
 ## Removing Edge
 
-1. `systemctl disable --now tilecast-edge.service tilecast-renderer.service`.
+1. If the desktop profile is selected, first disable and stop `tilecast-renderer.socket`, then stop the connector in the selected user manager. Remove the installer-owned connector link and UID drop-in after stopping the services. For either profile, disable and stop the Edge daemon, web renderer, and update socket; stop the renderer (disable it only on direct-display installs).
 2. Delete `/var/lib/tilecast-edge`, `/var/lib/tilecast-edge-migrate`, `/var/lib/tilecast-edge-update` and `/opt/tilecast-edge`, and the unit files listed above. Disable `tilecast-edge-update.socket` first.
 3. Revoke or delete the screen in Studio if the machine will not play again.

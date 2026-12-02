@@ -1,0 +1,13 @@
+[Unit]
+Description=Tilecast Edge Wayland preflight handoff
+Documentation=https://github.com/gbyo/tilecast/blob/main/docs/tilecast-edge-desktop.md
+ConditionPathExists=/etc/tilecast-edge/desktop-session.conf
+StopWhenUnneeded=yes
+
+[Socket]
+ListenSequentialPacket=/run/tilecast-edge-desktop/probe.sock
+FileDescriptorName=wayland-probe
+SocketMode=0600
+DirectoryMode=0755
+Backlog=4
+RemoveOnStop=yes

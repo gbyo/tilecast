@@ -26,6 +26,7 @@ import (
 	"github.com/tilecast/tilecast/apps/supervisor/internal/proxy"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/runtime"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/secrets"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/setupcode"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/state"
 )
 
@@ -138,6 +139,12 @@ func (s *Supervisor) project(ctx context.Context, generation state.Generation) (
 	}
 	key, err := s.secrets.Read(secrets.PresentationNetworkKey)
 	if err != nil {
+		return nil, err
+	}
+	// Earlier deployments have no setup code document. Keep setup gated
+	// without publishing the plaintext. A local administrator can issue
+	// a usable code if setup is still open.
+	if _, err := setupcode.Ensure(s.secrets, time.Now()); err != nil {
 		return nil, err
 	}
 	setupCode, err := s.secrets.Read(secrets.SetupCode)

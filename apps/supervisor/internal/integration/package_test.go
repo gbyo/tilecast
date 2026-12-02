@@ -290,6 +290,18 @@ func TestPackageInstallOnSystemdHost(t *testing.T) {
 		}
 	})
 
+	step("host repair remains available without the Server socket", func(t *testing.T) {
+		host.t = t
+		host.must("systemctl stop tilecast-supervisor.service")
+		defer host.must("systemctl unmask tilecast-supervisor-server.socket && systemctl start tilecast-supervisor-server.socket && systemctl restart tilecast-supervisor.service")
+		host.must("systemctl mask --now tilecast-supervisor-server.socket")
+		host.must("systemctl start tilecast-supervisor.socket")
+		host.must("tilecast-admin status --json | jq -e '.deployment != null'")
+		// Startup reconciliation can already own the maintenance slot.
+		host.waitFor("local repair", "tilecast-admin repair --yes", 2*time.Minute)
+		host.must("systemctl is-active tilecast-supervisor.service")
+	})
+
 	step("setup requires the code", func(t *testing.T) {
 		host.t = t
 		post := func(code string) string {

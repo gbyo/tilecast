@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   useInfiniteQuery,
+  useIsMutating,
   useMutation,
   useQuery,
   useQueryClient,
@@ -24,13 +25,13 @@ import { Alert, AlertDescription } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
 import { Checkbox } from "../../components/ui/checkbox";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "../../components/ui/dialog";
+  WorkflowDialog,
+  WorkflowContent,
+  WorkflowDescription,
+  WorkflowFooter,
+  WorkflowHeader,
+  WorkflowTitle,
+} from "@/native-presentation/WorkflowDialog";
 import {
   Field,
   FieldLabel,
@@ -62,9 +63,11 @@ const categories: readonly FontCatalogCategory[] = [
 
 /** Browse the Google Fonts catalog through the server and copy one family. */
 export function GoogleFontDialog({
+  embedded = false,
   onClose,
   onAdded,
 }: {
+  embedded?: boolean;
   onClose: () => void;
   onAdded: (family: FontFamily) => void;
 }) {
@@ -94,18 +97,24 @@ export function GoogleFontDialog({
   });
   const families = catalog.data?.pages.flatMap((page) => page.families) ?? [];
   const total = catalog.data?.pages[0]?.total ?? 0;
+  const importing = useIsMutating({ mutationKey: ["fonts", "import"] }) > 0;
   return (
-    <Dialog
+    <WorkflowDialog
+      embedded={embedded}
+      title={t("fonts.google.title")}
+      busy={importing}
       open
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open && !importing) onClose();
       }}
     >
-      <DialogContent className="flex max-h-[calc(100dvh-2rem)] max-w-3xl flex-col">
-        <DialogHeader>
-          <DialogTitle>{t("fonts.google.title")}</DialogTitle>
-          <DialogDescription>{t("fonts.google.description")}</DialogDescription>
-        </DialogHeader>
+      <WorkflowContent className="flex max-h-[calc(100dvh-2rem)] max-w-3xl flex-col">
+        <WorkflowHeader>
+          <WorkflowTitle>{t("fonts.google.title")}</WorkflowTitle>
+          <WorkflowDescription>
+            {t("fonts.google.description")}
+          </WorkflowDescription>
+        </WorkflowHeader>
         {selected ? (
           <FamilyOptions
             sourceId={selected}
@@ -200,8 +209,8 @@ export function GoogleFontDialog({
             )}
           </>
         )}
-      </DialogContent>
-    </Dialog>
+      </WorkflowContent>
+    </WorkflowDialog>
   );
 }
 
@@ -321,6 +330,7 @@ function FamilySelection({
     : (family.weights[0] ?? 400);
   const [weights, setWeights] = useState<number[]>([defaultWeight]);
   const add = useMutation({
+    mutationKey: ["fonts", "import"],
     mutationFn: () =>
       importGoogleFont(
         {
@@ -459,12 +469,12 @@ function FamilySelection({
           <AlertDescription>{apiErrorMessage(add.error)}</AlertDescription>
         </Alert>
       )}
-      <DialogFooter>
+      <WorkflowFooter>
         <Button type="submit" disabled={!ready || add.isPending}>
           {add.isPending && <Spinner aria-hidden="true" />}
           {add.isPending ? t("fonts.google.adding") : t("fonts.google.add")}
         </Button>
-      </DialogFooter>
+      </WorkflowFooter>
     </form>
   );
 }

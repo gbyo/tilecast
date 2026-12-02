@@ -945,3 +945,58 @@ func (s *Service) LatestInstallableLinux(ctx context.Context) (InstallableReleas
 	release.Path = filepath.Join(s.root, release.ID.String()+artifactSuffix(FamilyElectronLinux))
 	return release, nil
 }
+
+// SetupRelease describes a cached, verified stable release available for a
+// local installation. The ID pins a download to the exact selected artifact.
+type SetupRelease struct {
+	ID           uuid.UUID `json:"id"`
+	Family       string    `json:"playerFamily"`
+	Architecture string    `json:"architecture"`
+	VersionName  string    `json:"versionName"`
+	SizeBytes    int64     `json:"sizeBytes"`
+	SHA256       string    `json:"sha256"`
+	Path         string    `json:"-"`
+}
+
+const setupReleaseFilter = `channel='stable' AND verification_status='verified' AND cache_status='cached'
+    AND (player_family='android' OR (player_family = 'windows' AND architecture IN ('x86_64','aarch64')))`
+
+func (s *Service) SetupReleases(ctx context.Context) ([]SetupRelease, error) {
+	rows, err := s.db.Query(ctx, `SELECT id,player_family,architecture,version_name,apk_size,apk_sha256 FROM player_releases
+        WHERE `+setupReleaseFilter+` ORDER BY player_family,architecture,version_code DESC,id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	releases := []SetupRelease{}
+	seen := map[[2]string]bool{}
+	for rows.Next() {
+		var release SetupRelease
+		if err := rows.Scan(&release.ID, &release.Family, &release.Architecture, &release.VersionName, &release.SizeBytes, &release.SHA256); err != nil {
+			return nil, err
+		}
+		key := [2]string{release.Family, release.Architecture}
+		if seen[key] {
+			continue
+		}
+		release.Path = filepath.Join(s.root, release.ID.String()+artifactSuffix(release.Family))
+		// A cache row without its artifact is not a usable installation.
+		if info, err := os.Stat(release.Path); err == nil && info.Mode().IsRegular() && info.Size() == release.SizeBytes {
+			releases = append(releases, release)
+			seen[key] = true
+		}
+	}
+	return releases, rows.Err()
+}
+
+func (s *Service) SetupRelease(ctx context.Context, id uuid.UUID) (SetupRelease, error) {
+	var release SetupRelease
+	err := s.db.QueryRow(ctx, `SELECT id,player_family,architecture,version_name,apk_size,apk_sha256 FROM player_releases
+        WHERE id=$1 AND `+setupReleaseFilter, id).
+		Scan(&release.ID, &release.Family, &release.Architecture, &release.VersionName, &release.SizeBytes, &release.SHA256)
+	if err != nil {
+		return SetupRelease{}, err
+	}
+	release.Path = filepath.Join(s.root, release.ID.String()+artifactSuffix(release.Family))
+	return release, nil
+}

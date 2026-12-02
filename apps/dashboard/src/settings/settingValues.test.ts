@@ -3,7 +3,9 @@ import {
   canonicalizeLocale,
   firstDayOfWeekForLocale,
   isValidTimezone,
+  isTimezoneIdentifier,
   normalizeTimezone,
+  timezoneCandidate,
   timezoneOptions,
 } from "./settingValues";
 
@@ -49,6 +51,25 @@ describe("regional setting values", () => {
     expect(zones).toContain("Australia/Sydney");
     expect(isValidTimezone("Antarctica/Troll")).toBe(true);
     expect(zones).toContain("Antarctica/Troll");
+  });
+
+  it.each(["+05:30", "-04:00", "+05", "+0530"])(
+    "rejects the numeric offset %s even in Intl runtimes that support offsets",
+    (offset) => {
+      expect(isTimezoneIdentifier(offset)).toBe(false);
+      expect(timezoneCandidate(offset, timezoneOptions())).toBe("");
+      expect(timezoneOptions(undefined, offset)).not.toContain(offset);
+    },
+  );
+
+  it("uses named zones with the server's case and retains named fixed zones", () => {
+    const zones = timezoneOptions();
+    expect(timezoneCandidate("america/new_york", zones)).toBe(
+      "America/New_York",
+    );
+    expect(timezoneCandidate("US/Eastern", zones)).toBe("America/New_York");
+    expect(timezoneCandidate("Etc/GMT+5", zones)).toBe("Etc/GMT+5");
+    expect(isTimezoneIdentifier("Etc/GMT+5")).toBe(true);
   });
 
   it("normalizes legacy US abbreviations without listing them as choices", () => {
