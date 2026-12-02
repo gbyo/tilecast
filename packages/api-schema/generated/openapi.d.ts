@@ -9571,7 +9571,7 @@ export interface components {
     };
     /** @description The Player status document. Only the release family fields are described here; the remaining fields are the existing heartbeat contract and are additive. */
     PlayerHeartbeat: {
-      /** @description `android`, `electron-linux`, `edge`, `windows` or `browser`. The server keeps only these values; another value is recorded as absent. */
+      /** @description Known values are `android`, `electron-linux`, `edge`, `windows`, and `browser`. The Server also preserves valid future identifiers in screen inventory. A malformed or missing value is recorded as absent. */
       playerFamily?: string;
       /** @description `x86_64` or `aarch64`, kept only with `playerFamily: edge` or `playerFamily: windows`. An Edge or Windows screen without a known architecture is `incompatible` for its family's deployments. */
       playerArchitecture?: string;

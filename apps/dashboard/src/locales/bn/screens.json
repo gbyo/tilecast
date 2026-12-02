@@ -1445,6 +1445,7 @@
     "syncing": "সিঙ্ক হচ্ছে"
   },
   "platform": {
+    "other": "অন্যান্য Player",
     "browser": "ব্রাউজার প্লেয়ার",
     "linux": "Linux",
     "edge": "Tilecast Edge",

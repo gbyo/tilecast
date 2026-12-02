@@ -637,6 +637,7 @@
     "syncing": "Sincronizando"
   },
   "platform": {
+    "other": "Outros Players",
     "browser": "Navegador Player",
     "linux": "Linux",
     "edge": "Borda Tilecast",

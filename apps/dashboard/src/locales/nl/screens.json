@@ -629,6 +629,7 @@
     "syncing": "Synchroniseren"
   },
   "platform": {
+    "other": "Andere Players",
     "browser": "Browser Player",
     "linux": "Linux",
     "edge": "Tilecast Rand",

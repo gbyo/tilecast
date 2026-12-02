@@ -95,6 +95,11 @@ A manifest without `playerFamily` is `android`, `electron-linux` or `windows`
 by its platform. Version codes must increase within one family and
 architecture.
 
+Screen inventory keeps the reported Player family, including identifiers
+this Server does not yet support for deployments. Only a missing family
+uses the historical platform fallback. A newer Linux Player with its own
+family is ineligible for Legacy and Edge releases.
+
 ### Version ordering
 
 The version code of a coordinated release is `(MAJOR * 1000000 + MINOR * 1000 +
