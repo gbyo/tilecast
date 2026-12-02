@@ -1,10 +1,10 @@
 ---
-const setupAdvisor = /^\/setup\/?$/.test(Astro.url.pathname);
+const privacyPage = /^\/privacy\/?$/.test(Astro.url.pathname);
 ---
 
-{!setupAdvisor && (
+{privacyPage && (
   <section class="analytics-choice" aria-label="Website analytics preferences" data-analytics-choice hidden>
-    <p>Help improve Tilecast's website with optional Google Analytics and Microsoft Clarity. <a href="/privacy/">Privacy details</a>.</p>
+    <p>Help improve Tilecast's website with optional Google Analytics and Microsoft Clarity.</p>
     <p data-analytics-status aria-live="polite"></p>
     <div class="analytics-actions">
       <button type="button" data-analytics-preference="denied">Decline analytics</button>
@@ -16,16 +16,16 @@ const setupAdvisor = /^\/setup\/?$/.test(Astro.url.pathname);
 <script>
   import { analyticsAllowed, analyticsPreferenceKey, loadAnalytics, readAnalyticsPreference } from "./analytics-consent";
 
+  let preference: string | null = null;
+  try { preference = readAnalyticsPreference(window.localStorage); } catch { /* storage is unavailable */ }
+  if (analyticsAllowed(location.pathname, preference)) loadAnalytics();
+
   const panel = document.querySelector<HTMLElement>("[data-analytics-choice]");
   if (panel) {
-    let preference: string | null = null;
-    try { preference = readAnalyticsPreference(window.localStorage); } catch { /* storage is unavailable */ }
-    if (analyticsAllowed(location.pathname, preference)) loadAnalytics();
 
     const status = panel.querySelector<HTMLElement>("[data-analytics-status]");
-    const privacyPage = /^\/privacy\/?$/.test(location.pathname);
-    panel.hidden = !privacyPage && (preference === "allowed" || preference === "denied");
-    if (status && privacyPage) status.textContent = preference === "allowed" ? "Analytics allowed" : "Analytics off";
+    if (status) status.textContent = preference === "allowed" ? "Analytics allowed" : "Analytics off";
+    panel.hidden = false;
 
     panel.querySelectorAll<HTMLButtonElement>("[data-analytics-preference]").forEach((button) => {
       button.addEventListener("click", () => {
@@ -57,6 +57,18 @@ const setupAdvisor = /^\/setup\/?$/.test(Astro.url.pathname);
     box-shadow: 0 0.5rem 2rem #0003;
     z-index: 100;
     font-size: var(--sl-text-sm);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .analytics-choice:not([hidden]) {
+      animation: analytics-appear 180ms ease-out both;
+    }
+    @keyframes analytics-appear {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+  }
+  @media print {
+    .analytics-choice { display: none; }
   }
   .analytics-choice p { margin: 0 0 0.6rem; }
   .analytics-choice p:empty { display: none; }
