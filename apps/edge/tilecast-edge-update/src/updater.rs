@@ -657,7 +657,17 @@ impl<'a, H: UpdateHost> Updater<'a, H> {
     }
 
     async fn restore_previous(&self, transaction: &mut Transaction) -> Result<(), UpdateError> {
-        let renderer_entry = self.renderer_entry_unit()?;
+        let renderer_entry = match self.renderer_entry_unit() {
+            Ok(unit) => unit,
+            Err(error) => {
+                // Do not accept new compositor handoffs without a validated
+                // profile. Preserve the other services while the guard waits.
+                let _ = self.host.stop(DESKTOP_SOCKET).await;
+                let _ = self.host.stop(EDGE_RENDERER).await;
+                self.keep_daemon_available().await;
+                return Err(error);
+            }
+        };
         let _ = self.host.stop(EDGE_WEB).await;
         if renderer_entry == DESKTOP_SOCKET {
             // The user connector retries while the renderer is stopped. A
@@ -682,7 +692,10 @@ impl<'a, H: UpdateHost> Updater<'a, H> {
             return Err(UpdateError::RollbackIncomplete("previous_release_corrupt"));
         };
         let cleanup = self.remove_candidate_units(transaction, &verified).await;
-        install_system_files(&self.layout, &verified)?;
+        if let Err(error) = install_system_files(&self.layout, &verified) {
+            self.keep_daemon_available().await;
+            return Err(error.into());
+        }
         self.crash(CrashPoint::AfterRollbackSystemFiles)?;
         switch_current(&self.layout, &transaction.previous.version_name)?;
         tracing::info!(component = "update", event = "current_switched", version = %transaction.previous.version_name);
@@ -709,6 +722,13 @@ impl<'a, H: UpdateHost> Updater<'a, H> {
             return Err(UpdateError::RollbackIncomplete("rollback_cleanup_pending"));
         }
         Ok(())
+    }
+
+    // An invalid profile must not authorize either renderer profile. Keep
+    // the current daemon and isolated website helper available for recovery.
+    async fn keep_daemon_available(&self) {
+        let _ = self.host.start(EDGE_DAEMON).await;
+        let _ = self.host.start(EDGE_WEB).await;
     }
 
     async fn remove_candidate_units(
@@ -809,7 +829,13 @@ impl<'a, H: UpdateHost> Updater<'a, H> {
                 let daemon = self.host.activity(EDGE_DAEMON).await.ok();
                 let web = self.host.activity(EDGE_WEB).await.ok();
                 let renderer = self.host.activity(EDGE_RENDERER).await.ok();
-                let renderer_entry = self.renderer_entry_unit()?;
+                let renderer_entry = match self.renderer_entry_unit() {
+                    Ok(unit) => unit,
+                    Err(_) => {
+                        self.rollback_transaction(&mut transaction, "desktop_profile_invalid", Watch::No).await?;
+                        return Ok(Some(transaction));
+                    }
+                };
                 let renderer_entry_activity = if renderer_entry == DESKTOP_SOCKET {
                     self.host.activity(DESKTOP_SOCKET).await.ok()
                 } else {

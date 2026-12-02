@@ -27,13 +27,13 @@ use std::path::{Component, Path, PathBuf};
 use sha2::{Digest as _, Sha256};
 
 use crate::desktop::{
-    CONFIG_NAME, CONNECTOR_UNIT, DesktopProfile, PROBE_SOCKET, PROBE_UNIT, RENDERER_UNIT, SOCKET_OWNER_DROP_INS,
-    SOCKET_UNIT,
+    CONFIG_NAME, CONNECTOR_UNIT, DesktopProfile, PROBE_SOCKET, PROBE_UNIT, RENDERER_UNIT, SOCKET_OWNER_DROP_INS, SOCKET_UNIT,
 };
 use crate::manifest::{
-    DESKTOP_UNITS, DESKTOP_UNITS_DIR, KEY_OVERRIDE_FILE, MANIFEST_NAME, MAX_FILES, REQUIRED_UNITS, REQUIRED_USER_UNITS,
-    ReleaseError, ReleaseFile, SIGNATURE_NAME, SYSTEM_UNITS_DIR, USER_UNIT_ENABLED, USER_UNITS_DIR, VerifiedRelease,
-    hex, is_packaged_system_file, is_version_name, trusted_key, verify_manifest,
+    DESKTOP_PROBE_DIR, DESKTOP_PROBE_UNITS, DESKTOP_UNITS, DESKTOP_UNITS_DIR, KEY_OVERRIDE_FILE, MANIFEST_NAME,
+    MAX_FILES, REQUIRED_UNITS, REQUIRED_USER_UNITS, ReleaseError, ReleaseFile, SIGNATURE_NAME, SYSTEM_UNITS_DIR,
+    USER_UNIT_ENABLED, USER_UNITS_DIR, VerifiedRelease, hex, is_packaged_system_file, is_version_name, trusted_key,
+    verify_manifest,
 };
 
 /// Space kept free on the install filesystem after a release is staged.
@@ -90,6 +90,12 @@ impl Layout {
             let expected = profile.socket_owner_drop_in();
             for drop_in in SOCKET_OWNER_DROP_INS {
                 let path = self.unit_dir.join(drop_in);
+                if drop_in.starts_with(PROBE_SOCKET)
+                    && matches!(path.symlink_metadata(), Err(error) if error.kind() == std::io::ErrorKind::NotFound)
+                    && matches!(self.unit_dir.join(PROBE_SOCKET).symlink_metadata(), Err(error) if error.kind() == std::io::ErrorKind::NotFound)
+                {
+                    continue;
+                }
                 let (file, _) = edge_platform::fs::open_regular_no_links(&path, expected.len() as u64)?
                     .ok_or(ReleaseError::DesktopProfile("desktop socket UID drop-in is missing or invalid"))?;
                 let metadata = file.metadata()?;
@@ -420,7 +426,8 @@ fn system_files<'a>(
         let (source, name) = file.path.rsplit_once('/')?;
         let destination = match (source, name) {
             (SYSTEM_UNITS_DIR, RENDERER_UNIT) if desktop => return None,
-            (DESKTOP_UNITS_DIR, RENDERER_UNIT | SOCKET_UNIT | PROBE_UNIT | PROBE_SOCKET) if desktop => &layout.unit_dir,
+            (DESKTOP_UNITS_DIR, RENDERER_UNIT | SOCKET_UNIT) if desktop => &layout.unit_dir,
+            (DESKTOP_PROBE_DIR, PROBE_UNIT | PROBE_SOCKET) if desktop => &layout.unit_dir,
             (DESKTOP_UNITS_DIR, CONNECTOR_UNIT) if desktop => &layout.user_unit_dir,
             (SYSTEM_UNITS_DIR, _) => &layout.unit_dir,
             (USER_UNITS_DIR, _) => &layout.user_unit_dir,
@@ -441,6 +448,14 @@ fn require_profile_files(desktop: bool, release: &VerifiedRelease) -> Result<(),
     Ok(())
 }
 
+fn require_probe_files(release: &VerifiedRelease) -> Result<(), ReleaseError> {
+    require_profile_files(true, release)?;
+    if DESKTOP_PROBE_UNITS.iter().any(|path| release.manifest.file(path).is_none()) {
+        return Err(ReleaseError::DesktopProfile("the release does not carry the desktop preflight probe"));
+    }
+    Ok(())
+}
+
 fn matches_system_file(path: &Path, file: &ReleaseFile) -> Result<bool, ReleaseError> {
     let Some(bytes) = edge_platform::fs::read_regular(path, file.size)? else { return Ok(false) };
     Ok(bytes.len() as u64 == file.size && hex(&Sha256::digest(&bytes)) == file.sha256)
@@ -454,11 +469,16 @@ pub fn verify_desktop_probe(layout: &Layout) -> Result<DesktopProfile, ReleaseEr
         .ok_or(ReleaseError::DesktopProfile("select a local desktop profile before running the preflight"))?;
     let version = current_version(layout).ok_or(ReleaseError::DesktopProfile("no active signed release"))?;
     let release = verify_installed(&layout.version_dir(&version), &layout.key()?)?;
-    require_profile_files(true, &release)?;
-    for (dir, name) in
-        [(&layout.unit_dir, PROBE_UNIT), (&layout.unit_dir, PROBE_SOCKET), (&layout.user_unit_dir, CONNECTOR_UNIT)]
-    {
-        let path = format!("{DESKTOP_UNITS_DIR}/{name}");
+    require_probe_files(&release)?;
+    for (dir, name) in [
+        (&layout.unit_dir, PROBE_UNIT),
+        (&layout.unit_dir, PROBE_SOCKET),
+        (&layout.unit_dir, RENDERER_UNIT),
+        (&layout.unit_dir, SOCKET_UNIT),
+        (&layout.user_unit_dir, CONNECTOR_UNIT),
+    ] {
+        let source = if matches!(name, PROBE_UNIT | PROBE_SOCKET) { DESKTOP_PROBE_DIR } else { DESKTOP_UNITS_DIR };
+        let path = format!("{source}/{name}");
         let file = release.manifest.file(&path).ok_or(ReleaseError::FileUnavailable(path))?;
         let destination = dir.join(name);
         let metadata = destination.symlink_metadata()?;
@@ -481,9 +501,12 @@ pub fn prepare_desktop_profile(layout: &Layout, selected: &DesktopProfile) -> Re
     }
     let version = current_version(layout).ok_or(ReleaseError::DesktopProfile("no active signed release"))?;
     let release = verify_installed(&layout.version_dir(&version), &layout.key()?)?;
-    require_profile_files(true, &release)?;
-    let desktop_units =
-        || system_files(layout, &release, true).filter(|(file, _, _)| file.path.starts_with(DESKTOP_UNITS_DIR));
+    require_probe_files(&release)?;
+    let desktop_units = || {
+        system_files(layout, &release, true).filter(|(file, _, _)| {
+            DESKTOP_UNITS.contains(&file.path.as_str()) || DESKTOP_PROBE_UNITS.contains(&file.path.as_str())
+        })
+    };
     for (file, dir, name) in desktop_units() {
         let path = dir.join(name);
         match path.symlink_metadata() {
@@ -593,6 +616,11 @@ pub fn install_system_files(layout: &Layout, release: &VerifiedRelease) -> Resul
     require_profile_files(desktop, release)?;
     let release_dir = layout.version_dir(&release.manifest.version_name);
     for (file, dir, name) in system_files(layout, release, desktop) {
+        if matches!(name, PROBE_UNIT | PROBE_SOCKET) && !layout.unit_dir.join(SOCKET_OWNER_DROP_INS[1]).is_file() {
+            // Older development profiles never prepared a probe. Only the
+            // explicit preparation operation may provision its ownership.
+            continue;
+        }
         install_system_file(&release_dir, file, dir, name)?;
     }
     enable_user_unit(layout)?;
@@ -800,6 +828,7 @@ pub fn free_bytes(path: &Path) -> std::io::Result<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::desktop::CONFIG_NAME;
     use crate::testing::{Signer, layout, rehash, write_desktop_units};
 
     #[test]
@@ -843,15 +872,18 @@ mod tests {
         );
         assert!(!layout.unit_dir.join("tilecast-renderer.socket").exists());
         assert!(!layout.user_unit_dir.join("tilecast-wayland-connector.service").exists());
-        for path in DESKTOP_UNITS {
+        for path in DESKTOP_UNITS.iter().chain(DESKTOP_PROBE_UNITS) {
             assert!(layout.version_dir(version).join(path).is_file(), "{path}");
         }
 
         require_profile_files(true, &release).unwrap();
         let selected: Vec<_> = system_files(&layout, &release, true).collect();
         assert_eq!(selected.iter().filter(|(_, _, name)| *name == RENDERER_UNIT).count(), 1);
-        for (file, dir, name) in selected.iter().filter(|(file, _, _)| file.path.starts_with(DESKTOP_UNITS_DIR)) {
-            assert_eq!(file.path, format!("{DESKTOP_UNITS_DIR}/{name}"));
+        for (file, dir, name) in selected.iter().filter(|(file, _, _)| {
+            DESKTOP_UNITS.contains(&file.path.as_str()) || DESKTOP_PROBE_UNITS.contains(&file.path.as_str())
+        }) {
+            let source = if matches!(*name, PROBE_UNIT | PROBE_SOCKET) { DESKTOP_PROBE_DIR } else { DESKTOP_UNITS_DIR };
+            assert_eq!(file.path, format!("{source}/{name}"));
             assert_eq!(*dir, if *name == CONNECTOR_UNIT { &layout.user_unit_dir } else { &layout.unit_dir });
         }
     }
@@ -897,7 +929,7 @@ mod tests {
         assert_eq!(current_version(&layout).as_deref(), Some("0.2.2"));
         activate(&layout, "0.2.1", &signer.public()).unwrap();
         assert_eq!(current_version(&layout).as_deref(), Some("0.2.1"));
-        let signed_desktop = desktop.join("0.2.1").join(DESKTOP_UNITS_DIR);
+        let signed_release = desktop.join("0.2.1");
         for (dir, name) in [
             (&layout.unit_dir, RENDERER_UNIT),
             (&layout.unit_dir, SOCKET_UNIT),
@@ -905,9 +937,14 @@ mod tests {
             (&layout.unit_dir, PROBE_UNIT),
             (&layout.unit_dir, PROBE_SOCKET),
         ] {
-            assert_eq!(std::fs::read(dir.join(name)).unwrap(), std::fs::read(signed_desktop.join(name)).unwrap());
+            let source = if matches!(name, PROBE_UNIT | PROBE_SOCKET) { DESKTOP_PROBE_DIR } else { DESKTOP_UNITS_DIR };
+            assert_eq!(
+                std::fs::read(dir.join(name)).unwrap(),
+                std::fs::read(signed_release.join(source).join(name)).unwrap()
+            );
         }
         write_file(&directory, "no-key-override", signer.public_base64().as_bytes(), 0o600).unwrap();
+        prepare_desktop_profile(&layout, &DesktopProfile::new(1001, "seat0".into()).unwrap()).unwrap();
         verify_desktop_probe(&layout).unwrap();
         write_file(&layout.unit_dir, PROBE_SOCKET, b"[Socket]\n# local change\n", 0o644).unwrap();
         assert!(matches!(verify_desktop_probe(&layout), Err(ReleaseError::DesktopProfile(_))));

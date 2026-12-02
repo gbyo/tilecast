@@ -126,7 +126,7 @@ acceptance gates.
 ### Signed unit files
 
 The release stores the desktop renderer, user connector, and the playback
-and preflight handoff units under `share/tilecast/desktop/`. The direct-display
+handoff units under `share/tilecast/desktop/`; the optional, complete preflight pair lives under `share/tilecast/desktop-probe/` so the earlier signed verifier treats it as inert release data. The direct-display
 renderer stays under `packaging/systemd/`. If the manifest carries desktop
 units, it must list the complete fixed set and the executable connector. The verifier bounds
 the unit files and requires mode `0644`. Existing installers leave the

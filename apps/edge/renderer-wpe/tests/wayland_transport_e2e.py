@@ -189,6 +189,9 @@ def main():
             if not home.exists():
                 home.mkdir(mode=0o700)
                 os.chown(home, renderer.pw_uid, renderer.pw_gid)
+            temp = home / "tmp"
+            temp.mkdir(mode=0o700, exist_ok=True)
+            os.chown(temp, renderer.pw_uid, renderer.pw_gid)
             trace = root / f"{label}.log"
             probe = "--probe-wayland" in renderer_options
             if endpoint is None:
@@ -201,7 +204,7 @@ def main():
                             f"--socket={root / 'no-daemon.sock'}", f"--media-socket={root / 'media.sock'}",
                             f"--runtime-dir={args.runtime}", f"--gst-plugin-dir={args.gst}", "--exit-after=15",
                             *renderer_options],
-                    env=dict(env, HOME=str(home), XDG_RUNTIME_DIR=str(home), WAYLAND_DEBUG="client"),
+                    env=dict(env, HOME=str(home), XDG_RUNTIME_DIR=str(home), TMPDIR=str(temp), WAYLAND_DEBUG="client"),
                     pass_fds=(endpoint.fileno(),), stdout=stream, stderr=stream, **identity(renderer),
                 )
             return process, trace
@@ -244,6 +247,19 @@ def main():
         assert "get_xdg_surface(" not in trace_content, trace_content
         reports = [json.loads(line) for line in trace_content.splitlines() if line.startswith("{")]
         assert reports == [{"usable": True, "outputs": 1}], trace_content
+        # The compositor can accept a socket while never answering a registry
+        # request. A socket with no reader simulates that without timing races.
+        frozen = runtime / "wayland-frozen"
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as stalled:
+            stalled.bind(str(frozen))
+            frozen.chmod(0o777)
+            stalled.listen()
+            receiver, trace = launch("display-probe-frozen", "--probe-wayland")
+            probe = start(stack, [sys.executable, __file__, "--probe-rights", str(frozen), str(PROBE_ADDRESS)],
+                          stdout=subprocess.PIPE, text=True, **identity(desktop))
+            rejected(receiver, trace, "desktop_probe_timeout")
+            assert probe.wait(timeout=5) == 0
+        frozen.unlink()
         state.touch()
         receiver, trace = launch("display-probe-locked", "--probe-wayland")
         probe = offer_probe(PROBE_ADDRESS)
@@ -273,6 +289,7 @@ def main():
         state.touch()
         rejected(receiver, trace, "desktop_session_locked")
         rejected(*launch("already-locked"), "desktop_session_locked")
+        assert not list((root / "renderer" / "tmp").glob("tilecast-present-*")), "rejected handoff leaked relay directories"
         state.unlink()
         receiver, trace = launch("resumed")
         fullscreen(receiver, trace)
