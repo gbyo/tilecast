@@ -8,10 +8,24 @@ INSTALLER = Path(__file__).resolve().parents[2] / "deploy" / "managed" / "instal
 
 
 def run(command, **env):
+    env.setdefault("EXISTING", str(INSTALLER))
     return subprocess.run(
         ["bash", "-c", 'source "$1"; shift; ' + command, "test", str(INSTALLER)],
         env={**os.environ, **env}, capture_output=True, text=True,
+        stdin=subprocess.DEVNULL,
     )
+
+
+# A Docker host with one Tilecast Container installation (container c1)
+# and, for MANAGED=yes, one container that the Supervisor owns.
+FAKE_DOCKER = '''
+docker() {
+    case "$1" in
+        ps) printf 'c1\\t\\n'; [[ $MANAGED == yes ]] && printf 'm1\\ttrue\\n'; return 0 ;;
+        volume) return 0 ;;
+    esac
+}
+'''
 
 
 class ManagedInstaller(unittest.TestCase):
@@ -76,6 +90,93 @@ docker_key_matches unused PINNED
         result = run('apt-get() { printf "%s\\n" "$*" >&2; }; apt_install /tmp/tilecast.deb')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("--no-install-recommends", result.stderr)
+
+    def test_container_installation_is_never_adopted_silently(self):
+        for options, interactive in (("ASSUME_YES=yes ADOPT=no", False), ("ASSUME_YES=no ADOPT=no", False)):
+            with self.subTest(options=options):
+                result = run(FAKE_DOCKER + options + """
+STATE_FILE=/nonexistent DETACHED_ENV=/nonexistent MODE=install
+check_existing
+echo "mode=$MODE"
+""")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("--adopt", result.stderr)
+                self.assertIn("Nothing was changed", result.stderr)
+                self.assertNotIn("mode=adopt", result.stdout)
+
+    def test_adopt_option_is_consent(self):
+        result = run(FAKE_DOCKER + """
+ASSUME_YES=yes ADOPT=yes MODE=install STATE_FILE=/nonexistent DETACHED_ENV=/nonexistent
+check_existing
+echo "mode=$MODE"
+""")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("mode=adopt", result.stdout)
+
+    def test_managed_containers_are_not_a_container_installation(self):
+        result = run("""
+docker() { [[ $1 == ps ]] && printf 'm1\\ttrue\\n'; [[ $1 == volume ]]; }
+ASSUME_YES=yes ADOPT=no MODE=install RESUME=no STATE_FILE=$EXISTING DETACHED_ENV=/nonexistent
+check_existing
+echo "mode=$MODE resume=$RESUME"
+""")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("mode=install resume=yes", result.stdout)
+
+    def test_detached_installation_points_to_attach(self):
+        for managed in ("no", "yes"):
+            result = run(FAKE_DOCKER + """
+ADOPT=yes ASSUME_YES=yes STATE_FILE=$EXISTING DETACHED_ENV=$EXISTING
+check_existing
+""", MANAGED=managed)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("tilecast-admin attach", result.stderr)
+
+    def test_adoption_applies_the_plan_it_shows(self):
+        fingerprint = "ab" * 32
+        result = run("""
+systemctl() { :; }
+sleep() { :; }
+tilecast-admin() {
+    printf '%s\n' "$*" >>"$CALLS"
+    case "$*" in
+        *'adopt plan'*) printf 'Project tilecast\nFingerprint %s\n' "$FINGERPRINT" ;;
+    esac
+}
+ADOPT=yes ACKNOWLEDGEMENTS=(narrow-binding tunnel-image) SETUP_DONE=no
+adopt
+echo "setup=$SETUP_DONE"
+""", CALLS="/dev/stderr", FINGERPRINT=fingerprint)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("setup=yes", result.stdout)
+        self.assertIn("Fingerprint " + fingerprint, result.stdout)
+        self.assertIn(
+            "adopt apply tilecast --fingerprint " + fingerprint
+            + " --acknowledge narrow-binding --acknowledge tunnel-image --yes",
+            result.stderr,
+        )
+
+    def test_adoption_stops_on_a_blocked_plan(self):
+        result = run("""
+systemctl() { :; }
+tilecast-admin() {
+    case "$*" in
+        *'adopt plan'*) echo 'Blocked: the Server is older than 0.28.0'; return 1 ;;
+        *'adopt apply'*) echo APPLIED; return 0 ;;
+    esac
+}
+ADOPT=yes ACKNOWLEDGEMENTS=()
+adopt
+""")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("older than 0.28.0", result.stdout)
+        self.assertNotIn("APPLIED", result.stdout + result.stderr)
+
+    def test_adoption_options_need_a_container_installation(self):
+        result = run("main --adopt --help")
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("--adopt", result.stdout)
+        self.assertIn("--acknowledge ID", result.stdout)
 
     def test_help_does_not_advertise_container_installer(self):
         result = run("usage")

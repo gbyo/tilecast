@@ -103,6 +103,8 @@ func writeOperationError(w http.ResponseWriter, err error) bool {
 	switch {
 	case err == nil:
 		return false
+	case hostOperationError(w, err):
+		return true
 	case errors.Is(err, jobs.ErrBusy):
 		writeError(w, http.StatusConflict, "operation_in_progress", "Another maintenance operation is running. Wait for it to finish.")
 	case errors.Is(err, supervisor.ErrNoDeployment):

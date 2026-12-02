@@ -14,7 +14,9 @@
 #
 # Running this script again is safe: it resumes an interrupted
 # installation and never replaces existing secrets, data, or a working
-# Docker Engine.
+# Docker Engine. On a host that runs Tilecast Container, it offers to
+# adopt that installation and changes nothing without consent: --adopt on
+# the command line or a yes on a terminal.
 set -euo pipefail
 
 TILECAST_VERSION='@TILECAST_VERSION@'
@@ -48,6 +50,11 @@ Usage: sudo bash install.sh [options]
   --public-url URL    Address that browsers and Players use.
   --install-docker    Install Docker Engine from Docker's official repository
                       when it is missing, without asking.
+  --adopt             Move the Tilecast Container installation on this host to
+                      Tilecast Managed without asking. Without this option,
+                      only a yes on a terminal adopts it.
+  --acknowledge ID    Accept a change that the adoption plan lists. Repeat for
+                      more. The plan names each one.
   --yes               Do not ask questions. Without --install-docker, a
                       missing Docker Engine stops the installation.
   --help              Show this help.
@@ -56,7 +63,9 @@ Supported: Debian 12 and 13, Ubuntu 22.04 and 24.04, on amd64 or arm64.
 Download and inspect the installer of a published Tilecast release first.
 The installer never replaces a working Docker installation, never adds an
 account to the docker group, never changes firewall rules, and never
-modifies other Docker projects.
+modifies other Docker projects. It changes a Tilecast Container
+installation only when you agree to adopt it, and never removes its
+volumes.
 HELP
 }
 
@@ -184,18 +193,58 @@ install_docker() {
 # --- existing installations ----------------------------------------------
 
 STATE_FILE=/var/lib/tilecast/supervisor.db
+# Exists only while a Managed installation is returned to Tilecast
+# Container (tilecast-admin detach).
+DETACHED_ENV=/etc/tilecast/container/.env
+
+# container_installation prints the containers of Compose project
+# "tilecast" that the Supervisor does not own: a Tilecast Container
+# installation.
+container_installation() {
+  docker ps -a --filter label=com.docker.compose.project=tilecast \
+    --format '{{.ID}}\t{{.Label "org.tilecast.managed"}}' 2>/dev/null |
+    awk -F '\t' '$2 != "true" {print $1}' || true
+}
 
 check_existing() {
+  local container
+  container=$(container_installation)
+  if [[ -f $DETACHED_ENV ]]; then
+    [[ -n $container ]] &&
+      fail "This Tilecast Managed installation was returned to Tilecast Container, which runs now. To manage it again, stop it with: docker compose --project-directory /etc/tilecast/container down; then run: sudo tilecast-admin attach"
+    fail "This Tilecast Managed installation was returned to Tilecast Container. Start it with: docker compose --project-directory /etc/tilecast/container up -d; or manage it again with: sudo tilecast-admin attach"
+  fi
+  if [[ -n $container ]]; then
+    offer_adoption
+    return
+  fi
   if [[ -f $STATE_FILE ]]; then
     RESUME=yes
     say "Found an existing Tilecast Managed installation. Resuming it."
     return
   fi
-  local foreign
-  foreign=$(docker ps -aq --filter label=com.docker.compose.project=tilecast 2>/dev/null || true)
-  if [[ -n $foreign ]] || docker volume inspect tilecast_postgres_data >/dev/null 2>&1; then
-    fail "This host already runs Tilecast in Docker Compose project \"tilecast\" (Tilecast Container). The installer does not change it. Moving it to Tilecast Managed needs adoption, which is not available yet; keep using Tilecast Container."
+  if docker volume inspect tilecast_postgres_data >/dev/null 2>&1; then
+    fail "This host has the data of a Tilecast Container installation (Docker volume tilecast_postgres_data) and no running installation. Start the Container installation, then run the installer again to adopt it."
   fi
+}
+
+offer_adoption() {
+  say "Found a Tilecast Container installation (Docker Compose project \"tilecast\")."
+  note "Tilecast Managed can adopt it and keep its users, Players, content, history,"
+  note "and settings. A backup is taken first. Until the move commits, a failure"
+  note "restores the Container installation as it was. Its volumes are never removed."
+  if [[ $ADOPT == yes ]]; then
+    MODE=adopt
+    return
+  fi
+  if [[ $ASSUME_YES == yes || ! -t 0 ]]; then
+    fail "Nothing was changed. To adopt this installation without questions, run the installer again with --adopt."
+  fi
+  local answer=''
+  read -r -p "    Install the Supervisor and review an adoption plan? Nothing changes until you accept the plan. [y/N] " answer || true
+  [[ $answer == [yY] || $answer == [yY][eE][sS] ]] ||
+    fail "Nothing was changed. Keep using Tilecast Container, or run the installer again to adopt it."
+  MODE=adopt
 }
 
 # --- network --------------------------------------------------------------
@@ -297,6 +346,11 @@ provision() {
   local output
   if ! output=$(tilecast-supervisor "${arguments[@]}" 2>&1); then
     printf '%s\n' "$output" >&2
+    # The Supervisor finishes an interrupted adoption, detach, or restore
+    # when it starts; init refuses to run over one.
+    if [[ $RESUME == yes ]]; then
+      systemctl start tilecast-supervisor.socket tilecast-supervisor-server.socket tilecast-supervisor.service 2>/dev/null || true
+    fi
     fail "Provisioning failed. Fix the problem above and run the installer again."
   fi
   printf '%s\n' "$output" | grep -v '^Setup code:' | sed 's/^/    /'
@@ -323,6 +377,45 @@ start_and_wait() {
     sleep 5
   done
   note "Tilecast Server is ready."
+}
+
+# --- adoption -------------------------------------------------------------
+
+adopt() {
+  say "Starting the Tilecast Supervisor"
+  systemctl enable --now tilecast-supervisor.socket tilecast-supervisor-server.socket tilecast-supervisor.service >/dev/null
+  local deadline=$((SECONDS + 120)) status output
+  while :; do
+    status=0
+    output=$(tilecast-admin --quiet --timeout 30s adopt discover 2>&1) || status=$?
+    ((status == 0)) && break
+    if ((status != 3)) || ((SECONDS >= deadline)); then
+      printf '%s\n' "$output" >&2
+      fail "The Supervisor is not available. Check: journalctl -u tilecast-supervisor"
+    fi
+    sleep 2
+  done
+  say "Planning the adoption. Nothing changes yet."
+  status=0
+  output=$(tilecast-admin adopt plan tilecast 2>&1) || status=$?
+  printf '%s\n' "$output" | sed 's/^/    /'
+  ((status == 0)) || fail "Tilecast Managed cannot adopt this installation yet. Nothing was changed."
+  # Apply exactly the plan shown above. The Supervisor refuses it if the
+  # host changed in between.
+  local fingerprint ack
+  fingerprint=$(printf '%s\n' "$output" | sed -n 's/^Fingerprint \([0-9a-f]\{64\}\)$/\1/p')
+  [[ -n $fingerprint ]] || fail "The adoption plan has no fingerprint. Nothing was changed."
+  local arguments=(adopt apply tilecast --fingerprint "$fingerprint")
+  for ack in "${ACKNOWLEDGEMENTS[@]}"; do
+    arguments+=(--acknowledge "$ack")
+  done
+  # --adopt is the consent of a noninteractive run. Otherwise
+  # tilecast-admin asks on this terminal.
+  [[ $ADOPT == yes ]] && arguments+=(--yes)
+  say "Adopting the installation"
+  tilecast-admin "${arguments[@]}" ||
+    fail "The installation was not adopted. Check: sudo tilecast-admin adopt status"
+  SETUP_DONE=yes
 }
 
 ensure_setup_code() {
@@ -370,7 +463,8 @@ summary() {
 main() {
   CHANNEL=stable PORT=8080 PUBLIC_URL='' INSTALL_DOCKER=no ASSUME_YES=no RESUME=no
   PACKAGE_FILE='' DEVELOPMENT_IMAGES='' SETUP_CODE='' SETUP_DONE=no DOWNLOAD_DIR=''
-  BINDINGS=()
+  ADOPT=no MODE=install
+  BINDINGS=() ACKNOWLEDGEMENTS=()
   while (($#)); do
     case "$1" in
       --help | -h)
@@ -379,7 +473,8 @@ main() {
         ;;
       --install-docker) INSTALL_DOCKER=yes ;;
       --yes | -y) ASSUME_YES=yes ;;
-      --channel | --port | --bind | --public-url | --package-file | --development-images)
+      --adopt) ADOPT=yes ;;
+      --channel | --port | --bind | --public-url | --package-file | --development-images | --acknowledge)
         [[ $# -ge 2 && -n $2 && $2 != --* ]] || fail "Missing value for $1."
         case "$1" in
           --channel) CHANNEL=$2 ;;
@@ -388,6 +483,7 @@ main() {
           --public-url) PUBLIC_URL=$2 ;;
           --package-file) PACKAGE_FILE=$2 ;;
           --development-images) DEVELOPMENT_IMAGES=$2 ;;
+          --acknowledge) ACKNOWLEDGEMENTS+=("$2") ;;
         esac
         shift
         ;;
@@ -412,6 +508,19 @@ main() {
   check_resources
   ensure_docker
   check_existing
+  if [[ $MODE == adopt ]]; then
+    # The plan keeps the addresses, port, and settings of the Container
+    # installation; installation options do not apply.
+    [[ ${#BINDINGS[@]} -eq 0 && -z $PUBLIC_URL && $CHANNEL == stable && -z $DEVELOPMENT_IMAGES ]] ||
+      fail "--bind, --public-url, --channel, and --development-images do not apply to an adoption. Change them in Studio after the move."
+    install_package
+    adopt
+    summary
+    return
+  fi
+  if ((${#ACKNOWLEDGEMENTS[@]} > 0)) || [[ $ADOPT == yes ]]; then
+    fail "--adopt and --acknowledge apply only on a host that runs Tilecast Container."
+  fi
   choose_bindings
   check_ports
   install_package

@@ -10,7 +10,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
+	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -672,4 +675,87 @@ func (s *Supervisor) RecoverInstallationRestoreNow(origin Origin) (state.Job, er
 		}
 		return s.rollbackRecovery(ctx, report, record, &jobs.CodedError{Code: "interrupted", Message: "The restore was interrupted before it replaced the fresh installation"})
 	})
+}
+
+// JobArchiveImport places an archive from the host in the Server backup
+// root.
+const JobArchiveImport = "archive-import"
+
+// ImportArchive stores an archive that a local administrator streams from
+// a file of the host, before first-run setup, so a fresh installation can
+// restore it. The content passes through a root-only staging directory,
+// is verified by the Server, and never names a host path.
+func (s *Supervisor) ImportArchive(ctx context.Context, origin Origin, name string, size int64, content io.Reader) (state.Job, error) {
+	if origin.Actor != nil || origin.Requester == RequesterServer {
+		return state.Job{}, ErrLocalOnly
+	}
+	if !deployment.ValidArchiveName(name) {
+		return state.Job{}, fmt.Errorf("%w: archive name %q", deployment.ErrInvalid, name)
+	}
+	if size <= 0 {
+		return state.Job{}, fmt.Errorf("%w: archive size", deployment.ErrInvalid)
+	}
+	if _, _, err := s.recoveryAvailable(ctx); err != nil {
+		return state.Job{}, err
+	}
+	if free := freeBytes(s.paths.StateDir); free >= 0 && free < size {
+		return state.Job{}, &jobs.CodedError{Code: "insufficient_space", Message: "The Supervisor state directory has no room for the archive"}
+	}
+	dir, err := os.MkdirTemp(filepath.Join(s.paths.StateDir), "import-")
+	if err != nil {
+		return state.Job{}, err
+	}
+	path := filepath.Join(dir, name)
+	written, err := writeStaged(path, io.LimitReader(content, size+1))
+	if err == nil && written != size {
+		err = &jobs.CodedError{Code: "upload_incomplete", Message: "The archive did not have the announced size"}
+	}
+	if err != nil {
+		os.RemoveAll(dir)
+		return state.Job{}, err
+	}
+	job, err := s.jobs.Start(jobs.Request{Kind: JobArchiveImport, Requester: origin.Requester}, func(ctx context.Context, report *jobs.Reporter) error {
+		defer os.RemoveAll(dir)
+		_, generation, err := s.recoveryAvailable(ctx)
+		if err != nil {
+			return err
+		}
+		staged, err := os.Open(path)
+		if err != nil {
+			return err
+		}
+		defer staged.Close()
+		report.Phase("staging", 20)
+		if err := s.maint.CopyArchiveTo(ctx, generation.Desired.ProjectName, name, size, staged); err != nil {
+			return &jobs.CodedError{Code: "stage_failed", Message: "The archive could not be placed in the Server backup root", Err: err}
+		}
+		report.Phase("verifying", 60)
+		project, err := s.project(ctx, generation)
+		if err != nil {
+			return err
+		}
+		if _, err := s.restorePlan(ctx, generation, project, name); err != nil {
+			return err
+		}
+		return report.Checkpoint("archive-imported")
+	})
+	if err != nil {
+		os.RemoveAll(dir)
+	}
+	return job, err
+}
+
+func writeStaged(path string, content io.Reader) (int64, error) {
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	if err != nil {
+		return 0, err
+	}
+	written, err := io.Copy(file, content)
+	if syncErr := file.Sync(); err == nil {
+		err = syncErr
+	}
+	if closeErr := file.Close(); err == nil {
+		err = closeErr
+	}
+	return written, err
 }

@@ -91,8 +91,8 @@ type ApplyOptions struct {
 	// then takes the archive's identity. It is how a replacement host
 	// recovers an installation; it never replaces an installation in use.
 	ExpectInstallationID string
-	Progress                func(phase string, percent int)
-	Logger                  *slog.Logger
+	Progress             func(phase string, percent int)
+	Logger               *slog.Logger
 }
 
 // checkIdentity decides whether a restore may continue. An expected

@@ -229,3 +229,33 @@ func decodeError(response *http.Response) error {
 func (c *Client) Call(ctx context.Context, method, path string, body, target any) error {
 	return c.do(ctx, method, path, body, target)
 }
+
+// Upload sends size bytes of content to path and decodes the data of the
+// answer into target. tilecast-admin uses it to send an archive file that
+// it read on the host; the Supervisor never receives the file's path.
+func (c *Client) Upload(ctx context.Context, path string, size int64, content io.Reader, target any) error {
+	request, err := http.NewRequestWithContext(ctx, http.MethodPut, "http://supervisor"+path, content)
+	if err != nil {
+		return err
+	}
+	request.ContentLength = size
+	request.Header.Set("Content-Type", "application/octet-stream")
+	response, err := c.http.Do(request)
+	if err != nil {
+		return fmt.Errorf("%w at %s: %v", ErrUnavailable, c.socket, err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode >= 300 {
+		return decodeError(response)
+	}
+	var envelope struct {
+		Data json.RawMessage `json:"data"`
+	}
+	if err := json.NewDecoder(io.LimitReader(response.Body, 8<<20)).Decode(&envelope); err != nil {
+		return fmt.Errorf("decode Supervisor response: %w", err)
+	}
+	if target == nil {
+		return nil
+	}
+	return json.Unmarshal(envelope.Data, target)
+}
