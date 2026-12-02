@@ -23,6 +23,14 @@ const preRestoreSchema = "tilecast_prerestore"
 // installation and the caller did not explicitly confirm.
 var ErrIdentityMismatch = fmt.Errorf("archive belongs to a different installation")
 
+// ErrUnexpectedIdentity is returned when the archive is not of the
+// installation the caller expects.
+var ErrUnexpectedIdentity = fmt.Errorf("archive is not of the expected installation")
+
+// ErrNotFresh is returned when an expected identity would replace the
+// identity of an installation that has accounts.
+var ErrNotFresh = fmt.Errorf("only an installation without accounts can take the identity of an archive")
+
 // RestorePlan summarizes what a restore would do, for operator confirmation.
 type RestorePlan struct {
 	ArchivePath           string
@@ -78,8 +86,35 @@ type ApplyOptions struct {
 	Limits                  Limits
 	SkipPreRestoreBackup    bool
 	ConfirmIdentityMismatch bool
+	// ExpectInstallationID restores the archive of exactly this
+	// installation onto a fresh installation that has no accounts, which
+	// then takes the archive's identity. It is how a replacement host
+	// recovers an installation; it never replaces an installation in use.
+	ExpectInstallationID string
 	Progress                func(phase string, percent int)
 	Logger                  *slog.Logger
+}
+
+// checkIdentity decides whether a restore may continue. An expected
+// identity is the only way to replace one without the operator's
+// confirmation, and only an installation without accounts may take it.
+func checkIdentity(plan RestorePlan, opts ApplyOptions, fresh bool) error {
+	if opts.ExpectInstallationID != "" {
+		if opts.ConfirmIdentityMismatch {
+			return fmt.Errorf("an expected identity and a confirmed mismatch are exclusive")
+		}
+		if plan.Manifest.InstallationID != opts.ExpectInstallationID {
+			return ErrUnexpectedIdentity
+		}
+		if plan.IdentityMismatch && !fresh {
+			return ErrNotFresh
+		}
+		return nil
+	}
+	if plan.IdentityMismatch && !opts.ConfirmIdentityMismatch {
+		return ErrIdentityMismatch
+	}
+	return nil
 }
 
 // ApplyResult reports a completed restore.
@@ -128,8 +163,16 @@ func Apply(ctx context.Context, opts ApplyOptions) (ApplyResult, error) {
 	if err != nil {
 		return ApplyResult{}, err
 	}
-	if plan.IdentityMismatch && !opts.ConfirmIdentityMismatch {
-		return ApplyResult{}, ErrIdentityMismatch
+	fresh := false
+	if plan.IdentityMismatch && opts.ExpectInstallationID != "" && opts.DB != nil {
+		var users int64
+		if err := opts.DB.QueryRow(ctx, `SELECT count(*) FROM users`).Scan(&users); err != nil {
+			return ApplyResult{}, fmt.Errorf("count accounts: %w", err)
+		}
+		fresh = users == 0
+	}
+	if err := checkIdentity(plan, opts, fresh); err != nil {
+		return ApplyResult{}, err
 	}
 
 	result := ApplyResult{Manifest: manifest}

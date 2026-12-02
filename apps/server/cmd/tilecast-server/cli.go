@@ -49,6 +49,8 @@ Backup flags (tilecast-server backup create):
 Restore flags (tilecast-server restore apply):
   --yes                             Skip the interactive confirmation
   --confirm-identity-mismatch       Restore an archive from a different installation
+  --expect-installation-id ID       Restore only an archive of installation ID onto an
+                                    installation without accounts (host recovery)
   --skip-pre-restore-backup         Do not create a pre-restore backup first
   --force                           Proceed even if a running server holds the database lock
 
@@ -337,6 +339,7 @@ func cliRestoreApply(ctx context.Context, logger *slog.Logger, args []string) {
 	flags := flag.NewFlagSet("restore apply", flag.ExitOnError)
 	yes := flags.Bool("yes", false, "skip the interactive confirmation")
 	confirmMismatch := flags.Bool("confirm-identity-mismatch", false, "restore an archive from a different installation")
+	expectIdentity := flags.String("expect-installation-id", "", "restore only an archive of this installation, onto an installation without accounts")
 	skipPreRestore := flags.Bool("skip-pre-restore-backup", false, "do not create a pre-restore backup first")
 	force := flags.Bool("force", false, "proceed even if a running server holds the database lock")
 	jsonOutput := flags.Bool("json", false, "write JSON events")
@@ -385,7 +388,14 @@ func cliRestoreApply(ctx context.Context, logger *slog.Logger, args []string) {
 		printManifestSummary(plan.Manifest, plan.SizeBytes)
 		fmt.Printf("  Current installation: %s\n", plan.CurrentInstallationID)
 	}
-	if plan.IdentityMismatch {
+	if *expectIdentity != "" {
+		if _, err := uuid.Parse(*expectIdentity); err != nil || *confirmMismatch {
+			out.usage("--expect-installation-id takes an installation ID and excludes --confirm-identity-mismatch")
+		}
+		if plan.Manifest.InstallationID != *expectIdentity {
+			out.fail("unexpected_identity", "cannot restore", backup.ErrUnexpectedIdentity)
+		}
+	} else if plan.IdentityMismatch {
 		out.text("\nWARNING: this archive belongs to a DIFFERENT installation.")
 		if !*confirmMismatch {
 			out.fail("identity_mismatch", "cannot restore", errors.New("pass --confirm-identity-mismatch to restore an archive from a different installation"))
@@ -421,13 +431,19 @@ func cliRestoreApply(ctx context.Context, logger *slog.Logger, args []string) {
 		Limits:                  cliLimits(cfg),
 		SkipPreRestoreBackup:    *skipPreRestore,
 		ConfirmIdentityMismatch: *confirmMismatch,
+		ExpectInstallationID:    *expectIdentity,
 		Progress:                out.progress,
 		Logger:                  logger,
 	})
 	if err != nil {
 		code := "restore_failed"
-		if errors.Is(err, backup.ErrIdentityMismatch) {
+		switch {
+		case errors.Is(err, backup.ErrIdentityMismatch):
 			code = "identity_mismatch"
+		case errors.Is(err, backup.ErrUnexpectedIdentity):
+			code = "unexpected_identity"
+		case errors.Is(err, backup.ErrNotFresh):
+			code = "installation_in_use"
 		}
 		out.fail(code, "restore failed", err)
 	}
