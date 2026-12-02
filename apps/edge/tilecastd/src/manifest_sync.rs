@@ -14,8 +14,8 @@
 //!
 //! A WebSocket push only makes this run sooner. A malformed answer never
 //! becomes the target; a failed or incompatible preparation never replaces
-//! the committed presentation. Only one preparation runs at a time, on the
-//! target; a newer target aborts an obsolete one, and the pending write
+//! the committed presentation. One preparation runs at a time on the
+//! target, alongside a repair-only worker for the committed manifest; a newer target aborts an obsolete one, and the pending write
 //! re-checks the target, so an obsolete manifest can never become pending.
 
 use edge_server::AuthenticatedServer;
@@ -65,14 +65,10 @@ impl PrepareError {
     }
 
     /// Deterministic for this exact manifest: retrying cannot change the
-    /// outcome, so the player waits for a new target. A missing or
-    /// corrupt frame names exact bytes the origin cannot serve, so it
-    /// waits too; transport trouble retries.
+    /// outcome, so the player waits for a new target. Resource failures
+    /// are retryable: an origin may recover the exact verified bytes.
     pub fn is_final(&self) -> bool {
-        matches!(
-            self,
-            Self::Manifest(_) | Self::Fetch(PreparationError::FrameMissing | PreparationError::FrameDigestInvalid)
-        )
+        matches!(self, Self::Manifest(_))
     }
 }
 
@@ -98,3 +94,17 @@ pub async fn prepare_target<P: SourcePlan>(
 }
 
 pub use player_core::SharedManifestPreparationStatus as SharedPreparationStatus;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn frame_resource_failures_are_retryable() {
+        for failure in
+            [PreparationError::FrameMissing, PreparationError::FrameDigestInvalid, PreparationError::FrameFetchFailed]
+        {
+            assert!(!PrepareError::Fetch(failure).is_final());
+        }
+    }
+}

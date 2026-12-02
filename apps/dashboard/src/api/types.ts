@@ -367,8 +367,8 @@ export type Screen = {
   updateDownloadedBytes?: number;
   updateExpectedBytes?: number;
   updateError?: string;
-  /** What the running player reported; absent for players that do not. */
-  playerFamily?: PlayerFamily;
+  /** What the running player reported. Future families remain distinct from absent values. */
+  playerFamily?: string;
   playerArchitecture?: string;
   screenWidth: number;
   screenHeight: number;
@@ -1666,11 +1666,18 @@ export type PluginTargeting = {
   targetIds: string[];
 };
 
+/** A target kind that Studio can choose and a schedule request accepts. */
+export type ScheduleTargetType = "screen" | "group" | "location";
 export type ScheduleTarget = {
-  type: "screen" | "group";
+  type: ScheduleTargetType;
   id: string;
   name?: string;
 };
+/**
+ * A target of a saved schedule. The contract keeps `type` an open string so a
+ * new target kind stays additive for API clients.
+ */
+export type SavedScheduleTarget = components["schemas"]["ScheduleTarget"];
 export type DisplayControlAction = {
   type:
     | "display_power_on"
@@ -1706,7 +1713,7 @@ export type Schedule = {
   dailyEnd?: string;
   daysOfWeek: number[];
   displayAction?: DisplayControlAction;
-  targets: ScheduleTarget[];
+  targets: SavedScheduleTarget[];
   createdAt: string;
   updatedAt: string;
 };
@@ -1719,7 +1726,8 @@ export type ScheduleInput = Omit<
   | "specificity"
   | "createdAt"
   | "updatedAt"
->;
+  | "targets"
+> & { targets: ScheduleTarget[] };
 export type ScheduleList = {
   items: Schedule[];
   total: number;
@@ -2370,6 +2378,8 @@ export type WidgetPreset =
 export type WidgetInput = {
   provider: WidgetProvider;
   presetId?: WidgetPreset;
+  /** Destination for a new Widget. Existing Widgets are moved separately. */
+  folderId?: string;
   name: string;
   description: string;
   configuration:

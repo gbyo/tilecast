@@ -1,0 +1,102 @@
+---
+const tasks = [
+  { title: "Install Tilecast", description: "Run your server and connect a display.", href: "/getting-started/" },
+  { title: "Choose hardware", description: "Find a Player for your displays and network.", href: "/guides/" },
+  { title: "Create and publish", description: "Work with content, Layouts and schedules.", href: "/studio/" },
+  { title: "Manage your screens", description: "Monitor playback, access and reliability.", href: "/manage/" },
+  { title: "Automate and extend", description: "Use plugins, the CLI and APIs.", href: "/integrations/" },
+  { title: "Troubleshoot", description: "Find the checks for common problems.", href: "/troubleshooting/" },
+];
+---
+<div id="features" class="home-sections not-content">
+  <section class="platform" aria-labelledby="platform-title">
+    <div class="section-intro">
+      <h2 id="platform-title">How Tilecast works</h2>
+      <p>One server, a browser-based Studio and a Player at each display.</p>
+    </div>
+    <div class="architecture">
+      <div class="architecture-node">
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="6" y="10" width="36" height="25" rx="3"/><path d="M6 16h36M18 41h12m-6-6v6M11 13h1m3 0h1"/></svg>
+        <h3>Studio</h3>
+        <p>Create content and manage your screens from a browser.</p>
+        <a href="/studio/">Explore Studio <span aria-hidden="true">→</span></a>
+      </div>
+      <span class="connector" aria-hidden="true"></span>
+      <div class="architecture-node server">
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="8" y="6" width="32" height="15" rx="3"/><rect x="8" y="27" width="32" height="15" rx="3"/><path d="M14 13.5h2m4 0h2m-8 21h2m4 0h2m8-21h5m-5 21h5"/></svg>
+        <h3>Server</h3>
+        <p>Host your content, settings and schedules on your own infrastructure.</p>
+        <a href="/installation/">Install the server <span aria-hidden="true">→</span></a>
+      </div>
+      <span class="connector" aria-hidden="true"></span>
+      <div class="architecture-node">
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="8" width="38" height="27" rx="3"/><path d="M17 41h14m-7-6v6m-4-23 9 5-9 5z"/></svg>
+        <h3>Player</h3>
+        <p>Play downloaded content and report screen status to the server.</p>
+        <a href="/players/">Choose a Player <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </section>
+  <section class="starting" aria-labelledby="starting-title">
+    <div class="section-intro">
+      <h2 id="starting-title">Where to start</h2>
+      <p>Find the instructions for what you want to do.</p>
+    </div>
+    <div class="task-grid">
+      {tasks.map((task) => (
+        <a class="task" href={task.href}>
+          <div><h3>{task.title}</h3><p>{task.description}</p></div>
+          <span class="arrow" aria-hidden="true">→</span>
+        </a>
+      ))}
+    </div>
+  </section>
+  <section class="ownership" aria-labelledby="ownership-title">
+    <div>
+      <h2 id="ownership-title">Open source. Self-hosted.</h2>
+      <p>Run Tilecast on infrastructure you control. The core is licensed under AGPL-3.0; public SDKs and selected integration contracts use Apache-2.0.</p>
+      <a href="https://github.com/gbyo/tilecast">Source code on GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+    <div class="ownership-action">
+      <h3>Planning an installation?</h3>
+      <p>Get a recommended setup for your network, server and displays.</p>
+      <a class="setup-button" href="/setup/">Find your setup <span aria-hidden="true">→</span></a>
+    </div>
+  </section>
+</div>
+<style>
+  .home-sections { color: var(--tc-site-ink); }
+  section { margin-block: clamp(3rem, 7vw, 5rem); }
+  .section-intro { margin-bottom: 1.5rem; }
+  .section-intro h2, .ownership h2 { font-size: clamp(1.65rem, 3vw, 2.25rem); line-height: 1.2; letter-spacing: -0.035em; margin: 0 0 0.5rem; font-weight: 600; }
+  p { color: var(--tc-site-muted); line-height: 1.6; margin: 0; }
+  .architecture { display: grid; grid-template-columns: minmax(0, 1fr) 1.5rem minmax(0, 1fr) 1.5rem minmax(0, 1fr); align-items: stretch; }
+  .architecture-node { border: 1px solid var(--tc-site-border); background: var(--tc-site-surface); padding: clamp(1rem, 2vw, 1.5rem); border-radius: var(--tc-site-radius); display: flex; flex-direction: column; align-items: flex-start; gap: 0.6rem; }
+  .architecture-node svg { width: 2.5rem; height: 2.5rem; color: var(--tc-site-link); }
+  .architecture-node h3, .task h3, .ownership h3 { font-size: 1.05rem; margin: 0; font-weight: 600; line-height: 1.4; }
+  .architecture-node p { font-size: 0.95rem; }
+  .architecture-node a { font-size: 0.9rem; margin-top: auto; padding-top: 0.4rem; }
+  .server { border-color: color-mix(in srgb, var(--tc-site-accent) 45%, var(--tc-site-border)); }
+  .connector { height: 1px; background: var(--tc-site-border); align-self: center; }
+  a { color: var(--tc-site-link); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .task-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--tc-site-border); column-gap: 2rem; }
+  .task { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.15rem 0.25rem; border-bottom: 1px solid var(--tc-site-border); color: var(--tc-site-ink); }
+  .task p { font-size: 0.95rem; margin-top: 0.25rem; }
+  .task:hover { text-decoration: none; }
+  .task:hover h3 { color: var(--tc-site-link); }
+  .arrow { color: var(--tc-site-muted); font-size: 1.15rem; }
+  .ownership { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: clamp(1.5rem, 5vw, 4rem); padding: clamp(1.25rem, 4vw, 2.5rem); background: var(--tc-site-surface); border: 1px solid var(--tc-site-border); border-radius: var(--tc-site-radius); }
+  .ownership a { display: inline-flex; align-items: center; gap: 0.5rem; margin-top: 1rem; }
+  .ownership-action { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; border-inline-start: 1px solid var(--tc-site-border); padding-inline-start: clamp(1.5rem, 4vw, 3rem); gap: 0.5rem; }
+  .setup-button { min-height: 44px; padding: 0.5rem 1rem; background: var(--tc-site-action); color: #fff; border-radius: var(--tc-radius-control); font-weight: 500; }
+  .setup-button:hover { background: var(--tc-site-action-hover); text-decoration: none; }
+  @media (max-width: 48rem) {
+    .architecture { grid-template-columns: 1fr; }
+    .connector { width: 1px; height: 1.25rem; justify-self: center; }
+    .architecture-node { gap: 0.4rem; }
+    .ownership { grid-template-columns: 1fr; }
+    .ownership-action { border-inline-start: 0; border-top: 1px solid var(--tc-site-border); padding: 1.5rem 0 0; }
+  }
+  @media (max-width: 35rem) { .task-grid { grid-template-columns: 1fr; } }
+</style>

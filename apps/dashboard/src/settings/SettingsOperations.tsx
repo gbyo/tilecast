@@ -5,7 +5,7 @@ import { Field, FieldLabel } from "../components/ui/field";
 import { Input } from "../components/ui/input";
 import { Spinner } from "../components/ui/spinner";
 import { toast } from "../components/ui/toast";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -13,6 +13,8 @@ import { api, isSettingsExportDocument } from "../api/client";
 import { apiErrorMessage } from "../i18n";
 import type { MaintenanceAction, SettingsExportDocument } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
+import { useNativeHost } from "../native-host/NativeHostProvider";
+import { exportNativeFile } from "../native-host/fileExport";
 export {
   PlayerUpdatesPanel,
   canDeployPlayerUpdates,
@@ -243,8 +245,41 @@ function Item({ label, value }: { label: string; value: string }) {
 }
 
 export function ImportExportPanel({ owner }: { owner: boolean }) {
-  const { t } = useTranslation(["settings", "common"]);
+  const { t } = useTranslation(["settings", "common", "errors"]);
   const auth = useAuth();
+  const host = useNativeHost();
+  const exportController = useRef<AbortController | null>(null);
+  useEffect(() => () => exportController.current?.abort(), []);
+  const exportMutation = useMutation({
+    mutationFn: async () => {
+      const controller = new AbortController();
+      exportController.current = controller;
+      try {
+        const data = await api.exportSettings();
+        controller.signal.throwIfAborted();
+        const blob = new Blob([JSON.stringify(data, null, 2)], {
+          type: "application/json",
+        });
+        const filename = `tilecast-settings-${new Date().toISOString().slice(0, 10)}.json`;
+        if (host.status === "ready" && host.capabilities.systemFileExport) {
+          await exportNativeFile(
+            host,
+            blob.stream(),
+            filename,
+            controller.signal,
+          );
+        } else {
+          exportSettingsBlob(blob, filename);
+        }
+      } finally {
+        exportController.current = null;
+      }
+    },
+    onError: (error) => {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      toast.add({ title: t("errors:generic"), type: "error" });
+    },
+  });
   const { confirm, dialog: confirmDialog } = useConfirm();
   // The selected file, and the preview of exactly that file. Apply imports
   // the previewed document, so replacing or rejecting a file can never leave
@@ -325,8 +360,11 @@ export function ImportExportPanel({ owner }: { owner: boolean }) {
             <Button
               variant="default"
 
-              onClick={() => void exportSettings()}
+              disabled={exportMutation.isPending}
+              aria-busy={exportMutation.isPending}
+              onClick={() => exportMutation.mutate()}
             >
+              {exportMutation.isPending && <Spinner aria-hidden="true" />}
               {t("operations.importExport.exportAction")}
             </Button>
           </div>
@@ -402,17 +440,13 @@ export function ImportExportPanel({ owner }: { owner: boolean }) {
     </>
   );
 }
-async function exportSettings() {
-  const data = await api.exportSettings();
-  const blob = new Blob([JSON.stringify(data, null, 2)], {
-    type: "application/json",
-  });
+function exportSettingsBlob(blob: Blob, filename: string) {
   const link = Object.assign(window.document.createElement("a"), {
     href: URL.createObjectURL(blob),
-    download: `tilecast-settings-${new Date().toISOString().slice(0, 10)}.json`,
+    download: filename,
   });
   link.click();
-  URL.revokeObjectURL(link.href);
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
 function formatDuration(seconds: number, t: TFunction<["settings", "common"]>) {

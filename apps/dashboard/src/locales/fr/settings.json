@@ -1171,7 +1171,7 @@
     "loading": "Chargement des sauvegardes…",
     "loadError": "Les sauvegardes n'ont pas pu être chargées.",
     "title": "Sauvegardes d'installation",
-    "description": "Les sauvegardes complètes incluent la base de données, les fichiers multimédias, les vignettes, les variantes et les mises à jour du lecteur en cache.",
+    "description": "Les sauvegardes ordinaires incluent la base de données, les fichiers multimédias, les vignettes et les variantes, mais pas les fichiers de mise à jour du lecteur. Les versions du fournisseur peuvent être téléchargées à nouveau. Avant la restauration, conservez le fichier original du lecteur, le manifeste et la signature des versions importées directement : vous devrez les réimporter s’ils manquent. Les sauvegardes avant restauration conservent aussi les imports directs vérifiés.",
     "queuing": "Faire la queue…",
     "create": "Créer une sauvegarde",
     "lastSuccessful": "Dernière sauvegarde réussie :",
@@ -1191,11 +1191,11 @@
     "restoreTitle": "Restaurer {{fileName}} ?",
     "restoreBody": "Tilecast deviendra temporairement indisponible et l’état actuel de la base de données et du média sera remplacé. Une sauvegarde de pré-restauration sera créée en premier.",
     "restoreBodyMismatch": "Tilecast deviendra temporairement indisponible et l'état actuel de la base de données et du média sera remplacé. Une sauvegarde de pré-restauration sera créée en premier. AVERTISSEMENT : Cette sauvegarde appartient à une installation différente. Les joueurs inscrits devront être réinitialisés et jumelés à nouveau.",
-    "restoreBodySecrets": "WARNING: {{count}} plugin secret(s) in this backup need keys this server does not have. After the restore they show “needs a new value” until someone enters them again:\n{{list}}\n(and {{more}} more)",
     "restoreAction": "Restaurer",
     "deleteTitle": "Supprimer {{fileName}} ? Cela ne peut pas être annulé.",
     "deleteLastTitle": "Il s'agit de la dernière sauvegarde complète. Le supprimer quand même ?",
-    "deleteLastBody": "Vous n'aurez aucune sauvegarde connue en bon état à restaurer."
+    "deleteLastBody": "Vous n'aurez aucune sauvegarde connue en bon état à restaurer.",
+    "restoreBodySecrets": "WARNING: {{count}} plugin secret(s) in this backup need keys this server does not have. After the restore they show “needs a new value” until someone enters them again:\n{{list}}\n(and {{more}} more)"
   },
   "integrations": {
     "ownerOnly": "Seul le Propriétaire peut gérer les jetons d'intégration.",
@@ -1221,7 +1221,6 @@
     "lastUsed": "Dernière utilisation {{date}}",
     "neverUsed": "Jamais utilisé",
     "limited_one": "Limité à la source de données {{count}}",
-    "limited_many": "Limité aux sources de données {{count}}",
     "limited_other": "Limité aux sources de données {{count}}",
     "scopes": {
       "write": {
@@ -1251,7 +1250,8 @@
     "creating": "Création…",
     "createAction": "Créer un jeton",
     "created": "Jeton d'intégration créé.",
-    "revoked": "Jeton d'intégration révoqué."
+    "revoked": "Jeton d'intégration révoqué.",
+    "limited_many": "Limité aux sources de données {{count}}"
   },
   "locations": {
     "searchLabel": "Rechercher des emplacements",
@@ -1266,7 +1266,6 @@
     "loading": "Emplacements de chargement…",
     "noAddress": "Aucune adresse définie",
     "screens_one": "Écran {{count}}",
-    "screens_many": "Écrans {{count}}",
     "screens_other": "Écrans {{count}}",
     "editLocation": "Modifier {{name}}",
     "deleteLocation": "Supprimer {{name}}",
@@ -1290,7 +1289,8 @@
       "country": "Pays",
       "latitude": "Latitude",
       "longitude": "Longitude"
-    }
+    },
+    "screens_many": "Écrans {{count}}"
   },
   "updates": {
     "console": {
@@ -1313,15 +1313,12 @@
       "workspaceViews": "Player mettre à jour les vues",
       "fleetCount": "Écrans {{count}}",
       "fleetCount_one": "Écran {{count}}",
-      "fleetCount_many": "Écrans {{count}}",
       "fleetCount_other": "Écrans {{count}}",
       "targetCount": "Écrans {{count}}",
       "targetCount_one": "Écran {{count}}",
-      "targetCount_many": "Écrans {{count}}",
       "targetCount_other": "Écrans {{count}}",
       "selectedCount": "Écrans {{count}} sélectionnés",
       "selectedCount_one": "Écran {{count}} sélectionné",
-      "selectedCount_many": "Écrans {{count}} sélectionnés",
       "selectedCount_other": "Écrans {{count}} sélectionnés",
       "activeDeployments": "Déploiements actifs et attention",
       "recentDeployments": "Déploiements récents",
@@ -1363,7 +1360,6 @@
       "invalidCanary": "Utilisez 1 à 50 écrans Canary, soit moins que les cibles éligibles. Supprimez les écrans déjà actuels avant d’utiliser les Canaries.",
       "canarySummary": "Écrans canari {{count}}",
       "canarySummary_one": "Écran canari {{count}}",
-      "canarySummary_many": "Écrans canari {{count}}",
       "canarySummary_other": "Écrans canari {{count}}",
       "canaryPhase": "Étape de déploiement : {{phase}}",
       "waitingCanary": "En attendant le canari",
@@ -1371,11 +1367,9 @@
       "blockedTitle": "Les écrans sélectionnés ne peuvent pas recevoir cette version",
       "offlineWarning": "Les écrans {{count}} n’ont pas de battement de cœur récent. Leurs commandes de mise à jour attendent la reconnexion et expirent au bout de sept jours.",
       "offlineWarning_one": "L'écran {{count}} n'a pas de battement de coeur récent. Sa commande de mise à jour attend la reconnexion et expire au bout de sept jours.",
-      "offlineWarning_many": "Les écrans {{count}} n’ont pas de battement de cœur récent. Leurs commandes de mise à jour attendent la reconnexion et expirent au bout de sept jours.",
       "offlineWarning_other": "Les écrans {{count}} n’ont pas de battement de cœur récent. Leurs commandes de mise à jour attendent la reconnexion et expirent au bout de sept jours.",
       "currentWarning": "Les écrans {{count}} ont déjà cette version ou une version plus récente. Ils ne reçoivent aucune commande de mise à jour.",
       "currentWarning_one": "L'écran {{count}} dispose déjà de cette version ou d'une version plus récente. Il ne reçoit aucune commande de mise à jour.",
-      "currentWarning_many": "Les écrans {{count}} ont déjà cette version ou une version plus récente. Ils ne reçoivent aucune commande de mise à jour.",
       "currentWarning_other": "Les écrans {{count}} ont déjà cette version ou une version plus récente. Ils ne reçoivent aucune commande de mise à jour.",
       "configureSource": "Configurer la source",
       "sourceHint": "L'accès à GitHub est facultatif. Les téléchargements signés fonctionnent également sans GitHub.",
@@ -1404,7 +1398,13 @@
       "certificate": "Certificat de signature SHA-256",
       "releaseNotes": "Notes de version",
       "noNotes": "Aucune note de version fournie.",
-      "trustedKeyMissing": "Configurez la clé publique du manifeste de mise à jour fiable sur le serveur avant d'importer les versions."
+      "trustedKeyMissing": "Configurez la clé publique du manifeste de mise à jour fiable sur le serveur avant d'importer les versions.",
+      "fleetCount_many": "Écrans {{count}}",
+      "targetCount_many": "Écrans {{count}}",
+      "selectedCount_many": "Écrans {{count}} sélectionnés",
+      "canarySummary_many": "Écrans canari {{count}}",
+      "offlineWarning_many": "Les écrans {{count}} n’ont pas de battement de cœur récent. Leurs commandes de mise à jour attendent la reconnexion et expirent au bout de sept jours.",
+      "currentWarning_many": "Les écrans {{count}} ont déjà cette version ou une version plus récente. Ils ne reçoivent aucune commande de mise à jour."
     },
     "states": {
       "held": {
@@ -1489,14 +1489,14 @@
     "headline": {
       "cancelled": "Annulé.",
       "retry_one": "L’écran {{count}} nécessite une nouvelle tentative.",
-      "retry_many": "Les écrans {{count}} nécessitent une nouvelle tentative.",
       "retry_other": "Les écrans {{count}} nécessitent une nouvelle tentative.",
       "waiting_one": "L'écran {{count}} attend quelqu'un devant le téléviseur.",
-      "waiting_many": "Les écrans {{count}} attendent quelqu'un devant le téléviseur.",
       "waiting_other": "Les écrans {{count}} attendent quelqu'un devant le téléviseur.",
       "pausedFallback": "En pause après un échec canari.",
       "complete": "Chaque écran est sur cette version.",
-      "rolling": "Déploiement. Rien n'a besoin d'attention."
+      "rolling": "Déploiement. Rien n'a besoin d'attention.",
+      "retry_many": "Les écrans {{count}} nécessitent une nouvelle tentative.",
+      "waiting_many": "Les écrans {{count}} attendent quelqu'un devant le téléviseur."
     },
     "requestFailed": "La demande a échoué.",
     "retryRequested": "Nouvelle tentative demandée pour cet écran.",
@@ -1749,7 +1749,6 @@
     "searchLabel": "Rechercher les paramètres du joueur",
     "overriddenOnly": "Remplacé uniquement",
     "overrides_one": "Remplacement {{count}}",
-    "overrides_many": "Remplacements {{count}}",
     "overrides_other": "Remplacements {{count}}",
     "resetAll": "Réinitialiser tous les remplacements",
     "resetTitle": "Réinitialiser chaque remplacement de paramètres de lecteur ?",
@@ -1809,19 +1808,20 @@
     "valueNoneAllowed": "Aucun autorisé",
     "valueNotSet": "Non défini",
     "allowedCount_one": "{{count}} autorisé",
-    "allowedCount_many": "{{count}} autorisé",
     "allowedCount_other": "{{count}} autorisé",
     "duration": {
       "hours_one": "heure {{count}}",
-      "hours_many": "Heures {{count}}",
       "hours_other": "Heures {{count}}",
       "minutes_one": "Minute {{count}}",
-      "minutes_many": "Minutes {{count}}",
       "minutes_other": "Minutes {{count}}",
       "seconds_one": "{{count}} seconde",
-      "seconds_many": "{{count}} secondes",
-      "seconds_other": "{{count}} secondes"
-    }
+      "seconds_other": "{{count}} secondes",
+      "hours_many": "Heures {{count}}",
+      "minutes_many": "Minutes {{count}}",
+      "seconds_many": "{{count}} secondes"
+    },
+    "overrides_many": "Remplacements {{count}}",
+    "allowedCount_many": "{{count}} autorisé"
   },
   "networks": {
     "saved": "Réseau de présentation enregistré.",
@@ -1843,13 +1843,11 @@
     "credentialSaved": "Identifiant enregistré",
     "credentialMissing": "Identifiant manquant",
     "screens_one": "Écran {{count}}",
-    "screens_many": "Écrans {{count}}",
     "screens_other": "Écrans {{count}}",
     "revision": "révision {{revision}}",
     "edit": "Modifier",
     "deleteTitle": "Supprimer {{name}} ?",
     "deleteAssigned_one": "{{name}} est attribué à l’écran {{count}}. Le supprimer et supprimer ces affectations ?",
-    "deleteAssigned_many": "{{name}} est affecté aux écrans {{count}}. Le supprimer et supprimer ces affectations ?",
     "deleteAssigned_other": "{{name}} est affecté aux écrans {{count}}. Le supprimer et supprimer ces affectations ?",
     "deleteError": "Le réseau de présentation n'a pas pu être supprimé.",
     "addTitle": "Ajouter un réseau de présentation",
@@ -1887,7 +1885,9 @@
     "detailError": "Impossible de charger ce réseau.",
     "retry": "Essayer à nouveau.",
     "save": "Enregistrer le réseau",
-    "leaveTitle": "Supprimer les modifications réseau non enregistrées ?"
+    "leaveTitle": "Supprimer les modifications réseau non enregistrées ?",
+    "screens_many": "Écrans {{count}}",
+    "deleteAssigned_many": "{{name}} est affecté aux écrans {{count}}. Le supprimer et supprimer ces affectations ?"
   },
   "notifications": {
     "categories": {
@@ -2035,7 +2035,6 @@
     "sample": "Le renard brun rapide saute par-dessus le chien paresseux 0123456789",
     "licenseAttested": "Droits confirmés lors du téléchargement",
     "files_one": "Fichier {{count}}",
-    "files_many": "Fichiers {{count}}",
     "files_other": "Fichiers {{count}}",
     "deleteFamily": "Supprimer {{family}}",
     "deleteTitle": "Supprimer {{family}} ?",
@@ -2060,12 +2059,10 @@
       "categoryLabel": "Catégorie",
       "loading": "Chargement du catalogue…",
       "results_one": "Famille {{count}}",
-      "results_many": "Familles {{count}}",
       "results_other": "Familles {{count}}",
       "more": "Afficher plus",
       "variable": "Variable",
       "styles_one": "Poids {{count}}",
-      "styles_many": "Poids {{count}}",
       "styles_other": "Poids {{count}}",
       "back": "Retour au catalogue",
       "license": "Licence : {{license}}",
@@ -2079,7 +2076,9 @@
       "weights": "Poids",
       "copyNote": "Choisissez uniquement les jeux de caractères dont votre contenu a besoin. Chacun ajoute un fichier que chaque écran utilisant cette police télécharge.",
       "add": "Ajouter à l'organisation",
-      "adding": "Ajout…"
+      "adding": "Ajout…",
+      "results_many": "Familles {{count}}",
+      "styles_many": "Poids {{count}}"
     },
     "uploadDialog": {
       "title": "Télécharger des fichiers de polices",
@@ -2088,11 +2087,11 @@
       "filesHint": "Jusqu'à 15 Mo chacun. Les collections de polices et les polices Web (WOFF, WOFF2) ne sont pas acceptées.",
       "rights": "Mon organisation a le droit d'afficher ces polices sur ses écrans.",
       "submit_one": "Téléchargez le fichier {{count}}",
-      "submit_many": "Téléchargez des fichiers {{count}}",
       "submit_other": "Téléchargez des fichiers {{count}}",
       "uploading": "Téléchargement…",
       "stored": "Ajouté à {{family}}.",
-      "restricted": "Ajouté à {{family}}. Les propres indicateurs de licence de la police indiquent qu'elle ne peut pas être intégrée ; confirmez que votre licence autorise l'utilisation de l'affichage."
+      "restricted": "Ajouté à {{family}}. Les propres indicateurs de licence de la police indiquent qu'elle ne peut pas être intégrée ; confirmez que votre licence autorise l'utilisation de l'affichage.",
+      "submit_many": "Téléchargez des fichiers {{count}}"
     },
     "picker": {
       "libraryGroup": "Polices d'organisation",
@@ -2101,6 +2100,122 @@
       "manage": "Ajouter ou supprimer des polices d'organisation",
       "missing": "Police supprimée (utilise la solution de secours)",
       "loadingFont": "Chargement de la police…"
+    },
+    "files_many": "Fichiers {{count}}"
+  },
+  "mosaic": {
+    "title": "Mosaic",
+    "summary": "Mosaic est le système de rapports d'utilisation et de fiabilité de Tilecast. Lorsqu'il est activé, ce serveur envoie un rapport par jour contenant des statistiques limitées au projet Tilecast.",
+    "loading": "Chargement de l'état de Mosaic…",
+    "loadError": "Impossible de charger l'état de Mosaic. {{error}}",
+    "privacyLink": "Comment Mosaic traite les données",
+    "categories": {
+      "legend": "Informations à partager",
+      "requiresInstallation": "Nécessite les statistiques d'installation.",
+      "installation": {
+        "title": "Statistiques d'installation",
+        "description": "Versions logicielles, nombre d'écrans et plateformes."
+      },
+      "reliability": {
+        "title": "Fiabilité et performances",
+        "description": "Stabilité de la lecture, compatibilité matérielle et résultats des mises à jour."
+      },
+      "features": {
+        "title": "Utilisation des fonctionnalités",
+        "description": "Nombres agrégés de widgets, d'extensions et d'autres fonctionnalités."
+      }
+    },
+    "preview": {
+      "toggle": "Afficher le rapport qui serait envoyé",
+      "nothing": "Aucune catégorie n'est sélectionnée : rien ne serait envoyé.",
+      "error": "Impossible de générer l'aperçu. {{error}}",
+      "loading": "Génération de l'aperçu…",
+      "summary": "{{size}}, envoyé à {{destination}}. Il s'agit du rapport exact, produit par le code qui l'envoie.",
+      "label": "Aperçu du rapport Mosaic"
+    },
+    "dialog": {
+      "title": "Aidez à améliorer Tilecast",
+      "description": "Mosaic partage des statistiques d'installation limitées avec le projet Tilecast pour nous aider à améliorer la fiabilité, la prise en charge du matériel et les prochaines versions.",
+      "privacy": "Votre contenu, vos identifiants, les noms de vos écrans et vos informations personnelles ne sont jamais inclus.",
+      "decline": "Ne pas partager",
+      "continue": "Partager les données sélectionnées",
+      "savedSharing": "Préférences Mosaic enregistrées.",
+      "savedDeclined": "Mosaic est désactivé. Rien ne sera partagé.",
+      "conflict": "Un autre administrateur a déjà enregistré les préférences Mosaic. Son choix est affiché.",
+      "saveFailed": "Les préférences n'ont pas été enregistrées. {{error}}"
+    },
+    "state": {
+      "enabled": "Partage activé",
+      "declined": "Partage désactivé",
+      "pending": "Aucun choix",
+      "disabled": "Désactivé par le déploiement"
+    },
+    "availability": {
+      "disabledTitle": "Désactivé par la politique de déploiement",
+      "disabledBody": "TILECAST_MOSAIC_DISABLED est défini sur ce serveur. Mosaic n'envoie rien et ces réglages ne peuvent pas le modifier.",
+      "developmentTitle": "Cette version n'envoie pas de rapports",
+      "developmentBody": "Les versions de développement ne contactent jamais le collecteur Mosaic. Votre choix est enregistré et s'applique aux versions publiées.",
+      "demoTitle": "Le mode démo n'envoie pas de rapports",
+      "demoBody": "Les installations de démonstration ne contactent jamais le collecteur Mosaic."
+    },
+    "pending": {
+      "title": "Mosaic attend un choix",
+      "body": "Rien n'est partagé tant qu'un administrateur n'a pas choisi. Vous pouvez décider maintenant ou plus tard.",
+      "action": "Examiner et choisir"
+    },
+    "review": {
+      "title": "Mosaic a changé",
+      "body": "Les nouveaux rapports peuvent contenir des informations que vous n'avez pas examinées. Elles ne sont envoyées qu'après votre examen.",
+      "action": "Examiner les changements"
+    },
+    "actions": {
+      "save": "Enregistrer les préférences Mosaic",
+      "discard": "Annuler les modifications",
+      "saved": "Préférences Mosaic enregistrées.",
+      "failed": "La requête n'a pas abouti. {{error}}",
+      "reportSent": "Rapport envoyé.",
+      "sendNow": "Envoyer un rapport maintenant",
+      "sendLater": "Vous pourrez envoyer un autre rapport après {{time}}.",
+      "disable": "Désactiver les rapports",
+      "disableConfirmTitle": "Désactiver Mosaic ?",
+      "disableConfirmBody": "Ce serveur cesse d'envoyer des rapports. Les rapports déjà envoyés sont supprimés du collecteur après 30 jours, ou immédiatement si vous supprimez aussi les données envoyées."
+    },
+    "details": {
+      "frequency": "Fréquence",
+      "daily": "Environ une fois par jour",
+      "everyHours": "Environ toutes les {{hours}} heures",
+      "status": "Dernier résultat",
+      "lastSuccess": "Dernier rapport réussi",
+      "never": "Jamais",
+      "next": "Prochain rapport",
+      "notScheduled": "Non planifié",
+      "destination": "Destination",
+      "deletion": "Suppression des données"
+    },
+    "status": {
+      "idle": "Aucun rapport",
+      "scheduled": "Planifié",
+      "sent": "Envoyé",
+      "collector_unavailable": "Collecteur injoignable, nouvel essai prévu",
+      "rate_limited": "Collecteur occupé, nouvel essai prévu",
+      "paused_by_collector": "Collecteur en pause, nouvel essai prévu",
+      "rejected": "Rapport refusé par le collecteur",
+      "clock_skew": "Horloge du serveur incorrecte, nouvel essai prévu",
+      "identity_reset": "Identité remplacée, nouvel essai prévu",
+      "report_invalid": "Le rapport a échoué à la validation et n'a pas été envoyé",
+      "cancelled": "Annulé après un changement de préférences"
+    },
+    "deletion": {
+      "action": "Supprimer les données envoyées",
+      "completed": "Données envoyées supprimées.",
+      "pending": "Suppression demandée. Elle sera relancée jusqu'à confirmation du collecteur.",
+      "confirmTitle": "Supprimer les données envoyées ?",
+      "confirmBody": "Le collecteur supprime les rapports qu'il conserve pour cette installation et ce serveur reçoit une nouvelle identité Mosaic. Les totaux du projet déjà publiés qui incluent cette installation ne peuvent pas être modifiés.",
+      "state": {
+        "none": "Non demandée",
+        "pending": "En attente",
+        "completed": "Terminée"
+      }
     }
   }
 }

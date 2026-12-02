@@ -4,6 +4,8 @@ import {
   isAndroidScreen,
   normalizePlayerFamily,
   normalizePlayerPlatform,
+  screenFleetPlatform,
+  screenMatchesFleetPlatform,
   screenPlatformFamily,
   screenPlayerLabel,
   screenUpdateTab,
@@ -37,6 +39,27 @@ describe("Browser Player platform boundary", () => {
 
 describe("Player display labels", () => {
   const t = i18n.getFixedT("en", "screens");
+
+  it("keeps an explicit future Linux family distinct from Edge and Legacy", () => {
+    const future = { platform: "linux", playerFamily: "future-linux" };
+    expect(screenPlayerLabel(future, t)).toBe("future-linux");
+    expect(screenFleetPlatform(future)).toBe("other");
+    expect(screenMatchesFleetPlatform("electron-linux", future)).toBe(false);
+    expect(screenUpdateTab(future)).toBeUndefined();
+  });
+
+  it("keeps existing Linux and TV filters usable", () => {
+    const edge = { platform: "linux", playerFamily: "edge" };
+    const legacy = { platform: "linux" };
+    expect(screenMatchesFleetPlatform("linux", edge)).toBe(true);
+    expect(screenMatchesFleetPlatform("linux", legacy)).toBe(true);
+    expect(screenMatchesFleetPlatform("electron-linux", legacy)).toBe(true);
+    expect(screenMatchesFleetPlatform("edge", legacy)).toBe(false);
+    expect(screenFleetPlatform({ platform: "fire-tv" })).toBe("fire-tv");
+    expect(
+      screenFleetPlatform({ platform: "google-tv", playerFamily: "android" }),
+    ).toBe("google-tv");
+  });
 
   it("distinguishes Tilecast Edge from the legacy Electron Linux Player", () => {
     expect(

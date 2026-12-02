@@ -817,49 +817,73 @@
   },
   {
     "version": 138,
-    "file": "00138_plugin_settings_instances_secrets.sql",
+    "file": "00138_mosaic.sql",
+    "owner": "core",
+    "sha256": "be81606ba3df90e575f5b8d5a3ae0633eb6688abaa8c7c1d170911b55161fe64"
+  },
+  {
+    "version": 139,
+    "file": "00139_schedule_location_targets.sql",
+    "owner": "core",
+    "sha256": "6362cd756b8cc6dddf27004b83755e13acd8e033aaf9f64c3d4d39a4bf0bcf5f"
+  },
+  {
+    "version": 140,
+    "file": "00140_preview_capture_trigger.sql",
+    "owner": "core",
+    "sha256": "6bd9ffb1288fcc739c806ca7b7ffc857ef1e4e323f74c6c4526b5713f66ad71c"
+  },
+  {
+    "version": 141,
+    "file": "00141_reported_player_families.sql",
+    "owner": "core",
+    "sha256": "caf85eac2cacb476310a9f6a9b1ec711ef22835571391edc2be5f84ae8dfadfc"
+  },
+  {
+    "version": 143,
+    "file": "00143_plugin_settings_instances_secrets.sql",
     "owner": "core",
     "sha256": "972a29e185c3913793f263309f2a22db4907acf1a88d4b2d38b09b4d6c002ed7"
   },
   {
-    "version": 139,
-    "file": "00139_countdown_bar_generic_instances.sql",
+    "version": 144,
+    "file": "00144_countdown_bar_generic_instances.sql",
     "owner": "countdown_bar",
     "sha256": "3264e92e99ee5e40e145bef26de8ab07984cbc3d8885f6ea071f6749d73dabca"
   },
   {
-    "version": 140,
-    "file": "00140_plugin_connections.sql",
+    "version": 145,
+    "file": "00145_plugin_connections.sql",
     "owner": "core",
     "sha256": "cd71efc051d67286ed77851461447f8fdc16b4884786cb297c48af00365e7b76"
   },
   {
-    "version": 141,
-    "file": "00141_plugin_oauth_connections.sql",
+    "version": 146,
+    "file": "00146_plugin_oauth_connections.sql",
     "owner": "core",
     "sha256": "d0dc6dad91625fba2b1981fd5e7f07101dff4abdb57c9e378a679d766481fe1c"
   },
   {
-    "version": 142,
-    "file": "00142_plugin_kv_and_timers.sql",
+    "version": 147,
+    "file": "00147_plugin_kv_and_timers.sql",
     "owner": "core",
     "sha256": "c9f0e10e28d5d298a01efd1599e9953673920e54e2708c107637025febfb6ef3"
   },
   {
-    "version": 143,
-    "file": "00143_plugin_feeds.sql",
+    "version": 148,
+    "file": "00148_plugin_feeds.sql",
     "owner": "core",
     "sha256": "10a5c48eb2a1d66b781b5c9fb757df29a0b5c2d30f8708014f6c057b0f26e0ae"
   },
   {
-    "version": 144,
-    "file": "00144_plugin_deliveries.sql",
+    "version": 149,
+    "file": "00149_plugin_deliveries.sql",
     "owner": "core",
     "sha256": "fb0d682634a92682a0b899a21fe29ee4186ed803b1d671c719402de3e34e339a"
   },
   {
-    "version": 145,
-    "file": "00145_core_events.sql",
+    "version": 150,
+    "file": "00150_core_events.sql",
     "owner": "core",
     "sha256": "7092b1d99e61d57ef78d589de03641845a769bb1bf1266a0ecf8bcdd12f13399"
   },
