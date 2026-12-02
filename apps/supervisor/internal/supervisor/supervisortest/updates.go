@@ -296,3 +296,35 @@ func (r *Releases) VerifyServer(context.Context, release.Inventory) (release.Pro
 	}
 	return release.Provenance{Signer: "https://github.com/gbyo/tilecast/.github/workflows/server-release.yml@refs/heads/main"}, nil
 }
+
+// Hold makes command wait until gate closes.
+func (m *Maintenance) Hold(command string, gate chan struct{}) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.Block[command] = gate
+}
+
+// ReleaseHolds removes every hold for later calls.
+func (m *Maintenance) ReleaseHolds() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.Block = map[string]chan struct{}{}
+}
+
+// SetFailure scripts or clears a failure of command.
+func (m *Maintenance) SetFailure(command, code string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if code == "" {
+		delete(m.Fail, command)
+		return
+	}
+	m.Fail[command] = code
+}
+
+// RestoreCount returns the number of completed restores.
+func (m *Maintenance) RestoreCount() int {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.Restores
+}

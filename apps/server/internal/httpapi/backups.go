@@ -4,6 +4,8 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"sync/atomic"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -93,7 +95,20 @@ func (s *server) sessionUserID(r *http.Request) *uuid.UUID {
 	return nil
 }
 
+// lastCatalogScan throttles the catalog scan of a Managed installation,
+// where the Supervisor can place an archive restored from the off-site
+// repository into the backup root.
+var lastCatalogScan atomic.Int64
+
 func (s *server) listBackups(w http.ResponseWriter, r *http.Request) {
+	if s.managedLink.Managed() {
+		now := time.Now().Unix()
+		if last := lastCatalogScan.Load(); now-last >= 30 && lastCatalogScan.CompareAndSwap(last, now) {
+			if err := s.backups.ReconcileDisk(r.Context()); err != nil {
+				s.logger.Warn("scan the backup root", "error", err)
+			}
+		}
+	}
 	archives, err := s.backups.List(r.Context())
 	if err != nil {
 		s.internalError(w, r, err)

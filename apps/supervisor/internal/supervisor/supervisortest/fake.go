@@ -411,3 +411,10 @@ func (f *Fixture) WaitJob(t testing.TB, id string) state.Job {
 	t.Fatalf("job %s did not finish", id)
 	return state.Job{}
 }
+
+// SetBlock replaces the channel that holds later applies.
+func (e *Engine) SetBlock(block chan struct{}) {
+	e.mu.Lock()
+	e.Block = block
+	e.mu.Unlock()
+}

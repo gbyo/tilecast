@@ -168,6 +168,37 @@ func (f *Supervisor) SetDefaults() {
 	f.Respond("POST /v1/network/changes", http.StatusAccepted, Job("0193b6b2-7c8d-7e4f-9a1b-2c3d4e5f6a7f", "network-change", "queued"))
 	f.Respond("POST /v1/network/transaction/confirm", http.StatusOK, map[string]any{"id": "tx"})
 	f.Respond("POST /v1/network/transaction/cancel", http.StatusOK, map[string]any{"id": "tx"})
+	available := map[string]any{
+		"version": "0.29.0", "channel": "stable", "releaseCommit": strings.Repeat("cd", 20), "serverCommit": strings.Repeat("cd", 20), "inheritedServer": false,
+		"notes":      map[string]any{"summary": "Faster media processing.", "url": "https://github.com/gbyo/tilecast/releases/tag/v0.29.0"},
+		"assessment": map[string]any{"version": "0.29.0", "channel": "stable", "newer": true, "installable": true, "requiresSupervisor": false, "blockers": []any{}, "warnings": []any{}, "changes": []string{"server"}},
+		"supervisor": map[string]any{"version": "0.29.0", "platform": "linux/amd64", "sizeBytes": 9 << 20, "newer": true},
+	}
+	f.Respond("GET /v1/updates", http.StatusOK, map[string]any{
+		"installed":  map[string]any{"version": "0.28.0", "channel": "stable", "verified": true, "generation": 3},
+		"policy":     map[string]any{"channel": "stable", "automaticChecks": true},
+		"check":      map[string]any{"checkedAt": "2026-12-01T11:00:00Z", "succeeded": true, "lastSuccessAt": "2026-12-01T11:00:00Z", "channel": "stable", "available": available},
+		"history":    []any{},
+		"supervisor": map[string]any{"version": "0.28.0", "protocol": 1, "pending": false, "development": false},
+		"configured": true,
+	})
+	f.Respond("POST /v1/updates/check", http.StatusOK, map[string]any{"checkedAt": "2026-12-01T12:00:00Z", "succeeded": true, "channel": "stable", "available": available})
+	f.Respond("POST /v1/updates/plan", http.StatusOK, map[string]any{
+		"installed": map[string]any{"version": "0.28.0", "channel": "stable", "verified": true, "generation": 3}, "target": available,
+		"installable": true, "checks": []map[string]any{{"id": "release", "status": "pass"}}, "recoveryEstimateBytes": 2 << 30, "restarts": []string{"server"},
+	})
+	f.Respond("POST /v1/updates/install", http.StatusAccepted, Job("0193b6b2-7c8d-7e4f-9a1b-2c3d4e5f6a80", "server-update", "queued"))
+	f.Respond("PUT /v1/updates/policy", http.StatusOK, map[string]any{"channel": "beta", "automaticChecks": true})
+	f.Respond("POST /v1/updates/recover", http.StatusAccepted, Job("0193b6b2-7c8d-7e4f-9a1b-2c3d4e5f6a81", "update-recover", "queued"))
+	f.Respond("POST /v1/supervisor-update", http.StatusAccepted, Job("0193b6b2-7c8d-7e4f-9a1b-2c3d4e5f6a82", "supervisor-update", "queued"))
+	f.Respond("GET /v1/backups/recovery-points", http.StatusOK, []any{})
+	f.Respond("GET /v1/backups/offsite", http.StatusOK, map[string]any{"configured": false, "retention": map[string]any{"keepDaily": 7, "keepWeekly": 4, "keepMonthly": 12}, "approvedRoots": []string{"/mnt/backup"}, "resticAvailable": true, "resticVersion": "0.18.0", "status": map[string]any{}})
+	f.Respond("PUT /v1/backups/offsite", http.StatusAccepted, Job("0193b6b2-7c8d-7e4f-9a1b-2c3d4e5f6a83", "backup-destination", "queued"))
+	f.Respond("POST /v1/backups/offsite/host-key", http.StatusOK, map[string]any{"authorizedKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl", "fingerprint": "SHA256:test", "type": "ssh-ed25519"})
+	f.Respond("POST /v1/backups/offsite/copy", http.StatusAccepted, Job("0193b6b2-7c8d-7e4f-9a1b-2c3d4e5f6a84", "backup-replicate", "queued"))
+	f.Respond("POST /v1/backups/offsite/check", http.StatusAccepted, Job("0193b6b2-7c8d-7e4f-9a1b-2c3d4e5f6a85", "backup-check", "queued"))
+	f.Respond("GET /v1/backups/offsite/snapshots", http.StatusOK, []any{})
+	f.Respond("POST /v1/backups/offsite/prune", http.StatusAccepted, Job("0193b6b2-7c8d-7e4f-9a1b-2c3d4e5f6a86", "backup-retention", "queued"))
 }
 
 func (f *Supervisor) serve(w http.ResponseWriter, r *http.Request) {
@@ -189,7 +220,7 @@ func (f *Supervisor) serve(w http.ResponseWriter, r *http.Request) {
 		protocols, _ := body["protocols"].([]any)
 		for _, value := range protocols {
 			if value == float64(protocol) {
-				fmt.Fprintf(w, `{"data":{"protocol":%d,"supervisorVersion":"0.28.0","installationId":"7d1f3c1e-5b7a-4c35-9a2b-1f0e2d3c4b5a","operations":["status","diagnostics","jobs","resources","logs","repair","restart","email-settings","network","network-interfaces","network-plan","network-change","network-confirm","network-cancel"],"managedSettings":["TILECAST_PUBLIC_URL","TILECAST_SMTP_HOST"],"editableSettings":["TILECAST_SMTP_HOST","TILECAST_SMTP_PORT","TILECAST_SMTP_USERNAME","TILECAST_SMTP_TLS","TILECAST_SMTP_ALLOW_INSECURE","TILECAST_SMTP_ALLOW_PLAINTEXT_AUTH","TILECAST_SMTP_PASSWORD"]}}`, protocol)
+				fmt.Fprintf(w, `{"data":{"protocol":%d,"supervisorVersion":"0.28.0","installationId":"7d1f3c1e-5b7a-4c35-9a2b-1f0e2d3c4b5a","operations":["status","diagnostics","jobs","resources","logs","repair","restart","email-settings","network","network-interfaces","network-plan","network-change","network-confirm","network-cancel","updates","update-check","update-plan","update-install","update-policy","update-recover","supervisor-update","backup-offsite","backup-offsite-configure","backup-offsite-host-key","backup-offsite-copy","backup-offsite-check","backup-offsite-snapshots","backup-offsite-stage","backup-offsite-prune","backup-recovery-points"],"managedSettings":["TILECAST_PUBLIC_URL","TILECAST_SMTP_HOST"],"editableSettings":["TILECAST_SMTP_HOST","TILECAST_SMTP_PORT","TILECAST_SMTP_USERNAME","TILECAST_SMTP_TLS","TILECAST_SMTP_ALLOW_INSECURE","TILECAST_SMTP_ALLOW_PLAINTEXT_AUTH","TILECAST_SMTP_PASSWORD"]}}`, protocol)
 				return
 			}
 		}

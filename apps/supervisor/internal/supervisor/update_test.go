@@ -104,8 +104,8 @@ func TestUpdateCommitsAVerifiedReleaseAfterAProtectedRecoveryPoint(t *testing.T)
 	if !slices.Contains(calls, "backup create "+oldImage) || !slices.Contains(calls, "backup verify "+oldImage) {
 		t.Fatalf("the previous Server must create and verify the recovery point: %v", calls)
 	}
-	if h.maint.CurrentSchema() != 101 || h.maint.Restores != 0 {
-		t.Fatalf("schema %d, restores %d", h.maint.CurrentSchema(), h.maint.Restores)
+	if h.maint.CurrentSchema() != 101 || h.maint.RestoreCount() != 0 {
+		t.Fatalf("schema %d, restores %d", h.maint.CurrentSchema(), h.maint.RestoreCount())
 	}
 	if pending, _ := h.Supervisor.PendingUpdate(); pending != nil {
 		t.Fatalf("transaction left behind: %+v", pending)
@@ -126,7 +126,7 @@ func TestUpdateCommitsAVerifiedReleaseAfterAProtectedRecoveryPoint(t *testing.T)
 func TestUpdateBackupFailureKeepsThePreviousVersionRunning(t *testing.T) {
 	h := newUpdateHarness(t)
 	before, _ := h.Store.Desired()
-	h.maint.Fail["backup create"] = "insufficient_space"
+	h.maint.SetFailure("backup create", "insufficient_space")
 	job := h.install(t)
 	if job.Status != state.JobFailed || job.Error == nil || job.Error.Code != "insufficient_storage" {
 		t.Fatalf("update = %+v", job)
@@ -135,7 +135,7 @@ func TestUpdateBackupFailureKeepsThePreviousVersionRunning(t *testing.T) {
 	if current.Desired.Images.Server != before.Desired.Images.Server || current.Desired.Maintenance != "" {
 		t.Fatalf("desired changed: %+v", current.Desired)
 	}
-	if h.maint.CurrentSchema() != 100 || h.maint.Restores != 0 {
+	if h.maint.CurrentSchema() != 100 || h.maint.RestoreCount() != 0 {
 		t.Fatal("a failure before the candidate must not touch the database")
 	}
 	if pending, _ := h.Supervisor.PendingUpdate(); pending != nil {
@@ -171,8 +171,8 @@ func TestFailedMigrationIsReversedByRestoringTheRecoveryPoint(t *testing.T) {
 		t.Fatalf("checkpoints = %v", checkpoints(job))
 	}
 	// Restarting the old image alone would leave schema 101.
-	if h.maint.CurrentSchema() != 100 || h.maint.Restores != 1 {
-		t.Fatalf("schema %d after %d restores; the rollback must restore the data", h.maint.CurrentSchema(), h.maint.Restores)
+	if h.maint.CurrentSchema() != 100 || h.maint.RestoreCount() != 1 {
+		t.Fatalf("schema %d after %d restores; the rollback must restore the data", h.maint.CurrentSchema(), h.maint.RestoreCount())
 	}
 	if !slices.Contains(h.maint.CallList(), "restore apply "+before.Desired.Images.Server) {
 		t.Fatalf("the previous Server image must run the restore: %v", h.maint.CallList())
@@ -229,7 +229,7 @@ func TestFailedRollbackStopsSafelyAndBlocksOtherChanges(t *testing.T) {
 		}
 		return nil
 	}
-	h.maint.Fail["restore apply"] = "server_running"
+	h.maint.SetFailure("restore apply", "server_running")
 	job := h.install(t)
 	if job.Status != state.JobFailed || job.Error == nil || job.Error.Code != "rollback_failed" {
 		t.Fatalf("update = %+v", job)
@@ -253,7 +253,7 @@ func TestFailedRollbackStopsSafelyAndBlocksOtherChanges(t *testing.T) {
 		t.Fatalf("issues = %v", issues)
 	}
 	// The administrator fixes the cause and runs the local recovery.
-	delete(h.maint.Fail, "restore apply")
+	h.maint.SetFailure("restore apply", "")
 	recovery, err := h.Supervisor.RecoverUpdateNow(supervisor.Local("test"))
 	if err != nil {
 		t.Fatal(err)
@@ -388,17 +388,17 @@ func crashDuring(t *testing.T, h *updateHarness, phase string, hold func(release
 		}
 		time.Sleep(5 * time.Millisecond)
 	}
-	h.Engine.Block = nil
+	h.Engine.SetBlock(nil)
+	h.maint.ReleaseHolds()
 	restarted := &updateHarness{Fixture: h.Fixture.Restart(t), maint: h.maint, releases: h.releases}
 	restarted.wire()
-	h.maint.Block = map[string]chan struct{}{}
 	return restarted
 }
 
 func TestCrashBeforeTheCandidateRestartsThePreviousVersionWithoutRestore(t *testing.T) {
 	h := newUpdateHarness(t)
 	before, _ := h.Store.Desired()
-	restarted := crashDuring(t, h, supervisor.UpdateBackupRunning, func(gate chan struct{}) { h.maint.Block["backup create"] = gate })
+	restarted := crashDuring(t, h, supervisor.UpdateBackupRunning, func(gate chan struct{}) { h.maint.Hold("backup create", gate) })
 	if err := restarted.Supervisor.RecoverUpdate(); err != nil {
 		t.Fatal(err)
 	}
@@ -414,7 +414,7 @@ func TestCrashBeforeTheCandidateRestartsThePreviousVersionWithoutRestore(t *test
 		t.Fatalf("reconcile = %+v", job)
 	}
 	current, _ := restarted.Store.Desired()
-	if current.Number != before.Number || restarted.maint.Restores != 0 {
+	if current.Number != before.Number || restarted.maint.RestoreCount() != 0 {
 		t.Fatal("nothing but a restart was needed")
 	}
 	history, _ := restarted.Supervisor.UpdateHistory()
@@ -456,8 +456,8 @@ func TestCrashDuringTheCandidateRollsBackByRestoreAtStartup(t *testing.T) {
 	if !job.Reached(supervisor.CheckpointUpdateRolledBack) {
 		t.Fatalf("recovery = %+v %v", job, checkpoints(job))
 	}
-	if restarted.maint.CurrentSchema() != 100 || restarted.maint.Restores != 1 {
-		t.Fatalf("schema %d after %d restores", restarted.maint.CurrentSchema(), restarted.maint.Restores)
+	if restarted.maint.CurrentSchema() != 100 || restarted.maint.RestoreCount() != 1 {
+		t.Fatalf("schema %d after %d restores", restarted.maint.CurrentSchema(), restarted.maint.RestoreCount())
 	}
 	current, _ := restarted.Store.Desired()
 	if current.Desired.Images != before.Desired.Images {
@@ -493,8 +493,8 @@ func TestCrashAfterCommitReconcileFinishesTheCommit(t *testing.T) {
 	restarted.Supervisor.Recover(context.Background())
 	jobs, _ := restarted.Store.Jobs(1)
 	job := restarted.WaitJob(t, jobs[0].ID)
-	if !job.Reached(supervisor.CheckpointUpdateCommitted) || restarted.maint.Restores != 0 {
-		t.Fatalf("recovery = %+v, restores %d", job, restarted.maint.Restores)
+	if !job.Reached(supervisor.CheckpointUpdateCommitted) || restarted.maint.RestoreCount() != 0 {
+		t.Fatalf("recovery = %+v, restores %d", job, restarted.maint.RestoreCount())
 	}
 }
 
@@ -508,7 +508,7 @@ func TestRestartedSupervisorNeverReconcilesUnderAFailedRollback(t *testing.T) {
 		}
 		return nil
 	}
-	h.maint.Fail["restore apply"] = "restore_failed"
+	h.maint.SetFailure("restore apply", "restore_failed")
 	if job := h.install(t); job.Error == nil || job.Error.Code != "rollback_failed" {
 		t.Fatalf("update = %+v", job)
 	}

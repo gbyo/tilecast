@@ -278,6 +278,12 @@ func (s *server) writeManagedError(w http.ResponseWriter, r *http.Request, err e
 		case "docker_unavailable":
 			writeError(w, http.StatusServiceUnavailable, "container_runtime_unavailable", "The container runtime on the host did not answer.")
 		default:
+			if status, ok := forwardedManagedCodes[apiErr.Code]; ok {
+				// The Supervisor wrote these messages; they never contain
+				// a credential, and Studio translates them by code.
+				writeError(w, status, apiErr.Code, apiErr.Message)
+				return
+			}
 			s.logger.Warn("Supervisor request failed", "code", apiErr.Code, "status", apiErr.Status)
 			writeError(w, http.StatusBadGateway, "supervisor_error", "The Tilecast Supervisor could not complete the request.")
 		}
@@ -286,6 +292,19 @@ func (s *server) writeManagedError(w http.ResponseWriter, r *http.Request, err e
 	default:
 		s.internalError(w, r, err)
 	}
+}
+
+// forwardedManagedCodes are update and backup refusals that Studio
+// explains by code.
+var forwardedManagedCodes = map[string]int{
+	"update_pending": http.StatusConflict, "update_changed": http.StatusConflict, "network_change_pending": http.StatusConflict,
+	"no_update_recovery": http.StatusNotFound, "no_destination": http.StatusConflict,
+	"restic_unavailable": http.StatusServiceUnavailable, "invalid_destination": http.StatusUnprocessableEntity,
+	"destination_unreachable": http.StatusBadGateway, "release_not_configured": http.StatusServiceUnavailable,
+	"metadata_expired": http.StatusBadGateway, "metadata_unavailable": http.StatusBadGateway, "unknown_release": http.StatusNotFound,
+	"verification_failed": http.StatusBadGateway, "provenance_failed": http.StatusBadGateway, "wrong_password": http.StatusBadGateway,
+	"repository_missing": http.StatusBadGateway, "repository_locked": http.StatusConflict, "host_key_mismatch": http.StatusBadGateway,
+	"repository_unreachable": http.StatusBadGateway, "credentials_missing": http.StatusUnprocessableEntity,
 }
 
 func (s *server) managedDiagnostics(w http.ResponseWriter, r *http.Request) {

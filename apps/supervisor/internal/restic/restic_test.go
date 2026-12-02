@@ -339,7 +339,9 @@ func TestDestinationValidation(t *testing.T) {
 
 type failingReader struct{}
 
-func (*failingReader) Read([]byte) (int, error) { return 0, errors.New("the Server volume disappeared") }
+func (*failingReader) Read([]byte) (int, error) {
+	return 0, errors.New("the Server volume disappeared")
+}
 
 func hasTag(tags []string, tag string) bool {
 	for _, value := range tags {

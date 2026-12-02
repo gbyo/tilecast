@@ -50,6 +50,9 @@ type Worker struct {
 
 	mu      sync.Mutex
 	current *MemoryJobStatus
+	// afterScheduled runs after a scheduled backup completes, for example
+	// to copy it off-site in a Managed installation.
+	afterScheduled func(fileName string)
 
 	cancel context.CancelFunc
 	done   chan struct{}
@@ -58,6 +61,14 @@ type Worker struct {
 // NewWorker creates a backup worker.
 func NewWorker(svc *Service, cfg WorkerConfig, logger *slog.Logger) *Worker {
 	return &Worker{svc: svc, cfg: cfg, logger: logger, id: "backup-" + uuid.NewString()[:8]}
+}
+
+// SetAfterScheduled sets the hook that runs, in the background, after a
+// scheduled backup completes. It never affects the backup.
+func (w *Worker) SetAfterScheduled(hook func(fileName string)) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.afterScheduled = hook
 }
 
 // CurrentStatus returns the in-memory active job, if any.
@@ -304,6 +315,12 @@ func (w *Worker) runBackup(ctx context.Context, jobID uuid.UUID, trigger string,
 
 	if trigger == "scheduled" {
 		w.applyRetention(ctx)
+		w.mu.Lock()
+		hook := w.afterScheduled
+		w.mu.Unlock()
+		if hook != nil {
+			go hook(result.FileName)
+		}
 	}
 }
 

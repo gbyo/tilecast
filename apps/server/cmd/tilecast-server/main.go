@@ -461,6 +461,14 @@ func serve() {
 	if cfg.Supervisor.Managed() {
 		managedLink = managed.NewLink(cfg.Supervisor.Socket, cfg.Supervisor.Token, version.Display(), logger)
 		go managedLink.Run(ctx)
+		link := managedLink
+		backupWorker.SetAfterScheduled(func(fileName string) {
+			copyCtx, cancel := context.WithTimeout(ctx, time.Minute)
+			defer cancel()
+			if err := link.ReplicateScheduled(copyCtx, fileName); err != nil {
+				logger.Warn("copy the scheduled backup off-site", "error", err)
+			}
+		})
 	}
 	handler := httpapi.New(httpapi.Dependencies{
 		Auth:                 authService,

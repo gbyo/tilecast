@@ -43,6 +43,9 @@ type Client struct {
 	socket string
 	token  string
 	http   *http.Client
+	// slow serves requests that refresh signed metadata or measure the
+	// host, which can take minutes.
+	slow *http.Client
 }
 
 // NewClient returns a client for the socket with the Server credential.
@@ -58,7 +61,21 @@ func NewClient(socket, token string) *Client {
 		IdleConnTimeout:       30 * time.Second,
 		ResponseHeaderTimeout: 25 * time.Second,
 	}
-	return &Client{socket: socket, token: token, http: &http.Client{Transport: transport, Timeout: 30 * time.Second}}
+	slowTransport := transport.Clone()
+	slowTransport.ResponseHeaderTimeout = longRequest
+	return &Client{socket: socket, token: token, http: &http.Client{Transport: transport, Timeout: 30 * time.Second},
+		slow: &http.Client{Transport: slowTransport, Timeout: longRequest}}
+}
+
+// long runs one versioned request with the long timeout.
+func (c *Client) long(ctx context.Context, method, path string, body, target any) error {
+	original := c.http
+	copied := *c
+	copied.http = c.slow
+	if copied.http == nil {
+		copied.http = original
+	}
+	return copied.do(ctx, method, path, body, target, true)
 }
 
 // Handshake negotiates the protocol.

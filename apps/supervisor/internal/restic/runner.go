@@ -70,7 +70,7 @@ type Runner struct {
 	// CACertFile adds a certificate authority for an S3 test server.
 	// Production code never sets it: S3 endpoints use the system roots.
 	CACertFile string
-	Resolve       Resolver
+	Resolve    Resolver
 	// Timeout bounds a run that moves data: backup, dump, check, prune.
 	// Zero means six hours.
 	Timeout time.Duration
