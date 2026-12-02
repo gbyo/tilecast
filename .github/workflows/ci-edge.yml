@@ -256,6 +256,8 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/edge-target"
           apps/edge/ci/run-migrate-e2e.sh "$RUNNER_TEMP/edge-target"
+      - name: Wayland clean install, migration and rollback under systemd
+        run: bash apps/edge/ci/run-wayland-preflight-e2e.sh "$RUNNER_TEMP/edge-target"
 
   # Keep the existing job identity and required gate, but use Edge alone.
   activity_parity:

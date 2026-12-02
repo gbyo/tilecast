@@ -36,9 +36,9 @@ use std::time::Duration;
 use serde_json::Value;
 
 use crate::host::{
-    COMPAT_OUTPUT, COMPAT_UNIT, CONSOLE_UNIT, DIAGNOSTIC_LIMIT, DISPLAY_MANAGER_UNIT, DRM_PROBE_OUTPUT, DRM_PROBE_UNIT,
-    EDGE_DAEMON, EDGE_ENABLED_UNITS, EDGE_RENDERER, EDGE_UNITS, EDGE_WEB, Host, HostError, IMPORT_OUTPUT, IMPORT_UNIT,
-    SELFTEST_HOST_UNIT, SELFTEST_OUTPUT, SELFTEST_RENDERER_UNIT, UPDATE_SOCKET, Watched,
+    COMPAT_OUTPUT, COMPAT_UNIT, CONSOLE_UNIT, DESKTOP_SOCKET, DIAGNOSTIC_LIMIT, DISPLAY_MANAGER_UNIT, DRM_PROBE_OUTPUT,
+    DRM_PROBE_UNIT, EDGE_DAEMON, EDGE_RENDERER, EDGE_WEB, Host, HostError, IMPORT_OUTPUT, IMPORT_UNIT,
+    SELFTEST_HOST_UNIT, SELFTEST_OUTPUT, SELFTEST_RENDERER_UNIT, UPDATE_SOCKET, Watched, enabled_units,
 };
 use crate::settle::{Expectation, Verdict, evaluate, requires_fresh_progress, summary};
 use crate::state::{Attempt, Backend, Kind, Phase, SCHEMA_VERSION, StateError, StateStore, UnitRecord};
@@ -297,6 +297,9 @@ impl<'a, H: Host> Migrator<'a, H> {
             if !previous.phase.is_terminal() {
                 return Err(MigrateError::Unfinished);
             }
+            if previous.phase == Phase::Accepted {
+                return Err(MigrateError::AlreadyAccepted);
+            }
             self.store.archive(&previous)?;
         }
         let release = self.host.verify_release().map_err(|e| MigrateError::Release(e.to_string()))?;
@@ -312,6 +315,7 @@ impl<'a, H: Host> Migrator<'a, H> {
             display_units: vec![],
             legacy_files: vec![],
             drm_probe: None,
+            wayland_probe: None,
             self_test: None,
             compat: None,
             import: None,
@@ -361,7 +365,14 @@ impl<'a, H: Host> Migrator<'a, H> {
     }
 
     async fn preflight(&self, attempt: &mut Attempt, options: &Options) -> Result<(), Stop> {
-        for unit in EDGE_UNITS {
+        let desktop = self.host.desktop_profile_selected().map_err(|e| refuse(host_reason("desktop_profile", &e)))?;
+        if desktop && attempt.backend != Backend::Wayland {
+            return Err(refuse("desktop_profile_requires_wayland_cutover"));
+        }
+        if !desktop && attempt.backend == Backend::Wayland {
+            return Err(refuse("desktop_profile_required"));
+        }
+        for unit in [EDGE_DAEMON, EDGE_WEB, EDGE_RENDERER, UPDATE_SOCKET, DESKTOP_SOCKET] {
             let state = self.host.unit(unit).await.map_err(|e| refuse(host_reason("unit_state_unreadable", &e)))?;
             if state.enabled || state.active {
                 return Err(refuse("edge_already_enabled"));
@@ -372,6 +383,11 @@ impl<'a, H: Host> Migrator<'a, H> {
                 let user = options.kiosk_user.as_deref().ok_or_else(|| refuse("kiosk_account_required"))?;
                 let kiosk =
                     self.host.resolve_kiosk(user).await.map_err(|e| refuse(host_reason("kiosk_account", &e)))?;
+                if attempt.backend == Backend::Wayland {
+                    self.host
+                        .validate_desktop_rollback_account(&kiosk)
+                        .map_err(|e| refuse(host_reason("desktop_rollback_account", &e)))?;
+                }
                 let legacy = self.host.legacy_unit(&kiosk).await.map_err(|e| refuse(host_reason("legacy_unit", &e)))?;
                 if !legacy.loaded {
                     return Err(refuse("legacy_unit_not_found"));
@@ -409,6 +425,11 @@ impl<'a, H: Host> Migrator<'a, H> {
     }
 
     async fn self_test(&self, attempt: &mut Attempt) -> Result<(), Stop> {
+        if attempt.backend == Backend::Wayland {
+            let report =
+                self.host.check_desktop().await.map_err(|e| refuse(host_reason("wayland_probe_failed", &e)))?;
+            attempt.wayland_probe = Some(report);
+        }
         if attempt.backend == Backend::Drm {
             let probe = self
                 .host
@@ -496,7 +517,7 @@ impl<'a, H: Host> Migrator<'a, H> {
         self.crash(CrashPoint::AfterCutoverIntent)?;
         self.host.set_probation(true).map_err(|e| roll_back(host_reason("probation_marker", &e)))?;
         self.crash(CrashPoint::AfterProbation)?;
-        self.host.arm_recovery().await.map_err(|e| roll_back(host_reason("recover_unit", &e)))?;
+        self.host.arm_recovery(attempt.backend).await.map_err(|e| roll_back(host_reason("recover_unit", &e)))?;
         self.crash(CrashPoint::AfterRecoverEnabled)?;
         if let Some(kiosk) = attempt.kiosk.clone() {
             self.host.legacy_disable(&kiosk).await.map_err(|e| roll_back(host_reason("legacy_disable", &e)))?;
@@ -538,7 +559,12 @@ impl<'a, H: Host> Migrator<'a, H> {
             attempt.legacy_files =
                 self.host.snapshot_legacy(&kiosk).map_err(|e| roll_back(host_reason("legacy_state", &e)))?;
         }
-        self.save(attempt, Phase::LegacyStopped, "legacy player and display session stopped")?;
+        let detail = if attempt.backend == Backend::Wayland {
+            "legacy player stopped; desktop session preserved"
+        } else {
+            "legacy player and display session stopped"
+        };
+        self.save(attempt, Phase::LegacyStopped, detail)?;
         self.crash(CrashPoint::AfterLegacyStoppedSaved)?;
         Ok(())
     }
@@ -581,7 +607,10 @@ impl<'a, H: Host> Migrator<'a, H> {
     async fn start_edge(&self, attempt: &mut Attempt) -> Result<(), Stop> {
         self.save(attempt, Phase::EdgeStartIntent, "enabling Edge")?;
         self.crash(CrashPoint::AfterEdgeStartIntent)?;
-        self.host.enable(&EDGE_ENABLED_UNITS).await.map_err(|e| roll_back(host_reason("edge_enable", &e)))?;
+        self.host
+            .enable(enabled_units(attempt.backend))
+            .await
+            .map_err(|e| roll_back(host_reason("edge_enable", &e)))?;
         self.crash(CrashPoint::AfterEdgeEnabled)?;
         // The update helper's socket: tilecastd can ask for updates from its
         // first start. Only a request ever starts the helper itself.
@@ -593,7 +622,16 @@ impl<'a, H: Host> Migrator<'a, H> {
         // so the helper starts before it.
         self.host.start(EDGE_WEB).await.map_err(|e| roll_back(host_reason("web_start_failed", &e)))?;
         self.crash(CrashPoint::AfterWebStarted)?;
-        self.host.start(EDGE_RENDERER).await.map_err(|e| roll_back(host_reason("renderer_start_failed", &e)))?;
+        if attempt.backend == Backend::Wayland {
+            self.host.start(DESKTOP_SOCKET).await.map_err(|e| roll_back(host_reason("wayland_listener_failed", &e)))?;
+            // A session going away is environmental. Leave the daemon and
+            // listener running and use the ordinary bounded settlement window.
+            if let Err(error) = self.host.start_desktop_connector().await {
+                tracing::warn!(component = "migrate", event = "desktop_connector_waiting", error = %error);
+            }
+        } else {
+            self.host.start(EDGE_RENDERER).await.map_err(|e| roll_back(host_reason("renderer_start_failed", &e)))?;
+        }
         self.crash(CrashPoint::AfterRendererStarted)?;
         attempt.settle_deadline_ms = Some(self.host.now_ms() + attempt.settle_seconds as i64 * 1_000);
         self.save(attempt, Phase::Settling, "Edge started; settling")?;
@@ -635,7 +673,12 @@ impl<'a, H: Host> Migrator<'a, H> {
                 .legacy_processes(attempt.kiosk.as_ref())
                 .map_err(|e| roll_back(host_reason("process_scan", &e)))?;
             let legacy_active = match attempt.kiosk.as_ref() {
-                Some(kiosk) => self.host.legacy_unit(kiosk).await.map(|u| u.active || u.enabled).unwrap_or(false),
+                Some(kiosk) => self
+                    .host
+                    .legacy_unit(kiosk)
+                    .await
+                    .map(|u| u.active || u.enabled)
+                    .map_err(|e| roll_back(host_reason("legacy_unit", &e)))?,
                 None => false,
             };
             if legacy_running > 0 || legacy_active {
@@ -718,6 +761,10 @@ impl<'a, H: Host> Migrator<'a, H> {
     async fn refuse(&self, attempt: &mut Attempt, reason: &str) -> Step {
         let _ = self.host.stop(SELFTEST_RENDERER_UNIT).await;
         let _ = self.host.stop(SELFTEST_HOST_UNIT).await;
+        if attempt.backend == Backend::Wayland {
+            let _ = self.host.stop(edge_release::desktop::PROBE_UNIT).await;
+            let _ = self.host.stop(edge_release::desktop::PROBE_SOCKET).await;
+        }
         attempt.reason = Some(reason.to_owned());
         self.save(attempt, Phase::Refused, reason)
     }
@@ -731,12 +778,23 @@ impl<'a, H: Host> Migrator<'a, H> {
             self.crash(CrashPoint::AfterRollbackIntent)?;
         }
         // Edge first: disabled on disk, then stopped, then confirmed.
-        self.host.disable(&EDGE_ENABLED_UNITS).await.map_err(|e| MigrateError::RollbackIncomplete(e.to_string()))?;
+        self.host
+            .disable(enabled_units(attempt.backend))
+            .await
+            .map_err(|e| MigrateError::RollbackIncomplete(e.to_string()))?;
         self.crash(CrashPoint::AfterEdgeDisabled)?;
+        if attempt.backend == Backend::Wayland {
+            // Stop socket activation before the renderer. Otherwise a fresh
+            // handoff could restart it while Legacy recovers.
+            self.host.stop(DESKTOP_SOCKET).await.map_err(|e| MigrateError::RollbackIncomplete(e.to_string()))?;
+            if let Err(error) = self.host.stop_desktop_connector().await {
+                tracing::warn!(component = "migrate", event = "desktop_connector_stop", error = %error);
+            }
+        }
         for unit in [EDGE_WEB, EDGE_RENDERER, EDGE_DAEMON, UPDATE_SOCKET] {
             let _ = self.host.stop(unit).await;
         }
-        for unit in EDGE_UNITS {
+        for unit in [EDGE_DAEMON, EDGE_WEB, EDGE_RENDERER, UPDATE_SOCKET, DESKTOP_SOCKET] {
             let state = self.host.unit(unit).await.map_err(|e| MigrateError::RollbackIncomplete(e.to_string()))?;
             if state.active || state.enabled {
                 return Err(MigrateError::RollbackIncomplete(format!("{unit} is still enabled or active")));

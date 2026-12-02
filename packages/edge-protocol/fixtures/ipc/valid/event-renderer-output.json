@@ -1,0 +1,14 @@
+{
+  "frame": {
+    "type": "event",
+    "seq": 4,
+    "event": "renderer.output",
+    "data": {
+      "activation": {
+        "activationId": "3f2b8c1d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+        "generation": 2
+      },
+      "state": "presented"
+    }
+  }
+}

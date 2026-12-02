@@ -24,6 +24,7 @@
 #include "preview-pixels.h"
 #include "rw-channel.h"
 #include "visual-trace.h"
+#include "wayland-presentation.h"
 
 G_BEGIN_DECLS
 
@@ -34,6 +35,7 @@ G_BEGIN_DECLS
 #define TC_IPC_PROTOCOL_VERSION 1
 #define TC_MAX_FRAME_BYTES (4u * 1024u * 1024u)
 #define TC_MAX_CONTENT_REFS 1024
+#define TC_WAYLAND_OUTPUT_FEATURE "wayland-output-v1"
 
 typedef enum {
   TC_PLATFORM_DRM,
@@ -86,6 +88,10 @@ struct _TcHost {
   WebKitWebContext *web_context;
   WebKitNetworkSession *network_session;
   WebKitWebView *view;
+  TcWaylandPresentation *wayland_presentation;
+  gboolean wayland_output_enabled;
+  guint wayland_output_timer;
+  gboolean wayland_repaint_alternate;
   gboolean runtime_ready;
   guint runtime_ready_source;
   JsonNode *runtime_support;
@@ -194,6 +200,7 @@ gboolean tc_view_media_socket_stale (TcHost *host);
 gboolean tc_view_create (TcHost *host, GError **error);
 void tc_view_deliver (TcHost *host, const char *name, const char *json);
 void tc_view_reload_runtime (TcHost *host);
+void tc_view_reset_wayland_output (TcHost *host);
 void tc_view_resolve_reply (TcHost *host, const char *request_id, const char *result_json, const char *error_message);
 /* Answers a page request with a JSON value. */
 void tc_view_reply_json (TcHost *host, WebKitScriptMessageReply *reply, const char *json);

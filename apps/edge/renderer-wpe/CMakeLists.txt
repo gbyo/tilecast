@@ -44,6 +44,19 @@ pkg_check_modules(JSONGLIB REQUIRED IMPORTED_TARGET json-glib-1.0)
 pkg_check_modules(GIO REQUIRED IMPORTED_TARGET gio-2.0 gio-unix-2.0)
 pkg_check_modules(GST REQUIRED IMPORTED_TARGET gstreamer-1.0 gstreamer-base-1.0 gstreamer-app-1.0 gstreamer-video-1.0)
 pkg_check_modules(DRM REQUIRED IMPORTED_TARGET libdrm>=2.4.112)
+pkg_check_modules(WAYLAND REQUIRED IMPORTED_TARGET wayland-client)
+pkg_check_modules(WAYLAND_PROTOCOLS REQUIRED wayland-protocols)
+pkg_get_variable(WAYLAND_PROTOCOLS_DIR wayland-protocols pkgdatadir)
+find_program(WAYLAND_SCANNER wayland-scanner REQUIRED)
+
+set(PRESENTATION_TIME_XML "${WAYLAND_PROTOCOLS_DIR}/stable/presentation-time/presentation-time.xml")
+set(PRESENTATION_TIME_H "${CMAKE_CURRENT_BINARY_DIR}/presentation-time-client-protocol.h")
+set(PRESENTATION_TIME_C "${CMAKE_CURRENT_BINARY_DIR}/presentation-time-protocol.c")
+add_custom_command(OUTPUT "${PRESENTATION_TIME_H}" "${PRESENTATION_TIME_C}"
+  COMMAND "${WAYLAND_SCANNER}" client-header "${PRESENTATION_TIME_XML}" "${PRESENTATION_TIME_H}"
+  COMMAND "${WAYLAND_SCANNER}" private-code "${PRESENTATION_TIME_XML}" "${PRESENTATION_TIME_C}"
+  DEPENDS "${PRESENTATION_TIME_XML}"
+  VERBATIM)
 
 add_library(tilecast-validate STATIC src/validate.c)
 target_link_libraries(tilecast-validate PUBLIC PkgConfig::GIO PkgConfig::JSONGLIB)
@@ -93,9 +106,11 @@ add_executable(tilecast-renderer-wpe
   src/remote-web.c
   src/frame-navigation.c
   src/present-relay.c
-  src/view.c)
-target_include_directories(tilecast-renderer-wpe PRIVATE ../desktop-session)
-target_link_libraries(tilecast-renderer-wpe PRIVATE tilecast-visual-trace-format tilecast-live-profiles tilecast-preview-pixels tilecast-media-client tilecast-rw-protocol tilecast-rw-channel PkgConfig::WPE PkgConfig::JSONGLIB PkgConfig::GIO PkgConfig::GST PkgConfig::DRM m)
+  src/view.c
+  src/wayland-presentation.c
+  "${PRESENTATION_TIME_H}" "${PRESENTATION_TIME_C}")
+target_include_directories(tilecast-renderer-wpe PRIVATE ../desktop-session "${CMAKE_CURRENT_BINARY_DIR}")
+target_link_libraries(tilecast-renderer-wpe PRIVATE tilecast-visual-trace-format tilecast-live-profiles tilecast-preview-pixels tilecast-media-client tilecast-rw-protocol tilecast-rw-channel PkgConfig::WPE PkgConfig::JSONGLIB PkgConfig::GIO PkgConfig::GST PkgConfig::DRM PkgConfig::WAYLAND m)
 
 # GStreamer source for tcmedia:// loaded into the web process (see
 # src/gst-tcmedia.c). Installed to lib/gstreamer-1.0 of the Edge release.
