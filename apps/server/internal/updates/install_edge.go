@@ -35,8 +35,25 @@ func (s *Service) LatestInstallableEdge(ctx context.Context, architecture string
 	if !EnvelopeArchitectures[architecture] {
 		return InstallableEdgeRelease{}, ErrEdgeInstallReleaseUnavailable
 	}
-	return s.readInstallableEdge(s.db.QueryRow(ctx, installableEdgeQuery+
-		` AND architecture=$1 ORDER BY version_code DESC LIMIT 1`, architecture))
+	rows, err := s.db.Query(ctx, installableEdgeQuery+
+		` AND architecture=$1 ORDER BY version_code DESC, id`, architecture)
+	if err != nil {
+		return InstallableEdgeRelease{}, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		release, err := s.readInstallableEdge(rows)
+		if err == nil {
+			return release, nil
+		}
+		if !errors.Is(err, ErrEdgeInstallReleaseUnavailable) {
+			return InstallableEdgeRelease{}, err
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return InstallableEdgeRelease{}, err
+	}
+	return InstallableEdgeRelease{}, ErrEdgeInstallReleaseUnavailable
 }
 
 // InstallableEdgeByID never reselects the latest release. A purge can make a

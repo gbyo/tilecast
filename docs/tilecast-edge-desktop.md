@@ -194,6 +194,7 @@ It does not count as a renderer crash or a software update failure by itself.
   bounded window to recover. At the deadline, restore the Legacy unit and
   record the session reason. A later login runs Legacy through its existing
   session lifecycle.
+
 - **Signed update.** Download and stage using the existing release helper.
   Defer activation until an eligible session can run its finite playback
   trial. Require fresh evidence from the intended output and generation
@@ -210,6 +211,7 @@ It does not count as a renderer crash or a software update failure by itself.
   stays unavailable through the deadline, the guard rolls back with the
   desktop session reason. After a reboot the existing boot rollback takes
   precedence.
+
 - **Evidence.** Runtime ready and media progress prove rendering work. Use
   a qualified compositor signal to establish presentation on the selected
   output. A suspended toplevel, locked or inactive session, missing
@@ -232,6 +234,7 @@ It does not count as a renderer crash or a software update failure by itself.
   current view. It does not establish continuous visibility or identify its
   pixels. Playback Activity and heartbeat playback claims remain gated
   until the compositor's visibility behavior is qualified.
+
 - **Preview and Watch Live.** Continue to capture Edge's own presentation.
   Mark capture unavailable when session loss makes the renderer
   unavailable. A capture cannot prove that another person saw the window.
