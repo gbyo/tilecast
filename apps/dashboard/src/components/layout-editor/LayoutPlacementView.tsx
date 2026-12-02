@@ -1,4 +1,3 @@
-import { Button } from "../ui/button";
 import {
   AppPlacementPreview,
   AssetPlaybackPreview,
@@ -42,9 +41,7 @@ export function LayoutPlacementView({
   muted,
   previewDate,
   captureCoordinator,
-  selected = false,
   onPointerDown,
-  onResize,
   onContextMenu,
 }: {
   item: LayoutPlacement;
@@ -69,9 +66,7 @@ export function LayoutPlacementView({
    * popup and playlist previews are never rasterized into thumbnails.
    */
   captureCoordinator?: LayoutCaptureCoordinator;
-  selected?: boolean;
   onPointerDown?: (event: ReactPointerEvent) => void;
-  onResize?: (event: ReactPointerEvent) => void;
   onContextMenu?: (event: ReactMouseEvent<HTMLElement>) => void;
 }) {
   const { t } = useTranslation("layouts");
@@ -91,12 +86,7 @@ export function LayoutPlacementView({
   );
   return (
     <div
-      className={
-        "layout-placement " +
-        (selected ? "is-selected" : "") +
-        " " +
-        (item.locked ? "is-locked" : "")
-      }
+      className={"layout-placement" + (item.locked ? " is-locked" : "")}
       style={style}
       onPointerDown={onPointerDown}
       // Capture phase so the menu target is set before the Base UI trigger opens.
@@ -265,16 +255,6 @@ export function LayoutPlacementView({
               (primitive?.strokeColor ?? "transparent"),
             borderRadius: String(primitive?.cornerRadius ?? 0) + "px",
           }}
-        />
-      )}
-      {selected && !item.locked && onResize && (
-        <Button
-          type="button"
-          variant="outline"
-          size="icon-xs"
-          className="layout-resize-handle"
-          aria-label={t("editor.resizeLabel")}
-          onPointerDown={onResize}
         />
       )}
     </div>

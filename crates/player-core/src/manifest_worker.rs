@@ -1,7 +1,7 @@
-//! One target-bound preparation worker, independent of renderer projection.
+//! Target-bound preparation and an independent committed-content repair worker.
 use crate::{Dependencies, ManifestPrepared};
 use async_trait::async_trait;
-use player_state::repo::manifests::{self, Stage, Target};
+use player_state::repo::manifests::{self, Binding, Stage, StoredManifest, Target};
 use player_types::Sha256Digest;
 use std::sync::{Arc, Mutex};
 use tokio::task::JoinHandle;
@@ -36,6 +36,8 @@ pub struct ManifestWorkerFailure {
 pub trait ManifestWorkerHost: Send + Sync + 'static {
     async fn content_intact(&self, target: &Target) -> bool;
     async fn prepare(&self, target: &Target) -> Result<ManifestPrepared, ManifestWorkerFailure>;
+    /// Verify and repair the active stage only, never publish target status.
+    async fn repair_active(&self, active: &StoredManifest) -> Result<ManifestPrepared, ManifestWorkerFailure>;
 }
 
 #[derive(Debug)]
@@ -44,6 +46,8 @@ pub struct ManifestPreparationCoordinator {
     status: SharedManifestPreparationStatus,
     worker: Option<(Sha256Digest, JoinHandle<()>)>,
     frame_retry: Arc<Mutex<Option<FrameRetry>>>,
+    active_worker: Option<(Binding, Sha256Digest, JoinHandle<()>)>,
+    active_retry: Option<(Binding, Sha256Digest, Instant)>,
 }
 
 #[derive(Debug)]
@@ -59,10 +63,29 @@ fn is_frame_failure(reason: &str) -> bool {
 
 impl ManifestPreparationCoordinator {
     pub fn new(dependencies: Dependencies, status: SharedManifestPreparationStatus) -> Self {
-        Self { dependencies, status, worker: None, frame_retry: Arc::default() }
+        Self {
+            dependencies,
+            status,
+            worker: None,
+            frame_retry: Arc::default(),
+            active_worker: None,
+            active_retry: None,
+        }
     }
 
     pub fn abort(&mut self) {
+        self.abort_target();
+        self.abort_active();
+        self.active_retry = None;
+    }
+
+    fn abort_active(&mut self) {
+        if let Some((_, _, task)) = self.active_worker.take() {
+            task.abort();
+        }
+    }
+
+    fn abort_target(&mut self) {
         if let Some((_, task)) = self.worker.take() {
             task.abort();
         }
@@ -74,6 +97,58 @@ impl ManifestPreparationCoordinator {
         {
             let _ = task.await;
         }
+        if self.active_worker.as_ref().is_some_and(|(_, _, task)| task.is_finished())
+            && let Some((_, _, task)) = self.active_worker.take()
+        {
+            let _ = task.await;
+        }
+    }
+
+    /// Independently check the last committed manifest. A newer target may
+    /// fail permanently or spend minutes fetching; neither blocks repair.
+    async fn ensure_active<H: ManifestWorkerHost>(
+        &mut self,
+        target: &Target,
+        host: Arc<H>,
+        shutdown: &CancellationToken,
+    ) {
+        let lookup = target.binding.clone();
+        let Ok(active) = self.dependencies.state.run(move |c| manifests::get_for(c, Stage::Active, &lookup)).await
+        else {
+            return;
+        };
+        let Some(active) = active.filter(|active| active.digest != target.digest) else {
+            self.abort_active();
+            self.active_retry = None;
+            return;
+        };
+        let digest = active.digest;
+        let binding = active.binding.clone();
+        if self.active_worker.as_ref().is_some_and(|(b, d, task)| *b == binding && *d == digest && !task.is_finished())
+        {
+            return;
+        }
+        self.abort_active();
+        if self
+            .active_retry
+            .as_ref()
+            .is_some_and(|(b, d, not_before)| *b == binding && *d == digest && Instant::now() < *not_before)
+        {
+            return;
+        }
+        self.active_retry = Some((binding.clone(), digest, Instant::now() + Duration::from_secs(30)));
+        let shutdown = shutdown.clone();
+        let task = tokio::spawn(async move {
+            let result = tokio::select! {
+                () = shutdown.cancelled() => return,
+                result = host.repair_active(&active) => result,
+            };
+            if let Err(error) = result {
+                tracing::warn!(component = "manifest", event = "active_repair_failed",
+                    manifest = %digest.short(), reason = error.reason);
+            }
+        });
+        self.active_worker = Some((binding, digest, task));
     }
 
     /// Replacement cancels the obsolete worker; CAS partials remain resumable.
@@ -89,11 +164,12 @@ impl ManifestPreparationCoordinator {
             *self.frame_retry.lock().unwrap_or_else(|error| error.into_inner()) = None;
             return;
         };
+        self.ensure_active(&target, host.clone(), shutdown).await;
         let digest = target.digest;
         if self.worker.as_ref().is_some_and(|(running, task)| *running == digest && !task.is_finished()) {
             return;
         }
-        self.abort();
+        self.abort_target();
         for stage in [Stage::Active, Stage::Pending] {
             let binding = target.binding.clone();
             if self
@@ -179,7 +255,6 @@ impl Drop for ManifestPreparationCoordinator {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use player_state::repo::manifests::{Binding, StoredManifest};
     use player_state::{OpenOptions, StateDb};
     use player_types::{InstallationId, ScreenId, Timestamp, time::ManualClock};
     use serde_json::json;
@@ -203,6 +278,11 @@ mod tests {
         async fn prepare(&self, target: &Target) -> Answer {
             let reply = self.replies.lock().unwrap().remove(&target.digest).unwrap();
             self.calls.send(target.digest).unwrap();
+            reply.await.unwrap()
+        }
+        async fn repair_active(&self, active: &StoredManifest) -> Answer {
+            let reply = self.replies.lock().unwrap().remove(&active.digest).unwrap();
+            self.calls.send(active.digest).unwrap();
             reply.await.unwrap()
         }
     }
@@ -394,5 +474,68 @@ mod tests {
         reply.send(Ok(ManifestPrepared::Repaired)).unwrap();
         completed(&mut core).await;
         assert_eq!(core.status.lock().unwrap().state, "repaired");
+    }
+    #[tokio::test(start_paused = true)]
+    async fn committed_repair_runs_beside_an_incompatible_target_and_retries_independently() {
+        let (_dir, mut core, host, mut calls) = fixture();
+        let shutdown = CancellationToken::new();
+        let committed = target(1);
+        let newer = target(2);
+        let old = committed.clone();
+        let next = newer.clone();
+        core.dependencies
+            .state
+            .run(move |connection| {
+                assert!(manifests::put_target(connection, &old)?);
+                let stored = StoredManifest {
+                    binding: old.binding.clone(),
+                    digest: old.digest,
+                    version: old.version,
+                    document: old.document,
+                    stored_at: old.fetched_at,
+                };
+                assert!(manifests::put_pending_for_target(connection, &stored)?);
+                assert!(manifests::promote_pending(connection, &old.binding, &old.digest)?);
+                assert!(manifests::put_target(connection, &next)?);
+                Ok(())
+            })
+            .await
+            .unwrap();
+        let active_reply = host.reply(&committed);
+        let target_reply = host.reply(&newer);
+        core.ensure(Some(newer.clone()), host.clone(), &shutdown).await;
+        let calls_seen = [calls.recv().await.unwrap(), calls.recv().await.unwrap()];
+        assert!(calls_seen.contains(&committed.digest) && calls_seen.contains(&newer.digest));
+        target_reply
+            .send(Err(ManifestWorkerFailure {
+                kind: ManifestFailureKind::Incompatible,
+                reason: "fixture_incompatible",
+            }))
+            .unwrap();
+        active_reply
+            .send(Err(ManifestWorkerFailure { kind: ManifestFailureKind::Retryable, reason: "media_fetch_failed" }))
+            .unwrap();
+        core.worker.take().unwrap().1.await.unwrap();
+        core.active_worker.take().unwrap().2.await.unwrap();
+        let status = core.status.lock().unwrap().clone();
+        assert_eq!(status.target, Some(newer.digest));
+        assert_eq!(status.state, "incompatible");
+        core.ensure(Some(newer.clone()), host.clone(), &shutdown).await;
+        assert!(calls.try_recv().is_err(), "failed active repair has its own bounded backoff");
+        tokio::time::advance(Duration::from_secs(30)).await;
+        let repaired = host.reply(&committed);
+        core.ensure(Some(newer.clone()), host.clone(), &shutdown).await;
+        assert_eq!(calls.recv().await, Some(committed.digest), "final target refusal cannot block repair");
+        repaired.send(Ok(ManifestPrepared::Repaired)).unwrap();
+        core.active_worker.take().unwrap().2.await.unwrap();
+        assert_eq!(*core.status.lock().unwrap(), status, "active repair must not overwrite target state");
+        tokio::time::advance(Duration::from_secs(30)).await;
+        let mut pending_repair = host.reply(&committed);
+        core.ensure(Some(newer), host, &shutdown).await;
+        assert_eq!(calls.recv().await, Some(committed.digest));
+        shutdown.cancel();
+        pending_repair.closed().await;
+        core.abort();
+        assert!(core.active_worker.is_none());
     }
 }

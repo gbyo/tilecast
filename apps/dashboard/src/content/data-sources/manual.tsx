@@ -7,6 +7,7 @@ import { toast } from "../../components/ui/toast";
 import { apiErrorMessage } from "../../i18n";
 import { Alert, AlertDescription } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "../../components/ui/toggle-group";
 import { Field, FieldDescription, FieldLabel } from "../../components/ui/field";
 import { Input } from "../../components/ui/input";
 import {
@@ -299,38 +300,33 @@ export function ManualDataSourceEditor({
         </Field>
       </div>
       <div className="grid gap-2">
-        <div
-          role="group"
+        <ToggleGroup
           aria-label={t("dataSources.manual.entryMode")}
-          className="flex flex-wrap gap-2"
-        >
-          <Button
-            type="button"
-            variant={entryMode === "table" ? "default" : "outline"}
-            aria-pressed={entryMode === "table"}
-            disabled={listInvalid}
-            onClick={() => setEntryMode("table")}
-          >
-            {t("dataSources.manual.tableMode")}
-          </Button>
-          <Button
-            type="button"
-            variant={entryMode === "list" ? "default" : "outline"}
-            aria-pressed={entryMode === "list"}
-            disabled={!canUseSimpleList || tableListInvalid}
-            onClick={() => {
-              if (!canUseSimpleList || tableListInvalid) return;
+          className="flex-wrap"
+          variant="outline"
+          value={[entryMode]}
+          onValueChange={([next]) => {
+            if (next === "table" && !listInvalid) setEntryMode("table");
+            if (next === "list" && canUseSimpleList && !tableListInvalid) {
               setTextListDraft(
                 configuration.rows
                   .map((row) => row.values[textColumn.key] ?? "")
                   .join("\n"),
               );
               setEntryMode("list");
-            }}
+            }
+          }}
+        >
+          <ToggleGroupItem value="table" disabled={listInvalid}>
+            {t("dataSources.manual.tableMode")}
+          </ToggleGroupItem>
+          <ToggleGroupItem
+            value="list"
+            disabled={!canUseSimpleList || tableListInvalid}
           >
             {t("dataSources.manual.simpleList")}
-          </Button>
-        </div>
+          </ToggleGroupItem>
+        </ToggleGroup>
         {!canUseSimpleList && (
           <p className="text-sm text-muted-foreground">
             {t("dataSources.manual.simpleListUnavailable")}

@@ -15,6 +15,7 @@ export const collections = {
       title: z.string().min(1),
       description: z.string().min(1),
       publishedAt: z.coerce.date(),
+      historical: z.boolean().default(false),
       draft: z.boolean().default(false),
     }),
   }),

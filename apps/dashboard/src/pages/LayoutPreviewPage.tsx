@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { TriangleAlert } from "lucide-react";
 import { layoutQueries } from "../data/layouts";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -90,45 +91,59 @@ export function LayoutPreviewPage() {
 
   const layoutDocument = query.data.draft;
   return (
-    <main className="layout-preview-page">
-      <header className="layout-preview-toolbar">
-        {!presentation && <strong>{query.data.name}</strong>}
-        <span>
-          {layoutDocument.canvas.width} × {layoutDocument.canvas.height}
-        </span>
+    <main className="fixed inset-0 grid grid-rows-[auto_minmax(0,1fr)] overflow-hidden bg-[#101418]">
+      <header className="flex min-w-0 flex-wrap items-center gap-2 border-b bg-background px-3 py-2 text-foreground sm:px-4">
+        <div className="flex min-w-0 flex-1 basis-full flex-wrap items-baseline gap-x-3 gap-y-1 sm:basis-auto">
+          {!presentation && (
+            <strong className="min-w-0 truncate" title={query.data.name}>
+              {query.data.name}
+            </strong>
+          )}
+          <span className="shrink-0 text-sm text-muted-foreground">
+            {layoutDocument.canvas.width} × {layoutDocument.canvas.height}
+          </span>
+        </div>
         <DateInput
           id="layout-preview-date"
           aria-label={t("editor.previewDateLabel")}
           value={previewDate}
           onChange={setPreviewDate}
         />
-        {previewLoading && (
-          <span className="layout-preview-status">
-            {t("editor.previewLoading")}
-          </span>
-        )}
-        {!previewLoading && failures > 0 && (
-          <span className="layout-preview-status layout-preview-status--warning">
-            {t("editor.previewUnavailable", { count: failures })}
-          </span>
-        )}
         {!presentation && (
-          <Button variant="secondary" onClick={() => window.close()}>
+          <Button
+            variant="secondary"
+            className="ms-auto"
+            onClick={() => window.close()}
+          >
             {t("editor.previewClose")}
           </Button>
         )}
+        {(previewLoading || failures > 0) && (
+          <div
+            role="status"
+            className="flex basis-full items-center gap-1.5 text-xs text-muted-foreground"
+          >
+            {previewLoading ? (
+              t("editor.previewLoading")
+            ) : (
+              <>
+                <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
+                {t("editor.previewUnavailable", { count: failures })}
+              </>
+            )}
+          </div>
+        )}
       </header>
-      <LayoutPreviewCanvas
-        document={layoutDocument}
-        data={previewQuery.data}
-        previewDate={previewDate}
-        style={{
-          maxWidth:
-            "calc((100dvh - 96px) * " +
-            String(layoutDocument.canvas.width / layoutDocument.canvas.height) +
-            ")",
-        }}
-      />
+      <div className="grid min-h-0 min-w-0 place-items-center overflow-hidden [container-type:size]">
+        <LayoutPreviewCanvas
+          document={layoutDocument}
+          data={previewQuery.data}
+          previewDate={previewDate}
+          style={{
+            width: `min(90cqw, calc(90cqh * ${layoutDocument.canvas.width / layoutDocument.canvas.height}), 1280px)`,
+          }}
+        />
+      </div>
     </main>
   );
 }
