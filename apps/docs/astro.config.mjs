@@ -173,6 +173,7 @@ export default defineConfig({
               slug: "setup/installation-methods",
             },
             { label: "Install Tilecast", slug: "installation" },
+            { label: "Self-hosted app platforms", slug: "setup/app-platforms" },
             { slug: "setup/choose-a-server" },
             { slug: "setup/network-readiness" },
             {

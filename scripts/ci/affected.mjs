@@ -379,13 +379,20 @@ const rules = [
   // The Managed installer and release inputs are tested by the Supervisor
   // package test, and the Supervisor reads the release tooling fixture.
   [/^deploy\/managed\//, ["supervisor"]],
-  [/^scripts\/release\/(managed_inventory\.py|testdata\/managed\/)/, ["supervisor"]],
+  [
+    /^scripts\/release\/(managed_inventory\.py|testdata\/managed\/)/,
+    ["supervisor"],
+  ],
   // The Server image builds the Browser Player from these production inputs.
   [
     /^(apps\/player-web\/|packages\/(player-runtime|player-activity|player-active-hours|companion-protocol)\/src\/)(?!.*(\.test\.|\.spec\.|\/__tests__\/|\/test\/))/,
     ["container", "e2e"],
   ],
   [/^deploy\/docker\//, ["container", "e2e"]],
+  // The app-platform definitions are checked against the Container Compose
+  // file by the CI contract tests.
+  [/^deploy\/catalog\//, ["ci"]],
+  [/^deploy\/docker\/compose\.yml$/, ["ci"]],
   [/^\.dockerignore$/, ["container", "e2e"]],
   [/^\.(prettierignore|prettierrc(?:\.[^/]+)?)$/, ["dashboard", "docs"]],
   [/^(e2e\/|scripts\/demo-reset\.sh$)/, ["e2e"]],

@@ -1,0 +1,38 @@
+{
+  "$schema": "../app-info-schema.json",
+  "name": "Tilecast",
+  "id": "tilecast",
+  "available": true,
+  "exposable": true,
+  "dynamic_config": true,
+  "port": 8618,
+  "tipi_version": 1,
+  "version": "1.5.0",
+  "categories": ["media", "utilities"],
+  "short_desc": "Open-source, self-hosted digital signage.",
+  "description": "Manage media, playlists, layouts and schedules for a fleet of screens from Tilecast Studio.",
+  "author": "Tilecast",
+  "source": "https://github.com/gbyo/tilecast",
+  "website": "https://tilecast.org",
+  "form_fields": [
+    {
+      "type": "random",
+      "label": "Database password",
+      "min": 32,
+      "encoding": "hex",
+      "env_variable": "TILECAST_DB_PASSWORD"
+    },
+    {
+      "type": "boolean",
+      "label": "Secure cookies (HTTPS only)",
+      "hint": "Turn on only when you open Tilecast through HTTPS.",
+      "default": false,
+      "required": false,
+      "env_variable": "TILECAST_COOKIE_SECURE"
+    }
+  ],
+  "supported_architectures": ["amd64"],
+  "created_at": 1796220694000,
+  "updated_at": 1796220694000,
+  "min_tipi_version": "4.5.0"
+}

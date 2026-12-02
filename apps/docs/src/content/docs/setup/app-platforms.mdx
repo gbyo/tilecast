@@ -1,0 +1,43 @@
+---
+title: Install on a self-hosted app platform
+description: Run Tilecast Container from CasaOS, Runtipi, umbrelOS, or Portainer, and what the platform manages for you.
+---
+
+Self-hosted app platforms such as CasaOS, Runtipi, umbrelOS, and Portainer run apps in Docker for you. On these platforms, Tilecast runs as a Tilecast Container installation: the Tilecast Server and its PostgreSQL database. The platform installs, starts, updates, and removes it. Tilecast Managed doesn't run on these platforms.
+
+:::note
+Tilecast isn't listed in any of these app stores yet. The Tilecast repository keeps ready definitions for them in [`deploy/catalog`](https://github.com/gbyo/tilecast/tree/main/deploy/catalog). This page will say when a store lists Tilecast.
+:::
+
+## Platform status
+
+| Platform  | Today                                                                                                                                                                            |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CasaOS    | A definition is ready for the CasaOS app store. Until the store lists it, import `deploy/catalog/casaos/Tilecast/docker-compose.yml` as a custom app. amd64 only.                |
+| Runtipi   | The official Runtipi store takes no new apps. A definition is ready for a Tilecast app store that you add in Runtipi. amd64 only.                                                |
+| umbrelOS  | Waits for a Tilecast release with arm64 images, because umbrelOS requires them.                                                                                                  |
+| Portainer | Deploy the Tilecast Container Compose file as a stack. Portainer app templates can't create a separate database password for each installation, so Tilecast doesn't provide one. |
+
+## What each definition does
+
+- It installs one exact Tilecast release, pinned by image digest, with PostgreSQL 17.
+- It creates a database password for your installation. No two installations share one.
+- It keeps the database private to the app. PostgreSQL has no published port.
+- It keeps media, Player updates, and backups in the app's data folder.
+- It never gets access to the Docker socket or to the rest of the host.
+
+## After you install
+
+1. Open Tilecast right away and create the Owner account. Until an Owner exists, anyone who can reach the app can complete the first-run setup.
+2. Check the Server address that Players use. On CasaOS, set `TILECAST_PUBLIC_URL` in the app settings to an address such as `http://192.168.1.20:8080`.
+3. [Connect your Players](../../players/) to that address.
+
+## Updates and backups
+
+The platform updates Tilecast when its store offers a newer release. Update through the platform, not with the Docker Compose steps of [Update Tilecast Server](../../administration/server-updates/). Before you update or uninstall, create a backup in Studio under **Settings** > **Backup and restore** and download it. See [Back up and restore Tilecast](../../administration/backups/).
+
+Uninstalling the app can delete its data, depending on the platform and the options you choose. Keep a downloaded backup. To move to Tilecast Managed or to the regular Container installation later, restore that backup on the new installation.
+
+## Portainer
+
+In Portainer, add a stack from [`deploy/docker/compose.yml`](https://github.com/gbyo/tilecast/blob/main/deploy/docker/compose.yml) and set the environment variables from `.env.example` in the stack, with a long random `POSTGRES_PASSWORD` of your own. The [Container installation guide](../../installation/) explains each setting.

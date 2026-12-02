@@ -1,0 +1,124 @@
+name: tilecast
+
+services:
+  # Creates the database password once and gives the data directory to the
+  # Server user. CasaOS has no per-installation secret of its own.
+  init:
+    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    restart: "no"
+    user: "0:0"
+    network_mode: none
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        umask 077
+        if [ ! -s /secrets/postgres_password ]; then
+          head -c 32 /dev/urandom | od -An -vtx1 | tr -d ' \n' > /secrets/postgres_password.new
+          mv /secrets/postgres_password.new /secrets/postgres_password
+        fi
+        chmod 0755 /secrets
+        chown 70:101 /secrets/postgres_password
+        chmod 0440 /secrets/postgres_password
+        chown 100:101 /data
+    volumes:
+      - /DATA/AppData/tilecast/secrets:/secrets
+      - /DATA/AppData/tilecast/data:/data
+
+  server:
+    image: ghcr.io/gbyo/tilecast-server:1.5.0@sha256:d25035d557c0d438d4eb42b43aa8cdc83b822211e7dcefe98102580a835314ca
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        export TILECAST_DATABASE_URL="postgres://tilecast:$$(cat /secrets/postgres_password)@postgres:5432/tilecast?sslmode=disable"
+        exec /usr/local/bin/tilecast-server
+    environment:
+      TILECAST_ENV: production
+      TILECAST_HTTP_ADDR: :8080
+      TILECAST_PUBLIC_URL: http://localhost:8080
+      TILECAST_COOKIE_SECURE: "false"
+      TILECAST_MDNS_ENABLED: "false"
+      TILECAST_MEDIA_ROOT: /data/media
+      TILECAST_UPDATE_ROOT: /data/updates
+      TILECAST_FFMPEG_PATH: /usr/bin/ffmpeg
+      TILECAST_FFPROBE_PATH: /usr/bin/ffprobe
+    ports:
+      - "8080:8080"
+    volumes:
+      - /DATA/AppData/tilecast/data:/data
+      - /DATA/AppData/tilecast/secrets:/secrets:ro
+    depends_on:
+      init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/readyz"]
+      interval: 15s
+      timeout: 4s
+      retries: 5
+      start_period: 10s
+
+  postgres:
+    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: tilecast
+      POSTGRES_USER: tilecast
+      POSTGRES_PASSWORD_FILE: /secrets/postgres_password
+    volumes:
+      - /DATA/AppData/tilecast/postgres:/var/lib/postgresql/data
+      - /DATA/AppData/tilecast/secrets:/secrets:ro
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tilecast -d tilecast"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+x-casaos:
+  id: org.tilecast.tilecast
+  main: server
+  index: /
+  port_map: "8080"
+  scheme: http
+  version: "1.5.0"
+  architectures:
+    - amd64
+  category: Productivity
+  author: Tilecast
+  developer: Tilecast
+  icon: https://cdn.jsdelivr.net/gh/IceWhaleTech/CasaOS-AppStore@main/Apps/Tilecast/icon.png
+  title:
+    en_US: Tilecast
+  tagline:
+    en_US: Signage without strings.
+  description:
+    en_US: |
+      Tilecast is open-source, self-hosted digital signage. Manage media,
+      playlists, multi-zone layouts and schedules for a fleet of screens from
+      Tilecast Studio in the browser. Screens run Tilecast Player on Android TV,
+      Google TV, Fire TV, Windows, Linux or a web browser.
+
+      This app runs Tilecast Container: the Tilecast Server and its PostgreSQL
+      database. CasaOS manages its updates and lifecycle. Tilecast is licensed
+      under AGPL-3.0-only.
+  tips:
+    before_install:
+      en_US: |
+        Open Tilecast after installation and create the Owner account. Do this
+        right away: until an Owner exists, anyone who can reach port 8080 can
+        complete the first-run setup.
+
+        Set TILECAST_PUBLIC_URL to the address that people and Players use,
+        for example http://192.168.1.20:8080.
+
+        Tilecast keeps its data in /DATA/AppData/tilecast. Before an update
+        or an uninstall, create a backup in Studio under Settings > Backup and
+        restore, and download it.
+  website: https://tilecast.org
+  repo: https://github.com/gbyo/tilecast
+  support: https://github.com/gbyo/tilecast/issues
+  docs: https://tilecast.org/setup/app-platforms/
