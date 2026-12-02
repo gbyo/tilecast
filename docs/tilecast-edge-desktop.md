@@ -126,9 +126,14 @@ acceptance gates.
 ### Signed unit files
 
 The release stores the desktop renderer, user connector, and the playback
-and preflight handoff units under `share/tilecast/desktop/`. The direct-display
-renderer stays under `packaging/systemd/`. If the manifest carries desktop
-units, it must list the complete fixed set and the executable connector. The verifier bounds
+handoff units under `share/tilecast/desktop/`. The preflight service and
+socket are a separate optional pair under `share/tilecast/desktop-probe/`.
+This keeps signed intermediate development builds readable by the earlier
+three-unit verifier: the probe files are inert release data to that helper.
+The direct-display renderer stays under `packaging/systemd/`. If the manifest
+carries desktop units, it must list the original complete playback set and
+the executable connector; if it carries either probe unit, it must carry both.
+The verifier bounds
 the unit files and requires mode `0644`. Existing installers leave the
 desktop units in the signed release tree. The desktop installer must select
 the renderer source explicitly before it installs the canonical system unit.
@@ -136,9 +141,15 @@ the renderer source explicitly before it installs the canonical system unit.
 The shared release installer accepts the local profile only from a
 root-owned `0600` file without links. It checks that the root-owned socket
 UID drop-in matches the same profile. Both the candidate and the rollback
-release must carry the complete set of signed desktop units. An installed
+release must carry the complete signed playback set. Explicit preparation
+and preflight require the additional signed probe pair; older manually
+provisioned desktop profiles do not automatically acquire a probe socket.
+An installed
 desktop socket with missing local configuration blocks activation and keeps
-the current renderer unit in place.
+the current renderer unit in place. If local profile validation prevents
+rollback, the guard retains its intent and keeps the daemon and website
+helper available without admitting an incompatible renderer. Restore the
+local profile to resume the signed rollback.
 
 `tilecast-edge-migrate prepare-desktop` records an administrator's explicit
 local account and seat choice after the release is verified. It applies
