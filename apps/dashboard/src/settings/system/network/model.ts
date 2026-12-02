@@ -71,7 +71,8 @@ function usableAddresses(
     .flatMap((item) =>
       item.addresses
         .filter(
-          (address) => address.usable || (allowPublic && address.reason === "public"),
+          (address) =>
+            address.usable || (allowPublic && address.reason === "public"),
         )
         .map((address) => ({
           ...address,
