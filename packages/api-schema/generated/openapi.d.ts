@@ -4131,7 +4131,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** @description Requires an authenticated dashboard session. Creates a reusable Widget or catalog App. An App recipe may atomically provision one hidden managed Data Source while preserving normal dependency and manifest behavior. */
+    /** @description Requires an authenticated content author with write scope. Creates a reusable Widget or catalog App, directly in the specified folder. Restricted accounts must specify a writable folder. An App recipe may atomically provision one hidden managed Data Source. */
     post: operations["createWidget"];
     delete?: never;
     options?: never;
@@ -11368,6 +11368,11 @@ export interface components {
     };
     WidgetInput: {
       provider: components["schemas"]["WidgetProvider"];
+      /**
+       * Format: uuid
+       * @description Create only. Destination folder. Omit for the library root; restricted accounts must specify a writable folder.
+       */
+      folderId?: string;
       /** @enum {string|null} */
       presetId?:
         | "leaderboard"
@@ -24913,7 +24918,14 @@ export interface operations {
           };
         };
       };
-      /** @description Provider unknown, Data Source incompatible, or a selected field does not exist */
+      /** @description Destination folder not found or not accessible */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Destination folder required, provider unknown, Data Source incompatible, or a selected field does not exist */
       422: {
         headers: {
           [name: string]: unknown;

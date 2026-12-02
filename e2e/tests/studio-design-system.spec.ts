@@ -334,19 +334,26 @@ test("a layout resize target remains hittable beyond the artwork corner", async 
     .click();
   const handle = page.getByRole("button", { name: "Resize", exact: true });
   await expect(handle).toBeVisible();
-  expect(
-    await handle.evaluate((element) => {
-      const bounds = element.getBoundingClientRect();
-      const canvas = document
-        .querySelector(".layout-canvas")!
-        .getBoundingClientRect();
-      const x = bounds.right - 4;
-      const y = bounds.bottom - 4;
-      return (
-        x > canvas.right &&
-        y > canvas.bottom &&
-        element.contains(document.elementFromPoint(x, y))
-      );
-    }),
-  ).toBe(true);
+  // The floating inspector is separate editor chrome. Collapse it to test
+  // hit-testing at the artwork boundary without an intentional overlay.
+  const inspector = page.getByRole("complementary", { name: /Inspector/i });
+  const collapse = inspector.getByRole("button", { name: /collapse/i });
+  if (await collapse.isVisible()) await collapse.click();
+  await expect
+    .poll(() =>
+      handle.evaluate((element) => {
+        const bounds = element.getBoundingClientRect();
+        const canvas = document
+          .querySelector(".layout-canvas")!
+          .getBoundingClientRect();
+        const x = bounds.right - 4;
+        const y = bounds.bottom - 4;
+        return (
+          x > canvas.right &&
+          y > canvas.bottom &&
+          element.contains(document.elementFromPoint(x, y))
+        );
+      }),
+    )
+    .toBe(true);
 });
