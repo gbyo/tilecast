@@ -99,7 +99,7 @@ func (s *Supervisor) discoveryIdentity(ctx context.Context, desired deployment.D
 	result, err := s.prober.Identity(probeCtx, IdentityRequest{Origin: serverURL(desired), AllowLoopback: true})
 	s.networkMu.Lock()
 	defer s.networkMu.Unlock()
-	if err == nil && result.Status == 200 && result.InstallationID != "" {
+	if err == nil && result.Status == 200 && result.Product == "tilecast" && result.InstallationID != "" {
 		s.identityCache = discoveryIdentity{installationID: result.InstallationID, organization: result.OrganizationName}
 	}
 	return s.identityCache

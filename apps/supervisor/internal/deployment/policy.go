@@ -31,6 +31,22 @@ type Policy struct {
 	// Server socket directory, these are the only host paths a managed
 	// container may mount.
 	ProxyAdminDir string
+	// ProxyHostPorts are the host ports of the managed proxy, HTTP then
+	// HTTPS. Zero means 80 and 443. Only integration tests change them; the
+	// management API cannot.
+	ProxyHostPorts [2]int
+}
+
+// ProxyPorts returns the host ports the managed proxy publishes.
+func (p Policy) ProxyPorts() (httpPort, httpsPort int) {
+	httpPort, httpsPort = p.ProxyHostPorts[0], p.ProxyHostPorts[1]
+	if httpPort == 0 {
+		httpPort = ProxyHTTPPort
+	}
+	if httpsPort == 0 {
+		httpsPort = ProxyHTTPSPort
+	}
+	return httpPort, httpsPort
 }
 
 // DefaultServerSocketDir holds only the Server socket. The management
@@ -328,7 +344,7 @@ func checkService(name string, service types.ServiceConfig, image, repository st
 		if value := service.Environment["CADDY_ADMIN"]; value == nil || *value != "unix/"+ProxyAdminSocket {
 			add("proxy admin endpoint must be its socket")
 		}
-		checkProxyPorts(service, desired, add)
+		checkProxyPorts(service, desired, policy, add)
 		return
 	}
 	if name != ServiceServer {
@@ -354,16 +370,15 @@ func checkService(name string, service types.ServiceConfig, image, repository st
 	}
 }
 
-func checkProxyPorts(service types.ServiceConfig, desired DesiredState, add func(string, ...any)) {
+func checkProxyPorts(service types.ServiceConfig, desired DesiredState, policy Policy, add func(string, ...any)) {
 	if len(service.Expose) > 0 || desired.Network == nil {
 		add("proxy publishes unexpected ports")
 		return
 	}
 	var want []string
+	httpPort, httpsPort := policy.ProxyPorts()
 	for _, address := range desired.Network.Remote.ProxyAddresses {
-		for _, port := range []int{ProxyHTTPPort, ProxyHTTPSPort} {
-			want = append(want, fmt.Sprintf("%s|%d|%d|tcp", address, port, port))
-		}
+		want = append(want, fmt.Sprintf("%s|%d|%d|tcp", address, httpPort, ProxyHTTPPort), fmt.Sprintf("%s|%d|%d|tcp", address, httpsPort, ProxyHTTPSPort))
 	}
 	var got []string
 	for _, port := range service.Ports {

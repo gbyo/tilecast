@@ -261,7 +261,7 @@ func (p *Prober) Identity(_ context.Context, request supervisor.IdentityRequest)
 	if !running {
 		return supervisor.IdentityResult{}, fmt.Errorf("connection refused")
 	}
-	return supervisor.IdentityResult{Status: 200, InstallationID: p.InstallationID, OrganizationName: "Springfield Library"}, nil
+	return supervisor.IdentityResult{Status: 200, Product: "tilecast", InstallationID: p.InstallationID, OrganizationName: "Springfield Library"}, nil
 }
 
 // Lookup resolves from Lookups.

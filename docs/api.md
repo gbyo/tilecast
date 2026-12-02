@@ -573,6 +573,30 @@ not integration, plugin, MCP, or Player APIs.
 - `PUT /api/v1/system/managed/email` requires an Owner and CSRF. It accepts
   a revision and password action, and returns a job. The password is never
   returned or recorded in audit rows.
+- `GET /api/v1/system/managed/network` returns the network settings, the
+  Studio origin, the Player origins, discovery, the measured certificate,
+  and a pending change. It never returns a tunnel token.
+- `GET /api/v1/system/managed/network/interfaces` requires an Owner. It
+  returns the host interfaces and the recommended local address.
+- `POST /api/v1/system/managed/network/plan` requires an Owner and CSRF. It
+  validates a proposal and runs the host checks without a change. It also
+  returns the passkey consequences of the new Studio origin.
+- `POST /api/v1/system/managed/network/changes` requires an Owner, CSRF,
+  and `confirm`. It returns a job. It refuses `owner_recovery_required` when
+  the new origin disables the only second factor of the acting Owner, and
+  `passkeys_acknowledgement_required` until passkey users are acknowledged.
+  A tunnel token is accepted only with `tokenAction: "replace"`.
+- `POST /api/v1/system/managed/network/transaction/confirm` requires an
+  Owner and CSRF. The browser `Origin` of the request must be the new Studio
+  origin.
+- `POST /api/v1/system/managed/network/transaction/cancel` requires an
+  Owner and CSRF. It restores the previous network settings.
+
+`GET /install.sh?network=local` writes `TILECAST_LOCAL_PLAYER_URL` into the
+Linux Player installer instead of `TILECAST_PUBLIC_URL`. It returns
+`404 local_player_url_unavailable` when the variable is not set. The request
+Host never selects the address. `GET /install-airplay.sh` accepts the same
+parameter.
 
 Mutation responses use HTTP 202. Host operations on Container return
 `409 not_managed`; a disconnected or incompatible Supervisor returns

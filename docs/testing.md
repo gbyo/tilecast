@@ -265,6 +265,17 @@ from an interrupted change. Studio Vitest covers System and guided setup.
 Run locale parity, type checking, lint, OpenAPI compatibility, generated
 contracts, and docs checks for changes to these interfaces.
 
+Phase 4 adds the network test, which must run on the Docker host. Run
+`apps/supervisor/internal/integration/run-on-docker-host.sh` with a Server
+image of the same commit. It uses Caddy's local test CA and a real Avahi
+daemon, and does not contact a public certificate authority or Cloudflare. Unit tests cover
+network validation, interface classification, the Avahi state machine,
+route classification, the transaction with confirmation, timeout,
+cancellation, rollback, and restart recovery, and token handling. The
+Server integration tests cover the network routes, Origin-based
+confirmation, and the passkey guard. Studio Vitest covers the network page
+and the wizard.
+
 A build container without Docker, systemd, or Unix socket permissions
 cannot qualify the host lifecycle. Run the real package and Docker tests
 on a Linux host, then qualify the supported VM distributions and reboot

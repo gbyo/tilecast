@@ -19,14 +19,14 @@ func TestClassifyRouteRecognizesCommonFailures(t *testing.T) {
 		err    error
 		code   string
 	}{
-		"ok":                 {result: IdentityResult{Status: 200, InstallationID: id}},
+		"ok":                 {result: IdentityResult{Status: 200, Product: "tilecast", InstallationID: id}},
 		"access login":       {result: IdentityResult{Status: 302, Location: "https://example.cloudflareaccess.com/cdn-cgi/access/login/signage.example.org"}, code: "cloudflare_access"},
 		"challenge":          {result: IdentityResult{Status: 403, Mitigated: "challenge", Server: "cloudflare"}, code: "cloudflare_challenge"},
 		"tunnel down":        {result: IdentityResult{Status: 530, Server: "cloudflare"}, code: "tunnel_no_route"},
 		"wrong origin":       {result: IdentityResult{Status: 502, Server: "cloudflare"}, code: "tunnel_bad_origin"},
 		"waf":                {result: IdentityResult{Status: 403, Server: "cloudflare"}, code: "cloudflare_blocked"},
 		"redirect":           {result: IdentityResult{Status: 301, Location: "https://other.example.org/"}, code: "redirected"},
-		"other installation": {result: IdentityResult{Status: 200, InstallationID: "00000000-0000-4000-8000-000000000000"}, code: "identity_mismatch"},
+		"other installation": {result: IdentityResult{Status: 200, Product: "tilecast", InstallationID: "00000000-0000-4000-8000-000000000000"}, code: "identity_mismatch"},
 		"other site":         {result: IdentityResult{Status: 200}, code: "not_tilecast"},
 		"not found":          {result: IdentityResult{Status: 404}, code: "http_status"},
 		"untrusted":          {err: x509.UnknownAuthorityError{}, code: "tls_invalid"},

@@ -222,7 +222,7 @@ func TestNetworkChangeRollsBackWhenTheCandidateRouteFails(t *testing.T) {
 		code   string
 	}{
 		"unreachable":        {err: errors.New("dial tcp 192.168.1.10:8080: connect: connection refused"), code: "unreachable"},
-		"other installation": {result: supervisor.IdentityResult{Status: 200, InstallationID: "11111111-2222-4333-8444-555555555555"}, code: "identity_mismatch"},
+		"other installation": {result: supervisor.IdentityResult{Status: 200, Product: "tilecast", InstallationID: "11111111-2222-4333-8444-555555555555"}, code: "identity_mismatch"},
 		"not tilecast":       {result: supervisor.IdentityResult{Status: 200}, code: "not_tilecast"},
 	}
 	for name, test := range cases {
@@ -360,7 +360,7 @@ func TestTunnelTokenStaysInTheSecretStore(t *testing.T) {
 	fixture := supervisortest.New(t)
 	running(t, fixture)
 	token := connectorToken(t, tunnelID)
-	fixture.Prober.Set("https://signage.example.org", supervisor.IdentityResult{Status: 200, InstallationID: supervisortest.InstallationID}, nil)
+	fixture.Prober.Set("https://signage.example.org", supervisor.IdentityResult{Status: 200, Product: "tilecast", InstallationID: supervisortest.InstallationID}, nil)
 	job, err := fixture.Supervisor.ChangeNetwork(supervisor.Local("test"), supervisor.NetworkChange{Revision: revision(t, fixture), Network: tunnelNetwork(), TokenAction: supervisor.TokenReplace, Token: token})
 	if err != nil {
 		t.Fatal(err)
@@ -577,7 +577,7 @@ func TestResetNetworkIsTheLocalEscapeHatch(t *testing.T) {
 	fixture := supervisortest.New(t)
 	running(t, fixture)
 	token := connectorToken(t, tunnelID)
-	fixture.Prober.Set("https://signage.example.org", supervisor.IdentityResult{Status: 200, InstallationID: supervisortest.InstallationID}, nil)
+	fixture.Prober.Set("https://signage.example.org", supervisor.IdentityResult{Status: 200, Product: "tilecast", InstallationID: supervisortest.InstallationID}, nil)
 	job, _ := fixture.Supervisor.ChangeNetwork(supervisor.Local("test"), supervisor.NetworkChange{Revision: revision(t, fixture), Network: tunnelNetwork(), TokenAction: supervisor.TokenReplace, Token: token})
 	pending := waitPhase(t, fixture, supervisor.PhaseAwaitingConfirmation)
 	_ = fixture.Supervisor.ConfirmNetwork(pending.ID, "https://signage.example.org")

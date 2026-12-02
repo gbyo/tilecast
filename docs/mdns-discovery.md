@@ -1,11 +1,18 @@
 # LAN discovery
 
-Tilecast advertises `_tilecast._tcp.local` when `TILECAST_MDNS_ENABLED=true`. TXT records contain this information:
+Tilecast Container advertises `_tilecast._tcp.local` from the Server when `TILECAST_MDNS_ENABLED=true`. TXT records contain this information:
 
 - Identity path
 - Base URL
 - API version
 - Installation ID
+
+Tilecast Managed sets `TILECAST_MDNS_ENABLED=false` in the Server. The
+Supervisor advertises the same service type and TXT keys through the Avahi
+daemon of the host, with the Avahi D-Bus API. Its base URL is the local
+Player origin, not the public Studio origin. It advertises only on the
+interface of the local address. See
+[Tilecast Managed](tilecast-managed.md#discovery).
 
 Android Player uses the standard `NsdManager` DNS-SD APIs.
 

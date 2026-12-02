@@ -1,7 +1,7 @@
 # Tilecast Managed threat model
 
 This document is the threat model of the Tilecast Supervisor. It applies to
-Phases 1 and 2 and states the controls that later phases must keep. The decision
+Phases 1 to 4 and states the controls that later phases must keep. The decision
 record is [`adr/tilecast-managed.md`](adr/tilecast-managed.md).
 
 ## Assets
@@ -15,6 +15,9 @@ record is [`adr/tilecast-managed.md`](adr/tilecast-managed.md).
 | Management socket    | `/run/tilecast/supervisor.sock`                                             | Start, stop, restart, reconcile, logs, status, and new setup codes.                                                              |
 | Setup code           | Printed once; its hash is in `/etc/tilecast/secrets/setup_code`             | Before the first Owner exists: ownership of the installation.                                                                    |
 | Release trust anchor | Compiled into the Supervisor; verified cache in `/var/lib/tilecast/release` | Choice of every image and package the Supervisor installs.                                                                       |
+| Tunnel token         | `/etc/tilecast/secrets/tunnel_token`                                        | Runs the Cloudflare tunnel: anyone with it can receive the traffic of the public hostname.                                       |
+| Proxy admin socket   | `/run/tilecast/proxy/admin.sock`                                            | Full control of the managed Caddy proxy: routes, certificates, and the published ports.                                          |
+| Studio origin        | The `network` settings of the desired state                                 | Session cookies, CSRF, passkeys, links, and the address that staff and remote Players trust.                                     |
 
 ## Trust boundaries
 
@@ -76,24 +79,34 @@ record is [`adr/tilecast-managed.md`](adr/tilecast-managed.md).
 
 A compromised Server can read its own secrets, database, and media.
 It holds its restricted Supervisor credential. It can read status, issues,
-resources, bounded logs, and job history, and request repair, restart, or
-mail relay changes. It can impersonate a Studio actor to the Supervisor.
+resources, bounded logs, job history, the network configuration, and the
+host interfaces, and request repair, restart, mail relay changes, and
+network changes. It can impersonate a Studio actor to the Supervisor.
 The Supervisor never trusts that actor for host authorization. Each request
 passes independent validation and policy. It cannot:
 
 - name an image, a digest, a repository, or a registry;
-- change network settings, install an update, start a host backup, stop the
-  installation, issue a setup code, or rotate its credential;
+- install an update, start a host backup, stop the installation, issue a
+  setup code, or rotate its credential;
+- publish plain HTTP on a public or unspecified address, choose a proxy
+  port, mount a path, or make the Supervisor contact an address that the
+  validated network settings do not name;
+- read a tunnel token back;
 - supply Compose content, a host path, a command, a unit, or a proxy
   configuration fragment;
 - read a secret through the protocol;
 - disable verification, downgrade below the TUF rollback floor, or remove
   volumes.
 
-It can cause denial of service, for example by repeated restarts. The
-restricted socket limits concurrency to four requests, separates accepted
-repairs by 30 seconds, restarts by 60 seconds, and email changes by 10 seconds,
-and allows at most 12 of these operations per hour. The limits reset on
+It can cause denial of service, for example by repeated restarts or by a
+network change that a person then fails to confirm. The restricted socket
+limits concurrency to four requests, separates accepted repairs by 30
+seconds, restarts by 60 seconds, network changes by 30 seconds, and email
+changes by 10 seconds, and allows at most 12 of these operations per hour.
+A network change that moves the Studio address commits only after a
+confirmation request through the new address, and otherwise restores the
+previous settings. The local `tilecast-admin network reset` command always
+restores local access. The limits reset on
 Supervisor restart. A single durable maintenance job runs at a time.
 
 The public Server checks Studio session credentials, `system.manage`, the
@@ -109,6 +122,24 @@ redacted, but arbitrary application output can contain sensitive data;
 only Owners can read them. TLS certificate checks and plaintext
 authentication may be explicitly relaxed by an Owner; those options
 reduce mail connection security.
+
+## Networking (Phase 4)
+
+| Threat                                                        | Control                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A network change locks the Owner out.                         | The Supervisor stores a root-only recovery record before it changes the host. A change that moves the Studio address waits up to 10 minutes for a confirmation through the new address, then restores the previous generation and token. Startup resumes a pending confirmation or restores an interrupted change. The loopback recovery binding is always published. `tilecast-admin network cancel` and `tilecast-admin network reset` need only the host. |
+| A new Studio address disables the passkeys of the only Owner. | The Server computes the relying party of the new address. It refuses the change when the acting Owner has passkeys and no authenticator app and no recovery codes. Other passkey users require an explicit acknowledgement.                                                                                                                                                                                                                                  |
+| The Server or a browser forges the confirmation.              | The Server forwards the browser `Origin` of an Owner request with a session and CSRF token. Host and forwarded headers are not used. The Supervisor commits only when the origin equals the candidate Studio origin. The confirmation proves reachability; it is not a host authorization control.                                                                                                                                                           |
+| The Supervisor becomes a network scanner or an SSRF proxy.    | A route check requests only `/api/v1/system/identity` of an origin that the validated settings produce, or of a validated host address. It sends no credentials or cookies, follows no redirects, reads at most 64 KiB, times out after 10 seconds, and refuses unspecified, multicast, link-local, and metadata addresses. Loopback is reached only for checks of this host. Plans are rate limited.                                                        |
+| Plain HTTP reaches the Internet.                              | Direct Server bindings accept only loopback, private, unique local, and shared addresses. Unspecified addresses are refused. Remote access is always HTTPS.                                                                                                                                                                                                                                                                                                  |
+| The managed proxy issues certificates for any name.           | The Caddy configuration names one host in its route and its TLS policy. On-demand TLS is never enabled. A TLS handshake for another name fails.                                                                                                                                                                                                                                                                                                              |
+| Someone reaches the Caddy admin API.                          | Caddy listens on a Unix socket in `/run/tilecast/proxy`, mode 0700, owned by root. Only the proxy container mounts it; the policy refuses it for the Server. No TCP admin address is configured or published.                                                                                                                                                                                                                                                |
+| An existing web server or another project loses its ports.    | Preflight reads the listening sockets of the host and the published ports of other containers. A port in use fails the plan. Tilecast never stops, replaces, or reconfigures another service.                                                                                                                                                                                                                                                                |
+| The tunnel token leaks.                                       | Studio sends it once over the session with CSRF. The Server forwards it and does not store it, log it, or put it in audit metadata. The Supervisor stores it as a root-only secret file and gives it to cloudflared only as `/run/secrets/tunnel_token` (mode 0400, uid 65532) with `--token-file`. It is not in an environment, a command line, a label, the state file, a job, a response, or browser storage. Tests check each place.                     |
+| The tunnel connector reaches Tilecast data.                   | cloudflared shares only the internal `tunnel` network with the Server. It has its own egress network, no published port, no mount, no capability, and no PostgreSQL, Docker, or Supervisor socket. Its metrics listen on its own loopback.                                                                                                                                                                                                                   |
+| A compromised Cloudflare account redirects the route.         | The connector token lets the Cloudflare account choose ingress rules. The account can route the hostname to any address that the connector reaches, including LAN addresses. Tilecast checks that the route answers with the installation ID before it commits, and reports the route state afterwards. Protect the Cloudflare account with multi-factor authentication. Use a dedicated tunnel for Tilecast.                                                |
+| Cloudflare Access or a bot challenge blocks Players.          | The route check recognizes Access sign-in redirects, `cf-mitigated` challenges, and Cloudflare blocks, and refuses the change with a specific message.                                                                                                                                                                                                                                                                                                       |
+| Discovery points Players at a wrong installation.             | The host advertises only the local Player origin and the installation ID, on one interface. Players verify the installation identity before they send a credential. Discovery is optional and Manual entry always works.                                                                                                                                                                                                                                     |
 
 ## Residual risks
 
@@ -126,3 +157,10 @@ reduce mail connection security.
   its digest.
 - `tilecast-admin` group members can issue a setup code and therefore claim
   an installation before its first Owner exists.
+- Behind the managed proxy, a tunnel, or an external proxy, the Server sees
+  the proxy as the client address. Login and pairing rate limits then count
+  all remote clients together. Tilecast does not trust forwarded headers for
+  client addresses.
+- A plain HTTP local address carries Player traffic and, in local-only mode,
+  Studio sign-in without TLS. It is limited to private addresses; a hostile
+  device on the same network can still read it.

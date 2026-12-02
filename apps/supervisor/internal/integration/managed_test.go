@@ -46,6 +46,13 @@ import (
 // change. Release inventories approve later digests.
 const postgresImage = "docker.io/library/postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73"
 
+// proxyImage and tunnelImage are the approved Caddy and cloudflared digests
+// of deploy/managed/release.json.
+const (
+	proxyImage  = "docker.io/library/caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0"
+	tunnelImage = "docker.io/cloudflare/cloudflared:2026.11.2@sha256:55c7e3e8d89d5e8d20b75a82f3602cbf98e06db406e73e282073cfdc5a9a3af6"
+)
+
 type harness struct {
 	t          *testing.T
 	ctx        context.Context
@@ -56,6 +63,9 @@ type harness struct {
 	manager    *jobs.Manager
 	desired    deployment.DesiredState
 	secrets    *secrets.Store
+	// setupCode is the first-run code of the Server.
+	setupCode string
+	root      string
 }
 
 func TestManagedLifecycleOnDocker(t *testing.T) {
@@ -267,11 +277,11 @@ func newHarness(t *testing.T, ctx context.Context, docker *client.Client, server
 			t.Fatal(err)
 		}
 	}
-	_, setupCode, err := setupcode.Issue(time.Now())
+	code, setupDocument, err := setupcode.Issue(time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := secretStore.Put(secrets.SetupCode, setupCode); err != nil {
+	if err := secretStore.Put(secrets.SetupCode, setupDocument); err != nil {
 		t.Fatal(err)
 	}
 	suffix := make([]byte, 4)
@@ -282,10 +292,8 @@ func newHarness(t *testing.T, ctx context.Context, docker *client.Client, server
 		ProjectName:   "tcit-" + hex.EncodeToString(suffix),
 		Channel:       deployment.ChannelStable,
 		ServerVersion: "0.0.1",
-		Images:        deployment.Images{Server: serverImage, Postgres: postgresImage},
-		PublicURL:     fmt.Sprintf("http://127.0.0.1:%d", port),
-		Bindings:      []deployment.Binding{{Address: "127.0.0.1", Port: port}},
-	}
+		Images:        deployment.Images{Server: serverImage, Postgres: postgresImage, Proxy: proxyImage, Tunnel: tunnelImage},
+	}.WithNetwork(deployment.Network{RecoveryPort: port, Remote: deployment.RemoteAccess{Mode: deployment.RemoteNone}})
 	if _, _, err := store.Initialize("managed"); err != nil {
 		t.Fatal(err)
 	}
@@ -309,7 +317,7 @@ func newHarness(t *testing.T, ctx context.Context, docker *client.Client, server
 		secretStore.Close()
 		engine.Close()
 	})
-	return &harness{t: t, ctx: ctx, docker: docker, engine: engine, store: store, supervisor: service, manager: manager, desired: desired, secrets: secretStore}
+	return &harness{t: t, ctx: ctx, docker: docker, engine: engine, store: store, supervisor: service, manager: manager, desired: desired, secrets: secretStore, setupCode: code, root: root}
 }
 
 func (h *harness) run(t *testing.T, start func() (state.Job, error)) state.Job {
@@ -423,7 +431,7 @@ func cleanupProject(t *testing.T, docker *client.Client, engine *runtime.Engine,
 	for _, network := range networks.Items {
 		_, _ = docker.NetworkRemove(ctx, network.ID, client.NetworkRemoveOptions{})
 	}
-	for _, volume := range []string{project + "_postgres_data", project + "_tilecast_data"} {
+	for _, volume := range []string{project + "_postgres_data", project + "_tilecast_data", project + "_caddy_data", project + "_caddy_config"} {
 		if _, err := docker.VolumeRemove(ctx, volume, client.VolumeRemoveOptions{Force: true}); err != nil {
 			t.Logf("remove volume %s: %v", volume, err)
 		}

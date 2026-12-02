@@ -588,7 +588,7 @@ func (s *Supervisor) loopbackIdentity(ctx context.Context, desired deployment.De
 	probeCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	result, err := s.prober.Identity(probeCtx, IdentityRequest{Origin: serverURL(desired), AllowLoopback: true})
-	if err != nil || result.Status != 200 {
+	if err != nil || result.Status != 200 || result.Product != "tilecast" {
 		return ""
 	}
 	return result.InstallationID
@@ -618,7 +618,7 @@ func (s *Supervisor) verifyRoutes(ctx context.Context, desired deployment.Desire
 		routes = append(routes,
 			route{"route-proxy", network.StudioOrigin(), IdentityRequest{
 				Origin: network.StudioOrigin(),
-				Dial:   netip.AddrPortFrom(netip.MustParseAddr(network.Remote.ProxyAddresses[0]), deployment.ProxyHTTPSPort).String(),
+				Dial:   netip.AddrPortFrom(netip.MustParseAddr(network.Remote.ProxyAddresses[0]), uint16(s.proxyHTTPSPort())).String(),
 			}, true},
 			// Many routers do not loop a public address back to the LAN,
 			// so a failure here is a warning. The confirmation from the new
@@ -694,7 +694,7 @@ func (s *Supervisor) certificate(ctx context.Context, network deployment.Network
 	}
 	request := IdentityRequest{Origin: network.StudioOrigin()}
 	if network.Remote.Mode == deployment.RemoteManagedHTTPS {
-		request.Dial = netip.AddrPortFrom(netip.MustParseAddr(network.Remote.ProxyAddresses[0]), deployment.ProxyHTTPSPort).String()
+		request.Dial = netip.AddrPortFrom(netip.MustParseAddr(network.Remote.ProxyAddresses[0]), uint16(s.proxyHTTPSPort())).String()
 	}
 	probeCtx, cancel := context.WithTimeout(ctx, probeTimeout)
 	result, err := s.prober.Identity(probeCtx, request)

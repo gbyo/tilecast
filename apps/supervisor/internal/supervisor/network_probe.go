@@ -35,7 +35,9 @@ type IdentityRequest struct {
 // IdentityResult is what the route answered. It never contains response
 // bodies other than the parsed identity fields.
 type IdentityResult struct {
-	Status           int
+	Status int
+	// Product is "tilecast" for a Tilecast Server.
+	Product          string
 	InstallationID   string
 	OrganizationName string
 	// Location is the redirect target of a 3xx answer. Redirects are
@@ -60,18 +62,20 @@ type Prober interface {
 // SetProber replaces the network prober. Tests use it.
 func (s *Supervisor) SetProber(prober Prober) { s.prober = prober }
 
-// SetTLSRoots replaces the roots that verify HTTPS routes. Integration
-// tests use a test certificate authority. Production uses the system
-// roots; certificate verification is never disabled.
-func (s *Supervisor) SetTLSRoots(roots *x509.CertPool) {
-	if prober, ok := s.prober.(*hostProber); ok {
-		prober.roots = roots
-	}
+func (s *Supervisor) proxyHTTPSPort() int {
+	_, port := s.policy.ProxyPorts()
+	return port
 }
+
+// HostProber returns the production prober. roots, when not nil, returns
+// the certificate authorities that verify HTTPS routes; integration tests
+// use it for a test certificate authority. Without it the system roots
+// apply. Certificate verification is never disabled.
+func HostProber(roots func() *x509.CertPool) Prober { return &hostProber{roots: roots} }
 
 // hostProber is the production prober.
 type hostProber struct {
-	roots *x509.CertPool
+	roots func() *x509.CertPool
 }
 
 const (
@@ -115,7 +119,7 @@ func (p *hostProber) Identity(ctx context.Context, request IdentityRequest) (Ide
 		Proxy:               nil,
 		DisableKeepAlives:   true,
 		TLSHandshakeTimeout: 5 * time.Second,
-		TLSClientConfig:     &tls.Config{RootCAs: p.roots, MinVersion: tls.VersionTLS12},
+		TLSClientConfig:     &tls.Config{RootCAs: p.rootPool(), MinVersion: tls.VersionTLS12},
 		DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
 			if request.Dial != "" {
 				address = request.Dial
@@ -152,17 +156,26 @@ func (p *hostProber) Identity(ctx context.Context, request IdentityRequest) (Ide
 	if response.StatusCode == http.StatusOK {
 		var envelope struct {
 			Data struct {
+				Product          string `json:"product"`
 				InstallationID   string `json:"installationId"`
 				OrganizationName string `json:"organizationName"`
 			} `json:"data"`
 		}
 		if json.NewDecoder(io.LimitReader(response.Body, probeMaxBytes)).Decode(&envelope) == nil {
+			result.Product = envelope.Data.Product
 			result.InstallationID = envelope.Data.InstallationID
 			result.OrganizationName = envelope.Data.OrganizationName
 		}
 	}
 	_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, probeMaxBytes))
 	return result, nil
+}
+
+func (p *hostProber) rootPool() *x509.CertPool {
+	if p.roots == nil {
+		return nil
+	}
+	return p.roots()
 }
 
 func (p *hostProber) Lookup(ctx context.Context, host string) ([]netip.Addr, error) {
@@ -218,7 +231,9 @@ type RouteFailure struct {
 func (f *RouteFailure) Error() string { return f.Detail }
 
 // classifyRoute turns a probe result into a failure with a stable code,
-// or nil when the route reached this installation.
+// or nil when the route reached this installation. installationID is the
+// ID the Server reports through loopback. It is empty until first-run
+// setup; a route then must lead to a Tilecast Server without an ID either.
 func classifyRoute(name string, result IdentityResult, err error, installationID string) *RouteFailure {
 	if err != nil {
 		var certErr *tls.CertificateVerificationError
@@ -256,9 +271,9 @@ func classifyRoute(name string, result IdentityResult, err error, installationID
 		return &RouteFailure{"cloudflare_blocked", fmt.Sprintf("Cloudflare blocks requests to %s. Check WAF, bot, and Access rules for Tilecast.", name)}
 	case result.Status != http.StatusOK:
 		return &RouteFailure{"http_status", fmt.Sprintf("%s answered HTTP %d instead of Tilecast.", name, result.Status)}
-	case result.InstallationID == "":
+	case result.Product != "tilecast":
 		return &RouteFailure{"not_tilecast", fmt.Sprintf("%s answered, but not as Tilecast.", name)}
-	case installationID != "" && result.InstallationID != installationID:
+	case result.InstallationID != installationID:
 		return &RouteFailure{"identity_mismatch", fmt.Sprintf("%s leads to a different Tilecast installation.", name)}
 	}
 	return nil

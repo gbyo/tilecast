@@ -131,10 +131,11 @@ func applyNetwork(project *types.Project, desired DesiredState, secrets *Secrets
 		}
 		proxy := project.Services[ServiceProxy]
 		proxy.Ports = nil
+		httpPort, httpsPort := policy.ProxyPorts()
 		for _, address := range desired.Network.Remote.ProxyAddresses {
-			for _, port := range []int{ProxyHTTPPort, ProxyHTTPSPort} {
+			for _, port := range [][2]int{{httpPort, ProxyHTTPPort}, {httpsPort, ProxyHTTPSPort}} {
 				proxy.Ports = append(proxy.Ports, types.ServicePortConfig{
-					Mode: "ingress", HostIP: address, Target: uint32(port), Published: strconv.Itoa(port), Protocol: "tcp",
+					Mode: "ingress", HostIP: address, Target: uint32(port[1]), Published: strconv.Itoa(port[0]), Protocol: "tcp",
 				})
 			}
 		}

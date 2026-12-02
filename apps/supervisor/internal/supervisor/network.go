@@ -423,7 +423,8 @@ func (s *Supervisor) preflight(ctx context.Context, current, next deployment.Des
 	}
 	if currentNetwork, _ := current.EffectiveNetwork(); currentNetwork.Remote.Mode == deployment.RemoteManagedHTTPS {
 		for _, address := range currentNetwork.Remote.ProxyAddresses {
-			for _, port := range []int{deployment.ProxyHTTPPort, deployment.ProxyHTTPSPort} {
+			httpPort, httpsPort := s.policy.ProxyPorts()
+			for _, port := range []int{httpPort, httpsPort} {
 				owned[netip.AddrPortFrom(netip.MustParseAddr(address), uint16(port)).String()] = true
 			}
 		}
@@ -437,8 +438,9 @@ func (s *Supervisor) preflight(ctx context.Context, current, next deployment.Des
 		ports = append(ports, wanted{binding.Address, binding.Port})
 	}
 	if network.Remote.Mode == deployment.RemoteManagedHTTPS {
+		httpPort, httpsPort := s.policy.ProxyPorts()
 		for _, address := range network.Remote.ProxyAddresses {
-			ports = append(ports, wanted{address, deployment.ProxyHTTPPort}, wanted{address, deployment.ProxyHTTPSPort})
+			ports = append(ports, wanted{address, httpPort}, wanted{address, httpsPort})
 		}
 	}
 	published, publishedErr := s.engine.PublishedPorts(ctx, current.ProjectName)
