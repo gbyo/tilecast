@@ -1,11 +1,12 @@
 //! Fetching an object from an ordered list of sources (docs/tilecast-edge.md §9.2).
 //!
-//! For each source in order: open at the partial's offset; if the source
-//! answered with the whole object, restart the partial from zero; stream into
-//! the partial; commit (full verification). On a transient failure the
-//! partial is kept and the next source resumes it, because the identity is
-//! the digest, not the source. On an integrity failure the partial is
-//! deleted, the source is reported, and the next source starts from zero.
+//! Verify a complete partial before opening any source. For each source in
+//! order: open at the partial's offset; if the source answered with the whole
+//! object, restart the partial from zero; stream into the partial; commit
+//! (full verification). On a transient failure an incomplete partial is kept
+//! and the next source resumes it, because the identity is the digest, not the
+//! source. On an integrity failure the partial is deleted, the source is
+//! reported, and the next source starts from zero.
 //! The caller decides source order.
 
 use std::sync::Arc;
@@ -87,8 +88,43 @@ impl Fetcher {
         else {
             return self.store.stat(&request.digest).await?.ok_or(FetchError::Exhausted);
         };
+        let mut sources = sources.iter();
         let mut last_source = String::from("none");
-        for source in sources {
+        loop {
+            // A crash or cancellation can leave all the bytes on disk without
+            // committing them. A Range starting at EOF cannot resume anything.
+            // Verify those bytes locally rather than opening a source at EOF.
+            if session.offset() == request.size_bytes {
+                session.set_completed_source(SourceKind::Local);
+                match session.commit().await {
+                    Ok(record) => return Ok(record),
+                    Err(CasError::SizeMismatch { .. } | CasError::DigestMismatch { .. }) => {
+                        tracing::warn!(
+                            component = "cas",
+                            event = "integrity_failure",
+                            sha256 = %request.digest.short(),
+                            source_kind = "local",
+                            source = "partial"
+                        );
+                        // Commit removed the corrupt partial; retry from zero.
+                        // No source can provide a different zero-length object.
+                        if sources.as_slice().is_empty() || request.size_bytes == 0 {
+                            return Err(FetchError::Exhausted);
+                        }
+                        session = match self
+                            .store
+                            .begin_write(request.digest, request.size_bytes, request.meta.clone())
+                            .await?
+                        {
+                            Some(session) => session,
+                            None => return self.store.stat(&request.digest).await?.ok_or(FetchError::Exhausted),
+                        };
+                        continue;
+                    }
+                    Err(error) => return Err(error.into()),
+                }
+            }
+            let Some(source) = sources.next() else { break };
             let started = Instant::now();
             let offset = session.offset();
             last_source = source.label();
@@ -109,14 +145,19 @@ impl Fetcher {
                     let received = self.pump(&mut session, stream.body).await;
                     let bytes = session.offset().saturating_sub(stream.start);
                     match received {
-                        Err(PumpError::Source(error)) => (classify(&error), bytes),
+                        Err(PumpError::Source(error)) if session.offset() < request.size_bytes => {
+                            (classify(&error), bytes)
+                        }
                         Err(PumpError::Store(CasError::TooLarge { .. })) => {
                             session.restart()?;
                             (AttemptOutcome::IntegrityFailure, bytes)
                         }
                         Err(PumpError::Store(error)) => return Err(error.into()),
                         Ok(()) if session.offset() < request.size_bytes => (AttemptOutcome::Transient, bytes),
-                        Ok(()) => {
+                        // A transport error after the last byte cannot prevent
+                        // verifying a complete object. Oversized and store
+                        // failures above still fail closed.
+                        Ok(()) | Err(PumpError::Source(_)) => {
                             session.set_completed_source(source.kind());
                             match session.commit().await {
                                 Ok(record) => {

@@ -90,6 +90,7 @@ stage() {
     --bin-dir "$CARGO_TARGET_DIR/release" --renderer /cache/renderer/tilecast-renderer-wpe \
     --web-renderer /cache/web-renderer/tilecast-web-renderer-wpe \
     --session-bridge /cache/bridge/tilecast-session-bridge \
+    --wayland-connector /cache/bridge/tilecast-wayland-connector \
     --gst-plugin-dir /cache/renderer/gstreamer-1.0 --runtime-dir /cache/runtime --sbom "$1" \
     --uxplay-dir /cache/uxplay-out \
     --updater-compatibility-file "$release/updater-compatibility.txt" \

@@ -12,7 +12,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/modelcontextprotocol/go-sdk/jsonschema"
+	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/spf13/cobra"
 
@@ -73,11 +73,13 @@ func runMCP(cmd *cobra.Command, env *environment) error {
 	if err != nil {
 		return err
 	}
-	server := mcp.NewServer("tilecast", Version, nil)
-	server.AddTools(buildMCPTools(&mcpBackend{transport: transport}, documents, readOnly)...)
+	server := mcp.NewServer(&mcp.Implementation{Name: "tilecast", Version: Version}, nil)
+	for _, tool := range buildMCPTools(&mcpBackend{transport: transport}, documents, readOnly) {
+		mcp.AddTool(server, tool.Tool, tool.handler)
+	}
 	// Frame traffic stays off stderr: only errors surface there, so MCP
 	// clients never mistake logging for protocol.
-	if err := server.Run(context.Background(), mcp.NewStdioTransport()); err != nil {
+	if err := server.Run(context.Background(), &mcp.StdioTransport{}); err != nil {
 		return fmt.Errorf("mcp server: %w", err)
 	}
 	return nil
@@ -1126,13 +1128,18 @@ func mcpInteger(value any) (int, bool) {
 	}
 }
 
+type registeredMCPTool struct {
+	Tool    *mcp.Tool
+	handler mcp.ToolHandlerFor[map[string]any, any]
+}
+
 // buildMCPTools converts definitions to SDK tools, enforcing required
 // arguments and the explicit confirm gate for sensitive classes.
 // readOnly drops everything outside the read class.
-func buildMCPTools(backend *mcpBackend, documents []automationDoc, readOnly bool) []*mcp.ServerTool {
+func buildMCPTools(backend *mcpBackend, documents []automationDoc, readOnly bool) []registeredMCPTool {
 	defs := append([]mcpToolDef{}, coreMCPTools()...)
 	defs = append(defs, pluginMCPTools(documents)...)
-	tools := []*mcp.ServerTool{}
+	tools := []registeredMCPTool{}
 	for _, def := range defs {
 		def := def
 		if readOnly && !def.readClass() {
@@ -1167,34 +1174,34 @@ func buildMCPTools(backend *mcpBackend, documents []automationDoc, readOnly bool
 			addParam(mcpParam{name: "confirm", description: "Pass true to run this " + def.risk + " action", required: true, schemaType: "boolean"})
 		}
 		description := def.description + " (risk: " + def.risk + ")"
-		handler := func(ctx context.Context, _ *mcp.ServerSession, params *mcp.CallToolParamsFor[map[string]any]) (*mcp.CallToolResultFor[struct{}], error) {
-			args := params.Arguments
+		handler := func(ctx context.Context, _ *mcp.CallToolRequest, args map[string]any) (*mcp.CallToolResult, any, error) {
 			if args == nil {
 				args = map[string]any{}
 			}
 			for _, param := range def.params {
 				if param.required && strArg(args, param.name) == "" && param.name != "document" && param.name != "values" && param.name != "scopes" {
-					return nil, fmt.Errorf("tool needs %q", param.name)
+					return nil, nil, fmt.Errorf("tool needs %q", param.name)
 				}
 			}
 			if def.needsConfirm() && !boolArg(args, "confirm") {
-				return nil, fmt.Errorf("tool %q is %s: pass confirm=true to run it", def.name, def.risk)
+				return nil, nil, fmt.Errorf("tool %q is %s: pass confirm=true to run it", def.name, def.risk)
 			}
 			result, err := def.run(backend, ctx, args)
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			raw, err := json.MarshalIndent(result, "", "  ")
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
-			return &mcp.CallToolResultFor[struct{}]{
+			return &mcp.CallToolResult{
 				Content: []mcp.Content{&mcp.TextContent{Text: string(raw)}},
-			}, nil
+			}, nil, nil
 		}
-		tool := mcp.NewServerTool(def.name, description, handler)
-		tool.Tool.InputSchema = schema
-		tools = append(tools, tool)
+		tools = append(tools, registeredMCPTool{
+			Tool:    &mcp.Tool{Name: def.name, Description: description, InputSchema: schema},
+			handler: handler,
+		})
 	}
 	return tools
 }
