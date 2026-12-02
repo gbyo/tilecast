@@ -381,8 +381,11 @@ Choose the component that matches the content and task:
 
 Use the generated Base UI components for portal, focus, dismissal, and motion
 behavior. Do not recreate those contracts with page CSS or a custom overlay
-shell. Keep controlled detail payloads mounted through the exit transition and
-clear them after `onOpenChangeComplete(false)`. Test nested menus and Selects in
+shell. Shared Dialog and AlertDialog geometry follows the visible viewport when
+a software keyboard covers part of the layout viewport, without overriding
+pinch zoom. Overlay transitions honor either the OS reduced-motion preference
+or the Studio preference. Keep controlled detail payloads mounted through the
+exit transition and clear them after `onOpenChangeComplete(false)`. Test nested menus and Selects in
 the browser when an overlay workflow changes.
 
 #### Authoring workspaces
@@ -622,6 +625,10 @@ command set once. Dropdown and context menus may present that set differently
 according to the interaction surface. Both consume `StudioActionGroup[]`;
 plugins import that model and both components from `@tilecast/studio`.
 Keep the visible menu for important object actions. The context menu is supplemental.
+Phone-width touch and touch-only devices use the swipeable action drawer;
+wider hybrid devices with a precise hovering pointer use an anchored menu
+with coarse-pointer-sized targets. Menu labels wrap instead of clipping, and
+menus respect the available collision width.
 
 Context menus hide disabled and unavailable commands. Visible menus can keep
 meaningful disabled commands for discoverability. Shortcut hints appear only in
