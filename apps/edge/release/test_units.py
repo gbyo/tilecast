@@ -11,8 +11,11 @@ import re
 import unittest
 
 UNITS = Path(__file__).resolve().parents[1] / "packaging" / "systemd"
+DESKTOP = UNITS.parent / "desktop"
+DESKTOP_RENDERER = DESKTOP / "tilecast-renderer.service"
 WPE_UNITS = (
     "tilecast-renderer.service",
+    DESKTOP_RENDERER,
     "tilecast-renderer-selftest.service",
     "tilecast-web-renderer.service",
     "tilecast-renderer-probe.service",
@@ -20,8 +23,8 @@ WPE_UNITS = (
 STATE = "/var/lib/tilecast-edge"
 
 
-def parse(name):
-    """{key: [values]} of a unit's [Service] section, repeated keys kept."""
+def parse(name, selected="Service"):
+    """{key: [values]} of one unit section, repeated keys kept."""
     values = {}
     section = None
     for raw in (UNITS / name).read_text().splitlines():
@@ -31,7 +34,7 @@ def parse(name):
         if line.startswith("["):
             section = line
             continue
-        if section == "[Service]" and "=" in line:
+        if section == f"[{selected}]" and "=" in line:
             key, value = line.split("=", 1)
             values.setdefault(key, []).append(value)
     return values
@@ -51,7 +54,7 @@ def cache_directories(service):
 
 class SandboxTests(unittest.TestCase):
     def test_no_unit_disables_the_webkit_sandbox(self):
-        for path in UNITS.glob("*.service"):
+        for path in (*UNITS.glob("*.service"), *DESKTOP.glob("*.service")):
             directives = [l for l in path.read_text().splitlines() if not l.lstrip().startswith("#")]
             self.assertNotIn("WEBKIT_DISABLE_SANDBOX", "\n".join(directives), path.name)
 
@@ -91,7 +94,7 @@ class SandboxTests(unittest.TestCase):
 
 class HomeTests(unittest.TestCase):
     def test_renderer_homes_never_resolve_into_the_hidden_state_directory(self):
-        for name in ("tilecast-renderer.service", "tilecast-renderer-selftest.service"):
+        for name in ("tilecast-renderer.service", DESKTOP_RENDERER, "tilecast-renderer-selftest.service"):
             service = parse(name)
             env = environment(service)
             roots = cache_directories(service)
@@ -110,6 +113,37 @@ class HomeTests(unittest.TestCase):
         self.assertIn("tilecast-web", service["StateDirectory"])
         sysusers = (UNITS.parent / "sysusers.d" / "tilecast-edge.conf").read_text()
         self.assertRegex(sysusers, r"(?m)^u tilecast-web - \"[^\"]*\" /var/lib/tilecast-web ")
+
+
+class DesktopUnitsTests(unittest.TestCase):
+    def test_renderer_waits_for_its_socket_under_the_existing_state_isolation(self):
+        unit = parse(DESKTOP_RENDERER, "Unit")
+        desktop = parse(DESKTOP_RENDERER)
+        direct = parse("tilecast-renderer.service")
+        self.assertEqual(unit["BindsTo"], ["tilecast-renderer.socket"])
+        self.assertNotRegex(DESKTOP_RENDERER.read_text(), r"getty@|display-manager\.service|--platform=drm")
+        self.assertNotIn("StandardInput", desktop)
+        self.assertFalse(any(key.startswith("TTY") for key in desktop))
+        for key in ("User", "Group", "TemporaryFileSystem", "UMask", "RestrictAddressFamilies"):
+            self.assertEqual(desktop[key], direct[key], key)
+        self.assertTrue(set(direct["InaccessiblePaths"]) <= set(desktop["InaccessiblePaths"]))
+        self.assertIn("--platform=wayland", desktop["ExecStart"][0])
+        self.assertIn("--desktop-uid=${TILECAST_DESKTOP_UID}", desktop["ExecStart"][0])
+        self.assertEqual(desktop["EnvironmentFile"], ["/etc/tilecast-edge/desktop-session.conf"])
+
+    def test_socket_and_user_connector_follow_their_own_managers(self):
+        endpoint = DESKTOP / "tilecast-renderer.socket"
+        listener = parse(endpoint, "Socket")
+        self.assertEqual(parse(endpoint, "Unit")["ConditionPathExists"], ["/etc/tilecast-edge/desktop-session.conf"])
+        self.assertEqual(listener["ListenSequentialPacket"], ["/run/tilecast-edge-desktop/wayland.sock"])
+        self.assertEqual(listener["FileDescriptorName"], ["wayland-session"])
+        self.assertEqual(listener["SocketMode"], ["0600"])
+        self.assertEqual(listener["RemoveOnStop"], ["yes"])
+        self.assertNotIn("SocketUser", listener)
+        connector = DESKTOP / "tilecast-wayland-connector.service"
+        self.assertEqual(parse(connector, "Unit")["PartOf"], ["graphical-session.target"])
+        self.assertEqual(parse(connector, "Install")["WantedBy"], ["graphical-session.target"])
+        self.assertEqual(parse(connector)["ExecStart"], ["/opt/tilecast-edge/current/bin/tilecast-wayland-connector"])
 
 
 class PresentationNetworkHelperTests(unittest.TestCase):

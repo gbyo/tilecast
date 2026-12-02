@@ -95,6 +95,11 @@ A manifest without `playerFamily` is `android`, `electron-linux` or `windows`
 by its platform. Version codes must increase within one family and
 architecture.
 
+Screen inventory keeps the reported Player family, including identifiers
+this Server does not yet support for deployments. Only a missing family
+uses the historical platform fallback. A newer Linux Player with its own
+family is ineligible for Legacy and Edge releases.
+
 ### Version ordering
 
 The version code of a coordinated release is `(MAJOR * 1000000 + MINOR * 1000 +
@@ -248,6 +253,12 @@ Studio cannot disconnect that override.
 
 ## Unpaired Edge provisioning
 
+Studio reads `GET /api/v1/install/edge` to get the effective public Server
+URL and the latest installable release of each architecture. It links to
+the existing release library when the account has `player.releases`.
+Reports from a connected screen identify its current Player family.
+Migration acceptance remains in the local migrator's attempt record.
+
 The public Linux provisioning API uses the release cache and the installation
 rate limit. Ask for `GET /api/v1/install/edge/latest/{architecture}` with
 `x86_64` or `aarch64`. The Server selects the latest cached and verified
@@ -268,6 +279,13 @@ Server public URL, the Tilecast release public key, and the release's Debian
 runtime package list. The local root key override is the only alternative
 key for bootstrap. See the [migration threat review](tilecast-edge-migration-threat-review.md)
 and the [installation guide](../apps/docs/src/content/docs/edge/install.mdx).
+
+Studio offers bootstrap commands only for HTTPS origins. For supported local
+HTTP origins, use a separately authenticated script or the signed release-file
+procedure. For other HTTP origins, including IPv6 literals, configure HTTPS.
+During migration, Studio uses the reported CPU architecture or requires the
+operator to confirm it on the host. A cached release for a different
+architecture does not enable the migration command.
 
 ## Deployment preflight and creation
 

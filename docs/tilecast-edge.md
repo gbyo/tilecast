@@ -343,6 +343,7 @@ Stream-backed video has reduced offline guarantees: offline, its reads fail type
 
 - WPE WebKit 2.54 or later, through WPEPlatform only. No Cog, libwpe or WPEBackend-fdo in Tilecast code. The private WPE WebKit build links `libwpe-1.0.so.1` itself, so the release carries that library ([`records/edge/0.2.1-sandbox-review.md`](records/edge/0.2.1-sandbox-review.md) §2).
 - Platforms: `drm` on dedicated signage (no compositor), `wayland` on development machines and existing kiosk compositors, `headless` in CI.
+- The [desktop-session design](tilecast-edge-desktop.md) specifies the proposed packaged Wayland profile and its qualification gates.
 - A small C11/GLib host. Native coordination stays in Player Core. Presentation execution stays in Player Runtime.
 
 ### 10.2 Trusted runtime
