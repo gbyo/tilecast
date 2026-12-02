@@ -53,7 +53,11 @@
         "on": "Vérification en deux étapes sur",
         "required": "Vérification en deux étapes requise, pas encore inscrit",
         "off": "Pas de vérification en deux étapes"
-      }
+      },
+      "search": "Rechercher des utilisateurs",
+      "allRoles": "Tous les rôles",
+      "allStatuses": "Tous les statuts",
+      "noMatches": "Aucun utilisateur ne correspond à ces filtres."
     },
     "editDialog": {
       "title": "Modifier {{name}}",

@@ -1,8 +1,8 @@
 # Tilecast Edge desktop-session profile design
 
-Status: proposed architecture. The packaged direct-display profile remains
-the default. The existing development Wayland renderer does not qualify a
-packaged desktop session.
+Status: experimental implementation. The packaged direct-display profile remains
+the recommended default. Test-signed software evidence does not qualify physical
+compositors or a stock signed release. See the [release gates](tilecast-edge-desktop-release-checklist.md).
 
 ## Profile and ownership
 
@@ -125,10 +125,15 @@ acceptance gates.
 
 ### Signed unit files
 
-The release stores the desktop renderer, handoff socket, and user connector
-units under `share/tilecast/desktop/`. The direct-display renderer stays
-under `packaging/systemd/`. If the manifest carries desktop units, it must
-list all three fixed paths and the executable connector. The verifier bounds
+The release stores the desktop renderer, user connector, and the playback
+handoff units under `share/tilecast/desktop/`. The preflight service and
+socket are a separate optional pair under `share/tilecast/desktop-probe/`.
+This keeps signed intermediate development builds readable by the earlier
+three-unit verifier: the probe files are inert release data to that helper.
+The direct-display renderer stays under `packaging/systemd/`. If the manifest
+carries desktop units, it must list the original complete playback set and
+the executable connector; if it carries either probe unit, it must carry both.
+The verifier bounds
 the unit files and requires mode `0644`. Existing installers leave the
 desktop units in the signed release tree. The desktop installer must select
 the renderer source explicitly before it installs the canonical system unit.
@@ -136,25 +141,79 @@ the renderer source explicitly before it installs the canonical system unit.
 The shared release installer accepts the local profile only from a
 root-owned `0600` file without links. It checks that the root-owned socket
 UID drop-in matches the same profile. Both the candidate and the rollback
-release must carry the complete set of signed desktop units. An installed
+release must carry the complete signed playback set. Explicit preparation
+and preflight require the additional signed probe pair; older manually
+provisioned desktop profiles do not automatically acquire a probe socket.
+An installed
 desktop socket with missing local configuration blocks activation and keeps
-the current renderer unit in place.
+the current renderer unit in place. If local profile validation prevents
+rollback, the guard retains its intent and keeps the daemon and website
+helper available without admitting an incompatible renderer. Restore the
+local profile to resume the signed rollback.
+
+`tilecast-edge-migrate prepare-desktop` records an administrator's explicit
+local account and seat choice after the release is verified. It applies
+only the desktop units from that release and refuses unrelated files at
+their fixed destinations. It refuses to change the profile of an accepted
+or running Edge installation. The selector and socket ownership files
+have root-owned parents. Provisioning writes the socket ownership files
+before it commits the selector. A retry for the same profile can finish
+the unit copies. Neither preparation nor a probe enables a playback unit.
 
 The socket uses mode `0600` in a directory owned by the system manager.
 Local provisioning must set its `SocketUser` to the selected UID in a
 root-owned drop-in. The renderer reads that UID and the seat from
 `/etc/tilecast-edge/desktop-session.conf`, under the same local provisioning
 authority. The connector's user unit stops with `graphical-session.target`.
-Only the selected user should enable it. A missing compositor does not
-activate the renderer. A rejected offer closes the connector lease so a
+The installer creates a root-owned graphical-session target link and a
+fixed ConditionUser drop-in for the selected UID; it neither edits a user
+home nor changes lingering. The connector is inert unless the playback
+socket is enabled or the transient probe endpoint exists. A missing
+compositor does not activate the renderer. A rejected offer closes the connector lease so a
 later attempt can obtain a fresh connection.
 
-The renderer's `--probe-wayland` option uses the same authorized socket
-handoff. It connects to WPEPlatform and reports the number of outputs the
-compositor exposes. It requires the same live lease and unlocked session
-as the production renderer. The probe opens no window, starts no WebKit
-page, and provides no presentation evidence. The migrator still needs the
-offline playback self-test and fresh evidence during settlement.
+The renderer's `--probe-wayland` option uses the same handoff checks. A
+separate signed task unit starts it with a short timeout and a private
+report. The system manager listens at the fixed
+`/run/tilecast-edge-desktop/probe.sock` address for this task. A second
+root-owned socket drop-in assigns the same local UID. The connector first
+tries the playback socket, then the probe socket. The renderer checks the
+expected path and socket activation descriptor name for its role. An
+operator can check a prepared profile while Legacy keeps its display and
+credential. `tilecast-edge-migrate check-desktop` can start the signed
+connector in the selected account's existing user manager. It leaves an
+already active connector running. A compositor-managed connector can supply the
+same handoff when the graphical session has no user manager. The probe
+socket and task have no boot enablement and no
+dependency on the daemon, remote website renderer, display manager or
+console. The probe opens no window and starts no WebKit page. Its report
+counts the outputs that WPEPlatform sees and confirms that the compositor
+advertises `presentation-time`. The migrator still needs the offline
+playback self-test and fresh evidence during settlement.
+
+### Explicit installation and migration
+
+The signed migrator accepts `clean-install --desktop USER` and
+`migrate --kiosk LEGACY --desktop USER` with an optional `--seat`
+(default `seat0`). The Server bootstrap passes the same explicit flags
+through only if the verified release supports them. Never combine
+`--desktop` with `--take-display` or a direct backend. Dedicated
+DRM remains the default. The profile is not an automatic desktop
+detection or a fallback. Legacy rollback requires the existing kiosk
+user manager to have lingering enabled before migration.
+
+Under the migration lock, prepare and verify the profile, probe the
+session, and run the existing sandboxed offline self-test before
+cutover. Enable the daemon, isolated web helper, update socket, and
+desktop listener (not the socket-activated renderer directly).
+The listener is ordered behind the migration and update recovery guards.
+Start the existing desktop user manager's connector; it also attaches
+on future graphical-session starts. During rollback disable and stop
+the listener before the renderer and confirm all Edge playback units
+are disabled/inactive before restoring Legacy. Keep the signed files,
+root-owned profile, and Legacy files intact; the same profile can be
+retried using the installed migrator. A different profile is not
+silently selected on failure.
 
 ## Readiness, settlement, and Activity
 
@@ -173,6 +232,7 @@ It does not count as a renderer crash or a software update failure by itself.
   bounded window to recover. At the deadline, restore the Legacy unit and
   record the session reason. A later login runs Legacy through its existing
   session lifecycle.
+
 - **Signed update.** Download and stage using the existing release helper.
   Defer activation until an eligible session can run its finite playback
   trial. Require fresh evidence from the intended output and generation
@@ -181,6 +241,15 @@ It does not count as a renderer crash or a software update failure by itself.
   Resume only when the session is available and the operator or rollout
   policy authorizes another attempt. The same unavailable condition does
   not trigger a loop of activation and rollback.
+
+  The helper requires a connected Wayland renderer before it writes an
+  activation intent. It stops the desktop socket before switching releases
+  and starts the socket for the next authorized handoff. During a trial,
+  an environmental renderer exit keeps the daemon running. If the session
+  stays unavailable through the deadline, the guard rolls back with the
+  desktop session reason. After a reboot the existing boot rollback takes
+  precedence.
+
 - **Evidence.** Runtime ready and media progress prove rendering work. Use
   a qualified compositor signal to establish presentation on the selected
   output. A suspended toplevel, locked or inactive session, missing
@@ -190,6 +259,20 @@ It does not count as a renderer crash or a software update failure by itself.
   health and diagnostics, with no inference of visible playback from
   window focus, frame scheduling, or a screenshot. Playback evidence
   still follows the [Activity event contract](activity-event-contract.md).
+  Edge reads the presence of the root-owned desktop profile at startup.
+  Runtime progress drives local playback health and recovery. On Wayland,
+  settlement also requires a native `renderer.output` sample for the current
+  accepted activation. The renderer requests feedback after the Runtime has
+  reported that activation's paint or content progress. A sample requires
+  `presented` and `sync_output` for the same commit on the mapped WPE view.
+  The renderer requests another sample every ten seconds, including for
+  static content. The daemon expires a sample after 25 seconds. Session
+  loss, a new activation, an item transition, or a withdrawn sample clears
+  it sooner. A sample records that the compositor presented a commit of the
+  current view. It does not establish continuous visibility or identify its
+  pixels. Playback Activity and heartbeat playback claims remain gated
+  until the compositor's visibility behavior is qualified.
+
 - **Preview and Watch Live.** Continue to capture Edge's own presentation.
   Mark capture unavailable when session loss makes the renderer
   unavailable. A capture cannot prove that another person saw the window.

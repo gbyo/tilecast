@@ -12,12 +12,12 @@ function ItemGroup({
   ...props
 }: useRender.ComponentProps<"div">) {
   // A group rendered as a native list (`render={<ul />}`) keeps its own
-  // semantics. The default div still needs an explicit list role.
+  // semantics. The default group preserves the semantics of interactive children.
   return useRender({
     defaultTagName: "div",
     props: mergeProps<"div">(
       {
-        ...(render ? {} : { role: "list" }),
+        ...(render ? {} : { role: "group" }),
         className: cn(
           "group/item-group flex w-full flex-col gap-4 has-data-[size=sm]:gap-2.5 has-data-[size=xs]:gap-2",
           className,
@@ -140,7 +140,7 @@ function ItemTitle({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="item-title"
       className={cn(
-        "line-clamp-1 flex w-fit items-center gap-2 text-sm leading-snug font-medium underline-offset-4",
+        "flex min-w-0 max-w-full flex-wrap items-center gap-2 text-sm leading-snug font-medium wrap-anywhere underline-offset-4",
         className,
       )}
       {...props}

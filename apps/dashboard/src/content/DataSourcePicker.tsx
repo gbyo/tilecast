@@ -20,6 +20,7 @@ import { api } from "../api/client";
 import type { DataSource, DataSourceProvider } from "../api/types";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
+import { ScrollArea } from "../components/ui/scroll-area";
 import {
   Collapsible,
   CollapsibleChevron,
@@ -611,7 +612,7 @@ function DataSourceSelectionDialog({
         }
       }}
     >
-      <DialogContent className="max-h-[85dvh] overflow-y-auto">
+      <DialogContent className="flex max-h-[85dvh] flex-col overflow-hidden">
         <DialogHeader>
           <DialogTitle>{t("dataSources.picker.dialogTitle")}</DialogTitle>
           <DialogDescription>
@@ -627,86 +628,88 @@ function DataSourceSelectionDialog({
             onChange={(event) => setQuery(event.target.value)}
           />
         )}
-        <ItemGroup className="gap-1">
-          {allowEmpty && (
-            <Item
-              variant={!value ? "muted" : "outline"}
-              size="sm"
-              render={
-                <button
-                  type="button"
-                  className="w-full text-left hover:bg-muted"
-                  aria-pressed={!value}
-                />
-              }
-              onClick={() => onSelect("")}
-            >
-              <ItemMedia variant="icon" aria-hidden="true">
-                <X size={18} />
-              </ItemMedia>
-              <ItemContent>
-                <ItemTitle>{t("dataSources.picker.noData")}</ItemTitle>
-                <ItemDescription>
-                  {t("dataSources.picker.noDataHint")}
-                </ItemDescription>
-              </ItemContent>
-              {!value && (
-                <ItemActions>
-                  <Check
-                    size={18}
-                    aria-label={t("dataSources.picker.selected")}
+        <ScrollArea className="min-h-0 flex-1">
+          <ItemGroup role="group" className="gap-1 p-1">
+            {allowEmpty && (
+              <Item
+                variant={!value ? "muted" : "outline"}
+                size="sm"
+                render={
+                  <button
+                    type="button"
+                    className="w-full text-left hover:bg-muted"
+                    aria-pressed={!value}
                   />
-                </ItemActions>
-              )}
-            </Item>
-          )}
-          {visible.map((source) => (
-            <Item
-              key={source.id}
-              variant={value === source.id ? "muted" : "outline"}
-              size="sm"
-              render={
-                <button
-                  type="button"
-                  className="w-full text-left hover:bg-muted"
-                  aria-pressed={value === source.id}
-                />
-              }
-              onClick={() => onSelect(source.id)}
-            >
-              <ItemMedia variant="icon" aria-hidden="true">
-                {sourceIcon(source.provider, undefined, 20)}
-              </ItemMedia>
-              <ItemContent>
-                <ItemTitle className="truncate">{source.name}</ItemTitle>
-                <ItemDescription>
-                  {providerLabel(source.provider, t)}
-                </ItemDescription>
-              </ItemContent>
-              <ItemActions className="flex-col items-end gap-1">
-                <SourceStatus status={source.status} />
-                {recordCountLabel(source.cachedRecordCount, t) && (
-                  <small className="text-xs text-muted-foreground">
-                    {recordCountLabel(source.cachedRecordCount, t)}
-                  </small>
+                }
+                onClick={() => onSelect("")}
+              >
+                <ItemMedia variant="icon" aria-hidden="true">
+                  <X size={18} />
+                </ItemMedia>
+                <ItemContent>
+                  <ItemTitle>{t("dataSources.picker.noData")}</ItemTitle>
+                  <ItemDescription>
+                    {t("dataSources.picker.noDataHint")}
+                  </ItemDescription>
+                </ItemContent>
+                {!value && (
+                  <ItemActions>
+                    <Check
+                      size={18}
+                      aria-label={t("dataSources.picker.selected")}
+                    />
+                  </ItemActions>
                 )}
-              </ItemActions>
-              {value === source.id && (
-                <ItemActions>
-                  <Check
-                    size={18}
-                    aria-label={t("dataSources.picker.selected")}
+              </Item>
+            )}
+            {visible.map((source) => (
+              <Item
+                key={source.id}
+                variant={value === source.id ? "muted" : "outline"}
+                size="sm"
+                render={
+                  <button
+                    type="button"
+                    className="w-full text-left hover:bg-muted"
+                    aria-pressed={value === source.id}
                   />
+                }
+                onClick={() => onSelect(source.id)}
+              >
+                <ItemMedia variant="icon" aria-hidden="true">
+                  {sourceIcon(source.provider, undefined, 20)}
+                </ItemMedia>
+                <ItemContent>
+                  <ItemTitle className="truncate">{source.name}</ItemTitle>
+                  <ItemDescription>
+                    {providerLabel(source.provider, t)}
+                  </ItemDescription>
+                </ItemContent>
+                <ItemActions className="flex-col items-end gap-1">
+                  <SourceStatus status={source.status} />
+                  {recordCountLabel(source.cachedRecordCount, t) && (
+                    <small className="text-xs text-muted-foreground">
+                      {recordCountLabel(source.cachedRecordCount, t)}
+                    </small>
+                  )}
                 </ItemActions>
-              )}
-            </Item>
-          ))}
-        </ItemGroup>
-        {needle && visible.length === 0 && (
-          <p className="text-sm text-muted-foreground">
-            {t("dataSources.picker.noMatch", { query })}
-          </p>
-        )}
+                {value === source.id && (
+                  <ItemActions>
+                    <Check
+                      size={18}
+                      aria-label={t("dataSources.picker.selected")}
+                    />
+                  </ItemActions>
+                )}
+              </Item>
+            ))}
+          </ItemGroup>
+          {needle && visible.length === 0 && (
+            <p className="text-sm text-muted-foreground">
+              {t("dataSources.picker.noMatch", { query })}
+            </p>
+          )}
+        </ScrollArea>
         <DialogFooter>
           {canCreate && (
             <Button type="button" onClick={onConnect}>

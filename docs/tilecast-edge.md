@@ -488,7 +488,9 @@ settlement. A display manager that is still running, enabled, or not
 persistently masked causes rollback. The mask prevents a display manager from starting and taking DRM master
 at a later boot, even if a package recreates the display-manager alias.
 The DRM cutover does not change a pre-existing administrator mask, nor does
-it mask an unrelated unit. Headless installations do not change display units.
+it mask an unrelated unit. Preflight refuses a runtime-only mask on a display
+unit with `display_unit_runtime_masked`. The mask expires at boot and can hide
+persistent boot enablement. Headless installations do not change display units.
 
 Acceptance is a local decision that ends the rollback window. After acceptance a later maintenance release may remove the legacy AppImage and data. A revoked credential is revoked for both stacks; re-pair the screen in Studio in that case.
 

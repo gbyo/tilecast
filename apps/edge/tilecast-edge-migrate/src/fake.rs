@@ -18,7 +18,7 @@ use edge_protocol::ipc::status::DaemonStatus;
 use serde_json::json;
 
 use crate::host::*;
-use crate::state::{FileDigest, KioskRecord, ReleaseRef};
+use crate::state::{Backend, FileDigest, KioskRecord, ReleaseRef};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Edge {
@@ -37,6 +37,8 @@ pub enum Edge {
     LegacyReturns,
     /// A fresh installation on its setup surface (clean install).
     Unpaired,
+    /// The compositor/session disappears during the settlement window.
+    DesktopUnavailable,
 }
 
 /// How the probe unit ends when it does not report normally.
@@ -62,6 +64,7 @@ struct Unit {
     enabled: bool,
     active: bool,
     masked: bool,
+    runtime_masked: bool,
 }
 
 #[derive(Debug)]
@@ -96,6 +99,10 @@ pub struct World {
     pub display_mask_ineffective: bool,
     pub display_returns_during_settlement: bool,
     pub legacy_installed: bool,
+    pub desktop_selected: bool,
+    pub desktop_probe_passes: bool,
+    pub desktop_connector_active: bool,
+    pub desktop_stop_fails: bool,
 }
 
 pub struct FakeHost {
@@ -105,8 +112,8 @@ pub struct FakeHost {
 impl FakeHost {
     pub fn migration() -> Self {
         let mut units = HashMap::new();
-        units.insert("gdm3.service".to_owned(), Unit { enabled: true, active: true, masked: false });
-        units.insert(CONSOLE_UNIT.to_owned(), Unit { enabled: true, active: false, masked: false });
+        units.insert("gdm3.service".to_owned(), Unit { enabled: true, active: true, ..Unit::default() });
+        units.insert(CONSOLE_UNIT.to_owned(), Unit { enabled: true, ..Unit::default() });
         let legacy_files = [
             ("installation.json", &b"{\"playerInstallationId\":\"p\"}"[..]),
             ("credential.json", b"{\"deviceCredential\":\"secret\"}"),
@@ -142,6 +149,10 @@ impl FakeHost {
                 display_mask_ineffective: false,
                 display_returns_during_settlement: false,
                 legacy_installed: true,
+                desktop_selected: false,
+                desktop_probe_passes: true,
+                desktop_connector_active: false,
+                desktop_stop_fails: false,
             }),
         }
     }
@@ -184,6 +195,14 @@ impl FakeHost {
         unit.active = false;
     }
 
+    /// A runtime mask leaves the persistent boot link intact.
+    pub fn runtime_display_mask(&self) {
+        let mut world = self.world();
+        let unit = world.units.get_mut("gdm3.service").unwrap();
+        unit.runtime_masked = true;
+        unit.active = false;
+    }
+
     /// A package restores its boot link after a successful migration.
     pub fn restore_display_manager_boot_link(&self) {
         self.world().units.get_mut("gdm3.service").unwrap().enabled = true;
@@ -195,21 +214,31 @@ impl FakeHost {
         let mut world = self.world();
         for unit in world.units.values_mut() {
             unit.active = false;
+            unit.runtime_masked = false;
         }
         world.legacy.1 = false;
         world.probation = false;
+        world.desktop_connector_active = false;
     }
 
     pub fn finish_boot(&self) {
         let mut world = self.world();
         let names: Vec<String> = world.units.keys().cloned().collect();
         for name in names {
-            if world.units[&name].enabled && !world.units[&name].masked && !name.contains("migrate") {
+            if world.units[&name].enabled
+                && !world.units[&name].masked
+                && !world.units[&name].runtime_masked
+                && !name.contains("migrate")
+            {
                 world.units.get_mut(&name).unwrap().active = true;
             }
         }
         if world.legacy.0 {
             world.legacy.1 = true;
+        }
+        if world.desktop_selected && world.units.get(DESKTOP_SOCKET).is_some_and(|s| s.active) {
+            world.desktop_connector_active = true;
+            world.units.entry(EDGE_RENDERER.to_owned()).or_default().active = true;
         }
         world.check();
     }
@@ -217,11 +246,11 @@ impl FakeHost {
 
 impl World {
     fn edge_enabled(&self) -> bool {
-        EDGE_UNITS.iter().any(|u| self.units.get(*u).is_some_and(|s| s.enabled))
+        EDGE_UNITS.into_iter().chain([DESKTOP_SOCKET]).any(|u| self.units.get(u).is_some_and(|s| s.enabled))
     }
 
     fn edge_active(&self) -> bool {
-        EDGE_UNITS.iter().any(|u| self.units.get(*u).is_some_and(|s| s.active))
+        EDGE_UNITS.into_iter().chain([DESKTOP_SOCKET]).any(|u| self.units.get(u).is_some_and(|s| s.active))
     }
 
     fn check(&mut self) {
@@ -253,6 +282,9 @@ impl World {
         let mut status = crate::settle::tests::status(self.now_ms);
         status.started_at = Timestamp::from_unix_millis(self.daemon_started_ms).unwrap();
         status.renderer.connected = renderer;
+        if self.desktop_selected {
+            status.renderer.platform = ShortToken::new("wayland").ok();
+        }
         match self.edge {
             Edge::Healthy | Edge::LegacyReturns => {}
             Edge::NeverConnects => status.link.state = ShortToken::new("retrying").unwrap(),
@@ -276,6 +308,10 @@ impl World {
                 presentation.manifest_sha256 = None;
                 presentation.target_manifest_sha256 = None;
             }
+            Edge::DesktopUnavailable => {
+                status.renderer.connected = false;
+                status.presentation.as_mut().unwrap().evidence = false;
+            }
         }
         Some(status)
     }
@@ -295,10 +331,11 @@ impl Host for FakeHost {
         }
         let unit = world.units.get(id).copied().unwrap_or_default();
         Ok(UnitState {
-            loaded: !unit.masked,
+            loaded: !unit.masked && !unit.runtime_masked,
             id: id.to_owned(),
-            enabled: unit.enabled && !unit.masked,
+            enabled: unit.enabled && !unit.masked && !unit.runtime_masked,
             masked: unit.masked,
+            runtime_masked: unit.runtime_masked,
             active: unit.active,
         })
     }
@@ -346,7 +383,7 @@ impl Host for FakeHost {
         Ok(())
     }
 
-    async fn arm_recovery(&self) -> Result<(), HostError> {
+    async fn arm_recovery(&self, _backend: Backend) -> Result<(), HostError> {
         self.enable(&[RECOVER_UNIT]).await
     }
 
@@ -359,7 +396,11 @@ impl Host for FakeHost {
     }
 
     async fn stop(&self, unit: &str) -> Result<(), HostError> {
-        self.world().units.entry(resolve(unit).to_owned()).or_default().active = false;
+        let mut world = self.world();
+        if unit == DESKTOP_SOCKET && world.desktop_stop_fails {
+            return Err(HostError::failed("listener still active"));
+        }
+        world.units.entry(resolve(unit).to_owned()).or_default().active = false;
         Ok(())
     }
 
@@ -458,6 +499,7 @@ impl Host for FakeHost {
             id: LEGACY_UNIT.into(),
             enabled: world.legacy.0,
             masked: false,
+            runtime_masked: false,
             active: world.legacy.1,
         })
     }
@@ -529,6 +571,37 @@ impl Host for FakeHost {
 
     fn verify_release(&self) -> Result<ReleaseRef, HostError> {
         Ok(ReleaseRef { version_name: "0.1.0".into(), version_code: 1000, manifest_sha256: "ab".repeat(32) })
+    }
+
+    fn desktop_profile_selected(&self) -> Result<bool, HostError> {
+        Ok(self.world.lock().unwrap().desktop_selected)
+    }
+
+    async fn check_desktop(&self) -> Result<serde_json::Value, HostError> {
+        if self.world().desktop_probe_passes {
+            Ok(json!({"usable": true, "outputs": 1, "presentationFeedback": true}))
+        } else {
+            Err(HostError::failed("desktop_session_locked"))
+        }
+    }
+
+    fn validate_desktop_rollback_account(&self, _kiosk: &KioskRecord) -> Result<(), HostError> {
+        Ok(())
+    }
+
+    async fn start_desktop_connector(&self) -> Result<(), HostError> {
+        let mut world = self.world();
+        world.desktop_connector_active = true;
+        if world.units.get(DESKTOP_SOCKET).is_some_and(|s| s.active) {
+            world.units.entry(EDGE_RENDERER.to_owned()).or_default().active = true;
+        }
+        world.check();
+        Ok(())
+    }
+
+    async fn stop_desktop_connector(&self) -> Result<(), HostError> {
+        self.world().desktop_connector_active = false;
+        Ok(())
     }
 
     async fn edge_status(&self) -> Option<DaemonStatus> {
