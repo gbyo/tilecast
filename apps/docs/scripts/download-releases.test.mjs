@@ -82,3 +82,18 @@ test("records the Tilecast Managed installer and packages of a release", () => {
     "tilecast-supervisor_2.1.0_arm64.deb",
   );
 });
+
+test("keeps the qualified Managed release when a newer Stable ships", () => {
+  const launched = release("v2.1.0", ["tilecast-managed-install.sh"]);
+  const newer = release("v2.2.0", ["tilecast-managed-install.sh"]);
+  const data = selectDownloads([newer, launched], "2.1.0");
+  assert.equal(data.stable.tag, "v2.2.0");
+  assert.equal(data.managed.tag, "v2.1.0");
+  assert.match(data.managed.assets.managedInstaller.url, /v2\.1\.0\//);
+  assert.equal(selectDownloads([newer], "2.1.0").managed, null);
+  assert.equal(
+    selectDownloads([newer, { ...launched, draft: true }], "2.1.0").managed,
+    null,
+  );
+  assert.equal(selectDownloads([newer, launched]).managed, null);
+});

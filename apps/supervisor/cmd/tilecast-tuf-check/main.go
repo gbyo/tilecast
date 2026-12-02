@@ -90,12 +90,6 @@ func check(version, channel, root, metadataURL, targetsURL string, warn time.Dur
 		result.Expired = errors.Is(err, release.ErrMetadataExpired)
 		return result
 	}
-	result.Roles = session.Expiry()
-	for role, state := range result.Roles {
-		if state.Expires.Sub(now) < warn {
-			result.Warnings = append(result.Warnings, fmt.Sprintf("%s version %d expires at %s", role, state.Version, state.Expires.Format(time.RFC3339)))
-		}
-	}
 	for _, name := range []string{"stable", "beta"} {
 		if pointer, err := session.Channel(name); err == nil {
 			result.Channels[name] = pointer.Version
@@ -118,6 +112,13 @@ func check(version, channel, root, metadataURL, targetsURL string, warn time.Dur
 		result.Listed = err == nil
 		if err != nil {
 			result.Error = err.Error()
+		}
+	}
+	// Delegated roles are loaded lazily during target lookup.
+	result.Roles = session.Expiry()
+	for role, state := range result.Roles {
+		if state.Expires.Sub(now) < warn {
+			result.Warnings = append(result.Warnings, fmt.Sprintf("%s version %d expires at %s", role, state.Version, state.Expires.Format(time.RFC3339)))
 		}
 	}
 	return result

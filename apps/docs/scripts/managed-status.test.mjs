@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -53,6 +60,7 @@ test("the enabled bootstrap pins the launched installer digest", () => {
   );
   assert.match(script, new RegExp(`sha256='${"a".repeat(64)}'`));
   assert.match(script, /sha256sum --check --status/);
+  assert.doesNotMatch(script, /exec sudo/);
   execFileSync("bash", ["-n"], { input: script });
   const status = managedStatus({ ...model, stage: "enabled", launch });
   assert.deepEqual(
@@ -66,8 +74,11 @@ test("the enabled bootstrap refuses a host the release was not qualified on", ()
   assert.match(script, /qualified on: Debian 12 \(amd64\)\./);
   const dir = mkdtempSync(join(tmpdir(), "tcq-bootstrap-"));
   writeFileSync(join(dir, "install-managed.sh"), script);
-  // A curl that records any download. The test host (no Debian 12 amd64
-  // os-release) must be refused before it.
+  // Force an unsupported architecture regardless of the CI host's OS.
+  writeFileSync(join(dir, "dpkg"), "#!/bin/sh\necho unsupported-test-arch\n", {
+    mode: 0o755,
+  });
+  // A curl that records any download. The host must be refused before it.
   writeFileSync(join(dir, "curl"), `#!/bin/sh\ntouch "${dir}/downloaded"\n`, {
     mode: 0o755,
   });
@@ -85,6 +96,63 @@ test("the enabled bootstrap refuses a host the release was not qualified on", ()
   );
   assert.match(output, /This host is not one of them/);
   assert.throws(() => readFileSync(join(dir, "downloaded")));
+});
+
+test("the installer runs once and the bootstrap cleans its temporary copy", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "tcq-bootstrap-cleanup-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  // Control architecture and use the host's actual OS detection so this
+  // synthetic qualified platform works even on a non-Debian test host.
+  const osId = execFileSync(
+    "bash",
+    [
+      "-c",
+      '(. /etc/os-release && echo "${ID:-}-${VERSION_ID:-}") 2>/dev/null || true',
+    ],
+    { encoding: "utf8" },
+  ).trim();
+  const platform = {
+    id: `${osId}-test-arch`,
+    os: "debian",
+    version: "12",
+    architecture: "test-arch",
+  };
+  const installer = '#!/bin/bash\nprintf "%s\\n" "$@" >> "$TEST_DIR/calls"\n';
+  const script = renderManagedBootstrap({
+    ...model,
+    platforms: [platform],
+    stage: "enabled",
+    launch: {
+      ...launch,
+      platforms: [platform.id],
+      installer: {
+        ...launch.installer,
+        sha256: createHash("sha256").update(installer).digest("hex"),
+      },
+    },
+  });
+  writeFileSync(join(dir, "fixture"), installer);
+  writeFileSync(join(dir, "dpkg"), "#!/bin/sh\necho test-arch\n", {
+    mode: 0o755,
+  });
+  writeFileSync(join(dir, "sudo"), '#!/bin/sh\nexec "$@"\n', { mode: 0o755 });
+  writeFileSync(
+    join(dir, "curl"),
+    `#!/bin/sh
+while [ "$1" != "-o" ]; do shift; done
+printf '%s' "$2" > "$TEST_DIR/download-path"
+cp "$TEST_DIR/fixture" "$2"
+`,
+    { mode: 0o755 },
+  );
+  writeFileSync(join(dir, "bootstrap"), script);
+  execFileSync("bash", [join(dir, "bootstrap"), "--test"], {
+    env: { ...process.env, TEST_DIR: dir, PATH: `${dir}:${process.env.PATH}` },
+  });
+  assert.equal(readFileSync(join(dir, "calls"), "utf8"), "--test\n");
+  const path = readFileSync(join(dir, "download-path"), "utf8");
+  assert.equal(existsSync(path), false);
+  assert.equal(existsSync(new URL(".", `file://${path}`)), false);
 });
 
 test("an enabled model needs a complete launch record", () => {

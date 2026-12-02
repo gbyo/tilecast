@@ -499,6 +499,8 @@ const (
 	// RecordRecoveryTransaction is the durable state of an uncommitted
 	// restore of an installation onto this host.
 	RecordRecoveryTransaction = "recovery-transaction"
+	// RecordLocalRestore marks an offline restore whose outcome is not yet known.
+	RecordLocalRestore = "local-restore"
 	// RecordRecoveryHistory is the outcome of recent installation restores
 	// and detaches.
 	RecordRecoveryHistory = "recovery-history"
@@ -511,7 +513,7 @@ var records = map[string]bool{
 	RecordUpdatePolicy: true, RecordUpdateCheck: true, RecordUpdateTransaction: true, RecordUpdateHistory: true,
 	RecordSupervisorUpdate: true, RecordBackupDestination: true, RecordBackupRoots: true, RecordBackupStatus: true,
 	RecordAdoptionTransaction: true, RecordAdoptionHistory: true, RecordDetachTransaction: true,
-	RecordRecoveryTransaction: true, RecordRecoveryHistory: true, RecordBootstrapRecovery: true,
+	RecordRecoveryTransaction: true, RecordRecoveryHistory: true, RecordBootstrapRecovery: true, RecordLocalRestore: true,
 }
 
 // ErrExists answers the creation of a record that exists.

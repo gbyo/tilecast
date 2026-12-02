@@ -13,7 +13,7 @@ import (
 	"github.com/tilecast/tilecast/apps/supervisor/internal/release/releasetest"
 )
 
-func repository(t *testing.T) (string, string, string) {
+func repository(t *testing.T, delegatedExpiry time.Time) (string, string, string) {
 	t.Helper()
 	repo, err := releasetest.New(t.TempDir())
 	if err != nil {
@@ -36,7 +36,12 @@ func repository(t *testing.T) (string, string, string) {
 	if err := repo.AddJSONTarget("channels/stable.json", release.Channel{SchemaVersion: 1, Channel: "stable", Version: "0.30.0"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := repo.Publish(); err != nil {
+	if !delegatedExpiry.IsZero() {
+		err = repo.PublishDelegated(delegatedExpiry)
+	} else {
+		err = repo.Publish()
+	}
+	if err != nil {
 		t.Fatal(err)
 	}
 	server := httptest.NewServer(http.FileServer(http.Dir(repo.Dir)))
@@ -53,7 +58,7 @@ func repository(t *testing.T) (string, string, string) {
 }
 
 func TestCheckReportsAListedRelease(t *testing.T) {
-	root, metadata, targets := repository(t)
+	root, metadata, targets := repository(t, time.Time{})
 	result := check("0.30.0", "stable", root, metadata, targets, time.Hour)
 	if !result.Listed || result.Expired || result.Error != "" || len(result.Warnings) != 0 || result.Channels["stable"] != "0.30.0" {
 		t.Fatalf("report = %+v", result)
@@ -67,5 +72,17 @@ func TestCheckReportsAListedRelease(t *testing.T) {
 	}
 	if beta := check("0.30.0", "beta", root, metadata, targets, time.Hour); beta.Listed {
 		t.Fatalf("a channel that does not offer the release passed: %+v", beta)
+	}
+}
+
+func TestCheckWarnsAboutDelegatedReleaseExpiry(t *testing.T) {
+	root, metadata, targets := repository(t, time.Now().Add(30*time.Minute))
+	// Scheduled checks need no version; they must still load the delegation.
+	result := check("", "", root, metadata, targets, time.Hour)
+	if result.Error != "" || !result.Listed || result.Expired {
+		t.Fatalf("report = %+v", result)
+	}
+	if _, ok := result.Roles["releases"]; !ok || len(result.Warnings) != 1 || !strings.HasPrefix(result.Warnings[0], "releases ") {
+		t.Fatalf("delegated expiry warning missing: %+v", result)
 	}
 }

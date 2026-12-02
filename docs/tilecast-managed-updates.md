@@ -83,6 +83,9 @@ plan. A restore replaces the current database and media with the archive.
 Changes made after that archive can be lost. To apply the restore, run
 `sudo tilecast-admin backup restore ARCHIVE` and confirm the operation.
 The Supervisor does not force a restore from another installation.
+If the restore outcome is unknown, the Server stays stopped. The Supervisor
+keeps the recovery record across restarts. Run `sudo tilecast-admin repair`.
+Repair starts the Server only after the offline recovery command succeeds.
 
 ## Off-site copies
 

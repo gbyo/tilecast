@@ -245,7 +245,7 @@ func (s *Supervisor) reconcileJob(origin Origin, afterJob string) (state.Job, er
 		if err := s.RecoverSettings(); err != nil {
 			return err
 		}
-		if err := s.pendingTransaction(); err != nil {
+		if err := s.pendingTransaction(txnLocalRestore); err != nil {
 			return err
 		}
 		// The recovery may have restored a different desired generation.
@@ -254,6 +254,9 @@ func (s *Supervisor) reconcileJob(origin Origin, afterJob string) (state.Job, er
 			return err
 		}
 		if err := report.Generation(current.Number); err != nil {
+			return err
+		}
+		if err := s.recoverLocalRestore(ctx, report, current); err != nil {
 			return err
 		}
 		return s.reconcile(ctx, report, current)
@@ -267,6 +270,11 @@ func (s *Supervisor) reconcile(ctx context.Context, report *jobs.Reporter, gener
 // reconcileWith applies a generation and verifies readiness. A network
 // candidate is not marked known-good until its change commits.
 func (s *Supervisor) reconcileWith(ctx context.Context, report *jobs.Reporter, generation state.Generation, knownGood bool) error {
+	// Other transaction recovery paths also call reconcileWith directly.
+	// None may start the Server while an offline restore is unresolved.
+	if err := s.recordCheck(state.RecordLocalRestore, "restore_state_unknown", "An offline restore needs recovery. Run tilecast-admin repair")(); err != nil {
+		return err
+	}
 	report.Phase("render", 5)
 	project, err := s.project(ctx, generation)
 	if err != nil {

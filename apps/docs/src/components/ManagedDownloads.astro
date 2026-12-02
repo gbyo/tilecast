@@ -13,7 +13,7 @@ interface Asset {
   sha256: string | null;
 }
 interface Props {
-  release: { tag: string; assets: Partial<Record<string, Asset>> };
+  release: { tag: string; assets: Partial<Record<string, Asset>> } | null;
 }
 const { release } = Astro.props;
 const status = managedStatus(readiness);
@@ -25,17 +25,17 @@ const architectures = new Set(
     .map((platform) => platform.architecture),
 );
 const files = [
-  { label: "Installer", asset: release.assets.managedInstaller },
+  { label: "Installer", asset: release?.assets.managedInstaller },
   {
     label: "Package for amd64",
-    asset: architectures.has("amd64") ? release.assets.managedAmd64 : undefined,
+    asset: architectures.has("amd64") ? release?.assets.managedAmd64 : undefined,
   },
   {
     label: "Package for arm64",
-    asset: architectures.has("arm64") ? release.assets.managedArm64 : undefined,
+    asset: architectures.has("arm64") ? release?.assets.managedArm64 : undefined,
   },
 ].filter((file) => file.asset);
-const listed = status.enabled && release.tag === `v${status.launch?.version}` && files.length > 0;
+const listed = status.enabled && release?.tag === `v${status.launch?.version}` && files.length > 0;
 const size = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MiB`;
 ---
 
@@ -49,6 +49,8 @@ const size = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MiB`;
         </li>
       ))}
     </ul>
+  ) : status.enabled ? (
+    <p>The qualified release's download files are currently unavailable.</p>
   ) : (
     <p>
       Not released yet: {status.label.toLowerCase()}. No Tilecast Managed

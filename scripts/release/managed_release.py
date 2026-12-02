@@ -28,7 +28,7 @@ verify together, so a stale installer can never sit next to rebuilt packages.
 Usage:
   managed_release.py stamp   --version V --template install.sh --packages DIR --out FILE
   managed_release.py verify  --version V --assets DIR --attestations report.json
-  managed_release.py attest  --version V --assets DIR --repo OWNER/NAME --out report.json
+  managed_release.py attest  --version V --assets DIR --repo OWNER/NAME --source-digest SHA --out report.json
 """
 import argparse
 import gzip
@@ -295,13 +295,16 @@ def verify(version, assets_dir, attestations):
 
 # ---- attest -----------------------------------------------------------------
 
-def attest(version, assets_dir, repo, run=subprocess.run):
+def attest(version, assets_dir, repo, source_digest, run=subprocess.run):
     """Verifies the provenance bundle of each Managed file with the GitHub CLI.
 
     The certificate must name supervisor-release.yml of this repository on
-    main, and the predicate must be SLSA provenance v1. Returns the report that
+    main at the coordinated release commit, and the predicate must be SLSA
+    provenance v1. Returns the report that
     `verify` consumes; a file whose bundle is missing or rejected is listed as
     not verified, with the reason."""
+    if not re.fullmatch(r"[0-9a-f]{40}", source_digest or ""):
+        raise ManagedError("attest requires the full release commit SHA")
     subjects = []
     for name, (_, role) in sorted(expected_assets(version).items()):
         if role == "provenance":
@@ -317,6 +320,7 @@ def attest(version, assets_dir, repo, run=subprocess.run):
             result = run(
                 ["gh", "attestation", "verify", path, "--bundle", bundle, "--repo", repo,
                  "--signer-workflow", f"{repo}/{SIGNER_WORKFLOW}", "--source-ref", "refs/heads/main",
+                 "--source-digest", source_digest,
                  "--predicate-type", "https://slsa.dev/provenance/v1", "--format", "json"],
                 capture_output=True, text=True,
             )
@@ -339,6 +343,7 @@ def main(argv=None):
     parser.add_argument("--assets")
     parser.add_argument("--attestations")
     parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "gbyo/tilecast"))
+    parser.add_argument("--source-digest")
     parser.add_argument("--out")
     args = parser.parse_args(argv)
     try:
@@ -361,9 +366,9 @@ def main(argv=None):
             os.chmod(args.out, 0o755)
             print(f"stamp: {args.out} installs {args.version} ({', '.join(f'{a} {d[:12]}' for a, d in digests.items())})")
         elif args.command == "attest":
-            if not (args.assets and args.out):
-                parser.error("attest needs --assets and --out")
-            report = attest(args.version, args.assets, args.repo)
+            if not (args.assets and args.out and args.source_digest):
+                parser.error("attest needs --assets, --source-digest and --out")
+            report = attest(args.version, args.assets, args.repo, args.source_digest)
             with open(args.out, "w") as handle:
                 json.dump(report, handle, indent=2, sort_keys=True)
                 handle.write("\n")

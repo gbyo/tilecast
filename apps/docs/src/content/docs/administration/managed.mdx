@@ -109,6 +109,8 @@ sudo tilecast-admin backup list
 
 To restore an archive of this installation, run `sudo tilecast-admin backup restore ARCHIVE`. Tilecast Server stops during the restore and keeps a backup of the state it replaces.
 
+If a restore cannot confirm that the data is intact, Tilecast Server stays stopped, even after a restart. Run `sudo tilecast-admin repair` to retry offline recovery before starting the Server.
+
 Archives stay on the host until you copy them somewhere else. Configure an off-site Restic repository in Studio to keep copies on another computer or service, then check it with `sudo tilecast-admin backup offsite status`. Keep the repository password somewhere other than the Tilecast host.
 
 ## Move from Tilecast Container

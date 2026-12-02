@@ -238,7 +238,7 @@ jobs:
             # The draft's Managed files are reused only when every one of them
             # still verifies, provenance included, against the packages beside it.
             python3 scripts/release/managed_release.py attest --version "$VERSION" --assets "$RUNNER_TEMP/draft" \
-              --out "$RUNNER_TEMP/draft-attestations.json" || true
+              --source-digest "$GITHUB_SHA" --out "$RUNNER_TEMP/draft-attestations.json" || true
             python3 scripts/release/managed_release.py verify --version "$VERSION" --assets "$RUNNER_TEMP/draft" \
               --attestations "$RUNNER_TEMP/draft-attestations.json" > "$RUNNER_TEMP/draft-managed.json" || true
             result="$(python3 scripts/release/release_assemble.py resume --version "$VERSION" --channel "$CHANNEL" \
@@ -522,7 +522,7 @@ jobs:
 
       # The Managed packages and the installer: package metadata, SBOMs, the
       # installer's stamped digests, and the Sigstore bundle of every file,
-      # whose certificate must name supervisor-release.yml on main.
+      # whose certificate must name supervisor-release.yml on main at this commit.
       - name: Verify the Tilecast Managed packages and installer
         env:
           GH_TOKEN: ${{ github.token }}
@@ -530,7 +530,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/release/managed_release.py attest --version "$VERSION" --assets "$RUNNER_TEMP/assets" \
-            --out "$RUNNER_TEMP/attestations.json" || true
+            --source-digest "$GITHUB_SHA" --out "$RUNNER_TEMP/attestations.json" || true
           python3 scripts/release/managed_release.py verify --version "$VERSION" --assets "$RUNNER_TEMP/assets" \
             --attestations "$RUNNER_TEMP/attestations.json" > "$RUNNER_TEMP/managed.json" || true
           jq . "$RUNNER_TEMP/managed.json"
@@ -646,7 +646,7 @@ jobs:
           "$RUNNER_TEMP/tilecast-release-verify" --dir "$RUNNER_TEMP/readback" --public-key "$UPDATE_KEY" \
             --version "$VERSION" --android-certificate "$ANDROID_CERTIFICATE_SHA256" > "$RUNNER_TEMP/readback-report.json" || true
           python3 scripts/release/managed_release.py attest --version "$VERSION" --assets "$RUNNER_TEMP/readback" \
-            --out "$RUNNER_TEMP/readback-attestations.json" || true
+            --source-digest "$GITHUB_SHA" --out "$RUNNER_TEMP/readback-attestations.json" || true
           python3 scripts/release/managed_release.py verify --version "$VERSION" --assets "$RUNNER_TEMP/readback" \
             --attestations "$RUNNER_TEMP/readback-attestations.json" > "$RUNNER_TEMP/readback-managed.json" || true
           python3 scripts/release/release_assemble.py verify --version "$VERSION" --channel "$CHANNEL" \

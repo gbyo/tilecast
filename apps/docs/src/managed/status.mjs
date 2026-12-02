@@ -149,8 +149,9 @@ if ! echo "$sha256  $directory/${INSTALLER}" | sha256sum --check --status; then
   exit 1
 fi
 if [[ \${EUID:-$(id -u)} -ne 0 ]]; then
-  exec sudo bash "$directory/${INSTALLER}" "$@"
+  sudo bash "$directory/${INSTALLER}" "$@"
+else
+  bash "$directory/${INSTALLER}" "$@"
 fi
-bash "$directory/${INSTALLER}" "$@"
 `;
 }

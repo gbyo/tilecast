@@ -166,6 +166,42 @@ func TestFailedRestoreStartsTheServerOnlyWhenThePreviousStateIsIntact(t *testing
 			if started := applies() > before; started != tc.starts {
 				t.Fatalf("Server started = %v, want %v", started, tc.starts)
 			}
+			_, recordErr := h.Store.RawRecord(state.RecordLocalRestore)
+			if tc.starts {
+				if !errors.Is(recordErr, state.ErrNotFound) {
+					t.Fatalf("completed rollback left a restore record: %v", recordErr)
+				}
+				return
+			}
+			if recordErr != nil {
+				t.Fatalf("unknown outcome not recorded: %v", recordErr)
+			}
+			h.Fixture = h.Fixture.Restart(t)
+			h.wire()
+			h.maint.SetFailure("maintenance recover-restore", "restore_recovery_failed")
+			// Startup uses the same reconcile job as repair.
+			before = applies()
+			h.Supervisor.Recover(context.Background())
+			if applies() != before {
+				t.Fatal("startup started Server without successful recovery")
+			}
+			if _, err := h.Store.RawRecord(state.RecordLocalRestore); err != nil {
+				t.Fatalf("failed recovery lost its record: %v", err)
+			}
+			h.maint.SetFailure("maintenance recover-restore", "")
+			job, err = h.Supervisor.Reconcile(supervisor.Local("test"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if job = h.WaitJob(t, job.ID); job.Status != state.JobSucceeded {
+				t.Fatalf("repair failed: %+v", job.Error)
+			}
+			if applies() == before {
+				t.Fatal("repair did not start the recovered Server")
+			}
+			if _, err = h.Store.RawRecord(state.RecordLocalRestore); !errors.Is(err, state.ErrNotFound) {
+				t.Fatalf("successful recovery left a record: %v", err)
+			}
 		})
 	}
 }

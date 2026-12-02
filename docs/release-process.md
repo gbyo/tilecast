@@ -340,7 +340,8 @@ components. `release_assemble.py` makes them required only from the `release`
 stage. `managed_release.py` verifies the package metadata, the SBOMs, and the
 attestations before publication, on the draft, and on the published release. A
 resumed release reuses the Managed files of the draft only when all of them
-verify.
+verify. The attestations must identify the coordinated release commit on
+`main`.
 
 After a release, `scripts/release/managed_inventory.py` writes the TUF targets
 that the maintainers sign. See

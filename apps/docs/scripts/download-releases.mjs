@@ -66,7 +66,7 @@ function normalize(release) {
   };
 }
 
-export function selectDownloads(releases) {
+export function selectDownloads(releases, managedLaunchVersion = null) {
   const published = releases
     .filter(
       (release) =>
@@ -85,5 +85,13 @@ export function selectDownloads(releases) {
   const beta = published.find(
     (release) => release.prerelease && compare(release, stable) > 0,
   );
-  return { stable: normalize(stable), beta: beta ? normalize(beta) : null };
+  const managed = published.find(
+    (release) =>
+      !release.prerelease && release.tag_name === `v${managedLaunchVersion}`,
+  );
+  return {
+    stable: normalize(stable),
+    beta: beta ? normalize(beta) : null,
+    managed: managed ? normalize(managed) : null,
+  };
 }

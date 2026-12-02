@@ -205,9 +205,11 @@ class Attest(ManagedFixture):
             failed = command[3].endswith(mrel.INSTALLER)
             return subprocess.CompletedProcess(command, 1 if failed else 0, "", "certificate identity mismatch" if failed else "")
 
-        report = mrel.attest(VERSION, self.assets, "gbyo/tilecast", run=run)
+        report = mrel.attest(VERSION, self.assets, "gbyo/tilecast", COMMIT, run=run)
         self.assertEqual(len(calls), 5)
         self.assertIn("gbyo/tilecast/.github/workflows/supervisor-release.yml", calls[0])
+        for command in calls:
+            self.assertEqual(command[command.index("--source-digest") + 1], COMMIT)
         rejected = [s for s in report["subjects"] if not s["verified"]]
         self.assertEqual([s["name"] for s in rejected], [mrel.INSTALLER])
         self.assertIn("mismatch", rejected[0]["message"])
@@ -215,9 +217,13 @@ class Attest(ManagedFixture):
     def test_a_missing_bundle_is_not_verified(self):
         self.release()
         os.remove(os.path.join(self.assets, mrel.bundle_name(mrel.package_name(VERSION, "arm64"))))
-        report = mrel.attest(VERSION, self.assets, "gbyo/tilecast", run=lambda c, **_: subprocess.CompletedProcess(c, 0, "", ""))
+        report = mrel.attest(VERSION, self.assets, "gbyo/tilecast", COMMIT, run=lambda c, **_: subprocess.CompletedProcess(c, 0, "", ""))
         missing = [s for s in report["subjects"] if not s["verified"]]
         self.assertEqual(missing[0]["message"], "no provenance bundle")
+
+    def test_attest_requires_a_full_release_commit(self):
+        with self.assertRaises(mrel.ManagedError):
+            mrel.attest(VERSION, self.assets, "gbyo/tilecast", "main")
 
 
 class Assemble(ManagedFixture):

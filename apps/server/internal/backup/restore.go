@@ -3,6 +3,7 @@ package backup
 import (
 	"compress/gzip"
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -221,6 +222,11 @@ func Apply(ctx context.Context, opts ApplyOptions) (ApplyResult, error) {
 
 	opts.Progress("activating_files", 80)
 	if err := activateStagedFiles(opts.MediaRoot, opts.UpdatesRoot); err != nil {
+		// Keep the pre-restore schema as the recovery signal until the
+		// previous files are back. Recovery can retry the file rollback.
+		if errors.Is(err, ErrRollbackFailed) {
+			return ApplyResult{}, err
+		}
 		rollbackErr := rollbackDatabase(ctx, opts.DatabaseURL)
 		cleanupStaging(opts.MediaRoot, opts.UpdatesRoot)
 		if rollbackErr != nil {
@@ -249,7 +255,7 @@ func Apply(ctx context.Context, opts ApplyOptions) (ApplyResult, error) {
 		// delete the previous files until the database commit has succeeded.
 		recovered, recoverErr := RecoverInterrupted(context.WithoutCancel(ctx), opts.DatabaseURL, opts.MediaRoot, opts.UpdatesRoot, opts.Logger)
 		if recoverErr != nil {
-			return ApplyResult{}, fmt.Errorf("finalize restore (%v); determine outcome: %w", err, recoverErr)
+			return ApplyResult{}, fmt.Errorf("finalize restore (%v); determine outcome: %w: %w", err, ErrRollbackFailed, recoverErr)
 		}
 		if recovered {
 			return ApplyResult{}, fmt.Errorf("finalize restore; previous state restored: %w", err)
@@ -257,7 +263,9 @@ func Apply(ctx context.Context, opts ApplyOptions) (ApplyResult, error) {
 		// The DROP committed, but its response was lost. Keep the validated
 		// restored state.
 	}
-	finalizeActivatedFiles(opts.MediaRoot, opts.UpdatesRoot)
+	if err := finalizeActivatedFiles(opts.MediaRoot, opts.UpdatesRoot); err != nil {
+		opts.Logger.Warn("clean up committed restore files", "error", err)
+	}
 	opts.Progress("complete", 100)
 	return result, nil
 }
@@ -301,7 +309,7 @@ func restoreDatabase(ctx context.Context, opts ApplyOptions, manifest Manifest) 
 	}
 
 	if _, err := conn.Exec(ctx, `ALTER SCHEMA public RENAME TO `+quoteIdentifier(preRestoreSchema)); err != nil {
-		return fmt.Errorf("set aside current database contents: %w", err)
+		return fmt.Errorf("set aside current database contents: %w: %w", ErrRollbackFailed, err)
 	}
 	if _, err := conn.Exec(ctx, `CREATE SCHEMA public`); err != nil {
 		if rollbackErr := rollbackDatabase(ctx, opts.DatabaseURL); rollbackErr != nil {
@@ -624,8 +632,7 @@ func RecoverInterrupted(ctx context.Context, databaseURL, mediaRoot, updatesRoot
 	// No pending database swap: any leftover directories belong to a restore
 	// that fully committed (or staging that never activated) and are safe to
 	// clear.
-	finalizeActivatedFiles(mediaRoot, updatesRoot)
-	return false, nil
+	return false, finalizeActivatedFiles(mediaRoot, updatesRoot)
 }
 
 func isMissingRelation(err error) bool {
