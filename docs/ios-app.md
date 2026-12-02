@@ -176,7 +176,7 @@ The bridge is privileged. The app applies these rules:
 - The bridge refuses a message from a subframe, from a content world other than the page world, and from any origin other than the configured server origin. The refusal is a `forbidden` reply.
 - The bridge validates the envelope and the payload before it dispatches a message. An unknown message type gets an `unknown_type` reply. A malformed message gets a `malformed` reply. Another protocol version gets an `unsupported_version` reply.
 - The user content controller holds the handler. The handler holds the bridge weakly, so the page and the bridge do not keep each other alive. Closing the page removes the handler and clears the navigation state.
-- The bridge carries presentation data, navigation data, credential-free sign-out coordination, and the small requests and results of the system integrations only. It never carries a password, an OAuth token, a refresh token, a session cookie, a Keychain value, or a CSRF token. It has no file access.
+- The bridge carries presentation data, navigation data, credential-free sign-out coordination, and bounded system-integration requests and results. The explicit file export integration is the only stream of user-requested export bytes; it provides no native file-read or arbitrary path access. The bridge does not expose native credentials, passwords, OAuth or refresh tokens, session cookies, Keychain values, or CSRF tokens.
 
 ### Version 1 messages
 
@@ -206,9 +206,10 @@ The bridge is privileged. The app applies these rules:
 | `alert/action`                  | native to Studio | Either page. The user chose a button of an alert that the page presented         |
 | `system/haptic`                 | Studio to native | Either page. Standard system feedback for a semantic type                        |
 | `system/share`                  | Studio to native | Either page. The system share sheet for user-visible content                     |
-| `system/media-intake-status`    | Studio to native | Main page only. Whether the app can start media intake now                       |
-| `system/media-intake`           | Studio to native | Main page only. Choose media with system pickers and upload it                   |
-| `system/media-intake-completed` | native to Studio | Main page only. A small result: request identifier, outcome, and count           |
+| `system/media-intake-status`    | Studio to native | Either attached page. Whether the app can start media intake now                 |
+| `system/media-intake`           | Studio to native | Either attached page. Choose media with system pickers and upload it             |
+| `system/media-intake-completed` | native to Studio | Either attached page. A small result: request identifier, outcome, and count     |
+| `system/file-export`            | Studio to native | Either active page. Stage an explicit export and open the system share sheet     |
 | `system/map-present`            | Studio to native | Main page only. Present or update bounded geographic points in the system map    |
 | `system/map-dismiss`            | Studio to native | Main page only. Withdraw the matching native map                                 |
 | `system/map-action`             | native to Studio | Main page only. The user chose an opaque action attached to a map point          |
@@ -305,6 +306,7 @@ The one Studio web view is a sibling of the shell in `StudioShell`, and it is no
 - In compact navigation, the More tab shows either the More list or Studio, because the list is opaque. Regular-width iPad secondary destinations each have their own system tab content slot.
 - `StudioShell` changes only `zIndex`, so the web view is not rebuilt and no second `WebView` exists.
 - `StudioSlotView(extendsBelowTabBar: true)` measures the frame of the tab content and the bottom inset that the tab bar causes, and adds the inset to the frame. On iPhone, `StudioOverlay` applies the same inset with `safeAreaPadding(.bottom, _)`, so content scrolls under the bar and stops above it.
+- Studio's bottom and side drawers reserve the CSS bottom safe area inside the drawer content to keep controls above the system navigation area.
 
 `TransparentTabContainer` is the one UIKit adapter for the iPhone floating-tab composition. `TabView` is a `UITabBarController`, and its container views paint an opaque background that SwiftUI cannot remove. The adapter finds the controller from inside a tab and clears the background color of its container views, never the tab bar. The container views also swallow touches where they are transparent. The adapter gives the controller's view, for that one instance, a runtime subclass with a `hitTest`, and it does the same for each wrapper view that SwiftUI puts around the controller. While Studio shows, the `hitTest` keeps only hits on the tab bar and the navigation bar, so every other touch reaches the web view behind. While the More list shows, it changes nothing. iPad does not install this hit-testing adapter; its system sidebar remains entirely system-owned.
 
@@ -351,10 +353,10 @@ The app has two privileged pages for the active server. Both use the server's pe
 
 Each bridge has a context, which the `config/get` reply reports as `context`:
 
-| Context        | Accepts                                                                                                                                       |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `main`         | Navigation catalog and state, the auth lifecycle, `presentation/open`, media intake, and the shared `system/haptic` and `system/share`        |
-| `presentation` | `presentation/ready`, `presentation/update`, `presentation/close`, `presentation/navigate`, and the shared `system/haptic` and `system/share` |
+| Context        | Accepts                                                                                                                                                                            |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `main`         | Navigation catalog and state, the auth lifecycle, `presentation/open`, media intake, and the shared `system/haptic`, `system/share`, and `system/file-export`                      |
+| `presentation` | `presentation/ready`, `presentation/update`, `presentation/close`, `presentation/navigate`, media intake, and the shared `system/haptic`, `system/share`, and `system/file-export` |
 
 A message from the other context gets a `forbidden` reply. The presentation page cannot publish the navigation catalog, the app never asks it to sign out, and it never receives an OAuth token. The auxiliary page has no bridge. It shows any same-origin page that Studio opens in a new window, so it must not get a privileged bridge.
 
@@ -378,13 +380,14 @@ Both sides validate paths. `presentation/open` and `presentation/show` accept on
 4. The page sends `presentation/update` with complete header snapshots. The app ignores messages for an id that is not active.
 5. When the sheet goes away for any reason, the app sends `presentation/dismissed`. Studio goes back to the empty root. This removes the content and stops transient work, for example a live stream lease.
 6. The presentation page has its own query cache, so a change that a presentation saved is stale in the main page. When any presentation ends, the app sends `presentation/ended` to the main page, if that page negotiated presentations. Studio refetches its active queries. This is generic: the app does not know what the presentation changed.
-7. `presentation/navigate` dismisses the sheet. The app then relays the path with `navigation/open-path`, and the React Router of the main page navigates, so unsaved-change blockers apply. The app never loads a URL in the main page for it.
+
+Studio permits only one pending `presentation/open` request per host. It consumes repeated open actions until the first reply arrives. Only the initiating action uses its browser fallback if the host refuses the request. 7. `presentation/navigate` dismisses the sheet. The app then relays the path with `navigation/open-path`, and the React Router of the main page navigates, so unsaved-change blockers apply. The app never loads a URL in the main page for it.
 
 The app keeps the page for the next presentation. On a memory warning, the app discards the page when no sheet shows it. These also discard it: a server switch or removal, a changed installation, sign-out, and a new main document that did not negotiate. If its content process stops while the page is hidden, the app discards it. If the page is visible, the sheet shows an error with Try Again, which rebuilds only the presentation page.
 
 ### The sheet
 
-`PresentationSheet` is a SwiftUI `.sheet` with a `NavigationStack`, a `WebView` of the presentation page, and a native toolbar: close or back, the title and subtitle, icon actions, and an overflow menu. All of it comes from the Studio descriptor. Action ids are opaque, and an unknown icon token shows the generic icon.
+`PresentationSheet` is a SwiftUI `.sheet` with a `NavigationStack`, a `WebView` of the presentation page, and a native toolbar: close or back, the title and subtitle, icon actions, and an overflow menu. All of it comes from the Studio descriptor. Action ids are opaque, and an unknown icon token shows the generic icon. Toolbar actions and menu items can declare optional `disabled` or `busy` flags; busy toolbar actions show a system progress indicator and both states refuse action dispatch on the host and in Studio. Omitted flags retain the original enabled state.
 
 - `compact` uses the medium and large detents with a drag indicator, and `.form` sizing on iPad.
 - `full` uses the large detent, and `.page` sizing on iPad. Any other size is `full`.
@@ -497,6 +500,8 @@ No image data crosses the bridge. No camera frame crosses the bridge. No file UR
 
 One scan runs at a time. A scan belongs to the document that requested it. A new document withdraws the scan of the main page. A presentation that ends withdraws the scan of the presentation page. A server switch ends the scan. A sign-out ends the scan. A late result resolves nothing, and it never reaches another page.
 
+Studio subscribes to the scan result before it sends the scan request. A second request from the same control does not start another scan. On refusal or unmount, Studio removes the subscription.
+
 The scanner is VisionKit `DataScannerViewController`, configured for QR codes only. It recognizes one item. It completes automatically on the first non-empty QR payload. It shows Cancel and one instruction. It presents full-screen above the pair sheet. The sheet stays when the scanner leaves. VisionKit and camera authorization live only in `Tilecast/Features/System/QRScanner/`.
 
 The app requests camera permission only when the person taps Scan QR code. The app never prompts at launch, sign-in, server connection, or Fleet load. When permission is denied or restricted, the app shows Camera Unavailable with an Open Settings path, and Studio keeps manual code entry.
@@ -539,6 +544,14 @@ The path is valid when it is an ordinary same-origin Studio path: it starts with
 4. The app sends the path with `navigation/open-path`, and React Router navigates. Unsaved-change blockers apply. The app never loads the page URL for a link. Studio validates the path again and refuses the authentication paths.
 5. A link expires after five minutes. Switching to another server, removing the server, and signing out also end it. Studio retries a delivery that its router did not accept for a short time, because Studio can report ready before its router listens.
 
+### File exports
+
+Studio can offer `systemFileExport`-aware download controls for settings JSON, backup archives, and Activity CSV exports. A browser keeps its normal download behavior, and older hosts retain their existing fallback. The page fetches the same-origin attachment using its existing web session (no redirects); settings JSON can be created directly within Studio. Only the explicitly requested file bytes cross the bridge.
+
+If an imported backup name does not meet the native filename requirements, Studio uses `tilecast-backup-<archive-id>.tar` for the exported copy. The Server archive and its download URL do not change.
+
+The `system/file-export` protocol starts with an opaque request identifier and a safe filename, then appends acknowledged base64 chunks of at most 256 KiB decoded. Finish closes the staged file and opens the iOS system share sheet, including Save to Files. Cancel, an invalid transfer, an idle timeout, or document withdrawal removes incomplete staging. Native permits one export at a time with an 8 GiB maximum and never accepts a URL, directory, credential, or arbitrary path. Staged files use iOS file protection, are removed on share completion, and are swept at the next launch if interrupted. The app does not promise background downloads. Other attachments still use the existing unsupported-download notice.
+
 ### Native media intake
 
 The app has no native Media library. Native media intake does one job:
@@ -559,9 +572,11 @@ Studio keeps browsing, organizing, editing, assigning, and publishing media.
 
 Studio decides when "Upload media" is available. In `MediaUploadPanel`, the **Choose files** button uses native intake when the host can, and the browser file input everywhere else.
 
-1. When the panel mounts, Studio sends `system/media-intake-status`. The reply `available` is `true` only when the app has a native credential for the connected server. A server released before native API access, and an app that signed out, report `false`.
+1. When the panel mounts, Studio sends `system/media-intake-status`. The reply `available` is `true` only when the app has a native credential for the connected server. A server released before native API access, an app that signed out, an inactive presentation, or an intake already in progress report `false`. Both active Studio pages use the same coordinator and credential; the picker and progress UI belong to the requesting sheet. An older host without presentation media intake retains the web uploader.
 2. When `available` is `true`, a click sends `system/media-intake` with an opaque `requestId`, media kind hints (`image`, `video`), `multiple`, and an optional `folderId`. The request has no file data, no path, and no credential. `folderId` is the Media folder that Studio chose for the upload. An account with restricted content access must name one of its writable folders, because the Server refuses an upload without a folder (`upload_folder_required`). The app sends the folder in the upload session request and does not decide it. The Server checks the folder when the session starts and when the upload completes. The app maps a refusal to a message: `403` means the role cannot upload media, and `404` or `422` means the folder is not available to the account.
 3. When the reply is `unavailable`, Studio stops offering native intake and uses its own uploader. The status answer arrives before the click, so the click that opens the browser file input still has its user gesture.
+
+Studio disables **Choose files** while that control has an active native intake. A repeated request does not replace its request ID. A matching completion or a refused request enables the control again.
 
 A presentation page cannot start intake. The app ignores the request from a page that is not the main page with `forbidden`.
 
@@ -619,7 +634,7 @@ When every upload ends, the app sends `system/media-intake-completed` with `requ
 | `failed`    | No file uploaded, for a reason other than cancellation             |
 | `cancelled` | The person cancelled before any file uploaded                      |
 
-The message has no file data, no token, and no asset model. Studio refetches its own `["assets"]` queries when `uploadedCount` is more than zero, through `NativeMediaIntakeRefresh`. The panel that asked shows a short status line. If the Studio page that asked no longer exists, the app finishes locally: it drops the message and does not reload a page.
+The message has no file data, no token, and no asset model. Studio refetches its own `["assets"]` queries when `uploadedCount` is more than zero, through `NativeMediaIntakeRefresh`. The panel that asked shows a short status line. If the Studio page that asked no longer exists, the app does not deliver the result to a different presentation. When a secondary-page upload accepts files, the main page also receives a cache refresh result, including any already accepted files if the presentation closes during transfer.
 
 A switch to another server or a sign-out ends the intake and sends nothing, because the page that asked belongs to a session that ended.
 
@@ -753,7 +768,7 @@ Everything not listed as native stays in Studio. After Milestone 8 most of the p
 ## Known limitations after Milestone 8A
 
 - Studio opens the Layout and Playlist previews with `window.open`. `WebPage` has no new-window hook, so these previews do not open in the app. They can move to native presentations later.
-- Downloads, such as settings export, are refused with a notice. `WebPage` has no download delegate.
+- Arbitrary attachment navigations are refused with a notice. `WebPage` has no download delegate; the explicit settings, backup and Activity file exports use the system share sheet instead.
 - The app has one window. iPad multiple windows will return when each scene can own a server safely.
 - Passkey sign-in uses the system authentication browser. See [Authentication](#authentication).
 - Native media intake is the only workflow that calls the native API. Milestone 3 is the foundation for later native workflows.

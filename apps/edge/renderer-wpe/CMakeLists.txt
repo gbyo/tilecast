@@ -55,6 +55,8 @@ target_include_directories(tilecast-live-profiles PUBLIC src)
 
 add_executable(tilecast-renderer-wpe
   src/main.c
+  src/desktop-session.c
+  ../desktop-session/wayland-handoff.c
   src/drm-probe.c
   src/preview.c
   src/live-encoder.c
@@ -65,6 +67,7 @@ add_executable(tilecast-renderer-wpe
   src/frame-navigation.c
   src/present-relay.c
   src/view.c)
+target_include_directories(tilecast-renderer-wpe PRIVATE ../desktop-session)
 target_link_libraries(tilecast-renderer-wpe PRIVATE tilecast-live-profiles tilecast-preview-pixels tilecast-media-client tilecast-rw-protocol tilecast-rw-channel PkgConfig::WPE PkgConfig::JSONGLIB PkgConfig::GIO PkgConfig::GST PkgConfig::DRM m)
 
 # GStreamer source for tcmedia:// loaded into the web process (see
@@ -116,6 +119,9 @@ add_test(NAME present-relay COMMAND test-present-relay)
 add_executable(test-rw-channel tests/test_rw_channel.c)
 target_link_libraries(test-rw-channel PRIVATE tilecast-rw-channel)
 add_test(NAME rw-channel COMMAND test-rw-channel)
+
+add_executable(wayland-logind-fixture tests/wayland-logind-fixture.c)
+target_link_libraries(wayland-logind-fixture PRIVATE PkgConfig::GIO)
 
 install(TARGETS tilecast-renderer-wpe RUNTIME DESTINATION bin)
 

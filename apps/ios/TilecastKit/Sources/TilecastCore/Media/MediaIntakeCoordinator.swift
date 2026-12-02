@@ -61,6 +61,8 @@ public final class MediaIntakeCoordinator {
     /// The request Studio made, while an intake is active. It says which
     /// media kinds the picker offers.
     public private(set) var request: MediaIntakeRequest?
+    /// The sheet that owns the picker and progress UI.
+    public private(set) var requestContext: NativeBridgeProtocol.Context?
     public private(set) var items: [Item] = []
 
     @ObservationIgnored private let staging: MediaStaging
@@ -72,9 +74,11 @@ public final class MediaIntakeCoordinator {
     @ObservationIgnored private var transfer: Task<Void, Never>?
     @ObservationIgnored private var directory: URL?
     @ObservationIgnored private var userCancelled = false
+    @ObservationIgnored private var activeReport: (@MainActor (String, MediaIntakeOutcome, Int) async -> Void)?
     /// Incremented whenever an intake ends, so a transfer that is still
     /// unwinding cannot change what a newer intake shows.
     @ObservationIgnored private var generation = 0
+    @ObservationIgnored private var sessionGeneration = 0
     /// Tells Studio how an intake ended. Tests replace it to see the result.
     @ObservationIgnored var report: @MainActor (_ requestID: String, MediaIntakeOutcome, _ uploadedCount: Int) async -> Void = { _, _, _ in }
 
@@ -101,6 +105,7 @@ public final class MediaIntakeCoordinator {
     /// Connects the coordinator to the main Studio page of the connected
     /// server, and to that server's native credential.
     func attach(bridge: StudioBridge, auth: NativeAuthSession) {
+        sessionGeneration += 1
         reset()
         self.bridge = bridge
         self.auth = auth
@@ -111,9 +116,40 @@ public final class MediaIntakeCoordinator {
         bridge.onMediaIntake = { [weak self] request in self?.begin(request) ?? false }
     }
 
+    /// The secondary page shares the same coordinator and credential. A
+    /// prewarmed page without a visible presentation cannot start a picker.
+    func attachPresentation(bridge: StudioBridge, currentPresentation: @escaping @MainActor () -> String?) {
+        bridge.isMediaIntakeAvailable = { [weak self] in
+            currentPresentation() != nil && self?.canBegin == true
+        }
+        bridge.onMediaIntake = { [weak self, weak bridge] request in
+            guard let self, let bridge, let id = currentPresentation(),
+                  self.begin(request, context: .presentation) else { return false }
+            let document = bridge.documentGeneration
+            let notifyMain = self.activeReport
+            let session = self.sessionGeneration
+            self.activeReport = { [weak self, weak bridge] requestID, outcome, count in
+                guard self?.sessionGeneration == session else { return }
+                // The reusable page may already show a different route.
+                if currentPresentation() == id, let bridge, bridge.documentGeneration == document {
+                    await bridge.sendMediaIntakeCompleted(requestID: requestID, outcome: outcome, uploadedCount: count)
+                }
+                // Main Studio owns a separate query cache.
+                if count > 0 { await notifyMain?(requestID, outcome, count) }
+            }
+            return true
+        }
+    }
+
+    func endPresentation(reportPartial: Bool) {
+        guard requestContext == .presentation else { return }
+        reset(concludingFirst: reportPartial && phase == .transferring)
+    }
+
     /// Ends any intake without a word to Studio, and removes its temporary
     /// files: the server changed.
     public func detach() {
+        sessionGeneration += 1
         reset()
         bridge = nil
         auth = nil
@@ -122,6 +158,7 @@ public final class MediaIntakeCoordinator {
     /// Ends any intake and removes its temporary files, but stays connected:
     /// the person signed out, and may sign in again to the same server.
     public func cancelActive() {
+        sessionGeneration += 1
         reset()
     }
 
@@ -133,9 +170,17 @@ public final class MediaIntakeCoordinator {
 
     // MARK: Choosing
 
-    func begin(_ request: MediaIntakeRequest) -> Bool {
+    func begin(_ request: MediaIntakeRequest, context: NativeBridgeProtocol.Context = .main) -> Bool {
         guard canBegin else { return false }
+        let generation = bridge?.documentGeneration
+        let session = sessionGeneration
+        let report = report
+        activeReport = { [weak self, weak bridge = self.bridge] id, outcome, count in
+            guard self?.sessionGeneration == session, bridge?.documentGeneration == generation else { return }
+            await report(id, outcome, count)
+        }
         self.request = request
+        requestContext = context
         userCancelled = false
         items = []
         phase = .choosing
@@ -278,8 +323,8 @@ public final class MediaIntakeCoordinator {
         } else {
             outcome = .partial
         }
-        let report = report
-        Task { await report(request.requestID, outcome, uploaded) }
+        let report = activeReport
+        Task { await report?(request.requestID, outcome, uploaded) }
         if items.isEmpty {
             // The picker ended with no selection: there is no sheet to keep.
             reset()
@@ -317,15 +362,17 @@ public final class MediaIntakeCoordinator {
     private func reset(concludingFirst: Bool = false) {
         if concludingFirst, let request {
             let uploaded = items.filter(\.isUploaded).count
-            let report = report
+            let report = activeReport
             let outcome: MediaIntakeOutcome = uploaded == 0 ? .cancelled : (uploaded == items.count ? .completed : .partial)
-            Task { await report(request.requestID, outcome, uploaded) }
+            Task { await report?(request.requestID, outcome, uploaded) }
         }
         generation += 1
         transfer?.cancel()
         transfer = nil
         removeStaging()
         request = nil
+        requestContext = nil
+        activeReport = nil
         items = []
         phase = .idle
         userCancelled = false

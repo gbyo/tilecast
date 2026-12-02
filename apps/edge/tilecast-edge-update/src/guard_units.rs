@@ -84,6 +84,23 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_airplay_socket_does_not_create_a_guard_boot_cycle() {
+        let socket = include_str!("../../packaging/systemd/tilecast-airplay.socket");
+        let airplay = include_str!("../../packaging/systemd/tilecast-airplay.service");
+        let waits_for_guard = |unit: &str| {
+            unit.lines()
+                .filter_map(|line| line.strip_prefix("After="))
+                .flat_map(str::split_whitespace)
+                .any(|dependency| dependency == "tilecast-edge-update-guard.service")
+        };
+        // The socket is ordered before sockets.target by systemd, while
+        // the guard needs basic.target/dbus. Only the executable service
+        // should wait for the guard, not the passive listener.
+        assert!(!waits_for_guard(socket));
+        assert!(waits_for_guard(airplay));
+    }
+
+    #[test]
     fn the_guard_runs_the_previous_release_before_edge_starts() {
         let text = service(Path::new("/opt/tilecast-edge"), "0.1.0");
         assert!(text.contains("ExecStart=/opt/tilecast-edge/0.1.0/bin/tilecast-edge-update guard\n"));

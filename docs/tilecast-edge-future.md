@@ -41,6 +41,34 @@ These are reference material. Reuse from them needs the same review as new code;
 
 ## Other deferred items
 
+### Managed Linux migration
+
+Use the direct-display installer over an existing, operator-authorized SSH
+connection. The operator chooses the screen, the maintenance window, and
+the local host. The installer verifies a cached Stable Edge release and
+hands off to the existing migrator. The migrator's systemd journal and
+attempt record report the result, including settlement and rollback.
+Start with one screen and expand the rollout after observing it.
+
+A cross-family Player update cannot safely do this job. The unprivileged
+AppImage Player cannot install system units or transfer the display.
+Reusing its network helper or adding a Server-supplied command would make
+that privilege reachable through a less constrained path. Keep the
+`electron-linux` and `edge` release families isolated.
+
+Review operator experience after a Stable release ships the one-command
+installer. Revisit a managed migration capability if operators can show
+that local provisioning and maintenance windows are a substantial
+obstacle. Any proposal needs an independently authorized, locally
+provisioned privilege boundary. It must accept fixed actions and immutable
+signed release identities, constrain the hosts and permitted time window,
+record the requester and result, and stage deployment through canaries.
+It must use the existing mutual exclusion, credential import, settlement,
+and crash recovery. Keep SSH as the supported path if those constraints
+cannot be met.
+
+### Other work
+
 | Item                                                   | Why deferred                                                                                                                                                                                                                                                                                                                                                                      | Revisit when                                                                                                                                         |
 | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Context Engine and CEL on the player                   | No Edge 1 presentation needs local rule evaluation.                                                                                                                                                                                                                                                                                                                               | Server-side Context definitions ship and a presentation needs offline evaluation.                                                                    |
