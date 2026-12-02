@@ -184,7 +184,6 @@ export function AuthProvider({ children }: PropsWithChildren) {
         }
         throw error;
       }
-
     },
     [t],
   );
