@@ -1,0 +1,107 @@
+---
+import { getImage } from "astro:assets";
+import overviewLight from "../assets/product-tour/overview-light.png";
+import overviewDark from "../assets/product-tour/overview-dark.png";
+import createLight from "../assets/product-tour/create-light.png";
+import createDark from "../assets/product-tour/create-dark.png";
+import scheduleLight from "../assets/product-tour/schedule-light.png";
+import scheduleDark from "../assets/product-tour/schedule-dark.png";
+import manageLight from "../assets/product-tour/manage-light.png";
+import manageDark from "../assets/product-tour/manage-dark.png";
+
+// The tour replays real Tilecast Studio sessions recorded from the Ninety Six
+// showcase (e2e/product-tour/README.md). The posters are each recording's
+// first frame: they hold the stage's size, show before the replay runs, and
+// remain the tour when JavaScript or the replay is unavailable.
+const chapters = [
+  { id: "overview", title: "Overview", light: overviewLight, dark: overviewDark, alt: "Tilecast Studio Overview with nine healthy screens, current presentations, and upcoming schedules." },
+  { id: "create", title: "Create", light: createLight, dark: createDark, alt: "The Tilecast Layout editor with a Friday Night Lights football promotion." },
+  { id: "schedule", title: "Schedule", light: scheduleLight, dark: scheduleDark, alt: "The Tilecast schedule editor creating a breakfast menu schedule for the cafeterias." },
+  { id: "manage", title: "Manage", light: manageLight, dark: manageDark, alt: "A Tilecast Edge screen's details with a live preview of its hallway Layout." },
+];
+
+const posters = await Promise.all(
+  chapters.map(async (chapter) => ({
+    light: await getImage({ src: chapter.light, width: 1440, layout: "constrained", format: "webp" }),
+    dark: await getImage({ src: chapter.dark, width: 1440, layout: "constrained", format: "webp" }),
+  })),
+);
+---
+<section class="tour not-content" aria-label="Explore Tilecast Studio" data-tour data-manifest="/product-tour/manifest.json">
+  <div class="tour-controls">
+    <div class="tour-tabs" role="tablist" aria-label="Studio features">
+      {chapters.map((chapter, index) => (
+        <button type="button" role="tab" id={`tour-tab-${index}`} aria-controls="tour-panel" aria-selected={index === 0 ? "true" : "false"} tabindex={index === 0 ? 0 : -1} data-tab={chapter.id}>
+          <span>{chapter.title}</span>
+          <span class="track" aria-hidden="true"><span></span></span>
+        </button>
+      ))}
+    </div>
+    <button type="button" class="playback" data-play aria-label="Pause product tour" hidden>
+      <svg data-pause-icon width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>
+      <svg data-play-icon data-icon-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 12 7-12 7z"/></svg>
+    </button>
+  </div>
+  <div id="tour-panel" class="tour-panel" role="tabpanel" aria-labelledby="tour-tab-0">
+    <div class="tour-stage" data-stage>
+      {chapters.map((chapter, index) => (
+        <picture class="tour-poster" data-poster={chapter.id} hidden={index !== 0}>
+          <source srcset={posters[index].dark.srcSet.attribute} sizes="(min-width: 72rem) 72rem, 100vw" type="image/webp" media="(prefers-color-scheme: dark)" data-dark-source />
+          <img src={posters[index].light.src} srcset={posters[index].light.srcSet.attribute} sizes="(min-width: 72rem) 72rem, 100vw" width="1440" height="900" alt={chapter.alt} loading={index === 0 ? "eager" : "lazy"} decoding="async" fetchpriority={index === 0 ? "high" : "auto"} />
+        </picture>
+      ))}
+      <div class="tour-replay" data-replay aria-hidden="true" inert></div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { createTour } from "../scripts/product-tour";
+
+  const root = document.querySelector<HTMLElement>("[data-tour]");
+  if (root) createTour(root);
+</script>
+
+<style>
+  .tour { margin-block: 1.5rem 0; color: var(--tc-site-ink); }
+  .tour [hidden], .playback [data-icon-hidden] { display: none !important; }
+  .tour-controls { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.9rem; }
+  .tour-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(0.5rem, 2vw, 1.5rem); flex: 1; min-width: 0; }
+  .tour-tabs button { display: grid; gap: 0.6rem; text-align: start; border: 0; background: transparent; color: var(--tc-site-muted); padding: 0.4rem 0; font: inherit; font-size: clamp(0.875rem, 1.5vw, 1rem); font-weight: 500; cursor: pointer; min-height: 44px; }
+  .tour-tabs button[aria-selected="true"] { color: var(--tc-site-ink); font-weight: 600; }
+  .tour-tabs button:hover { color: var(--tc-site-ink); }
+  .tour-tabs button:focus-visible, .playback:focus-visible { outline: 2px solid var(--tc-site-accent); outline-offset: 2px; border-radius: 4px; }
+  .track { height: 3px; border-radius: 2px; background: var(--tc-site-border); overflow: hidden; }
+  .track > span { display: block; width: 100%; height: 100%; transform: scaleX(var(--progress, 0)); transform-origin: left; background: var(--tc-site-accent); }
+  button[aria-selected="true"] .track { background: color-mix(in srgb, var(--tc-site-accent) 28%, var(--tc-site-border)); }
+  .playback { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border: 0; border-radius: 999px; background: transparent; color: var(--tc-site-muted); cursor: pointer; }
+  .playback:hover { color: var(--tc-site-ink); background: var(--tc-site-subtle); }
+
+  /* One product surface: the recorded Studio fills a softly rounded stage. */
+  .tour-stage { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border-radius: var(--tc-site-radius); background: var(--tc-site-canvas); box-shadow: 0 0 0 1px var(--tc-site-border); isolation: isolate; }
+  .tour-poster, .tour-poster img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+  .tour-poster img { object-fit: cover; object-position: top left; }
+  .tour-replay { position: absolute; inset: 0; pointer-events: none; user-select: none; }
+  .tour-replay :global(.tour-frame) { position: absolute; inset: 0; opacity: 0; transition: opacity 280ms ease; }
+  .tour-replay :global(.tour-frame[data-ready]) { opacity: 1; }
+  .tour-replay :global(.replayer-wrapper) { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .tour-replay :global(.replayer-wrapper iframe) { display: block; border: 0; pointer-events: none; }
+  .tour-replay :global(.replayer-mouse) { position: absolute; background-size: contain; background-repeat: no-repeat; width: 22px; height: 22px; z-index: 2; transition: left 0.05s linear, top 0.05s linear; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4.5 2.8v17.3l4.6-4.4 2.9 6.6 3-1.3-2.9-6.5h6.4z' fill='white' stroke='%23111827' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E"); filter: drop-shadow(0 1px 2px rgb(0 0 0 / 35%)); }
+  .tour-replay :global(.replayer-mouse::after) { content: ""; position: absolute; left: 0; top: 0; border-radius: 999px; transform: translate(-50%, -50%); width: 26px; height: 26px; background: var(--tc-site-accent); opacity: 0; }
+  .tour-replay :global(.replayer-mouse.active::after) { animation: tour-click 0.36s ease-out 1; }
+  .tour-replay :global(.replayer-mouse-tail) { display: none; }
+  @keyframes tour-click { from { opacity: 0.45; transform: translate(-50%, -50%) scale(0.4); } to { opacity: 0; transform: translate(-50%, -50%) scale(1.6); } }
+
+  @media (max-width: 35rem) {
+    .tour-tabs { display: flex; flex-wrap: nowrap; gap: 0.65rem; overflow-x: auto; padding: 4px; scrollbar-width: none; }
+    .tour-tabs::-webkit-scrollbar { display: none; }
+    .tour-tabs button { flex: 1 0 auto; white-space: nowrap; }
+    .playback { width: 44px; height: 44px; }
+    .tour-stage { touch-action: pan-y pinch-zoom; }
+    .tour-replay :global(.tour-frame) { transform: translateX(var(--tour-slide-from, 0%)); transition: opacity 280ms ease, transform 280ms ease; }
+    .tour-replay :global(.tour-frame[data-ready]) { transform: translateX(0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tour-replay :global(.tour-frame) { transition: none; }
+  }
+</style>

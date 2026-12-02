@@ -192,7 +192,10 @@ function PreviewTimeButton({
           {fixedInstant ? instantText : t("widgets.editor.preview.time")}
         </span>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80">
+      <PopoverContent
+        align="end"
+        className="w-80 max-h-(--available-height) overflow-y-auto"
+      >
         <PreviewTimeControl value={value} onChange={onChange} />
       </PopoverContent>
     </Popover>

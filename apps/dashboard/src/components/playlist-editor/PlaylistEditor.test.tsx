@@ -97,7 +97,7 @@ function mockServer(overrides: Partial<Playlist> = {}) {
     isLoading: false,
   } as unknown as ReturnType<typeof authModule.useAuth>);
   vi.spyOn(api, "playlist").mockResolvedValue({ ...playlist(), ...overrides });
-  vi.spyOn(api, "layouts").mockResolvedValue({
+  vi.spyOn(api, "layoutPage").mockResolvedValue({
     items: [],
     total: 0,
     page: 1,
@@ -378,9 +378,15 @@ describe("PlaylistEditor panes", () => {
     fireEvent.click(
       await screen.findByRole("menuitem", { name: "Published Layout" }),
     );
+    const dialog = await screen.findByRole("dialog", {
+      name: "Add published Layout",
+    });
     expect(
-      await screen.findByRole("dialog", { name: "Add published Layout" }),
+      within(dialog).getByRole("searchbox", { name: "Search layouts" }),
     ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("button", { name: "Add published Layout" }),
+    ).toBeDisabled();
   });
 
   it("confirms before removing an item from the row menu", async () => {

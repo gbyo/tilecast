@@ -1,0 +1,107 @@
+---
+const setupAdvisor = /^\/setup\/?$/.test(Astro.url.pathname);
+---
+
+{!setupAdvisor && (
+  <section class="analytics-choice" aria-label="Website analytics preferences" data-analytics-choice hidden>
+    <p>Help improve Tilecast's website with optional Google Analytics and Microsoft Clarity session recordings. <a href="/privacy/">Privacy details</a>.</p>
+    <p data-analytics-status aria-live="polite"></p>
+    <div class="analytics-actions">
+      <button type="button" data-analytics-preference="denied">Decline analytics</button>
+      <button type="button" data-analytics-preference="allowed">Allow analytics</button>
+    </div>
+  </section>
+)}
+
+<script>
+  import {
+    analyticsAllowed, analyticsPreferenceKey, analyticsPromptRequired,
+    loadAnalytics, visitorCountry,
+  } from "./analytics-consent";
+
+  async function initialize() {
+    const panel = document.querySelector<HTMLElement>("[data-analytics-choice]");
+    if (!panel) return;
+
+    let preference: string | null = null;
+    let storageAvailable = false;
+    try {
+      preference = localStorage.getItem(analyticsPreferenceKey);
+      storageAvailable = true;
+    } catch { /* storage is unavailable */ }
+    const privacySignal = (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true;
+    const country = preference === null && storageAvailable && !privacySignal
+      ? await visitorCountry()
+      : null;
+    const allowed = analyticsAllowed(location.pathname, preference, country, privacySignal);
+    if (allowed) loadAnalytics(preference === "allowed");
+
+    const status = panel.querySelector<HTMLElement>("[data-analytics-status]");
+    const privacyPage = /^\/privacy\/?$/.test(location.pathname);
+    panel.hidden = !privacyPage && !analyticsPromptRequired(preference, country, privacySignal);
+    if (status && privacyPage) {
+      status.textContent = privacySignal ? "Analytics off (Global Privacy Control)"
+        : preference === "allowed" ? "Analytics allowed"
+        : allowed ? "Traffic analytics on; session recordings off"
+        : "Analytics off";
+    }
+    panel.querySelectorAll<HTMLButtonElement>("[data-analytics-preference]").forEach((button) => {
+      if (privacySignal && button.dataset.analyticsPreference === "allowed") button.disabled = true;
+      button.addEventListener("click", () => {
+        const choice = button.dataset.analyticsPreference;
+        if (choice !== "allowed" && choice !== "denied") return;
+        if (privacySignal && choice === "allowed") return;
+        try {
+          localStorage.setItem(analyticsPreferenceKey, choice);
+          location.reload();
+        } catch {
+          if (status) status.textContent = "Your browser did not save the preference.";
+        }
+      });
+    });
+  }
+
+  void initialize();
+</script>
+
+<style>
+  .analytics-choice[hidden] { display: none; }
+  .analytics-choice {
+    position: fixed;
+    inset-inline: 1rem;
+    bottom: 1rem;
+    max-width: 30rem;
+    padding: 1rem;
+    background: var(--sl-color-bg);
+    color: var(--sl-color-text);
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: var(--tc-radius-panel);
+    box-shadow: 0 0.5rem 2rem #0003;
+    z-index: 100;
+    font-size: var(--sl-text-sm);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .analytics-choice:not([hidden]) {
+      animation: analytics-appear 180ms ease-out both;
+    }
+    @keyframes analytics-appear {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+  }
+  @media print {
+    .analytics-choice { display: none; }
+  }
+  .analytics-choice p { margin: 0 0 0.6rem; }
+  .analytics-choice p:empty { display: none; }
+  .analytics-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .analytics-actions button {
+    border: 1px solid var(--sl-color-gray-3);
+    border-radius: 0.4rem;
+    padding: 0.4rem 0.7rem;
+    background: var(--sl-color-bg);
+    color: var(--sl-color-text);
+    cursor: pointer;
+  }
+  .analytics-actions button:focus-visible { outline: 2px solid var(--sl-color-accent); }
+</style>

@@ -58,7 +58,9 @@ import { Field, FieldLabel } from "../components/ui/field";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "../components/ui/dropdown-menu";
@@ -97,6 +99,8 @@ import {
   TooltipTrigger,
 } from "../components/ui/tooltip";
 import { useDesktopLayout } from "../hooks/use-desktop-layout";
+import { usePhoneLayout } from "../hooks/use-phone-layout";
+import { useNarrowHeader } from "../components/content/widget-editor/header/useNarrowHeader";
 import {
   isEditorCommandShortcutTarget,
   isInteractiveShortcutTarget,
@@ -114,6 +118,7 @@ import { CanvasInspector } from "../components/layout-editor/CanvasInspector";
 import { PlacementInspector } from "../components/layout-editor/PlacementInspector";
 import { toast } from "../components/ui/toast";
 import { LayoutPlacementView as PlacementView } from "../components/layout-editor/LayoutPlacementView";
+import { LayoutSelectionLayer } from "../components/layout-editor/LayoutSelectionLayer";
 import {
   playlistZoneIssue,
   playlistZoneQueryKey,
@@ -198,6 +203,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useEffectEvent,
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useLibraryFonts } from "../fonts/libraryFonts";
@@ -644,6 +650,7 @@ export function LayoutEditorPage() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
   const { t } = useTranslation(["layouts", "common"]);
+  const { t: tReview } = useTranslation("review");
   const nativePresentations = useNativePresentationAvailable();
   // Library faces must be registered before Layout text can draw in them.
   useLibraryFonts();
@@ -765,6 +772,10 @@ export function LayoutEditorPage() {
   const [panMode, setPanMode] = useState<"idle" | "ready" | "dragging">("idle");
   const zoom = view.zoom;
   const desktop = useDesktopLayout();
+  const phone = usePhoneLayout();
+  // The Layout menubar has more command families than the other editors.
+  const narrowHeader = useNarrowHeader(1000);
+  const fullHeader = desktop && !narrowHeader;
   const [snap, setSnap] = useState(true);
   const [safeArea, setSafeArea] = useState(true);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
@@ -1025,51 +1036,53 @@ export function LayoutEditorPage() {
     };
   }, [setViewport, viewAt, canvasWidth, getViewport]);
   // Cmd/Ctrl 0 fits, 1 is 100%, +/- zoom about the center; Space arms panning.
+  const onViewportKey = useEffectEvent((event: KeyboardEvent) => {
+    const controlCommand =
+      (event.ctrlKey || event.metaKey) &&
+      isEditorCommandShortcutTarget(event.target);
+    if (
+      event.defaultPrevented ||
+      (isInteractiveShortcutTarget(event.target) && !controlCommand)
+    )
+      return;
+    if (event.code === "Space") {
+      event.preventDefault();
+      if (!spaceHeld.current) {
+        spaceHeld.current = true;
+        setPanMode((mode) => (mode === "idle" ? "ready" : mode));
+      }
+      return;
+    }
+    if (!event.ctrlKey && !event.metaKey) return;
+    if (event.key === "=" || event.key === "+") {
+      event.preventDefault();
+      zoomIn();
+    } else if (event.key === "-") {
+      event.preventDefault();
+      zoomOut();
+    } else if (event.key === "0") {
+      event.preventDefault();
+      fitZoom();
+    } else if (event.key === "1") {
+      event.preventDefault();
+      zoomTo(1);
+    }
+  });
+  const onViewportKeyUp = useEffectEvent((event: KeyboardEvent) => {
+    if (event.code !== "Space") return;
+    spaceHeld.current = false;
+    setPanMode((mode) => (mode === "ready" ? "idle" : mode));
+  });
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const controlCommand =
-        (event.ctrlKey || event.metaKey) &&
-        isEditorCommandShortcutTarget(event.target);
-      if (
-        event.defaultPrevented ||
-        (isInteractiveShortcutTarget(event.target) && !controlCommand)
-      )
-        return;
-      if (event.code === "Space") {
-        event.preventDefault();
-        if (!spaceHeld.current) {
-          spaceHeld.current = true;
-          setPanMode((mode) => (mode === "idle" ? "ready" : mode));
-        }
-        return;
-      }
-      if (!event.ctrlKey && !event.metaKey) return;
-      if (event.key === "=" || event.key === "+") {
-        event.preventDefault();
-        zoomIn();
-      } else if (event.key === "-") {
-        event.preventDefault();
-        zoomOut();
-      } else if (event.key === "0") {
-        event.preventDefault();
-        fitZoom();
-      } else if (event.key === "1") {
-        event.preventDefault();
-        zoomTo(1);
-      }
-    };
-    const onKeyUp = (event: KeyboardEvent) => {
-      if (event.code !== "Space") return;
-      spaceHeld.current = false;
-      setPanMode((mode) => (mode === "ready" ? "idle" : mode));
-    };
+    const onKey = (event: KeyboardEvent) => onViewportKey(event);
+    const onKeyUp = (event: KeyboardEvent) => onViewportKeyUp(event);
     window.addEventListener("keydown", onKey);
     window.addEventListener("keyup", onKeyUp);
     return () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("keyup", onKeyUp);
     };
-  }, [fitZoom, zoomIn, zoomOut, zoomTo]);
+  }, []);
   /**
    * Middle-button or Space + primary drag pans. Touch can opt in when the
    * gesture starts on the canvas (or a locked placement), so one-finger
@@ -1379,23 +1392,43 @@ export function LayoutEditorPage() {
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, []);
-  const publish = useMutation<unknown, ApiError>({
+  const publish = useMutation<
+    Awaited<ReturnType<typeof api.publishLayout>>,
+    ApiError
+  >({
     mutationFn: () =>
       canPublish
-        ? api.publishLayout(id, serverRevision, csrf)
-        : api.submitContent("layout", id, csrf, undefined, serverRevision),
-    onSuccess: () => {
+        ? api.publishLayout(id, revisionRef.current, csrf)
+        : api.submitContent("layout", id, csrf, undefined, revisionRef.current),
+    onSuccess: async (result) => {
+      // The direct legacy path returns a LayoutRevision; the editorial path
+      // can instead return a submission awaiting review.
+      const submission =
+        "submission" in result
+          ? result.submission
+          : "status" in result
+            ? result
+            : undefined;
+      const published = !submission || submission.status === "published";
       toast.add({
-        title: canPublish
+        title: published
           ? t("editor.toastPublished")
           : t("editor.toastSubmitted"),
+        description: submission
+          ? tReview("submissions.detail.coverage", {
+              screens: submission.affectedScreenCount,
+              locations: submission.affectedLocationCount,
+            })
+          : undefined,
         type: "success",
       });
-      void queryClient.invalidateQueries({ queryKey: layoutKeys.all });
-      void queryClient.invalidateQueries({ queryKey: ["content-submissions"] });
-      void queryClient.invalidateQueries({
-        queryKey: ["content-history", "layout", id],
-      });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: layoutKeys.all }),
+        queryClient.invalidateQueries({ queryKey: ["content-submissions"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["content-history", "layout", id],
+        }),
+      ]);
     },
     onError: (error) => {
       toast.add({
@@ -2253,138 +2286,123 @@ export function LayoutEditorPage() {
     window.addEventListener("pointercancel", cancel);
     window.addEventListener("blur", cancel);
   };
-  useEffect(() => {
-    const key = (event: KeyboardEvent) => {
-      // Base UI owns the keyboard for the lifetime of an open context menu.
-      if (openContextMenus.current.size > 0) return;
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+  const onEditorKey = useEffectEvent((event: KeyboardEvent) => {
+    // Base UI owns the keyboard for the lifetime of an open context menu.
+    if (openContextMenus.current.size > 0) return;
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+      event.preventDefault();
+      void save();
+      return;
+    }
+    const controlCommand =
+      (event.ctrlKey || event.metaKey) &&
+      isEditorCommandShortcutTarget(event.target);
+    if (
+      event.defaultPrevented ||
+      (isInteractiveShortcutTarget(event.target) && !controlCommand)
+    )
+      return;
+    if (event.key === "Escape" && activeToolRef.current) {
+      setActiveTool(null);
+      return;
+    }
+    if (
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      (event.key === "/" || event.key.toLowerCase() === "a") &&
+      !window.document.querySelector('[role="dialog"]')
+    ) {
+      event.preventDefault();
+      setAddMenuOpen(true);
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
+      event.preventDefault();
+      if (event.shiftKey) redo();
+      else undo();
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "y") {
+      event.preventDefault();
+      redo();
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "d") {
+      event.preventDefault();
+      duplicateSelection();
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "c") {
+      copySelection();
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "v") {
+      pasteClipboard();
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
+      event.preventDefault();
+      selectAll();
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "g") {
+      event.preventDefault();
+      if (event.shiftKey) ungroupSelection();
+      else groupSelection();
+      return;
+    }
+    // The bracket shortcuts mirror the Arrange submenu, with Shift for the extremes.
+    // Shift rewrites the key on most layouts, so both faces of the bracket count.
+    if (event.ctrlKey || event.metaKey) {
+      const forward = event.key === "]" || event.key === "}";
+      const backward = event.key === "[" || event.key === "{";
+      if (forward || backward) {
         event.preventDefault();
-        void save();
+        arrangeSelection(
+          event.shiftKey
+            ? forward
+              ? "front"
+              : "back"
+            : forward
+              ? "forward"
+              : "backward",
+        );
         return;
       }
-      const controlCommand =
-        (event.ctrlKey || event.metaKey) &&
-        isEditorCommandShortcutTarget(event.target);
-      if (
-        event.defaultPrevented ||
-        (isInteractiveShortcutTarget(event.target) && !controlCommand)
-      )
-        return;
-      if (event.key === "Escape" && activeToolRef.current) {
-        setActiveTool(null);
-        return;
-      }
-      if (
-        !event.ctrlKey &&
-        !event.metaKey &&
-        !event.altKey &&
-        (event.key === "/" || event.key.toLowerCase() === "a") &&
-        !window.document.querySelector('[role="dialog"]')
-      ) {
-        event.preventDefault();
-        setAddMenuOpen(true);
-        return;
-      }
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
-        event.preventDefault();
-        if (event.shiftKey) redo();
-        else undo();
-        return;
-      }
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "y") {
-        event.preventDefault();
-        redo();
-        return;
-      }
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "d") {
-        event.preventDefault();
-        duplicateSelection();
-        return;
-      }
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "c") {
-        copySelection();
-        return;
-      }
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "v") {
-        pasteClipboard();
-        return;
-      }
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
-        event.preventDefault();
-        selectAll();
-        return;
-      }
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "g") {
-        event.preventDefault();
-        if (event.shiftKey) ungroupSelection();
-        else groupSelection();
-        return;
-      }
-      // The bracket shortcuts mirror the Arrange submenu, with Shift for the extremes.
-      // Shift rewrites the key on most layouts, so both faces of the bracket count.
-      if (event.ctrlKey || event.metaKey) {
-        const forward = event.key === "]" || event.key === "}";
-        const backward = event.key === "[" || event.key === "{";
-        if (forward || backward) {
-          event.preventDefault();
-          arrangeSelection(
-            event.shiftKey
-              ? forward
-                ? "front"
-                : "back"
-              : forward
-                ? "forward"
-                : "backward",
+    }
+    if (event.key === "Delete" || event.key === "Backspace") {
+      deleteSelection();
+      return;
+    }
+    const delta = event.shiftKey ? 10 : 1;
+    if (
+      ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)
+    ) {
+      event.preventDefault();
+      // update() runs this once, outside React; it is not a state updater.
+      // react-doctor-disable-next-line react-doctor/no-impure-state-updater
+      mutateSelected((item) => {
+        const current = documentRef.current;
+        if (!current) return;
+        if (item.locked) return;
+        if (event.key === "ArrowLeft") item.x = Math.max(0, item.x - delta);
+        if (event.key === "ArrowRight")
+          item.x = Math.min(current.canvas.width - item.width, item.x + delta);
+        if (event.key === "ArrowUp") item.y = Math.max(0, item.y - delta);
+        if (event.key === "ArrowDown")
+          item.y = Math.min(
+            current.canvas.height - item.height,
+            item.y + delta,
           );
-          return;
-        }
-      }
-      if (event.key === "Delete" || event.key === "Backspace") {
-        deleteSelection();
-        return;
-      }
-      const delta = event.shiftKey ? 10 : 1;
-      if (
-        ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)
-      ) {
-        event.preventDefault();
-        // update() runs this once, outside React; it is not a state updater.
-        // react-doctor-disable-next-line react-doctor/no-impure-state-updater
-        mutateSelected((item) => {
-          const current = documentRef.current;
-          if (!current) return;
-          if (item.locked) return;
-          if (event.key === "ArrowLeft") item.x = Math.max(0, item.x - delta);
-          if (event.key === "ArrowRight")
-            item.x = Math.min(
-              current.canvas.width - item.width,
-              item.x + delta,
-            );
-          if (event.key === "ArrowUp") item.y = Math.max(0, item.y - delta);
-          if (event.key === "ArrowDown")
-            item.y = Math.min(
-              current.canvas.height - item.height,
-              item.y + delta,
-            );
-        });
-      }
-    };
+      });
+    }
+  });
+  useEffect(() => {
+    const key = (event: KeyboardEvent) => onEditorKey(event);
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [
-    arrangeSelection,
-    copySelection,
-    deleteSelection,
-    duplicateSelection,
-    groupSelection,
-    mutateSelected,
-    pasteClipboard,
-    redo,
-    save,
-    selectAll,
-    undo,
-    ungroupSelection,
-  ]);
+  }, []);
   if (layoutQuery.isError)
     return (
       <Empty>
@@ -2412,6 +2430,24 @@ export function LayoutEditorPage() {
         <Skeleton className="h-[60vh]" />
       </div>
     );
+  const publishedRevision = layoutQuery.data?.publishedRevision;
+  const publicationLabel = !publishedRevision
+    ? t("library.publicationDraft")
+    : layoutQuery.data?.hasUnpublishedChanges || saveState !== "saved"
+      ? t("library.publicationChanges")
+      : t("library.publicationPublished", { revision: publishedRevision });
+  const publishDisabled =
+    saveState !== "saved" || publish.isPending || zoneIssues.issues.length > 0;
+  const requestPublish = () => {
+    if (
+      canSubmit &&
+      !publishDisabled &&
+      !savingRef.current &&
+      savedChangeVersionRef.current === changeVersionRef.current
+    ) {
+      publish.mutate();
+    }
+  };
   const libraryAssets = [...(contentQuery.data?.items ?? []), ...pickedAssets];
   const libraryPlaylists = [
     ...(playlistsQuery.data?.items ?? []),
@@ -3773,13 +3809,15 @@ export function LayoutEditorPage() {
                     assetsById={contentByID}
                     canvas={document.canvas}
                     captureCoordinator={captureCoordinator}
-                    selected={selection.has(item.id)}
                     onPointerDown={(event) => beginMove(event, item)}
-                    onResize={(event) => beginMove(event, item, true)}
                     onContextMenu={(event) => openPlacementMenu(event, item)}
                   />
                 ))}
             </div>
+            <LayoutSelectionLayer
+              items={selected}
+              onResize={(event, item) => beginMove(event, item, true)}
+            />
             {draftBox}
           </div>
           {selectionOverlay}
@@ -3866,7 +3904,7 @@ export function LayoutEditorPage() {
         left={
           <>
             <div className="flex shrink-0 items-center gap-2">
-              {desktop ? (
+              {fullHeader ? (
                 <Menubar
                   aria-label={t("editor.menubar.label")}
                   className="shrink-0"
@@ -3918,12 +3956,8 @@ export function LayoutEditorPage() {
                         <>
                           <MenubarSeparator />
                           <MenubarItem
-                            disabled={
-                              saveState !== "saved" ||
-                              publish.isPending ||
-                              zoneIssues.issues.length > 0
-                            }
-                            onClick={() => publish.mutate()}
+                            disabled={publishDisabled}
+                            onClick={requestPublish}
                           >
                             {canPublish
                               ? t("editor.publishAction")
@@ -4183,6 +4217,10 @@ export function LayoutEditorPage() {
                     <MoreHorizontal aria-hidden="true" />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start" className="min-w-48">
+                    <DropdownMenuGroup>
+                      <DropdownMenuLabel>{publicationLabel}</DropdownMenuLabel>
+                    </DropdownMenuGroup>
+                    <DropdownMenuSeparator />
                     <DropdownMenuItem
                       disabled={rename.isPending}
                       onClick={() =>
@@ -4229,12 +4267,8 @@ export function LayoutEditorPage() {
                     </DropdownMenuItem>
                     {canSubmit && (
                       <DropdownMenuItem
-                        disabled={
-                          saveState !== "saved" ||
-                          publish.isPending ||
-                          zoneIssues.issues.length > 0
-                        }
-                        onClick={() => publish.mutate()}
+                        disabled={publishDisabled}
+                        onClick={requestPublish}
                       >
                         {publish.isPending && <Spinner aria-hidden="true" />}
                         {canPublish
@@ -4246,7 +4280,7 @@ export function LayoutEditorPage() {
                 </DropdownMenu>
               )}
             </div>
-            {desktop && (
+            {fullHeader && (
               <ButtonGroup
                 aria-label={t("editor.undoRedoLabel")}
                 className="shrink-0"
@@ -4298,9 +4332,14 @@ export function LayoutEditorPage() {
           </>
         }
         right={
-          desktop ? (
-            <div className="flex shrink-0 items-center gap-2">
-              <LayoutSaveStatus state={saveState} onRetry={() => void save()} />
+          <div className="flex shrink-0 items-center gap-2">
+            {fullHeader && <Badge variant="outline">{publicationLabel}</Badge>}
+            <LayoutSaveStatus
+              state={saveState}
+              onRetry={() => void save()}
+              compact={!fullHeader}
+            />
+            {fullHeader && (
               <Button
                 type="button"
                 variant="outline"
@@ -4311,32 +4350,22 @@ export function LayoutEditorPage() {
                 <Play aria-hidden="true" />
                 {t("editor.toolbarPreview")}
               </Button>
-              {canSubmit && (
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={
-                    saveState !== "saved" ||
-                    publish.isPending ||
-                    zoneIssues.issues.length > 0
-                  }
-                  aria-busy={publish.isPending || undefined}
-                  onClick={() => publish.mutate()}
-                >
-                  {publish.isPending && <Spinner aria-hidden="true" />}
-                  {canPublish
-                    ? t("editor.publishAction")
-                    : t("editor.submitAction")}
-                </Button>
-              )}
-            </div>
-          ) : (
-            <LayoutSaveStatus
-              state={saveState}
-              onRetry={() => void save()}
-              compact
-            />
-          )
+            )}
+            {!phone && canSubmit && (
+              <Button
+                type="button"
+                size="sm"
+                disabled={publishDisabled}
+                aria-busy={publish.isPending || undefined}
+                onClick={requestPublish}
+              >
+                {publish.isPending && <Spinner aria-hidden="true" />}
+                {canPublish
+                  ? t("editor.publishAction")
+                  : t("editor.submitAction")}
+              </Button>
+            )}
+          </div>
         }
       />
       {saveState === "conflict" && (
@@ -4376,7 +4405,10 @@ export function LayoutEditorPage() {
                   <button
                     type="button"
                     className="underline underline-offset-2"
-                    onClick={() => setSelection(new Set([issue.placementId]))}
+                    onClick={() => {
+                      setSelection(new Set([issue.placementId]));
+                      if (!desktop) setMobileInspectorOpen(true);
+                    }}
                   >
                     {issue.placementName}
                   </button>

@@ -68,6 +68,7 @@ function SidebarProvider({
   onOpenChange?: (open: boolean) => void;
 }) {
   const isMobile = useIsMobile();
+  const wrapperRef = React.useRef<HTMLDivElement>(null);
   const [openMobile, setOpenMobile] = React.useState(false);
 
   // This is the internal state of the sidebar.
@@ -77,6 +78,17 @@ function SidebarProvider({
   const setOpen = React.useCallback(
     (value: boolean | ((value: boolean) => boolean)) => {
       const openState = typeof value === "function" ? value(open) : value;
+      if (!openState) {
+        const wrapper = wrapperRef.current;
+        const sidebar = wrapper?.querySelector(
+          '[data-collapse-mode="offcanvas"] [data-slot="sidebar-container"]',
+        );
+        if (sidebar?.contains(document.activeElement)) {
+          wrapper
+            ?.querySelector<HTMLElement>('[data-slot="sidebar-trigger"]')
+            ?.focus({ preventScroll: true });
+        }
+      }
       if (setOpenProp) {
         setOpenProp(openState);
       } else {
@@ -143,6 +155,7 @@ function SidebarProvider({
           className,
         )}
         {...props}
+        ref={wrapperRef}
       >
         {children}
       </div>
@@ -190,7 +203,8 @@ function Sidebar({
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
-          className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
+          className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground"
+          showCloseButton={false}
           style={
             {
               "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
@@ -214,6 +228,7 @@ function Sidebar({
       dir={dir}
       data-state={state}
       data-collapsible={state === "collapsed" ? collapsible : ""}
+      data-collapse-mode={collapsible}
       data-variant={variant}
       data-side={side}
       data-slot="sidebar"
@@ -242,6 +257,7 @@ function Sidebar({
           className,
         )}
         {...props}
+        inert={state === "collapsed" && collapsible === "offcanvas"}
       >
         <div
           data-sidebar="sidebar"
