@@ -575,9 +575,9 @@ func TestStartupRestoresAnExpiredConfirmation(t *testing.T) {
 
 func TestMixedNetworkChangeRejectsBrokenLocalHostname(t *testing.T) {
 	for _, tc := range []struct {
-		name string
+		name   string
 		result supervisor.IdentityResult
-		err error
+		err    error
 	}{
 		{name: "missing DNS", err: errors.New("lookup broken.lan: no such host")},
 		{name: "wrong installation", result: supervisor.IdentityResult{Status: 200, Product: "tilecast", InstallationID: "another-installation"}},
