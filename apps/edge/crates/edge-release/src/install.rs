@@ -28,8 +28,8 @@ use sha2::{Digest as _, Sha256};
 
 use crate::manifest::{
     KEY_OVERRIDE_FILE, MANIFEST_NAME, MAX_FILES, REQUIRED_UNITS, REQUIRED_USER_UNITS, ReleaseError, ReleaseFile,
-    SIGNATURE_NAME, SYSTEM_UNITS_DIR, USER_UNIT_ENABLED, USER_UNITS_DIR, VerifiedRelease, hex, is_version_name,
-    trusted_key, verify_manifest,
+    SIGNATURE_NAME, SYSTEM_UNITS_DIR, USER_UNIT_ENABLED, USER_UNITS_DIR, VerifiedRelease, hex, is_packaged_system_file,
+    is_version_name, trusted_key, verify_manifest,
 };
 
 /// Space kept free on the install filesystem after a release is staged.
@@ -155,7 +155,7 @@ pub fn stage_from_dir(
     let outcome = stage_with(&release, layout, key, |staging| {
         for file in &release.manifest.files {
             let path = source.join(&file.path);
-            let input = if file.path.starts_with("packaging/") {
+            let input = if is_packaged_system_file(&file.path) {
                 edge_platform::fs::open_regular_no_links(&path, file.size)?
             } else {
                 edge_platform::fs::open_regular(&path, file.size)?
@@ -627,6 +627,7 @@ pub fn free_bytes(path: &Path) -> std::io::Result<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::manifest::{DESKTOP_CONNECTOR, DESKTOP_UNITS};
     use crate::testing::{Signer, layout, rehash};
 
     #[test]
@@ -646,6 +647,36 @@ mod tests {
 
         install_with_key(&source, &layout, &signer.public()).unwrap();
         assert_eq!(std::fs::read(target).unwrap(), packaged);
+    }
+
+    #[test]
+    fn desktop_profile_files_stay_staged_on_a_direct_display_install() {
+        let root = tempfile::tempdir().unwrap();
+        let signer = Signer::new();
+        let source = root.path().join("release");
+        let version = "0.2.0";
+        signer.write_release(&source, version);
+        for path in DESKTOP_UNITS {
+            let (directory, name) = path.rsplit_once('/').unwrap();
+            let directory = source.join(directory);
+            std::fs::create_dir_all(&directory).unwrap();
+            write_file(&directory, name, b"[Unit]\n# desktop profile\n", 0o644).unwrap();
+        }
+        let (directory, name) = DESKTOP_CONNECTOR.rsplit_once('/').unwrap();
+        write_file(&source.join(directory), name, b"test connector", 0o755).unwrap();
+        signer.sign(&source, &serde_json::to_vec(&rehash(&source)).unwrap());
+
+        let layout = layout(root.path());
+        install_with_key(&source, &layout, &signer.public()).unwrap();
+        assert_eq!(
+            std::fs::read(layout.unit_dir.join("tilecast-renderer.service")).unwrap(),
+            std::fs::read(source.join("packaging/systemd/tilecast-renderer.service")).unwrap()
+        );
+        assert!(!layout.unit_dir.join("tilecast-renderer.socket").exists());
+        assert!(!layout.user_unit_dir.join("tilecast-wayland-connector.service").exists());
+        for path in DESKTOP_UNITS {
+            assert!(layout.version_dir(version).join(path).is_file(), "{path}");
+        }
     }
 
     #[test]
