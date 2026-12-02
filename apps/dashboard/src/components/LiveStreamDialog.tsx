@@ -439,7 +439,8 @@ function LiveStreamFrame({
   const { t } = useTranslation(["alerts", "common"]);
   const errorMessage = error ? t(streamErrorKeys[error]) : null;
   const previewWidth = frameSize?.width ?? initialWidth ?? session?.maxWidth;
-  const previewHeight = frameSize?.height ?? initialHeight ?? session?.maxHeight;
+  const previewHeight =
+    frameSize?.height ?? initialHeight ?? session?.maxHeight;
 
   return (
     <div
@@ -592,6 +593,7 @@ function LiveStreamDetails({
 }) {
   const { t } = useTranslation(["alerts", "common"]);
   const profile = profileById(session?.profile);
+  const megabits = ((session?.targetBitrate ?? 0) / 1_000_000).toFixed(1);
   return (
     <div className="mt-3.5 grid gap-1 text-sm text-muted-foreground">
       <p className="m-0">
@@ -612,7 +614,7 @@ function LiveStreamDetails({
                         Math.round(1_000 / session.frameIntervalMillis),
                       width: session.maxWidth,
                       height: session.maxHeight,
-                      megabits: ((session.targetBitrate ?? 0) / 1_000_000).toFixed(1),
+                      megabits,
                     },
                   ),
           }}
