@@ -184,14 +184,28 @@ func (m *Maintenance) RunMaintenance(ctx context.Context, project *types.Project
 		emit(map[string]any{"type": "progress", "phase": "database_snapshot", "percent": 10})
 		emit(map[string]any{"type": "result", "archive": archive(fileName, data, m.Schema)})
 	case "backup verify", "restore verify", "backup import":
-		fileName := strings.TrimPrefix(args[3], deployment.BackupRootInServer+"/")
-		data, ok := m.Volume[fileName]
+		fileName := strings.TrimPrefix(args[len(args)-1], deployment.BackupRootInServer+"/")
+		source := fileName
+		if name == "backup import" {
+			source = strings.TrimPrefix(args[4], deployment.BackupRootInServer+"/")
+			defer delete(m.Volume, source)
+		}
+		data, ok := m.Volume[source]
 		if !ok {
 			emit(map[string]any{"type": "error", "code": "verification_failed", "message": "archive missing"})
 			return runtime.MaintenanceResult{ExitCode: 1}, nil
 		}
 		entry := archive(fileName, data, schemaOf(data))
 		if name == "backup import" {
+			if schemaOf(data) == 0 || schemaOf(data) > build.Schema {
+				emit(map[string]any{"type": "error", "code": "verification_failed", "message": "invalid archive"})
+				return runtime.MaintenanceResult{ExitCode: 1}, nil
+			}
+			if _, exists := m.Volume[fileName]; exists {
+				emit(map[string]any{"type": "error", "code": "archive_exists", "message": "archive already exists"})
+				return runtime.MaintenanceResult{ExitCode: 1}, nil
+			}
+			m.Volume[fileName] = data
 			entry["id"] = "a9d2c686-3ef2-4a88-a82d-9230309c399d"
 			entry["status"] = "complete"
 			entry["kind"] = "imported"

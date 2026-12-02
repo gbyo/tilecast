@@ -22,9 +22,9 @@ import (
 const (
 	PostgresPassword       = "postgres_password"
 	PresentationNetworkKey = "presentation_network_key"
-	// SetupCode is the hash document of the one-time setup code. It is the
-	// only secret that the Supervisor replaces, and only on an explicit
-	// request from a local administrator.
+	// SetupCode is the hash document of the one-time setup code. The
+	// setup code is replaced only on an explicit request from a local
+	// administrator.
 	SetupCode = "setup_code"
 	// ServerCredential authenticates Tilecast Server on the Server socket.
 	// It is a random token; only the Supervisor and the Server have it.
@@ -207,14 +207,20 @@ func (s *Store) Put(name string, value []byte) error {
 
 // replaceable lists the secrets that may be replaced. Replacing a database
 // password or a data encryption key would make existing data unreadable.
-// The Server credential, the mail password, and the tunnel token protect
-// nothing at rest. The network transaction record changes phase.
-var replaceable = map[string]bool{SetupCode: true, ServerCredential: true, SMTPPassword: true, TunnelToken: true, NetworkTransaction: true}
+// The Server credential, mail password, tunnel token, and off-site
+// repository credentials can be changed by an authorized configuration
+// operation. Replacing the stored Restic password does not change the
+// repository's encryption password. The network transaction record changes phase.
+var replaceable = map[string]bool{
+	SetupCode: true, ServerCredential: true, SMTPPassword: true, TunnelToken: true, NetworkTransaction: true,
+	ResticPassword: true, ResticKnownHosts: true, ResticS3: true,
+}
 
 // removable lists the optional secrets that may be deleted.
 var removable = map[string]bool{
 	SMTPPassword: true, SettingsRollback: true, TunnelToken: true, NetworkTransaction: true,
 	AdoptionVault: true, RecoveryVault: true,
+	ResticPassword: true, ResticKnownHosts: true, ResticS3: true,
 }
 
 // IsNotFound reports whether err means a missing secret.

@@ -340,9 +340,10 @@ type readCloser struct {
 }
 
 // CopyArchiveTo writes one archive into the backup root of the Server
-// container, owned by the Server account. The container may be stopped.
+// container, owned by the Server account. It also accepts private import
+// staging paths in the backup workspace. The container may be stopped.
 func (e *Engine) CopyArchiveTo(ctx context.Context, projectName, archive string, size int64, content io.Reader) error {
-	if !deployment.ValidArchiveName(archive) {
+	if !deployment.ValidArchiveName(archive) && !deployment.ValidImportStageName(archive) {
 		return fmt.Errorf("%w: archive name %q", deployment.ErrInvalid, archive)
 	}
 	id, err := e.serviceContainer(ctx, projectName, deployment.ServiceServer)

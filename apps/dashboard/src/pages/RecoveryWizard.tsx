@@ -502,6 +502,7 @@ function OffsiteInstallations({
         publicKey={offsite.data.publicKey}
         onBack={onBack}
         onConnected={markConnected}
+        onScanned={() => void refetch()}
         onSessionEnded={onSessionEnded}
       />
     );
@@ -521,6 +522,7 @@ function ConnectRepository({
   publicKey,
   onBack,
   onConnected,
+  onScanned,
   onSessionEnded,
 }: {
   token: string;
@@ -528,6 +530,7 @@ function ConnectRepository({
   publicKey?: string;
   onBack: () => void;
   onConnected: () => void;
+  onScanned: () => void;
   onSessionEnded: () => void;
 }) {
   const { t } = useTranslation(["auth", "common"]);
@@ -541,8 +544,11 @@ function ConnectRepository({
       repositoryPassword: "",
     },
   });
-  const hostKey = useSftpHostKey(form, (endpoint) =>
-    scanRecoveryHostKey(token, endpoint),
+  const hostKey = useSftpHostKey(
+    form,
+    (endpoint) => scanRecoveryHostKey(token, endpoint),
+    undefined,
+    onScanned,
   );
   const [jobId, setJobId] = useState<string>();
   const connectionFinished = useCallback(

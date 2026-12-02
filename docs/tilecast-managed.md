@@ -651,7 +651,7 @@ stdout and progress to stderr. `--json` renders data as JSON.
 | `detach recover`                         | Resolve an interrupted detach.                                                                                          |
 | `attach`                                 | Return a detached installation to the Supervisor without change.                                                        |
 | `recovery installations`                 | List installations that the off-site repository can restore.                                                            |
-| `recovery import <file>`                 | Copy an archive from the host into the Server backup root.                                                              |
+| `recovery import <file>`                 | Verify and import a host archive into the Server backup root without replacing an existing archive.                     |
 | `recovery restore`                       | Replace a fresh installation with a restored one. `recovery recover` resolves an interrupted restore.                   |
 
 Exit codes: `0` success, `1` failure, `2` usage or missing confirmation, `3`

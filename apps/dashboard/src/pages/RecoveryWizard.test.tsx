@@ -11,6 +11,8 @@ import "../i18n";
 
 const token = `tc_recovery_${"a".repeat(64)}`;
 const now = new Date().toISOString();
+const recoveryPublicKey =
+  "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAInewclientkey tilecast-recovery";
 
 const response = (data: unknown, status = 200) =>
   Promise.resolve(
@@ -45,6 +47,7 @@ type Call = {
 
 function renderWizard(onExit = vi.fn(), jobStatus = "running") {
   const calls: Call[] = [];
+  let publicKey: string | undefined;
   vi.stubGlobal(
     "fetch",
     vi.fn((input: string | Request, init?: RequestInit) => {
@@ -62,6 +65,21 @@ function renderWizard(onExit = vi.fn(), jobStatus = "running") {
           header: headers.get("X-Tilecast-Recovery"),
           body: text ? (JSON.parse(text) as unknown) : undefined,
         });
+        if (target.endsWith("/setup/recovery/offsite/host-key")) {
+          publicKey = recoveryPublicKey;
+          return response({
+            authorizedKey: "ssh-ed25519 AAAAserverkey",
+            fingerprint: "SHA256:server-fingerprint",
+            type: "ssh-ed25519",
+          });
+        }
+        if (target.endsWith("/setup/recovery/offsite"))
+          return response({
+            configured: false,
+            resticAvailable: true,
+            approvedRoots: [],
+            publicKey,
+          });
         if (target.endsWith("/setup/recovery/archives"))
           return response([
             archive,
@@ -176,6 +194,44 @@ describe("first-run restore wizard", () => {
       expect(call.header).toBe(token);
       expect(call.url).not.toContain(token);
     }
+  });
+
+  it("shows a newly generated SFTP client key after the server fingerprint scan", async () => {
+    const user = userEvent.setup();
+    const { calls } = renderWizard();
+    await user.click(
+      screen.getByRole("button", { name: /An off-site backup repository/ }),
+    );
+    await user.selectOptions(
+      await screen.findByLabelText("Where to store copies"),
+      "sftp",
+    );
+    const host = screen.getByLabelText("Host name or address");
+    await user.type(host, "backup.example.test");
+    await user.type(screen.getByLabelText("User name"), "backup");
+    await user.type(screen.getByLabelText("Folder on the server"), "/repo");
+    await user.type(
+      screen.getByLabelText("Repository password"),
+      "repository-password",
+    );
+    expect(screen.queryByText(recoveryPublicKey)).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Get the server fingerprint" }),
+    );
+    expect(await screen.findByText(recoveryPublicKey)).toBeInTheDocument();
+    expect(screen.getByText("SHA256:server-fingerprint")).toBeInTheDocument();
+    expect(host).toHaveValue("backup.example.test");
+    expect(screen.getByLabelText("Repository password")).toHaveValue(
+      "repository-password",
+    );
+    expect(
+      calls.filter((call) => call.url.endsWith("/setup/recovery/offsite")),
+    ).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Connect" })).toBeDisabled();
+    await user.click(
+      screen.getByRole("checkbox", { name: /I compared this fingerprint/ }),
+    );
+    expect(screen.getByRole("button", { name: "Connect" })).toBeEnabled();
   });
 
   it("ends the session when the operator sets up a new installation instead", async () => {
