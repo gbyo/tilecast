@@ -252,8 +252,8 @@ editing session. For each `data_source_field` that reads the source:
    `typeFallback: false` skips the compatible-type step and stays empty.
 3. A stale value without a suggestion is cleared.
 
-Two slots do not automatically claim the same source field while another
-compatible field is available. The author may override every automatic mapping.
+Studio maps each slot independently, so two slots can select the same source
+field. The author may override every automatic mapping.
 Studio never switches on a provider ID to choose a field mapping.
 
 Studio does not map fields when it opens a saved Widget. Opening a Widget never

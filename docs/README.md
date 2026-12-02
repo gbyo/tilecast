@@ -15,10 +15,10 @@ Start with [`AGENTS.md`](../AGENTS.md) for repository rules, [architecture](arch
 
 - **API and authentication:** [API](api.md), [Player protocol](player-protocol.md), [device credentials](device-credential-security.md). See also [MFA and passkeys](multi-factor-authentication.md), [canonical OpenAPI](openapi.yaml).
 - **Native Players:** [Player Core](player-core.md), [Player Runtime](player-runtime.md). See also [Presentation Model](presentation-model.md), [cross-player contracts](player-contracts.md).
-- **Linux Edge:** [Edge architecture](tilecast-edge.md), [capability matrix](tilecast-edge-capabilities.md), [production readiness](tilecast-edge-readiness.md), [hardware qualification](tilecast-edge-qualification.md), and [decision checklist](tilecast-edge-readiness-checklist.md). See also [migration threat review](tilecast-edge-migration-threat-review.md), [update threat review](tilecast-edge-update-threat-review.md), [remote web threat review](tilecast-edge-remote-web-threat-review.md), and the dated [0.2.1 hardening record](records/edge/0.2.1-sandbox-review.md).
+- **Linux Edge:** [Edge architecture](tilecast-edge.md), [capability matrix](tilecast-edge-capabilities.md), [production readiness](tilecast-edge-readiness.md), [hardware qualification](tilecast-edge-qualification.md), and [decision checklist](tilecast-edge-readiness-checklist.md), and [adoption plan](tilecast-edge-adoption.md). See also [migration threat review](tilecast-edge-migration-threat-review.md), [update threat review](tilecast-edge-update-threat-review.md), [remote web threat review](tilecast-edge-remote-web-threat-review.md), and the dated [0.2.1 hardening record](records/edge/0.2.1-sandbox-review.md).
 - **Other platforms:** [Android development](android-development.md), [Windows Player](tilecast-windows.md), [Browser Player](browser-player.md), [iOS/iPadOS Studio](ios-app.md). See also [Fire TV](fire-tv.md), [Google TV](google-tv.md), [Windows qualification](tilecast-windows-qualification.md).
 - **Studio:** [Design system](design-system.md), [localization](localization.md). See also [widget authoring](widget-authoring.md), [Widgets V2](widgets-v2.md), [layouts](widgets-and-layouts.md).
-- **Extensions:** [Plugin API v1](plugin-api.md), [external packages](packages.md), [Marketplace](marketplace.md). See also [data-source modules](data-source-modules.md), [Widget V2 catalog](widgets-v2-catalog.md), [content extension model](content-extension-model.md).
+- **Extensions:** [Plugin API v1](plugin-api.md), [Plugin API v2](plugin-api-v2.md), [external packages](packages.md), [Marketplace](marketplace.md). See also [data-source modules](data-source-modules.md), [Widget V2 catalog](widgets-v2-catalog.md), [content extension model](content-extension-model.md).
 - **Playback and fleet:** [Activity](activity.md), [event contract](activity-event-contract.md), [reliability](reliability-and-power.md). See also [live previews](live-previews.md), [Watch Live](live-streaming.md), [Display Control](display-control.md), [Player updates](player-updates.md).
 - **Operations:** [Deployment](deployment.md), [release process](release-process.md), [troubleshooting](troubleshooting.md), [demo mode](demo-mode.md). See also [notifications](notifications.md), [fleet operations](fleet-operations.md), [screen replacement](screen-replacement.md).
 - **Project telemetry:** [Mosaic](mosaic.md), [ADR](adr/mosaic.md), [operations](mosaic-operations.md), [capacity model](mosaic-capacity.md), [metric registry](../apps/mosaic/contract/metrics.json).
@@ -40,9 +40,9 @@ architecture instructions.
 
 Abandoned implementation plans such as Rhea, the old Studio flow plan, the
 Widgets V2 first-wave migration plan, the superseded design-system roadmap, and
-dated CI timing snapshots are intentionally removed from the current tree. Git
-history remains the archive for plans that no current contract or source code
-needs.
+dated CI timing snapshots are intentionally removed from the current tree. The
+[archived plans and previous contract editions](records/README.md#archived-plans-and-previous-contract-editions)
+index links to the full original text in Git history.
 
 Architecture decision records are in [`adr/`](adr/). Decisions remain useful
 even when the implementation context that motivated them is historical.

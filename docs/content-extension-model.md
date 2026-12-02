@@ -12,7 +12,7 @@ Use these documents for detailed contracts:
 - [Widget authoring](widget-authoring.md) for Studio authoring and field
   mapping.
 - [Data Source modules](data-source-modules.md) for declarative Data Sources.
-- [Plugin API v1](plugin-api.md) for trusted bundled plugins.
+- [Plugin API v1](plugin-api.md) and [Plugin API v2](plugin-api-v2.md) for trusted bundled plugins.
 - [Extension packages](packages.md) for package format, installation, runtime
   capabilities, updates, rollback, and restore.
 - [Marketplace](marketplace.md) for the curated catalog.
@@ -68,7 +68,7 @@ Tilecast supports two implementation classes:
    one supported definition-driven adapter. Core modules, plugin-owned modules,
    and installed package modules use the same validator and output contract.
 2. **Executable bundled-plugin Data Sources.** A trusted bundled plugin may
-   implement Plugin API v1 `DataSourceProvider` behavior when declarative
+   implement the shared bundled-plugin `DataSourceProvider` interface when declarative
    adapters are not sufficient.
 
 Installed packages do not inject arbitrary Go or native Data Source code into
@@ -77,14 +77,15 @@ the Server. Package-owned Data Sources use the supported declarative adapters.
 ## 3. Plugin is the application and integration unit
 
 A bundled plugin is trusted release code below `plugins/`. Plugin API v1 is
-frozen and intentionally separate from the external package runtime.
+frozen. Plugin API v2 is the contract for new bundled plugins. Both are
+separate from the external package runtime.
 
 A bundled plugin may contribute Studio routes, Server routes, migrations,
 background behavior, Widgets, and Data Sources through the Plugin API
 interfaces. Installation gates its active behavior.
 
 An installed package may carry a `plugin` contribution for package identity
-and compatibility, but it does not load Plugin API v1 code into the Server.
+and compatibility, but it does not load bundled Plugin API code into the Server.
 External executable Server behavior uses the package's isolated WebAssembly
 runtime and declared capabilities instead.
 
@@ -263,7 +264,7 @@ Package Data Sources never load arbitrary Server code.
 
 A bundled plugin can still use the trusted Plugin API `DataSourceProvider`
 when executable behavior is required. External executable behavior belongs to
-the package WebAssembly runtime, not Plugin API v1.
+the package WebAssembly runtime, not the bundled Plugin API.
 
 ## 14. Package and distribution model
 
@@ -392,7 +393,7 @@ it must not silently execute.
 ### Plugins and package runtime
 
 - Bundled Plugin API code is trusted release code.
-- External runtime code is isolated from Plugin API v1.
+- External runtime code is isolated from the bundled Plugin API.
 - The package WebAssembly host exposes only its documented capability-based
   ABI and no WASI.
 - Capability requests are reviewed and bounded; they are not implicit grants.
@@ -425,7 +426,7 @@ new contribution appear.
 
 The following are current product capabilities:
 
-- bundled Plugin API v1 plugins;
+- bundled Plugin API v1 and v2 plugins;
 - core and bundled-plugin Widgets and Data Sources;
 - package format, OCI resolution, provenance verification, install, update,
   rollback, removal, and backup metadata;
@@ -437,7 +438,7 @@ The following are current product capabilities:
   Studio interface bridge.
 
 External Widget execution on a Player remains capability-gated. The presence of
-manifest v18 or bundle delivery is not evidence that a platform has qualified
+manifest v18 or v19, or verified artifact delivery is not evidence that a platform has qualified
 the external Widget sandbox.
 
 ## 22. Binding principles

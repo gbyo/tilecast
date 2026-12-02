@@ -53,15 +53,15 @@ the entire Player is in preview. Each row uses one status:
 
 ## 4. Offline content caching and recovery
 
-| Item                               | Status                   | Evidence and action                                                                                                                                                                     |
-| ---------------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Boot playback without network      | Implemented and verified | `offline_activation.rs` loads SQLite state at boot. No action.                                                                                                                          |
-| Cache identity binding             | Implemented and verified | Binding gate covers installation, screen and URL. No action.                                                                                                                            |
-| Resumable verified download        | Implemented and verified | `player-cas` fetch with resume and hash-verify on commit. No action.                                                                                                                    |
-| Corruption repair                  | Implemented and verified | Store reconciliation re-hashes orphans and drops dead rows. No action.                                                                                                                  |
-| Pins, eviction and cache policy    | Implemented and verified | Same 8 GiB and 1 GiB defaults as legacy. No action.                                                                                                                                     |
-| Stream delivery without full cache | Partially implemented    | Legacy proxies Range streams with device auth. Edge downloads every item into CAS. Oversize items fail preparation. Action: add a streaming fallback or publish validated store sizing. |
-| Resume mid-playlist after restart  | Implemented and verified | `tilecastd/src/resume.rs` saves and restores the position of an ordinary playlist. Synchronized groups use their shared anchor.                                                         |
+| Item                               | Status                   | Evidence and action                                                                                                                                                                                                                                           |
+| ---------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Boot playback without network      | Implemented and verified | `offline_activation.rs` loads SQLite state at boot. No action.                                                                                                                                                                                                |
+| Cache identity binding             | Implemented and verified | Binding gate covers installation, screen and URL. No action.                                                                                                                                                                                                  |
+| Resumable verified download        | Implemented and verified | `player-cas` fetch with resume and hash-verify on commit. No action.                                                                                                                                                                                          |
+| Corruption repair                  | Implemented and verified | Store reconciliation re-hashes orphans and drops dead rows. No action.                                                                                                                                                                                        |
+| Pins, eviction and cache policy    | Implemented and verified | Same 8 GiB and 1 GiB defaults as legacy. No action.                                                                                                                                                                                                           |
+| Stream delivery without full cache | Implemented and verified | Eligible video streams through bounded authenticated range reads; verified CAS bytes take precedence. Explicit downloads never fall back to streaming. See [stream-backed video](tilecast-edge.md#95-stream-backed-video) and the Edge playback stream tests. |
+| Resume mid-playlist after restart  | Implemented and verified | `tilecastd/src/resume.rs` saves and restores the position of an ordinary playlist. Synchronized groups use their shared anchor.                                                                                                                               |
 
 ## 5. Images, video, audio, websites and YouTube
 
@@ -179,7 +179,7 @@ the entire Player is in preview. Each row uses one status:
 | DRM and KMS output             | Field-validated              | October school screen ran Intel i915 DRM/KMS over HDMI at 1080p60; hotplug, rotation and other graphics/outputs remain open. |
 | GPU and video decode           | Needs physical qualification | WPE with GStreamer, pinned WebKit per release. Action: qualify codecs and decode performance.                                |
 | Audio routing                  | Needs physical qualification | DDC controls volume. The renderer service has access through the `audio` group. Qualify audio routing on physical outputs.   |
-| Presentation Network and Wi-Fi | Implemented and verified     | Same root helper and protocol as legacy, tested with a fake `nmcli`. Wi-Fi hardware still needs M11 qualification.           |
+| Presentation Network and Wi-Fi | Implemented and verified     | Same root helper and protocol as legacy, tested with a fake `nmcli`. Wi-Fi hardware still needs physical qualification.      |
 | System telemetry               | Implemented and verified     | Platform providers feed the same gauges. No action.                                                                          |
 | Content store integrity        | Implemented and verified     | Verified CAS with pins exceeds the legacy flat cache. No action.                                                             |
 
@@ -196,7 +196,7 @@ the entire Player is in preview. Each row uses one status:
 6. Retired plugins: done (`noise_meter` ignored with a warning;
    unknown kinds still reject).
 7. Playlist resume, installation mismatch quarantine, and `tilecastctl unpair`: done.
-8. Streaming fallback or validated store sizing for large video.
+8. Stream-backed video: done. Verify physical mixed-content playback and origin loss during qualification.
 9. Socket close-code fast path, or ratify the HTTP round-trip delay.
 10. Ratify the renderer-only `restart_activity` semantic.
 

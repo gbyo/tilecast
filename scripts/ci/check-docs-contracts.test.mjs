@@ -11,7 +11,14 @@ const good = {
   architecture: "Core stores verified active manifests",
   core: "Android production uses native Core; Browser Player is experimental",
   plugins: "Stages 8 and 9 are historical, shipped under other contracts",
-  edge: "Current readiness sources; historical sequence is in records/edge/edge-1-milestones.md",
+  edge: [
+    "Current readiness sources",
+    "[Readiness](tilecast-edge-readiness.md)",
+    "[Qualification](tilecast-edge-qualification.md)",
+    "[Checklist](tilecast-edge-readiness-checklist.md)",
+    "[Capabilities](tilecast-edge-capabilities.md)",
+    "[History](records/edge/edge-1-milestones.md)",
+  ].join("\n"),
   websites: "Website content plays inside a Layout zone",
   previews: "Linux Edge and Linux Legacy have separate capture paths",
 };
@@ -52,4 +59,22 @@ test("flags stale feature and release-readiness guidance", () => {
     previews: "Electron screenshot capture",
   });
   assert.equal(errors.length, 4);
+});
+
+test("requires links to each current Edge readiness owner and the archived ledger", () => {
+  for (const path of [
+    "tilecast-edge-readiness.md",
+    "tilecast-edge-qualification.md",
+    "tilecast-edge-readiness-checklist.md",
+    "tilecast-edge-capabilities.md",
+    "records/edge/edge-1-milestones.md",
+  ]) {
+    const edge = good.edge.replace(`](${path})`, ` (see ${path})`);
+    assert.ok(
+      findDocumentationDrift({ ...good, edge }).some((error) =>
+        error.includes("tilecast-edge-next.md"),
+      ),
+      path,
+    );
+  }
 });

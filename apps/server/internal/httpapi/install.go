@@ -108,9 +108,12 @@ func (s *server) airplayInstallScript(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, r, err)
 		return
 	}
+	base, ok := s.requireInstallBaseURL(w, r)
+	if !ok {
+		return
+	}
 	w.Header().Set("Content-Type", "text/x-shellscript; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
-	base := strings.ReplaceAll(s.serverBaseURL(r), `"`, "")
 	_, _ = w.Write([]byte(strings.ReplaceAll(string(raw), installServerURLToken, base)))
 }
 

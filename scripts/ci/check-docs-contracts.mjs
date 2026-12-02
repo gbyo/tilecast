@@ -58,9 +58,16 @@ export function findDocumentationDrift({
   if (/Reserved: (composition|proof-of-play)[^\n]*not started/.test(plugins)) {
     errors.push("plugin-api.md: stale milestone status");
   }
+  const readinessLinks = [
+    "tilecast-edge-readiness.md",
+    "tilecast-edge-qualification.md",
+    "tilecast-edge-readiness-checklist.md",
+    "tilecast-edge-capabilities.md",
+    "records/edge/edge-1-milestones.md",
+  ];
   if (
     !edge.includes("Current readiness sources") ||
-    !edge.includes("records/edge/edge-1-milestones.md")
+    readinessLinks.some((path) => !edge.includes(`](${path})`))
   ) {
     errors.push(
       "tilecast-edge-next.md: point current readiness at dedicated evidence and archive milestones",

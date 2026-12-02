@@ -34,6 +34,15 @@ enum Command {
         #[arg(long, value_name = "DIR")]
         from: PathBuf,
     },
+    /// Verify and install a signed Stable archive from private local files.
+    InstallArchive {
+        #[arg(long)]
+        archive: PathBuf,
+        #[arg(long)]
+        envelope: PathBuf,
+        #[arg(long)]
+        signature: PathBuf,
+    },
     /// Migrate this screen from the Electron player (runs as a service and
     /// prints its progress).
     Migrate {
@@ -99,7 +108,7 @@ mod linux_main {
     use tilecast_edge_migrate::host::{Host, MIGRATE_UNIT};
     use tilecast_edge_migrate::linux::LinuxHost;
     use tilecast_edge_migrate::migrate::{MigrateError, Migrator, Options};
-    use tilecast_edge_migrate::release::{InstallOutcome, Layout, install};
+    use tilecast_edge_migrate::release::{InstallOutcome, Layout, ReleaseError, install, install_archive};
     use tilecast_edge_migrate::state::{
         Attempt, Backend, Kind, MigrationLock, Phase, RUN_DIR, STATE_DIR, StateStore, write_atomic,
     };
@@ -161,41 +170,10 @@ mod linux_main {
                     ExitCode::FAILURE
                 }
             },
-            Command::Install { from } => match install(&from, &Layout::system()) {
-                Ok((outcome, release)) => {
-                    let host = match LinuxHost::connect(Layout::system()).await {
-                        Ok(host) => host,
-                        Err(error) => {
-                            eprintln!("tilecast-edge-migrate: {error}");
-                            return ExitCode::FAILURE;
-                        }
-                    };
-                    match host.install_system_configuration().await {
-                        Ok(warnings) => {
-                            for warning in warnings {
-                                eprintln!("tilecast-edge-migrate: warning: {warning}");
-                            }
-                        }
-                        Err(error) => {
-                            eprintln!("tilecast-edge-migrate: {error}");
-                            return ExitCode::FAILURE;
-                        }
-                    }
-                    let version = match outcome {
-                        InstallOutcome::Installed { version, .. } => format!("installed {version}"),
-                        InstallOutcome::AlreadyInstalled { version } => format!("{version} was already installed"),
-                    };
-                    println!(
-                        "{version} (manifest sha256 {}); units are installed and not enabled",
-                        release.manifest_sha256
-                    );
-                    ExitCode::SUCCESS
-                }
-                Err(error) => {
-                    eprintln!("tilecast-edge-migrate: {error} ({})", error.reason_code());
-                    ExitCode::FAILURE
-                }
-            },
+            Command::Install { from } => finish_install(install(&from, &Layout::system())).await,
+            Command::InstallArchive { archive, envelope, signature } => {
+                finish_install(install_archive(&archive, &envelope, &signature, &Layout::system())).await
+            }
             Command::Migrate { kiosk, backend: arg, settle_seconds } => {
                 let request =
                     Request { kind: Kind::Migration, kiosk_user: Some(kiosk), backend: backend(arg), settle_seconds };
@@ -280,6 +258,40 @@ mod linux_main {
                 report(Migrator::new(&host, store).operator_rollback().await.map(|a| a.unwrap_or_else(no_attempt)))
             }
         }
+    }
+
+    async fn finish_install(result: Result<(InstallOutcome, edge_release::VerifiedRelease), ReleaseError>) -> ExitCode {
+        let (outcome, release) = match result {
+            Ok(installed) => installed,
+            Err(error) => {
+                eprintln!("tilecast-edge-migrate: {error} ({})", error.reason_code());
+                return ExitCode::FAILURE;
+            }
+        };
+        let host = match LinuxHost::connect(Layout::system()).await {
+            Ok(host) => host,
+            Err(error) => {
+                eprintln!("tilecast-edge-migrate: {error}");
+                return ExitCode::FAILURE;
+            }
+        };
+        match host.install_system_configuration().await {
+            Ok(warnings) => {
+                for warning in warnings {
+                    eprintln!("tilecast-edge-migrate: warning: {warning}");
+                }
+            }
+            Err(error) => {
+                eprintln!("tilecast-edge-migrate: {error}");
+                return ExitCode::FAILURE;
+            }
+        }
+        let version = match outcome {
+            InstallOutcome::Installed { version, .. } => format!("installed {version}"),
+            InstallOutcome::AlreadyInstalled { version } => format!("{version} was already installed"),
+        };
+        println!("{version} (manifest sha256 {}); units are installed and not enabled", release.manifest_sha256);
+        ExitCode::SUCCESS
     }
 
     fn no_attempt() -> Attempt {

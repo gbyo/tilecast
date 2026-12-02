@@ -1,6 +1,7 @@
 /**
- * Automatic semantic mapping (docs/widget-authoring.md, Semantic field roles). When the author connects a different Data Source, every slot that
- * reads it is filled from its declared role, legacy keys, or compatible
+ * Automatic semantic mapping (docs/widget-authoring.md, Semantic field roles).
+ * When the author connects a different Data Source, every slot that reads it
+ * is filled from its declared role, legacy keys, or compatible
  * types. A choice the new source still has stands; a key it lacks is stale
  * and remaps (or clears). Opening a saved Widget maps nothing, so looking
  * at a Widget never changes it.

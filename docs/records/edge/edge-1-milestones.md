@@ -26,5 +26,7 @@ were still incomplete.
 | M11 WPE qualification          | DRM/KMS, Wayland, remote-web isolation, physical media/output behavior                                                                          | Physical-device qualification                                                        |
 | M12 Production rollout         | Pilot and staged Linux Legacy retirement                                                                                                        | Pilot fleet stable for an agreed period                                              |
 
+The [complete original ledger](../README.md#archived-plans-and-previous-contract-editions)
+retains the detailed scenario matrices, evidence and implementation sequence.
 Later records under this directory preserve specific implementation and field
 evidence. The milestone number is historical context only.

@@ -37,7 +37,8 @@ The architectural invariant is: **one Widget component renders fullscreen, Layou
   empty policy.
 - Manifest v16 introduced component presentations. Manifest v17 added the
   empty policy. Manifest v18 adds verified package metadata for external
-  Widget bundles.
+  Widget bundles. Manifest v19 adds verified sandbox frame claims for
+  external Widget execution.
 - A Player receives a component only when its reported presentation schema and
   capability satisfy the requirement. The Server otherwise compiles the
   compatible native or web presentation where one exists.
@@ -423,7 +424,7 @@ entry.
 
 ## 13. Extension sources
 
-Plugin API v1 is frozen and does not change. `defineWidget()`,
+Plugin API v1 is frozen; new bundled plugins use [Plugin API v2](plugin-api-v2.md). `defineWidget()`,
 `tilecast.widget.json`, and `WidgetMount` are the Widget contribution
 boundary regardless of where a Widget comes from.
 

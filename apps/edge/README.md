@@ -36,9 +36,9 @@ service, and neither can read the device credential:
 The Tilecast Server is the only authority. `tilecastd` reconciles directly
 from it and keeps playing from local state when it is unreachable.
 
-Milestones M1 to M10 and the M11 remote-web implementation are merged, and
-Edge is included in every Tilecast release. The test status of each feature and
-hardware class is in [`docs/tilecast-edge-readiness.md`](../../docs/tilecast-edge-readiness.md).
+Edge ships through the coordinated release process. The production reference
+profile and hardware evidence are in [`docs/tilecast-edge-qualification.md`](../../docs/tilecast-edge-qualification.md).
+The test status of each feature is in [`docs/tilecast-edge-readiness.md`](../../docs/tilecast-edge-readiness.md).
 
 The design is [`docs/tilecast-edge.md`](../../docs/tilecast-edge.md). The
 current state and the next work are in
@@ -58,7 +58,7 @@ for this directory are in [`AGENTS.md`](AGENTS.md).
 | `edge-release`          | Signed releases: the update envelope, the release manifest, the verified archive reader, and the one installer (stage, verify, activate) for migration and updates.     |
 | `tilecastd`             | Linux composition, lifecycle, IPC, Runtime projection, renderer adapter, hardware providers, and `import-legacy`.                                                       |
 | `tilecastctl`           | The operator command line over IPC.                                                                                                                                     |
-| `tilecast-edge-migrate` | The root installer and the one-way migration from the Electron player (M7).                                                                                             |
+| `tilecast-edge-migrate` | The root installer and the one-way migration from the Electron player.                                                                                                  |
 | `tilecast-edge-update`  | The root update helper: five fixed operations on its socket, the root transaction record, and the guard.                                                                |
 | `tilecast-airplay`      | The unprivileged AirPlay supervisor: one control connection from `tilecastd`, the release's `uxplay` with a fixed argument vector (`docs/tilecast-edge-airplay.md`).    |
 

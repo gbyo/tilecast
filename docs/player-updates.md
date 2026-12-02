@@ -246,6 +246,29 @@ The GitHub account can revoke the OAuth App grant separately.
 `TILECAST_GITHUB_TOKEN` is an environment-managed override.
 Studio cannot disconnect that override.
 
+## Unpaired Edge provisioning
+
+The public Linux provisioning API uses the release cache and the installation
+rate limit. Ask for `GET /api/v1/install/edge/latest/{architecture}` with
+`x86_64` or `aarch64`. The Server selects the latest cached and verified
+Stable release of the `edge` family. Releases from the configured provider
+and manual uploads use the same cache and permissions.
+
+Use the returned `data.releaseId` for all three asset requests under
+`/api/v1/install/edge/releases/{releaseId}/`. The `envelope` response has
+the exact signed JSON bytes. The `signature` response contains the Base64
+Ed25519 signature. The `archive` response supports byte ranges. These
+requests check the selected release each time. If it is removed during
+installation, start a new installation to select another release. Verify the
+signature with the separately trusted release key and verify the archive
+against the signed envelope before decoding it.
+
+`GET /install-edge.sh` serves the direct-display bootstrap. It embeds the
+Server public URL, the Tilecast release public key, and the release's Debian
+runtime package list. The local root key override is the only alternative
+key for bootstrap. See the [migration threat review](tilecast-edge-migration-threat-review.md)
+and the [installation guide](../apps/docs/src/content/docs/edge/install.mdx).
+
 ## Deployment preflight and creation
 
 Owners and Administrators select **Deploy update** to open a three-stage workflow.
