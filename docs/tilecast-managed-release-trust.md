@@ -67,14 +67,14 @@ test writes and the Supervisor test parses, so both sides stay compatible.
 
 ### Roles and keys
 
-| Role      | Keys and threshold           | Expiry   | Where the keys live                                   |
-| --------- | ---------------------------- | -------- | ----------------------------------------------------- |
-| root      | 3 offline keys, threshold 2 | 1 year   | Separate encrypted keys and backups.                  |
-| targets   | 2 offline keys, threshold 1 | 3 months | Encrypted keys of release maintainers.                |
-| channels  | 2 offline keys, threshold 1 | 3 months | Same keys as the delegated releases role.             |
-| releases  | 2 offline keys, threshold 1 | 3 months | Separate from root and top-level targets.            |
-| snapshot  | 1 online key                | 14 days  | Dedicated GitHub Actions environment secret.         |
-| timestamp | 1 online key                | 7 days   | The same online key.                                 |
+| Role      | Keys and threshold          | Expiry   | Where the keys live                          |
+| --------- | --------------------------- | -------- | -------------------------------------------- |
+| root      | 3 offline keys, threshold 2 | 1 year   | Separate encrypted keys and backups.         |
+| targets   | 2 offline keys, threshold 1 | 3 months | Encrypted keys of release maintainers.       |
+| channels  | 2 offline keys, threshold 1 | 3 months | Same keys as the delegated releases role.    |
+| releases  | 2 offline keys, threshold 1 | 3 months | Separate from root and top-level targets.    |
+| snapshot  | 1 online key                | 14 days  | Dedicated GitHub Actions environment secret. |
+| timestamp | 1 online key                | 7 days   | The same online key.                         |
 
 Rules:
 

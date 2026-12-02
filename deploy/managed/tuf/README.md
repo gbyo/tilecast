@@ -5,10 +5,10 @@ Tilecast Managed releases. Nothing here creates or activates a production
 root. The contract is in
 [`docs/tilecast-managed-release-trust.md`](../../../docs/tilecast-managed-release-trust.md).
 
-| File | Content |
-| ---- | ------- |
+| File         | Content                                                                                                                     |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------- |
 | `roles.json` | The signing method, role key counts, thresholds, expiry periods and repository URLs. The readiness gate checks this policy. |
-| `failure.md` | The workflow failure issue text for the TUF repository. |
+| `failure.md` | The workflow failure issue text for the TUF repository.                                                                     |
 
 The [TUF repository](https://github.com/gbyo/tilecast-tuf) contains the
 maintainer instructions, local signing tool, and workflows. Its copy of
@@ -77,6 +77,7 @@ maintainer instructions, local signing tool, and workflows. Its copy of
 
    Run from `apps/supervisor`. Continue only when it passes. Test
    renewal and online key rotation. Never embed a rehearsal root.
+
 5. **Ceremony.** On a trusted offline computer, use the local
    `scripts/signing.py` tool from the TUF repository to generate
    separate encrypted offline keys, verify the key IDs and policy,
@@ -119,13 +120,13 @@ merge them using the required role keys. The Tilecast monitor verifies the
 published repository with the Supervisor client every six hours and fails
 when a role expires within 72 hours. Investigate failure issues immediately.
 
-| Event | Action |
-| ----- | ------ |
-| Online signing or publishing stops | Fix the failure and dispatch online signing on main. Installations continue to run but refuse expired metadata. |
-| Online key stolen or lost | Generate a fresh online key, prepare a root rotation, sign with two root keys, and replace the environment secret just before merging. Dispatch online signing. |
-| Targets or release key stolen or lost | Prepare a replacement in the TUF repository, sign the delegating role and affected roles with authorized keys, and publish. |
-| Root key lost | With two remaining keys, replace it in a root signing event and sign with the old and new thresholds. With fewer than two recoverable keys, distribute a new Supervisor package and trust anchor. |
-| Hosting or DNS unavailable | Installations continue to run and refuse new updates. Restore the same host name or move it to another static host. |
+| Event                                 | Action                                                                                                                                                                                            |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Online signing or publishing stops    | Fix the failure and dispatch online signing on main. Installations continue to run but refuse expired metadata.                                                                                   |
+| Online key stolen or lost             | Generate a fresh online key, prepare a root rotation, sign with two root keys, and replace the environment secret just before merging. Dispatch online signing.                                   |
+| Targets or release key stolen or lost | Prepare a replacement in the TUF repository, sign the delegating role and affected roles with authorized keys, and publish.                                                                       |
+| Root key lost                         | With two remaining keys, replace it in a root signing event and sign with the old and new thresholds. With fewer than two recoverable keys, distribute a new Supervisor package and trust anchor. |
+| Hosting or DNS unavailable            | Installations continue to run and refuse new updates. Restore the same host name or move it to another static host.                                                                               |
 
 See the TUF repository's README for the exact local signing and rotation
 commands. Do not bypass signature, threshold, expiry, or release
