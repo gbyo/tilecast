@@ -72,7 +72,7 @@ Provisioning routes are public because a new player has no credential until it
 pairs. They are rate-limited and expose only embedded installer assets or
 verified artifacts selected by the operator.
 
-- `GET /install.sh` — Tilecast Linux Player installer with this server's public URL embedded.
+- `GET /install.sh` — Tilecast Linux Player installer with this server's public URL embedded by default. Use `?network=local` to embed the configured local Player origin; `?network=public` explicitly selects the default.
 - `GET /install-airplay.sh` — AirPlay support installer with this server's public URL embedded.
 - `GET /install/tilecast-player.service` — managed Linux user-service template.
 - `GET /api/v1/install/linux` — metadata and SHA-256 for the latest stable, verified, cached Linux Player release.
