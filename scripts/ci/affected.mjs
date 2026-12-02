@@ -385,11 +385,6 @@ const rules = [
     /^scripts\/release\/(managed_inventory\.py|testdata\/managed\/)/,
     ["supervisor"],
   ],
-  // The Server image builds the Browser Player from these production inputs.
-  [
-    /^(apps\/player-web\/|packages\/(player-runtime|player-activity|player-active-hours|companion-protocol)\/src\/)(?!.*(\.test\.|\.spec\.|\/__tests__\/|\/test\/))/,
-    ["container", "e2e"],
-  ],
   [/^deploy\/docker\//, ["container", "e2e"]],
   // The app-platform definitions are checked against the Container Compose
   // file by the CI contract tests.
@@ -450,6 +445,22 @@ export function linuxReleaseContractRequired(paths, { full = false } = {}) {
   });
 }
 
+// The production Server embeds Browser Player. Track its actual build
+// inputs separately from the browser test lane (which includes Companion
+// extension tests and Runtime conformance fixtures).
+function browserImageInput(path) {
+  if (
+    /\.(?:test|spec)\.[^/]+$|\/(?:__tests__|test-support|tests?|e2e|conformance)\//.test(
+      path,
+    ) ||
+    /\/(?:vitest\.config|vite\.conformance\.config)\.[^/]+$/.test(path)
+  )
+    return false;
+  return /^(apps\/player-web|packages\/(player-runtime|player-activity|player-active-hours|companion-protocol))\//.test(
+    path,
+  );
+}
+
 export function affected(
   paths,
   { full = false, fullEdge = false, cwd = repoRoot } = {},
@@ -465,6 +476,10 @@ export function affected(
     if (/(^|\/)README\.md$/.test(path)) {
       selected.add("docs");
       continue;
+    }
+    if (browserImageInput(path)) {
+      selected.add("container");
+      selected.add("e2e");
     }
     const crate = path.match(/^(crates\/player-[^/]+)\//)?.[1];
     let matched = playerCrates.has(crate);

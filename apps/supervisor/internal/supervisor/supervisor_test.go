@@ -129,12 +129,19 @@ func TestServiceActionsAreClosed(t *testing.T) {
 	}
 }
 
-func TestLifecycleActionsDoNotReadSecretValues(t *testing.T) {
+func TestStartRequiresSecretsButStopAndRestartDoNot(t *testing.T) {
 	fixture := supervisortest.New(t)
+	start, err := fixture.Supervisor.ServiceAction(supervisor.JobStart, supervisor.Local("test"), []string{"postgres"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if final := fixture.WaitJob(t, start.ID); final.Status != state.JobSucceeded {
+		t.Fatalf("start with secrets = %+v", final)
+	}
 	if err := os.Remove(filepath.Join(filepath.Dir(fixture.StateDir), "secrets", secrets.PostgresPassword)); err != nil {
 		t.Fatal(err)
 	}
-	for _, action := range []string{supervisor.JobStop, supervisor.JobStart, supervisor.JobRestart} {
+	for _, action := range []string{supervisor.JobStop, supervisor.JobRestart} {
 		job, err := fixture.Supervisor.ServiceAction(action, supervisor.Local("test"), []string{"postgres"})
 		if err != nil {
 			t.Fatal(err)
@@ -143,7 +150,14 @@ func TestLifecycleActionsDoNotReadSecretValues(t *testing.T) {
 			t.Fatalf("%s job = %+v", action, final)
 		}
 	}
-	job, err := fixture.Supervisor.Reconcile(supervisor.Local("test"))
+	job, err := fixture.Supervisor.ServiceAction(supervisor.JobStart, supervisor.Local("test"), []string{"postgres"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if final := fixture.WaitJob(t, job.ID); final.Status != state.JobFailed || final.Error == nil || final.Error.Code != "render_failed" {
+		t.Fatalf("start without secret = %+v", final)
+	}
+	job, err = fixture.Supervisor.Reconcile(supervisor.Local("test"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -239,5 +253,85 @@ func TestRecoverWaitsForBusyMaintenanceSlot(t *testing.T) {
 	}
 	if job := fixture.WaitJob(t, list[0].ID); job.Status != state.JobSucceeded {
 		t.Fatalf("recovery job = %+v", job)
+	}
+}
+
+func TestRecoverRetriesFailedApply(t *testing.T) {
+	t.Parallel()
+	fixture := supervisortest.New(t)
+	fixture.Engine.ApplyErrors = []error{errors.New("registry temporarily unavailable"), nil}
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	fixture.Supervisor.Recover(ctx)
+	if ctx.Err() != nil {
+		t.Fatal("recovery did not succeed before the deadline")
+	}
+	list, err := fixture.Store.Jobs(2)
+	if err != nil || len(list) != 2 || list[0].Status != state.JobSucceeded || list[1].Status != state.JobFailed || list[1].Error == nil || list[1].Error.Code != "apply_failed" {
+		t.Fatalf("recovery jobs = %+v, %v", list, err)
+	}
+	if pointers, err := fixture.Store.Pointers(); err != nil || pointers.KnownGood != 1 {
+		t.Fatalf("pointers = %+v, %v", pointers, err)
+	}
+}
+
+func TestRecoverDoesNotRetryOwnershipConflict(t *testing.T) {
+	t.Parallel()
+	fixture := supervisortest.New(t)
+	fixture.Engine.Foreign = []string{"foreign-container"}
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
+	defer cancel()
+	fixture.Supervisor.Recover(ctx)
+	if ctx.Err() != nil {
+		t.Fatal("recovery kept retrying a permanent ownership conflict")
+	}
+	list, err := fixture.Store.Jobs(2)
+	if err != nil || len(list) != 1 || list[0].Error == nil || list[0].Error.Code != "project_conflict" {
+		t.Fatalf("recovery jobs = %+v, %v", list, err)
+	}
+	if slices.Contains(fixture.Engine.CallList(), "apply") {
+		t.Fatal("recovery changed a foreign project")
+	}
+}
+
+func TestRecoveryRetryRespectsOperatorStop(t *testing.T) {
+	t.Parallel()
+	fixture := supervisortest.New(t)
+	fixture.Engine.ApplyErrors = []error{errors.New("registry temporarily unavailable"), nil}
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		fixture.Supervisor.Recover(ctx)
+	}()
+	defer func() { cancel(); <-done }()
+	for {
+		list, err := fixture.Store.Jobs(1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(list) == 1 && list[0].Status == state.JobFailed {
+			break
+		}
+		select {
+		case <-ctx.Done():
+			t.Fatal("first recovery job did not fail")
+		case <-time.After(10 * time.Millisecond):
+		}
+	}
+	job, err := fixture.Supervisor.ServiceAction(supervisor.JobStop, supervisor.Local("test"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if job = fixture.WaitJob(t, job.ID); job.Status != state.JobSucceeded {
+		t.Fatalf("stop job = %+v", job)
+	}
+	select {
+	case <-done:
+	case <-ctx.Done():
+		t.Fatal("recovery did not stop after operator intervention")
+	}
+	if calls := fixture.Engine.CallList(); !slices.Equal(calls, []string{"apply", "stop "}) {
+		t.Fatalf("recovery overrode the stop: %v", calls)
 	}
 }

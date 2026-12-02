@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"reflect"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -45,7 +46,7 @@ func newRecoveryHarness(t testing.TB) *recoveryHarness {
 	maint := supervisortest.NewMaintenance()
 	maint.CurrentInstallationID = "" // No organization row exists before setup.
 	build := maint.Builds[supervisortest.Desired().Images.Server]
-	build.Features = []string{deployment.FeatureExpectedIdentity, deployment.FeatureRestoreOutcome}
+	build.Features = []string{deployment.FeatureExpectedIdentity, deployment.FeatureRestoreOutcome, deployment.FeatureStagedImport}
 	maint.Builds[supervisortest.Desired().Images.Server] = build
 	maint.Archives = map[string]string{restoredArchive: restoredServerID}
 	maint.OnRestore = func(installation string) { f.Prober.SetInstallationID(installation) }
@@ -154,6 +155,77 @@ func TestImportRegistersVerifiedArchive(t *testing.T) {
 	archives, err := h.Supervisor.LocalArchives(context.Background())
 	if err != nil || len(archives) != 1 || archives[0].Status != "complete" || archives[0].Verification != "verified" {
 		t.Fatalf("archives = %+v, %v", archives, err)
+	}
+}
+
+func TestImportDoesNotReplaceExistingArchive(t *testing.T) {
+	h := newRecoveryHarness(t)
+	ctx := context.Background()
+	original := "archive schema=100"
+	job, err := h.Supervisor.ImportArchive(ctx, supervisor.Local("test"), restoredArchive, int64(len(original)), strings.NewReader(original))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if job = h.WaitJob(t, job.ID); job.Status != state.JobSucceeded {
+		t.Fatalf("initial import = %+v", job.Error)
+	}
+	before, err := h.Supervisor.LocalArchives(ctx)
+	if err != nil || len(before) != 1 {
+		t.Fatalf("catalog = %+v, %v", before, err)
+	}
+	for _, content := range []string{"not an archive", "archive schema=99"} {
+		job, err := h.Supervisor.ImportArchive(ctx, supervisor.Local("test"), restoredArchive, int64(len(content)), strings.NewReader(content))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if job = h.WaitJob(t, job.ID); job.Status != state.JobFailed {
+			t.Fatalf("duplicate import = %+v", job)
+		}
+		if got := string(h.maint.Volume[restoredArchive]); got != original {
+			t.Fatalf("existing backup was replaced: %q", got)
+		}
+		after, err := h.Supervisor.LocalArchives(ctx)
+		if err != nil || !reflect.DeepEqual(after, before) {
+			t.Fatalf("catalog changed: before=%+v, after=%+v, err=%v", before, after, err)
+		}
+		if len(h.maint.Volume) != 1 {
+			t.Fatalf("staged import was not cleaned up: %+v", h.maint.Volume)
+		}
+	}
+}
+
+func TestRecoveryConnectionUsesDefaultRetention(t *testing.T) {
+	h := newRecoveryHarness(t)
+	ctx := context.Background()
+	session, err := h.Supervisor.IssueRecoverySession(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The Server's Studio recovery request does not contain a retention policy.
+	// Use a fake Restic repository with an approved local root.
+	root := t.TempDir()
+	if err := h.Store.PutRecord(state.RecordBackupRoots, []string{root}); err != nil {
+		t.Fatal(err)
+	}
+	change := supervisor.OffsiteChange{
+		Destination: restic.Destination{Type: restic.BackendLocal, Local: &restic.Local{Root: root, Directory: "repo"}},
+		Password:    supervisor.CredentialReplace,
+		NewPassword: "correct horse battery staple",
+	}
+	job, err := h.Supervisor.ConfigureRecoveryOffsite(supervisor.Origin{Requester: supervisor.RequesterServer}, change, session.Token)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if job = h.WaitJob(t, job.ID); job.Status != state.JobSucceeded {
+		t.Fatalf("connect = %+v", job.Error)
+	}
+	view, err := h.Supervisor.Offsite(ctx)
+	if err != nil || !view.Configured || view.RepositoryID == "" || view.Retention != supervisor.DefaultRetention || view.AutomaticCopies {
+		t.Fatalf("offsite = %+v, %v", view, err)
+	}
+	change.Create = true
+	if _, err := h.Supervisor.ConfigureRecoveryOffsite(supervisor.Origin{Requester: supervisor.RequesterServer}, change, session.Token); !errors.Is(err, supervisor.ErrRecoveryUnauthorized) {
+		t.Fatalf("recovery may not create a repository: %v", err)
 	}
 }
 

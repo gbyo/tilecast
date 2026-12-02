@@ -732,6 +732,18 @@ primary action. Use `AlertDialog` for destructive confirmation and unsaved-work
 decisions. Avoid stacking dialogs; let the generated components handle focus,
 dismissal, and nested popup behavior.
 
+The shared Dialog bounds its height to the dynamic viewport and scrolls when
+content exceeds it. Split-pane and fullscreen dialogs can explicitly own their
+scrolling instead. Reserve inline-end room in the header for the close button,
+including its larger coarse-pointer target. A collapsed offcanvas sidebar is
+inert, and its mobile Sheet closes after navigation commits.
+
+Use matching foreground/background tokens for controls and status text,
+including on previews. Artwork placeholders on deliberately dark canvases
+need fixed inverse colors independent of the Studio theme. Keep editor
+selection outlines and resize targets in a separate, non-captured overlay above
+all artwork layers: canvas clipping and placement opacity must not affect them.
+
 ### Icons and logos
 
 Icons clarify familiar actions and states. They do not replace necessary text.

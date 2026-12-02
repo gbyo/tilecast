@@ -244,7 +244,7 @@ func (b *tailBuffer) Bytes() []byte { return slices.Clone(b.data) }
 // Pull downloads the images of a project without changing a container,
 // so an update can fetch its candidate before it stops anything.
 func (e *Engine) Pull(ctx context.Context, project *types.Project, progress Progress) error {
-	service, err := e.compose(progress)
+	service, err := e.compose(project.Name, progress, nil)
 	if err != nil {
 		return err
 	}
@@ -342,9 +342,10 @@ type readCloser struct {
 // CopyArchiveTo writes one archive into the backup root of the Server
 // container, owned by the Server account. The container may be stopped.
 // archive may be the partial name of an archive, which the catalog ignores
-// until the Server verifies and finalizes it.
+// until the Server verifies and finalizes it, or a private import staging
+// path in the backup workspace.
 func (e *Engine) CopyArchiveTo(ctx context.Context, projectName, archive string, size int64, content io.Reader) error {
-	if !deployment.ValidArchiveName(archive) && !deployment.ValidPartialName(archive) {
+	if !deployment.ValidArchiveName(archive) && !deployment.ValidPartialName(archive) && !deployment.ValidImportStageName(archive) {
 		return fmt.Errorf("%w: archive name %q", deployment.ErrInvalid, archive)
 	}
 	id, err := e.serviceContainer(ctx, projectName, deployment.ServiceServer)

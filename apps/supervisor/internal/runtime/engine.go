@@ -37,7 +37,7 @@ const PullTimeout = 20 * time.Minute
 
 // ErrServiceMissing answers a restart of a service that has no managed
 // container. Repair creates it.
-var ErrServiceMissing = errors.New("service has no managed container; run repair")
+var ErrServiceMissing = errors.New("service has no managed container; run tilecast-admin repair")
 
 // ErrNotManaged answers a request for a resource the Supervisor does not own.
 var ErrNotManaged = errors.New("resource is not part of the managed project")
@@ -132,7 +132,7 @@ type Progress interface {
 // creates or recreates only the containers whose configuration differs, and
 // waits until every service is running and healthy.
 func (e *Engine) Apply(ctx context.Context, project *types.Project, progress Progress, timeout time.Duration) error {
-	service, err := e.compose(progress)
+	service, err := e.compose(project.Name, progress, nil)
 	if err != nil {
 		return err
 	}
@@ -207,7 +207,7 @@ func (e *Engine) Start(ctx context.Context, project *types.Project, services []s
 	if err != nil {
 		return err
 	}
-	service, err := e.compose(progress)
+	service, err := e.compose(project.Name, progress, nil)
 	if err != nil {
 		return err
 	}
@@ -270,7 +270,11 @@ func (e *Engine) Restart(ctx context.Context, project *types.Project, services [
 	if name := missingService(project, services, list.Items); name != "" {
 		return fmt.Errorf("%w: %s", ErrServiceMissing, name)
 	}
-	service, err := e.compose(progress)
+	targets := services
+	if len(targets) == 0 {
+		targets = deployment.Services
+	}
+	service, err := e.compose(project.Name, progress, targets)
 	if err != nil {
 		return err
 	}
@@ -295,7 +299,7 @@ func missingService(project *types.Project, services []string, items []container
 // Down removes the containers and networks of the project. It never removes
 // volumes or images. Tests and the Container exit path use it.
 func (e *Engine) Down(ctx context.Context, project *types.Project, progress Progress) error {
-	service, err := e.compose(progress)
+	service, err := e.compose(project.Name, progress, nil)
 	if err != nil {
 		return err
 	}
@@ -499,7 +503,7 @@ func (e *Engine) ProjectContainers(ctx context.Context, projectName string) (man
 	return managed, foreign, nil
 }
 
-func (e *Engine) compose(progress Progress) (api.Compose, error) {
+func (e *Engine) compose(project string, progress Progress, restartTargets []string) (api.Compose, error) {
 	options := []compose.Option{
 		// The Supervisor never answers an interactive question.
 		compose.WithPrompt(func(string, bool) (bool, error) { return false, nil }),
@@ -508,7 +512,12 @@ func (e *Engine) compose(progress Progress) (api.Compose, error) {
 	if progress != nil {
 		options = append(options, compose.WithEventProcessor(eventBridge{progress: progress}))
 	}
-	service, err := compose.NewComposeService(e.cli, options...)
+	// Guard the actual container snapshots used by Compose to plan changes,
+	// not just the Supervisor's earlier project-wide preflight.
+	cli := &projectCLI{Cli: e.cli, api: &projectClient{
+		APIClient: e.api, project: project, restartTargets: restartTargets,
+	}}
+	service, err := compose.NewComposeService(cli, options...)
 	if err != nil {
 		return nil, fmt.Errorf("create Compose service: %w", err)
 	}

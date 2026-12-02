@@ -437,6 +437,10 @@ func (s *Supervisor) ConfigureRecoveryOffsite(origin Origin, change OffsiteChang
 	if change.Create || token == "" {
 		return state.Job{}, ErrRecoveryUnauthorized
 	}
+	// The recovery form connects to an existing repository, not a backup
+	// policy. Keep the normal defaults and never activate automatic copies.
+	change.Retention = DefaultRetention
+	change.AutomaticCopies = false
 	return s.configureOffsite(origin, change, token)
 }
 

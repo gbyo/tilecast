@@ -71,11 +71,21 @@ func RecoverRestore() MaintenanceCommand {
 	return MaintenanceCommand{name: "recover-restore", args: []string{"maintenance", "recover-restore", "--json"}}
 }
 
-func BackupImport(archive string) (MaintenanceCommand, error) {
-	if !ValidArchiveName(archive) {
-		return MaintenanceCommand{}, fmt.Errorf("%w: archive name %q", ErrInvalid, archive)
+// ImportStageName reserves a private filename in the backup workspace.
+func ImportStageName() string { return "tmp/import-" + uuid.NewString() + ".partial" }
+
+var importStagePattern = regexp.MustCompile(`^tmp/import-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.partial$`)
+
+// ValidImportStageName accepts only the Supervisor's temporary import paths.
+func ValidImportStageName(name string) bool { return importStagePattern.MatchString(name) }
+
+// BackupImport verifies a staged archive, publishes it without replacing
+// an existing archive, and registers it in the catalog.
+func BackupImport(archive, stage string) (MaintenanceCommand, error) {
+	if !ValidArchiveName(archive) || !ValidImportStageName(stage) {
+		return MaintenanceCommand{}, fmt.Errorf("%w: archive or import stage name", ErrInvalid)
 	}
-	return MaintenanceCommand{name: "backup-import", args: []string{"backup", "import", "--json", BackupRootInServer + "/" + archive}}, nil
+	return MaintenanceCommand{name: "backup-import", args: []string{"backup", "import", "--json", "--staged", BackupRootInServer + "/" + stage, BackupRootInServer + "/" + archive}}, nil
 }
 
 // BackupCreate makes a full archive with the Server's backup engine.
@@ -174,6 +184,7 @@ func RestoreOntoFresh(archive, installation string) (MaintenanceCommand, error) 
 // FeatureExpectedIdentity is the maintenance feature of RestoreOntoFresh.
 const FeatureExpectedIdentity = "restore-expected-identity"
 const FeatureRestoreOutcome = "restore-outcome"
+const FeatureStagedImport = "backup-staged-import"
 
 // maintenanceCommands is the closed set, checked again on the rendered
 // project, so a constructed command cannot reach the Engine.
@@ -183,7 +194,10 @@ func validMaintenanceArgs(args []string) bool {
 		return true
 	case len(args) == 5 && args[0] == "backup" && args[1] == "create" && args[2] == "--json" && args[3] == "--kind":
 		return args[4] == string(ArchiveManual) || args[4] == string(ArchivePreUpdate)
-	case len(args) == 4 && (args[0] == "backup" && (args[1] == "verify" || args[1] == "import") || args[0] == "restore" && args[1] == "verify") && args[2] == "--json":
+	case len(args) == 6 && args[0] == "backup" && args[1] == "import" && args[2] == "--json" && args[3] == "--staged":
+		stage, ok := strings.CutPrefix(args[4], BackupRootInServer+"/")
+		return ok && ValidImportStageName(stage) && archivePath(args[5])
+	case len(args) == 4 && (args[0] == "backup" && args[1] == "verify" || args[0] == "restore" && args[1] == "verify") && args[2] == "--json":
 		return archivePath(args[3])
 	case (len(args) == 5 || len(args) == 6) && args[0] == "backup" && args[1] == "verify" && args[2] == "--json" && args[3] == "--finalize":
 		if len(args) == 6 && args[4] != "--register" {

@@ -20,6 +20,8 @@
     "file_read_failed": "Could not read the selected file.",
     "content_scope_restricted": "This action needs access to the whole library.",
     "upload_folder_required": "Choose a folder to upload into. Your account can only add media to folders it has access to.",
+    "widget_folder_required": "Choose a folder to save the Widget in. Your account can save new Widgets only in its assigned folders.",
+    "content_folder_not_found": "The destination folder was not found.",
     "tag_not_assignable": "Your account can't apply one or more of these tags.",
     "role_delegation": "You can only give a role capabilities you hold yourself. Only an Owner can allow managing people or roles.",
     "role_protected": "Built-in roles can't be changed or deleted.",

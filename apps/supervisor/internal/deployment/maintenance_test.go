@@ -79,6 +79,30 @@ func TestMaintenanceCommandsAreClosed(t *testing.T) {
 	}
 }
 
+func TestStagedImportIsInTheClosedSet(t *testing.T) {
+	const archive = "tilecast-backup-20261201T120000Z.tar"
+	stage := ImportStageName()
+	command, err := BackupImport(archive, stage)
+	if err != nil || !validMaintenanceArgs(command.Args()) {
+		t.Fatalf("safe import refused: %v", err)
+	}
+	for _, invalid := range []string{archive, "../" + archive, "tmp/import-unknown.partial", "/tmp/" + stage} {
+		if _, err := BackupImport(archive, invalid); !errors.Is(err, ErrInvalid) {
+			t.Errorf("invalid stage %q accepted", invalid)
+		}
+		args := command.Args()
+		args[4] = BackupRootInServer + "/" + invalid
+		if validMaintenanceArgs(args) {
+			t.Errorf("invalid stage %q passed the closed set", invalid)
+		}
+	}
+	args := command.Args()
+	args[5] = BackupRootInServer + "/../" + archive
+	if validMaintenanceArgs(args) {
+		t.Fatal("archive destination escaped backup root")
+	}
+}
+
 func TestMaintenanceFenceIsRendered(t *testing.T) {
 	desired := testDesired()
 	desired.Maintenance = MaintenanceUpdate

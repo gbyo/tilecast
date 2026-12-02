@@ -255,17 +255,24 @@ func cliArchiveVerify(ctx context.Context, args []string) {
 	fmt.Printf("  Archive SHA-256: %s\n", result.ArchiveSHA256)
 }
 
-// Import a verified archive already in the backup root into the catalog.
+// Import a verified archive into the catalog. Managed host imports arrive
+// in the private backup workspace and must not replace existing archives.
 func cliArchiveImport(ctx context.Context, args []string) {
-	path := archiveArgument("backup import", args)
+	flags := flag.NewFlagSet("backup import", flag.ExitOnError)
+	jsonOutput := flags.Bool("json", false, "write JSON events")
+	staged := flags.String("staged", "", "publish a verified staged archive without overwriting an existing archive")
+	if err := flags.Parse(args); err != nil || flags.NArg() != 1 {
+		out.usage("usage: tilecast-server backup import [--json] [--staged <file>] <archive>")
+	}
+	out.json = *jsonOutput
+	path := flags.Arg(0)
 	cfg := loadCLIConfig()
 	name := filepath.Base(path)
 	if filepath.Clean(path) != filepath.Join(cfg.Backup.Root, name) {
 		out.fail("invalid_archive", "archive must be in the backup root", nil)
 	}
-	result, err := backup.Verify(ctx, path, cliLimits(cfg))
-	if err != nil {
-		out.fail("verification_failed", "verification failed", err)
+	if *staged != "" && !validStagedImport(cfg.Backup.Root, *staged, path) {
+		out.fail("invalid_archive", "invalid staged archive or destination", nil)
 	}
 	db, err := database.Open(ctx, cfg.DatabaseURL)
 	if err != nil {
@@ -275,6 +282,18 @@ func cliArchiveImport(ctx context.Context, args []string) {
 	service, err := backup.NewService(db, cfg.Backup.Root, backup.NewGuard())
 	if err != nil {
 		out.fail("backup_failed", "initialize backup service", err)
+	}
+	var result backup.VerifyResult
+	if *staged != "" {
+		result, err = publishStagedImport(ctx, db, *staged, path, cliLimits(cfg))
+	} else {
+		result, err = backup.Verify(ctx, path, cliLimits(cfg))
+	}
+	if err != nil {
+		if errors.Is(err, os.ErrExist) {
+			out.fail("archive_exists", "an archive with that name already exists; nothing was replaced", err)
+		}
+		out.fail("verification_failed", "archive import failed", err)
 	}
 	if err := registerCLIResult(ctx, service, backup.CreateResult{
 		FileName: name, SizeBytes: result.SizeBytes, ArchiveSHA256: result.ArchiveSHA256, Manifest: result.Manifest,

@@ -152,6 +152,20 @@ impl player_core::ManifestWorkerHost for PreparationHost {
             worker_failure(&error)
         })
     }
+    async fn repair_active(
+        &self,
+        active: &player_state::repo::manifests::StoredManifest,
+    ) -> Result<ManifestPrepared, player_core::ManifestWorkerFailure> {
+        let plan = ManifestOriginSources { server: &self.server };
+        let failure = |reason| player_core::ManifestWorkerFailure { kind: ManifestFailureKind::Retryable, reason };
+        let core = self.context.core.as_ref().ok_or_else(|| failure("state_error"))?.manifests();
+        let store = self.context.cas.as_ref().ok_or_else(|| failure("content_store_unavailable"))?;
+        let result = core.repair_active(store, &plan, active).await.map_err(|error| failure(error.reason_code()))?;
+        if result == ManifestPrepared::Repaired {
+            self.context.manifest_wake.notify_one();
+        }
+        Ok(result)
+    }
 }
 
 #[cfg(test)]

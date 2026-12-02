@@ -791,22 +791,27 @@ func (s *Supervisor) ImportArchive(ctx context.Context, origin Origin, name stri
 			return err
 		}
 		defer staged.Close()
-		report.Phase("staging", 20)
 		project, err := s.project(ctx, generation)
 		if err != nil {
 			return err
 		}
-		if _, err := s.placeArchive(ctx, generation.Desired, project, name, size, staged, false); err != nil {
-			return err
-		}
-		report.Phase("verifying", 60)
-		if _, err := s.restorePlan(ctx, generation, project, name); err != nil {
-			return err
-		}
-		command, err := deployment.BackupImport(name)
+		build, err := s.serverBuild(ctx, generation.Desired, project)
 		if err != nil {
 			return err
 		}
+		if !slices.Contains(build.Features, deployment.FeatureStagedImport) {
+			return &jobs.CodedError{Code: "server_incompatible", Message: "The Server image does not support safe archive import"}
+		}
+		stage := deployment.ImportStageName()
+		command, err := deployment.BackupImport(name, stage)
+		if err != nil {
+			return err
+		}
+		report.Phase("staging", 20)
+		if err := s.maint.CopyArchiveTo(ctx, generation.Desired.ProjectName, stage, size, staged); err != nil {
+			return &jobs.CodedError{Code: "stage_failed", Message: "The archive could not be staged in the Server backup workspace", Err: err}
+		}
+		report.Phase("verifying", 60)
 		if _, err := s.runServerCommand(ctx, generation.Desired, project, command, nil); err != nil {
 			return err
 		}

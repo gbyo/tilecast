@@ -17,9 +17,15 @@ Mosaic, the Tilecast usage and reliability reporting, is off until an administra
 The documentation site builds `https://tilecast.org/install.sh` from
 `deploy/docker/install.sh` and embeds the canonical `deploy/docker/compose.yml`.
 It creates a fresh directory (default `~/tilecast`) with `compose.yml` and a
-private `.env`. The installer uses the Stable server image, rejects existing
-Tilecast project containers and volumes, and never installs Docker or deletes
-data. Run subsequent Compose commands from that directory.
+private `.env`. Run the installer on the server host with a local Docker socket
+and a Docker Compose version that supports `up --wait --wait-timeout`.
+The installer uses the Stable server image, rejects existing Tilecast project
+containers and volumes, and never installs Docker or deletes data. A stopped
+container named `tilecast-install-lock` prevents concurrent installers on the
+same Docker daemon from creating the project. The installer removes this
+container when it exits. It checks for an existing project after address input,
+after lock acquisition, and again before service startup. Run subsequent
+Compose commands from the installation directory.
 
 `https://tilecast.org/install-container.sh` serves the same installer at a
 permanent address. `https://tilecast.org/install-managed.sh` is the Tilecast
@@ -34,7 +40,9 @@ PostgreSQL images of one Stable release and keep the settings of
 `TILECAST_BIND_ADDRESS` limits the published HTTP port to a host IP address.
 An empty value preserves the normal Compose behavior. The installer sets
 loopback for local-only or HTTPS proxy deployments, and the selected private
-IPv4 address for direct LAN HTTP deployments.
+IPv4 address for direct LAN HTTP deployments. Loopback installer deployments
+require Docker Engine 28.0.0 or later. Earlier versions can expose loopback
+ports to other hosts on the same network segment. See [Docker port publishing](https://docs.docker.com/engine/network/port-publishing/).
 
 ## Secret files
 
@@ -120,13 +128,13 @@ An alias always names the same artifact as the version tag that it was promoted 
 
 Development builds from `main` publish `development` and `sha-<commit>` tags through `.github/workflows/server-image.yml`. That workflow never creates a release and never moves `stable`, `latest`, or `beta`.
 
-Normal installs run a published image. `TILECAST_VERSION` in `deploy/docker/.env` is the one place that selects the installed server version. Keep `stable` to follow Stable releases. Set `beta` to test the next Stable release. Pin an explicit version, for example `0.26.0`, for controlled upgrades. Never point production installs at `development` unless the intent is to track `main`. An upgrade is a version change:
+Normal installs run a published image. `TILECAST_VERSION` in the deployment's `.env` is the one place that selects the installed server version. Keep `stable` to follow Stable releases. Set `beta` to test the next Stable release. Pin an explicit version, for example `0.26.0`, for controlled upgrades. Never point production installs at `development` unless the intent is to track `main`. For an upgrade, change to the directory that contains `compose.yml` and `.env` (`~/tilecast` by default for installer deployments, or `deploy/docker` in a repository checkout):
 
 ```sh
 # Take and verify a backup first.
-# Set TILECAST_VERSION in deploy/docker/.env to the desired release.
-docker compose --env-file deploy/docker/.env -f deploy/docker/compose.yml pull
-docker compose --env-file deploy/docker/.env -f deploy/docker/compose.yml up -d
+# Set TILECAST_VERSION in .env to the desired release.
+docker compose pull
+docker compose up -d
 ```
 
 Installations that still use the former Compose file with a `build:` section under `server` must update the deployment files once before the first image-based upgrade; pulling them in the existing checkout is the simplest path. After that one-time transition, production upgrades must not use `git pull`, `git checkout`, or `docker compose up --build`. To build and run the server from source instead, add the development override:
@@ -158,6 +166,18 @@ A complete backup requires:
 - `/data/media/originals`.
 - `/data/media/variants` and `/data/media/thumbnails` (or time to regenerate them in a future recovery tool).
 - deployment configuration, excluding copied secrets from documentation or source control.
+- the original Player artifact, manifest, and detached signature for each direct release upload, stored separately.
+
+Manual and scheduled Tilecast archives omit Player update files. The automatic
+pre-restore archive also includes verified direct uploads. Provider-backed
+releases are not included. Restore reconciles each release against its archived
+artifact path, size, and SHA-256 digest. Download missing provider-backed
+artifacts again. Upload the original three signed files for each missing direct
+release to restore its existing record and deployment references.
+
+Backup format version 2 requires this reconciliation. Older servers reject
+version 2 archives. Servers that support version 2 can still restore version 1
+archives.
 
 Also preserve the external `TILECAST_PRESENTATION_NETWORK_KEY` separately when
 Presentation Networks are in use. It is not stored in Tilecast backups. A

@@ -153,11 +153,8 @@ test("CLI and MCP select their module without a server image", () => {
     "supervisor",
   ]);
   assert.deepEqual(selected(["deploy/managed/install.sh"]), ["supervisor"]);
-  assert.ok(
-    selected(["scripts/release/testdata/managed/channels/beta.json"]).includes(
-      "supervisor",
-    ),
-  );
+  const inventoryFixture = "scripts/release/testdata/managed/channels/beta.json";
+  assert.ok(selected([inventoryFixture]).includes("supervisor"));
 });
 test("Server image inputs select Supervisor integration", () => {
   for (const path of [
@@ -806,15 +803,16 @@ test("Browser Player has its own lane and follows the Runtime and the server cod
     "e2e",
     "supervisor",
   ]);
-  // The Companion extension rides the Browser Player lane.
-  for (const path of [
-    "apps/browser-companion/src/background.ts",
-    "packages/companion-protocol/src/protocol.ts",
-  ]) {
-    assert.ok(selected([path]).includes("browser_player"), path);
-  }
+  // The Companion extension rides the Browser Player lane but is not
+  // embedded in the Server image; its shared protocol is.
   assert.deepEqual(selected(["apps/browser-companion/src/background.ts"]), [
     "browser_player",
+  ]);
+  assert.deepEqual(selected(["packages/companion-protocol/src/protocol.ts"]), [
+    "browser_player",
+    "container",
+    "e2e",
+    "supervisor",
   ]);
   for (const path of [
     "apps/server/internal/web/player.go",
@@ -847,6 +845,41 @@ test("Browser Player has its own lane and follows the Runtime and the server cod
       "browser_player",
     ),
   );
+});
+
+test("Browser Player image inputs select Supervisor, but test-only inputs do not", () => {
+  for (const path of [
+    "apps/player-web/src/application.ts",
+    "apps/player-web/scripts/build.mjs",
+    "packages/player-runtime/src/engine/player-machine.ts",
+    "packages/player-runtime/static/fonts/example.woff2",
+    "packages/player-activity/src/sessions.ts",
+    "packages/player-active-hours/src/active-hours.ts",
+    "packages/companion-protocol/src/protocol.ts",
+    "packages/companion-protocol/package.json",
+    "packages/player-contracts/player-capabilities.json",
+  ]) {
+    const result = affected([path]);
+    assert.equal(result.container, true, path);
+    assert.equal(result.supervisor, true, path);
+  }
+  for (const path of [
+    "apps/player-web/src/application.test.ts",
+    "apps/player-web/vitest.config.ts",
+    "apps/player-web/src/test-support/helpers.ts",
+    "apps/player-web/e2e/frames/playwright.config.ts",
+    "packages/player-runtime/src/engine/player-machine.test.ts",
+    "packages/player-runtime/conformance/run.mjs",
+    "packages/player-runtime/vite.conformance.config.ts",
+    "packages/player-activity/src/sessions.test.ts",
+    "packages/player-active-hours/src/active-hours.test.ts",
+    "packages/companion-protocol/src/protocol.test.ts",
+  ]) {
+    const result = affected([path]);
+    assert.equal(result.browser_player, true, path);
+    assert.equal(result.supervisor, false, path);
+    assert.equal(result.container, false, path);
+  }
 });
 
 test("shared Player policy selects its consumers and the cross-player pin", () => {

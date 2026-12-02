@@ -8,13 +8,16 @@ import (
 	"io"
 	"log/slog"
 	"net"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/tilecast/tilecast/apps/supervisor/internal/api"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/state"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/supervisor"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/supervisor/supervisortest"
 )
@@ -53,6 +56,15 @@ func TestUnreachableSupervisor(t *testing.T) {
 	}
 }
 
+func TestCommandReusesClient(t *testing.T) {
+	opts := &options{socket: "/tmp/tilecast-supervisor.sock"}
+	client := opts.client()
+	t.Cleanup(client.CloseIdleConnections)
+	if opts.client() != client {
+		t.Fatal("each request created a new client")
+	}
+}
+
 func TestStatusJSONAndUnhealthyExit(t *testing.T) {
 	_, socket := serve(t)
 	code, stdout, _ := run("status", "--json", "--socket", socket)
@@ -88,6 +100,75 @@ func TestRepairWaitsAndSucceeds(t *testing.T) {
 	for _, issue := range status.Issues {
 		if strings.HasPrefix(issue.Key, "service-missing-") || issue.Key == "server-not-ready" {
 			t.Fatalf("outage issue after repair: %+v", issue)
+		}
+	}
+}
+
+func TestRepairReusesConnectionWhilePolling(t *testing.T) {
+	dir, err := os.MkdirTemp("/tmp", "tca")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(dir) })
+	socket := filepath.Join(dir, "s.sock")
+	listener, err := net.Listen("unix", socket)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var connections, polls atomic.Int32
+	closed := make(chan struct{}, 1)
+	server := &http.Server{
+		ConnState: func(_ net.Conn, connectionState http.ConnState) {
+			if connectionState == http.StateNew {
+				connections.Add(1)
+			}
+			if connectionState == http.StateClosed {
+				select {
+				case closed <- struct{}{}:
+				default:
+				}
+			}
+		},
+		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			job := state.Job{ID: "repair", Kind: supervisor.JobReconcile, Status: state.JobQueued}
+			switch {
+			case r.Method == http.MethodPost && r.URL.Path == "/v1/reconcile":
+				w.WriteHeader(http.StatusAccepted)
+			case r.Method == http.MethodGet && r.URL.Path == "/v1/jobs/repair":
+				job.Status = state.JobRunning
+				if polls.Add(1) == 3 {
+					job.Status = state.JobSucceeded
+				}
+			default:
+				t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+				w.WriteHeader(http.StatusNotFound)
+				return
+			}
+			_ = json.NewEncoder(w).Encode(map[string]state.Job{"data": job})
+		}),
+	}
+	go func() { _ = server.Serve(listener) }()
+	t.Cleanup(func() { _ = server.Close() })
+	if code, _, stderr := run("repair", "--yes", "--socket", socket); code != ExitOK {
+		t.Fatalf("repair code = %d, stderr = %q", code, stderr)
+	}
+	if polls.Load() != 3 || connections.Load() != 1 {
+		t.Fatalf("polls = %d, connections = %d; want 3 polls on 1 connection", polls.Load(), connections.Load())
+	}
+	select {
+	case <-closed:
+	case <-time.After(time.Second):
+		t.Fatal("the CLI did not close its idle connection")
+	}
+}
+
+func TestDiagnosticsRemainAvailableWithoutDocker(t *testing.T) {
+	fixture, socket := serve(t)
+	fixture.Engine.InfoError = io.ErrUnexpectedEOF
+	for _, command := range []string{"status", "doctor"} {
+		code, stdout, stderr := run(command, "--json", "--socket", socket)
+		if code != ExitUnhealthy || !strings.Contains(stdout, `"docker-unavailable"`) {
+			t.Fatalf("%s: code = %d, stdout = %q, stderr = %q", command, code, stdout, stderr)
 		}
 	}
 }

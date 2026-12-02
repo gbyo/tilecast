@@ -16,6 +16,9 @@ import { playlistQueries } from "../data/playlists";
 import type {
   Asset,
   ContentDefinitionField,
+  Layout,
+  LayoutDocument,
+  PlaylistItem,
   WidgetDefinition,
   WidgetPresentation,
 } from "../api/types";
@@ -478,6 +481,201 @@ it("keeps the outgoing item visible until the incoming crossfade item is ready",
   ).toBeInTheDocument();
   await act(() => vi.advanceTimersByTime(PLAYLIST_PREVIEW_FADE_MS));
   expect(screen.getAllByRole("presentation")).toHaveLength(1);
+});
+
+function layoutDocument(text: string): LayoutDocument {
+  return {
+    schemaVersion: 2,
+    canvas: {
+      width: 1920,
+      height: 1080,
+      orientation: "landscape",
+      backgroundColor: "#123456",
+      safeAreaPercent: 5,
+    },
+    placements: [
+      {
+        id: "text-zone",
+        name: "Text",
+        type: "primitive",
+        x: 0,
+        y: 0,
+        width: 1920,
+        height: 1080,
+        opacity: 1,
+        layer: 1,
+        locked: false,
+        visible: true,
+        primitive: { kind: "text", text },
+      },
+    ],
+  };
+}
+
+function publishedLayout(id: string, text: string): Layout {
+  return {
+    id,
+    name: id,
+    description: "",
+    orientation: "landscape",
+    canvasWidth: 1920,
+    canvasHeight: 1080,
+    draft: layoutDocument(text),
+    draftRevision: 1,
+    publishedRevisionId: `${id}-published`,
+    publishedRevision: 1,
+    hasUnpublishedChanges: false,
+    dependencies: [],
+    usage: { screens: [], schedules: [], campaigns: [] },
+    createdAt: "2026-01-01T00:00:00Z",
+    updatedAt: "2026-01-01T00:00:00Z",
+  };
+}
+
+function renderLayoutPlaylist() {
+  vi.spyOn(authModule, "useAuth").mockReturnValue({
+    status: {
+      authenticated: true,
+      setupRequired: false,
+      user: { id: "u1", name: "Owner", username: "owner", role: "owner" },
+      csrfToken: "token",
+    },
+    isLoading: false,
+  } as ReturnType<typeof authModule.useAuth>);
+  const image: PlaylistItem = {
+    id: "image-item",
+    assetId: "image-asset",
+    position: 0,
+    durationMs: 10_000,
+    fitMode: "contain",
+    transition: "none",
+    audioEnabled: false,
+    volume: 0,
+    deliveryPolicy: "download",
+    assetName: "Welcome",
+    assetType: "image",
+    assetStatus: "ready",
+    thumbnailUrl: "/welcome-thumb",
+  };
+  const layout: PlaylistItem = {
+    ...image,
+    id: "layout-item",
+    assetId: "00000000-0000-0000-0000-000000000000",
+    layoutId: "first-layout",
+    position: 1,
+    assetName: "Christmas",
+    assetType: "layout",
+    thumbnailUrl: "",
+    durationMs: 23_456,
+    transition: "crossfade",
+  };
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+  });
+  client.setQueryData(["fonts"], []);
+  client.setQueryData(["settings"], { values: {} });
+  client.setQueryData(playlistQueries.detail("p1").queryKey, {
+    id: "p1",
+    name: "Layout rotation",
+    description: "",
+    revision: 1,
+    createdAt: "2026-01-01T00:00:00Z",
+    updatedAt: "2026-01-01T00:00:00Z",
+    itemCount: 3,
+    warnings: [],
+    layoutUsage: [],
+    items: [
+      image,
+      layout,
+      {
+        ...layout,
+        id: "other-layout-item",
+        layoutId: "other-layout",
+        position: 2,
+        assetName: "Announcements",
+      },
+    ],
+  });
+  const router = createMemoryRouter(
+    [{ path: "/playlists/:id/preview", element: <PlaylistPreviewPage /> }],
+    { initialEntries: ["/playlists/p1/preview"] },
+  );
+  return render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+}
+
+it("crossfades to the live published Layout without a thumbnail and advances to a different Layout", async () => {
+  const first = publishedLayout("first-layout", "Unpublished edit");
+  let resolveLayout!: (value: Layout) => void;
+  vi.spyOn(api, "layout").mockImplementation((id) =>
+    id === first.id
+      ? new Promise((resolve) => {
+          resolveLayout = resolve;
+        })
+      : Promise.resolve(publishedLayout(id, "Live announcements")),
+  );
+  vi.spyOn(api, "layoutRevisions").mockResolvedValue({
+    items: [
+      {
+        id: first.publishedRevisionId!,
+        layoutId: first.id,
+        revision: 1,
+        document: layoutDocument("Published Christmas countdown"),
+        documentSha256: "test",
+        publishedAt: "2026-01-01T00:00:00Z",
+      },
+    ],
+    total: 1,
+    page: 1,
+    pageSize: 100,
+  });
+  const timeout = vi.spyOn(window, "setTimeout");
+  const view = renderLayoutPlaylist();
+  const image = screen.getByRole("presentation");
+  fireEvent.load(image);
+  fireEvent.click(screen.getByRole("button", { name: "Next item" }));
+  expect(screen.getByText("2 of 3 · Christmas")).toBeVisible();
+  expect(
+    view.container.querySelector(".playlist-preview-page__media--outgoing"),
+  ).toBe(image);
+  expect(timeout).not.toHaveBeenCalledWith(expect.any(Function), 23_456);
+
+  act(() => resolveLayout({ ...first, hasUnpublishedChanges: true }));
+  const firstText = await screen.findByText("Published Christmas countdown");
+  expect(firstText).toBeVisible();
+  expect(screen.queryByText("Unpublished edit")).not.toBeInTheDocument();
+  expect(api.layoutRevisions).toHaveBeenCalledWith(first.id);
+  await waitFor(() =>
+    expect(timeout).toHaveBeenCalledWith(expect.any(Function), 23_456),
+  );
+  await waitFor(() => expect(image).not.toBeInTheDocument());
+
+  fireEvent.click(screen.getByRole("button", { name: "Next item" }));
+  expect(screen.getByText("3 of 3 · Announcements")).toBeVisible();
+  expect(
+    view.container.querySelector(".playlist-preview-page__media--outgoing"),
+  ).toContainElement(firstText);
+  expect(await screen.findByText("Live announcements")).toBeVisible();
+  await waitFor(() => expect(firstText).not.toBeInTheDocument());
+  fireEvent.click(screen.getByRole("button", { name: "Previous item" }));
+  expect(
+    await screen.findByText("Published Christmas countdown"),
+  ).toBeVisible();
+});
+
+it("clears the outgoing item and reports an error when a Layout cannot load", async () => {
+  vi.spyOn(api, "layout").mockRejectedValue(new Error("Not found"));
+  const view = renderLayoutPlaylist();
+  fireEvent.click(screen.getByRole("button", { name: "Next item" }));
+  expect(
+    await screen.findByText("This item could not be previewed in Studio."),
+  ).toBeVisible();
+  expect(
+    view.container.querySelector(".playlist-preview-page__media--outgoing"),
+  ).toBeNull();
 });
 
 it("loads the saved configuration and renders a native Clock Widget", async () => {
