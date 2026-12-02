@@ -2,6 +2,8 @@ package updates
 
 import (
 	"context"
+	"crypto/ed25519"
+	"encoding/base64"
 	"os"
 	"path/filepath"
 	"strings"
@@ -370,6 +372,7 @@ func TestDirectUploadFollowsTheUnifiedOrdering(t *testing.T) {
 	service := newUpdatesService(t, pool, f, f.provider())
 	ctx := context.Background()
 
+	alterManifest := false
 	upload := func(version string) (ImportedRelease, error) {
 		t.Helper()
 		f.reset()
@@ -391,12 +394,22 @@ func TestDirectUploadFollowsTheUnifiedOrdering(t *testing.T) {
 		if err := os.WriteFile(path, artifact, 0o600); err != nil {
 			t.Fatal(err)
 		}
+		if alterManifest {
+			// A different but validly signed manifest is not the original upload.
+			raw = append(append([]byte(nil), raw...), '\n')
+			signature = []byte(base64.StdEncoding.EncodeToString(ed25519.Sign(f.private, raw)))
+		}
 		return service.ImportUpload(ctx, path, artifactName, raw, signature, nil)
 	}
 
+	var stableID uuid.UUID
 	for _, version := range []string{"0.26.0-beta.1", "0.26.0-beta.2", "0.26.0", "0.26.1-beta.1"} {
-		if result, err := upload(version); err != nil || result.Duplicate {
+		result, err := upload(version)
+		if err != nil || result.Duplicate {
 			t.Fatalf("%s: %+v %v", version, result, err)
+		}
+		if version == "0.26.0" {
+			stableID = result.ID
 		}
 	}
 	// A Beta cannot follow the Stable of its own version, and the same
@@ -409,6 +422,34 @@ func TestDirectUploadFollowsTheUnifiedOrdering(t *testing.T) {
 	}
 	if got := len(storedReleases(t, pool)); got != 4 {
 		t.Fatalf("stored %d releases, want 4", got)
+	}
+
+	// Restore without artifact files resets the cache state but keeps the
+	// release row, including its immutable version and deployment references.
+	path, size, _, _, err := service.ArtifactPath(ctx, stableID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE player_releases SET cache_status='missing',verification_status='verified_manifest',cache_downloaded_bytes=0 WHERE id=$1`, stableID); err != nil {
+		t.Fatal(err)
+	}
+	alterManifest = true
+	if _, err := upload("0.26.0"); err == nil {
+		t.Fatal("a different signed manifest must not recover the release")
+	}
+	alterManifest = false
+	result, err := upload("0.26.0")
+	if err != nil || result.ID != stableID || result.CacheStatus != "cached" || result.VerificationStatus != "verified" {
+		t.Fatalf("restore upload: %+v %v", result, err)
+	}
+	if info, err := os.Stat(path); err != nil || info.Size() != size {
+		t.Fatalf("restored artifact: %v %v", info, err)
+	}
+	if got := len(storedReleases(t, pool)); got != 4 {
+		t.Fatalf("restored upload created a new release: %d rows", got)
 	}
 }
 
