@@ -65,20 +65,25 @@ test("privacy preferences fade in unless reduced motion is requested", async ({
   await expect(panel).toHaveCSS("opacity", "1");
 });
 
-test("US traffic analytics starts by default without the popup or session replay", async ({ page }) => {
+test("US traffic analytics starts by default without the popup or session replay", async ({
+  page,
+}) => {
   await page.route("**/cdn-cgi/trace", (route) =>
     route.fulfill({ contentType: "text/plain", body: "loc=US\n" }),
   );
   const requests: string[] = [];
   page.on("request", (request) => {
-    if (/clarity\.ms|googletagmanager\.com/.test(request.url())) requests.push(request.url());
+    if (/clarity\.ms|googletagmanager\.com/.test(request.url()))
+      requests.push(request.url());
   });
   await page.goto("/");
   await expect.poll(() => requests.length).toBe(1);
   expect(requests[0]).toContain("googletagmanager.com");
   await expect(page.locator("[data-analytics-choice]")).toBeHidden();
   await page.goto("/privacy/");
-  await expect(page.getByText("Traffic analytics on; session recordings off")).toBeVisible();
+  await expect(
+    page.getByText("Traffic analytics on; session recordings off"),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Decline analytics" }).click();
   await expect(page.getByText("Analytics off", { exact: true })).toBeVisible();
   requests.length = 0;
@@ -90,20 +95,29 @@ test("US traffic analytics starts by default without the popup or session replay
 test("unavailable country lookup falls back to consent", async ({ page }) => {
   await page.route("**/cdn-cgi/trace", (route) => route.abort());
   await page.goto("/");
-  await expect(page.getByRole("button", { name: "Allow analytics" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Allow analytics" }),
+  ).toBeVisible();
 });
 
-test("global privacy control suppresses analytics even with a stored opt-in", async ({ page }) => {
+test("global privacy control suppresses analytics even with a stored opt-in", async ({
+  page,
+}) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "globalPrivacyControl", { value: true });
     localStorage.setItem("tilecast-website-analytics", "allowed");
   });
   const requests: string[] = [];
   page.on("request", (request) => {
-    if (/clarity\.ms|googletagmanager\.com/.test(request.url())) requests.push(request.url());
+    if (/clarity\.ms|googletagmanager\.com/.test(request.url()))
+      requests.push(request.url());
   });
   await page.goto("/privacy/");
-  await expect(page.getByText("Analytics off (Global Privacy Control)")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Allow analytics" })).toBeDisabled();
+  await expect(
+    page.getByText("Analytics off (Global Privacy Control)"),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Allow analytics" }),
+  ).toBeDisabled();
   expect(requests).toEqual([]);
 });

@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  PlayerRuntime,
-  type PlayerHost,
-  type Presentation,
-} from "./player";
+import { PlayerRuntime, type PlayerHost, type Presentation } from "./player";
 import { StateStore } from "./storage";
 import type { Manifest } from "./types";
 
@@ -24,11 +20,13 @@ const layout = {
   },
 };
 
-function manifest(options: {
-  playlist?: Manifest["playlist"];
-  rootLayout?: typeof layout;
-  manifestVersion?: number;
-} = {}): Manifest {
+function manifest(
+  options: {
+    playlist?: Manifest["playlist"];
+    rootLayout?: typeof layout;
+    manifestVersion?: number;
+  } = {},
+): Manifest {
   const rootLayout = options.rootLayout ?? layout;
   return {
     schemaVersion: 11,
@@ -86,18 +84,20 @@ describe("Linux Layout presentation lifetime", () => {
         id: "playlist-1",
         revision: 1,
         name: "Main",
-        items: [{
-          id: "item-1",
-          assetId: "",
-          assetType: "layout",
-          layoutId: "hall",
-          durationMs: 45_000,
-          fitMode: "contain",
-          transition: "none",
-          audioEnabled: false,
-          volume: 0,
-          deliveryPolicy: "download",
-        }],
+        items: [
+          {
+            id: "item-1",
+            assetId: "",
+            assetType: "layout",
+            layoutId: "hall",
+            durationMs: 45_000,
+            fitMode: "contain",
+            transition: "none",
+            audioEnabled: false,
+            volume: 0,
+            deliveryPolicy: "download",
+          },
+        ],
       },
     });
     expect(internal.buildPresentation().items?.[0].durationMs).toBe(45_000);
@@ -116,7 +116,8 @@ describe("Linux Layout presentation lifetime", () => {
     expect(presentations).toHaveLength(1);
     const first = presentations[0];
     expect(first.state).toBe("playing");
-    if (first.state !== "playing") throw new Error("expected playing presentation");
+    if (first.state !== "playing")
+      throw new Error("expected playing presentation");
     expect(first.items[0]?.durationMs).toBeNull();
 
     // A manifest-version-only refresh activates without remounting the same
