@@ -515,12 +515,13 @@ const serviceNames = ["server", "postgres", "proxy", "tunnel"] as const;
 
 function PlanChecks({ plan }: { plan: ManagedUpdatePlan }) {
   const { t } = useTranslation("system");
+  const locale = useFormatLocale();
   return (
     <div className="grid gap-2">
       {plan.recoveryEstimateBytes > 0 ? (
         <p className="text-sm">
           {t("updates.recoveryEstimate", {
-            size: formatBytes(plan.recoveryEstimateBytes),
+            size: formatBytes(plan.recoveryEstimateBytes, locale),
           })}
         </p>
       ) : null}
@@ -1011,7 +1012,7 @@ function SupervisorUpdate({
               <p className="font-medium">
                 {t("updates.supervisor.available", {
                   version: available.version,
-                  size: formatBytes(available.sizeBytes),
+                  size: formatBytes(available.sizeBytes, locale),
                 })}
               </p>
               <p className="text-sm text-muted-foreground">

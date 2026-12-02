@@ -20,7 +20,9 @@ export function useMaintenanceOperation<Input>(
 ) {
   const auth = useAuth();
   const client = useQueryClient();
-  const [jobId, setJobId] = useState<string | undefined>(() => watchedJob(scope));
+  const [jobId, setJobId] = useState<string | undefined>(() =>
+    watchedJob(scope),
+  );
   const mutation = useMutation({
     mutationFn: (input: Input) => start(input, auth.status?.csrfToken ?? ""),
     retry: false,
@@ -30,6 +32,9 @@ export function useMaintenanceOperation<Input>(
       client.setQueryData(installationKeys.job(job.id), job);
       void client.invalidateQueries({ queryKey: installationKeys.status });
       void client.invalidateQueries({ queryKey: installationKeys.jobs });
+      void client.invalidateQueries({ queryKey: installationKeys.updates });
+      void client.invalidateQueries({ queryKey: installationKeys.offsite });
+      void client.invalidateQueries({ queryKey: installationKeys.recoveryPoints });
     },
   });
   return {

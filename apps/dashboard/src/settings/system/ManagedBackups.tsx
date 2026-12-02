@@ -186,7 +186,7 @@ function OffsiteSection({ latestArchiveId }: { latestArchiveId?: string }) {
             {status.lastCopy
               ? t("backups.lastCopyValue", {
                   time: formatDateTime(status.lastCopy.at, locale),
-                  added: formatBytes(status.lastCopy.addedBytes),
+                  added: formatBytes(status.lastCopy.addedBytes, locale),
                 })
               : t("backups.never")}
           </dd>
@@ -1029,7 +1029,7 @@ function Snapshots() {
               <span className="text-muted-foreground">
                 {snapshot.archive}
                 {snapshot.sizeBytes
-                  ? ` · ${formatBytes(snapshot.sizeBytes)}`
+                  ? ` · ${formatBytes(snapshot.sizeBytes, locale)}`
                   : ""}
                 {snapshot.protected ? ` · ${t("backups.protected")}` : ""}
               </span>
@@ -1122,7 +1122,7 @@ function RecoveryPoints() {
               </span>
               <span className="text-muted-foreground">
                 {formatDateTime(point.recoveryPoint.createdAt, locale)} ·{" "}
-                {formatBytes(point.recoveryPoint.sizeBytes)} ·{" "}
+                {formatBytes(point.recoveryPoint.sizeBytes, locale)} ·{" "}
                 {point.recoveryPoint.archive}
               </span>
             </li>
