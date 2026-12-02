@@ -6,10 +6,10 @@ and the root key ceremony need maintainer approval and are done by
 maintainers, outside this repository. The contract is in
 [`docs/tilecast-managed-release-trust.md`](../../../docs/tilecast-managed-release-trust.md).
 
-| File         | Content                                                                                                                                                                                                                                                                             |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| File         | Content                                                                                                                                                                                                                                                                                  |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `roles.json` | The repository, the online signing method, and every role with its signers, threshold, expiry, and signing period. `scripts/release/managed_readiness.py` reads it: a production anchor must have this topology and these URLs, and the file itself must keep the rules of the contract. |
-| `failure.md` | The text that tuf-on-ci puts in the issue of a failed workflow. Copy it to `.github/TUF_ON_CI_TEMPLATE/failure.md` in the TUF repository.                                                                                                                                         |
+| `failure.md` | The text that tuf-on-ci puts in the issue of a failed workflow. Copy it to `.github/TUF_ON_CI_TEMPLATE/failure.md` in the TUF repository.                                                                                                                                                |
 
 `.github/workflows/managed-tuf-monitor.yml` in this repository checks the
 published repository with the Supervisor's own client
@@ -86,6 +86,7 @@ Do these steps in order. Each one is an external production change.
 
    from `apps/supervisor`. Continue only when it passes. Delete the
    throwaway repository and key afterwards. A test root is never an anchor.
+
 6. **Ceremony.** In `gbyo/tilecast-tuf`, run `tuf-on-ci-delegate sign/init`
    and enter the values of `roles.json`: root signers and threshold 2 of 3,
    targets signers and threshold, the online key URI
@@ -140,10 +141,10 @@ Do these steps in order. Each one is an external production change.
 
 ## Recovery
 
-| Event                                       | Action                                                                                                                                                                                                                                  |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The online-sign workflow stopped            | Fix the workflow or the KMS permission and dispatch online-sign. Installations refuse new metadata after the timestamp expires, but keep running the installed release.                                                                 |
+| Event                                       | Action                                                                                                                                                                                                                                   |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The online-sign workflow stopped            | Fix the workflow or the KMS permission and dispatch online-sign. Installations refuse new metadata after the timestamp expires, but keep running the installed release.                                                                  |
 | The online key is compromised               | Disable the KMS key version. Create a new version, then run a root signing event that replaces the snapshot and timestamp key. Clients follow the new root.                                                                              |
-| A targets or releases key is lost or stolen | Run a signing event of the delegating role (root for `targets`, `targets` for `releases`) that removes the key and adds a new one. A stolen key can sign only until that event is published.                                           |
+| A targets or releases key is lost or stolen | Run a signing event of the delegating role (root for `targets`, `targets` for `releases`) that removes the key and adds a new one. A stolen key can sign only until that event is published.                                             |
 | A root key is lost                          | The two other root signers sign a new root without it and add a replacement. With fewer than two root keys, no new root can be signed: every installation must install a new Supervisor package with a new anchor. Keep root keys apart. |
-| Pages or DNS is unavailable                 | Installations keep running and refuse updates until the repository answers. Restore the host name. A new host behind the same name needs no anchor change.                                                                              |
+| Pages or DNS is unavailable                 | Installations keep running and refuse updates until the repository answers. Restore the host name. A new host behind the same name needs no anchor change.                                                                               |
