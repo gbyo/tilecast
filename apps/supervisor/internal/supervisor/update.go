@@ -469,12 +469,25 @@ func (s *Supervisor) writeUpdate(record *updateRecord, phase string) error {
 // resolved. Restarting the previous Server against a database that the
 // candidate may have migrated would be unsafe.
 func (s *Supervisor) pendingUpdate() error {
+	if err := s.pendingSupervisorUpdate(); err != nil {
+		return err
+	}
 	record, err := s.readUpdate()
 	if err != nil {
 		return &jobs.CodedError{Code: "update_pending", Message: "The update transaction cannot be read. Run tilecast-admin update recover", Err: err}
 	}
 	if record != nil {
 		return &jobs.CodedError{Code: "update_pending", Message: "A Server update is in progress or needs recovery. Wait for it, or run tilecast-admin update recover"}
+	}
+	return nil
+}
+
+// pendingSupervisorUpdate blocks host changes while the package executor
+// owns the Supervisor state, including while its new process answers health probes.
+func (s *Supervisor) pendingSupervisorUpdate() error {
+	request, err := s.packageDir().ReadRequest()
+	if err != nil || request != nil {
+		return &jobs.CodedError{Code: "update_pending", Message: "A Supervisor package update is in progress or needs recovery. Check tilecast-supervisor-update.service", Err: err}
 	}
 	return nil
 }

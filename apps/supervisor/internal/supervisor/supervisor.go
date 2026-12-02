@@ -218,6 +218,9 @@ func (s *Supervisor) Reconcile(origin Origin) (state.Job, error) {
 		return state.Job{}, err
 	}
 	return s.jobs.Start(jobs.Request{Kind: JobReconcile, Requester: origin.Requester, Actor: origin.Actor, Generation: generation.Number}, func(ctx context.Context, report *jobs.Reporter) error {
+		if err := s.pendingSupervisorUpdate(); err != nil {
+			return err
+		}
 		if err := s.RecoverSettings(); err != nil {
 			return err
 		}
@@ -434,6 +437,14 @@ func (s *Supervisor) Recover(ctx context.Context) {
 		backoff = min(backoff*2, 5*time.Minute)
 	}
 	for ctx.Err() == nil {
+		if s.pendingSupervisorUpdate() != nil {
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(5 * time.Second):
+				continue
+			}
+		}
 		// An interrupted update resolves in its own job. Reconciling the
 		// desired generation underneath it could start a Server against a
 		// database that the candidate migrated.

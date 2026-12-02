@@ -302,6 +302,9 @@ func (s *Supervisor) RestoreLocalArchive(origin Origin, archive string) (state.J
 // requireIdle refuses an offline operation while an update or another
 // transaction is unresolved.
 func (s *Supervisor) requireIdle() error {
+	if err := s.pendingSupervisorUpdate(); err != nil {
+		return err
+	}
 	if record, err := s.readUpdate(); err != nil || record != nil {
 		return ErrUpdatePending
 	}
