@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/netip"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -328,6 +329,30 @@ func initialNetwork(desired deployment.DesiredState) (deployment.DesiredState, e
 		if !slices.Contains(next.Bindings, binding) {
 			return deployment.DesiredState{}, fmt.Errorf("--bind %s cannot be represented by managed network settings; specify one local address and optionally the IPv4 loopback recovery address", netip.AddrPortFrom(netip.MustParseAddr(binding.Address), uint16(binding.Port)))
 		}
+	}
+	// Compare canonical origins so an explicit default port or trailing
+	// slash does not make an otherwise lossless conversion fail.
+	requested, err := url.Parse(desired.PublicURL)
+	if err != nil {
+		return deployment.DesiredState{}, err
+	}
+	canonical, err := url.Parse(next.PublicURL)
+	if err != nil {
+		return deployment.DesiredState{}, err
+	}
+	port := func(u *url.URL) string {
+		if p := u.Port(); p != "" {
+			return p
+		}
+		if u.Scheme == "https" {
+			return "443"
+		}
+		return "80"
+	}
+	if requested.Scheme != canonical.Scheme || requested.Hostname() != canonical.Hostname() ||
+		port(requested) != port(canonical) || requested.User != nil || requested.RawQuery != "" ||
+		requested.Fragment != "" || (requested.Path != "" && requested.Path != "/") {
+		return deployment.DesiredState{}, fmt.Errorf("--public-url %q cannot be represented by managed network settings (derived origin %s)", desired.PublicURL, next.PublicURL)
 	}
 	return next, nil
 }
