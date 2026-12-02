@@ -12,9 +12,11 @@ ListenStream=/run/tilecast/server/server.sock
 FileDescriptorName=server
 Service=tilecast-supervisor.service
 SocketUser=root
-# The tilecast group of the Server image (gid 101). The Supervisor also
-# requires the kernel peer uid 100 and the Server credential.
-SocketGroup=101
+# The tilecast group of the Server image (gid 101). The host may have no
+# group with that ID, and systemd refuses SocketGroup= for an ID without a
+# group, so the group is set by number after the socket exists. The Supervisor
+# also requires the kernel peer uid 100 and the Server credential.
+ExecStartPost=/usr/bin/chown root:101 /run/tilecast/server/server.sock
 SocketMode=0660
 DirectoryMode=0755
 RemoveOnStop=yes
