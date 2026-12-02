@@ -1,4 +1,7 @@
-import { presentationPath, useOpenNativePresentation } from "@/native-presentation/openNativePresentation";
+import {
+  presentationPath,
+  useOpenNativeWorkflow,
+} from "@/native-presentation/openNativePresentation";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
@@ -34,14 +37,16 @@ export function DisplayGroupHeader({
   const [airplayOpen, setAirplayOpen] = useState(false);
   const [quickPresentOpen, setQuickPresentOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
-  const openNativePresentation = useOpenNativePresentation();
-  const editGroup = async () => {
-    if (await openNativePresentation({
-      path: presentationPath("display-group-edit", group.id),
-      title: t("groups.dialog.editTitle"),
-      size: "full",
-    })) return;
-    setEditOpen(true);
+  const openNativeWorkflow = useOpenNativeWorkflow();
+  const editGroup = () => {
+    openNativeWorkflow(
+      {
+        path: presentationPath("display-group-edit", group.id),
+        title: t("groups.dialog.editTitle"),
+        size: "full",
+      },
+      () => setEditOpen(true),
+    );
   };
   const deletion = useDeleteDisplayGroup(() => void navigate("/groups"));
   const airplay = useDisplayGroupAirPlayCapabilities(group.screens);

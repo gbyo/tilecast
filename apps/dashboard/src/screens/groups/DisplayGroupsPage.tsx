@@ -1,4 +1,7 @@
-import { presentationPath, useOpenNativePresentation } from "@/native-presentation/openNativePresentation";
+import {
+  presentationPath,
+  useOpenNativeWorkflow,
+} from "@/native-presentation/openNativePresentation";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
@@ -22,22 +25,26 @@ export function DisplayGroupsPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<ScreenGroup | null>(null);
   const deletion = useDeleteDisplayGroup();
-  const openNativePresentation = useOpenNativePresentation();
-  const createGroup = async () => {
-    if (await openNativePresentation({
-      path: presentationPath("display-group-create"),
-      title: t("groups.dialog.createTitle"),
-      size: "full",
-    })) return;
-    setCreateOpen(true);
+  const openNativeWorkflow = useOpenNativeWorkflow();
+  const createGroup = () => {
+    openNativeWorkflow(
+      {
+        path: presentationPath("display-group-create"),
+        title: t("groups.dialog.createTitle"),
+        size: "full",
+      },
+      () => setCreateOpen(true),
+    );
   };
-  const editGroup = async (group: ScreenGroup) => {
-    if (await openNativePresentation({
-      path: presentationPath("display-group-edit", group.id),
-      title: t("groups.dialog.editTitle"),
-      size: "full",
-    })) return;
-    setEditing(group);
+  const editGroup = (group: ScreenGroup) => {
+    openNativeWorkflow(
+      {
+        path: presentationPath("display-group-edit", group.id),
+        title: t("groups.dialog.editTitle"),
+        size: "full",
+      },
+      () => setEditing(group),
+    );
   };
 
   const summary = !groups.isSuccess

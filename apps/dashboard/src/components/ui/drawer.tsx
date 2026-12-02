@@ -2,6 +2,7 @@ import * as React from "react";
 import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 import { cn } from "cn";
 import { tilecastNativeHandler } from "../../native-host/bridge";
+import { GrowNativePresentation } from "@/native-presentation/presentationContext";
 
 type DrawerContextProps = {
   hasSnapPoints: boolean;
@@ -215,6 +216,7 @@ function DrawerContent({
           )}
           {...props}
         >
+          {modal === true && <GrowNativePresentation />}
           {showSwipeHandle && <DrawerSwipeHandle />}
           <DrawerPrimitive.Content
             data-slot="drawer-content"

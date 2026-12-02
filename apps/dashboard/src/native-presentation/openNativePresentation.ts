@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import {
   useNativeHost,
   type NativeHost,
@@ -73,5 +73,33 @@ export function useOpenNativePresentation() {
       return reply?.ok === true;
     },
     [host],
+  );
+}
+
+/** Open a route-backed workflow, keeping the web fallback synchronous when
+ * no native presentation is available. Only one open request may be pending
+ * for this caller; a second tap must not open a web dialog over its sheet.
+ */
+export function useOpenNativeWorkflow() {
+  const available = useNativePresentationAvailable();
+  const open = useOpenNativePresentation();
+  const pending = useRef(false);
+  return useCallback(
+    (request: NativePresentationRequest, fallback: () => void) => {
+      if (!available) {
+        fallback();
+        return;
+      }
+      if (pending.current) return;
+      pending.current = true;
+      void open(request)
+        .then((accepted) => {
+          if (!accepted) fallback();
+        })
+        .finally(() => {
+          pending.current = false;
+        });
+    },
+    [available, open],
   );
 }

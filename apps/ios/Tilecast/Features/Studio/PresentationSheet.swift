@@ -146,6 +146,7 @@ struct PresentationSheet: View {
             Button(role: .close) { coordinator.dismiss(presentationID: presentationID) }
                 .accessibilityLabel(header?.navigationLabel.map { Text(verbatim: $0) } ?? Text("Close"))
                 .accessibilityIdentifier("presentation.close")
+                .disabled(presentation?.isDismissible == false && coordinator.contentState == .ready)
         }
     }
 

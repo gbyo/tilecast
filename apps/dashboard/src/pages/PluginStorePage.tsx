@@ -1,4 +1,7 @@
-import { presentationPath, useOpenNativePresentation } from "@/native-presentation/openNativePresentation";
+import {
+  presentationPath,
+  useOpenNativeWorkflow,
+} from "@/native-presentation/openNativePresentation";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CircleAlert, Plus, SearchIcon, SearchX } from "lucide-react";
@@ -82,14 +85,16 @@ export function PluginStorePage() {
   const [category, setCategory] = useState<StoreCategoryFilter>("All");
   const [source, setSource] = useState<StoreSourceFilter>("all");
   const [addOpen, setAddOpen] = useState(false);
-  const openNativePresentation = useOpenNativePresentation();
-  const addRepository = async () => {
-    if (await openNativePresentation({
-      path: presentationPath("plugin-repository-add"),
-      title: t("store.add.title"),
-      size: "compact",
-    })) return;
-    setAddOpen(true);
+  const openNativeWorkflow = useOpenNativeWorkflow();
+  const addRepository = () => {
+    openNativeWorkflow(
+      {
+        path: presentationPath("plugin-repository-add"),
+        title: t("store.add.title"),
+        size: "compact",
+      },
+      () => setAddOpen(true),
+    );
   };
   const canRefresh = canManage(auth.status);
 

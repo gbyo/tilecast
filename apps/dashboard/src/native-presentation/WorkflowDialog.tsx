@@ -21,6 +21,7 @@ export function WorkflowDialog({
   busy = false,
   open,
   onOpenChange,
+  onOpenChangeComplete,
   children,
 }: {
   embedded?: boolean;
@@ -28,6 +29,7 @@ export function WorkflowDialog({
   busy?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onOpenChangeComplete?: (open: boolean) => void;
   children: ReactNode;
 }) {
   if (embedded) {
@@ -39,9 +41,15 @@ export function WorkflowDialog({
     );
   }
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      {children}
-    </Dialog>
+    <EmbeddedWorkflow.Provider value={false}>
+      <Dialog
+        open={open}
+        onOpenChange={onOpenChange}
+        onOpenChangeComplete={onOpenChangeComplete}
+      >
+        {children}
+      </Dialog>
+    </EmbeddedWorkflow.Provider>
   );
 }
 
@@ -107,7 +115,12 @@ export function WorkflowFooter({
   className?: string;
 }) {
   return useContext(EmbeddedWorkflow) ? (
-    <div className={cn("mt-4 flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end", className)}>
+    <div
+      className={cn(
+        "mt-4 flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end",
+        className,
+      )}
+    >
       {children}
     </div>
   ) : (

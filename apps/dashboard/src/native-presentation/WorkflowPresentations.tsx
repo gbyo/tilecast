@@ -17,8 +17,14 @@ import { UploadFontDialog } from "@/settings/fonts/UploadFontDialog";
 import { useNativePresentation } from "./presentationContext";
 
 function Unavailable() {
-  const { t } = useTranslation("common");
-  return <div className="p-4"><Alert variant="destructive"><AlertDescription>{t("errors.forbidden")}</AlertDescription></Alert></div>;
+  const { t } = useTranslation("navigation");
+  return (
+    <div className="p-4">
+      <Alert variant="destructive">
+        <AlertDescription>{t("access.deniedDescription")}</AlertDescription>
+      </Alert>
+    </div>
+  );
 }
 
 export function PlaylistCreatePresentation() {
@@ -31,7 +37,9 @@ export function PlaylistCreatePresentation() {
       open
       csrf={auth.status?.csrfToken ?? ""}
       onClose={() => presentation?.close()}
-      onCreated={(id) => presentation?.navigate(`/playlists/${encodeURIComponent(id)}`)}
+      onCreated={(id) =>
+        presentation?.navigate(`/playlists/${encodeURIComponent(id)}`)
+      }
     />
   );
 }
@@ -48,15 +56,29 @@ export function DisplayGroupPresentation() {
   });
   if (!manageable) return <Unavailable />;
   if (id && group.isError) {
-    return <div className="p-4"><Alert variant="destructive"><AlertDescription>{apiErrorMessage(group.error)}</AlertDescription></Alert></div>;
+    return (
+      <div className="p-4">
+        <Alert variant="destructive">
+          <AlertDescription>{apiErrorMessage(group.error)}</AlertDescription>
+        </Alert>
+      </div>
+    );
   }
-  if (id && !group.data) return <div className="p-4"><Spinner /></div>;
+  if (id && !group.data) {
+    return (
+      <div className="p-4">
+        <Spinner />
+      </div>
+    );
+  }
   return (
     <DisplayGroupDialog
       embedded
       open
       group={group.data}
-      onOpenChange={(open) => { if (!open) presentation?.close(); }}
+      onOpenChange={(open) => {
+        if (!open) presentation?.close();
+      }}
       onSaved={(saved) => {
         if (id) presentation?.close();
         else presentation?.navigate(groupPath(saved.id, "members"));
@@ -84,8 +106,16 @@ export function FontPresentation({ upload = false }: { upload?: boolean }) {
   const presentation = useNativePresentation();
   if (!hasCapability(auth.status, "settings.manage")) return <Unavailable />;
   return upload ? (
-    <UploadFontDialog embedded onClose={() => presentation?.close()} onUploaded={async () => {}} />
+    <UploadFontDialog
+      embedded
+      onClose={() => presentation?.close()}
+      onUploaded={async () => undefined}
+    />
   ) : (
-    <GoogleFontDialog embedded onClose={() => presentation?.close()} onAdded={() => presentation?.close()} />
+    <GoogleFontDialog
+      embedded
+      onClose={() => presentation?.close()}
+      onAdded={() => presentation?.close()}
+    />
   );
 }

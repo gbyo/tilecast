@@ -1,4 +1,7 @@
-import { presentationPath, useOpenNativePresentation } from "@/native-presentation/openNativePresentation";
+import {
+  presentationPath,
+  useOpenNativeWorkflow,
+} from "@/native-presentation/openNativePresentation";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -48,14 +51,16 @@ export function FontLibraryPanel({ canManage }: { canManage: boolean }) {
   const { confirm, dialog: confirmDialog } = useConfirm();
   const library = useLibraryFonts();
   const [dialog, setDialog] = useState<"google" | "upload">();
-  const openNativePresentation = useOpenNativePresentation();
-  const openFont = async (kind: "google" | "upload") => {
-    if (await openNativePresentation({
-      path: presentationPath(kind === "google" ? "font-google" : "font-upload"),
-      title: t(kind === "google" ? "fonts.google.title" : "fonts.uploadDialog.title"),
-      size: "full",
-    })) return;
-    setDialog(kind);
+  const openNativeWorkflow = useOpenNativeWorkflow();
+  const openFont = (kind: "google" | "upload") => {
+    openNativeWorkflow(
+      {
+        path: presentationPath(kind === "google" ? "font-google" : "font-upload"),
+        title: t(kind === "google" ? "fonts.google.title" : "fonts.uploadDialog.title"),
+        size: "full",
+      },
+      () => setDialog(kind),
+    );
   };
   const [notice, setNotice] = useState<string>();
   const remove = useMutation({

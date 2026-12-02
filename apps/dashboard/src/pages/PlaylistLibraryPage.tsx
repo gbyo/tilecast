@@ -1,4 +1,7 @@
-import { presentationPath, useOpenNativePresentation } from "@/native-presentation/openNativePresentation";
+import {
+  presentationPath,
+  useOpenNativeWorkflow,
+} from "@/native-presentation/openNativePresentation";
 import {
   useInfiniteQuery,
   useMutation,
@@ -298,14 +301,16 @@ export function PlaylistLibraryPage() {
   const [sort, setSort] = useState<PlaylistLibrarySort>("updated");
   const [view, setView] = useState<"grid" | "list">(storedPlaylistView);
   const [creating, setCreating] = useState(false);
-  const openNativePresentation = useOpenNativePresentation();
-  const openCreate = async () => {
-    if (await openNativePresentation({
-      path: presentationPath("playlist-create"),
-      title: t("create.title"),
-      size: "compact",
-    })) return;
-    setCreating(true);
+  const openNativeWorkflow = useOpenNativeWorkflow();
+  const openCreate = () => {
+    openNativeWorkflow(
+      {
+        path: presentationPath("playlist-create"),
+        title: t("create.title"),
+        size: "compact",
+      },
+      () => setCreating(true),
+    );
   };
   const query = useInfiniteQuery(playlistQueries.pages(search));
 
