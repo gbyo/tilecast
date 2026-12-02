@@ -43,7 +43,9 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/layouts"
 	"github.com/tilecast/tilecast/apps/server/internal/managedpresentations"
 	"github.com/tilecast/tilecast/apps/server/internal/media"
+	"github.com/tilecast/tilecast/apps/server/internal/mosaic"
 	"github.com/tilecast/tilecast/apps/server/internal/notify"
+	"github.com/tilecast/tilecast/apps/server/internal/playbackplan"
 	"github.com/tilecast/tilecast/apps/server/internal/playlists"
 	"github.com/tilecast/tilecast/apps/server/internal/plugins"
 	"github.com/tilecast/tilecast/apps/server/internal/presentations"
@@ -253,6 +255,9 @@ func serve() {
 	// row in the creation transaction so removal cannot race it. The gate
 	// is injected so media never imports plugin implementation details.
 	mediaService.SetPluginSourceGate(pluginService)
+	// Package-owned content creation takes the same share lock on the package
+	// installation row, so Remove, update, and rollback serialize with it.
+	mediaService.SetPackageSourceGate(installService)
 	mediaService.SetContentDefinitions(contentDefinitions)
 	playlistService.SetContentDefinitions(contentDefinitions)
 	playlistService.SetPackagePayloads(contributionService)
@@ -393,6 +398,23 @@ func serve() {
 	notifyWorker.SetGate(backupGuard.BackgroundJobsAllowed)
 	notifyWorker.Start(ctx)
 	defer notifyWorker.Stop()
+	// Mosaic is the opt-in project usage and reliability reporting. It sends
+	// nothing until an administrator confirms a choice, never on development
+	// or demo builds, and never when TILECAST_MOSAIC_DISABLED is set. Its
+	// failures stay inside its own worker.
+	mosaicService := mosaic.NewService(db, mosaic.Config{
+		Disabled: cfg.Mosaic.Disabled, Endpoint: cfg.Mosaic.Endpoint,
+		Release: version.IsRelease(), Demo: cfg.DemoMode(),
+		Version: version.Version, Channel: version.Channel, Started: time.Now(),
+		Settings: settingsService.OrganizationValues,
+		Listed: func(ctx context.Context, packageID string) bool {
+			_, _, err := marketplaceCatalog.ListingFor(ctx, packageID)
+			return err == nil
+		},
+	}, logger)
+	mosaicService.SetGate(backupGuard.BackgroundJobsAllowed)
+	mosaicService.Start(ctx)
+	defer mosaicService.Stop()
 	workerCtx, stopWorkers := context.WithCancel(ctx)
 	workersDone := make(chan struct{})
 	go func() { defer close(workersDone); pluginService.RunWorkers(workerCtx) }()
@@ -419,7 +441,8 @@ func serve() {
 		demoRuntime = startDemo(ctx, cfg, logger, demo.Services{
 			DB: db, Auth: authService, Devices: deviceService, Presence: presence, Media: mediaService,
 			Playlists: playlistService, Layouts: layoutService, Scheduling: schedulingService, Approvals: approvalService,
-			Plugins: pluginService, Campaigns: campaignService, Settings: settingsService,
+			Plugins: pluginService, Campaigns: campaignService, Settings: settingsService, Fonts: fontService,
+			Planner: playbackplan.NewSnapshotCurrent(db, playlistService, schedulingService, presentationService),
 		})
 		defer demoRuntime.Stop()
 	}
@@ -448,6 +471,7 @@ func serve() {
 		Integrations:         integrationService,
 		Approvals:            approvalService,
 		Snapshots:            snapshotService,
+		Mosaic:               mosaicService,
 		Span:                 spanService,
 		PresentationNetworks: presentationNetworkService,
 		DB:                   db,
