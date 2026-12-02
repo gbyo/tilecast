@@ -240,6 +240,11 @@ func artifactSuffix(family string) string {
 	}
 }
 
+// ArtifactFileName is the generated on-disk name for a release artifact.
+func ArtifactFileName(id uuid.UUID, family string) string {
+	return id.String() + artifactSuffix(family)
+}
+
 // baselineVersionCode is the highest version code considered "already shipped"
 // for a family; a valid release must be strictly newer than it.
 func baselineVersionCode(family string) int64 {
@@ -549,13 +554,17 @@ func (s *Service) ImportUpload(ctx context.Context, artifactPath, artifactName s
 		}
 		// A restored direct upload has no provider URL. Recover only the
 		// original signed release and keep its ID for existing deployments.
+		// Pre-release-family Android and Linux rows stored only JSONB and
+		// the original detached signature. A freshly verified signature
+		// matching that signature proves the original bytes in that case.
+		legacyManifest := existingRaw == nil && (family == FamilyAndroid || family == FamilyElectronLinux)
 		if existingSource == "upload" && existingCache == "missing" && existingVerification == "verified_manifest" &&
 			existingHash == artifactHash && existingCert == strings.ToLower(manifest.SigningCertificateSHA256) &&
-			bytes.Equal(existingRaw, raw) && existingSignature == strings.TrimSpace(string(signature)) {
-			if _, err := tx.Exec(ctx, `UPDATE player_releases SET cache_status='cached',cache_downloaded_bytes=$2,verification_status='verified',verification_error=NULL,updated_at=now() WHERE id=$1`, existingID, written); err != nil {
+			(legacyManifest || bytes.Equal(existingRaw, raw)) && existingSignature == strings.TrimSpace(string(signature)) {
+			if _, err := tx.Exec(ctx, `UPDATE player_releases SET cache_status='cached',cache_downloaded_bytes=$2,verification_status='verified',verification_error=NULL,manifest_bytes=$3,updated_at=now() WHERE id=$1`, existingID, written, raw); err != nil {
 				return ImportedRelease{}, err
 			}
-			if err := os.Rename(part, filepath.Join(s.root, existingID.String()+suffix)); err != nil {
+			if err := os.Rename(part, filepath.Join(s.root, ArtifactFileName(existingID, family))); err != nil {
 				return ImportedRelease{}, err
 			}
 			if err := tx.Commit(ctx); err != nil {
@@ -824,7 +833,7 @@ func (s *Service) ArtifactPath(ctx context.Context, releaseID uuid.UUID) (string
 	if err := s.db.QueryRow(ctx, `SELECT player_family,apk_size,apk_sha256,verification_status FROM player_releases WHERE id=$1`, releaseID).Scan(&family, &size, &hash, &status); err != nil || status != "verified" {
 		return "", 0, "", "", errors.New("verified cached release was not found")
 	}
-	return filepath.Join(s.root, releaseID.String()+artifactSuffix(family)), size, hash, family, nil
+	return filepath.Join(s.root, ArtifactFileName(releaseID, family)), size, hash, family, nil
 }
 
 // Purge frees a release's cached artifacts from disk. The release record itself

@@ -18,7 +18,7 @@ const jobs = ["package-jobs", packageId];
 const otherJobs = ["package-jobs", "acme.other"];
 const server = setupServer();
 
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => {
   cleanup();
   server.resetHandlers();
