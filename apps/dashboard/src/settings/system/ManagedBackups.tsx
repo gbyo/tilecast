@@ -102,10 +102,7 @@ function OffsiteSection({ latestArchiveId }: { latestArchiveId?: string }) {
   const query = useQuery(installationQueries.offsite());
   const [editing, setEditing] = useState(false);
   const operation = useMaintenanceOperation(
-    (
-      input: OffsiteAction,
-      csrf: string,
-    ) => {
+    (input: OffsiteAction, csrf: string) => {
       switch (input.kind) {
         case "copy":
           return copyManagedBackupOffsite(input.archiveId ?? "", csrf);
@@ -293,9 +290,7 @@ function OffsiteActions({
       <Button
         size="sm"
         disabled={!latestArchiveId || pending}
-        onClick={() =>
-          run({ kind: "copy", archiveId: latestArchiveId })
-        }
+        onClick={() => run({ kind: "copy", archiveId: latestArchiveId })}
       >
         {t("backups.copyLatest")}
       </Button>
@@ -445,54 +440,115 @@ function generatePassword() {
     .replace(/(.{8})(?!$)/g, "$1-");
 }
 
-function DestinationForm({
-  view,
-  onDone,
-}: {
-  view: ManagedOffsite;
-  onDone: () => void;
-}) {
-  const { t } = useTranslation("system");
+/** The form values of the stored destination, or of a new one. */
+function destinationDefaults(view: ManagedOffsite): DestinationValues {
+  const destination = view.destination;
+  return {
+    type: destination?.type ?? (view.approvedRoots.length > 0 ? "local" : "s3"),
+    root: destination?.local?.root ?? view.approvedRoots[0] ?? "",
+    directory: destination?.local?.directory ?? "tilecast",
+    host: destination?.sftp?.host ?? "",
+    port: destination?.sftp?.port ?? 22,
+    user: destination?.sftp?.user ?? "",
+    path: destination?.sftp?.path ?? "tilecast",
+    endpoint: destination?.s3?.endpoint ?? "",
+    bucket: destination?.s3?.bucket ?? "",
+    prefix: destination?.s3?.prefix ?? "",
+    region: destination?.s3?.region ?? "",
+    accessKeyId: "",
+    secretAccessKey: "",
+    replaceS3Key: false,
+    repositoryPassword: "",
+    replacePassword: !view.passwordSet,
+    savedPassword: false,
+    keepDaily: view.retention.keepDaily,
+    keepWeekly: view.retention.keepWeekly,
+    keepMonthly: view.retention.keepMonthly,
+    automaticCopies: view.configured ? view.automaticCopies : true,
+    create: !view.configured,
+    currentPassword: "",
+  };
+}
+
+function destinationOf(
+  values: DestinationOutput,
+  hostKey: string | undefined,
+): ManagedOffsiteChange["destination"] {
+  switch (values.type) {
+    case "local":
+      return {
+        type: "local",
+        local: { root: values.root, directory: values.directory },
+      };
+    case "sftp":
+      return {
+        type: "sftp",
+        sftp: {
+          host: values.host.toLowerCase(),
+          port: values.port,
+          user: values.user,
+          path: values.path,
+          hostKey: hostKey ?? "",
+        },
+      };
+    default:
+      return {
+        type: "s3",
+        s3: {
+          endpoint: values.endpoint.replace(/\/$/, ""),
+          bucket: values.bucket,
+          ...(values.prefix ? { prefix: values.prefix } : {}),
+          ...(values.region ? { region: values.region } : {}),
+        },
+      };
+  }
+}
+
+/** The change request the form sends. Credentials are sent only when replaced. */
+function offsiteChangeOf(
+  values: DestinationOutput,
+  options: {
+    replacePassword: boolean;
+    replaceS3Key: boolean;
+    hostKey: string | undefined;
+  },
+): ManagedOffsiteChange {
+  return {
+    destination: destinationOf(values, options.hostKey),
+    retention: {
+      keepDaily: values.keepDaily,
+      keepWeekly: values.keepWeekly,
+      keepMonthly: values.keepMonthly,
+    },
+    automaticCopies: values.automaticCopies,
+    create: values.create,
+    password: options.replacePassword
+      ? { action: "replace", value: values.repositoryPassword }
+      : { action: "keep" },
+    s3Key:
+      values.type === "s3" && options.replaceS3Key
+        ? {
+            action: "replace",
+            accessKeyId: values.accessKeyId,
+            secretAccessKey: values.secretAccessKey,
+          }
+        : { action: "keep" },
+    currentPassword: values.currentPassword,
+  };
+}
+
+/**
+ * The SFTP host key the form may send: a scanned key only after the Owner
+ * confirms it for the endpoint that was scanned, or the stored key while the
+ * endpoint is unchanged.
+ */
+function useSftpTrust(form: DestinationFormState, view: ManagedOffsite) {
   const auth = useAuth();
   const client = useQueryClient();
   const destination = view.destination;
   const [hostKey, setHostKey] = useState<ManagedHostKey | undefined>();
   const [hostKeyConfirmed, setHostKeyConfirmed] = useState(false);
   const [scannedEndpoint, setScannedEndpoint] = useState<string>();
-  const form = useForm<DestinationValues, unknown, DestinationOutput>({
-    resolver: zodResolver(makeDestinationSchema(t, view)),
-    defaultValues: {
-      type:
-        destination?.type ?? (view.approvedRoots.length > 0 ? "local" : "s3"),
-      root: destination?.local?.root ?? view.approvedRoots[0] ?? "",
-      directory: destination?.local?.directory ?? "tilecast",
-      host: destination?.sftp?.host ?? "",
-      port: destination?.sftp?.port ?? 22,
-      user: destination?.sftp?.user ?? "",
-      path: destination?.sftp?.path ?? "tilecast",
-      endpoint: destination?.s3?.endpoint ?? "",
-      bucket: destination?.s3?.bucket ?? "",
-      prefix: destination?.s3?.prefix ?? "",
-      region: destination?.s3?.region ?? "",
-      accessKeyId: "",
-      secretAccessKey: "",
-      replaceS3Key: false,
-      repositoryPassword: "",
-      replacePassword: !view.passwordSet,
-      savedPassword: false,
-      keepDaily: view.retention.keepDaily,
-      keepWeekly: view.retention.keepWeekly,
-      keepMonthly: view.retention.keepMonthly,
-      automaticCopies: view.configured ? view.automaticCopies : true,
-      create: !view.configured,
-      currentPassword: "",
-    },
-  });
-  const operation = useMaintenanceOperation(
-    (input: ManagedOffsiteChange, csrf: string) =>
-      configureManagedOffsite(input, csrf),
-    "offsite-configure",
-  );
   const scan = useMutation({
     mutationFn: (endpoint: { host: string; port: number }) =>
       scanManagedHostKey(endpoint, auth.status?.csrfToken ?? ""),
@@ -506,13 +562,6 @@ function DestinationForm({
       void client.invalidateQueries({ queryKey: installationKeys.offsite });
     },
   });
-  const type = form.watch("type");
-  const replacePassword = form.watch("replacePassword") || !view.passwordSet;
-  const replaceS3Key =
-    form.watch("replaceS3Key") ||
-    !view.credentialsSet ||
-    destination?.type !== "s3";
-  const errors = form.formState.errors;
   const existingHostKey =
     destination?.type === "sftp" ? destination.sftp?.hostKey : undefined;
   const endpoint = `${form
@@ -530,56 +579,64 @@ function DestinationForm({
     scannedKey: hostKey,
     confirmed: hostKeyConfirmed,
   });
-  const sftpKeyReady = Boolean(confirmedKey) && !scan.isPending && !scan.error;
-  const submit = form.handleSubmit((values) => {
-    if (values.type === "sftp" && !sftpKeyReady) return;
-    const change: ManagedOffsiteChange = {
-      destination:
-        values.type === "local"
-          ? {
-              type: "local",
-              local: { root: values.root, directory: values.directory },
-            }
-          : values.type === "sftp"
-            ? {
-                type: "sftp",
-                sftp: {
-                  host: values.host.toLowerCase(),
-                  port: values.port,
-                  user: values.user,
-                  path: values.path,
-                  hostKey: confirmedKey ?? "",
-                },
-              }
-            : {
-                type: "s3",
-                s3: {
-                  endpoint: values.endpoint.replace(/\/$/, ""),
-                  bucket: values.bucket,
-                  ...(values.prefix ? { prefix: values.prefix } : {}),
-                  ...(values.region ? { region: values.region } : {}),
-                },
-              },
-      retention: {
-        keepDaily: values.keepDaily,
-        keepWeekly: values.keepWeekly,
-        keepMonthly: values.keepMonthly,
+  return {
+    confirmedKey,
+    ready: Boolean(confirmedKey) && !scan.isPending && !scan.error,
+    fields: {
+      hostKey,
+      hostKeyConfirmed,
+      scannedEndpoint,
+      endpoint,
+      existingHostKey,
+      existingEndpoint,
+      scanning: scan.isPending,
+      scanError: scan.error,
+      onConfirm: setHostKeyConfirmed,
+      onScan: () => {
+        setHostKeyConfirmed(false);
+        scan.mutate({
+          host: form.getValues("host"),
+          port: Number(form.getValues("port")),
+        });
       },
-      automaticCopies: values.automaticCopies,
-      create: values.create,
-      password: replacePassword
-        ? { action: "replace", value: values.repositoryPassword }
-        : { action: "keep" },
-      s3Key:
-        values.type === "s3" && replaceS3Key
-          ? {
-              action: "replace",
-              accessKeyId: values.accessKeyId,
-              secretAccessKey: values.secretAccessKey,
-            }
-          : { action: "keep" },
-      currentPassword: values.currentPassword,
-    };
+    },
+  };
+}
+
+function DestinationForm({
+  view,
+  onDone,
+}: {
+  view: ManagedOffsite;
+  onDone: () => void;
+}) {
+  const { t } = useTranslation("system");
+  const client = useQueryClient();
+  const form = useForm<DestinationValues, unknown, DestinationOutput>({
+    resolver: zodResolver(makeDestinationSchema(t, view)),
+    defaultValues: destinationDefaults(view),
+  });
+  const operation = useMaintenanceOperation(
+    (input: ManagedOffsiteChange, csrf: string) =>
+      configureManagedOffsite(input, csrf),
+    "offsite-configure",
+  );
+  const sftp = useSftpTrust(form, view);
+  const type = form.watch("type");
+  const replacePassword = form.watch("replacePassword") || !view.passwordSet;
+  const replaceS3Key =
+    form.watch("replaceS3Key") ||
+    !view.credentialsSet ||
+    view.destination?.type !== "s3";
+  const errors = form.formState.errors;
+  const sftpBlocked = type === "sftp" && !sftp.ready;
+  const submit = form.handleSubmit((values) => {
+    if (values.type === "sftp" && !sftp.ready) return;
+    const change = offsiteChangeOf(values, {
+      replacePassword,
+      replaceS3Key,
+      hostKey: sftp.confirmedKey,
+    });
     operation.run(change, {
       onSuccess: () => {
         form.setValue("currentPassword", "");
@@ -589,7 +646,11 @@ function DestinationForm({
     });
   });
   return (
-    <form className="grid gap-5" onSubmit={submit} noValidate>
+    <form
+      className="grid gap-5"
+      onSubmit={(event) => void submit(event)}
+      noValidate
+    >
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor="offsite-type">
@@ -614,26 +675,7 @@ function DestinationForm({
           <LocalDestinationFields form={form} view={view} />
         ) : null}
         {type === "sftp" ? (
-          <SftpDestinationFields
-            form={form}
-            view={view}
-            hostKey={hostKey}
-            hostKeyConfirmed={hostKeyConfirmed}
-            scannedEndpoint={scannedEndpoint}
-            endpoint={endpoint}
-            existingHostKey={existingHostKey}
-            existingEndpoint={existingEndpoint}
-            scanning={scan.isPending}
-            scanError={scan.error}
-            onConfirm={setHostKeyConfirmed}
-            onScan={() => {
-              setHostKeyConfirmed(false);
-              scan.mutate({
-                host: form.getValues("host"),
-                port: Number(form.getValues("port")),
-              });
-            }}
-          />
+          <SftpDestinationFields form={form} view={view} {...sftp.fields} />
         ) : null}
         {type === "s3" ? (
           <S3DestinationFields
@@ -667,7 +709,7 @@ function DestinationForm({
         />
         <FieldError>{errors.currentPassword?.message}</FieldError>
       </Field>
-      {type === "sftp" && !sftpKeyReady ? (
+      {sftpBlocked ? (
         <p className="text-sm text-muted-foreground">
           {t("backups.form.hostKeyRequired")}
         </p>
@@ -681,10 +723,7 @@ function DestinationForm({
       ) : null}
       {operation.jobId ? <WatchedJob id={operation.jobId} /> : null}
       <div className="flex flex-wrap gap-2">
-        <Button
-          type="submit"
-          disabled={operation.pending || (type === "sftp" && !sftpKeyReady)}
-        >
+        <Button type="submit" disabled={operation.pending || sftpBlocked}>
           {t("backups.form.save")}
         </Button>
         <Button
@@ -720,40 +759,36 @@ function LocalDestinationFields({ form, view }: DestinationFieldProps) {
   const { t } = useTranslation("system");
   const errors = form.formState.errors;
   return view.approvedRoots.length === 0 ? (
-      <Alert>
-        <AlertTitle>{t("backups.form.noRootsTitle")}</AlertTitle>
-        <AlertDescription className="grid gap-2">
-          {t("backups.form.noRoots")}
-          <HostCommand command="sudo tilecast-admin backup root approve /mnt/tilecast-backups" />
-        </AlertDescription>
-      </Alert>
-    ) : (
-      <>
-        <Field data-invalid={Boolean(errors.root)}>
-          <FieldLabel htmlFor="offsite-root">
-            {t("backups.form.root")}
-          </FieldLabel>
-          <NativeSelect id="offsite-root" {...form.register("root")}>
-            {view.approvedRoots.map((root) => (
-              <NativeSelectOption key={root} value={root}>
-                {root}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-          <FieldDescription>
-            {t("backups.form.rootHint")}
-          </FieldDescription>
-          <FieldError>{errors.root?.message}</FieldError>
-        </Field>
-        <Field data-invalid={Boolean(errors.directory)}>
-          <FieldLabel htmlFor="offsite-directory">
-            {t("backups.form.directory")}
-          </FieldLabel>
-          <Input id="offsite-directory" {...form.register("directory")} />
-          <FieldError>{errors.directory?.message}</FieldError>
-        </Field>
-      </>
-    );
+    <Alert>
+      <AlertTitle>{t("backups.form.noRootsTitle")}</AlertTitle>
+      <AlertDescription className="grid gap-2">
+        {t("backups.form.noRoots")}
+        <HostCommand command="sudo tilecast-admin backup root approve /mnt/tilecast-backups" />
+      </AlertDescription>
+    </Alert>
+  ) : (
+    <>
+      <Field data-invalid={Boolean(errors.root)}>
+        <FieldLabel htmlFor="offsite-root">{t("backups.form.root")}</FieldLabel>
+        <NativeSelect id="offsite-root" {...form.register("root")}>
+          {view.approvedRoots.map((root) => (
+            <NativeSelectOption key={root} value={root}>
+              {root}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+        <FieldDescription>{t("backups.form.rootHint")}</FieldDescription>
+        <FieldError>{errors.root?.message}</FieldError>
+      </Field>
+      <Field data-invalid={Boolean(errors.directory)}>
+        <FieldLabel htmlFor="offsite-directory">
+          {t("backups.form.directory")}
+        </FieldLabel>
+        <Input id="offsite-directory" {...form.register("directory")} />
+        <FieldError>{errors.directory?.message}</FieldError>
+      </Field>
+    </>
+  );
 }
 
 function SftpDestinationFields({
@@ -850,9 +885,7 @@ function SftpDestinationFields({
         </Button>
         {scanError ? (
           <Alert variant="destructive">
-            <AlertDescription>
-              {apiErrorMessage(scanError)}
-            </AlertDescription>
+            <AlertDescription>{apiErrorMessage(scanError)}</AlertDescription>
           </Alert>
         ) : null}
         {hostKey && scannedEndpoint === endpoint ? (
@@ -866,9 +899,7 @@ function SftpDestinationFields({
             <label className="flex items-start gap-2">
               <Checkbox
                 checked={hostKeyConfirmed}
-                onCheckedChange={(checked) =>
-                  onConfirm(checked === true)
-                }
+                onCheckedChange={(checked) => onConfirm(checked === true)}
               />
               <span>{t("backups.form.confirmFingerprint")}</span>
             </label>
@@ -1075,9 +1106,7 @@ function RetentionFields({ form }: { form: DestinationFormState }) {
   const errors = form.formState.errors;
   return (
     <FieldGroup>
-      <p className="text-sm font-medium">
-        {t("backups.form.retentionTitle")}
-      </p>
+      <p className="text-sm font-medium">{t("backups.form.retentionTitle")}</p>
       <div className="grid gap-4 sm:grid-cols-3">
         {(["keepDaily", "keepWeekly", "keepMonthly"] as const).map((name) => (
           <Field key={name} data-invalid={Boolean(errors[name])}>

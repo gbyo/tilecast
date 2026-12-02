@@ -219,6 +219,46 @@ func TestRollbackRestoresAMissingArchiveFromTheProtectedCopy(t *testing.T) {
 	}
 }
 
+func TestProtectedCopyIsFinalizedOnlyAfterVerification(t *testing.T) {
+	h := newUpdateHarness(t)
+	installed := supervisortest.Desired().Images.Server
+	build := h.maint.Builds[installed]
+	build.Features = append(build.Features, deployment.FeatureArchiveFinalize)
+	h.maint.Builds[installed] = build
+	h.Engine.ApplyHook = func(project *types.Project) error {
+		image := project.Services[deployment.ServiceServer].Image
+		h.maint.Migrate(image)
+		if image == supervisortest.CandidateServerImage {
+			for name := range h.maint.Volume {
+				delete(h.maint.Volume, name)
+			}
+			return errors.New("not ready")
+		}
+		return nil
+	}
+	job := h.install(t)
+	if job.Status != state.JobFailed || !job.Reached(supervisor.CheckpointUpdateRolledBack) {
+		t.Fatalf("update = %+v %v", job, checkpoints(job))
+	}
+	calls := h.maint.CallList()
+	partial := slices.IndexFunc(calls, func(call string) bool {
+		return strings.HasPrefix(call, "copy-to ") && strings.HasSuffix(call, deployment.PartialSuffix)
+	})
+	if partial < 0 || slices.ContainsFunc(calls, func(call string) bool {
+		return strings.HasPrefix(call, "copy-to ") && !strings.HasSuffix(call, deployment.PartialSuffix)
+	}) {
+		t.Fatalf("the protected copy was not written under its partial name: %v", calls)
+	}
+	for name := range h.maint.Volume {
+		if strings.HasSuffix(name, deployment.PartialSuffix) {
+			t.Fatalf("a partial archive was left in the volume: %s", name)
+		}
+	}
+	if len(h.maint.Registered) != 0 {
+		t.Fatalf("a recovery point was added to the catalog: %v", h.maint.Registered)
+	}
+}
+
 func TestFailedRollbackStopsSafelyAndBlocksOtherChanges(t *testing.T) {
 	h := newUpdateHarness(t)
 	h.Engine.ApplyHook = func(project *types.Project) error {

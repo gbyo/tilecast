@@ -119,9 +119,10 @@ type Supervisor struct {
 	restic       ResticRunner
 	backupMu     sync.Mutex
 
-	packageClient *http.Client
-	selfHost      selfupdate.Host
-	startExecutor func(context.Context) error
+	packageClient        *http.Client
+	selfHost             selfupdate.Host
+	startExecutor        func(context.Context) error
+	executorPollInterval time.Duration
 }
 
 // New returns a Supervisor.

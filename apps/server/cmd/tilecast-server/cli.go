@@ -33,7 +33,7 @@ Usage:
   tilecast-server backup create            Create a full backup into TILECAST_BACKUP_ROOT
   tilecast-server maintenance info         Show the maintenance interface of this build
   tilecast-server backup list              List the archives of the backup catalog
-  tilecast-server backup verify <file>     Fully verify a backup archive
+  tilecast-server backup verify <file>     Fully verify a backup archive (--register adds it to the catalog)
   tilecast-server backup inspect <file>    Show a backup archive's manifest
   tilecast-server restore verify <file>    Verify an archive and show the restore plan
   tilecast-server restore apply <file>     Restore a backup (stop the server first)
@@ -197,7 +197,15 @@ func registerCLIResult(ctx context.Context, service *backup.Service, result back
 }
 
 func cliArchiveVerify(ctx context.Context, args []string) {
-	path := archiveArgument("backup verify", args)
+	flags := flag.NewFlagSet("backup verify", flag.ExitOnError)
+	jsonOutput := flags.Bool("json", false, "write JSON events")
+	register := flags.Bool("register", false, "record the verified archive in the catalog")
+	finalize := flags.Bool("finalize", false, "rename a verified "+backup.PartialSuffix+" file to its archive name")
+	if err := flags.Parse(args); err != nil || flags.NArg() != 1 {
+		out.usage("usage: tilecast-server backup verify [--json] [--register] [--finalize] <file>")
+	}
+	out.json = *jsonOutput
+	path := flags.Arg(0)
 	limits := backup.Limits{}
 	if databaseConfigured() {
 		limits = cliLimits(loadCLIConfig())
@@ -208,8 +216,30 @@ func cliArchiveVerify(ctx context.Context, args []string) {
 	if err != nil {
 		out.fail("verification_failed", "verification failed", err)
 	}
+	kind := backup.Kind("")
+	if *finalize {
+		if path, err = backup.FinalizePartial(path); err != nil {
+			out.fail("finalize_failed", "finalize failed", err)
+		}
+	}
+	if *register {
+		cfg := loadCLIConfig()
+		db, err := database.Open(ctx, cfg.DatabaseURL)
+		if err != nil {
+			out.fail("database_unavailable", "database connection failed", err)
+		}
+		defer db.Close()
+		service, err := backup.NewService(db, cfg.Backup.Root, backup.NewGuard())
+		if err != nil {
+			out.fail("backup_failed", "initialize backup service", err)
+		}
+		if err := service.RegisterVerified(ctx, filepath.Base(path), result); err != nil {
+			out.fail("backup_failed", "register the archive", err)
+		}
+		kind = backup.KindImported
+	}
 	if out.json {
-		out.result(archiveEvent(filepath.Base(path), result.SizeBytes, result.ArchiveSHA256, result.Manifest, ""))
+		out.result(archiveEvent(filepath.Base(path), result.SizeBytes, result.ArchiveSHA256, result.Manifest, kind))
 		return
 	}
 	fmt.Printf("Archive is valid.\n")
@@ -426,8 +456,11 @@ func cliRestoreApply(ctx context.Context, logger *slog.Logger, args []string) {
 	})
 	if err != nil {
 		code := "restore_failed"
-		if errors.Is(err, backup.ErrIdentityMismatch) {
+		switch {
+		case errors.Is(err, backup.ErrIdentityMismatch):
 			code = "identity_mismatch"
+		case errors.Is(err, backup.ErrRollbackFailed):
+			code = "restore_rollback_failed"
 		}
 		out.fail(code, "restore failed", err)
 	}

@@ -21,9 +21,9 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"net/http"
 	"math/big"
 	"net"
+	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
@@ -310,7 +310,6 @@ func TestManagedLifecycleOnDocker(t *testing.T) {
 			t.Fatalf("unrelated container state = %+v", inspect.Container.State)
 		}
 	})
-
 
 	t.Run("offline backup restores the original installation and Player credential", func(t *testing.T) {
 		origin := fmt.Sprintf("http://127.0.0.1:%d", h.desired.Network.RecoveryPort)

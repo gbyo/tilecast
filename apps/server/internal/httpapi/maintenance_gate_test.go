@@ -48,6 +48,13 @@ func TestMaintenanceGateFencesMutationsButNotReadsOrPlayers(t *testing.T) {
 		{http.MethodPost, "/api/v1/player/enroll", "Bearer tc_device_abc.def", http.StatusServiceUnavailable},
 		{http.MethodPost, "/api/v1/playlists", "Bearer tc_device_abc.def", http.StatusServiceUnavailable},
 		{http.MethodPost, "/api/v1/devices/enroll", "Pairing secret", http.StatusServiceUnavailable},
+		// Browser Players authenticate with a cookie, not an Authorization
+		// header; requireDevice on the route checks either.
+		{http.MethodPost, "/api/v1/player/heartbeat", "", http.StatusNoContent},
+		{http.MethodPost, "/api/v1/player/commands/id/result", "", http.StatusNoContent},
+		{http.MethodPost, "/api/v1/player/pairing-sessions", "", http.StatusServiceUnavailable},
+		{http.MethodPost, "/api/v1/player/enroll", "", http.StatusServiceUnavailable},
+		{http.MethodPost, "/api/v1/player/commands/id/other", "", http.StatusServiceUnavailable},
 	}
 	for _, r := range cases {
 		request := httptest.NewRequest(r.method, r.path, nil)

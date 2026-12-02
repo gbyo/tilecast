@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -41,7 +42,10 @@ type Maintenance struct {
 	Block map[string]chan struct{}
 	// Restores counts completed restores.
 	Restores int
-	pulls    []string
+	// Registered lists the archives that backup verify --register recorded
+	// in the catalog.
+	Registered []string
+	pulls      []string
 }
 
 // Build is what a fake image reports.
@@ -49,6 +53,8 @@ type Build struct {
 	Version string
 	Commit  string
 	Schema  int64
+	// Features are the maintenance features the image reports.
+	Features []string
 }
 
 // NewMaintenance returns a runtime whose installed image reports schema
@@ -153,7 +159,7 @@ func (m *Maintenance) RunMaintenance(ctx context.Context, project *types.Project
 	}
 	switch name {
 	case "maintenance info":
-		emit(map[string]any{"type": "result", "interface": 1, "version": build.Version, "commit": build.Commit, "schemaVersion": build.Schema})
+		emit(map[string]any{"type": "result", "interface": 1, "version": build.Version, "commit": build.Commit, "schemaVersion": build.Schema, "features": build.Features})
 	case "backup create":
 		fileName := fmt.Sprintf("tilecast-backup-%sZ-pre-update.tar", time.Now().UTC().Format("20060102T150405"))
 		data := []byte(fmt.Sprintf("archive schema=%d at %s", m.Schema, time.Now().UTC().Format(time.RFC3339Nano)))
@@ -161,11 +167,29 @@ func (m *Maintenance) RunMaintenance(ctx context.Context, project *types.Project
 		emit(map[string]any{"type": "progress", "phase": "database_snapshot", "percent": 10})
 		emit(map[string]any{"type": "result", "archive": archive(fileName, data, m.Schema)})
 	case "backup verify", "restore verify":
-		fileName := strings.TrimPrefix(args[3], deployment.BackupRootInServer+"/")
+		finalize, register := slices.Contains(args, "--finalize"), slices.Contains(args, "--register")
+		if (finalize || register) && !slices.Contains(build.Features, deployment.FeatureArchiveFinalize) {
+			emit(map[string]any{"type": "error", "code": "usage", "message": "unknown flag"})
+			return runtime.MaintenanceResult{ExitCode: 2}, nil
+		}
+		fileName := strings.TrimPrefix(args[len(args)-1], deployment.BackupRootInServer+"/")
 		data, ok := m.Volume[fileName]
 		if !ok {
 			emit(map[string]any{"type": "error", "code": "verification_failed", "message": "archive missing"})
 			return runtime.MaintenanceResult{ExitCode: 1}, nil
+		}
+		if bytes.HasPrefix(data, []byte("corrupt")) {
+			emit(map[string]any{"type": "error", "code": "verification_failed", "message": "checksum mismatch"})
+			return runtime.MaintenanceResult{ExitCode: 1}, nil
+		}
+		if finalize {
+			final := strings.TrimSuffix(fileName, deployment.PartialSuffix)
+			delete(m.Volume, fileName)
+			m.Volume[final] = data
+			fileName = final
+		}
+		if register {
+			m.Registered = append(m.Registered, fileName)
 		}
 		emit(map[string]any{"type": "result", "archive": archive(fileName, data, schemaOf(data))})
 	case "restore apply":

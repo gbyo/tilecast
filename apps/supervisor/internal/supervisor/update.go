@@ -181,6 +181,8 @@ type ServerBuild struct {
 	Channel       string `json:"channel"`
 	Commit        string `json:"commit"`
 	SchemaVersion int64  `json:"schemaVersion"`
+	// Features are additions to the interface the image supports.
+	Features []string `json:"features,omitempty"`
 }
 
 // UpdateTransaction is the public state of a Server update. It contains
@@ -1157,11 +1159,12 @@ type maintenanceEvent struct {
 	Message string          `json:"message"`
 	Archive *archiveSummary `json:"archive"`
 	// Maintenance info fields.
-	Interface     int    `json:"interface"`
-	Version       string `json:"version"`
-	Channel       string `json:"channel"`
-	Commit        string `json:"commit"`
-	SchemaVersion int64  `json:"schemaVersion"`
+	Interface     int      `json:"interface"`
+	Version       string   `json:"version"`
+	Channel       string   `json:"channel"`
+	Commit        string   `json:"commit"`
+	SchemaVersion int64    `json:"schemaVersion"`
+	Features      []string `json:"features"`
 	// Restore plan fields.
 	IdentityMismatch bool `json:"identityMismatch"`
 }
@@ -1247,7 +1250,7 @@ func (s *Supervisor) serverBuild(ctx context.Context, desired deployment.Desired
 	if event.Interface != 1 {
 		return ServerBuild{}, fmt.Errorf("maintenance interface %d is not supported", event.Interface)
 	}
-	return ServerBuild{Interface: event.Interface, Version: event.Version, Channel: event.Channel, Commit: event.Commit, SchemaVersion: event.SchemaVersion}, nil
+	return ServerBuild{Interface: event.Interface, Version: event.Version, Channel: event.Channel, Commit: event.Commit, SchemaVersion: event.SchemaVersion, Features: event.Features}, nil
 }
 
 // createRecoveryPoint runs the Server's backup engine with the stopped
@@ -1291,7 +1294,12 @@ func (s *Supervisor) verifyRecoveryPoint(ctx context.Context, generation state.G
 	if err != nil {
 		return &jobs.CodedError{Code: "recovery_point_unverified", Message: "The recovery point did not pass verification. Nothing was changed", Err: err}
 	}
-	if event.Archive == nil || event.Archive.ArchiveSHA256 != point.SHA256 || event.Archive.InstallationID != point.InstallationID {
+	return checkRecoveryPoint(event.Archive, point)
+}
+
+// checkRecoveryPoint compares a verified archive with the recovery point.
+func checkRecoveryPoint(archive *archiveSummary, point *RecoveryPoint) error {
+	if archive == nil || archive.ArchiveSHA256 != point.SHA256 || archive.InstallationID != point.InstallationID {
 		return &jobs.CodedError{Code: "recovery_point_unverified", Message: "The verified archive is not the recovery point that was created"}
 	}
 	point.VerifiedAt = time.Now().UTC()
@@ -1383,10 +1391,14 @@ func (s *Supervisor) ensureRecoveryPoint(ctx context.Context, id string, previou
 	if _, err := file.Seek(0, io.SeekStart); err != nil {
 		return err
 	}
-	if err := s.maint.CopyArchiveTo(ctx, previous.Desired.ProjectName, point.Archive, point.SizeBytes, file); err != nil {
+	verified, err := s.placeArchive(ctx, previous.Desired, project, point.Archive, point.SizeBytes, file, false)
+	if err != nil {
 		return err
 	}
-	return s.verifyRecoveryPoint(ctx, previous, project, point)
+	if verified == nil {
+		return s.verifyRecoveryPoint(ctx, previous, project, point)
+	}
+	return checkRecoveryPoint(verified, point)
 }
 
 // restoreRecoveryPoint restores the archive with the previous Server's own

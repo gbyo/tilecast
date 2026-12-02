@@ -51,6 +51,10 @@ const (
 	ResticKnownHosts = "restic_known_hosts"
 	// ResticS3 holds the access key of an S3 repository as JSON.
 	ResticS3 = "restic_s3"
+	// OffsiteRollback is the root-only recovery record of an off-site
+	// destination change: the previous repository credentials. It exists
+	// until the change commits or rolls back. Never mount it.
+	OffsiteRollback = "offsite_rollback"
 )
 
 // maxSecretBytes caps a secret file. Every Managed secret is a short token.
@@ -199,11 +203,19 @@ func (s *Store) Put(name string, value []byte) error {
 // replaceable lists the secrets that may be replaced. Replacing a database
 // password or a data encryption key would make existing data unreadable.
 // The Server credential, the mail password, and the tunnel token protect
-// nothing at rest. The network transaction record changes phase.
-var replaceable = map[string]bool{SetupCode: true, ServerCredential: true, SMTPPassword: true, TunnelToken: true, NetworkTransaction: true}
+// nothing at rest. The network transaction record changes phase. The
+// Restic credentials belong to the configured off-site repository and
+// change only together with it, under the offsite_rollback record.
+var replaceable = map[string]bool{
+	SetupCode: true, ServerCredential: true, SMTPPassword: true, TunnelToken: true, NetworkTransaction: true,
+	ResticPassword: true, ResticKnownHosts: true, ResticS3: true,
+}
 
 // removable lists the optional secrets that may be deleted.
-var removable = map[string]bool{SMTPPassword: true, SettingsRollback: true, TunnelToken: true, NetworkTransaction: true}
+var removable = map[string]bool{
+	SMTPPassword: true, SettingsRollback: true, TunnelToken: true, NetworkTransaction: true,
+	ResticPassword: true, ResticKnownHosts: true, ResticS3: true, OffsiteRollback: true,
+}
 
 // Replace atomically replaces a replaceable secret. A crash leaves either
 // the old or the new content, never a partial file.

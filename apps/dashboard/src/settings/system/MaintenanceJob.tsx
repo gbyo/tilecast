@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { CircleCheck, RefreshCw } from "lucide-react";
@@ -9,6 +10,7 @@ import {
 } from "../../data/installation";
 import { apiErrorMessage, useFormatLocale } from "../../i18n";
 import { Alert, AlertDescription } from "../../components/ui/alert";
+import { Button } from "../../components/ui/button";
 import { formatDateTime } from "../../lib/dateTime";
 import {
   Collapsible,
@@ -369,4 +371,31 @@ export function WatchedJob({ id }: { id: string }) {
       </p>
     );
   return <MaintenanceJobView job={query.data} reconnecting={reconnecting} />;
+}
+
+/**
+ * A followed job with the control that stops following it, so a finished
+ * job never hides the form that started it.
+ */
+export function DismissibleJob({
+  id,
+  onDismiss,
+  className = "grid gap-2",
+  children,
+}: {
+  id: string;
+  onDismiss: () => void;
+  className?: string;
+  children?: ReactNode;
+}) {
+  const { t } = useTranslation("system");
+  return (
+    <div className={className}>
+      {children}
+      <WatchedJob id={id} />
+      <Button variant="ghost" size="sm" className="w-fit" onClick={onDismiss}>
+        {t("updates.dismiss")}
+      </Button>
+    </div>
+  );
 }

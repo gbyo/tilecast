@@ -75,16 +75,16 @@ func (s *server) maintenanceGate(next http.Handler) http.Handler {
 	})
 }
 
-// isMaintenancePlayerWrite admits only the operational write routes that
-// require a permanent Player credential. The route authenticates it.
+// isMaintenancePlayerWrite admits only the operational write routes of a
+// paired Player. Each of these routes is mounted behind requireDevice, which
+// authenticates the native credential or the Browser Player session cookie,
+// so the gate does not guess from the request headers. Pairing and
+// enrollment do not match.
 func isMaintenancePlayerWrite(r *http.Request) bool {
-	if r.Method != http.MethodPost || !strings.HasPrefix(r.Header.Get("Authorization"), "Bearer tc_device_") {
+	if r.Method != http.MethodPost || !strings.HasPrefix(r.URL.Path, "/api/v1/player/") {
 		return false
 	}
 	path := strings.Split(strings.TrimPrefix(r.URL.Path, "/api/v1/player/"), "/")
-	if !strings.HasPrefix(r.URL.Path, "/api/v1/player/") {
-		return false
-	}
 	if len(path) == 1 {
 		return path[0] == "heartbeat"
 	}

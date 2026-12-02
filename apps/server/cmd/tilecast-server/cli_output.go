@@ -132,6 +132,9 @@ func cliMaintenanceInfo(args []string) {
 		"schemaVersion": schema,
 		"backupFormat":  backup.FormatVersion,
 		"kinds":         []string{string(backup.KindManual), string(backup.KindPreUpdate)},
+		// Features are additions to interface 1 that a Supervisor may
+		// require. They are never removed within an interface version.
+		"features": []string{"archive-finalize"},
 	}
 	if out.json {
 		out.result(info)
