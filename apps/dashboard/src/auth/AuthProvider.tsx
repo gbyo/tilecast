@@ -111,9 +111,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, [queryClient]);
   const setupMutation = useMutation({
     mutationFn: api.setup,
-    onSuccess: (result): void => {
-      setSession(result);
-    },
+    onSuccess: setSession,
   });
   const loginMutation = useMutation({
     mutationFn: api.login,
@@ -132,9 +130,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       if (!challenge) throw new Error(t("errors.challengeExpired"));
       return api.verifyMfa(challenge.challengeToken, code);
     },
-    onSuccess: (result): void => {
-      setSession(result);
-    },
+    onSuccess: setSession,
   });
   // The passkey mutations own the whole ceremony: the browser call sits
   // between two requests, so it cannot be split across React state.
@@ -152,9 +148,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         serializeAssertion(credential),
       );
     },
-    onSuccess: (result): void => {
-      setSession(result);
-    },
+    onSuccess: setSession,
   });
   // One discoverable ceremony, driven two ways: from a button (modal) or from
   // the browser's autofill list (conditional). A conditional request stays
@@ -193,9 +187,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       await cancelPasskeyAutofill();
       return runPasskeyCeremony();
     },
-    onSuccess: (result): void => {
-      setSession(result);
-    },
+    onSuccess: setSession,
   });
 
   /**
@@ -214,19 +206,23 @@ export function AuthProvider({ children }: PropsWithChildren) {
     resetPasskeyLogin();
   }, [resetVerify, resetPasskeyChallenge, resetPasskeyLogin]);
 
-  const setSession = useCallback(
-    (result: SessionResult): void => {
-      leaveChallenge();
-      clearSessionQueries();
-      queryClient.setQueryData<AuthStatus>(authKey, {
-        ...(query.data ?? { setupRequired: false }),
-        setupRequired: false,
-        authenticated: true,
-        ...result,
-      });
-    },
-    [leaveChallenge, clearSessionQueries, queryClient, query.data],
-  );
+  function setSession(result: SessionResult): void {
+    leaveChallenge();
+    clearSessionQueries();
+    queryClient.setQueryData<AuthStatus>(authKey, {
+      ...(query.data ?? { setupRequired: false }),
+      setupRequired: false,
+      authenticated: true,
+      ...result,
+    });
+  }
+
+  const completeAutofillSession = useCallback(setSession, [
+    leaveChallenge,
+    clearSessionQueries,
+    queryClient,
+    query.data,
+  ]);
 
   const watchForPasskeyAutofill = useCallback(() => {
     // Chromium allows only one WebAuthn ceremony at a time. Keep the pending
@@ -241,7 +237,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       if (!(await conditionalMediationAvailable())) return;
       if (controller.signal.aborted) return;
       try {
-        setSession(await runPasskeyCeremony(controller.signal));
+        completeAutofillSession(await runPasskeyCeremony(controller.signal));
       } catch {
         // Abandoning or dismissing an autofill request is the normal outcome
         // and must never surface as a sign-in error.
@@ -258,7 +254,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         passkeyAutofillController.current = null;
       controller.abort();
     };
-  }, [cancelPasskeyAutofill, runPasskeyCeremony, setSession]);
+  }, [cancelPasskeyAutofill, runPasskeyCeremony, completeAutofillSession]);
 
   const signOutHooks = useRef(new Set<() => Promise<void>>());
   const addSignOutHook = useCallback((hook: () => Promise<void>) => {
