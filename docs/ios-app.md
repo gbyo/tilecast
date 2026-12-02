@@ -305,6 +305,7 @@ The one Studio web view is a sibling of the shell in `StudioShell`, and it is no
 - In compact navigation, the More tab shows either the More list or Studio, because the list is opaque. Regular-width iPad secondary destinations each have their own system tab content slot.
 - `StudioShell` changes only `zIndex`, so the web view is not rebuilt and no second `WebView` exists.
 - `StudioSlotView(extendsBelowTabBar: true)` measures the frame of the tab content and the bottom inset that the tab bar causes, and adds the inset to the frame. On iPhone, `StudioOverlay` applies the same inset with `safeAreaPadding(.bottom, _)`, so content scrolls under the bar and stops above it.
+- Studio's bottom and side drawers reserve the CSS bottom safe area inside the drawer content to keep controls above the system navigation area.
 
 `TransparentTabContainer` is the one UIKit adapter for the iPhone floating-tab composition. `TabView` is a `UITabBarController`, and its container views paint an opaque background that SwiftUI cannot remove. The adapter finds the controller from inside a tab and clears the background color of its container views, never the tab bar. The container views also swallow touches where they are transparent. The adapter gives the controller's view, for that one instance, a runtime subclass with a `hitTest`, and it does the same for each wrapper view that SwiftUI puts around the controller. While Studio shows, the `hitTest` keeps only hits on the tab bar and the navigation bar, so every other touch reaches the web view behind. While the More list shows, it changes nothing. iPad does not install this hit-testing adapter; its system sidebar remains entirely system-owned.
 
@@ -378,7 +379,8 @@ Both sides validate paths. `presentation/open` and `presentation/show` accept on
 4. The page sends `presentation/update` with complete header snapshots. The app ignores messages for an id that is not active.
 5. When the sheet goes away for any reason, the app sends `presentation/dismissed`. Studio goes back to the empty root. This removes the content and stops transient work, for example a live stream lease.
 6. The presentation page has its own query cache, so a change that a presentation saved is stale in the main page. When any presentation ends, the app sends `presentation/ended` to the main page, if that page negotiated presentations. Studio refetches its active queries. This is generic: the app does not know what the presentation changed.
-7. `presentation/navigate` dismisses the sheet. The app then relays the path with `navigation/open-path`, and the React Router of the main page navigates, so unsaved-change blockers apply. The app never loads a URL in the main page for it.
+
+Studio permits only one pending `presentation/open` request per host. It consumes repeated open actions until the first reply arrives. Only the initiating action uses its browser fallback if the host refuses the request. 7. `presentation/navigate` dismisses the sheet. The app then relays the path with `navigation/open-path`, and the React Router of the main page navigates, so unsaved-change blockers apply. The app never loads a URL in the main page for it.
 
 The app keeps the page for the next presentation. On a memory warning, the app discards the page when no sheet shows it. These also discard it: a server switch or removal, a changed installation, sign-out, and a new main document that did not negotiate. If its content process stops while the page is hidden, the app discards it. If the page is visible, the sheet shows an error with Try Again, which rebuilds only the presentation page.
 
@@ -495,6 +497,8 @@ No image data crosses the bridge. No camera frame crosses the bridge. No file UR
 
 One scan runs at a time. A scan belongs to the document that requested it. A new document withdraws the scan of the main page. A presentation that ends withdraws the scan of the presentation page. A server switch ends the scan. A sign-out ends the scan. A late result resolves nothing, and it never reaches another page.
 
+Studio subscribes to the scan result before it sends the scan request. A second request from the same control does not start another scan. On refusal or unmount, Studio removes the subscription.
+
 The scanner is VisionKit `DataScannerViewController`, configured for QR codes only. It recognizes one item. It completes automatically on the first non-empty QR payload. It shows Cancel and one instruction. It presents full-screen above the pair sheet. The sheet stays when the scanner leaves. VisionKit and camera authorization live only in `Tilecast/Features/System/QRScanner/`.
 
 The app requests camera permission only when the person taps Scan QR code. The app never prompts at launch, sign-in, server connection, or Fleet load. When permission is denied or restricted, the app shows Camera Unavailable with an Open Settings path, and Studio keeps manual code entry.
@@ -560,6 +564,8 @@ Studio decides when "Upload media" is available. In `MediaUploadPanel`, the **Ch
 1. When the panel mounts, Studio sends `system/media-intake-status`. The reply `available` is `true` only when the app has a native credential for the connected server. A server released before native API access, and an app that signed out, report `false`.
 2. When `available` is `true`, a click sends `system/media-intake` with an opaque `requestId`, media kind hints (`image`, `video`), `multiple`, and an optional `folderId`. The request has no file data, no path, and no credential. `folderId` is the Media folder that Studio chose for the upload. An account with restricted content access must name one of its writable folders, because the Server refuses an upload without a folder (`upload_folder_required`). The app sends the folder in the upload session request and does not decide it. The Server checks the folder when the session starts and when the upload completes. The app maps a refusal to a message: `403` means the role cannot upload media, and `404` or `422` means the folder is not available to the account.
 3. When the reply is `unavailable`, Studio stops offering native intake and uses its own uploader. The status answer arrives before the click, so the click that opens the browser file input still has its user gesture.
+
+Studio disables **Choose files** while that control has an active native intake. A repeated request does not replace its request ID. A matching completion or a refused request enables the control again.
 
 A presentation page cannot start intake. The app ignores the request from a page that is not the main page with `forbidden`.
 

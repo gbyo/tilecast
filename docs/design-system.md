@@ -366,7 +366,9 @@ Choose the component that matches the content and task:
 
 - `Tooltip` explains a control briefly; `HoverCard` adds a supplemental preview
   to a usable resource link.
-- `Popover` holds interactive anchored content such as a filter form.
+- `Popover` holds interactive anchored content such as a filter form. It
+  scrolls within the available viewport height. Keep the full-size calendar
+  day targets on touch devices, even in a short viewport.
 - `DropdownMenu` and `ContextMenu` hold commands, not arbitrary forms.
 - `Dialog` handles a focused modal task; `AlertDialog` handles destructive or
   otherwise consequential confirmation.
@@ -378,6 +380,8 @@ Choose the component that matches the content and task:
   lower, and round the page. A feature does not add this effect itself. The
   effect is off when the user prefers reduced motion, at desktop width, and
   inside the Tilecast native host.
+- A bottom or side `Drawer` reserves the bottom safe area inside its content.
+  Keep actions above the system navigation area.
 
 Use the generated Base UI components for portal, focus, dismissal, and motion
 behavior. Do not recreate those contracts with page CSS or a custom overlay
