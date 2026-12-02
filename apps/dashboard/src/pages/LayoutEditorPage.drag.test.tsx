@@ -13,6 +13,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api/client";
+import { toast } from "../components/ui/toast";
 import * as authModule from "../auth/AuthProvider";
 import type { Asset, Layout, LayoutDocument } from "../api/types";
 import * as previewCapture from "../content/widgetPreviewCapture";
@@ -71,12 +72,13 @@ function buildLayout(): Layout {
   };
 }
 
-function mockAuth() {
+function mockAuth(canPublish = false) {
   vi.spyOn(authModule, "useAuth").mockReturnValue({
     status: {
       authenticated: true,
       user: { id: "u1", name: "User", username: "user", role: "owner" },
       csrfToken: "tok",
+      capabilities: canPublish ? ["layout.edit", "layout.publish"] : [],
     },
     isLoading: false,
   } as unknown as ReturnType<typeof authModule.useAuth>);
@@ -216,20 +218,21 @@ describe("Layout editor drag: snap-then-clamp", () => {
     dragBy(placementEl, 5000, 5000);
 
     const style = (placementEl as HTMLElement).style;
-    expect(parseFloat(style.left)).toBeCloseTo(pctOfWidth(1815), 5);
-    expect(parseFloat(style.top)).toBeCloseTo(pctOfHeight(925), 5);
+    // CSSOM serialization rounds percentages; resolve differences well below a pixel.
+    expect(parseFloat(style.left)).toBeCloseTo(pctOfWidth(1815), 3);
+    expect(parseFloat(style.top)).toBeCloseTo(pctOfHeight(925), 3);
     // Size is untouched by a plain move.
-    expect(parseFloat(style.width)).toBeCloseTo(pctOfWidth(105), 5);
-    expect(parseFloat(style.height)).toBeCloseTo(pctOfHeight(155), 5);
+    expect(parseFloat(style.width)).toBeCloseTo(pctOfWidth(105), 3);
+    expect(parseFloat(style.height)).toBeCloseTo(pctOfHeight(155), 3);
 
     // Explicitly assert the invariant the fix restores: the item's right and
     // bottom edges never exceed the canvas.
     expect(
       parseFloat(style.left) + parseFloat(style.width),
-    ).toBeLessThanOrEqual(100.000001);
+    ).toBeLessThanOrEqual(100.0001);
     expect(
       parseFloat(style.top) + parseFloat(style.height),
-    ).toBeLessThanOrEqual(100.000001);
+    ).toBeLessThanOrEqual(100.0001);
   });
 
   it("still snaps to the nearest 10px grid away from the canvas edges", async () => {
@@ -242,8 +245,28 @@ describe("Layout editor drag: snap-then-clamp", () => {
     dragBy(placementEl, 23, 27);
 
     const style = (placementEl as HTMLElement).style;
-    expect(parseFloat(style.left)).toBeCloseTo(pctOfWidth(120), 5);
-    expect(parseFloat(style.top)).toBeCloseTo(pctOfHeight(130), 5);
+    expect(parseFloat(style.left)).toBeCloseTo(pctOfWidth(120), 3);
+    expect(parseFloat(style.top)).toBeCloseTo(pctOfHeight(130), 3);
+  });
+
+  it("resizes through editor chrome outside the clipped artwork canvas", async () => {
+    mockAuth();
+    renderLayoutEditor();
+    const placement = await screen.findByText("New text");
+    const placementEl = placement.closest<HTMLElement>(".layout-placement")!;
+    dragBy(placementEl, 5000, 5000);
+    const handle = screen.getByRole("button", { name: "Resize" });
+    const artwork = placementEl.closest(".layout-canvas")!;
+    expect(artwork).not.toContainElement(handle);
+    expect(artwork.parentElement).toContainElement(handle);
+
+    // A handle at the bottom-right corner still lets the item shrink inward.
+    dragBy(handle, -20, -30);
+    expect(parseFloat(placementEl.style.width)).toBeCloseTo(pctOfWidth(85), 3);
+    expect(parseFloat(placementEl.style.height)).toBeCloseTo(
+      pctOfHeight(125),
+      3,
+    );
   });
 
   it("moves by the raw unsnapped delta (still clamped) when snapping is disabled", async () => {
@@ -259,8 +282,8 @@ describe("Layout editor drag: snap-then-clamp", () => {
     dragBy(placementEl, 23, 27);
 
     const style = (placementEl as HTMLElement).style;
-    expect(parseFloat(style.left)).toBeCloseTo(pctOfWidth(123), 5);
-    expect(parseFloat(style.top)).toBeCloseTo(pctOfHeight(127), 5);
+    expect(parseFloat(style.left)).toBeCloseTo(pctOfWidth(123), 3);
+    expect(parseFloat(style.top)).toBeCloseTo(pctOfHeight(127), 3);
   });
 
   it("does not create an unsaved change when a placement is only selected", async () => {
@@ -379,6 +402,68 @@ describe("Layout editor chrome", () => {
     expect(screen.getByRole("menuitem", { name: /Save now/ })).toHaveAttribute(
       "data-disabled",
     );
+  });
+
+  it("keeps publishing visible on tablet layouts while secondary commands stay in the file menu", async () => {
+    mockAuth(true);
+    renderLayoutEditor();
+    await screen.findByText("New text");
+
+    expect(screen.getByRole("button", { name: "Publish" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Preview" })).toBeNull();
+    const fileActions = screen.getByRole("button", {
+      name: "Layout file actions",
+    });
+    fireEvent.click(fileActions);
+    expect(await screen.findByText("Draft only")).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Preview" })).toBeVisible();
+  });
+
+  it("reports review-required publication as a submission", async () => {
+    mockAuth(true);
+    mockDesktop();
+    const add = vi.spyOn(toast, "add");
+    const publish = vi.spyOn(api, "publishLayout").mockResolvedValue({
+      id: "submission-1",
+      contentType: "layout",
+      contentId: "layout-1",
+      workingRevision: 1,
+      snapshot: {},
+      snapshotSha256: "c".repeat(64),
+      submittedAt: "2026-09-30T06:30:00.000Z",
+      status: "in_review",
+      reviewRequired: true,
+      allowSelfApproval: false,
+      newerWorkingDraft: false,
+      affectedScreenCount: 2,
+      affectedLocationCount: 2,
+    });
+    renderLayoutEditor();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Publish" }));
+    await waitFor(() =>
+      expect(add).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: "Layout submitted for review.",
+          description: "2 screens across 2 locations",
+        }),
+      ),
+    );
+    expect(publish).toHaveBeenCalledWith("layout-1", 1, "tok");
+    expect(add).not.toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Layout published." }),
+    );
+  });
+
+  it("shows the publication state separately from autosave on desktop", async () => {
+    mockAuth(true);
+    mockDesktop();
+    renderLayoutEditor();
+    await screen.findByText("New text");
+
+    expect(screen.getByText("Draft only")).toBeVisible();
+    expect(saveStatus()).toHaveTextContent("Saved");
+    expect(screen.getByRole("button", { name: "Publish" })).toBeEnabled();
   });
 
   it("reports autosave as status text rather than a disabled button", async () => {

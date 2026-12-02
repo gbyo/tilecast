@@ -119,7 +119,10 @@ export function DateInput({
             {formatted || t("datePicker.pickDate")}
           </span>
         </PopoverTrigger>
-        <PopoverContent align="start" className="w-auto p-0">
+        <PopoverContent
+          align="start"
+          className="w-auto max-w-(--available-width) p-0"
+        >
           <Calendar
             mode="single"
             captionLayout="dropdown"
