@@ -25,12 +25,21 @@ export function NetworkChecks({ checks }: { checks: ManagedNetworkCheck[] }) {
     seen.add(check.id);
   }
   const rows = new Map(
-    checks.map((check) => [
-      repeated.has(check.id)
-        ? JSON.stringify([check.id, check.code, check.value, check.detail, check.status])
-        : check.id,
-      check,
-    ] as const),
+    checks.map(
+      (check) =>
+        [
+          repeated.has(check.id)
+            ? JSON.stringify([
+                check.id,
+                check.code,
+                check.value,
+                check.detail,
+                check.status,
+              ])
+            : check.id,
+          check,
+        ] as const,
+    ),
   );
   return (
     <ul className="grid gap-2 rounded-xl bg-muted/40 p-4 text-sm">

@@ -432,6 +432,7 @@ describe("SystemNetwork", () => {
       ...baseView(),
       transaction: {
         id: "tx-checks",
+        jobId: "",
         phase: "awaiting-confirmation",
         previousGeneration: 5,
         candidateGeneration: 6,
@@ -439,9 +440,24 @@ describe("SystemNetwork", () => {
         candidateOrigin: "https://signage.example.org",
         requiresConfirmation: true,
         checks: [
-          { id: "port", status: "pass", code: "port_free", value: "192.168.1.10:80" },
-          { id: "port", status: "pass", code: "port_free", value: "192.168.1.10:443" },
-          { id: "port", status: "pass", code: "port_free", value: "192.168.1.10:80" },
+          {
+            id: "port",
+            status: "pass",
+            code: "port_free",
+            value: "192.168.1.10:80",
+          },
+          {
+            id: "port",
+            status: "pass",
+            code: "port_free",
+            value: "192.168.1.10:443",
+          },
+          {
+            id: "port",
+            status: "pass",
+            code: "port_free",
+            value: "192.168.1.10:80",
+          },
         ],
         createdAt: now,
         updatedAt: now,
