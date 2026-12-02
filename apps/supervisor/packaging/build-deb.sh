@@ -13,7 +13,7 @@
 # release needs no package tool from the runner image.
 set -euo pipefail
 
-NFPM_VERSION=v2.49.0
+NFPM_VERSION=v2.48.0
 CYCLONEDX_GOMOD_VERSION=v1.12.0
 
 version="${1:?version}"
