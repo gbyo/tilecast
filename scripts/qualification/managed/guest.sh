@@ -349,20 +349,27 @@ step_services() {
   pid=$(systemctl show tilecast-supervisor.service -p MainPID --value)
   before=$(systemctl show tilecast-supervisor.service -p NRestarts --value)
   # A hung Supervisor stops sending watchdog keep-alives; systemd must
-  # restart it, and the sockets keep accepting connections meanwhile.
+  # restart it. systemd 257 resets NRestarts when the restart also restarts
+  # the sockets (PartOf=), so the evidence is a watchdog timeout in the
+  # journal and a new main process.
+  local since current timedout=no
+  since=$(date +%s)
   kill -STOP "$pid"
   local deadline=$(($(now) + 240))
-  until [[ $(systemctl show tilecast-supervisor.service -p NRestarts --value) -gt $before ]] &&
-    systemctl is-active --quiet tilecast-supervisor.service; do
+  until current=$(systemctl show tilecast-supervisor.service -p MainPID --value) &&
+    [[ $current != 0 && $current != "$pid" ]] && systemctl is-active --quiet tilecast-supervisor.service; do
     (($(now) < deadline)) || break
     sleep 2
   done
+  # Let a process that systemd never replaced run again for later steps.
+  kill -CONT "$pid" 2>/dev/null || true
   after=$(systemctl show tilecast-supervisor.service -p NRestarts --value)
   local waited=$(($(now) - deadline + 240))
-  if ((after > before)) && tilecast-admin --quiet status >/dev/null 2>&1 && ready 127.0.0.1; then
-    pass $id "three units active; watchdog $watchdog restarted a stopped Supervisor (restarts $before -> $after); Tilecast kept answering"
+  journalctl -u tilecast-supervisor.service --since "@$since" --no-pager 2>/dev/null | grep -q "Watchdog timeout" && timedout=yes
+  if [[ $timedout == yes && $current != "$pid" ]] && tilecast-admin --quiet status >/dev/null 2>&1 && ready 127.0.0.1; then
+    pass $id "three units active; watchdog $watchdog restarted a stopped Supervisor (process $pid -> $current, NRestarts $before -> $after); Tilecast kept answering"
   else
-    fail $id "watchdog $watchdog; restarts $before -> $after after ${waited}s"
+    fail $id "watchdog $watchdog; timeout logged: $timedout; process $pid -> ${current:-none}; NRestarts $before -> $after after ${waited}s"
   fi
 }
 
