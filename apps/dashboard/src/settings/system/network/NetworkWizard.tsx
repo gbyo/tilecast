@@ -235,9 +235,19 @@ function WizardBody({
       const port = Number(state.localPort);
       if (!Number.isInteger(port) || port < 1 || port > 65535)
         next.localPort = t("network.validation.port");
+      const localName = state.localHostname.trim().toLowerCase();
       if (
-        state.localHostname.trim() &&
-        hostnameProblem(state.localHostname + ".x") === "format"
+        localName &&
+        (hostnameProblem(localName + ".x") === "format" ||
+          !localName.endsWith(".local"))
+      )
+        next.localHostname = t("network.validation.hostnameFormat");
+      if (
+        !localName &&
+        choices.some(
+          (choice) =>
+            choice.address === state.localAddress && choice.scope !== "private",
+        )
       )
         next.localHostname = t("network.validation.hostnameFormat");
     }
@@ -592,7 +602,7 @@ function DetailsStep({
               id="network-local-hostname"
               autoComplete="off"
               spellCheck={false}
-              placeholder="signage.school.lan"
+              placeholder="signage.school.local"
               value={state.localHostname}
               aria-invalid={errors.localHostname ? true : undefined}
               onChange={(event) => set("localHostname", event.target.value)}
