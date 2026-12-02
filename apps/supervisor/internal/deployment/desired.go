@@ -107,6 +107,11 @@ type DesiredState struct {
 	// part of the container configuration, so a restart or a reboot keeps
 	// it.
 	Maintenance string `json:"maintenance,omitempty"`
+	// Settings are carried Server tuning settings whose value differs
+	// from the Server default, keyed by variable name. Only an adoption
+	// of a Tilecast Container installation writes them; see
+	// ServerSettings for the closed list.
+	Settings map[string]string `json:"settings,omitempty"`
 }
 
 // MaintenanceUpdate fences a Server update candidate.
@@ -209,6 +214,7 @@ func (d DesiredState) Validate() error {
 		}
 	}
 	d.validateNetwork(add)
+	validateSettings(d.Settings, add)
 	if d.Maintenance != "" && d.Maintenance != MaintenanceUpdate {
 		add("maintenance must be empty or %s", MaintenanceUpdate)
 	}

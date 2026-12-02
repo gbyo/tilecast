@@ -178,6 +178,11 @@ func render(ctx context.Context, desired DesiredState, secrets *Secrets, policy 
 		value := desired.Maintenance
 		server.Environment["TILECAST_MAINTENANCE_MODE"] = &value
 	}
+	// Carried settings are typed values added after loading, so no value
+	// is ever interpolated.
+	for name, value := range desired.Settings {
+		server.Environment[name] = &value
+	}
 	if err := applyEmail(&server, project, desired.Email, secrets); err != nil {
 		return nil, err
 	}
