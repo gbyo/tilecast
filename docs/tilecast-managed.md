@@ -286,6 +286,8 @@ host path, an image, or a firewall rule.
 | `remote.tunnelId`, `remote.tokenSet`       | Cloudflare Tunnel only. The Supervisor derives them from the connector token. A request that sets them is refused.                                                                  |
 | `discovery.enabled`, `discovery.interface` | Advertise the local Player address with DNS-SD. Needs local access. The interface defaults to the one that holds the local address.                                                 |
 
+Local Players can use a private IPv4 address without a hostname. For a shared IPv4 or unique local IPv6 binding, configure a `.local` name that resolves to the binding. The existing Player URL policy does not accept these address literals or other DNS suffixes over HTTP.
+
 The settings produce every address of the installation:
 
 | Address             | Value                                                                                                  |
