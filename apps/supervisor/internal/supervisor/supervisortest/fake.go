@@ -163,6 +163,13 @@ type Fixture struct {
 	SetupCode string
 	Prober    *Prober
 	root      string
+	cancel    context.CancelFunc
+}
+
+// Shutdown stops the process normally, allowing running jobs to observe cancellation.
+func (f *Fixture) Shutdown() {
+	f.cancel()
+	f.Jobs.Wait()
 }
 
 // Restart simulates a crash and a new Supervisor process on the same host.
@@ -199,7 +206,7 @@ func (f *Fixture) Restart(t testing.TB) *Fixture {
 		store.Close()
 		secretStore.Close()
 	})
-	return &Fixture{Supervisor: service, Store: store, Engine: f.Engine, Jobs: manager, Secrets: secretStore, StateDir: f.StateDir, SetupCode: f.SetupCode, Prober: f.Prober, root: f.root}
+	return &Fixture{Supervisor: service, Store: store, Engine: f.Engine, Jobs: manager, Secrets: secretStore, StateDir: f.StateDir, SetupCode: f.SetupCode, Prober: f.Prober, root: f.root, cancel: cancel}
 }
 
 // Interfaces is the host of the fixture: loopback, one private Ethernet
@@ -384,7 +391,7 @@ func New(t testing.TB) *Fixture {
 		store.Close()
 		secretStore.Close()
 	})
-	return &Fixture{Supervisor: service, Store: store, Engine: engine, Jobs: manager, Secrets: secretStore, StateDir: stateDir, SetupCode: code, Prober: prober, root: root}
+	return &Fixture{Supervisor: service, Store: store, Engine: engine, Jobs: manager, Secrets: secretStore, StateDir: stateDir, SetupCode: code, Prober: prober, root: root, cancel: cancel}
 }
 
 // WaitJob waits until the job finishes.
