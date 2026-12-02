@@ -703,6 +703,12 @@
       "save": "保存更改",
       "saveNew": "保存小组件",
       "saveShort": "保存",
+      "destination": {
+        "label": "保存到",
+        "loading": "正在加载可用文件夹…",
+        "loadError": "无法加载可用文件夹。",
+        "noFolder": "没有可用于保存此小组件的文件夹。请管理员授予您文件夹访问权限。"
+      },
       "status": {
         "saved": "已保存",
         "unsaved": "未保存的更改",
