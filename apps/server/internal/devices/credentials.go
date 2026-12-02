@@ -301,7 +301,7 @@ func (s *Service) Heartbeat(ctx context.Context, principal DevicePrincipal, hear
 	_, _ = s.db.Exec(ctx, `INSERT INTO screen_player_status(screen_id) VALUES($1) ON CONFLICT DO NOTHING`, principal.ScreenID)
 	// The family is what this heartbeat says, not a sticky value: a screen
 	// migrated back from Edge to the Electron player stops saying `edge`.
-	// An unknown value is dropped, not rejected, like other optional status.
+	// Invalid identifiers are dropped; valid future families remain distinct.
 	family, architecture := reportedPlayerFamily(heartbeat.PlayerFamily, heartbeat.PlayerArchitecture)
 	_, _ = s.db.Exec(ctx, `UPDATE screen_player_status SET player_version_code=$2,android_sdk=$3,installer_source=NULLIF($4,''),install_permission_status=NULLIF($5,''),current_update_deployment_id=$6,update_state=NULLIF($7,''),update_downloaded_bytes=$8,update_expected_bytes=$9,update_error=NULLIF($10,''),player_family=NULLIF($11,''),player_architecture=NULLIF($12,'') WHERE screen_id=$1`, principal.ScreenID, heartbeat.PlayerVersionCode, heartbeat.AndroidSDK, heartbeat.InstallerSource, heartbeat.InstallPermissionStatus, heartbeat.CurrentUpdateDeploymentID, heartbeat.UpdateState, heartbeat.UpdateDownloadedBytes, heartbeat.UpdateExpectedBytes, heartbeat.UpdateError, family, architecture)
 	// The Browser section is the Browser Player's own facts. It follows the
