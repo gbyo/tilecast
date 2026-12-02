@@ -162,3 +162,41 @@ func TestNamesCannotTraverse(t *testing.T) {
 		}
 	}
 }
+
+func TestReplaceIsLimitedToTheSetupCode(t *testing.T) {
+	store, dir := newStore(t)
+	if err := store.Put(SetupCode, []byte("first")); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Put(SetupCode, []byte("again")); !errors.Is(err, os.ErrExist) {
+		t.Fatalf("Put over an existing secret: %v", err)
+	}
+	if err := store.Replace(SetupCode, []byte("second")); err != nil {
+		t.Fatal(err)
+	}
+	if value, err := store.Read(SetupCode); err != nil || string(value) != "second" {
+		t.Fatalf("Read = %q, %v", value, err)
+	}
+	info, err := os.Stat(filepath.Join(dir, SetupCode))
+	if err != nil || info.Mode().Perm() != 0o600 {
+		t.Fatalf("mode = %v, %v", info.Mode(), err)
+	}
+	if _, err := store.Ensure(PostgresPassword, 32); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{PostgresPassword, PresentationNetworkKey, "../escape"} {
+		if err := store.Replace(name, []byte("x")); err == nil {
+			t.Errorf("Replace(%s) succeeded", name)
+		}
+	}
+	// A symbolic link in place of the secret is not followed or replaced.
+	if err := os.Remove(filepath.Join(dir, SetupCode)); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("/etc/passwd", filepath.Join(dir, SetupCode)); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Replace(SetupCode, []byte("x")); !errors.Is(err, ErrUnsafeFile) {
+		t.Fatalf("Replace over a symlink: %v", err)
+	}
+}

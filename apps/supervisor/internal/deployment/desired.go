@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/distribution/reference"
 )
@@ -62,6 +63,22 @@ type DesiredState struct {
 	// An empty host address is refused: Managed never publishes on every
 	// interface by accident.
 	Bindings []Binding `json:"bindings"`
+	// Release records how the images were chosen. A generation that TUF
+	// and Sigstore did not authenticate is reported as unverified.
+	Release ReleaseRecord `json:"release"`
+}
+
+// ReleaseRecord is the verification result for the images of a
+// generation. It is evidence for administrators, not an authorization:
+// the Supervisor verifies a release when it creates the generation.
+type ReleaseRecord struct {
+	Verified bool `json:"verified"`
+	// Commit is the source commit that the signed inventory names.
+	Commit string `json:"commit,omitempty"`
+	// ServerSigner is the workflow identity of the Server image
+	// attestation.
+	ServerSigner string    `json:"serverSigner,omitempty"`
+	VerifiedAt   time.Time `json:"verifiedAt,omitzero"`
 }
 
 // Images are digest-pinned references. A tag alone is refused.
@@ -80,6 +97,7 @@ var (
 	projectPattern  = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,62}$`)
 	versionPattern  = regexp.MustCompile(`^(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})(-beta\.[1-9][0-9]{0,3})?$`)
 	platformPattern = regexp.MustCompile(`^linux/(amd64|arm64)$`)
+	commitPattern   = regexp.MustCompile(`^[0-9a-f]{40}$`)
 )
 
 // Validate checks every field. It does not touch the host.
@@ -132,6 +150,9 @@ func (d DesiredState) Validate() error {
 			add("bindings[%d] repeats %s", i, key)
 		}
 		seen[key] = true
+	}
+	if d.Release.Verified && (!commitPattern.MatchString(d.Release.Commit) || d.Release.ServerSigner == "" || d.Release.VerifiedAt.IsZero()) {
+		add("a verified release needs its commit, signer, and verification time")
 	}
 	if len(problems) > 0 {
 		return fmt.Errorf("%w: %s", ErrInvalid, strings.Join(problems, "; "))
@@ -208,6 +229,16 @@ func pinnedReference(value string) error {
 	}
 	return nil
 }
+
+// PinnedReference reports why value is not a fully qualified reference
+// pinned to a sha256 digest, or nil.
+func PinnedReference(value string) error { return pinnedReference(value) }
+
+// ValidVersion reports whether value is a Tilecast release version.
+func ValidVersion(value string) bool { return versionPattern.MatchString(value) }
+
+// ValidPlatform reports whether value is a platform Managed supports.
+func ValidPlatform(value string) bool { return platformPattern.MatchString(value) }
 
 // Repository returns the fully qualified repository of a valid reference.
 func Repository(value string) string {

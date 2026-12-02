@@ -37,7 +37,24 @@ jobs:
         env:
           TILECAST_SUPERVISOR_DOCKER: "1"
           TILECAST_IT_SERVER_IMAGE: tilecast/server:managed-it
-        run: go test -count=1 -timeout 25m -v ./internal/integration/
+        run: go test -count=1 -timeout 25m -run TestManaged -v ./internal/integration/
+      - name: Lint the installer and package scripts
+        working-directory: .
+        run: shellcheck deploy/managed/install.sh apps/supervisor/packaging/build-deb.sh apps/supervisor/packaging/debian/*
+      - name: Build the Debian packages
+        run: |
+          for arch in amd64 arm64; do
+            packaging/build-deb.sh 0.0.0 "$arch" "$RUNNER_TEMP/deb"
+          done
+          dpkg-deb --info "$RUNNER_TEMP/deb/tilecast-supervisor_0.0.0_amd64.deb"
+      # The real package and installer on a Debian 13 host that boots systemd
+      # in a privileged container. It installs Docker CE inside that host.
+      - name: Package and installer on a systemd host
+        env:
+          TILECAST_SUPERVISOR_PACKAGE: "1"
+          TILECAST_IT_DEB: ${{ runner.temp }}/deb/tilecast-supervisor_0.0.0_amd64.deb
+          TILECAST_IT_SERVER_IMAGE: tilecast/server:managed-it
+        run: go test -count=1 -timeout 45m -run TestPackage -v ./internal/integration/
       - name: Coverage summary
         if: ${{ !cancelled() }}
         run: go tool cover -func=coverage.out | tail -1 >> "$GITHUB_STEP_SUMMARY"

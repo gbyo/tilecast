@@ -6937,8 +6937,11 @@ type AuthStatus struct {
 	MfaEnrollmentRequired     *bool         `json:"mfaEnrollmentRequired,omitempty"`
 	PasskeysAvailable         bool          `json:"passkeysAvailable"`
 	PasskeysUnavailableReason *string       `json:"passkeysUnavailableReason,omitempty"`
-	SetupRequired             bool          `json:"setupRequired"`
-	User                      *User         `json:"user,omitempty"`
+
+	// SetupCodeRequired Present and true while setup is required on an installation that gates first-run setup with a one-time setup code.
+	SetupCodeRequired *bool `json:"setupCodeRequired,omitempty"`
+	SetupRequired     bool  `json:"setupRequired"`
+	User              *User `json:"user,omitempty"`
 }
 
 // AuthStatusAuthMethod The factor that completed the session sign-in, or pat or oauth when the caller authenticated with a bearer grant.
@@ -12256,7 +12259,10 @@ type SetupRequest struct {
 	OrganizationName string `json:"organizationName"`
 	OwnerName        string `json:"ownerName"`
 	Password         string `json:"password"`
-	Username         string `json:"username"`
+
+	// SetupCode The one-time setup code that the Tilecast Managed installer printed. Required when AuthStatus.setupCodeRequired is true.
+	SetupCode *string `json:"setupCode,omitempty"`
+	Username  string  `json:"username"`
 }
 
 // SnapshotUsage defines model for SnapshotUsage.
@@ -83693,10 +83699,16 @@ func ParseInitialSetupResponse(rsp *http.Response) (*InitialSetupResponse, error
 		}
 		response.JSON201 = &dest
 
+	case rsp.StatusCode == 403:
+		break // No content-type
+
 	case rsp.StatusCode == 409:
 		break // No content-type
 
 	case rsp.StatusCode == 422:
+		break // No content-type
+
+	case rsp.StatusCode == 429:
 		break // No content-type
 
 	}

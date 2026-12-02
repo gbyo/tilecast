@@ -7,10 +7,13 @@ import (
 	"fmt"
 	"net/url"
 	"strconv"
+	"time"
 
 	"github.com/compose-spec/compose-go/v2/loader"
 	"github.com/compose-spec/compose-go/v2/types"
 	"github.com/docker/compose/v5/pkg/api"
+
+	"github.com/tilecast/tilecast/apps/supervisor/internal/setupcode"
 )
 
 //go:embed managed-compose.yml
@@ -24,30 +27,39 @@ const TemplateName = "tilecast-managed.yml"
 type Secrets struct {
 	PostgresPassword       string
 	PresentationNetworkKey string
+	// SetupCode is the setup code document: a hash and an expiry.
+	SetupCode []byte
 }
 
-func (s Secrets) validate() error {
+func (s Secrets) validate() (setupcode.Document, error) {
 	if len(s.PostgresPassword) < 32 {
-		return errors.New("postgres password is missing or too short")
+		return setupcode.Document{}, errors.New("postgres password is missing or too short")
 	}
 	if len(s.PresentationNetworkKey) != 64 {
-		return errors.New("presentation network key must be 64 hexadecimal characters")
+		return setupcode.Document{}, errors.New("presentation network key must be 64 hexadecimal characters")
 	}
-	return nil
+	document, err := setupcode.Parse(s.SetupCode)
+	if err != nil {
+		return setupcode.Document{}, err
+	}
+	return document, nil
 }
+
+// SetupCodeLabel records when the current setup code was issued. Compose
+// does not compare secret content, so a new code changes this label and
+// the Server container is recreated with the new secret file.
+const SetupCodeLabel = "org.tilecast.setup-code-issued"
 
 // Render produces the Compose project for a desired state. The working
 // directory is used only for relative paths that Compose resolves; the
 // template has none that reach the host file system.
 func Render(ctx context.Context, desired DesiredState, secrets Secrets, policy Policy, workingDir string) (*types.Project, error) {
-	if err := secrets.validate(); err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrInvalid, err)
-	}
 	return render(ctx, desired, &secrets, policy, workingDir)
 }
 
 // RenderLifecycle renders the same restricted project without loading secret
-// values. Only operations on existing containers may use this model.
+// values. Only stop and restart operations may use this model; Compose Start
+// injects secrets again even when the containers already exist.
 func RenderLifecycle(ctx context.Context, desired DesiredState, policy Policy, workingDir string) (*types.Project, error) {
 	return render(ctx, desired, nil, policy, workingDir)
 }
@@ -55,6 +67,14 @@ func RenderLifecycle(ctx context.Context, desired DesiredState, policy Policy, w
 func render(ctx context.Context, desired DesiredState, secrets *Secrets, policy Policy, workingDir string) (*types.Project, error) {
 	if err := policy.ValidateDesired(desired); err != nil {
 		return nil, err
+	}
+	var setupCode setupcode.Document
+	if secrets != nil {
+		var err error
+		setupCode, err = secrets.validate()
+		if err != nil {
+			return nil, fmt.Errorf("%w: %v", ErrInvalid, err)
+		}
 	}
 	environment := types.Mapping{
 		"TILECAST_PROJECT":        desired.ProjectName,
@@ -98,6 +118,9 @@ func render(ctx context.Context, desired DesiredState, secrets *Secrets, policy 
 	if desired.Platform != "" {
 		server.Platform = desired.Platform
 	}
+	if secrets != nil {
+		server.Labels = server.Labels.Add(SetupCodeLabel, setupCode.IssuedAt.UTC().Format(time.RFC3339Nano))
+	}
 	project.Services[ServiceServer] = server
 	if desired.Platform != "" {
 		postgres := project.Services[ServicePostgres]
@@ -121,6 +144,7 @@ func render(ctx context.Context, desired DesiredState, secrets *Secrets, policy 
 			secretVariables["postgres_password"]:        secrets.PostgresPassword,
 			secretVariables["database_url"]:             databaseURL,
 			secretVariables["presentation_network_key"]: secrets.PresentationNetworkKey,
+			secretVariables["setup_code"]:               string(secrets.SetupCode),
 		}
 	}
 
@@ -159,4 +183,5 @@ var secretVariables = map[string]string{
 	"postgres_password":        "TILECAST_SECRET_POSTGRES_PASSWORD",
 	"database_url":             "TILECAST_SECRET_DATABASE_URL",
 	"presentation_network_key": "TILECAST_SECRET_PRESENTATION_NETWORK_KEY",
+	"setup_code":               "TILECAST_SECRET_SETUP_CODE",
 }

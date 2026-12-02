@@ -132,6 +132,76 @@ describe("guided first-install setup", () => {
     });
   });
 
+  it("asks a Managed installation for the setup code first and sends it", async () => {
+    const requests: unknown[] = [];
+    const fetchMock = vi.fn((input: string | Request, init?: RequestInit) => {
+      const url = requestUrl(input);
+      if (url.endsWith("/auth/status"))
+        return Promise.resolve(
+          jsonResponse({
+            setupRequired: true,
+            setupCodeRequired: true,
+            authenticated: false,
+          }),
+        );
+      if (url.endsWith("/auth/setup")) {
+        requests.push(JSON.parse(init?.body as string) as unknown);
+        return Promise.resolve(
+          jsonResponse(
+            {
+              error: {
+                code: "setup_code_invalid",
+                message: "The setup code is not correct.",
+              },
+            },
+            false,
+            403,
+          ),
+        );
+      }
+      throw new Error(`unexpected request: ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderSetup();
+
+    expect(await screen.findByText("Question 1 of 6")).toBeInTheDocument();
+    await answerCurrentQuestion("Setup code", " k7qm-4rtx-9wzc ");
+    await answerCurrentQuestion("Organization name", "Acme Library");
+    await answerCurrentQuestion("Your name", "Ada Lovelace");
+    await answerCurrentQuestion("Email or username", "ada");
+    await answerCurrentQuestion("Password", "a very long password");
+    await userEvent.type(
+      await screen.findByLabelText("Confirm password"),
+      "a very long password",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Review" }));
+    // The review never shows the code.
+    expect(
+      await screen.findByRole("heading", { name: "Review and create" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/k7qm/i)).toBeNull();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Create installation" }),
+    );
+    await waitFor(() => expect(requests).toHaveLength(1));
+    expect(requests[0]).toEqual({
+      organizationName: "Acme Library",
+      ownerName: "Ada Lovelace",
+      username: "ada",
+      password: "a very long password",
+      setupCode: "k7qm-4rtx-9wzc",
+    });
+    expect(
+      await screen.findByText("The setup code is not correct."),
+    ).toBeInTheDocument();
+    expect(
+      fetchMock.mock.calls.every(
+        ([input]) => !requestUrl(input).includes("k7qm"),
+      ),
+    ).toBe(true);
+  });
+
   it("refuses to advance with an invalid answer and keeps the schema message", async () => {
     const fetchMock = vi.fn((input: string | Request) => {
       if (requestUrl(input).endsWith("/auth/status"))

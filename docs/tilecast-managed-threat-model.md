@@ -1,18 +1,20 @@
 # Tilecast Managed threat model
 
 This document is the threat model of the Tilecast Supervisor. It applies to
-Phase 1 and states the controls that later phases must keep. The decision
+Phases 1 and 2 and states the controls that later phases must keep. The decision
 record is [`adr/tilecast-managed.md`](adr/tilecast-managed.md).
 
 ## Assets
 
-| Asset                | Location                                                               | Impact of loss                                                                                                                   |
-| -------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Docker Engine access | `/var/run/docker.sock`                                                 | Root on the host. Any principal that controls the Supervisor's Docker requests controls the host.                                |
-| Deployment secrets   | `/etc/tilecast/secrets`                                                | Database password: full read and write access to Tilecast data. Presentation Network key: decryption of saved Wi-Fi credentials. |
-| Supervisor state     | `/var/lib/tilecast/supervisor.db`                                      | Desired deployment and job history. It contains no secret. Tampering can request a different pinned image within the policy.     |
-| Tilecast data        | Docker volumes `<project>_postgres_data` and `<project>_tilecast_data` | Content, accounts, device credential hashes, TOTP secrets.                                                                       |
-| Management socket    | `/run/tilecast/supervisor.sock`                                        | Start, stop, restart, reconcile, logs, and status.                                                                               |
+| Asset                | Location                                                                    | Impact of loss                                                                                                                   |
+| -------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Docker Engine access | `/var/run/docker.sock`                                                      | Root on the host. Any principal that controls the Supervisor's Docker requests controls the host.                                |
+| Deployment secrets   | `/etc/tilecast/secrets`                                                     | Database password: full read and write access to Tilecast data. Presentation Network key: decryption of saved Wi-Fi credentials. |
+| Supervisor state     | `/var/lib/tilecast/supervisor.db`                                           | Desired deployment and job history. It contains no secret. Tampering can request a different pinned image within the policy.     |
+| Tilecast data        | Docker volumes `<project>_postgres_data` and `<project>_tilecast_data`      | Content, accounts, device credential hashes, TOTP secrets.                                                                       |
+| Management socket    | `/run/tilecast/supervisor.sock`                                             | Start, stop, restart, reconcile, logs, status, and new setup codes.                                                              |
+| Setup code           | Printed once; its hash is in `/etc/tilecast/secrets/setup_code`             | Before the first Owner exists: ownership of the installation.                                                                    |
+| Release trust anchor | Compiled into the Supervisor; verified cache in `/var/lib/tilecast/release` | Choice of every image and package the Supervisor installs.                                                                       |
 
 ## Trust boundaries
 
@@ -30,9 +32,16 @@ record is [`adr/tilecast-managed.md`](adr/tilecast-managed.md).
 4. **Server to Supervisor (Phase 3).** Studio requests reach the Supervisor
    through the Server on a separate socket with a per-installation credential
    and a smaller operation set.
-5. **Release publisher to Supervisor (Phase 2).** TUF metadata and Sigstore
-   attestations authenticate the images and packages that the Supervisor
-   installs.
+5. **Release publisher to Supervisor.** TUF metadata signed with offline
+   hardware keys authenticates the release inventory and its freshness.
+   Sigstore build provenance authenticates the Server image publisher. See
+   [`tilecast-managed-release-trust.md`](tilecast-managed-release-trust.md).
+6. **Browser to a fresh Server.** Until the first Owner exists, anyone who
+   can reach the Server could create the Owner. The setup code limits this
+   to the person who has the host output.
+7. **Download host to installing administrator.** `curl | sudo bash` trusts
+   the HTTPS origin of the script. The script pins the SHA-256 of the
+   package of its release.
 
 ## Threats and controls
 
@@ -51,6 +60,15 @@ record is [`adr/tilecast-managed.md`](adr/tilecast-managed.md).
 | A failed change is recorded as good.                                                         | A generation becomes known-good only after `/readyz` passes through a published binding.                                                                                                                                                                                                                                                                                                                  |
 | Request floods or large bodies exhaust the Supervisor.                                       | Bodies are limited to 16 KiB, headers to 16 KiB, concurrency to 16 requests, job lists to 200 entries, and log tails to 10,000 lines.                                                                                                                                                                                                                                                                     |
 | A restart loop hides a fault.                                                                | systemd limits restarts to five in ten minutes. The watchdog fires only when the state file is unusable. Docker restart policies keep the containers running while the Supervisor is down.                                                                                                                                                                                                                |
+| An attacker on the LAN claims a fresh installation before the administrator.                 | The Server requires the one-time setup code (60 bits) before it creates the first Owner. Ten wrong codes in 15 minutes close setup; the login rate limit also applies. The code expires after 24 hours. The installer publishes Tilecast only on loopback and a private address, never a public one.                                                                                                      |
+| The setup code leaks.                                                                        | The code is printed once and stored only as a hash. It is not in the state file, a job, the journal, a container environment, a URL, or Studio diagnostics. The Supervisor returns it only on the management socket. `tilecast-admin setup-code` replaces it, and the setup transaction makes it useless after the first Owner exists.                                                                    |
+| A mirror or a network attacker serves an old, frozen, or mixed release set.                  | go-tuf v2 enforces timestamp expiry, version monotonicity against the verified cache, snapshot consistency, and target hashes.                                                                                                                                                                                                                                                                            |
+| An attacker publishes a release, moves a tag, or replaces a GitHub asset.                    | Only targets signed by the targets role are installable. The targets keys are hardware keys held by release maintainers. A registry tag or alias never selects a release.                                                                                                                                                                                                                                 |
+| A Server image is built outside the release workflow.                                        | The Sigstore certificate must name `server-release.yml` on `main`, called by `release.yml`, in `gbyo/tilecast`, with SLSA provenance for the exact digest and a transparency log entry. Development images do not match.                                                                                                                                                                                  |
+| A key is lost or compromised.                                                                | TUF root rotation with a threshold of the old and the new root. Clients follow the chain. A compromised online key can withhold newer metadata until the root revokes it. It cannot add or change a release, because the targets role signs those offline.                                                                                                                                                |
+| The download host serves a modified installer.                                               | Out of scope for the script itself: a modified script can do anything as root. Each release publishes the stamped installer with a Sigstore attestation for download-and-inspect installations. The script pins the package digest, and the Supervisor verifies the release independently.                                                                                                                |
+| Package removal destroys data.                                                               | The maintainer scripts never delete `/etc/tilecast`, `supervisor.db`, or a Docker volume, also on purge. The package test checks removal, purge, and reinstallation.                                                                                                                                                                                                                                      |
+| The installer damages a host.                                                                | It never replaces or reconfigures a working Docker, never adds an account to `docker`, never changes firewall rules or interfaces, and stops when a Tilecast Container project or volume exists.                                                                                                                                                                                                          |
 | The Supervisor process is used to escape further.                                            | The unit sets an empty capability bounding set, `NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`, `PrivateDevices`, address-family and system-call filters, and `MemoryDenyWriteExecute`. `systemd-analyze security` reports an exposure of 1.6. These settings do not limit Docker requests.                                                                                       |
 
 ## A compromised Tilecast Server
@@ -84,5 +102,11 @@ socket must rate-limit these operations. Every job records its requester.
   only Tilecast administrators to the group.
 - Docker Engine vulnerabilities are outside this model. Administrators keep
   the Engine updated through the distribution.
-- Phase 1 has no release verification. `tilecast-supervisor init` trusts the
-  digests on its command line. It is not an installation path until Phase 2.
+- No TUF repository exists yet, so the compiled-in trust anchor is empty and
+  a verified installation is not possible. Development installations name
+  images with `--allow-unverified-images`. They are reported with the
+  `release-unverified` issue.
+- The PostgreSQL image has no Tilecast attestation. The signed inventory pins
+  its digest.
+- `tilecast-admin` group members can issue a setup code and therefore claim
+  an installation before its first Owner exists.

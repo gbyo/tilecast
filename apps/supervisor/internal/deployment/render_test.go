@@ -35,6 +35,7 @@ func testSecrets() Secrets {
 	return Secrets{
 		PostgresPassword:       strings.Repeat("ab", 32),
 		PresentationNetworkKey: strings.Repeat("cd", 32),
+		SetupCode:              []byte(`{"version":1,"sha256":"` + strings.Repeat("ef", 32) + `","issuedAt":"2026-12-01T12:00:00.123456789Z","expiresAt":"2026-12-02T12:00:00Z"}`),
 	}
 }
 
@@ -317,4 +318,28 @@ func normalizedRepository(image string) string {
 		return "docker.io/library/" + name
 	}
 	return name
+}
+
+func TestSetupCodeReachesOnlyTheServer(t *testing.T) {
+	project, err := Render(context.Background(), testDesired(), testSecrets(), DefaultPolicy(), t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := project.Services[ServiceServer]
+	if server.Environment["TILECAST_SETUP_CODE_FILE"] == nil || *server.Environment["TILECAST_SETUP_CODE_FILE"] != "/run/secrets/setup_code" {
+		t.Fatalf("server environment = %v", server.Environment)
+	}
+	if server.Labels[SetupCodeLabel] != "2026-12-01T12:00:00.123456789Z" {
+		t.Fatalf("label = %q", server.Labels[SetupCodeLabel])
+	}
+	for _, secret := range project.Services[ServicePostgres].Secrets {
+		if secret.Source == "setup_code" {
+			t.Fatal("PostgreSQL must not receive the setup code")
+		}
+	}
+	bad := testSecrets()
+	bad.SetupCode = []byte(`ABCD-EFGH-JKMN`)
+	if _, err := Render(context.Background(), testDesired(), bad, DefaultPolicy(), t.TempDir()); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("a plaintext code in place of the document: %v", err)
+	}
 }

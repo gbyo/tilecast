@@ -41,8 +41,12 @@ type Config struct {
 	// deliberately environment-only, like the SMTP password, so it never lands in
 	// the schema, a backup, or the configuration export.
 	PresentationNetworkKey string
-	Packages               PackagesConfig
-	Mosaic                 MosaicConfig
+	// SetupCodeFile names the setup code document that Tilecast Managed
+	// writes. When it is set, first-run setup requires the one-time code.
+	// Empty keeps the open first-run setup of Tilecast Container.
+	SetupCodeFile string
+	Packages      PackagesConfig
+	Mosaic        MosaicConfig
 }
 
 // MosaicConfig is the deployment policy for Mosaic, the project usage and
@@ -160,11 +164,12 @@ type MediaConfig struct {
 
 func Load() (Config, error) {
 	cfg := Config{
-		Environment: get("TILECAST_ENV", "development"),
-		HTTPAddr:    get("TILECAST_HTTP_ADDR", ":8080"),
-		PublicURL:   get("TILECAST_PUBLIC_URL", "http://localhost:8080"),
-		CookieName:  get("TILECAST_COOKIE_NAME", "tilecast_session"),
-		LogLevel:    get("TILECAST_LOG_LEVEL", "info"),
+		Environment:   get("TILECAST_ENV", "development"),
+		HTTPAddr:      get("TILECAST_HTTP_ADDR", ":8080"),
+		PublicURL:     get("TILECAST_PUBLIC_URL", "http://localhost:8080"),
+		CookieName:    get("TILECAST_COOKIE_NAME", "tilecast_session"),
+		SetupCodeFile: os.Getenv("TILECAST_SETUP_CODE_FILE"),
+		LogLevel:      get("TILECAST_LOG_LEVEL", "info"),
 		WebAuthn: WebAuthnConfig{
 			RPID:    get("TILECAST_WEBAUTHN_RP_ID", ""),
 			Origins: get("TILECAST_WEBAUTHN_ORIGINS", ""),

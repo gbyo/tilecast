@@ -20,6 +20,7 @@ import (
 	"github.com/tilecast/tilecast/apps/supervisor/internal/jobs"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/runtime"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/secrets"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/setupcode"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/state"
 )
 
@@ -32,6 +33,7 @@ const (
 	JobStart     = "start"
 	JobStop      = "stop"
 	JobRestart   = "restart"
+	JobSetupCode = "setup-code"
 )
 
 // Checkpoints recorded by a reconcile job.
@@ -73,6 +75,7 @@ type Supervisor struct {
 	logger  *slog.Logger
 	paths   Paths
 	probe   ReadinessProbe
+	setup   SetupStateProbe
 	policy  deployment.Policy
 	// ApplyTimeout bounds how long a reconcile waits for healthy services.
 	ApplyTimeout time.Duration
@@ -82,7 +85,7 @@ type Supervisor struct {
 func New(store *state.Store, secretStore *secrets.Store, engine Engine, manager *jobs.Manager, logger *slog.Logger, paths Paths) *Supervisor {
 	return &Supervisor{
 		store: store, secrets: secretStore, engine: engine, jobs: manager, logger: logger, paths: paths,
-		probe: httpReadiness, policy: deployment.DefaultPolicy(), ApplyTimeout: 5 * time.Minute,
+		probe: httpReadiness, setup: httpSetupState, policy: deployment.DefaultPolicy(), ApplyTimeout: 5 * time.Minute,
 	}
 }
 
@@ -103,9 +106,20 @@ func (s *Supervisor) project(ctx context.Context, generation state.Generation) (
 	if err != nil {
 		return nil, err
 	}
+	// Earlier deployments have no setup code document. Keep setup gated
+	// without publishing the plaintext. A local administrator can issue
+	// a usable code if setup is still open.
+	if _, err := setupcode.Ensure(s.secrets, time.Now()); err != nil {
+		return nil, err
+	}
+	setupCode, err := s.secrets.Read(secrets.SetupCode)
+	if err != nil {
+		return nil, err
+	}
 	return deployment.Render(ctx, generation.Desired, deployment.Secrets{
 		PostgresPassword:       strings.TrimSpace(string(password)),
 		PresentationNetworkKey: strings.TrimSpace(string(key)),
+		SetupCode:              setupCode,
 	}, s.policy, s.paths.StateDir)
 }
 
@@ -223,7 +237,15 @@ func (s *Supervisor) ServiceAction(kind, requester string, services []string) (s
 	}
 	return s.jobs.Start(jobs.Request{Kind: kind, Requester: requester, Generation: generation.Number, Services: services}, func(ctx context.Context, report *jobs.Reporter) error {
 		report.Phase("render", 5)
-		project, err := deployment.RenderLifecycle(ctx, generation.Desired, s.policy, s.paths.StateDir)
+		var project *types.Project
+		var err error
+		if kind == JobStart {
+			// Compose injects environment-sourced secrets again when it starts
+			// an existing container. Keep their values in the project only.
+			project, err = s.project(ctx, generation)
+		} else {
+			project, err = deployment.RenderLifecycle(ctx, generation.Desired, s.policy, s.paths.StateDir)
+		}
 		if err != nil {
 			return &jobs.CodedError{Code: "render_failed", Message: "The managed deployment could not be prepared", Err: err}
 		}

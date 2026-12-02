@@ -227,7 +227,10 @@
           "rustfmt.toml",
           ".cargo/**"
         ],
-        "keep": [".github/workflows/server-release.yml"]
+        "keep": [
+          ".github/workflows/server-release.yml",
+          "scripts/release/server-attestation.sh"
+        ]
       },
       "edge": {
         "exclude": [

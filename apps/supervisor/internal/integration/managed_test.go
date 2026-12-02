@@ -104,7 +104,7 @@ func TestManagedLifecycleOnDocker(t *testing.T) {
 
 	h := newHarness(t, ctx, docker, serverImage, fmt.Sprintf("localhost:%d/tilecast-server", registryPort.Num()))
 
-	t.Run("reconcile installs and verifies the deployment", func(t *testing.T) {
+	t.Run("reconcile upgrades the setup secret and verifies the deployment", func(t *testing.T) {
 		job := h.run(t, func() (state.Job, error) { return h.supervisor.Reconcile("integration") })
 		for _, checkpoint := range []string{supervisor.CheckpointRendered, supervisor.CheckpointPulledUp, supervisor.CheckpointVerified, supervisor.CheckpointCommitted} {
 			if !job.Reached(checkpoint) {
@@ -119,8 +119,8 @@ func TestManagedLifecycleOnDocker(t *testing.T) {
 			t.Fatalf("pointers = %+v", pointers)
 		}
 		status := h.supervisor.Status(ctx)
-		if len(status.Issues) != 0 {
-			t.Fatalf("issues after install = %+v", status.Issues)
+		if issues := unexpectedIssues(status.Issues); len(issues) != 0 {
+			t.Fatalf("issues after install = %+v", issues)
 		}
 		for _, service := range status.Services {
 			if service.State != "running" || service.Health != "healthy" {
@@ -225,11 +225,16 @@ func TestManagedLifecycleOnDocker(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		setupDocument, err := h.secrets.Read(secrets.SetupCode)
+		if err != nil {
+			t.Fatal(err)
+		}
 		policy := deployment.DefaultPolicy()
 		policy.Repositories[deployment.ServiceServer] = deployment.Repository(serverImage)
 		project, err := deployment.Render(ctx, h.desired, deployment.Secrets{
 			PostgresPassword:       strings.TrimSpace(string(password)),
 			PresentationNetworkKey: strings.TrimSpace(string(key)),
+			SetupCode:              setupDocument,
 		}, policy, t.TempDir())
 		if err != nil {
 			t.Fatal(err)
@@ -350,6 +355,8 @@ func newHarness(t *testing.T, ctx context.Context, docker *client.Client, server
 			t.Fatal(err)
 		}
 	}
+	// Phase 1 stored the deployment and these secrets before setup codes
+	// existed. The first reconcile must fill in the missing document.
 	suffix := make([]byte, 4)
 	_, _ = rand.Read(suffix)
 	port := freePort(t)
@@ -424,12 +431,18 @@ func waitReady(t *testing.T, ctx context.Context, h *harness) {
 	deadline := time.Now().Add(3 * time.Minute)
 	for time.Now().Before(deadline) {
 		status := h.supervisor.Status(ctx)
-		if len(status.Issues) == 0 {
+		if len(unexpectedIssues(status.Issues)) == 0 {
 			return
 		}
 		time.Sleep(2 * time.Second)
 	}
-	t.Fatalf("deployment did not recover: %+v", h.supervisor.Status(ctx).Issues)
+	t.Fatalf("deployment did not recover: %+v", unexpectedIssues(h.supervisor.Status(ctx).Issues))
+}
+
+// unexpectedIssues drops release-unverified: the test runs a Server image
+// built from the branch, which no signed release lists.
+func unexpectedIssues(issues []supervisor.Issue) []supervisor.Issue {
+	return slices.DeleteFunc(slices.Clone(issues), func(issue supervisor.Issue) bool { return issue.Key == "release-unverified" })
 }
 
 func pushToRegistry(t *testing.T, ctx context.Context, docker *client.Client, source, repository string) string {

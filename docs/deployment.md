@@ -53,6 +53,12 @@ the `tilecast` account in the image, uid 100 and gid 101, and must not be
 larger than 64 KiB. Tilecast Managed uses these files. See
 [Tilecast Managed](tilecast-managed.md).
 
+`TILECAST_SETUP_CODE_FILE` names a setup code document: the SHA-256 hash and
+the expiry of a one-time code, never the code. When it is set, first-run
+setup requires the code, and a missing or malformed file stops the Server.
+Tilecast Managed writes and rotates this file (`tilecast-admin setup-code`).
+Tilecast Container does not set it and keeps the open first-run setup.
+
 ## HTTPS reverse proxy
 
 Set `TILECAST_PUBLIC_URL` to the external URL and `TILECAST_COOKIE_SECURE=true`. Forward HTTP to `server:8080` on a private Docker network. Preserve WebSocket upgrade headers for the existing Player and Studio realtime connections.

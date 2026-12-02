@@ -135,6 +135,13 @@ func (s *Supervisor) inspect(ctx context.Context) (Status, []Check) {
 			PublicURL: desired.PublicURL, Bindings: desired.Bindings,
 		}
 		check("deployment", "Managed deployment", "pass", fmt.Sprintf("generation %d", generation.Number))
+		if desired.Release.Verified {
+			check("release", "Release verification", "pass", "TUF inventory and Sigstore attestation for "+desired.Release.Commit)
+		} else {
+			check("release", "Release verification", "warn", "the images were not verified against the signed release metadata")
+			issue("release-unverified", SeverityWarning, "This installation runs unverified images",
+				"The deployment was created with development images that TUF and Sigstore did not authenticate. Reinstall from a published release for a verified installation.")
+		}
 	} else if errors.Is(desiredErr, state.ErrNotFound) {
 		check("deployment", "Managed deployment", "fail", "no desired deployment is stored")
 		issue("deployment-missing", SeverityCritical, "No managed deployment is configured",
@@ -145,7 +152,7 @@ func (s *Supervisor) inspect(ctx context.Context) (Status, []Check) {
 	}
 
 	missing := []string{}
-	for _, name := range []string{secrets.PostgresPassword, secrets.PresentationNetworkKey} {
+	for _, name := range []string{secrets.PostgresPassword, secrets.PresentationNetworkKey, secrets.SetupCode} {
 		if _, err := s.secrets.Read(name); err != nil {
 			missing = append(missing, fmt.Sprintf("%s (%v)", name, err))
 		}
@@ -295,9 +302,14 @@ func (s *Supervisor) persistIssues(issues []Issue) []Issue {
 	return issues
 }
 
-// probeURL selects the readiness address. A loopback binding is preferred
-// because it does not depend on the LAN.
+// probeURL selects the readiness address.
 func probeURL(desired deployment.DesiredState) string {
+	return serverURL(desired) + "/readyz"
+}
+
+// serverURL is the Server origin that the Supervisor itself uses. A
+// loopback binding is preferred because it does not depend on the LAN.
+func serverURL(desired deployment.DesiredState) string {
 	binding := desired.Bindings[0]
 	for _, candidate := range desired.Bindings {
 		if candidate.Loopback() {
@@ -305,7 +317,7 @@ func probeURL(desired deployment.DesiredState) string {
 			break
 		}
 	}
-	return "http://" + net.JoinHostPort(binding.Address, strconv.Itoa(binding.Port)) + "/readyz"
+	return "http://" + net.JoinHostPort(binding.Address, strconv.Itoa(binding.Port))
 }
 
 var readinessClient = &http.Client{

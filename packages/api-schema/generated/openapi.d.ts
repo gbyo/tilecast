@@ -12059,6 +12059,8 @@ export interface components {
       ownerName: string;
       username: string;
       password: string;
+      /** @description The one-time setup code that the Tilecast Managed installer printed. Required when AuthStatus.setupCodeRequired is true. */
+      setupCode?: string;
     };
     OAuthDecision: {
       client: string;
@@ -12645,6 +12647,8 @@ export interface components {
     };
     AuthStatus: {
       setupRequired: boolean;
+      /** @description Present and true while setup is required on an installation that gates first-run setup with a one-time setup code. */
+      setupCodeRequired?: boolean;
       authenticated: boolean;
       passkeysAvailable: boolean;
       passkeysUnavailableReason?: string;
@@ -13500,6 +13504,13 @@ export interface operations {
           };
         };
       };
+      /** @description A Tilecast Managed installation requires the one-time setup code and the code is missing (setup_code_required), incorrect (setup_code_invalid), or expired (setup_code_expired). */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description Setup was already completed */
       409: {
         headers: {
@@ -13509,6 +13520,13 @@ export interface operations {
       };
       /** @description Validation failed */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Too many incorrect setup codes (setup_code_locked) */
+      429: {
         headers: {
           [name: string]: unknown;
         };

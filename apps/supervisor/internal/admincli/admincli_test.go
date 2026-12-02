@@ -24,6 +24,17 @@ import (
 func serve(t *testing.T) (*supervisortest.Fixture, string) {
 	t.Helper()
 	fixture := supervisortest.New(t)
+	listener, socket := listenTestSocket(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	server := api.NewServer(fixture.Supervisor, api.Authorizer{AllowUIDs: []int{os.Getuid()}}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	done := make(chan struct{})
+	go func() { _ = server.Serve(ctx, listener); close(done) }()
+	t.Cleanup(func() { cancel(); <-done })
+	return fixture, socket
+}
+
+func listenTestSocket(t *testing.T) (net.Listener, string) {
+	t.Helper()
 	dir, err := os.MkdirTemp("/tmp", "tca")
 	if err != nil {
 		t.Fatal(err)
@@ -34,12 +45,7 @@ func serve(t *testing.T) (*supervisortest.Fixture, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx, cancel := context.WithCancel(context.Background())
-	server := api.NewServer(fixture.Supervisor, api.Authorizer{AllowUIDs: []int{os.Getuid()}}, slog.New(slog.NewTextHandler(io.Discard, nil)))
-	done := make(chan struct{})
-	go func() { _ = server.Serve(ctx, listener); close(done) }()
-	t.Cleanup(func() { cancel(); <-done })
-	return fixture, socket
+	return listener, socket
 }
 
 func run(args ...string) (int, string, string) {
@@ -104,16 +110,7 @@ func TestRepairWaitsAndSucceeds(t *testing.T) {
 }
 
 func TestRepairReusesConnectionWhilePolling(t *testing.T) {
-	dir, err := os.MkdirTemp("/tmp", "tca")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { os.RemoveAll(dir) })
-	socket := filepath.Join(dir, "s.sock")
-	listener, err := net.Listen("unix", socket)
-	if err != nil {
-		t.Fatal(err)
-	}
+	listener, socket := listenTestSocket(t)
 	var connections, polls atomic.Int32
 	closed := make(chan struct{}, 1)
 	server := &http.Server{
@@ -214,6 +211,74 @@ func TestLogsAndJobs(t *testing.T) {
 	var list []map[string]any
 	if code != ExitOK || json.Unmarshal([]byte(stdout), &list) != nil || len(list) != 1 || list[0]["kind"] != "reconcile" {
 		t.Fatalf("jobs: code %d, %s", code, stdout)
+	}
+}
+
+func TestSetupCodeCommand(t *testing.T) {
+	fixture, socket := serve(t)
+	code, _, stderr := run("setup-code", "--socket", socket)
+	if code != ExitUsage || !strings.Contains(stderr, "--yes") {
+		t.Fatalf("without confirmation: code = %d, stderr = %q", code, stderr)
+	}
+	code, stdout, stderr := run("setup-code", "--yes", "--socket", socket)
+	if code != ExitOK || !strings.Contains(stdout, "Setup code: ") || !strings.Contains(stdout, "Expires:") {
+		t.Fatalf("code = %d, stdout = %q, stderr = %q", code, stdout, stderr)
+	}
+	printed := strings.TrimSpace(strings.SplitN(strings.SplitN(stdout, "Setup code: ", 2)[1], "\n", 2)[0])
+	if len(printed) != 14 || printed == fixture.SetupCode {
+		t.Fatalf("printed code %q", printed)
+	}
+	code, stdout, _ = run("setup-code", "--yes", "--json", "--socket", socket)
+	var issued supervisor.IssuedSetupCode
+	if code != ExitOK || json.Unmarshal([]byte(stdout), &issued) != nil || issued.Code == "" || issued.Code == printed {
+		t.Fatalf("json: code = %d, stdout = %q", code, stdout)
+	}
+	fixture.Supervisor.SetSetupStateProbe(func(context.Context, string) (bool, error) { return false, nil })
+	code, _, stderr = run("setup-code", "--yes", "--socket", socket)
+	if code != ExitFailure || !strings.Contains(stderr, "already complete") {
+		t.Fatalf("after setup: code = %d, stderr = %q", code, stderr)
+	}
+}
+
+func TestSetupCodeReportsActivationAfterJobFailure(t *testing.T) {
+	for _, test := range []struct {
+		checkpoint string
+		message    string
+	}{
+		{"setup-code-stored", "Activation of the new setup code is unconfirmed."},
+		{supervisor.CheckpointPulledUp, "Tilecast Server started with the new setup code."},
+	} {
+		t.Run(test.checkpoint, func(t *testing.T) {
+			listener, socket := listenTestSocket(t)
+			issued := supervisor.IssuedSetupCode{
+				Code:      "TEST-CODE-0000",
+				ExpiresAt: time.Now().Add(time.Hour),
+				Job:       state.Job{ID: "rotate", Kind: supervisor.JobSetupCode, Status: state.JobQueued},
+			}
+			job := issued.Job
+			job.Status = state.JobFailed
+			job.Checkpoints = []state.Checkpoint{{Name: test.checkpoint}}
+			job.Error = &state.JobError{Message: "The operation failed"}
+			mux := http.NewServeMux()
+			mux.HandleFunc("POST /v1/setup-code", func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(http.StatusAccepted)
+				_ = json.NewEncoder(w).Encode(map[string]any{"data": issued})
+			})
+			mux.HandleFunc("GET /v1/jobs/rotate", func(w http.ResponseWriter, _ *http.Request) {
+				_ = json.NewEncoder(w).Encode(map[string]any{"data": job})
+			})
+			server := &http.Server{Handler: mux}
+			go func() { _ = server.Serve(listener) }()
+			t.Cleanup(func() { _ = server.Close() })
+
+			code, stdout, stderr := run("setup-code", "--yes", "--json", "--socket", socket)
+			var result supervisor.IssuedSetupCode
+			if code != ExitJobFailed || json.Unmarshal([]byte(stdout), &result) != nil ||
+				result.Code != issued.Code || result.Job.Status != state.JobFailed ||
+				!strings.Contains(stderr, test.message) || strings.Contains(stderr, issued.Code) {
+				t.Fatalf("exit = %d, stdout = %q, stderr = %q", code, stdout, stderr)
+			}
+		})
 	}
 }
 

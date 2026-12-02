@@ -47,6 +47,8 @@ services:
       TILECAST_HTTP_ADDR: ":8080"
       TILECAST_DATABASE_URL_FILE: /run/secrets/database_url
       TILECAST_PRESENTATION_NETWORK_KEY_FILE: /run/secrets/presentation_network_key
+      # First-run setup requires the one-time code the installer printed.
+      TILECAST_SETUP_CODE_FILE: /run/secrets/setup_code
       TILECAST_PUBLIC_URL: ${TILECAST_PUBLIC_URL}
       TILECAST_COOKIE_SECURE: ${TILECAST_COOKIE_SECURE}
       # The host owns discovery in Managed installations.
@@ -63,6 +65,11 @@ services:
         mode: 0400
       - source: presentation_network_key
         target: presentation_network_key
+        uid: "100"
+        gid: "101"
+        mode: 0400
+      - source: setup_code
+        target: setup_code
         uid: "100"
         gid: "101"
         mode: 0400
@@ -113,3 +120,6 @@ secrets:
     environment: TILECAST_SECRET_DATABASE_URL
   presentation_network_key:
     environment: TILECAST_SECRET_PRESENTATION_NETWORK_KEY
+  # The hash and expiry of the setup code, never the code itself.
+  setup_code:
+    environment: TILECAST_SECRET_SETUP_CODE

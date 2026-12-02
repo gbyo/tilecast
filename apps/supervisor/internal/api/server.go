@@ -106,6 +106,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /v1/jobs", s.listJobs)
 	mux.HandleFunc("GET /v1/jobs/{id}", s.getJob)
 	mux.HandleFunc("POST /v1/reconcile", s.reconcile)
+	mux.HandleFunc("POST /v1/setup-code", s.setupCode)
 	mux.HandleFunc("POST /v1/services/{action}", s.serviceAction)
 	mux.HandleFunc("GET /v1/logs", s.logs)
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
@@ -208,6 +209,24 @@ func (s *Server) reconcile(w http.ResponseWriter, r *http.Request) {
 	}
 	job, err := s.supervisor.Reconcile(requesterOf(r))
 	s.writeJob(w, job, err)
+}
+
+// setupCode issues a new one-time setup code. The response is the only
+// place the plaintext exists; it is not logged and not stored.
+func (s *Server) setupCode(w http.ResponseWriter, r *http.Request) {
+	var body emptyRequest
+	if !decode(w, r, &body) {
+		return
+	}
+	issued, err := s.supervisor.IssueSetupCode(r.Context(), requesterOf(r))
+	switch {
+	case err == nil:
+		writeData(w, http.StatusAccepted, issued)
+	case errors.Is(err, supervisor.ErrSetupComplete):
+		writeError(w, http.StatusConflict, "setup_complete", "First-run setup is already complete. Sign in to Tilecast Studio instead.")
+	default:
+		s.writeJob(w, state.Job{}, err)
+	}
 }
 
 // ServiceRequest names managed services. An empty list selects all.

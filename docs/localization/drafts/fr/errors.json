@@ -39,6 +39,10 @@
     "font_unsupported": "Ce fichier n’est pas une police prise en charge. Téléversez un fichier TTF ou OTF.",
     "font_invalid": "Cette sélection n’est pas disponible pour cette famille de polices.",
     "font_catalog_disabled": "Le catalogue Google Fonts est désactivé sur ce serveur. Téléversez des fichiers de police à la place.",
-    "font_catalog_unavailable": "Tilecast n’a pas pu accéder au catalogue Google Fonts. Vérifiez l’accès Internet du serveur ou téléversez des fichiers de police."
+    "font_catalog_unavailable": "Tilecast n’a pas pu accéder au catalogue Google Fonts. Vérifiez l’accès Internet du serveur ou téléversez des fichiers de police.",
+    "setup_code_required": "Saisissez le code de configuration affiché par le programme d’installation.",
+    "setup_code_invalid": "Le code de configuration est incorrect.",
+    "setup_code_expired": "Le code de configuration a expiré. Exécutez tilecast-admin setup-code sur le serveur pour en émettre un nouveau.",
+    "setup_code_locked": "Trop de codes de configuration incorrects. Patientez 15 minutes ou exécutez tilecast-admin setup-code sur le serveur pour en émettre un nouveau."
   }
 }

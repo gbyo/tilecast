@@ -5,20 +5,16 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
-	"net/netip"
 	"os"
 	"os/signal"
 	"path/filepath"
-	"strings"
 	"syscall"
 	"time"
 
 	"github.com/spf13/cobra"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/api"
-	"github.com/tilecast/tilecast/apps/supervisor/internal/deployment"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/host"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/jobs"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/runtime"
@@ -164,145 +160,4 @@ func run(parent context.Context, options *globalOptions) error {
 		logger.Warn("a job did not stop within 30 seconds; it will be marked interrupted at the next start")
 	}
 	return apiErr
-}
-
-type initOptions struct {
-	project       string
-	channel       string
-	serverVersion string
-	serverImage   string
-	postgresImage string
-	platform      string
-	publicURL     string
-	bindings      []string
-}
-
-func initCommand(global *globalOptions) *cobra.Command {
-	options := &initOptions{}
-	command := &cobra.Command{
-		Use:   "init",
-		Short: "Provision the managed deployment on this host",
-		Long: `init records the installation, creates the protected deployment secrets,
-and stores the first desired deployment. It is idempotent: it never replaces
-an existing secret or deployment. The installer and the Debian package call
-it. The images must be pinned to digests from the verified release inventory.`,
-		Args: cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, _ []string) error {
-			return initialize(cmd, global, options)
-		},
-	}
-	flags := command.Flags()
-	flags.StringVar(&options.project, "project", "tilecast", "Compose project name")
-	flags.StringVar(&options.channel, "channel", deployment.ChannelStable, "release channel: stable or beta")
-	flags.StringVar(&options.serverVersion, "server-version", "", "Tilecast release version, for example 0.27.0")
-	flags.StringVar(&options.serverImage, "server-image", "", "Server image pinned to a digest")
-	flags.StringVar(&options.postgresImage, "postgres-image", "", "PostgreSQL image pinned to a digest")
-	flags.StringVar(&options.platform, "platform", "", "image platform, for example linux/amd64 (default: the Engine platform)")
-	flags.StringVar(&options.publicURL, "public-url", "", "address that browsers and Players use (default: http://<first binding>)")
-	flags.StringSliceVar(&options.bindings, "bind", []string{"127.0.0.1:8080"}, "host address and port for the Server; repeat for more")
-	for _, name := range []string{"server-version", "server-image", "postgres-image"} {
-		_ = command.MarkFlagRequired(name)
-	}
-	return command
-}
-
-func initialize(cmd *cobra.Command, global *globalOptions, options *initOptions) error {
-	out := cmd.OutOrStdout()
-	bindings, err := parseBindings(options.bindings)
-	if err != nil {
-		return err
-	}
-	publicURL := options.publicURL
-	if publicURL == "" {
-		publicURL = "http://" + netip.AddrPortFrom(netip.MustParseAddr(bindings[0].Address), uint16(bindings[0].Port)).String()
-	}
-	desired := deployment.DesiredState{
-		SchemaVersion: deployment.SchemaVersion,
-		ProjectName:   options.project,
-		Channel:       options.channel,
-		ServerVersion: options.serverVersion,
-		Images:        deployment.Images{Server: options.serverImage, Postgres: options.postgresImage},
-		Platform:      options.platform,
-		PublicURL:     publicURL,
-		Bindings:      bindings,
-	}
-	if err := deployment.DefaultPolicy().ValidateDesired(desired); err != nil {
-		return err
-	}
-
-	for _, dir := range []string{global.configDir, global.stateDir} {
-		if err := os.MkdirAll(dir, 0o755); err != nil {
-			return fmt.Errorf("create %s: %w", dir, err)
-		}
-	}
-	store, err := state.Open(filepath.Join(global.stateDir, "supervisor.db"))
-	if err != nil {
-		return fmt.Errorf("%w (stop tilecast-supervisor.service before running init)", err)
-	}
-	defer store.Close()
-	if generation, err := store.Desired(); err == nil {
-		fmt.Fprintf(out, "Tilecast Managed is already initialized (deployment generation %d). Nothing was changed.\n", generation.Number)
-		return nil
-	} else if !errors.Is(err, state.ErrNotFound) {
-		return err
-	}
-
-	secretStore, err := secrets.Create(global.secretsDir())
-	if err != nil {
-		return err
-	}
-	defer secretStore.Close()
-
-	if !secretStore.Exists(secrets.PostgresPassword) {
-		// A new password cannot open a database that already exists. Refuse
-		// instead of creating a deployment that can never start.
-		engine, err := global.openEngine()
-		if err != nil {
-			return err
-		}
-		volume := options.project + "_postgres_data"
-		exists, err := engine.VolumeExists(cmd.Context(), volume)
-		engine.Close()
-		if err != nil {
-			return err
-		}
-		if exists {
-			return fmt.Errorf("the Docker volume %s already holds a Tilecast database, and no matching password is stored. Adopt the existing installation with tilecast-admin adopt, or restore the secret from its recovery copy", volume)
-		}
-	}
-	for _, name := range []string{secrets.PostgresPassword, secrets.PresentationNetworkKey} {
-		created, err := secretStore.Ensure(name, 32)
-		if err != nil {
-			return err
-		}
-		if created {
-			fmt.Fprintf(out, "Created protected secret %s.\n", filepath.Join(global.secretsDir(), name))
-		}
-	}
-	installation, _, err := store.Initialize("managed")
-	if err != nil {
-		return err
-	}
-	generation, err := store.PutDesired(desired, "initial installation")
-	if err != nil {
-		return err
-	}
-	fmt.Fprintf(out, "Initialized Tilecast Managed %s (deployment generation %d).\n", installation.ID, generation.Number)
-	fmt.Fprintln(out, "Start the service with: systemctl enable --now tilecast-supervisor.socket tilecast-supervisor.service")
-	return nil
-}
-
-func parseBindings(values []string) ([]deployment.Binding, error) {
-	if len(values) == 0 {
-		return nil, errors.New("at least one --bind address and port is required")
-	}
-	bindings := make([]deployment.Binding, 0, len(values))
-	for _, value := range values {
-		addressPort, err := netip.ParseAddrPort(strings.TrimSpace(value))
-		if err != nil {
-			return nil, fmt.Errorf("--bind %q must be ADDRESS:PORT, for example 192.168.1.10:8080 or [::1]:8080", value)
-		}
-		bindings = append(bindings, deployment.Binding{Address: addressPort.Addr().String(), Port: int(addressPort.Port())})
-	}
-	return bindings, nil
 }

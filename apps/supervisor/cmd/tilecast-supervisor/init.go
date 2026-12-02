@@ -1,0 +1,325 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/netip"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/spf13/cobra"
+
+	"github.com/tilecast/tilecast/apps/supervisor/internal/deployment"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/release"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/secrets"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/setupcode"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/state"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/supervisor"
+)
+
+type initOptions struct {
+	project   string
+	channel   string
+	version   string
+	platform  string
+	publicURL string
+	bindings  []string
+
+	// Development installs only. They name images directly instead of
+	// resolving a signed release, and the installation reports itself as
+	// unverified.
+	allowUnverified bool
+	serverImage     string
+	postgresImage   string
+
+	// A release repository other than the one compiled in, for testing a
+	// release before it is published. The root is the trust anchor.
+	trustRoot        string
+	trustMetadataURL string
+	trustTargetsURL  string
+}
+
+func initCommand(global *globalOptions) *cobra.Command {
+	options := &initOptions{}
+	command := &cobra.Command{
+		Use:   "init",
+		Short: "Provision the managed deployment on this host",
+		Long: `init records the installation, creates the protected deployment secrets,
+issues the first setup code, and stores the first desired deployment.
+
+It resolves the release from the signed Tilecast Managed release metadata
+(The Update Framework), and it verifies the Sigstore attestation of the
+Server image. It installs a release because the signed metadata lists it,
+never because a registry tag moved.
+
+init is idempotent. It never replaces an existing secret or deployment.
+The installer calls it.`,
+		Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			return initialize(cmd, global, options)
+		},
+	}
+	flags := command.Flags()
+	flags.StringVar(&options.project, "project", "tilecast", "Compose project name")
+	flags.StringVar(&options.channel, "channel", deployment.ChannelStable, "release channel: stable or beta")
+	flags.StringVar(&options.version, "version", "", "install this release instead of the newest release of the channel")
+	flags.StringVar(&options.platform, "platform", "", "image platform, linux/amd64 or linux/arm64 (default: the Docker Engine platform)")
+	flags.StringVar(&options.publicURL, "public-url", "", "address that browsers and Players use (default: first non-loopback binding, or first loopback binding)")
+	flags.StringSliceVar(&options.bindings, "bind", []string{"127.0.0.1:8080"}, "host address and port for the Server; repeat for more")
+	flags.BoolVar(&options.allowUnverified, "allow-unverified-images", false, "development only: use --server-image and --postgres-image without release verification")
+	flags.StringVar(&options.serverImage, "server-image", "", "development only: Server image pinned to a digest")
+	flags.StringVar(&options.postgresImage, "postgres-image", "", "development only: PostgreSQL image pinned to a digest")
+	flags.StringVar(&options.trustRoot, "trust-root", "", "TUF root.json of a release repository other than the built-in one")
+	flags.StringVar(&options.trustMetadataURL, "trust-metadata-url", "", "TUF metadata URL that goes with --trust-root")
+	flags.StringVar(&options.trustTargetsURL, "trust-targets-url", "", "TUF targets URL that goes with --trust-root")
+	for _, name := range []string{"allow-unverified-images", "server-image", "postgres-image", "trust-root", "trust-metadata-url", "trust-targets-url"} {
+		_ = flags.MarkHidden(name)
+	}
+	return command
+}
+
+func initialize(cmd *cobra.Command, global *globalOptions, options *initOptions) error {
+	out := cmd.OutOrStdout()
+	bindings, err := parseBindings(options.bindings)
+	if err != nil {
+		return err
+	}
+	publicURL := defaultPublicURL(options.publicURL, bindings)
+
+	for _, dir := range []string{global.configDir, global.stateDir} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return fmt.Errorf("create %s: %w", dir, err)
+		}
+	}
+	store, err := state.Open(filepath.Join(global.stateDir, "supervisor.db"))
+	if err != nil {
+		return fmt.Errorf("%w (stop tilecast-supervisor.service before running init)", err)
+	}
+	defer store.Close()
+	secretStore, err := secrets.Create(global.secretsDir())
+	if err != nil {
+		return err
+	}
+	defer secretStore.Close()
+
+	if generation, err := store.Desired(); err == nil {
+		fmt.Fprintf(out, "Tilecast Managed is already initialized (deployment generation %d). The deployment was not changed.\n", generation.Number)
+		return ensureSetupCode(out, secretStore)
+	} else if !errors.Is(err, state.ErrNotFound) {
+		return err
+	}
+
+	platform := options.platform
+	if platform == "" {
+		if platform, err = enginePlatform(cmd.Context(), global); err != nil {
+			return err
+		}
+	}
+	desired := deployment.DesiredState{
+		SchemaVersion: deployment.SchemaVersion,
+		ProjectName:   options.project,
+		Channel:       options.channel,
+		Platform:      platform,
+		PublicURL:     publicURL,
+		Bindings:      bindings,
+	}
+	if options.allowUnverified {
+		if options.serverImage == "" || options.postgresImage == "" || options.version == "" {
+			return errors.New("--allow-unverified-images needs --server-image, --postgres-image, and --version")
+		}
+		desired.ServerVersion = options.version
+		desired.Images = deployment.Images{Server: options.serverImage, Postgres: options.postgresImage}
+		fmt.Fprintln(cmd.ErrOrStderr(), "warning: these images are not verified against the signed release metadata. Use this only for development.")
+	} else {
+		if options.serverImage != "" || options.postgresImage != "" {
+			return errors.New("--server-image and --postgres-image need --allow-unverified-images; a normal installation resolves its images from the signed release metadata")
+		}
+		inventory, provenance, err := resolveRelease(cmd.Context(), global, options, platform)
+		if err != nil {
+			return err
+		}
+		desired.ServerVersion = inventory.Version
+		desired.Images = deployment.Images{Server: inventory.Server.Image, Postgres: inventory.Services.Postgres.Image}
+		desired.Release = deployment.ReleaseRecord{
+			Verified:     true,
+			Commit:       inventory.Commit,
+			ServerSigner: provenance.Signer,
+			VerifiedAt:   time.Now().UTC().Truncate(time.Second),
+		}
+		fmt.Fprintf(out, "Verified Tilecast %s (%s) from the signed release metadata.\n", inventory.Version, inventory.Channel)
+		fmt.Fprintf(out, "Verified the Server image attestation from %s.\n", provenance.Signer)
+	}
+	if err := deployment.DefaultPolicy().ValidateDesired(desired); err != nil {
+		return err
+	}
+
+	if !secretStore.Exists(secrets.PostgresPassword) {
+		// A new password cannot open a database that already exists. Refuse
+		// instead of creating a deployment that can never start.
+		engine, err := global.openEngine()
+		if err != nil {
+			return err
+		}
+		volume := options.project + "_postgres_data"
+		exists, err := engine.VolumeExists(cmd.Context(), volume)
+		engine.Close()
+		if err != nil {
+			return err
+		}
+		if exists {
+			return fmt.Errorf("the Docker volume %s already holds a Tilecast database, and no matching password is stored. Adopt the existing installation with tilecast-admin adopt, or restore the secret from its recovery copy", volume)
+		}
+	}
+	for _, name := range []string{secrets.PostgresPassword, secrets.PresentationNetworkKey} {
+		created, err := secretStore.Ensure(name, 32)
+		if err != nil {
+			return err
+		}
+		if created {
+			fmt.Fprintf(out, "Created protected secret %s.\n", filepath.Join(global.secretsDir(), name))
+		}
+	}
+	installation, _, err := store.Initialize("managed")
+	if err != nil {
+		return err
+	}
+	generation, err := store.PutDesired(desired, "initial installation")
+	if err != nil {
+		return err
+	}
+	fmt.Fprintf(out, "Initialized Tilecast Managed %s (deployment generation %d).\n", installation.ID, generation.Number)
+	return ensureSetupCode(out, secretStore)
+}
+
+// ensureSetupCode creates the first setup code when none exists and prints
+// it. The plaintext exists only in this output. An existing code is kept:
+// a rerun of the installer must not invalidate a code the administrator
+// already has.
+func ensureSetupCode(out io.Writer, store *secrets.Store) error {
+	now := time.Now()
+	code, err := setupcode.Ensure(store, now)
+	if err != nil {
+		return err
+	}
+	if code == "" {
+		fmt.Fprintln(out, "A setup code was issued earlier. To issue a new one, run: tilecast-admin setup-code")
+		return nil
+	}
+	fmt.Fprintf(out, "Setup code: %s\n", code)
+	fmt.Fprintf(out, "The setup code expires at %s. Tilecast does not store it.\n", now.Add(setupcode.TTL).Local().Format("2006-01-02 15:04 MST"))
+	return nil
+}
+
+// enginePlatform maps the Docker Engine architecture to an image platform.
+func enginePlatform(ctx context.Context, global *globalOptions) (string, error) {
+	engine, err := global.openEngine()
+	if err != nil {
+		return "", err
+	}
+	defer engine.Close()
+	info, err := engine.Info(ctx)
+	if err != nil {
+		return "", err
+	}
+	switch info.Architecture {
+	case "x86_64", "amd64":
+		return "linux/amd64", nil
+	case "aarch64", "arm64":
+		return "linux/arm64", nil
+	default:
+		return "", fmt.Errorf("the Docker Engine architecture %q is not supported", info.Architecture)
+	}
+}
+
+// resolveRelease returns the inventory that the signed metadata names and
+// the verified provenance of its Server image.
+func resolveRelease(ctx context.Context, global *globalOptions, options *initOptions, platform string) (release.Inventory, release.Provenance, error) {
+	repository, err := trustRepository(options)
+	if err != nil {
+		return release.Inventory{}, release.Provenance{}, err
+	}
+	releaseDir := filepath.Join(global.stateDir, "release")
+	if err := os.MkdirAll(releaseDir, 0o700); err != nil {
+		return release.Inventory{}, release.Provenance{}, err
+	}
+	client, err := release.NewClient(repository, filepath.Join(releaseDir, "tuf"), release.WithUserAgent("tilecast-supervisor/"+supervisor.Version))
+	if err != nil {
+		return release.Inventory{}, release.Provenance{}, err
+	}
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+	defer cancel()
+	session, err := client.Refresh(ctx)
+	if err != nil {
+		return release.Inventory{}, release.Provenance{}, err
+	}
+	inventory, err := session.Resolve(options.channel, options.version)
+	if err != nil {
+		return release.Inventory{}, release.Provenance{}, err
+	}
+	if inventory.Compatibility.DeploymentSchema != deployment.SchemaVersion {
+		return release.Inventory{}, release.Provenance{}, fmt.Errorf("Tilecast %s needs deployment schema %d; this Supervisor provides %d. Install the Supervisor of that release", inventory.Version, inventory.Compatibility.DeploymentSchema, deployment.SchemaVersion)
+	}
+	if inventory.Compatibility.SupervisorProtocol > state.ProtocolVersion {
+		return release.Inventory{}, release.Provenance{}, fmt.Errorf("Tilecast %s needs management protocol %d; this Supervisor provides %d. Install the Supervisor of that release", inventory.Version, inventory.Compatibility.SupervisorProtocol, state.ProtocolVersion)
+	}
+	if !inventory.Supports(platform) {
+		return release.Inventory{}, release.Provenance{}, fmt.Errorf("Tilecast %s is not available for %s", inventory.Version, platform)
+	}
+	verifier := release.NewImageVerifier(release.ServerImagePolicy(), release.OCIBundles{}, release.SigstorePublicGood(filepath.Join(releaseDir, "sigstore")))
+	provenance, err := verifier.VerifyForCommit(ctx, inventory.Server.Image, inventory.ServerCommit)
+	if err != nil {
+		return release.Inventory{}, release.Provenance{}, err
+	}
+	return inventory, provenance, nil
+}
+
+func trustRepository(options *initOptions) (release.Repository, error) {
+	if options.trustRoot == "" && options.trustMetadataURL == "" && options.trustTargetsURL == "" {
+		return release.EmbeddedRepository()
+	}
+	if options.trustRoot == "" || options.trustMetadataURL == "" || options.trustTargetsURL == "" {
+		return release.Repository{}, errors.New("--trust-root, --trust-metadata-url, and --trust-targets-url go together")
+	}
+	root, err := os.ReadFile(options.trustRoot)
+	if err != nil {
+		return release.Repository{}, err
+	}
+	if !json.Valid(root) {
+		return release.Repository{}, fmt.Errorf("%s is not a TUF root.json", options.trustRoot)
+	}
+	return release.Repository{MetadataURL: options.trustMetadataURL, TargetsURL: options.trustTargetsURL, Root: root}, nil
+}
+
+func parseBindings(values []string) ([]deployment.Binding, error) {
+	if len(values) == 0 {
+		return nil, errors.New("at least one --bind address is required")
+	}
+	bindings := make([]deployment.Binding, 0, len(values))
+	for _, value := range values {
+		addressPort, err := netip.ParseAddrPort(strings.TrimSpace(value))
+		if err != nil {
+			return nil, fmt.Errorf("--bind %q must be ADDRESS:PORT, for example 192.168.1.10:8080 or [::1]:8080", value)
+		}
+		bindings = append(bindings, deployment.Binding{Address: addressPort.Addr().String(), Port: int(addressPort.Port())})
+	}
+	return bindings, nil
+}
+
+func defaultPublicURL(explicit string, bindings []deployment.Binding) string {
+	if explicit != "" {
+		return explicit
+	}
+	binding := bindings[0]
+	for _, candidate := range bindings {
+		if !netip.MustParseAddr(candidate.Address).Unmap().IsLoopback() {
+			binding = candidate
+			break
+		}
+	}
+	return "http://" + netip.AddrPortFrom(netip.MustParseAddr(binding.Address), uint16(binding.Port)).String()
+}

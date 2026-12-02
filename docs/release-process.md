@@ -192,7 +192,7 @@ pending run for a group, so queue releases one at a time.
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `prepare`                    | Validates the tag. Checks that the commit is on `main`. Plans the release against the published releases. Resumes what a draft holds.                                     |
 | `*_ci`                       | Runs the Server shipping bundle: server, dashboard, container, browser, plugins, widgets, data sources, and CLI                                                           |
-| `server_image`               | Builds the Server image once and publishes only the immutable version tag.                                                                                                |
+| `server_image`               | Builds the Server image once and publishes only the immutable version tag. Pushes a Sigstore build provenance attestation for the digest to the registry.                 |
 | `edge`, `windows`, `android` | Build, sign, and attest each platform. They call the platform workflows. They upload Actions artifacts and publish nothing.                                               |
 | `assemble`                   | Applies the contract. Verifies every signature and artifact. Writes the inventory, checksums, and notes. Uploads to the draft. Downloads the draft and verifies it again. |
 | `publish`                    | Checks the ordering again. Publishes the draft. Resolves the aliases.                                                                                                     |
@@ -249,8 +249,9 @@ that finds nothing is tried again for a short time. A draft that shows an
 A reused platform is not rebuilt and not signed again. Its bytes stay as they
 are. An asset uploaded by an interrupted run is replaced only in a draft. The
 Server image resumes from the digest in the draft inventory, or from a version
-tag that an interrupted run published for the same commit. A version tag from
-any other commit stops the release. A version tag is immutable.
+tag that an interrupted run published for the same commit. In both cases the
+existing build attestation must verify for the digest and commit. A version
+tag is immutable.
 
 Dispatch with `publish` off to build and verify the draft without publishing.
 A later run with `publish` on resumes from that draft.
@@ -308,6 +309,32 @@ than it names or to name one version with two images.
 A resumed draft keeps a component it already built. A component that the draft
 does not hold is planned again. A Server that the draft recorded as built is
 resumed by its tag. One that was inherited is planned again.
+
+## Server image attestation
+
+`server-release.yml` attests each published Server digest with
+`actions/attest-build-provenance` and `push-to-registry`. The attestation is
+an OCI referrer of the digest in GHCR. Tilecast Managed installs a Server
+image only when this attestation verifies: the certificate must name
+`server-release.yml` on `main`, called by `release.yml`. The workflow signs
+only the digest that its build step produces in the current job. It checks
+that the version tag points to that digest before it signs. If a run stops
+after it pushes the image and before the attestation becomes available, a
+resume stops at verification. Investigate the unpublished tag and its
+provenance before dispatching another run. If the tag cannot be verified,
+choose a new version. Development images from `server-image.yml` are not
+attested.
+
+## Tilecast Managed packages
+
+`supervisor-release.yml` builds the `tilecast-supervisor` Debian packages,
+their SBOMs, and the stamped bootstrap installer, and attests each file. It
+is a building block that uploads Actions artifacts only. `release.yml` does
+not call it yet, and the contract does not list these files, because Tilecast
+Managed is not a released installation method. After a release,
+`scripts/release/managed_inventory.py` writes the TUF targets that the
+maintainers sign. See
+[`tilecast-managed-release-trust.md`](tilecast-managed-release-trust.md).
 
 ## Server image aliases
 

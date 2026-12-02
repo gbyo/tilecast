@@ -340,6 +340,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write
+      attestations: write
     uses: ./.github/workflows/server-release.yml
     with:
       stage: build
@@ -670,9 +672,13 @@ jobs:
   promote:
     needs: [prepare, publish]
     if: ${{ !cancelled() && needs.publish.outputs.published == 'true' && needs.publish.outputs.aliases != '[]' }}
+    # GitHub checks the permissions of every job in a called workflow, also
+    # the build job that this stage skips, so the grant matches server_image.
     permissions:
       contents: read
       packages: write
+      id-token: write
+      attestations: write
     uses: ./.github/workflows/server-release.yml
     with:
       stage: promote

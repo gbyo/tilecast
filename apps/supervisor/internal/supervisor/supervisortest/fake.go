@@ -18,6 +18,7 @@ import (
 	"github.com/tilecast/tilecast/apps/supervisor/internal/jobs"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/runtime"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/secrets"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/setupcode"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/state"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/supervisor"
 )
@@ -86,7 +87,12 @@ func (e *Engine) Apply(ctx context.Context, project *types.Project, progress run
 	return nil
 }
 
-func (e *Engine) Start(_ context.Context, _ *types.Project, services []string, _ runtime.Progress, _ time.Duration) error {
+func (e *Engine) Start(_ context.Context, project *types.Project, services []string, _ runtime.Progress, _ time.Duration) error {
+	for _, secret := range project.Secrets {
+		if secret.Environment != "" && project.Environment[secret.Environment] == "" {
+			return fmt.Errorf("start requires the environment-sourced secret %s", secret.Environment)
+		}
+	}
 	e.record("start " + strings.Join(services, ","))
 	return nil
 }
@@ -131,7 +137,10 @@ type Fixture struct {
 	Store      *state.Store
 	Engine     *Engine
 	Jobs       *jobs.Manager
+	Secrets    *secrets.Store
 	StateDir   string
+	// SetupCode is the code of the setup code secret the fixture created.
+	SetupCode string
 }
 
 // Desired returns a valid desired state.
@@ -147,6 +156,12 @@ func Desired() deployment.DesiredState {
 		},
 		PublicURL: "http://127.0.0.1:8080",
 		Bindings:  []deployment.Binding{{Address: "127.0.0.1", Port: 8080}},
+		Release: deployment.ReleaseRecord{
+			Verified:     true,
+			Commit:       strings.Repeat("0123456789", 4),
+			ServerSigner: "https://github.com/gbyo/tilecast/.github/workflows/server-release.yml@refs/heads/main",
+			VerifiedAt:   time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC),
+		},
 	}
 }
 
@@ -169,6 +184,13 @@ func New(t testing.TB) *Fixture {
 			t.Fatal(err)
 		}
 	}
+	code, document, err := setupcode.Issue(time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := secretStore.Put(secrets.SetupCode, document); err != nil {
+		t.Fatal(err)
+	}
 	if _, _, err := store.Initialize("managed"); err != nil {
 		t.Fatal(err)
 	}
@@ -188,13 +210,15 @@ func New(t testing.TB) *Fixture {
 		}
 		return nil
 	})
+	// Setup is required until a test says otherwise.
+	service.SetSetupStateProbe(func(context.Context, string) (bool, error) { return true, nil })
 	t.Cleanup(func() {
 		cancel()
 		manager.Wait()
 		store.Close()
 		secretStore.Close()
 	})
-	return &Fixture{Supervisor: service, Store: store, Engine: engine, Jobs: manager, StateDir: stateDir}
+	return &Fixture{Supervisor: service, Store: store, Engine: engine, Jobs: manager, Secrets: secretStore, StateDir: stateDir, SetupCode: code}
 }
 
 // WaitJob waits until the job finishes.
