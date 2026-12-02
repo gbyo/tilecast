@@ -5,7 +5,7 @@ publishedAt: 2026-11-16T14:36:51Z
 historical: true
 ---
 
-*From the release archive. Written retrospectively; the date above is the original GitHub release date (UTC). This is a historical record, not a recommendation to install an old version.*
+*From the release archive. Written retrospectively; the date above is the original GitHub release date (UTC).*
 
 Tilecast Edge has an experimental AirPlay receiver for individual screens. You can enable it for a screen with the Beta option in Studio. Hardware qualification was still open at this release.
 

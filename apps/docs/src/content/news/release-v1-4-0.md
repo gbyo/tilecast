@@ -5,7 +5,7 @@ publishedAt: 2026-11-18T20:23:46Z
 historical: true
 ---
 
-*From the release archive. Written retrospectively; the date above is the original GitHub release date (UTC). This is a historical record, not a recommendation to install an old version.*
+*From the release archive. Written retrospectively; the date above is the original GitHub release date (UTC).*
 
 We've fixed the black flash that could appear between playlist items on Tilecast Edge. The Player can now move between items without briefly showing a black background during the transition.
 

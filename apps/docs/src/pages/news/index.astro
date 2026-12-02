@@ -10,7 +10,7 @@ const posts = await getNewsPosts();
     <p>{newsDescription}</p>
     <a href="/rss.xml">Subscribe via RSS</a>
   </div>
-  <p>Release archive entries were written retrospectively and are ordered by their original release or milestone dates.</p>
+  <p>Archive entries were written retrospectively and are ordered by their original release or milestone dates. For individual pre-1.0 releases, see the <a href="https://github.com/gbyo/tilecast/releases">GitHub release archive</a>.</p>
   <ul class="news-list" role="list">
     {posts.map(({ id, data }) => (
       <li>

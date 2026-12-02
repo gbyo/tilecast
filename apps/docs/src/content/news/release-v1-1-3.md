@@ -5,7 +5,7 @@ publishedAt: 2026-11-13T14:43:21Z
 historical: true
 ---
 
-*From the release archive. Written retrospectively; the date above is the original GitHub release date (UTC). This is a historical record, not a recommendation to install an old version.*
+*From the release archive. Written retrospectively; the date above is the original GitHub release date (UTC).*
 
 Watch Live now negotiates H.264 streaming profiles, with an MJPEG fallback. Edge has its own encoder path. Studio can also preview YouTube Widgets again.
 

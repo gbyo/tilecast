@@ -11,6 +11,6 @@ Tilecast has a native Windows Player host for x64 and ARM64. It uses the same Pl
 
 Windows supplies the operating system integration and the renderer host. Pairing, content preparation, updates, commands, telemetry, and recovery remain shared. This also means Studio and the release system can manage Windows as another Player platform.
 
-This is the implementation milestone ahead of the first coordinated beta. Windows download packages are included in [Tilecast 0.26.0-beta.3](../release-v0-26-0-beta-3/).
+This is the implementation milestone ahead of the first coordinated beta. Windows download packages are included in [Tilecast 0.26.0-beta.3](https://github.com/gbyo/tilecast/releases/tag/v0.26.0-beta.3).
 
 [Original development record](https://github.com/gbyo/tilecast/pull/1305).
