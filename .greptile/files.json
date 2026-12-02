@@ -1,0 +1,8 @@
+{
+  "files": [
+    {
+      "path": "REVIEW.md",
+      "description": "Tilecast pull request review guide: apply the relevant regression checks and follow the affected contracts and downstream consumers."
+    }
+  ]
+}

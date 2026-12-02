@@ -1,3 +1,4 @@
+import { newUuid } from "../lib/uuid";
 import {
   useInfiniteQuery,
   useMutation,
@@ -118,8 +119,8 @@ class AnnouncementDraftChangedError extends Error {}
 
 function buildAnnouncementTemplate(draft: LayoutDocument) {
   const document = structuredClone(draft);
-  const accentId = crypto.randomUUID();
-  const headlineId = crypto.randomUUID();
+  const accentId = newUuid();
+  const headlineId = newUuid();
   document.placements.push(
     {
       id: accentId,
@@ -332,14 +333,18 @@ export function formatLayoutUpdatedAt(
 }
 
 export function LayoutsPage() {
-  const { t } = useTranslation(["layouts", "common"]);
+  const { t } = useTranslation(["layouts", "common", "schedules"]);
   const formatLocale = useFormatLocale();
   const auth = useAuth();
   const csrf = auth.status?.csrfToken ?? "";
   const canManage = hasCapability(auth.status, "layout.edit");
+  const canSchedule =
+    hasCapability(auth.status, "schedule.read") &&
+    hasCapability(auth.status, "schedule.edit");
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
+  const { t: tScreens } = useTranslation("screens");
   const [search, setSearch] = useState("");
   const [orientation, setOrientation] =
     useState<LayoutLibraryOrientationFilter>("all");
@@ -599,6 +604,20 @@ export function LayoutsPage() {
         onSelect: () => void navigate(`/layouts/${layout.id}`),
       },
     ];
+    if (
+      layout.publishedRevision &&
+      hasCapability(auth.status, "screen.manage")
+    ) {
+      primary.push({
+        id: "assign-content",
+        label: tScreens("grid.assignContent"),
+        icon: "screens",
+        onSelect: () =>
+          void navigate(
+            `/screens/bulk?layout=${encodeURIComponent(layout.id)}`,
+          ),
+      });
+    }
     const danger: StudioAction[] = [];
     if (canManage) {
       primary.push(
@@ -626,7 +645,21 @@ export function LayoutsPage() {
         onSelect: () => setPendingDelete(layout),
       });
     }
-    return [{ actions: primary }, { actions: danger }];
+    const scheduling: StudioAction[] =
+      canSchedule && layout.publishedRevision
+        ? [
+            {
+              id: "schedule",
+              label: t("schedules:page.create"),
+              icon: "schedules",
+              onSelect: () =>
+                void navigate(
+                  `/schedules/new?layout=${encodeURIComponent(layout.id)}`,
+                ),
+            },
+          ]
+        : [];
+    return [{ actions: primary }, { actions: scheduling }, { actions: danger }];
   };
 
   return (
@@ -1067,6 +1100,7 @@ export function LayoutsPage() {
                 onKeyDown={(event) => {
                   if (
                     event.key === "Enter" &&
+                    !event.nativeEvent.isComposing &&
                     !rename.isPending &&
                     renaming &&
                     renameName.trim() &&

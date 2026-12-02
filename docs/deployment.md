@@ -119,6 +119,18 @@ A complete backup requires:
 - `/data/media/originals`.
 - `/data/media/variants` and `/data/media/thumbnails` (or time to regenerate them in a future recovery tool).
 - deployment configuration, excluding copied secrets from documentation or source control.
+- the original Player artifact, manifest, and detached signature for each direct release upload, stored separately.
+
+Manual and scheduled Tilecast archives omit Player update files. The automatic
+pre-restore archive also includes verified direct uploads. Provider-backed
+releases are not included. Restore reconciles each release against its archived
+artifact path, size, and SHA-256 digest. Download missing provider-backed
+artifacts again. Upload the original three signed files for each missing direct
+release to restore its existing record and deployment references.
+
+Backup format version 2 requires this reconciliation. Older servers reject
+version 2 archives. Servers that support version 2 can still restore version 1
+archives.
 
 Also preserve the external `TILECAST_PRESENTATION_NETWORK_KEY` separately when
 Presentation Networks are in use. It is not stored in Tilecast backups. A

@@ -1171,7 +1171,7 @@
     "loading": "Chargement des sauvegardes…",
     "loadError": "Les sauvegardes n'ont pas pu être chargées.",
     "title": "Sauvegardes d'installation",
-    "description": "Les sauvegardes complètes incluent la base de données, les fichiers multimédias, les vignettes, les variantes et les mises à jour du lecteur en cache.",
+    "description": "Les sauvegardes ordinaires incluent la base de données, les fichiers multimédias, les vignettes et les variantes, mais pas les fichiers de mise à jour du lecteur. Les versions du fournisseur peuvent être téléchargées à nouveau. Avant la restauration, conservez le fichier original du lecteur, le manifeste et la signature des versions importées directement : vous devrez les réimporter s’ils manquent. Les sauvegardes avant restauration conservent aussi les imports directs vérifiés.",
     "queuing": "Faire la queue…",
     "create": "Créer une sauvegarde",
     "lastSuccessful": "Dernière sauvegarde réussie :",

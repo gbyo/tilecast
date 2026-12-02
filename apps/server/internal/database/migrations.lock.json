@@ -820,5 +820,17 @@
     "file": "00138_mosaic.sql",
     "owner": "core",
     "sha256": "be81606ba3df90e575f5b8d5a3ae0633eb6688abaa8c7c1d170911b55161fe64"
+  },
+  {
+    "version": 139,
+    "file": "00139_schedule_location_targets.sql",
+    "owner": "core",
+    "sha256": "6362cd756b8cc6dddf27004b83755e13acd8e033aaf9f64c3d4d39a4bf0bcf5f"
+  },
+  {
+    "version": 140,
+    "file": "00140_preview_capture_trigger.sql",
+    "owner": "core",
+    "sha256": "6bd9ffb1288fcc739c806ca7b7ffc857ef1e4e323f74c6c4526b5713f66ad71c"
   }
 ]

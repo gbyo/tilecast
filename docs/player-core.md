@@ -101,7 +101,11 @@ shared Player crate. Edge retains temporary repository reexports for its callers
 
 CAS trusts bytes only after size and SHA-256 verification. Preserve immutable
 objects, partial downloads, resume, pins, eviction, limits, corruption detection,
-and crash reconciliation. Define `SpaceProbe::available_bytes(path)` in CAS.
+and crash reconciliation. Before Core downloads required media and Widget
+bundles, it rejects different sizes for the same digest. Claims with the same
+digest and size share one download.
+
+Define `SpaceProbe::available_bytes(path)` in CAS.
 Edge supplies statvfs. Audit secure object opening on each host. A portable
 adapter must preserve link and regular-file checks.
 The shared CAS is implemented in `crates/player-cas`. Linux free-space providers
@@ -157,7 +161,8 @@ the 30-minute session limit, and the identity check before pairing starts.
 Each host draws the session state and supplies the relay address.
 Core owns binding-scoped offline manifest reads, stale pending retirement,
 active-hours and disabled gates, pending grace and trial deadlines, evidence
-requirements for promotion, and verified pin lifetime. Core tests check that
+requirements for promotion, and verified pin lifetime. A future persisted pending
+timestamp after a backward clock correction expires the grace. Core tests check that
 acceptance alone cannot promote a manifest, a changed target cannot become
 active, and a changed binding resets trial state. Core drives offline activation
 ordering and wake timers. Hosts project Runtime documents and supply opaque
@@ -181,7 +186,8 @@ the binding and the pending digest.
 2. Core promotes the manifest only when the current renderer accepted exactly
    that activation and reported content evidence for it.
 3. A trial fails if the renderer refuses the whole activation, no accepted
-   content evidence arrives in 30 seconds, or promotion fails at the trial
+   content evidence arrives in 30 seconds of monotonic elapsed time (independent
+   of wall-clock corrections), or promotion fails at the trial
    deadline (reason `promotion_failed`). A host also fails a trial when it
    cannot issue the activation. A pending manifest with unavailable content
    or unsupported requirements does not block the committed presentation.
