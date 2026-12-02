@@ -128,6 +128,33 @@ describe("useNativeQrScanner", () => {
     expect(scanned).toMatchObject({ outcome: "scanned" });
   });
 
+  it("listens before acknowledgement and reserves the pending scan", async () => {
+    let acknowledge!: (reply: unknown) => void;
+    const reply = new Promise((resolve) => {
+      acknowledge = resolve;
+    });
+    const host = installNativeHost({
+      capabilities: { systemQrScanner: true },
+      replies: { "system/scan-qr": () => reply },
+    });
+    const { result } = renderHook(() => useNativeQrScanner(), { wrapper });
+    await waitFor(() => expect(host.ofType("frontend/ready")).toHaveLength(1));
+
+    await act(async () => {
+      const first = result.current();
+      await expect(result.current()).resolves.toBeNull();
+      expect(host.ofType("system/scan-qr")).toHaveLength(1);
+      const payload = {
+        requestId: host.ofType("system/scan-qr")[0]?.requestId,
+        outcome: "cancelled",
+      };
+      expect(host.deliver("system/qr-scan-result", payload)).toBe(true);
+      await expect(first).resolves.toEqual(payload);
+      expect(host.deliver("system/qr-scan-result", payload)).toBe(false);
+      acknowledge({ version: 1, ok: true, payload: {} });
+    });
+  });
+
   it("resolves cancellation cleanly", async () => {
     const host = installNativeHost({
       capabilities: { systemQrScanner: true },
@@ -172,8 +199,13 @@ describe("useNativeQrScanner", () => {
   });
 
   it("resolves null instead of hanging when unmounted mid-scan", async () => {
+    let acknowledge!: (reply: unknown) => void;
+    const reply = new Promise((resolve) => {
+      acknowledge = resolve;
+    });
     const host = installNativeHost({
       capabilities: { systemQrScanner: true },
+      replies: { "system/scan-qr": () => reply },
     });
     const { result, unmount } = renderHook(() => useNativeQrScanner(), {
       wrapper,
@@ -190,6 +222,7 @@ describe("useNativeQrScanner", () => {
       );
       unmount();
       await pending;
+      acknowledge({ version: 1, ok: true, payload: {} });
     });
 
     expect(settled).toBe(true);

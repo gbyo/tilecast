@@ -15,6 +15,7 @@ import UniformTypeIdentifiers
 /// Studio web view is never rebuilt or moved by a picker or a sheet.
 private struct MediaIntakeFlow: ViewModifier {
     let coordinator: MediaIntakeCoordinator
+    let context: NativeBridgeProtocol.Context
 
     private enum Source { case photos, files }
 
@@ -23,13 +24,28 @@ private struct MediaIntakeFlow: ViewModifier {
     @State private var showingPhotos = false
     @State private var showingFiles = false
     @State private var photoSelection: [PhotosPickerItem] = []
+    @State private var pickerRequestID: String?
+
+    private var ownsRequest: Bool { coordinator.requestContext == context }
+    private var ownsPicker: Bool {
+        ownsRequest && coordinator.phase == .choosing && pickerRequestID == coordinator.request?.requestID
+    }
 
     private var allowsMultiple: Bool { coordinator.request?.allowsMultiple ?? true }
 
     func body(content: Content) -> some View {
         content
             .onChange(of: coordinator.phase) { _, phase in
-                if phase == .choosing { choosingSource = true }
+                if phase == .choosing, ownsRequest {
+                    pickerRequestID = coordinator.request?.requestID
+                    choosingSource = true
+                } else if phase == .idle {
+                    pickerRequestID = nil
+                    choosingSource = false
+                    showingPhotos = false
+                    showingFiles = false
+                    chosenSource = nil
+                }
             }
             .confirmationDialog("Add Media", isPresented: $choosingSource, titleVisibility: .visible) {
                 Button("Photo Library") { chosenSource = .photos }
@@ -39,7 +55,7 @@ private struct MediaIntakeFlow: ViewModifier {
                 Button("Cancel", role: .cancel) {}
             }
             .onChange(of: choosingSource) { _, isShowing in
-                guard !isShowing else { return }
+                guard !isShowing, ownsPicker else { return }
                 let source = chosenSource
                 chosenSource = nil
                 guard let source else {
@@ -54,8 +70,10 @@ private struct MediaIntakeFlow: ViewModifier {
                 }
                 #endif
                 // A picker cannot present while the dialog is still leaving.
+                let requestID = pickerRequestID
                 Task {
                     try? await Task.sleep(for: .milliseconds(350))
+                    guard ownsPicker, pickerRequestID == requestID else { return }
                     switch source {
                     case .photos: showingPhotos = true
                     case .files: showingFiles = true
@@ -71,10 +89,12 @@ private struct MediaIntakeFlow: ViewModifier {
                 preferredItemEncoding: .compatible
             )
             .onChange(of: showingPhotos) { _, isShowing in
-                guard !isShowing else { return }
+                guard !isShowing, ownsPicker else { return }
                 // The selection and the dismissal arrive together.
+                let requestID = pickerRequestID
                 Task {
                     await Task.yield()
+                    guard ownsPicker, pickerRequestID == requestID else { return }
                     let selection = photoSelection
                     photoSelection = []
                     if selection.isEmpty {
@@ -89,16 +109,17 @@ private struct MediaIntakeFlow: ViewModifier {
                 allowedContentTypes: fileTypes,
                 allowsMultipleSelection: allowsMultiple,
                 onCompletion: { result in
+                    guard ownsPicker else { return }
                     switch result {
                     case .success(let urls): coordinator.startTransfer(urls.map { FileImportSource(url: $0) })
                     case .failure: coordinator.pickerFailed()
                     }
                 },
-                onCancellation: { coordinator.pickerCancelled() }
+                onCancellation: { if ownsPicker { coordinator.pickerCancelled() } }
             )
             .sheet(isPresented: Binding(
-                get: { coordinator.phase == .transferring || coordinator.phase == .finished },
-                set: { if !$0 { coordinator.dismiss() } }
+                get: { ownsRequest && (coordinator.phase == .transferring || coordinator.phase == .finished) },
+                set: { if !$0, ownsRequest { coordinator.dismiss() } }
             )) {
                 MediaIntakeProgressView(coordinator: coordinator)
             }
@@ -117,7 +138,7 @@ private struct MediaIntakeFlow: ViewModifier {
 
 extension View {
     /// Adds native media intake: source choice, system pickers, and progress.
-    func mediaIntake(_ coordinator: MediaIntakeCoordinator) -> some View {
-        modifier(MediaIntakeFlow(coordinator: coordinator))
+    func mediaIntake(_ coordinator: MediaIntakeCoordinator, context: NativeBridgeProtocol.Context = .main) -> some View {
+        modifier(MediaIntakeFlow(coordinator: coordinator, context: context))
     }
 }

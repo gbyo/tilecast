@@ -184,5 +184,6 @@ pub fn layout(root: &Path) -> crate::install::Layout {
         modules_load_dir: root.join("modules-load"),
         user_unit_dir: root.join("etc-systemd-user"),
         key_override: root.join("no-key-override"),
+        desktop_config: root.join("desktop-session.conf"),
     }
 }

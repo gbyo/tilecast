@@ -4,7 +4,7 @@ This document is the implementation ledger for Tilecast Edge 1. It records what 
 
 **Historical milestone snapshot (2026-09-29):** M1–M10 were merged; M11 remote-web software had merged, but physical qualification and production rollout were not complete at that checkpoint. The milestone table below records **September 29**, not today's release status.
 
-**Release and field status (2026-10-08):** Edge has published preview releases through `edge-v0.2.1-preview.1`. The [0.2.1 reliability review](tilecast-edge-sandbox-review.md) records hardware field problems and hardening. Preview releases and field tests are **not** general hardware-class or production qualification; the review requires verification on each deployment class. Check release notes, installed version, and device-specific qualification before migrating a production screen.
+**Production status (2026-11-30):** The maintainer confirmed sustained school production use. Edge is now a supported production Linux Player for the dedicated direct-display reference profile (Debian 13, Intel i915 DRM/KMS, HDMI). M12 rollout is underway; M11 remains open for additional hardware, optional features and controlled acceptance cases. The [qualification ledger](tilecast-edge-qualification.md) defines the scope and evidence. The [October 0.2.1 reliability review](tilecast-edge-sandbox-review.md) remains a historical record of early release problems and hardening. Use a supported signed Stable release and pilot each hardware class before fleet migration.
 
 Read in this order:
 
@@ -82,7 +82,7 @@ It reports proof of play, playback failures and bounded telemetry with the Activ
 
 It runs the display control, Presentation Network, idle inhibitor and legacy Noise Meter software (M9, §9), now inactive. It installs signed `edge` Player releases from a Studio deployment, keeps each new release provisional until it confirms, and rolls back a candidate that does not confirm (M10, §10).
 
-Do not migrate a production screen before physical qualification of its hardware class (M11).
+Use the [production qualification decision](tilecast-edge-qualification.md) and pilot the intended hardware and content before migrating a production fleet.
 
 ## 2. Invariants
 
@@ -155,19 +155,26 @@ Remaining M11 work and M12 use the same three headings in the pull request descr
 | `apps/edge/ci/e2e_server.py`                                          | Real server pairing, legacy import, identity gate, heartbeat, configuration, commands, fresh-installation pairing, revocation.                                                                                                                                                                                                                    |
 | `apps/edge/ci/run-e2e-server.sh` (in `tilecast-edge-e2e`)             | The same plus uploaded image and video, a Layout, offline restart, and two Edge players in one synchronized group, with the real WPE renderer.                                                                                                                                                                                                    |
 | `apps/edge/renderer-wpe/ci/run-conformance.sh`                        | Player Runtime conformance fixtures under WPE WebKit headless.                                                                                                                                                                                                                                                                                    |
-| `packages/player-runtime/conformance/compare.mjs`                     | Electron against WPE: semantic state, evidence and screenshots.                                                                                                                                                                                                                                                                                   |
+| `packages/player-runtime/conformance/compare.mjs`                     | Optional historical comparison: Electron against WPE, including semantic state, evidence and screenshots.                                                                                                                                                                                                                                                                                   |
 | `cd apps/edge && cargo test -p tilecast-edge-migrate`                 | Release verification and install, settlement rules, and the crash matrix: every durable transition, with and without a reboot.                                                                                                                                                                                                                    |
 | `apps/edge/ci/run-migrate-e2e.sh` (in `tilecast-edge-migrate-e2e`)    | The migrator under systemd with a real server and a lingering kiosk account: install, import failure, a crash, a power loss during settlement, acceptance. Then the M10 updates (`ci/update_e2e.py`): a resumed download and a confirmed update, a power loss while provisional, a broken candidate.                                              |
 | `cd apps/edge && cargo test -p edge-release -p tilecast-edge-update`  | Envelope, archive and installed-tree verification; the helper's state machine with every crash point, with and without a power loss; the guard's restart and failure rules.                                                                                                                                                                       |
 | `cd apps/edge && cargo test -p tilecastd --test updates`              | The update coordinator against a fake server and helper: every job state across a restart, resume, bad signature or digest, wrong family or architecture, confirmation rules, reports.                                                                                                                                                            |
 | `cd apps/edge && cargo test -p tilecastd --test activity_parity`      | Edge's session tracker against the Electron player's events for every scenario in `packages/api-schema/activity/player-parity.json`.                                                                                                                                                                                                              |
 | `npm test --workspace @tilecast/player-activity`                      | The TypeScript side of the same file (`parity.test.ts`).                                                                                                                                                                                                                                                                                          |
-| `apps/edge/ci/run-activity-parity.sh` (in `tilecast-edge-parity`)     | The real Electron player and Edge side by side on one real server: a loop, a takeover, a server outage; the same proof-of-play sessions, outage flush and compliance.                                                                                                                                                                             |
+| `apps/edge/ci/run-activity-parity.sh --edge-only` (in `tilecast-edge-e2e`)     | Edge on a real server: a loop, a takeover, a server outage; check the expected proof-of-play sessions, durations, outage flush and compliance.                                                                                                                                                                             |
 | `.github/workflows/edge-release.yml`                                  | Builds, signs and packages a release, and rebuilds it to compare every file digest. The coordinated release (`release.yml`) calls it for each architecture and publishes nothing from it. The `channel` input goes into the signed envelope: `beta` for a GitHub pre-release, `stable` otherwise. See [`release-process.md`](release-process.md). |
 | `cd apps/edge && cargo test -p tilecastd --test presentation_network` | The Presentation Network client against the real `tilecast-networkd` script with a fake `nmcli`.                                                                                                                                                                                                                                                  |
 | `apps/edge/ci/run-kernel-cec.sh` (Linux host with sudo)               | The HDMI-CEC provider against vivid and `cec-follower`, with a `cec-ctl` reference.                                                                                                                                                                                                                                                               |
 | `apps/edge/session-bridge` (`ctest`)                                  | The session bridge's frames against the IPC fixtures.                                                                                                                                                                                                                                                                                             |
-| `.github/workflows/ci-edge.yml`                                       | All of the above on every Edge pull request, for any base branch.                                                                                                                                                                                                                                                                                 |
+| `.github/workflows/ci-edge.yml`                                       | Selected automated Edge checks on pull requests against any base branch.                                                                                                                                                                                                                                                                                 |
+
+Edge CI now runs WPE conformance and the real-server proof-of-play scenario
+without launching Electron. For the historical two-player Activity comparison,
+run `apps/edge/ci/run-activity-parity.sh` without arguments in
+`tilecast-edge-parity`. The dedicated Legacy Linux validation and release
+contract, shared Activity fixtures, Legacy import and migration/rollback
+checks remain in place until the migration period ends.
 
 An IPC protocol change needs fixtures in `packages/edge-protocol/fixtures` and tests on the Rust and C sides.
 
@@ -234,10 +241,10 @@ Watch Live reuses the same live-stream protocol as the other players. While Stud
 | Scenario                                        | Expected                                                                                         | Test                                                                             |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
 | Loop, takeover, schedule, safe mode, errors     | Edge emits the Electron player's events                                                          | `tests/activity_parity.rs`; `parity.test.ts`                                     |
-| Server outage                                   | Proof of play is queued and delivered once when the server returns                               | `proof_of_play_is_queued_through_an_outage_and_sent_once`; side-by-side parity   |
+| Server outage                                   | Proof of play is queued and delivered once when the server returns                               | `proof_of_play_is_queued_through_an_outage_and_sent_once`; real-server Edge Activity   |
 | Crash with open sessions                        | Closed as `player_restart` at the next start                                                     | `sessions_open_at_a_crash_are_closed_as_player_restart_at_the_next_start`        |
 | Outage longer than the bound                    | The newest 500 events are kept and the drop is reported                                          | `a_long_outage_keeps_the_newest_500_events_and_reports_the_dropped_count`        |
-| The real Electron player and Edge on one server | The same root and item sessions, endings, outage flush and compliance                            | `ci/run-activity-parity.sh`                                                      |
+| Edge on a real server                           | Expected root and item sessions, endings, outage flush and compliance                           | `ci/run-activity-parity.sh --edge-only`                                         |
 | Studio preview lease                            | A renderer JPEG within 960×540 and 500 KiB reaches Studio                                        | `a_studio_preview_lease_uploads_the_renderer_capture`; real-server e2e `preview` |
 | Studio Watch Live lease                         | Bounded TCLS frames reach Studio's MJPEG endpoint while the lease is held, and stop when it ends | `tests/playback.rs` Watch Live scenarios; real-server e2e `live`                 |
 
@@ -317,7 +324,11 @@ M11 is not complete until the physical-device ledger records the reference hardw
 - the first real signed Edge release, update, power loss while provisional, and rollback with a real disk and power supply;
 - a long-running mixed-content soak that exercises native content, Layouts, Widgets, Website/YouTube, network loss/recovery and renderer/helper restarts.
 
-Until those results are recorded, Edge remains unqualified for production screens and M12 does not start.
+These are the remaining full M11 acceptance and expansion goals. The
+[2026-11-30 production decision](tilecast-edge-qualification.md) accepts
+field evidence for the direct-display reference profile; M12 rollout has
+begun. Unrecorded results remain open and do not qualify additional
+hardware or features.
 
 ### 11.1 Edge 0.2.1 hardening and the two release flows
 

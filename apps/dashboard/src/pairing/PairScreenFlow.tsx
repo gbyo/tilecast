@@ -14,6 +14,7 @@ import { Button } from "../components/ui/button";
 import { Separator } from "../components/ui/separator";
 import { toast } from "../components/ui/toast";
 import { screenKeys, screenQueries } from "../data/screens";
+import { EdgeInstallGuidance } from "../screens/EdgeInstallGuidance";
 import { apiErrorMessage } from "../i18n";
 import { useNativeHaptic } from "../native-host/useNativeSystem";
 import {
@@ -461,6 +462,7 @@ export function PairScreenFlow({
         error={codeError}
         autoFocus
       />
+      {!initialCode && !requestId && <EdgeInstallGuidance />}
       <div className="flex flex-wrap items-center justify-end gap-2">
         <Button type="button" variant="outline" onClick={onClose}>
           {t("common:actions.cancel")}

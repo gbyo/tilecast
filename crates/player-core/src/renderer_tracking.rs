@@ -60,7 +60,7 @@ struct LayoutEvidence {
 
 impl LayoutEvidence {
     fn proven(&self) -> bool {
-        (self.shown || !self.rendered.is_empty()) && self.owed.is_subset(&self.rendered)
+        self.shown && self.owed.is_subset(&self.rendered)
     }
 }
 
@@ -181,6 +181,13 @@ impl RendererTracker {
                 && layout.owed.len() < MAX_LAYOUT_ZONES
             {
                 layout.owed.insert(zone.as_str().to_owned());
+                // An out-of-order declaration can invalidate provisional
+                // content proof. Never latch a canvas-only proof forever.
+                if !layout.proven()
+                    && let Some(item) = &report.item_id
+                {
+                    self.content_items.remove(item.as_str());
+                }
             }
             return decision;
         }
@@ -209,7 +216,7 @@ impl RendererTracker {
             self.current_item = Some((item.as_str().to_owned(), now));
         }
         self.meaningful = true;
-        self.content_progress |= content;
+        self.content_progress |= content && expectation != Expectation::Layout;
         if content
             && self.content_items.len() < 256
             && let Some(item) = &report.item_id
@@ -255,7 +262,7 @@ impl RendererTracker {
         self.meaningful
     }
     pub fn content_progress(&self) -> bool {
-        self.content_progress
+        self.content_progress || self.layouts.values().any(LayoutEvidence::proven)
     }
     pub fn content_items(&self) -> &BTreeSet<String> {
         &self.content_items
@@ -324,6 +331,20 @@ mod tests {
         // A Layout with no declared zones is proven by its canvas.
         tracker.activate(reference(1));
         send(&mut tracker, ProgressEvidence::LayoutShown, None);
+        assert!(tracker.content_progress());
+
+        // A zone may report during preroll. It does not prove a canvas that
+        // has not yet been shown. A late declaration invalidates provisional
+        // proof without losing evidence from unrelated items.
+        tracker.activate(reference(1));
+        send(&mut tracker, ProgressEvidence::LayoutZoneRendered, Some("clock"));
+        assert!(!tracker.content_progress());
+        send(&mut tracker, ProgressEvidence::LayoutShown, None);
+        assert!(tracker.content_progress());
+        send(&mut tracker, ProgressEvidence::LayoutZoneDeclared, Some("promo"));
+        assert!(!tracker.content_progress());
+        assert!(!tracker.content_items().contains("layout"));
+        send(&mut tracker, ProgressEvidence::LayoutZoneRendered, Some("promo"));
         assert!(tracker.content_progress());
     }
 

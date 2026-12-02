@@ -15,7 +15,7 @@ Tilecast doesn't require Cloudflare. Any reverse proxy that serves HTTPS and for
 
 - A Cloudflare account.
 - A domain name that you add to Cloudflare. A tunnel hostname is a name under a domain you control, such as `signage` under `example.org`. If you don't have a domain, register one first.
-- Tilecast Server's files on the host, with `deploy/docker/.env` created and a PostgreSQL password set. These are steps 1 and 2 of [Start Tilecast Server](../../installation/#start-tilecast-server). Stop before you start the containers; this guide starts them.
+- Tilecast Server's files on the host. Use the [installer](../../installation/#start-tilecast-server) with your planned HTTPS hostname (the Server starts on loopback), or follow the manual installation steps to create the Compose and environment files before starting the services.
 - A host that stays on. See [Choose where to run Tilecast Server](../choose-a-server/).
 
 ## Create the tunnel and hostname
@@ -37,11 +37,12 @@ Don't run the Docker command that Cloudflare shows. Tilecast's Compose file alre
 
 ## Set the Tilecast values
 
-Open `deploy/docker/.env` and set these three values. Keep the token private, and don't commit this file.
+Open the `.env` file beside `compose.yml` (in `~/tilecast` for installer deployments or `deploy/docker` for repository checkouts) and set these values. Keep the token private, and don't commit this file.
 
-```dotenv title="deploy/docker/.env"
+```dotenv title=".env"
 TILECAST_PUBLIC_URL=https://signage.example.org
 TILECAST_COOKIE_SECURE=true
+TILECAST_BIND_ADDRESS=127.0.0.1
 CLOUDFLARE_TUNNEL_TOKEN=paste-the-tunnel-token-here
 ```
 
@@ -49,16 +50,16 @@ CLOUDFLARE_TUNNEL_TOKEN=paste-the-tunnel-token-here
 
 ## Start Tilecast with the tunnel
 
-Run the Compose file with the `tunnel` profile. This starts PostgreSQL, Tilecast Server, and the tunnel container.
+Change to the directory containing `compose.yml` and `.env`. Run Compose with the `tunnel` profile. This starts PostgreSQL, Tilecast Server, and the tunnel container.
 
-```sh title="Repository root · Start Tilecast with the tunnel"
-docker compose --env-file deploy/docker/.env -f deploy/docker/compose.yml --profile tunnel pull
-docker compose --env-file deploy/docker/.env -f deploy/docker/compose.yml --profile tunnel up -d
+```sh title="Start Tilecast with the tunnel"
+docker compose --profile tunnel pull
+docker compose --profile tunnel up -d
 ```
 
 The tunnel container starts after the server reports ready. In Cloudflare's **Tunnels** page, the tunnel's status changes to healthy once it connects.
 
-The profile runs the Cloudflare `cloudflared` image with `--no-autoupdate`. Compose still publishes the server's port 8080 on the host. If nothing on your local network should use it, block it with the host firewall.
+The profile runs the Cloudflare `cloudflared` image with `--no-autoupdate`. With the loopback binding above, the published HTTP port is reachable only on the host; the tunnel contacts the server on the private Compose network.
 
 ## Verify the tunnel
 

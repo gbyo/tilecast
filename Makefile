@@ -1,4 +1,4 @@
-.PHONY: android-build android-check bootstrap build check data-sources-check doctor generate generated-check gofmt-check plugins-check plugins-generate widgets-check demo demo-down demo-logs demo-reset dev dev-dashboard dev-down dev-server dev-server-watch docs-check e2e edge-check edge-e2e edge-linux edge-test player-check player-test windows-check windows-test macos-check macos-test format helper-check quick test watch-dashboard watch-linux
+.PHONY: record-product-tour android-build android-check bootstrap build check data-sources-check doctor generate generated-check gofmt-check plugins-check plugins-generate widgets-check demo demo-down demo-logs demo-reset dev dev-dashboard dev-down dev-server dev-server-watch docs-check e2e edge-check edge-e2e edge-linux edge-test player-check player-test windows-check windows-test macos-check macos-test format helper-check quick test watch-dashboard watch-linux
 
 bootstrap:
 	npm install
@@ -202,3 +202,10 @@ demo-down:
 # Browser smoke tests against a running demo (make demo first).
 e2e:
 	npm run test:e2e
+
+# Homepage product tour: records the four chapters from a running Demo Mode
+# Server (make demo) with rrweb, packages them for apps/docs, and writes the
+# manifest. See e2e/product-tour/README.md.
+record-product-tour:
+	npx playwright test -c e2e/product-tour/playwright.config.ts
+	node e2e/product-tour/manifest.mjs
