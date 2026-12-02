@@ -12,9 +12,12 @@ ListenStream=/run/tilecast/server/server.sock
 FileDescriptorName=server
 Service=tilecast-supervisor.service
 SocketUser=root
-# The tilecast group of the Server image (gid 101). The Supervisor also
-# requires the kernel peer uid 100 and the Server credential.
-SocketGroup=101
+# The Server image uses numeric gid 101, which may not exist in the host
+# group database. systemd resolves SocketGroup through NSS on Debian 13.
+# Set the numeric group before the socket becomes active instead; do not
+# create or change a host group. The Supervisor also requires peer uid 100
+# and the Server credential.
+ExecStartPost=/usr/bin/chgrp +101 /run/tilecast/server/server.sock
 SocketMode=0660
 DirectoryMode=0755
 RemoveOnStop=yes

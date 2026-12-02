@@ -200,7 +200,7 @@ func TestPackageInstallOnSystemdHost(t *testing.T) {
 	step := func(name string, run func(t *testing.T)) {
 		if !t.Run(name, run) {
 			host.t = t
-			_, journal := host.exec("tilecast-admin jobs --json | head -c 20000; journalctl -u tilecast-supervisor -u tilecast-supervisor.socket --no-pager -o short-precise | tail -n 150")
+			_, journal := host.exec("tilecast-admin jobs --json | head -c 20000; journalctl -u tilecast-supervisor -u tilecast-supervisor.socket -u tilecast-supervisor-server.socket --no-pager -o short-precise | tail -n 150")
 			t.Fatalf("stopped after %q\n%s", name, journal)
 		}
 	}
@@ -249,8 +249,11 @@ func TestPackageInstallOnSystemdHost(t *testing.T) {
 
 	step("host layout and service", func(t *testing.T) {
 		host.t = t
-		host.must("systemctl is-active tilecast-supervisor.socket tilecast-supervisor.service docker.service")
-		host.must("systemctl is-enabled tilecast-supervisor.socket tilecast-supervisor.service")
+		host.must("systemctl is-active tilecast-supervisor.socket tilecast-supervisor.service docker.service && systemctl is-active tilecast-supervisor-server.socket")
+		host.must("systemctl is-enabled tilecast-supervisor.socket tilecast-supervisor.service && systemctl is-enabled tilecast-supervisor-server.socket")
+		if got := strings.TrimSpace(host.must("stat -c '%u:%g %a' /run/tilecast/server/server.sock")); got != "0:101 660" {
+			t.Fatalf("Server socket ownership and mode = %q, want 0:101 660", got)
+		}
 		host.must("getent group tilecast-admin")
 		if members := strings.TrimSpace(host.must("getent group docker | cut -d: -f4")); members != "" {
 			t.Fatalf("docker group members = %q", members)

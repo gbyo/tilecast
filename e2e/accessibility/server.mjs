@@ -4,7 +4,8 @@
 //
 // TILECAST_A11Y_DATABASE_URL names a PostgreSQL role that may create and
 // drop databases (default: the local server, database postgres). It needs
-// psql and Go. The suite uploads no media, so FFmpeg is optional.
+// psql, Go, FFmpeg, and FFprobe. Production Server startup validates the
+// media tools even when the suite does not upload media.
 
 import { execFileSync, spawn } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";

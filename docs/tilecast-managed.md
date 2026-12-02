@@ -646,7 +646,9 @@ maintainer changes the default installer.
 ## systemd
 
 `tilecast-supervisor.socket` and `tilecast-supervisor-server.socket` create
-the two sockets. `tilecast-supervisor.service` is `Type=notify` with
+the two sockets. The Server socket uses numeric gid 101 even if this gid
+has no group on the host. The socket keeps mode 0660. The Supervisor still
+checks the peer uid and the Server credential. `tilecast-supervisor.service` is `Type=notify` with
 `WatchdogSec=60s`. Docker is a wanted dependency, not a required dependency.
 The management API remains available for diagnostics when Docker fails to
 start or its socket does not exist. If systemd supplies only the management
