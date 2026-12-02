@@ -150,6 +150,13 @@ func TestEdgeInstallReleasePinsVerifiedStableAssets(t *testing.T) {
 		newer, _, _ := cache("x86_64", "0.27.0", "stable", "new x86 release")
 		beta, _, _ := cache("x86_64", "0.28.0-beta.1", "beta", "beta x86 release")
 		latest("x86_64", newer)
+		newest, _, _ := cache("x86_64", "0.28.0", "stable", "missing newest archive")
+		latest("x86_64", newest)
+		if err := os.Remove(filepath.Join(root, newest.String()+".tar.zst")); err != nil {
+			t.Fatal(err)
+		}
+		latest("x86_64", newer)
+		do(http.MethodGet, asset(newest, "archive"), "", http.StatusNotFound)
 		if got := do(http.MethodGet, asset(id, "envelope"), "", http.StatusOK); !bytes.Equal(got.Body.Bytes(), envelope) {
 			t.Fatal("the selected envelope bytes changed")
 		}
@@ -187,6 +194,7 @@ func TestEdgeInstallReleasePinsVerifiedStableAssets(t *testing.T) {
 			t.Fatal(err)
 		}
 		do(http.MethodGet, asset(newer, "envelope"), "", http.StatusNotFound)
+		latest("x86_64", id)
 		if _, err := env.pool.Exec(ctx, `UPDATE player_releases SET cache_status='missing',verification_status='verified_manifest' WHERE id=$1`, arm); err != nil {
 			t.Fatal(err)
 		}
@@ -205,4 +213,32 @@ func TestEdgeInstallReleasePinsVerifiedStableAssets(t *testing.T) {
 		}
 		do(http.MethodGet, "/api/v1/install/edge/latest/aarch64", "", http.StatusNotFound)
 	})
+}
+
+type edgeDeadlineRecorder struct {
+	*httptest.ResponseRecorder
+	deadlines []time.Time
+}
+
+func (w *edgeDeadlineRecorder) SetWriteDeadline(deadline time.Time) error {
+	w.deadlines = append(w.deadlines, deadline)
+	return nil
+}
+
+func TestEdgeArchiveRefreshesWriteDeadline(t *testing.T) {
+	recorder := &edgeDeadlineRecorder{ResponseRecorder: httptest.NewRecorder()}
+	writer := edgeArchiveWriter{recorder}
+	for _, chunk := range []string{"first", "second"} {
+		before := time.Now()
+		if _, err := writer.Write([]byte(chunk)); err != nil {
+			t.Fatal(err)
+		}
+		deadline := recorder.deadlines[len(recorder.deadlines)-1]
+		if deadline.Before(before.Add(edgeArchiveWriteTimeout)) || deadline.After(time.Now().Add(edgeArchiveWriteTimeout)) {
+			t.Fatalf("unexpected deadline: %v", deadline)
+		}
+	}
+	if len(recorder.deadlines) != 2 || recorder.Body.String() != "firstsecond" {
+		t.Fatalf("deadlines=%v body=%q", recorder.deadlines, recorder.Body.String())
+	}
 }
