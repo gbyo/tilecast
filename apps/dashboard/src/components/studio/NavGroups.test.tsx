@@ -120,7 +120,7 @@ describe("static sidebar groups", () => {
       screen.getByRole("link", { name: "Settings" }),
     );
     expect(footer).toContainElement(
-      screen.getByRole("button", { name: /Open account menu/ }),
+      screen.getByRole("button", { expanded: false, name: /User/ }),
     );
     expect(footer?.querySelectorAll("a[href]")).toHaveLength(0);
     expect(footer?.className).not.toContain("border-t");

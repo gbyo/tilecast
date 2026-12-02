@@ -826,6 +826,15 @@ addition:
 - avoid organization colors where they could weaken Studio or emergency
   readability, and
 - verify zoom, narrow screens, text expansion, and contained overflow.
+- move focus to the new content when a control opens content that replaces
+  it, and return focus to the control when that content closes.
+- use one `main` landmark on a page. The Studio shell supplies it.
+
+The light `muted-foreground` and `destructive` tokens keep 4.5:1 for small
+text on the muted, sidebar, and selected surfaces and on the 10% and 15%
+destructive tints. Do not put muted text on a darker surface without a new
+contrast check. The accessibility tests in [Testing](testing.md#accessibility-tests)
+find these failures.
 
 Accessibility behavior is part of a component's contract, not a final review
 step.

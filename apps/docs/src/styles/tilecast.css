@@ -671,3 +671,9 @@ html:has(.home-hero-cta) .sl-link-card {
     flex: 1 1 100%;
   }
 }
+
+/* A long value in a table cell wraps, so a table fits a phone screen and
+   never becomes a scrolling region that the keyboard cannot reach. */
+.sl-markdown-content :is(td, th) code {
+  overflow-wrap: anywhere;
+}

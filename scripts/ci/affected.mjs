@@ -97,6 +97,8 @@ const edgeAreas = areas.filter((area) => area.startsWith("edge_"));
 // Rules compose: a protocol file inside the server selects both rules.
 const rules = [
   [/^apps\/dashboard\//, ["dashboard"]],
+  // The Studio accessibility suite runs in the Dashboard workflow.
+  [/^e2e\/accessibility\//, ["dashboard"]],
   [/^apps\/server\//, ["server"]],
   [/^(apps\/cli|packages\/api-client)\//, ["cli"]],
   [/^apps\/supervisor\//, ["supervisor"]],

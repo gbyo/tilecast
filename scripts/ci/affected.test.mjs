@@ -187,6 +187,12 @@ test("Browser Player production inputs select the Server image lanes", () => {
   ])
     assert.equal(affected([path]).container, false, path);
 });
+test("the Studio accessibility suite selects the Dashboard checks", () => {
+  assert.ok(
+    selected(["e2e/accessibility/managed.spec.ts"]).includes("dashboard"),
+  );
+});
+
 test("app-platform definitions select the CI contract tests", () => {
   assert.deepEqual(selected(["deploy/catalog/release.json"]), ["ci"]);
   assert.ok(selected(["deploy/docker/compose.yml"]).includes("ci"));

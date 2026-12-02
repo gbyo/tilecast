@@ -1,4 +1,11 @@
-import { useId, useMemo, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import type { TFunction } from "i18next";
 import { Trans, useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -250,6 +257,11 @@ function WizardBody({
   const client = useQueryClient();
   const headingId = useId();
   const [step, setStep] = useState<Step>("choose");
+  // The wizard replaces the control that opened it, and each step replaces
+  // the controls of the last one. Move focus to the step's heading so that
+  // keyboard and screen reader users continue from the new step.
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), [step]);
   const [state, setState] = useState<WizardState>(() =>
     initialState(view, report),
   );
@@ -315,7 +327,12 @@ function WizardBody({
                 total: 3,
               })}
             </p>
-            <h3 id={headingId} className="text-base font-semibold">
+            <h3
+              id={headingId}
+              ref={heading}
+              tabIndex={-1}
+              className="text-base font-semibold outline-none"
+            >
               {t(`network.wizard.${step}Title`)}
             </h3>
           </div>
@@ -389,9 +406,9 @@ function canApply(
 ) {
   return Boolean(
     plan?.ready &&
-      passkeys &&
-      !passkeys.blocked &&
-      (!passkeys.changes || passkeys.affectedUsers <= 0 || acknowledged),
+    passkeys &&
+    !passkeys.blocked &&
+    (!passkeys.changes || passkeys.affectedUsers <= 0 || acknowledged),
   );
 }
 
@@ -730,14 +747,10 @@ function LocalAddressField({
         {addressOptions}
       </NativeSelect>
       {selected?.dynamic ? (
-        <FieldDescription>
-          {t("network.wizard.dhcpHint")}
-        </FieldDescription>
+        <FieldDescription>{t("network.wizard.dhcpHint")}</FieldDescription>
       ) : null}
       {selected?.vpn ? (
-        <FieldDescription>
-          {t("network.wizard.vpnHint")}
-        </FieldDescription>
+        <FieldDescription>{t("network.wizard.vpnHint")}</FieldDescription>
       ) : null}
       <FieldError>{errors.localAddress}</FieldError>
     </Field>
@@ -819,7 +832,9 @@ function ManagedHttpsFields({
   set,
   errors,
   proxyChoices,
-}: NetworkFieldProps & { proxyChoices: ReturnType<typeof proxyAddressChoices> }) {
+}: NetworkFieldProps & {
+  proxyChoices: ReturnType<typeof proxyAddressChoices>;
+}) {
   const { t } = useTranslation("system");
   const selectedAddresses = new Set(state.proxyAddresses);
   return (
@@ -875,9 +890,7 @@ function ManagedHttpsFields({
           aria-invalid={errors.acmeEmail ? true : undefined}
           onChange={(event) => set("acmeEmail", event.target.value)}
         />
-        <FieldDescription>
-          {t("network.wizard.acmeEmailHint")}
-        </FieldDescription>
+        <FieldDescription>{t("network.wizard.acmeEmailHint")}</FieldDescription>
         <FieldError>{errors.acmeEmail}</FieldError>
       </Field>
       <Guidance title={t("network.wizard.httpsGuideTitle")}>

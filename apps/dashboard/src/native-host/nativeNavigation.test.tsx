@@ -334,8 +334,8 @@ describe("Studio in an ordinary browser", () => {
       within(header()).queryByRole("button", { name: /Open account menu/ }),
     ).toBeNull();
     expect(
-      screen.getByRole("button", { name: /Open account menu/ }),
-    ).toBeInTheDocument();
+      screen.getByRole("button", { name: /Tilecast User/ }),
+    ).toHaveAttribute("aria-haspopup", "menu");
     expect(window.tilecastNativeReceiver).toBeUndefined();
   });
 

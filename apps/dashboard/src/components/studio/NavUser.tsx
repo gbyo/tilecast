@@ -67,7 +67,6 @@ function UserMenuItems({ user, onSignOut, disabled = false }: UserMenuProps) {
 export function NavUser(props: UserMenuProps) {
   const { user } = props;
   const { isMobile } = useSidebar();
-  const { t } = useTranslation(["navigation", "common"]);
   const roleName = useMyRoleName(user.role);
 
   return (
@@ -81,9 +80,9 @@ export function NavUser(props: UserMenuProps) {
                 className="aria-expanded:bg-sidebar-accent"
               />
             }
-            aria-label={t("userMenu.openLabel", { name: user.name })}
           >
-            <Avatar className="size-8 rounded-md">
+            {/* The visible name and role name the menu button (WCAG 2.5.3). */}
+            <Avatar className="size-8 rounded-md" aria-hidden="true">
               <AvatarFallback className="rounded-md">
                 {userInitial(user)}
               </AvatarFallback>
