@@ -1,0 +1,25 @@
+---
+title: Plan self-hosted digital signage
+description: Understand the costs, server requirements, networking and maintenance of open-source digital signage without a required per-display subscription.
+---
+
+Self-hosted digital signage runs on infrastructure you manage. With Tilecast, the server stores content and settings, Studio manages what plays, and a Player runs on each display.
+
+## What you need
+
+- A Docker-capable server that remains on while displays need new content.
+- Compatible Player hardware and displays.
+- Network access between Players and the server.
+- Storage for media, the database and backups.
+
+Tilecast does not require a paid cloud service or a per-display subscription. Budget for equipment, electricity, storage, network services and the time needed to maintain the installation.
+
+## Choose your network
+
+A local installation can operate without Internet access. For remote access, use an appropriate HTTPS configuration. Read [local network setup](../../setup/local-network/), [Cloudflare Tunnel setup](../../setup/cloudflare-tunnel/) or use the [Setup Advisor](../../setup/) to choose a path.
+
+## Maintain the installation
+
+Keep the host operating system and Tilecast releases up to date. Test backups and recovery, and use the [production readiness checklist](../../setup/production-readiness/) before leaving displays unattended.
+
+When you have a suitable host, [install Tilecast Server with Docker Compose](../../installation/) and pair your first display.

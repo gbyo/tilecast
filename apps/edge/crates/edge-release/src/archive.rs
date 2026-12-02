@@ -208,7 +208,7 @@ fn extract(archive: &mut File, release: &VerifiedRelease, staging: &std::path::P
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::install::{current_version, installed_versions, verify_installed};
+    use crate::install::{InstallOutcome, current_version, install_archive, installed_versions, verify_installed};
     use crate::testing::{Signer, layout};
 
     struct Fixture {
@@ -252,9 +252,20 @@ mod tests {
         bytes[last] ^= 0xff;
         std::fs::write(&f.archive, &bytes).unwrap();
         let mut file = File::open(&f.archive).unwrap();
-        let error = stage_from_archive(&mut file, &f.envelope, &f.layout, &f.signer.public()).unwrap_err();
+        let error = install_archive(&mut file, &f.envelope, &f.layout, &f.signer.public()).unwrap_err();
         assert!(matches!(error, ReleaseError::ArchiveMismatch("archive digest")), "{error}");
         assert!(installed_versions(&f.layout).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_signed_archive_installs_without_replacing_an_identical_release() {
+        let f = fixture();
+        let mut file = File::open(&f.archive).unwrap();
+        let (outcome, _) = install_archive(&mut file, &f.envelope, &f.layout, &f.signer.public()).unwrap();
+        assert_eq!(outcome, InstallOutcome::Installed { version: "0.2.0".into(), previous: None });
+        assert_eq!(current_version(&f.layout).as_deref(), Some("0.2.0"));
+        let (outcome, _) = install_archive(&mut file, &f.envelope, &f.layout, &f.signer.public()).unwrap();
+        assert_eq!(outcome, InstallOutcome::AlreadyInstalled { version: "0.2.0".into() });
     }
 
     #[test]

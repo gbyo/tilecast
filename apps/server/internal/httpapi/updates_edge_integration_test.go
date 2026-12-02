@@ -10,7 +10,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -158,6 +160,16 @@ func (f *edgeFixture) report(t *testing.T, deployment, screen uuid.UUID, body st
 func TestEdgeAndElectronReleasesNeverReachEachOthersScreens(t *testing.T) {
 	f := newEdgeFixture(t)
 	electron := f.screen(t, "Electron Lobby", "linux", "", "", 1000)
+	future := f.screen(t, "Future Linux Player", "linux", "", "", 1000)
+	heartbeat := httptest.NewRequest(http.MethodPost, "/api/v1/player/heartbeat",
+		strings.NewReader(`{"playerVersion":"1.0.0","playerFamily":"future-linux","playerArchitecture":"aarch64"}`))
+	response := httptest.NewRecorder()
+	f.server.playerHeartbeat(response, f.asPlayer(future, heartbeat))
+	reported, err := f.server.devices.GetScreen(f.ctx, future)
+	if response.Code != http.StatusOK || err != nil || reported.PlayerFamily == nil ||
+		*reported.PlayerFamily != "future-linux" || reported.PlayerArchitecture != nil {
+		t.Fatalf("future Player family not preserved: status=%d screen=%+v error=%v", response.Code, reported, err)
+	}
 	edgeIntel := f.screen(t, "Edge Lobby", "linux", "edge", "x86_64", 1000)
 	edgeArm := f.screen(t, "Edge Library", "linux", "edge", "aarch64", 1000)
 	unreported := f.screen(t, "Edge before its first heartbeat", "linux", "edge", "", 1000)
@@ -198,8 +210,9 @@ func TestEdgeAndElectronReleasesNeverReachEachOthersScreens(t *testing.T) {
 		}
 	}
 
-	appImage, count := f.deploy(t, f.electronRelease(t), electron, edgeIntel, edgeArm, android)
-	if count != 1 || f.state(t, appImage, electron) != "pending" || f.state(t, appImage, edgeIntel) != "not_targeted" {
+	appImage, count := f.deploy(t, f.electronRelease(t), electron, edgeIntel, edgeArm, android, future)
+	if count != 1 || f.state(t, appImage, electron) != "pending" || f.state(t, appImage, edgeIntel) != "not_targeted" ||
+		f.state(t, appImage, future) != "not_targeted" {
 		t.Fatalf("an Electron release reaches only the Electron screen (count %d)", count)
 	}
 	if id, _ := f.deploy(t, f.electronRelease2(t), edgeIntel); id != uuid.Nil {
@@ -296,6 +309,17 @@ func TestEdgeRollbackIsAFailureThatPausesACanary(t *testing.T) {
 	_ = f.pool.QueryRow(f.ctx, `SELECT screen_id FROM screen_update_states WHERE deployment_id=$1 AND is_canary`, created.Data.ID).Scan(&canary)
 	if code := f.report(t, created.Data.ID, canary, `{"state":"failed","installerStatus":"rolled_back","error":"confirmation_timeout"}`); code != http.StatusOK {
 		t.Fatalf("rollback report status=%d", code)
+	}
+	var completed time.Time
+	if err := f.pool.QueryRow(f.ctx, `SELECT completed_at FROM screen_update_states WHERE deployment_id=$1 AND screen_id=$2`, created.Data.ID, canary).Scan(&completed); err != nil || completed.IsZero() {
+		t.Fatalf("failure completion timestamp = %v, err = %v", completed, err)
+	}
+	if code := f.report(t, created.Data.ID, canary, `{"state":"failed","installerStatus":"rolled_back","error":"confirmation_timeout"}`); code != http.StatusOK {
+		t.Fatalf("repeated failure report status=%d", code)
+	}
+	var repeated time.Time
+	if err := f.pool.QueryRow(f.ctx, `SELECT completed_at FROM screen_update_states WHERE deployment_id=$1 AND screen_id=$2`, created.Data.ID, canary).Scan(&repeated); err != nil || !repeated.Equal(completed) {
+		t.Fatalf("repeated failure changed timestamp: %v, err = %v", repeated, err)
 	}
 	var status, phase string
 	_ = f.pool.QueryRow(f.ctx, `SELECT status,rollout_phase FROM update_deployments WHERE id=$1`, created.Data.ID).Scan(&status, &phase)

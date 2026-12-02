@@ -1,5 +1,5 @@
 ---
-title: Installation
+title: Install Tilecast Server with Docker Compose
 description: Run Tilecast Server with Docker Compose and choose a safe address for Studio and Players.
 ---
 
@@ -16,7 +16,39 @@ import { FileTree, Steps } from "@astrojs/starlight/components";
 
 ## Start Tilecast Server
 
-Run these commands from the root of a clone of the [Tilecast repository](https://github.com/gbyo/tilecast).
+For a new installation, run the following on the server with Docker Engine, Docker Compose v2 (with `up --wait` and `--wait-timeout` support), Bash, curl, and OpenSSL installed. Use a local Docker socket, not a remote Docker context or daemon. For the default local-only setup or an HTTPS proxy, use Docker Engine 28.0.0 or later.
+
+```sh
+curl -fsSL https://tilecast.org/install.sh -o tilecast-install.sh && bash tilecast-install.sh
+```
+
+On an interactive terminal, the installer asks for the address Studio and Players will use, generates a random database password, saves the Compose configuration in `~/tilecast`, pulls the published Stable image, and starts Tilecast Server with PostgreSQL. It waits for the services to become healthy and prints the address to open in your browser.
+
+You can [read or download the installer](/install.sh) before running it. The installer doesn't need a Git checkout, install Docker, change firewall rules, or overwrite existing Tilecast configuration or data.
+
+### Choose a server address
+
+- **On the same host only:** accept the default, `http://localhost:8080`. The installer binds port 8080 to loopback.
+- **Trusted LAN:** enter your server's private IPv4 address and port, such as `http://192.168.1.10:8080`. The installer binds to that address. Use a reserved DHCP address and don't forward this port to the internet.
+- **HTTPS:** enter your public HTTPS hostname. Configure an HTTPS reverse proxy on the host or use the [Cloudflare Tunnel guide](../setup/cloudflare-tunnel/). The installer binds the local HTTP upstream to loopback and enables secure cookies; it does not issue certificates or set up your proxy.
+
+Older Docker Engine releases can expose ports published to loopback to other devices on the same local network. The installer refuses those versions for the local-only and HTTPS options so another device cannot reach initial setup through the published port. See [Docker's port publishing notes](https://docs.docker.com/engine/network/port-publishing/).
+
+To specify the address without a prompt, download the installer and pass it to Bash:
+
+```sh
+bash tilecast-install.sh --url https://signage.example.org
+```
+
+Run `bash tilecast-install.sh --help` for options such as `--directory`, `--port`, and `--version` to pin a published Stable release. Without a terminal or an explicit URL, the installer uses the local-only default.
+
+Open the reported address and create your first Owner account. Keep access restricted until you have created that account. Save the private `.env` file with your deployment secrets.
+
+If the installer reports that it cannot acquire the installer lock, check whether an installation is already running. Wait for it to finish. If an interrupted install left a lock, confirm no installer or Compose startup is still running, and inspect `docker inspect tilecast-install-lock`. Only if it is the stopped installer lock (label `org.tilecast.installer-lock=true`), remove it with `docker rm -v tilecast-install-lock`. If a deployment or data volumes already exist, use the [update instructions](../administration/server-updates/) instead of rerunning the installer.
+
+### Install from a repository checkout
+
+If you prefer to manage the Compose configuration yourself, or need a different deployment topology, run these commands from the root of a clone of the [Tilecast repository](https://github.com/gbyo/tilecast).
 
 <Steps>
 
@@ -49,6 +81,10 @@ Run these commands from the root of a clone of the [Tilecast repository](https:/
 </Steps>
 
 The server applies its database migrations before it accepts requests. There is no separate migration command.
+
+## Manage the installation files
+
+Run Compose commands in the directory containing `compose.yml` and `.env`. The installer creates these in `~/tilecast` by default; a repository checkout keeps them in `deploy/docker`. See [Update Tilecast Server](../administration/server-updates/) for upgrades.
 
 :::caution
 Set up HTTPS before creating the Owner account if the installation will be reachable from the public internet. The Owner password and dashboard session must not travel over an untrusted HTTP connection.

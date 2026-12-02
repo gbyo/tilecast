@@ -1,0 +1,136 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Mosaic collector. The top level is the local development configuration;
+  // staging and production are named environments. See docs/mosaic-operations.md.
+  "name": "tilecast-mosaic",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  // The maintainer page serves the shared design token stylesheets as text.
+  "rules": [{ "type": "Text", "globs": ["**/*.css"], "fallthrough": true }],
+  // No invocation logs or traces: request headers carry the installation
+  // identifier and signature, and logs would keep client addresses.
+  "observability": { "enabled": false },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "mosaic",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
+  // One trigger drives aggregation, publication and retention in small
+  // batches: a Free plan cron invocation has 10 ms of CPU.
+  "triggers": { "crons": ["*/5 * * * *"] },
+  // Keyed by client address only for the duration of the limit window. The
+  // address is never stored.
+  "ratelimits": [
+    {
+      "name": "IP_LIMITER",
+      "namespace_id": "2001",
+      "simple": { "limit": 30, "period": 60 },
+    },
+    {
+      "name": "REGISTRATION_LIMITER",
+      "namespace_id": "2002",
+      "simple": { "limit": 5, "period": 60 },
+    },
+    {
+      "name": "INSTALLATION_LIMITER",
+      "namespace_id": "2003",
+      "simple": { "limit": 4, "period": 60 },
+    },
+  ],
+  "vars": {
+    "ENVIRONMENT": "development",
+    "MIN_CONTRIBUTORS": "10",
+    "SNAPSHOT_BATCH": "100",
+    "WINDOW_BATCH": "200",
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": "",
+  },
+  "env": {
+    "staging": {
+      "name": "tilecast-mosaic-staging",
+      "workers_dev": false,
+      "routes": [
+        { "pattern": "mosaic-staging.tilecast.org", "custom_domain": true },
+      ],
+      "observability": { "enabled": false },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "mosaic-staging",
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "migrations_dir": "migrations",
+        },
+      ],
+      "triggers": { "crons": ["*/5 * * * *"] },
+      "ratelimits": [
+        {
+          "name": "IP_LIMITER",
+          "namespace_id": "2101",
+          "simple": { "limit": 30, "period": 60 },
+        },
+        {
+          "name": "REGISTRATION_LIMITER",
+          "namespace_id": "2102",
+          "simple": { "limit": 5, "period": 60 },
+        },
+        {
+          "name": "INSTALLATION_LIMITER",
+          "namespace_id": "2103",
+          "simple": { "limit": 4, "period": 60 },
+        },
+      ],
+      "vars": {
+        "ENVIRONMENT": "staging",
+        "MIN_CONTRIBUTORS": "3",
+        "SNAPSHOT_BATCH": "100",
+        "WINDOW_BATCH": "200",
+        "ACCESS_TEAM_DOMAIN": "",
+        "ACCESS_AUD": "",
+      },
+    },
+    "production": {
+      "name": "tilecast-mosaic",
+      "workers_dev": false,
+      "routes": [{ "pattern": "mosaic.tilecast.org", "custom_domain": true }],
+      "observability": { "enabled": false },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "mosaic",
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "migrations_dir": "migrations",
+        },
+      ],
+      "triggers": { "crons": ["*/5 * * * *"] },
+      "ratelimits": [
+        {
+          "name": "IP_LIMITER",
+          "namespace_id": "2201",
+          "simple": { "limit": 30, "period": 60 },
+        },
+        {
+          "name": "REGISTRATION_LIMITER",
+          "namespace_id": "2202",
+          "simple": { "limit": 5, "period": 60 },
+        },
+        {
+          "name": "INSTALLATION_LIMITER",
+          "namespace_id": "2203",
+          "simple": { "limit": 4, "period": 60 },
+        },
+      ],
+      "vars": {
+        "ENVIRONMENT": "production",
+        "MIN_CONTRIBUTORS": "10",
+        "SNAPSHOT_BATCH": "100",
+        "WINDOW_BATCH": "200",
+        "ACCESS_TEAM_DOMAIN": "",
+        "ACCESS_AUD": "",
+      },
+    },
+  },
+}

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   announceEmpty,
   announceError,
@@ -393,23 +393,30 @@ describe("WidgetMount", () => {
   it("refuses to mount without adopted stylesheets when the host requires them", () => {
     const definition = makeDefinition();
     const states: unknown[] = [];
-    new WidgetMount({
-      registry: new WidgetRegistry([definition]),
-      container: document.createElement("div"),
-      component: {
-        type: definition.type,
-        version: 2,
-        config: { mode: "ready" },
-      },
-      resources: fixtureResources(),
-      context: createTestContext(),
-      onState: (state) => states.push(state),
-      // jsdom has no Document.adoptedStyleSheets.
-      requireAdoptedStyleSheets: true,
-    });
-    expect(states).toEqual([
-      { state: "error", code: "widget_styles_unsupported" },
-    ]);
+    // Simulate an older engine even when jsdom supports constructed stylesheets.
+    vi.stubGlobal("CSSStyleSheet", undefined);
+    try {
+      const container = document.createElement("div");
+      new WidgetMount({
+        registry: new WidgetRegistry([definition]),
+        container,
+        component: {
+          type: definition.type,
+          version: 2,
+          config: { mode: "ready" },
+        },
+        resources: fixtureResources(),
+        context: createTestContext(),
+        onState: (state) => states.push(state),
+        requireAdoptedStyleSheets: true,
+      });
+      expect(states).toEqual([
+        { state: "error", code: "widget_styles_unsupported" },
+      ]);
+      expect(container.childElementCount).toBe(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("turns a resolver failure or throw into a bounded error", () => {

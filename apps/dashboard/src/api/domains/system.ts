@@ -58,6 +58,10 @@ export function getSystemIdentity(): Promise<SystemIdentity> {
   return apiGet("/api/v1/system/identity");
 }
 
+export function getEdgeInstallAvailability() {
+  return apiGet("/api/v1/install/edge");
+}
+
 /** Wire shape of player releases; family and platform arrive as open strings. */
 export type WirePlayerRelease = components["schemas"]["PlayerRelease"];
 

@@ -23,6 +23,13 @@ import { FormField } from "../components/FormField";
 import { SecurityQr } from "../components/SecurityQr";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
+import { Field, FieldLabel } from "../components/ui/field";
+import {
+  InputOTP,
+  InputOTPGroup,
+  InputOTPSlot,
+} from "../components/ui/input-otp";
+import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { Spinner } from "../components/ui/spinner";
 import { toast } from "../components/ui/toast";
 import { writeTextToClipboard } from "../lib/clipboard";
@@ -283,6 +290,7 @@ function Progress({
 }) {
   const { t } = useTranslation(["auth", "common"]);
   const position = plan.indexOf(current) + 1;
+  const finished = new Set(done);
   return (
     <nav className="grid gap-2" aria-label={t("enrollment.progress.label")}>
       <Eyebrow>
@@ -297,7 +305,7 @@ function Progress({
             key={step}
             aria-current={step === current ? "step" : undefined}
             data-state={
-              done.includes(step)
+              finished.has(step)
                 ? "done"
                 : step === current
                   ? "current"
@@ -305,7 +313,7 @@ function Progress({
             }
             className="flex items-center gap-1.5 rounded-[var(--tc-radius-control)] border border-transparent bg-muted px-2 py-1 text-[0.78rem] text-muted-foreground data-[state=current]:border-[var(--tc-border-strong,var(--border))] data-[state=current]:font-semibold data-[state=current]:text-foreground"
           >
-            {done.includes(step) && <Check size={13} aria-hidden="true" />}
+            {finished.has(step) && <Check size={13} aria-hidden="true" />}
             {t(stepLabelKeys[step])}
           </li>
         ))}
@@ -369,19 +377,36 @@ function AuthenticatorStep({ onDone }: { onDone: () => void }) {
               className="grid gap-3"
               onSubmit={(event) => {
                 event.preventDefault();
-                confirm.mutate();
+                if (/^\d{6}$/.test(code)) confirm.mutate();
               }}
             >
-              <FormField
-                id="enroll-totp-code"
-                label={t("enrollment.authenticator.codeLabel")}
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                autoFocus
-                value={code}
-                onChange={(event) => setCode(event.target.value)}
-              />
-              <LoadingButton type="submit" loading={confirm.isPending}>
+              <Field>
+                <FieldLabel htmlFor="enroll-totp-code">
+                  {t("enrollment.authenticator.codeLabel")}
+                </FieldLabel>
+                <InputOTP
+                  id="enroll-totp-code"
+                  maxLength={6}
+                  pattern={REGEXP_ONLY_DIGITS}
+                  pasteTransformer={(pasted) => pasted.replace(/[\s-]/g, "")}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  autoFocus
+                  value={code}
+                  onChange={setCode}
+                >
+                  <InputOTPGroup>
+                    {Array.from({ length: 6 }, (_, index) => (
+                      <InputOTPSlot key={index} index={index} />
+                    ))}
+                  </InputOTPGroup>
+                </InputOTP>
+              </Field>
+              <LoadingButton
+                type="submit"
+                loading={confirm.isPending}
+                disabled={code.length !== 6}
+              >
                 {t("enrollment.authenticator.submit")}
               </LoadingButton>
             </form>

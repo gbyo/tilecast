@@ -2,7 +2,7 @@
 
 This directory has the system integration files for Tilecast Edge. `tilecast-edge-migrate` installs them from a signed release and runs the one-way migration from the Electron Linux Player. `tilecast-edge-update` installs later releases (M10, section 4). The design and its guarantees are in [`docs/tilecast-edge-next.md`](../../../docs/tilecast-edge-next.md) (M7), and the root-operation reviews are [`docs/tilecast-edge-migration-threat-review.md`](../../../docs/tilecast-edge-migration-threat-review.md) and [`docs/tilecast-edge-update-threat-review.md`](../../../docs/tilecast-edge-update-threat-review.md).
 
-> **Status.** M1 to M10 are merged. Edge plays server content, including synchronized groups (M6), and installs signed updates with provisional confirmation and automatic rollback (M10). It is qualified on the headless WPE platform and under systemd in containers only. Physical DRM and Wayland hardware qualification, and update and rollback on reference hardware, are M11. Do not migrate a production screen before the release notes say that its hardware class is qualified.
+> **Status.** M1 to M10 are merged. Edge plays server content, including synchronized groups (M6), and installs signed updates with provisional confirmation and automatic rollback (M10). Edge is production-qualified for the dedicated direct-display reference profile (Debian 13, Intel i915 DRM/KMS, HDMI) based on the [field qualification record](../../../docs/tilecast-edge-qualification.md). Additional graphics, Wayland deployment and physical update/rollback qualification remain open. Pilot your hardware and content before migrating production screens.
 
 ## Files
 
@@ -51,7 +51,13 @@ While an update is provisional, the helper also writes `tilecast-edge-update-gua
 
 ## 1. Verify and install the release
 
-A release is a directory tree with `tilecast-edge-release.json` (every file with its size, SHA-256 and mode) and `tilecast-edge-release.json.sig` (an Ed25519 signature with the Tilecast update key, the same key that signs Linux Player updates). Unpack it anywhere.
+For a cached Stable release with the `install-archive` command, the
+[Server bootstrap](../../docs/src/content/docs/edge/install.mdx) runs the
+checks and calls the migrator. The migrator uses the same `edge-release`
+archive verifier as the update helper. The procedure below also works when
+the Server cannot provide a release.
+
+A release is a directory tree with `tilecast-edge-release.json` (every file with its size, SHA-256 and mode) and `tilecast-edge-release.json.sig` (an Ed25519 signature with the Tilecast update key, the same key that signs Linux Player updates). For a release archive, first verify the detached signature on the matching `tilecast-edge-update-<arch>.json` envelope with the command below and the independently trusted release key. Compare the archive's byte count and SHA-256 with `artifactSizeBytes` and `artifactSha256` in that signed envelope. Then unpack the verified archive as an ordinary user in an empty private directory.
 
 The first installation cannot verify the migrator with itself, so verify the manifest first with OpenSSL and the published public key, [`apps/edge/release/tilecast-update-key.pem`](../release/tilecast-update-key.pem) (the same key as the server's `DefaultUpdateManifestPublicKey`):
 
@@ -61,7 +67,9 @@ openssl pkeyutl -verify -rawin -pubin -inkey tilecast-update-key.pem \
   -sigfile <(openssl base64 -d -A -in tilecast-edge-release.json.sig)
 ```
 
-Then, as root:
+Compare the output of `sha256sum bin/tilecast-edge-migrate` with the
+`sha256` in the signed manifest's entry for that exact path. Stop if the
+digest differs. Then, as root:
 
 ```sh
 ./bin/tilecast-edge-migrate install --from .
@@ -148,7 +156,7 @@ An update goes through these steps:
 4. **Confirm**: the candidate daemon reconnects to the server and shows its presentation with fresh playback evidence. After 120 seconds of stable evidence it asks the helper to confirm, then reports success to the server. The helper disarms the guard and removes releases older than the previous one.
 5. **Roll back**: a candidate that does not confirm in time, keeps restarting, or runs after a reboot is rolled back by the guard, which runs the previous release's helper. The previous units and `current` come back, the previous daemon starts, and it reports the failure to the server. The same deployment does not try the release again.
 
-The updater reads system and user unit files from the signed candidate manifest. It installs new `tilecast-*` units in the same activation, applies the fixed sysusers and tmpfiles configuration, then reloads systemd before it starts Edge. Declare startup dependencies in the packaged units. Order new system units that can start during boot after `tilecast-edge-update-guard.service`. The helper does not enable additional system or user units. On rollback it stops and removes unchanged candidate-only system units, removes unchanged candidate-only user unit files, and restores the previous release's system files. Accounts created by sysusers stay on the host.
+The updater reads system and user unit files from the signed candidate manifest. It installs new `tilecast-*` units in the same activation, applies the fixed sysusers and tmpfiles configuration, then reloads systemd before it starts Edge. Declare startup dependencies in the packaged units. Order new executable system services that can start during boot after `tilecast-edge-update-guard.service`. Passive socket units with default dependencies must not be ordered after the guard: their implicit ordering before `sockets.target` would create a cycle with the guard's dependency on D-Bus. Order the socket-activated service after the guard instead. The helper does not enable additional system or user units. On rollback it stops and removes unchanged candidate-only system units, removes unchanged candidate-only user unit files, and restores the previous release's system files. Accounts created by sysusers stay on the host.
 
 The updater that is installed at the start of the update owns activation. A bootstrap release carries the manifest-driven updater in the format the fixed-list helper can read. Follow-up releases sign the bootstrap prerequisite, and Studio blocks their deployment to screens below that version. See the [release process](../../../docs/release-process.md#edge-system-unit-bootstrap). If a screen already runs a release whose units were skipped, its `tilecast-edge-migrate install --from <release>` can install the signed system files before you restart Edge.
 

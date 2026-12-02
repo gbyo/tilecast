@@ -366,7 +366,9 @@ Choose the component that matches the content and task:
 
 - `Tooltip` explains a control briefly; `HoverCard` adds a supplemental preview
   to a usable resource link.
-- `Popover` holds interactive anchored content such as a filter form.
+- `Popover` holds interactive anchored content such as a filter form. It
+  scrolls within the available viewport height. Keep the full-size calendar
+  day targets on touch devices, even in a short viewport.
 - `DropdownMenu` and `ContextMenu` hold commands, not arbitrary forms.
 - `Dialog` handles a focused modal task; `AlertDialog` handles destructive or
   otherwise consequential confirmation.
@@ -378,11 +380,16 @@ Choose the component that matches the content and task:
   lower, and round the page. A feature does not add this effect itself. The
   effect is off when the user prefers reduced motion, at desktop width, and
   inside the Tilecast native host.
+- A bottom or side `Drawer` reserves the bottom safe area inside its content.
+  Keep actions above the system navigation area.
 
 Use the generated Base UI components for portal, focus, dismissal, and motion
 behavior. Do not recreate those contracts with page CSS or a custom overlay
-shell. Keep controlled detail payloads mounted through the exit transition and
-clear them after `onOpenChangeComplete(false)`. Test nested menus and Selects in
+shell. Shared Dialog and AlertDialog geometry follows the visible viewport when
+a software keyboard covers part of the layout viewport, without overriding
+pinch zoom. Overlay transitions honor either the OS reduced-motion preference
+or the Studio preference. Keep controlled detail payloads mounted through the
+exit transition and clear them after `onOpenChangeComplete(false)`. Test nested menus and Selects in
 the browser when an overlay workflow changes.
 
 #### Authoring workspaces
@@ -622,6 +629,10 @@ command set once. Dropdown and context menus may present that set differently
 according to the interaction surface. Both consume `StudioActionGroup[]`;
 plugins import that model and both components from `@tilecast/studio`.
 Keep the visible menu for important object actions. The context menu is supplemental.
+Phone-width touch and touch-only devices use the swipeable action drawer;
+wider hybrid devices with a precise hovering pointer use an anchored menu
+with coarse-pointer-sized targets. Menu labels wrap instead of clipping, and
+menus respect the available collision width.
 
 Context menus hide disabled and unavailable commands. Visible menus can keep
 meaningful disabled commands for discoverability. Shortcut hints appear only in
@@ -731,6 +742,18 @@ page. Give it a specific title, a visible close action, and an unambiguous
 primary action. Use `AlertDialog` for destructive confirmation and unsaved-work
 decisions. Avoid stacking dialogs; let the generated components handle focus,
 dismissal, and nested popup behavior.
+
+The shared Dialog bounds its height to the dynamic viewport and scrolls when
+content exceeds it. Split-pane and fullscreen dialogs can explicitly own their
+scrolling instead. Reserve inline-end room in the header for the close button,
+including its larger coarse-pointer target. A collapsed offcanvas sidebar is
+inert, and its mobile Sheet closes after navigation commits.
+
+Use matching foreground/background tokens for controls and status text,
+including on previews. Artwork placeholders on deliberately dark canvases
+need fixed inverse colors independent of the Studio theme. Keep editor
+selection outlines and resize targets in a separate, non-captured overlay above
+all artwork layers: canvas clipping and placement opacity must not affect them.
 
 ### Icons and logos
 

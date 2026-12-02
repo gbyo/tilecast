@@ -1,7 +1,11 @@
 import type { ReactNode } from "react";
+import { X } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button";
 import {
   Drawer,
   DrawerContent,
+  DrawerClose,
   DrawerDescription,
   DrawerHeader,
   DrawerTitle,
@@ -34,15 +38,28 @@ export function EditorSidePanel({
   children: ReactNode;
 }) {
   const compact = useCompactLayout();
+  const { t } = useTranslation("common");
   if (compact)
     return (
       <Drawer open={open} onOpenChange={onOpenChange} showSwipeHandle>
         <DrawerContent className="max-h-[calc(100dvh-2rem)]">
-          <DrawerHeader>
+          <DrawerHeader className="relative pe-16">
             <DrawerTitle>{title}</DrawerTitle>
             {description && (
               <DrawerDescription>{description}</DrawerDescription>
             )}
+            <DrawerClose
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className="absolute end-4 top-4"
+                />
+              }
+            >
+              <X aria-hidden="true" />
+              <span className="sr-only">{t("actions.close")}</span>
+            </DrawerClose>
           </DrawerHeader>
           <div className="min-h-0 overflow-y-auto px-4 pb-6">{children}</div>
         </DrawerContent>
