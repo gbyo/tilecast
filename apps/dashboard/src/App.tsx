@@ -43,6 +43,7 @@ import {
   PlaylistCreatePresentation,
   RolePresentation,
   QuickPresentPresentation,
+  PackageReviewPresentation,
   ReleaseSourcePresentation,
   ReleaseUploadPresentation,
 } from "./native-presentation/WorkflowPresentations";
@@ -122,6 +123,10 @@ const presentationRoutes: RouteObject[] = [
   { path: "playlist-preview/:id", element: <PlaylistPreviewPage /> },
   { path: "asset/:id", element: <MediaAssetPresentation /> },
   { path: "playlist-create", element: <PlaylistCreatePresentation /> },
+  {
+    path: "package-review/:mode/:id",
+    element: <PackageReviewPresentation />,
+  },
   {
     path: "quick-present/:targetType/:id",
     element: <QuickPresentPresentation />,

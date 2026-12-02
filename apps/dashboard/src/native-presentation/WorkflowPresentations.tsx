@@ -23,6 +23,8 @@ import { PlaylistCreateDialog } from "@/components/playlist-editor/PlaylistCreat
 import { apiErrorMessage } from "@/i18n";
 import { AddCustomRepositoryDialog } from "@/plugins/AddCustomRepositoryDialog";
 import { canManage } from "@/plugins/shared";
+import { PackageReviewDialog } from "@/plugins/detail/PackageReviewDialog";
+import { usePackageLifecycle } from "@/plugins/pluginCatalog";
 import { DisplayGroupDialog } from "@/screens/groups/DisplayGroupDialog";
 import { canManageGroups, groupPath } from "@/screens/groups/displayGroupModel";
 import { GoogleFontDialog } from "@/settings/fonts/GoogleFontDialog";
@@ -380,6 +382,64 @@ export function QuickPresentPresentation() {
       destinationName={target.data.name}
       csrfToken={auth.status?.csrfToken ?? ""}
       onClose={() => presentation?.close()}
+    />
+  );
+}
+
+export function PackageReviewPresentation() {
+  const { mode, id } = useParams();
+  const auth = useAuth();
+  const presentation = useNativePresentation();
+  const csrf = auth.status?.csrfToken ?? "";
+  const allowed = canManage(auth.status);
+  const valid = mode === "install" || mode === "update";
+  const enabled = allowed && valid && Boolean(id) && Boolean(presentation);
+  const packages = usePackageLifecycle(csrf);
+  const installReview = useQuery({
+    queryKey: ["native-package-review", presentation?.presentationId, id, "install"],
+    queryFn: () => api.resolveMarketplacePackage(id ?? "", csrf),
+    enabled: enabled && mode === "install",
+    staleTime: Infinity,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+  const updateReview = useQuery({
+    queryKey: ["native-package-review", presentation?.presentationId, id, "update"],
+    queryFn: () => api.checkPackageUpdate(id ?? "", csrf),
+    enabled: enabled && mode === "update",
+    staleTime: Infinity,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+  const { t } = useTranslation("plugins");
+  if (!allowed || !valid || !id) return <Unavailable />;
+  const error = mode === "install" ? installReview.error : updateReview.error;
+  if (error) return <LoadError error={error} />;
+  if (mode === "update" && updateReview.data && !updateReview.data.available) {
+    return <div className="p-4"><Alert><AlertDescription>{t("packages.upToDate")}</AlertDescription></Alert></div>;
+  }
+  const review = mode === "install" ? installReview.data : updateReview.data?.latest;
+  if (!review) return <Loading />;
+  if (review.packageId !== id) return <Unavailable />;
+  const mutation = mode === "install" ? packages.install : packages.applyUpdate;
+  return (
+    <PackageReviewDialog
+      embedded
+      open
+      onOpenChange={(open) => { if (!open) presentation?.close(); }}
+      review={review}
+      installed={mode === "update" ? updateReview.data?.installed : undefined}
+      updatePlane={mode === "install" ? "catalog" : undefined}
+      canConfirm={allowed}
+      confirming={mutation.isPending}
+      error={mutation.error}
+      onConfirm={() => {
+        const onSuccess = () => presentation?.close();
+        if (mode === "install") packages.install.mutate({ packageId: id }, { onSuccess });
+        else packages.applyUpdate.mutate({ packageId: id, digest: review.digest }, { onSuccess });
+      }}
     />
   );
 }
