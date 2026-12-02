@@ -3,7 +3,8 @@
   "server": {
     "image": "ghcr.io/gbyo/tilecast-server",
     "digest": "sha256:d25035d557c0d438d4eb42b43aa8cdc83b822211e7dcefe98102580a835314ca",
-    "platforms": ["amd64"]
+    "platforms": ["amd64"],
+    "protectedSetup": false
   },
   "postgres": {
     "image": "postgres",
@@ -11,8 +12,8 @@
     "digest": "sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73"
   },
   "catalogs": {
-    "casaos": "ready",
-    "runtipi": "custom-store",
+    "casaos": "blocked",
+    "runtipi": "blocked",
     "umbrel": "blocked"
   }
 }

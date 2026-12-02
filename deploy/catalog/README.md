@@ -11,12 +11,12 @@ Marketplace packages.
 Nothing in this folder has been submitted to an upstream store, and no
 upstream store has accepted Tilecast. A submission needs maintainer approval.
 
-| Platform  | Definition                                         | Format                                                                              | Status (`release.json`)                                             |
-| --------- | -------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| CasaOS    | [`casaos/Tilecast/`](casaos/Tilecast/)             | Compose with a top-level `x-casaos` block (CasaOS-AppStore v2 build)                | `ready`: can be submitted to IceWhaleTech/CasaOS-AppStore           |
-| Runtipi   | [`runtipi/apps/tilecast/`](runtipi/apps/tilecast/) | `config.json` and `docker-compose.yml` with `x-runtipi` (dynamic compose, schema 2) | `custom-store`: the official store accepts no new apps              |
-| Umbrel    | [`umbrel/tilecast/`](umbrel/tilecast/)             | `umbrel-app.yml`, `docker-compose.yml`, and `exports.sh`                            | `blocked`: umbrelOS requires `linux/amd64` and `linux/arm64` images |
-| Portainer | none                                               | App template v3, stack template type 3                                              | Not provided; see [Portainer](#portainer)                           |
+| Platform  | Definition                                         | Format                                                                              | Status (`release.json`)                                              |
+| --------- | -------------------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| CasaOS    | [`casaos/Tilecast/`](casaos/Tilecast/)             | Compose with a top-level `x-casaos` block (CasaOS-AppStore v2 build)                | `blocked`: requires protected first-run setup                        |
+| Runtipi   | [`runtipi/apps/tilecast/`](runtipi/apps/tilecast/) | `config.json` and `docker-compose.yml` with `x-runtipi` (dynamic compose, schema 2) | `blocked`: requires protected first-run setup; custom store only     |
+| Umbrel    | [`umbrel/tilecast/`](umbrel/tilecast/)             | `umbrel-app.yml`, `docker-compose.yml`, and `exports.sh`                            | `blocked`: requires protected first-run setup and both architectures |
+| Portainer | none                                               | App template v3, stack template type 3                                              | Not provided; see [Portainer](#portainer)                            |
 
 ## One source for the release
 
@@ -32,14 +32,15 @@ leaves the canonical Container layout of
 
 - Every image is one of the two pinned images.
 - The Server keeps the canonical fixed settings (`TILECAST_ENV`,
-  `TILECAST_HTTP_ADDR`, media and update roots, FFmpeg paths), its `/data`
+  media and update roots, FFmpeg paths), its `/data`
   mount, and its `/readyz` health check. PostgreSQL keeps the same major
   version, its data mount, and its `pg_isready` health check.
 - The database password is per installation: a platform variable or a
   generated file, never a literal. PostgreSQL has no published port. No
   service mounts the Docker socket or runs privileged or on the host network.
-- The declared architectures equal the Server image platforms. Umbrel cannot
-  be `ready` until the image has both `amd64` and `arm64`.
+- A Server without protected setup binds only to container loopback; no
+  catalog can be ready. The declared architectures equal the Server image
+  platforms. Umbrel also requires both `amd64` and `arm64`.
 - The platform metadata names the release version.
 
 ## Each definition
@@ -57,9 +58,21 @@ image user, not as root.
 | Address           | Port `8080`. Set `TILECAST_PUBLIC_URL` in the app settings.                                                                                                                                                                                    | `${APP_PROTOCOL}://${APP_DOMAIN}`; secure cookies are a form field.        | `http://${DEVICE_DOMAIN_NAME}:${APP_PROXY_PORT}`, port `8618`. Umbrel's sign-in is off (`PROXY_AUTH_ADD: "false"`): Players cannot send an umbrelOS session, and Studio has its own sign-in. |
 | Health            | `/readyz` and `pg_isready`, as Container                                                                                                                                                                                                       | Same                                                                       | Same                                                                                                                                                                                         |
 
-First-run setup is the open Container setup: until an Owner exists, anyone
-who reaches the app can create the Owner. Each definition tells the user to
-create the Owner right after installation.
+**Qualification only.** The pinned Server (1.5.0) predates setup-code support.
+All three definitions therefore bind the Server to loopback inside its own
+container, and CasaOS publishes no Server port. Runtipi is unavailable and
+not exposable. The proxy definitions are retained for future qualification,
+but cannot reach the container-local listener. Do not submit, install as a
+custom app, or expose these drafts. Changing the listener or publishing a
+port before protected setup is supported recreates the unclaimed Owner risk.
+
+A subsequent Stable release must support the Server's setup-code document.
+Provision a distinct, locally retrievable code for each installation and
+verify that a fresh Server rejects missing and incorrect codes before
+allowing network access. Never place the code in logs, a public URL, or a
+shared default. Only then restore the normal HTTP bind and platform proxy or
+port, qualify the actual platforms, and mark the definitions ready.
+The ordinary Container installation is unchanged.
 
 ## Updates, backups, and removal
 
@@ -85,15 +98,19 @@ restore the downloaded backup on the new installation.
 2. Change the image references and the version fields in each definition.
    For Runtipi, also increment `tipi_version` and set `updated_at`.
 3. Run `node --test scripts/ci/contracts/catalog-packages.test.mjs`, then
-   `node scripts/qualification/catalog/run.mjs --out <dir>`. The harness runs
-   each definition with the local Docker engine and the variables and
-   directories that the platform documents. It does not run the platform
+   `node scripts/qualification/catalog/run.mjs --out <dir>`. The harness uses
+   a unique Compose project and host data directory for every run, publishes
+   no ports, and never runs a platform proxy. It does not run the platform
    itself.
-4. When the Server image has both `amd64` and `arm64`, set the architectures
-   in the CasaOS and Runtipi metadata and set `catalogs.umbrel` to `ready`.
+4. Verify protected setup on the pinned image and each actual platform as
+   described above before changing `server.protectedSetup` or the catalog
+   statuses. When the image has both `amd64` and `arm64`, update the
+   architectures in the CasaOS and Runtipi metadata. Umbrel requires both
+   architectures in addition to protected setup.
 
 ## Submission notes
 
+A submission is blocked until the protected setup qualification passes.
 A submission is a pull request to the upstream store by a maintainer. The
 upstream repositories have their own licenses; the submitted files are
 contributed under them. Do not claim that a store lists Tilecast until the

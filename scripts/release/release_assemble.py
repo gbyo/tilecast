@@ -206,7 +206,7 @@ def component_status(contract, component, version, channel, assets_dir, report, 
             if server_digest:
                 raise ReleaseError("the server image is both carried forward and built")
             return inherited_entry(entry, item)
-        if server_digest:
+        if server_digest and (results or {}).get(component["id"], "success") == "success":
             entry.update(
                 status="available", origin="built", image=contract["serverImage"], tag=version, digest=server_digest,
                 versionName=version, versionCode=rv.parse_tag("v" + version).code, channel=channel,

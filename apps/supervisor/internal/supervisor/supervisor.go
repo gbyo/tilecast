@@ -538,9 +538,10 @@ func (s *Supervisor) Recover(ctx context.Context) {
 			return
 		}
 		// Render and ownership errors require an operator, not repeated
-		// attempts. Image pulls, Docker access and readiness can recover.
+		// attempts. Image pulls, Docker access, readiness, and a database lock
+		// held by a surviving restore container can recover.
 		if job.Status != state.JobFailed || job.Error == nil || !slices.Contains(
-			[]string{"docker_unavailable", "apply_failed", "verify_failed"}, job.Error.Code) {
+			[]string{"docker_unavailable", "apply_failed", "verify_failed", "database_busy"}, job.Error.Code) {
 			return
 		}
 		previousJob = job.ID

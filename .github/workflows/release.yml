@@ -476,6 +476,24 @@ jobs:
             exit 1
           fi
 
+      - name: Require verified Server provenance when building or resuming the image
+        env:
+          BUILD_SERVER: ${{ needs.prepare.outputs.build_server }}
+          SERVER_RESULT: ${{ needs.server_image.result }}
+          SERVER_DIGEST: ${{ needs.server_image.outputs.digest }}
+          SERVER_PLATFORMS: ${{ needs.server_image.outputs.platforms }}
+        run: |
+          set -euo pipefail
+          if [ "$BUILD_SERVER" = true ]; then
+            if [ "$SERVER_RESULT" != success ] || [ -z "$SERVER_DIGEST" ] || [ -z "$SERVER_PLATFORMS" ]; then
+              echo "The selected Server must pass image and provenance verification." >&2
+              exit 1
+            fi
+          elif [ "$BUILD_SERVER" != false ] || [ "$SERVER_RESULT" != skipped ]; then
+            echo "Only a deliberately inherited Server may skip the image job." >&2
+            exit 1
+          fi
+
       - name: Download the platform build artifacts
         uses: actions/download-artifact@v8
         with:
@@ -574,7 +592,7 @@ jobs:
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
           CHANNEL: ${{ needs.prepare.outputs.channel }}
-          SERVER_DIGEST: ${{ needs.server_image.outputs.digest || needs.prepare.outputs.digest }}
+          SERVER_DIGEST: ${{ needs.server_image.outputs.digest }}
           SERVER_PLATFORMS: ${{ needs.server_image.outputs.platforms }}
           RESULTS: ${{ toJSON(needs) }}
         run: |

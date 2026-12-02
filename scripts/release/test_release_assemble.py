@@ -132,6 +132,12 @@ class Build(Fixture):
         self.assertIn("tilecast-release.json", listed)
         self.assertFalse([n for n in listed if "windows" in n])
 
+    def test_failed_server_job_cannot_supply_an_available_digest(self):
+        for result, reason in (("failure", "failed"), ("cancelled", "cancelled"), ("skipped", "skipped")):
+            with self.subTest(result=result):
+                with self.assertRaisesRegex(ra.ReleaseError, "server .*the build " + reason):
+                    self.build(REQUIRED_BETA, results={"server": result})
+
     def test_stable_requires_windows(self):
         self.version, self.channel = "0.26.0", "stable"
         with self.assertRaisesRegex(ra.ReleaseError, r"windows-x86_64 \(the build failed\)"):

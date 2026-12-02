@@ -6,17 +6,17 @@ description: Run Tilecast Container from CasaOS, Runtipi, umbrelOS, or Portainer
 Self-hosted app platforms such as CasaOS, Runtipi, umbrelOS, and Portainer run apps in Docker for you. On these platforms, Tilecast runs as a Tilecast Container installation: the Tilecast Server and its PostgreSQL database. The platform installs, starts, updates, and removes it. Tilecast Managed doesn't run on these platforms.
 
 :::note
-Tilecast isn't listed in any of these app stores yet. The Tilecast repository keeps ready definitions for them in [`deploy/catalog`](https://github.com/gbyo/tilecast/tree/main/deploy/catalog). This page will say when a store lists Tilecast.
+Tilecast isn't listed in any of these app stores yet. The Tilecast repository keeps qualification-only definitions for them in [`deploy/catalog`](https://github.com/gbyo/tilecast/tree/main/deploy/catalog). This page will say when a store lists Tilecast.
 :::
 
 ## Platform status
 
-| Platform  | Today                                                                                                                                                                                                                               |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CasaOS    | A definition is ready for the CasaOS app store. Until the store lists it, import the [CasaOS definition](https://github.com/gbyo/tilecast/blob/main/deploy/catalog/casaos/Tilecast/docker-compose.yml) as a custom app. amd64 only. |
-| Runtipi   | The official Runtipi store takes no new apps. A definition is ready for a Tilecast app store that you add in Runtipi. amd64 only.                                                                                                   |
-| umbrelOS  | Waits for a Tilecast release with arm64 images, because umbrelOS requires them.                                                                                                                                                     |
-| Portainer | Deploy the Tilecast Container Compose file as a stack. Portainer app templates can't create a separate database password for each installation, so Tilecast doesn't provide one.                                                    |
+| Platform  | Today                                                                                                                                                                            |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CasaOS    | Blocked until the pinned Server supports protected first-run setup. Do not import the draft as a custom app.                                                                     |
+| Runtipi   | Blocked until protected first-run setup is supported. The official store takes no new apps.                                                                                      |
+| umbrelOS  | Blocked until a Tilecast release supports protected first-run setup and includes arm64 images.                                                                                   |
+| Portainer | Deploy the Tilecast Container Compose file as a stack. Portainer app templates can't create a separate database password for each installation, so Tilecast doesn't provide one. |
 
 ## What each definition does
 
@@ -26,11 +26,11 @@ Tilecast isn't listed in any of these app stores yet. The Tilecast repository ke
 - It keeps media, Player updates, and backups in the app's data folder.
 - It never gets access to the Docker socket or to the rest of the host.
 
-## After you install
+## First-run setup
 
-1. Open Tilecast right away and create the Owner account. Until an Owner exists, anyone who can reach the app can complete the first-run setup.
-2. Check the Server address that Players use. On CasaOS, set `TILECAST_PUBLIC_URL` in the app settings to an address such as `http://192.168.1.20:8080`.
-3. [Connect your Players](../../players/) to that address.
+The draft catalog definitions are not installable for normal use. The pinned Server doesn't support a one-time setup code, so the drafts keep their HTTP listener inside the container to prevent someone else from claiming the Owner account. Do not remove this restriction.
+
+For now, use the regular [Tilecast Container installation](../../installation/) instead, and complete its setup on a trusted network before allowing others to reach it.
 
 ## Updates and backups
 

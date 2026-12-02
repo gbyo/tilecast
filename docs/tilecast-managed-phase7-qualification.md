@@ -92,9 +92,13 @@ with Docker Compose, and checks it. The results are in
 | Portainer  | none        | not run | Not provided. A Portainer template cannot generate a credential for each installation. See `deploy/catalog/README.md`.                                                                                |
 
 The definitions did not run on CasaOS, Runtipi, or umbrelOS. Installation,
-updates, and removal through those platforms are not qualified. Umbrel stays
-`blocked` until the Server image is published for arm64.
-`scripts/ci/contracts/catalog-packages.test.mjs` (11 tests) checks the
+updates, and removal through those platforms are not qualified. These
+historical smoke results do not qualify the current definitions: the pinned
+1.5.0 Server lacks setup-code support. All catalogs remain blocked and their
+Server listeners are container-local. Umbrel also needs arm64. The harness
+now uses a unique project and data directory and publishes no ports; the new
+isolation and protected setup requirements must pass before submitting.
+`scripts/ci/contracts/catalog-packages.test.mjs` checks the
 definitions against `deploy/catalog/release.json` and
 `deploy/docker/compose.yml` in CI.
 
@@ -179,5 +183,6 @@ These steps are outside this repository or need maintainer authorization:
 6. Move `deploy/managed/readiness.json` to `release`, then to `enabled` with
    a launch record, and approve the launch. Decide whether
    `https://tilecast.org/install.sh` changes its default method.
-7. Submit the CasaOS definition, and publish the Runtipi custom store, if
-   the maintainers approve.
+7. Qualify a pinned Server release with protected first-run setup on each
+   catalog platform, then submit the CasaOS definition and publish the
+   Runtipi custom store if the maintainers approve.

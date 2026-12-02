@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { parse } from "yaml";
+import { qualificationDefinition } from "../../qualification/catalog/run.mjs";
 
 // The app-platform definitions in deploy/catalog are Tilecast Container
 // installations in other platforms' formats. These tests keep them on the
@@ -48,7 +49,6 @@ const mountTargets = (service) =>
 // canonical Container definition. Everything else keeps its Server default.
 const fixedServerSettings = [
   "TILECAST_ENV",
-  "TILECAST_HTTP_ADDR",
   "TILECAST_MEDIA_ROOT",
   "TILECAST_UPDATE_ROOT",
   "TILECAST_FFMPEG_PATH",
@@ -78,16 +78,54 @@ test("release.json names one Stable release and pinned images", () => {
     assert.ok(["amd64", "arm64"].includes(platform));
 });
 
-test("Umbrel is never ready without an arm64 and amd64 Server image", () => {
-  const both = ["amd64", "arm64"].every((arch) =>
-    release.server.platforms.includes(arch),
-  );
-  assert.ok(["ready", "blocked"].includes(release.catalogs.umbrel));
-  assert.equal(
-    release.catalogs.umbrel === "ready",
-    both,
-    "umbrelOS requires linux/amd64 and linux/arm64 images",
-  );
+test("catalogs cannot be available until the pinned Server supports protected setup", () => {
+  assert.equal(typeof release.server.protectedSetup, "boolean");
+  if (!release.server.protectedSetup) {
+    assert.deepEqual(release.catalogs, {
+      casaos: "blocked",
+      runtipi: "blocked",
+      umbrel: "blocked",
+    });
+  }
+  if (release.catalogs.umbrel === "ready") {
+    assert.ok(release.server.protectedSetup);
+    assert.ok(
+      ["amd64", "arm64"].every((arch) =>
+        release.server.platforms.includes(arch),
+      ),
+    );
+  }
+});
+
+test("qualification creates a distinct project and data directory for every run", () => {
+  const projects = new Set();
+  for (const [id, definition] of Object.entries(definitions)) {
+    for (let run = 0; run < 2; run++) {
+      const { project, data, doc, env } = qualificationDefinition(id);
+      assert.match(project, /^tcq-catalog-[a-z]+-[a-f0-9-]{36}$/);
+      assert.ok(!projects.has(project));
+      projects.add(project);
+      assert.equal(doc.name, project);
+      assert.equal(data, `/var/tmp/tcq-catalog/${project}`);
+      for (const service of Object.values(doc.services)) {
+        assert.ok(!service.ports?.length);
+        for (const mount of service.volumes ?? []) {
+          const source = mount
+            .split(":")[0]
+            .replace("${APP_DATA_DIR}", env.APP_DATA_DIR ?? "");
+          assert.ok(source.startsWith(data + "/"), source);
+        }
+      }
+      assert.ok(!doc.services.app_proxy);
+      if (id === "umbrel") {
+        const url = environment(
+          doc.services[definition.server],
+        ).TILECAST_DATABASE_URL;
+        assert.ok(url.includes(`@${project}_postgres_1:5432/`), url);
+        assert.equal(env.COMPOSE_COMPATIBILITY, "true");
+      }
+    }
+  }
 });
 
 for (const [id, definition] of Object.entries(definitions)) {
@@ -115,6 +153,20 @@ for (const [id, definition] of Object.entries(definitions)) {
         String(reference[key]),
         `${key} matches deploy/docker/compose.yml`,
       );
+    if (!release.server.protectedSetup) {
+      assert.equal(
+        env.TILECAST_HTTP_ADDR,
+        "127.0.0.1:8080",
+        "unprotected setup must stay inside the container",
+      );
+      assert.ok(!server.ports?.length, "unprotected setup is never published");
+    } else {
+      assert.equal(env.TILECAST_HTTP_ADDR, reference.TILECAST_HTTP_ADDR);
+      assert.ok(
+        env.TILECAST_SETUP_CODE_FILE,
+        "the released catalog must require its own setup code",
+      );
+    }
     assert.deepEqual(
       mountTargets(server).filter((target) => target === "/data"),
       ["/data"],
@@ -162,11 +214,6 @@ for (const [id, definition] of Object.entries(definitions)) {
       !/TILECAST_DATABASE_URL[=:]\s*postgres:\/\/[^$]*:[^$]+@/.test(text),
       "no literal database password",
     );
-    const env = environment(compose.services[definition.server]);
-    assert.ok(
-      !("TILECAST_SETUP_CODE_FILE" in env),
-      "Container keeps its own first-run setup",
-    );
   });
 }
 
@@ -177,10 +224,13 @@ test("CasaOS metadata matches the release", () => {
   assert.equal(meta.version, release.version);
   assert.deepEqual(meta.architectures, release.server.platforms);
   assert.equal(meta.main, definitions.casaos.server);
-  assert.equal(
-    meta.port_map,
-    compose.services.server.ports[0].split(":").at(-1),
-  );
+  assert.equal(meta.port_map, "8080");
+  if (release.server.protectedSetup) {
+    assert.equal(
+      meta.port_map,
+      compose.services.server.ports[0].split(":").at(-1),
+    );
+  }
   assert.ok(
     meta.title.en_US &&
       meta.tagline.en_US &&
@@ -207,6 +257,10 @@ test("Runtipi metadata matches the release and generates the password", () => {
   assert.equal(config.version, release.version);
   assert.deepEqual(config.supported_architectures, release.server.platforms);
   assert.equal(config.dynamic_config, true);
+  if (!release.server.protectedSetup) {
+    assert.equal(config.available, false);
+    assert.equal(config.exposable, false);
+  }
   assert.equal(compose["x-runtipi"].schema_version, 2);
   assert.deepEqual(compose.services.tilecast["x-runtipi"], {
     is_main: true,

@@ -229,8 +229,8 @@ jobs:
       id-token: write
       attestations: write
     outputs:
-      digest: ${{ steps.verify.outputs.digest }}
-      platforms: ${{ steps.verify.outputs.platforms }}
+      digest: ${{ steps.verified_provenance.outputs.digest }}
+      platforms: ${{ steps.verified_provenance.outputs.platforms }}
     steps:
       - uses: actions/checkout@v7
 
@@ -348,6 +348,19 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ steps.verify.outputs.digest }}
         run: bash scripts/release/server-attestation.sh verify
+
+      # Do not export an image to release assembly until both its manifest
+      # and provenance have passed, including when resuming a draft.
+      - name: Export the attested image
+        id: verified_provenance
+        env:
+          DIGEST: ${{ steps.verify.outputs.digest }}
+          PLATFORMS: ${{ steps.verify.outputs.platforms }}
+        run: |
+          set -euo pipefail
+          test -n "$DIGEST"
+          test -n "$PLATFORMS"
+          printf 'digest=%s\nplatforms=%s\n' "$DIGEST" "$PLATFORMS" >> "$GITHUB_OUTPUT"
 
   promote:
     if: inputs.stage == 'promote'

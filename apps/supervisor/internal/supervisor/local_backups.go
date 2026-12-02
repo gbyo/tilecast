@@ -352,6 +352,12 @@ func (s *Supervisor) recoverLocalRestore(ctx context.Context, report *jobs.Repor
 		InstallationID *string `json:"currentInstallationId"`
 	}
 	if err := s.runServerCommandInto(ctx, generation.Desired, project, deployment.RecoverRestore(), &status); err != nil {
+		var coded *jobs.CodedError
+		if errors.As(err, &coded) && coded.Code == "database_busy" {
+			// A maintenance container can outlive the Supervisor that started
+			// it. Keep the record and the Server stopped while startup retries.
+			return &jobs.CodedError{Code: "database_busy", Message: "The interrupted restore still holds the database lock. The Server stays stopped until recovery can finish", Err: err}
+		}
 		return unresolved(err)
 	}
 	if status.InstallationID == nil || (record.InstallationID != "" && *status.InstallationID != record.InstallationID) {

@@ -16,8 +16,8 @@ description: >-
   a web browser, and connect to this Umbrel over your local network.
 
 
-  Open Tilecast right after installation and create the Owner account. Until an
-  Owner exists, anyone who can reach the app can complete the first-run setup.
+  Qualification only. Installation is blocked until a pinned Server release
+  supports protected first-run setup and provides an arm64 image.
 releaseNotes: ""
 developer: Tilecast
 website: https://tilecast.org
