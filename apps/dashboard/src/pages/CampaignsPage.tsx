@@ -331,7 +331,7 @@ function CampaignLibrary() {
 }
 
 function CampaignEditor({ campaignId }: { campaignId: string }) {
-  const { t } = useTranslation(["alerts", "common", "settings", "content"]);
+  const { t } = useTranslation(["alerts", "common", "settings"]);
   const locale = useFormatLocale();
   const auth = useAuth();
   const csrf = auth.status?.csrfToken ?? "";
@@ -385,12 +385,12 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
   const [expandedBlockId, setExpandedBlockId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (campaignQuery.data && !savedDraft) {
+    if (campaignQuery.data && (!savedDraft || (!dirty && campaignQuery.data.draftRevision !== savedDraft.revision))) {
       const snapshot = snapshotForEdit(campaignQuery.data);
       setDraft(snapshot);
       setSavedDraft({ snapshot, revision: campaignQuery.data.draftRevision });
     }
-  }, [campaignQuery.data, savedDraft]);
+  }, [campaignQuery.data, savedDraft, dirty]);
 
   const save = useMutation({
     mutationFn: (snapshot: CampaignSnapshot) =>
@@ -468,11 +468,12 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
       toast.add({ title: "Publication restored to draft.", type: "success" });
       await queryClient.invalidateQueries({
         queryKey: ["campaign", campaignId],
+        refetchType: "none",
       });
-      const restored = queryClient.getQueryData<Campaign>([
-        "campaign",
-        campaignId,
-      ]);
+      const restored = await queryClient.fetchQuery({
+        queryKey: ["campaign", campaignId],
+        queryFn: () => api.campaign(campaignId),
+      });
       if (restored) {
         const snapshot = snapshotForEdit(restored);
         setDraft(snapshot);
@@ -552,7 +553,7 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
       : (groups.data?.items.map((item) => ({ id: item.id, name: item.name })) ??
         []);
 
-  if (campaignQuery.error)
+  if (campaignQuery.error && !campaignQuery.data)
     return (
       <Alert variant="destructive">
         <AlertDescription>
@@ -574,6 +575,8 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
         <AlertDescription>{t("campaigns.editor.notFound")}</AlertDescription>
       </Alert>
     );
+
+  const authoringBusy = restore.isPending || restorePublication.isPending || archive.isPending || rollback.isPending || publish.isPending;
 
   const addBlock = () => {
     if (!selectedContent) return;
@@ -638,7 +641,7 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
                 onClick={() => save.mutate(draft)}
                 // Saving and publishing both carry the draft revision, so one
                 // waits for the other.
-                disabled={!dirty || save.isPending || publish.isPending || restore.isPending || restorePublication.isPending}
+                disabled={!dirty || save.isPending || authoringBusy}
               >
                 <Save size={16} aria-hidden="true" />{" "}
                 {t("campaigns.editor.saveDraft")}
@@ -648,7 +651,7 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
               <Button
                 type="button"
                 onClick={() => publish.mutate()}
-                disabled={dirty || publish.isPending || save.isPending || restore.isPending || restorePublication.isPending || savedDraft?.revision !== campaign.draftRevision}
+                disabled={dirty || authoringBusy || save.isPending || campaignQuery.isError || savedDraft?.revision !== campaign.draftRevision}
               >
                 <Send size={16} aria-hidden="true" />{" "}
                 {t("campaigns.editor.submitPublish")}
@@ -660,7 +663,7 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
                   <MoreHorizontal aria-hidden="true" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem variant="destructive" disabled={dirty || archive.isPending || save.isPending || publish.isPending} onClick={() => setConfirmingArchive(true)}>
+                  <DropdownMenuItem variant="destructive" disabled={dirty || authoringBusy || save.isPending} onClick={() => setConfirmingArchive(true)}>
                     <Archive aria-hidden="true" />
                     {t("campaigns.editor.archiveButton")}
                   </DropdownMenuItem>
@@ -670,6 +673,12 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
           </>
         }
       />
+      {campaignQuery.isError && (
+        <Alert variant="destructive">
+          <AlertDescription>{apiErrorMessage(campaignQuery.error)}</AlertDescription>
+          <Button variant="outline" onClick={() => void campaignQuery.refetch()}>{t("common:actions.retry")}</Button>
+        </Alert>
+      )}
       {dirty && (
         <Alert>
           <AlertDescription>{t("settings:actionBar.unsavedTitle")} · {t("campaigns.editor.saveDraft")}</AlertDescription>
@@ -736,7 +745,7 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
         </Alert>
       )}
 
-      <div className="grid gap-6">
+      <div className="grid gap-6" inert={authoringBusy} aria-busy={authoringBusy}>
         <section className="grid gap-3 rounded-xl border border-border p-4">
           <header className="grid gap-1">
             <h3 className="text-base font-semibold">
