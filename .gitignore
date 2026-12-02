@@ -1,14 +1,40 @@
+# OS & editors
 .DS_Store
+.idea/
+.vscode/
+
+# Environment & secrets
 .env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+release-secrets/
+apps/player-android/signing.properties
+
+# Logs
+*.log
+
+# Local development
+/data/
+/postgres/
+/.tools/
+.tilecast-dev/
+
+# Node.js & frontend
 node_modules/
 dist/
 coverage/
 .astro/
-*.log
-.idea/
-.vscode/
-/data/
-/postgres/
+apps/dashboard/.cache/
+
+# Go
+coverage.out
+apps/server/tilecast-server
+apps/cli/tilecast
+
+# Generated server web assets
 apps/server/internal/web/static/assets/
 apps/server/internal/web/player-static/assets/
 apps/server/internal/web/player-static/runtime/
@@ -16,38 +42,35 @@ apps/server/internal/web/player-static/icons/
 apps/server/internal/web/player-static/service-worker.js
 apps/server/internal/web/player-static/manifest.webmanifest
 apps/server/internal/web/player-static/build.json
-apps/server/tilecast-server
-apps/cli/tilecast
-**/.gradle/
-**/build/
-**/local.properties
-*.jks
-*.keystore
-*.p12
-apps/player-android/signing.properties
+
+# Rust
+/target/
+
+# Android & Gradle
+.gradle/
+build/
+local.properties
 apps/player-android/app/src/main/assets/shared-runtime/
+
+# Android release artifacts
 tilecast-player.apk
 tilecast-player-update.json
 tilecast-player-update.json.sig
-release-secrets/
-# Python bytecode from the Edge CI scripts
+
+# Python
 __pycache__/
+
+# End-to-end testing
 e2e/test-results/
 e2e/playwright-report/
-apps/player-web/e2e/test-results/
-apps/player-web/test-results/
 e2e/visual/test-results/
 e2e/visual/playwright-report/
 e2e/docs-screenshots/test-results/
-**/coverage.out
+e2e/product-tour/test-results/
+apps/player-web/e2e/test-results/
+apps/player-web/test-results/
 
-# Widgets V2 Storybook and visual-regression output
+# Storybook & widget visual regression
 widgets/storybook-static/
 widgets/visual/test-results/
 widgets/visual/playwright-report/
-/.tools/
-/target/
-
-# ESLint cache
-apps/dashboard/.cache/
-.tilecast-dev/

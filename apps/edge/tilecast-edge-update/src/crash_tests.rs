@@ -722,7 +722,11 @@ async fn the_socket_serves_one_request_per_connection_and_refuses_disallowed_pee
         let listener = tokio::net::UnixListener::bind(&path).unwrap();
         let client = async {
             let mut stream = tokio::net::UnixStream::connect(&path).await.unwrap();
-            stream.write_all(b"{\"op\":\"status\"}\n").await.unwrap();
+            // A denied peer receives the refusal before the server reads a request.
+            // Writing to that connection races the server closing it.
+            if allowed {
+                stream.write_all(b"{\"op\":\"status\"}\n").await.unwrap();
+            }
             let mut line = String::new();
             tokio::io::BufReader::new(stream).read_line(&mut line).await.unwrap();
             serde_json::from_str::<edge_release::protocol::HelperResponse>(&line).unwrap()
