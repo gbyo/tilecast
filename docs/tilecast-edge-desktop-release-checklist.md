@@ -13,15 +13,15 @@ versions, compositor and WPE version, GPU/driver, monitor and output mode.
 Attach sanitized status and journal evidence; never attach credentials,
 private keys or the Player database.
 
-| Gate | Required result | Status |
-| --- | --- | --- |
-| Rust migration and release tests | Explicit profile, signed units, safe rollback, crash and reboot recovery, direct default | Local tests pass; root-only assertions require CI |
-| Packaged systemd + headless Weston | Real daemon presentation, lock/unlock, clean install, Legacy refusal, rollback and acceptance | Prior test-signed evidence; new end-to-end lane pending CI |
-| Stock signed archive | Actual published artifact and independently trusted public key; verify archive and inner manifest; do not substitute test key | Pending |
-| GNOME Wayland | Physical display, clean install, migration, rollback, reboot, visibility and updates | Pending |
-| KDE Plasma Wayland | Same on a physical display | Pending |
-| Kiosk compositor (Weston or equivalent) | Same on a physical display; prove startup integration | Pending |
-| Release communication | Publish only the completed, explicitly tested configurations | Held |
+| Gate                                    | Required result                                                                                                               | Status                                                     |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Rust migration and release tests        | Explicit profile, signed units, safe rollback, crash and reboot recovery, direct default                                      | Local tests pass; root-only assertions require CI          |
+| Packaged systemd + headless Weston      | Real daemon presentation, lock/unlock, clean install, Legacy refusal, rollback and acceptance                                 | Prior test-signed evidence; new end-to-end lane pending CI |
+| Stock signed archive                    | Actual published artifact and independently trusted public key; verify archive and inner manifest; do not substitute test key | Pending                                                    |
+| GNOME Wayland                           | Physical display, clean install, migration, rollback, reboot, visibility and updates                                          | Pending                                                    |
+| KDE Plasma Wayland                      | Same on a physical display                                                                                                    | Pending                                                    |
+| Kiosk compositor (Weston or equivalent) | Same on a physical display; prove startup integration                                                                         | Pending                                                    |
+| Release communication                   | Publish only the completed, explicitly tested configurations                                                                  | Held                                                       |
 
 ## Operator procedure
 
