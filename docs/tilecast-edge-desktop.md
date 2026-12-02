@@ -173,8 +173,9 @@ same handoff when the graphical session has no user manager. The probe
 socket and task have no boot enablement and no
 dependency on the daemon, remote website renderer, display manager or
 console. The probe opens no window and starts no WebKit page. Its report
-counts the outputs that WPEPlatform sees. The migrator still needs the
-offline playback self-test and fresh evidence during settlement.
+counts the outputs that WPEPlatform sees and confirms that the compositor
+advertises `presentation-time`. The migrator still needs the offline
+playback self-test and fresh evidence during settlement.
 
 ## Readiness, settlement, and Activity
 
@@ -220,6 +221,19 @@ It does not count as a renderer crash or a software update failure by itself.
   health and diagnostics, with no inference of visible playback from
   window focus, frame scheduling, or a screenshot. Playback evidence
   still follows the [Activity event contract](activity-event-contract.md).
+  Edge reads the presence of the root-owned desktop profile at startup.
+  Runtime progress drives local playback health and recovery. On Wayland,
+  settlement also requires a native `renderer.output` sample for the current
+  accepted activation. The renderer requests feedback after the Runtime has
+  reported that activation's paint or content progress. A sample requires
+  `presented` and `sync_output` for the same commit on the mapped WPE view.
+  The renderer requests another sample every ten seconds, including for
+  static content. The daemon expires a sample after 25 seconds. Session
+  loss, a new activation, an item transition, or a withdrawn sample clears
+  it sooner. A sample records that the compositor presented a commit of the
+  current view. It does not establish continuous visibility or identify its
+  pixels. Playback Activity and heartbeat playback claims remain gated
+  until the compositor's visibility behavior is qualified.
 
 - **Preview and Watch Live.** Continue to capture Edge's own presentation.
   Mark capture unavailable when session loss makes the renderer

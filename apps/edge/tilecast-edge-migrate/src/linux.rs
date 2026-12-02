@@ -190,6 +190,7 @@ impl LinuxHost {
             .filter(|report| {
                 report.get("usable").and_then(Value::as_bool) == Some(true)
                     && report.get("outputs").and_then(Value::as_u64).is_some_and(|count| count > 0)
+                    && report.get("presentationFeedback").and_then(Value::as_bool) == Some(true)
             })
             .ok_or_else(|| {
                 // systemd may unload an inactive oneshot after the socket

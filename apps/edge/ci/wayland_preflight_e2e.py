@@ -25,6 +25,8 @@ SOCKET = Path("/run/tilecast-edge-desktop/probe.sock")
 PROBE_RUN = Path("/run/tilecast-edge-migrate")
 UNIT_DIR = Path("/etc/systemd/system")
 PROBE_UNIT = "tilecast-renderer-wayland-probe.service"
+RENDERER_UNIT = "tilecast-renderer.service"
+PLAYBACK_SOCKET = "tilecast-renderer.socket"
 CONNECTOR = "tilecast-wayland-connector.service"
 USER_CTL = ("systemctl", "--user", f"--machine={USER}@.host")
 
@@ -45,6 +47,35 @@ def signed_install():
 def refuse(*arguments, reason):
     result = m.run(m.MIGRATE, *arguments, check=False, capture_output=True, text=True, timeout=30)
     assert result.returncode != 0 and reason in result.stderr, (result.stdout, result.stderr)
+
+
+def check_playback_evidence(address, state):
+    drop_in = UNIT_DIR / f"{RENDERER_UNIT}.d"
+    drop_in.mkdir()
+    (drop_in / "10-logind-fixture.conf").write_text(f"[Service]\nEnvironment=DBUS_SYSTEM_BUS_ADDRESS={address}\n")
+    m.run("systemctl", "daemon-reload")
+    m.run("systemctl", "start", "tilecast-edge.service", PLAYBACK_SOCKET)
+
+    def status():
+        return json.loads(m.output("/opt/tilecast-edge/current/bin/tilecastctl", "--json", "status"))
+
+    def has_evidence():
+        sample = status()
+        return sample["renderer"].get("platform") == "wayland" and (sample.get("presentation") or {}).get("evidence")
+
+    try:
+        assert not (status().get("presentation") or {}).get("evidence")
+        m.run(*USER_CTL, "start", CONNECTOR)
+        until(has_evidence, 18)
+        state.touch()
+        until(lambda: not status()["renderer"]["connected"], 8)
+        assert not status()["presentation"]["evidence"]
+        state.unlink()
+        until(has_evidence, 18)
+    finally:
+        m.run(*USER_CTL, "stop", CONNECTOR, check=False)
+        m.run("systemctl", "stop", PLAYBACK_SOCKET, RENDERER_UNIT, "tilecast-web-renderer.service",
+              "tilecast-edge.service", check=False)
 
 
 def main():
@@ -114,9 +145,10 @@ def main():
         m.run(*USER_CTL, "daemon-reload")
         m.run(*USER_CTL, "set-environment", f"WAYLAND_DISPLAY={DISPLAY}")
         report = json.loads(m.output(m.MIGRATE, "check-desktop"))
-        assert report == {"outputs": 1, "usable": True}, report
+        assert report == {"outputs": 1, "usable": True, "presentationFeedback": True}, report
         trace = (PROBE_RUN / "wayland-probe.err").read_text()
-        assert "get_registry(" in trace and "get_xdg_surface(" not in trace, trace
+        assert "get_registry(" in trace and "wp_presentation" in trace, trace
+        assert "get_xdg_surface(" not in trace and ".feedback(" not in trace, trace
         assert not SOCKET.exists()
         assert m.run(*USER_CTL, "is-active", CONNECTOR, check=False, capture_output=True).stdout.strip() == b"inactive"
 
@@ -127,6 +159,8 @@ def main():
         assert m.output(*USER_CTL, "show", "--property=MainPID", "--value", CONNECTOR).strip() == connector_pid
         assert not SOCKET.exists()
         m.run(*USER_CTL, "stop", CONNECTOR)
+        state.unlink()
+        check_playback_evidence(address, state)
 
     direct = m.run(m.MIGRATE, "clean-install", check=False, capture_output=True, text=True, timeout=20)
     assert direct.returncode != 0, direct.stdout
@@ -135,7 +169,7 @@ def main():
         assert m.run("systemctl", "is-active", unit, check=False, capture_output=True).stdout.strip() == b"inactive"
     assert m.output(*USER_CTL, "show", "--property=MainPID", "--value", legacy.name).strip() == legacy_pid
     assert m.output("systemctl", "show", "--property=MainPID", "--value", "display-manager.service").strip() == display_pid
-    print("Wayland preflight passed signed preparation, repeat and conflict handling, no-window check, and lock refusal")
+    print("Wayland preflight passed signed preparation, repeat and conflict handling, no-window check, lock refusal, and signed playback evidence")
 
 
 if __name__ == "__main__":
