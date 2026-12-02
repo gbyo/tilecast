@@ -107,16 +107,7 @@ function EmptyFleet({ canPair }: { canPair: boolean }) {
   );
 }
 
-/**
- * The operational home. Live state comes first (is the fleet up, what is
- * wrong, what is on air, what is next), then a short measured summary of the
- * last day, then maintenance, then the uptime chart. Every query stands on
- * its own: a failed or slow one degrades its own card and leaves the rest
- * working.
- */
-export function OperationsDashboard() {
-  const { t } = useTranslation(["activity", "screens"]);
-  const auth = useAuth();
+function useOperationsDashboardData() {
   const now = useNow();
   const screens = useQuery({
     queryKey: ["screens"],
@@ -206,6 +197,53 @@ export function OperationsDashboard() {
     incidents: recapIncidents,
     playback: recapPlayback,
   });
+
+  return {
+    screens,
+    schedules,
+    deployments,
+    incidents,
+    overview,
+    compliance,
+    uptime,
+    contentHealth,
+    allScreens,
+    attention,
+    summary,
+    upcoming,
+    updates,
+    confirmed,
+    recap,
+  };
+}
+
+/**
+ * The operational home. Live state comes first (is the fleet up, what is
+ * wrong, what is on air, what is next), then a short measured summary of the
+ * last day, then maintenance, then the uptime chart. Every query stands on
+ * its own: a failed or slow one degrades its own card and leaves the rest
+ * working.
+ */
+export function OperationsDashboard() {
+  const { t } = useTranslation(["activity", "screens"]);
+  const auth = useAuth();
+  const {
+    screens,
+    schedules,
+    deployments,
+    incidents,
+    overview,
+    compliance,
+    uptime,
+    contentHealth,
+    allScreens,
+    attention,
+    summary,
+    upcoming,
+    updates,
+    confirmed,
+    recap,
+  } = useOperationsDashboardData();
 
   const canPair = hasCapability(auth.status, "screen.pair");
   const emptyInstallation =
