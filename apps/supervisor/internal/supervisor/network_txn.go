@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/netip"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -518,13 +519,16 @@ func (s *Supervisor) resumeNetwork() (bool, error) {
 // confirmation step, because a local administrator runs it on the host.
 // A pending change is restored first.
 func (s *Supervisor) ResetNetwork(origin Origin, address string, port int) (state.Job, error) {
-	return s.ResetNetworkContext(context.Background(), origin, address, port)
+	return s.ResetNetworkContext(context.Background(), origin, address, port, false)
 }
 
 // ResetNetworkContext lets a local caller cancel the wait for a prior
 // transaction without starting another maintenance operation.
-func (s *Supervisor) ResetNetworkContext(ctx context.Context, origin Origin, address string, port int) (state.Job, error) {
+func (s *Supervisor) ResetNetworkContext(ctx context.Context, origin Origin, address string, port int, loopbackOnly bool) (state.Job, error) {
 	// Validate explicit input before cancelling a pending change.
+	if loopbackOnly && (address != "" || port != 0) {
+		return state.Job{}, fmt.Errorf("%w: loopback-only recovery cannot specify an address or port", deployment.ErrInvalid)
+	}
 	if address != "" {
 		requested := deployment.Network{
 			RecoveryPort: deployment.DefaultRecoveryPort,
@@ -551,12 +555,19 @@ func (s *Supervisor) ResetNetworkContext(ctx context.Context, origin Origin, add
 	} else if record != nil {
 		previous = record.Previous
 	}
-	network, _ := previous.EffectiveNetwork()
+	network, legacy := previous.EffectiveNetwork()
 	reset := deployment.Network{RecoveryPort: network.RecoveryPort, Remote: deployment.RemoteAccess{Mode: deployment.RemoteNone}}
 	if address != "" {
 		reset.Local = deployment.LocalAccess{Enabled: true, Address: address, Port: port}
-	} else if network.Local.Enabled {
+	} else if !loopbackOnly && network.Local.Enabled {
 		reset.Local = network.Local
+		// Schema 1 permitted names that Players cannot use over HTTP.
+		// Keep a compatible LAN binding without its legacy hostname.
+		if legacy && reset.Local.Hostname != "" {
+			if err := deployment.ValidateHostname(reset.Local.Hostname, true); err != nil || !strings.HasSuffix(reset.Local.Hostname, ".local") {
+				reset.Local.Hostname = ""
+			}
+		}
 	}
 	// Discovery stays as it was when a local address remains. A new
 	// address advertises on the interface that holds it.
@@ -565,6 +576,9 @@ func (s *Supervisor) ResetNetworkContext(ctx context.Context, origin Origin, add
 		reset.Discovery.Interface = network.Discovery.Interface
 	}
 	if err := reset.Validate(); err != nil {
+		if address == "" && !loopbackOnly {
+			return state.Job{}, fmt.Errorf("%w; use --loopback-only to recover without the current LAN settings", err)
+		}
 		return state.Job{}, err
 	}
 	return s.jobs.Start(jobs.Request{Kind: JobNetworkRestore, Requester: origin.Requester, Actor: origin.Actor, Generation: current.Number}, func(ctx context.Context, report *jobs.Reporter) error {
@@ -746,6 +760,13 @@ func (s *Supervisor) verifyRoutes(ctx context.Context, desired deployment.Desire
 		routes = append(routes,
 			route{"route-upstream", upstreamOrigin, IdentityRequest{Origin: upstreamOrigin, Dial: netip.AddrPortFrom(netip.MustParseAddr(upstream.Address), uint16(upstream.Port)).String()}, true},
 			route{"route-public", network.StudioOrigin(), IdentityRequest{Origin: network.StudioOrigin()}, true})
+	}
+	if len(routes) == 0 {
+		// Host-only recovery must verify the installation identity, not
+		// merely the readiness of a container.
+		routes = append(routes, route{"route-local", network.StudioOrigin(), IdentityRequest{
+			Origin: network.StudioOrigin(), AllowLoopback: true,
+		}, true})
 	}
 	var failure error
 	for _, candidate := range routes {

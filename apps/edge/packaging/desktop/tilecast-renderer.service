@@ -1,0 +1,48 @@
+[Unit]
+Description=Tilecast WPE renderer in a Wayland desktop session
+Documentation=https://github.com/gbyo/tilecast/blob/main/docs/tilecast-edge-desktop.md
+BindsTo=tilecast-renderer.socket
+After=tilecast-renderer.socket tilecast-edge.service tilecast-web-renderer.service systemd-logind.service
+Wants=tilecast-edge.service tilecast-web-renderer.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=tilecast
+Group=tilecast
+SupplementaryGroups=render tilecast-web
+Environment=TILECAST_DESKTOP_SEAT=seat0
+EnvironmentFile=/etc/tilecast-edge/desktop-session.conf
+ExecStart=/opt/tilecast-edge/current/bin/tilecast-renderer-wpe --platform=wayland --desktop-uid=${TILECAST_DESKTOP_UID} --desktop-seat=${TILECAST_DESKTOP_SEAT} --socket=/run/tilecast-edge/edge.sock --media-socket=/run/tilecast-edge/media.sock --runtime-dir=/opt/tilecast-edge/current/share/tilecast/renderer-web --gst-plugin-dir=/opt/tilecast-edge/current/lib/gstreamer-1.0
+Restart=on-failure
+# The connector offers a new lease after an environmental exit (4).
+SuccessExitStatus=4
+RestartPreventExitStatus=2
+RestartSec=2
+TimeoutStopSec=10s
+
+CacheDirectory=tilecast-renderer tilecast-renderer/home tilecast-renderer/config tilecast-renderer/data
+CacheDirectoryMode=0700
+Environment=HOME=/var/cache/tilecast-renderer/home
+Environment=XDG_CONFIG_HOME=/var/cache/tilecast-renderer/config
+Environment=XDG_CACHE_HOME=/var/cache/tilecast-renderer
+Environment=XDG_DATA_HOME=/var/cache/tilecast-renderer/data
+UMask=0077
+
+# Keep the state, private IPC and desktop user's runtime directory hidden.
+# The only desktop access is the compositor descriptor from socket activation.
+ProtectHome=yes
+ProtectSystem=strict
+InaccessiblePaths=-/var/lib/tilecast-edge
+InaccessiblePaths=-/run/tilecast-edge-update
+InaccessiblePaths=-/dev/input -/dev/tty1
+TemporaryFileSystem=/run/tilecast:ro,mode=0000
+PrivateTmp=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+# Keep the same bubblewrap prerequisites as the direct-display unit.
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+SystemCallArchitectures=native

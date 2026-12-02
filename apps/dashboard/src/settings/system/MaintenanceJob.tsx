@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { CircleCheck, RefreshCw } from "lucide-react";
@@ -9,6 +10,7 @@ import {
 } from "../../data/installation";
 import { apiErrorMessage, useFormatLocale } from "../../i18n";
 import { Alert, AlertDescription } from "../../components/ui/alert";
+import { Button } from "../../components/ui/button";
 import { formatDateTime } from "../../lib/dateTime";
 import {
   Collapsible,
@@ -258,6 +260,108 @@ function Requester({ job }: { job: ManagedJob }) {
   return <>{t("jobs.requester.local")}</>;
 }
 
+function JobProgress({
+  phase,
+  reconnecting,
+}: {
+  phase: string | undefined;
+  reconnecting: boolean;
+}) {
+  const { t } = useTranslation("system");
+  const knownPhase = known(knownPhases, phase);
+  let label = t("jobs.phases.waiting");
+  if (reconnecting) label = t("jobs.reconnecting");
+  else if (knownPhase) label = t(`jobs.phases.${knownPhase}`);
+  return (
+    <p className="flex items-center gap-2 text-sm text-muted-foreground">
+      {reconnecting ? (
+        <RefreshCw
+          aria-hidden="true"
+          className="size-4 motion-safe:animate-spin"
+        />
+      ) : (
+        <Spinner aria-hidden="true" />
+      )}
+      {label}
+    </p>
+  );
+}
+
+function JobCheckpoints({
+  checkpoints,
+}: {
+  checkpoints: NonNullable<ManagedJob["checkpoints"]>;
+}) {
+  const { t } = useTranslation("system");
+  return (
+    <ol className="grid gap-1.5 text-sm" aria-label={t("jobs.stepsLabel")}>
+      {checkpoints.map((checkpoint) => {
+        const name = known(knownCheckpoints, checkpoint.name);
+        return (
+          <li
+            key={`${checkpoint.name}-${checkpoint.at}`}
+            className="flex items-center gap-2"
+          >
+            <CircleCheck
+              aria-hidden="true"
+              className="size-4 shrink-0 text-[var(--tc-status-success)]"
+            />
+            <span>
+              {name ? t(`jobs.checkpoints.${name}`) : checkpoint.name}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function JobFailure({ job }: { job: ManagedJob }) {
+  const { t } = useTranslation("system");
+  const errorCode = known(knownErrors, job.error?.code);
+  const routeCode = known(KNOWN_CHECK_CODES, job.error?.code);
+  let message = t("jobs.errors.other");
+  if (errorCode) message = t(`jobs.errors.${errorCode}`);
+  else if (routeCode) message = t(`network.checks.${routeCode}`, { value: "" });
+  return (
+    <div className="grid gap-1 rounded-lg bg-[var(--tc-status-danger-bg)] px-3 py-2 text-sm">
+      <p className="font-medium text-[var(--tc-status-danger)]">{message}</p>
+      <p className="text-muted-foreground">
+        {job.status === "interrupted"
+          ? t("jobs.interruptedHint")
+          : t("jobs.failedHint")}
+      </p>
+    </div>
+  );
+}
+
+function JobTechnicalDetails({ job }: { job: ManagedJob }) {
+  const { t } = useTranslation("system");
+  return (
+    <Collapsible>
+      <CollapsibleTrigger className="w-fit text-xs font-medium text-muted-foreground underline-offset-4 hover:underline focus-visible:underline">
+        {t("jobs.technicalDetails")}
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <div className="mt-2 grid gap-1 rounded-lg bg-muted/50 p-3 font-mono text-xs">
+          {job.error ? (
+            <p className="break-words">
+              {/* architecture-ignore: raw Supervisor detail under Technical details; JobFailure shows the translated explanation */}
+              {job.error.code}: {job.error.message}
+            </p>
+          ) : null}
+          {job.resources?.map((resource) => (
+            <p key={resource.id} className="break-words">
+              {resource.id} — {resource.text}
+              {resource.state ? ` (${resource.state})` : ""}
+            </p>
+          ))}
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
+  );
+}
+
 /**
  * One maintenance job: what it does, the step it is on, the steps it
  * finished, what the container runtime reported, and how it ended. While
@@ -274,10 +378,8 @@ export function MaintenanceJobView({
   const { t } = useTranslation("system");
   const locale = useFormatLocale();
   const title = useJobTitle()(job);
-  const finished = jobFinished(job);
-  const phase = known(knownPhases, job.phase);
-  const errorCode = known(knownErrors, job.error?.code);
-  const routeCode = known(KNOWN_CHECK_CODES, job.error?.code);
+  const hasCheckpoints = (job.checkpoints?.length ?? 0) > 0;
+  const hasDetails = (job.resources?.length ?? 0) > 0 || Boolean(job.error);
   return (
     <div className="grid gap-3" aria-live="polite">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -286,60 +388,13 @@ export function MaintenanceJobView({
           {t(`jobs.status.${job.status}`)}
         </StatusText>
       </div>
-      {!finished ? (
-        <p className="flex items-center gap-2 text-sm text-muted-foreground">
-          {reconnecting ? (
-            <RefreshCw
-              aria-hidden="true"
-              className="size-4 motion-safe:animate-spin"
-            />
-          ) : (
-            <Spinner aria-hidden="true" />
-          )}
-          {reconnecting
-            ? t("jobs.reconnecting")
-            : phase
-              ? t(`jobs.phases.${phase}`)
-              : t("jobs.phases.waiting")}
-        </p>
+      {jobFinished(job) ? null : (
+        <JobProgress phase={job.phase} reconnecting={reconnecting} />
+      )}
+      {hasCheckpoints ? (
+        <JobCheckpoints checkpoints={job.checkpoints ?? []} />
       ) : null}
-      {job.checkpoints && job.checkpoints.length > 0 ? (
-        <ol className="grid gap-1.5 text-sm" aria-label={t("jobs.stepsLabel")}>
-          {job.checkpoints.map((checkpoint) => {
-            const name = known(knownCheckpoints, checkpoint.name);
-            return (
-              <li
-                key={`${checkpoint.name}-${checkpoint.at}`}
-                className="flex items-center gap-2"
-              >
-                <CircleCheck
-                  aria-hidden="true"
-                  className="size-4 shrink-0 text-[var(--tc-status-success)]"
-                />
-                <span>
-                  {name ? t(`jobs.checkpoints.${name}`) : checkpoint.name}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-      ) : null}
-      {job.error ? (
-        <div className="grid gap-1 rounded-lg bg-[var(--tc-status-danger-bg)] px-3 py-2 text-sm">
-          <p className="font-medium text-[var(--tc-status-danger)]">
-            {errorCode
-              ? t(`jobs.errors.${errorCode}`)
-              : routeCode
-                ? t(`network.checks.${routeCode}`, { value: "" })
-                : t("jobs.errors.other")}
-          </p>
-          <p className="text-muted-foreground">
-            {job.status === "interrupted"
-              ? t("jobs.interruptedHint")
-              : t("jobs.failedHint")}
-          </p>
-        </div>
-      ) : null}
+      {job.error ? <JobFailure job={job} /> : null}
       <dl className="grid gap-x-6 gap-y-1 text-xs text-muted-foreground sm:grid-cols-[auto_1fr]">
         <dt>{t("jobs.requestedBy")}</dt>
         <dd>
@@ -354,28 +409,7 @@ export function MaintenanceJobView({
           </>
         ) : null}
       </dl>
-      {(job.resources && job.resources.length > 0) || job.error ? (
-        <Collapsible>
-          <CollapsibleTrigger className="w-fit text-xs font-medium text-muted-foreground underline-offset-4 hover:underline focus-visible:underline">
-            {t("jobs.technicalDetails")}
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <div className="mt-2 grid gap-1 rounded-lg bg-muted/50 p-3 font-mono text-xs">
-              {job.error ? (
-                <p className="break-words">
-                  {job.error.code}: {job.error.message}
-                </p>
-              ) : null}
-              {job.resources?.map((resource) => (
-                <p key={resource.id} className="break-words">
-                  {resource.id} — {resource.text}
-                  {resource.state ? ` (${resource.state})` : ""}
-                </p>
-              ))}
-            </div>
-          </CollapsibleContent>
-        </Collapsible>
-      ) : null}
+      {hasDetails ? <JobTechnicalDetails job={job} /> : null}
     </div>
   );
 }
@@ -405,4 +439,31 @@ export function WatchedJob({ id }: { id: string }) {
       </p>
     );
   return <MaintenanceJobView job={query.data} reconnecting={reconnecting} />;
+}
+
+/**
+ * A followed job with the control that stops following it, so a finished
+ * job never hides the form that started it.
+ */
+export function DismissibleJob({
+  id,
+  onDismiss,
+  className = "grid gap-2",
+  children,
+}: {
+  id: string;
+  onDismiss: () => void;
+  className?: string;
+  children?: ReactNode;
+}) {
+  const { t } = useTranslation("system");
+  return (
+    <div className={className}>
+      {children}
+      <WatchedJob id={id} />
+      <Button variant="ghost" size="sm" className="w-fit" onClick={onDismiss}>
+        {t("updates.dismiss")}
+      </Button>
+    </div>
+  );
 }

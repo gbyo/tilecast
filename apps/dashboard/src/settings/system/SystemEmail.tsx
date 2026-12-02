@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useForm } from "react-hook-form";
+import { useForm, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Send } from "lucide-react";
@@ -117,30 +117,34 @@ function defaults(view: ManagedEmailView): EmailForm {
   };
 }
 
-function ManagedEmailForm({
-  view,
-  editable,
-  maintenance,
-}: {
-  view: ManagedEmailView;
-  editable: boolean;
-  maintenance: boolean;
-}) {
-  const { t } = useTranslation("system");
+type EmailRequest = Parameters<typeof api.updateManagedEmail>[0];
+
+function emailRequest(values: EmailForm, revision: number): EmailRequest {
+  if (!values.enabled)
+    return { revision, enabled: false, passwordAction: "clear" };
+  let passwordAction: "replace" | "clear" | "keep" = "keep";
+  if (values.password !== "") passwordAction = "replace";
+  else if (values.clearPassword) passwordAction = "clear";
+  return {
+    revision,
+    enabled: true,
+    host: values.host.trim(),
+    port: Number(values.port),
+    tls: values.tls,
+    username: values.username.trim(),
+    allowInsecure: values.tls !== "none" && values.allowInsecure,
+    allowPlaintextAuth: values.tls === "none" && values.allowPlaintextAuth,
+    passwordAction,
+    ...(passwordAction === "replace" ? { password: values.password } : {}),
+  };
+}
+
+/** Follows an email change job and refreshes what it changed once it ends. */
+function useEmailJob(jobId: string | undefined) {
   const client = useQueryClient();
-  const passwordStored = view.email?.passwordSet === true;
-  const schema = useMemo(
-    () => makeEmailSchema(t, passwordStored),
-    [t, passwordStored],
-  );
-  const form = useForm<EmailForm>({
-    resolver: zodResolver(schema),
-    defaultValues: defaults(view),
-  });
-  const operation = useMaintenanceOperation(api.updateManagedEmail);
   const job = useQuery({
-    ...installationQueries.job(operation.jobId ?? ""),
-    enabled: operation.jobId !== undefined,
+    ...installationQueries.job(jobId ?? ""),
+    enabled: jobId !== undefined,
   });
   const finished = jobFinished(job.data);
   useEffect(() => {
@@ -153,43 +157,210 @@ function ManagedEmailForm({
       void client.invalidateQueries({ queryKey: notificationStatusKey });
     }
   }, [finished, job.data?.kind, client]);
+  return job;
+}
+
+function SwitchField({
+  id,
+  label,
+  hint,
+  checked,
+  disabled,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  hint?: string;
+  checked: boolean;
+  disabled: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <Field orientation="horizontal">
+      <Switch
+        id={id}
+        checked={checked}
+        disabled={disabled}
+        onCheckedChange={onChange}
+      />
+      {hint ? (
+        <div className="grid gap-0.5">
+          <FieldLabel htmlFor={id}>{label}</FieldLabel>
+          <FieldDescription>{hint}</FieldDescription>
+        </div>
+      ) : (
+        <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      )}
+    </Field>
+  );
+}
+
+function EmailServerFields({
+  form,
+  disabled,
+  passwordStored,
+}: {
+  form: UseFormReturn<EmailForm>;
+  disabled: boolean;
+  passwordStored: boolean;
+}) {
+  const { t } = useTranslation("system");
+  const errors = form.formState.errors;
+  const tls = form.watch("tls");
+  const toggle =
+    (name: "clearPassword" | "allowPlaintextAuth" | "allowInsecure") =>
+    (checked: boolean) =>
+      form.setValue(name, checked, { shouldDirty: true });
+  return (
+    <>
+      <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
+        <Field data-invalid={errors.host ? true : undefined}>
+          <FieldLabel htmlFor="email-host">{t("email.host")}</FieldLabel>
+          <Input
+            id="email-host"
+            autoComplete="off"
+            spellCheck={false}
+            disabled={disabled}
+            aria-invalid={errors.host ? true : undefined}
+            {...form.register("host")}
+          />
+          <FieldDescription>{t("email.hostHint")}</FieldDescription>
+          <FieldError>{errors.host?.message}</FieldError>
+        </Field>
+        <Field data-invalid={errors.port ? true : undefined}>
+          <FieldLabel htmlFor="email-port">{t("email.port")}</FieldLabel>
+          <Input
+            id="email-port"
+            inputMode="numeric"
+            disabled={disabled}
+            aria-invalid={errors.port ? true : undefined}
+            {...form.register("port")}
+          />
+          <FieldError>{errors.port?.message}</FieldError>
+        </Field>
+      </div>
+      <Field>
+        <FieldLabel htmlFor="email-tls">{t("email.security")}</FieldLabel>
+        <NativeSelect
+          id="email-tls"
+          disabled={disabled}
+          {...form.register("tls")}
+        >
+          <NativeSelectOption value="starttls">
+            {t("email.tls.starttls")}
+          </NativeSelectOption>
+          <NativeSelectOption value="implicit">
+            {t("email.tls.implicit")}
+          </NativeSelectOption>
+          <NativeSelectOption value="none">
+            {t("email.tls.none")}
+          </NativeSelectOption>
+        </NativeSelect>
+        <FieldDescription>{t(`email.tlsHint.${tls}`)}</FieldDescription>
+      </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field data-invalid={errors.username ? true : undefined}>
+          <FieldLabel htmlFor="email-username">
+            {t("email.username")}
+          </FieldLabel>
+          <Input
+            id="email-username"
+            autoComplete="off"
+            disabled={disabled}
+            aria-invalid={errors.username ? true : undefined}
+            {...form.register("username")}
+          />
+          <FieldError>{errors.username?.message}</FieldError>
+        </Field>
+        <Field data-invalid={errors.password ? true : undefined}>
+          <FieldLabel htmlFor="email-password">
+            {t("email.password")}
+          </FieldLabel>
+          <Input
+            id="email-password"
+            type="password"
+            autoComplete="new-password"
+            disabled={disabled}
+            placeholder={
+              passwordStored ? t("email.passwordStoredPlaceholder") : undefined
+            }
+            aria-invalid={errors.password ? true : undefined}
+            {...form.register("password")}
+          />
+          <FieldDescription>
+            {passwordStored
+              ? t("email.passwordStoredHint")
+              : t("email.passwordHint")}
+          </FieldDescription>
+          <FieldError>{errors.password?.message}</FieldError>
+        </Field>
+      </div>
+      {passwordStored ? (
+        <SwitchField
+          id="email-clear-password"
+          label={t("email.clearPassword")}
+          checked={form.watch("clearPassword")}
+          disabled={disabled}
+          onChange={toggle("clearPassword")}
+        />
+      ) : null}
+      {tls === "none" ? (
+        <SwitchField
+          id="email-plaintext"
+          label={t("email.allowPlaintextAuth")}
+          hint={t("email.allowPlaintextAuthHint")}
+          checked={form.watch("allowPlaintextAuth")}
+          disabled={disabled}
+          onChange={toggle("allowPlaintextAuth")}
+        />
+      ) : (
+        <SwitchField
+          id="email-insecure"
+          label={t("email.allowInsecure")}
+          hint={t("email.allowInsecureHint")}
+          checked={form.watch("allowInsecure")}
+          disabled={disabled}
+          onChange={toggle("allowInsecure")}
+        />
+      )}
+    </>
+  );
+}
+
+function ManagedEmailForm({
+  view,
+  editable,
+  maintenance,
+}: {
+  view: ManagedEmailView;
+  editable: boolean;
+  maintenance: boolean;
+}) {
+  const { t } = useTranslation("system");
+  const passwordStored = view.email?.passwordSet === true;
+  const schema = useMemo(
+    () => makeEmailSchema(t, passwordStored),
+    [t, passwordStored],
+  );
+  const form = useForm<EmailForm>({
+    resolver: zodResolver(schema),
+    defaultValues: defaults(view),
+  });
+  const operation = useMaintenanceOperation(api.updateManagedEmail);
+  const job = useEmailJob(operation.jobId);
   useEffect(() => form.reset(defaults(view)), [view, form]);
 
   const enabled = form.watch("enabled");
-  const tls = form.watch("tls");
-  const submit = form.handleSubmit((values) => {
-    if (!values.enabled) {
-      operation.run({
-        revision: view.revision,
-        enabled: false,
-        passwordAction: "clear",
-      });
-      return;
-    }
-    const passwordAction =
-      values.password !== ""
-        ? "replace"
-        : values.clearPassword
-          ? "clear"
-          : "keep";
-    operation.run({
-      revision: view.revision,
-      enabled: true,
-      host: values.host.trim(),
-      port: Number(values.port),
-      tls: values.tls,
-      username: values.username.trim(),
-      allowInsecure: values.tls !== "none" && values.allowInsecure,
-      allowPlaintextAuth: values.tls === "none" && values.allowPlaintextAuth,
-      passwordAction,
-      ...(passwordAction === "replace" ? { password: values.password } : {}),
-    });
-  });
-  const errors = form.formState.errors;
+  const submit = form.handleSubmit((values) =>
+    operation.run(emailRequest(values, view.revision)),
+  );
   const busy =
     maintenance ||
     operation.pending ||
     jobBusy(operation.jobId, job.data, job.error);
+  const showJob =
+    operation.jobId !== undefined &&
+    (!job.data || job.data.kind === "email-settings");
 
   return (
     <form
@@ -198,164 +369,21 @@ function ManagedEmailForm({
       className="grid gap-6"
     >
       <FieldGroup>
-        <Field orientation="horizontal">
-          <Switch
-            id="email-enabled"
-            checked={enabled}
-            disabled={!editable || busy}
-            onCheckedChange={(checked) =>
-              form.setValue("enabled", checked, { shouldDirty: true })
-            }
-          />
-          <FieldLabel htmlFor="email-enabled">{t("email.enabled")}</FieldLabel>
-        </Field>
+        <SwitchField
+          id="email-enabled"
+          label={t("email.enabled")}
+          checked={enabled}
+          disabled={!editable || busy}
+          onChange={(checked) =>
+            form.setValue("enabled", checked, { shouldDirty: true })
+          }
+        />
         {enabled ? (
-          <>
-            <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
-              <Field data-invalid={errors.host ? true : undefined}>
-                <FieldLabel htmlFor="email-host">{t("email.host")}</FieldLabel>
-                <Input
-                  id="email-host"
-                  autoComplete="off"
-                  spellCheck={false}
-                  disabled={!editable || busy}
-                  aria-invalid={errors.host ? true : undefined}
-                  {...form.register("host")}
-                />
-                <FieldDescription>{t("email.hostHint")}</FieldDescription>
-                <FieldError>{errors.host?.message}</FieldError>
-              </Field>
-              <Field data-invalid={errors.port ? true : undefined}>
-                <FieldLabel htmlFor="email-port">{t("email.port")}</FieldLabel>
-                <Input
-                  id="email-port"
-                  inputMode="numeric"
-                  disabled={!editable || busy}
-                  aria-invalid={errors.port ? true : undefined}
-                  {...form.register("port")}
-                />
-                <FieldError>{errors.port?.message}</FieldError>
-              </Field>
-            </div>
-            <Field>
-              <FieldLabel htmlFor="email-tls">{t("email.security")}</FieldLabel>
-              <NativeSelect
-                id="email-tls"
-                disabled={!editable || busy}
-                {...form.register("tls")}
-              >
-                <NativeSelectOption value="starttls">
-                  {t("email.tls.starttls")}
-                </NativeSelectOption>
-                <NativeSelectOption value="implicit">
-                  {t("email.tls.implicit")}
-                </NativeSelectOption>
-                <NativeSelectOption value="none">
-                  {t("email.tls.none")}
-                </NativeSelectOption>
-              </NativeSelect>
-              <FieldDescription>{t(`email.tlsHint.${tls}`)}</FieldDescription>
-            </Field>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field data-invalid={errors.username ? true : undefined}>
-                <FieldLabel htmlFor="email-username">
-                  {t("email.username")}
-                </FieldLabel>
-                <Input
-                  id="email-username"
-                  autoComplete="off"
-                  disabled={!editable || busy}
-                  aria-invalid={errors.username ? true : undefined}
-                  {...form.register("username")}
-                />
-                <FieldError>{errors.username?.message}</FieldError>
-              </Field>
-              <Field data-invalid={errors.password ? true : undefined}>
-                <FieldLabel htmlFor="email-password">
-                  {t("email.password")}
-                </FieldLabel>
-                <Input
-                  id="email-password"
-                  type="password"
-                  autoComplete="new-password"
-                  disabled={!editable || busy}
-                  placeholder={
-                    passwordStored
-                      ? t("email.passwordStoredPlaceholder")
-                      : undefined
-                  }
-                  aria-invalid={errors.password ? true : undefined}
-                  {...form.register("password")}
-                />
-                <FieldDescription>
-                  {passwordStored
-                    ? t("email.passwordStoredHint")
-                    : t("email.passwordHint")}
-                </FieldDescription>
-                <FieldError>{errors.password?.message}</FieldError>
-              </Field>
-            </div>
-            {passwordStored ? (
-              <Field orientation="horizontal">
-                <Switch
-                  id="email-clear-password"
-                  checked={form.watch("clearPassword")}
-                  disabled={!editable || busy}
-                  onCheckedChange={(checked) =>
-                    form.setValue("clearPassword", checked, {
-                      shouldDirty: true,
-                    })
-                  }
-                />
-                <FieldLabel htmlFor="email-clear-password">
-                  {t("email.clearPassword")}
-                </FieldLabel>
-              </Field>
-            ) : null}
-            {tls === "none" ? (
-              <Field orientation="horizontal">
-                <Switch
-                  id="email-plaintext"
-                  checked={form.watch("allowPlaintextAuth")}
-                  disabled={!editable || busy}
-                  onCheckedChange={(checked) =>
-                    form.setValue("allowPlaintextAuth", checked, {
-                      shouldDirty: true,
-                    })
-                  }
-                />
-                <div className="grid gap-0.5">
-                  <FieldLabel htmlFor="email-plaintext">
-                    {t("email.allowPlaintextAuth")}
-                  </FieldLabel>
-                  <FieldDescription>
-                    {t("email.allowPlaintextAuthHint")}
-                  </FieldDescription>
-                </div>
-              </Field>
-            ) : (
-              <Field orientation="horizontal">
-                <Switch
-                  id="email-insecure"
-                  checked={form.watch("allowInsecure")}
-                  disabled={!editable || busy}
-                  onCheckedChange={(checked) =>
-                    form.setValue("allowInsecure", checked, {
-                      shouldDirty: true,
-                    })
-                  }
-                />
-                <div className="grid gap-0.5">
-                  <FieldLabel htmlFor="email-insecure">
-                    {t("email.allowInsecure")}
-                  </FieldLabel>
-                  <FieldDescription>
-                    {t("email.allowInsecureHint")}
-                  </FieldDescription>
-                </div>
-              </Field>
-            )}
-          </>
+          <EmailServerFields
+            form={form}
+            disabled={!editable || busy}
+            passwordStored={passwordStored}
+          />
         ) : null}
       </FieldGroup>
       {operation.error ? (
@@ -377,7 +405,7 @@ function ManagedEmailForm({
       ) : (
         <OwnerOnly />
       )}
-      {operation.jobId && (!job.data || job.data.kind === "email-settings") ? (
+      {showJob && operation.jobId ? (
         <div className="rounded-xl bg-muted/40 p-4">
           <WatchedJob id={operation.jobId} />
         </div>
@@ -442,6 +470,52 @@ function TestEmail() {
   );
 }
 
+function RelaySettings({
+  status,
+  isOwner,
+}: {
+  status: ReturnType<typeof useInstallationStatus>;
+  isOwner: boolean;
+}) {
+  const { t } = useTranslation("system");
+  const data = status.data;
+  const managed = data?.method === "managed";
+  const supported =
+    !status.error &&
+    data?.connection?.state === "connected" &&
+    data.operations.includes("email-settings");
+  const email = useQuery({
+    ...installationQueries.email(),
+    enabled: managed && supported,
+  });
+  if (!data) return status.isPending ? <FactListSkeleton rows={3} /> : null;
+  if (!managed || !supported)
+    return (
+      <>
+        {managed ? (
+          <p className="text-sm text-muted-foreground">
+            {t("common.unavailable")}
+          </p>
+        ) : null}
+        <ConfigurationList section="email" />
+      </>
+    );
+  if (email.error)
+    return (
+      <Alert variant="destructive">
+        <AlertDescription>{apiErrorMessage(email.error)}</AlertDescription>
+      </Alert>
+    );
+  if (!email.data) return <Loading label={t("email.loading")} />;
+  return (
+    <ManagedEmailForm
+      view={email.data}
+      editable={isOwner}
+      maintenance={data.maintenance}
+    />
+  );
+}
+
 /**
  * The mail relay of notifications. A Managed installation keeps it in the
  * Supervisor's desired state and the password in a host secret file, so an
@@ -453,14 +527,6 @@ export function SystemEmail() {
   const { isOwner } = useCapabilities();
   const status = useInstallationStatus();
   const managed = status.data?.method === "managed";
-  const supported =
-    !status.error &&
-    status.data?.connection?.state === "connected" &&
-    status.data.operations.includes("email-settings");
-  const email = useQuery({
-    ...installationQueries.email(),
-    enabled: managed && supported,
-  });
   return (
     <div className="grid gap-8 pt-2">
       <ConnectionNotice status={status.data} error={status.error} />
@@ -470,36 +536,7 @@ export function SystemEmail() {
           managed ? t("email.managedHint") : t("email.containerHint")
         }
       >
-        {!status.data ? (
-          status.isPending ? (
-            <FactListSkeleton rows={3} />
-          ) : null
-        ) : managed && supported ? (
-          email.error ? (
-            <Alert variant="destructive">
-              <AlertDescription>
-                {apiErrorMessage(email.error)}
-              </AlertDescription>
-            </Alert>
-          ) : email.data ? (
-            <ManagedEmailForm
-              view={email.data}
-              editable={isOwner}
-              maintenance={status.data?.maintenance ?? false}
-            />
-          ) : (
-            <Loading label={t("email.loading")} />
-          )
-        ) : (
-          <>
-            {managed ? (
-              <p className="text-sm text-muted-foreground">
-                {t("common.unavailable")}
-              </p>
-            ) : null}
-            <ConfigurationList section="email" />
-          </>
-        )}
+        <RelaySettings status={status} isOwner={isOwner} />
       </SystemSection>
       <SystemSection title={t("email.testTitle")}>
         <TestEmail />

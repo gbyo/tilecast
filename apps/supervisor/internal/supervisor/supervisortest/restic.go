@@ -45,6 +45,13 @@ func (r *Restic) Add(host, name string, tags []string, at time.Time, data []byte
 	return id
 }
 
+// Replace changes the content of a snapshot, as a damaged repository would.
+func (r *Restic) Replace(id string, data []byte) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.content[id] = slices.Clone(data)
+}
+
 func (r *Restic) record(call string) {
 	r.mu.Lock()
 	r.Calls = append(r.Calls, call)
@@ -74,8 +81,8 @@ func (r *Restic) Backup(_ context.Context, _ restic.Repository, stdin io.Reader,
 		return restic.Summary{}, err
 	}
 	r.record("backup " + name)
-	r.Add(host, name, tags, time.Now().UTC(), data)
-	return restic.Summary{TotalBytesProcessed: int64(len(data))}, nil
+	id := r.Add(host, name, tags, time.Now().UTC(), data)
+	return restic.Summary{SnapshotID: id, TotalBytesProcessed: int64(len(data))}, nil
 }
 
 // Snapshots implements supervisor.ResticRunner.

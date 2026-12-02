@@ -689,6 +689,83 @@ func TestResetNetworkIsTheLocalEscapeHatch(t *testing.T) {
 	}
 }
 
+func TestResetNetworkLoopbackOnlyWithBrokenHostname(t *testing.T) {
+	for _, failRecovery := range []bool{false, true} {
+		t.Run(map[bool]string{false: "commit", true: "rollback"}[failRecovery], func(t *testing.T) {
+			fixture := supervisortest.New(t)
+			running(t, fixture)
+			network := tunnelNetwork()
+			network.Local.Hostname = "signage.local"
+			network.Discovery.Enabled = true
+			token := connectorToken(t, tunnelID)
+			job, err := fixture.Supervisor.ChangeNetwork(supervisor.Local("test"), supervisor.NetworkChange{
+				Revision: revision(t, fixture), Network: network, TokenAction: supervisor.TokenReplace, Token: token,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			pending := waitPhase(t, fixture, supervisor.PhaseAwaitingConfirmation)
+			if err := fixture.Supervisor.ConfirmNetwork(pending.ID, pending.CandidateOrigin); err != nil {
+				t.Fatal(err)
+			}
+			if finished := fixture.WaitJob(t, job.ID); finished.Status != state.JobSucceeded {
+				t.Fatalf("initial change = %+v", finished.Error)
+			}
+			fixture.Prober.Set("http://signage.local:8080", supervisor.IdentityResult{}, errors.New("no such host"))
+			if failRecovery {
+				fixture.Prober.Set("http://127.0.0.1:8080", supervisor.IdentityResult{}, errors.New("recovery identity unavailable"))
+			}
+			reset, err := fixture.Supervisor.ResetNetworkContext(context.Background(), supervisor.Local("test"), "", 0, true)
+			if err != nil {
+				t.Fatal(err)
+			}
+			finished := fixture.WaitJob(t, reset.ID)
+			current, err := fixture.Store.Desired()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if failRecovery {
+				if finished.Status != state.JobFailed || !finished.Reached(supervisor.CheckpointNetworkRolledBack) || !current.Desired.Network.RemoteEnabled() {
+					t.Fatalf("failed recovery did not roll back: %+v %+v", finished, current.Desired.Network)
+				}
+				saved, err := fixture.Secrets.Read(secrets.TunnelToken)
+				if err != nil || string(saved) != token {
+					t.Fatal("rollback lost the tunnel token")
+				}
+			} else {
+				if finished.Status != state.JobSucceeded || current.Desired.Network.Local.Enabled || current.Desired.Network.RemoteEnabled() || current.Desired.Network.Discovery.Enabled || current.Desired.PublicURL != "http://127.0.0.1:8080" {
+					t.Fatalf("loopback reset = %+v %+v", finished, current.Desired.Network)
+				}
+				if fixture.Secrets.Exists(secrets.TunnelToken) {
+					t.Fatal("the token survived the reset")
+				}
+			}
+		})
+	}
+}
+
+func TestResetNetworkDropsUnsupportedLegacyHostname(t *testing.T) {
+	fixture := supervisortest.New(t)
+	legacy := supervisortest.LegacyDesired()
+	legacy.PublicURL = "http://signage.lan:8080"
+	legacy.Bindings = append(legacy.Bindings, deployment.Binding{Address: "192.168.1.10", Port: 8080})
+	if _, err := fixture.Store.PutDesired(legacy, "legacy install"); err != nil {
+		t.Fatal(err)
+	}
+	running(t, fixture)
+	job, err := fixture.Supervisor.ResetNetwork(supervisor.Local("test"), "", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if finished := fixture.WaitJob(t, job.ID); finished.Status != state.JobSucceeded {
+		t.Fatalf("legacy reset = %+v", finished.Error)
+	}
+	current, err := fixture.Store.Desired()
+	if err != nil || current.Desired.Network == nil || current.Desired.Network.Local.Hostname != "" || current.Desired.PublicURL != "http://192.168.1.10:8080" {
+		t.Fatalf("legacy reset = %+v %v", current, err)
+	}
+}
+
 func TestParseTunnelToken(t *testing.T) {
 	id, err := supervisor.ParseTunnelToken(connectorToken(t, tunnelID))
 	if err != nil || id != tunnelID {

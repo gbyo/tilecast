@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import type { ResourceReport } from "../../api/domains/installation";
@@ -21,7 +22,8 @@ export function SystemPerformance() {
   const locale = useFormatLocale();
   const query = useQuery(installationQueries.resources());
   const report = query.data;
-  const number = (value: number) => new Intl.NumberFormat(locale).format(value);
+  const numberFormat = useMemo(() => new Intl.NumberFormat(locale), [locale]);
+  const number = (value: number) => numberFormat.format(value);
 
   const container = (item: Container): Fact => ({
     label: t(`services.${item.service === "postgres" ? "database" : "server"}`),

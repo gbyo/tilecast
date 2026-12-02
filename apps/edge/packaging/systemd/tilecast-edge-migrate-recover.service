@@ -12,7 +12,7 @@ Documentation=https://github.com/gbyo/tilecast/blob/main/apps/edge/packaging/REA
 ConditionPathExists=/var/lib/tilecast-edge-migrate/state.json
 StartLimitIntervalSec=0
 After=dbus.service systemd-logind.service systemd-user-sessions.service
-Before=tilecast-edge.service tilecast-renderer.service display-manager.service
+Before=tilecast-edge.service tilecast-renderer.service tilecast-renderer.socket display-manager.service
 
 [Service]
 Type=oneshot

@@ -112,6 +112,35 @@ func BackupVerify(archive string) (MaintenanceCommand, error) {
 	return MaintenanceCommand{name: "backup-verify", args: []string{"backup", "verify", "--json", BackupRootInServer + "/" + archive}}, nil
 }
 
+// PartialSuffix marks an archive that is still being copied into the
+// backup root. The Server catalog ignores such a file, so an interrupted
+// copy never appears as an archive.
+const PartialSuffix = ".partial"
+
+// FeatureArchiveFinalize is the maintenance feature of BackupFinalize.
+const FeatureArchiveFinalize = "archive-finalize"
+
+// ValidPartialName reports whether name is the partial name of an archive.
+func ValidPartialName(name string) bool {
+	archive, ok := strings.CutSuffix(name, PartialSuffix)
+	return ok && ValidArchiveName(archive)
+}
+
+// BackupFinalize verifies the partial copy of archive and, only when every
+// checksum passes, renames it to the archive name. register also records
+// it in the catalog as a verified archive, so Studio can restore it. It
+// needs the Server feature FeatureArchiveFinalize.
+func BackupFinalize(archive string, register bool) (MaintenanceCommand, error) {
+	if !ValidArchiveName(archive) {
+		return MaintenanceCommand{}, fmt.Errorf("%w: archive name %q", ErrInvalid, archive)
+	}
+	args := []string{"backup", "verify", "--json", "--finalize"}
+	if register {
+		args = append(args, "--register")
+	}
+	return MaintenanceCommand{name: "backup-finalize", args: append(args, BackupRootInServer+"/"+archive+PartialSuffix)}, nil
+}
+
 // RestorePlan verifies an archive and compares it with the database.
 func RestorePlan(archive string) (MaintenanceCommand, error) {
 	if !ValidArchiveName(archive) {
@@ -170,6 +199,12 @@ func validMaintenanceArgs(args []string) bool {
 		return ok && ValidImportStageName(stage) && archivePath(args[5])
 	case len(args) == 4 && (args[0] == "backup" && args[1] == "verify" || args[0] == "restore" && args[1] == "verify") && args[2] == "--json":
 		return archivePath(args[3])
+	case (len(args) == 5 || len(args) == 6) && args[0] == "backup" && args[1] == "verify" && args[2] == "--json" && args[3] == "--finalize":
+		if len(args) == 6 && args[4] != "--register" {
+			return false
+		}
+		name, ok := strings.CutPrefix(args[len(args)-1], BackupRootInServer+"/")
+		return ok && ValidPartialName(name)
 	case len(args) >= 5 && args[0] == "restore" && args[1] == "apply" && args[2] == "--json" && args[3] == "--yes":
 		rest := args[4:]
 		if len(rest) >= 2 && rest[0] == "--skip-pre-restore-backup" {

@@ -59,11 +59,12 @@ func (s *LinkServer) checkUpdates(w http.ResponseWriter, r *http.Request) {
 	if _, ok := s.origin(w, body.Actor); !ok {
 		return
 	}
-	if !s.allow(w, "update-check") {
+	reservation := s.allow(w, "update-check")
+	if reservation == nil {
 		return
 	}
 	check, err := s.supervisor.CheckUpdates(r.Context())
-	s.writeResult(w, "update-check", check, err)
+	s.writeResult(w, reservation, check, err)
 }
 
 func (s *LinkServer) planUpdate(w http.ResponseWriter, r *http.Request) {
@@ -71,11 +72,12 @@ func (s *LinkServer) planUpdate(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &body) {
 		return
 	}
-	if !s.allow(w, "update-plan") {
+	reservation := s.allow(w, "update-plan")
+	if reservation == nil {
 		return
 	}
 	plan, err := s.supervisor.PlanUpdate(r.Context(), body.Version)
-	s.writeResult(w, "update-plan", plan, err)
+	s.writeResult(w, reservation, plan, err)
 }
 
 func (s *LinkServer) installUpdate(w http.ResponseWriter, r *http.Request) {
@@ -84,11 +86,15 @@ func (s *LinkServer) installUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	origin, ok := s.origin(w, body.Actor)
-	if !ok || !s.allow(w, "update-install") {
+	if !ok {
+		return
+	}
+	reservation := s.allow(w, "update-install")
+	if reservation == nil {
 		return
 	}
 	job, err := s.supervisor.StartUpdate(origin, body.Version)
-	s.writeOperation(w, "update-install", job, err)
+	s.writeOperation(w, reservation, job, err)
 }
 
 func (s *LinkServer) updatePolicy(w http.ResponseWriter, r *http.Request) {
@@ -96,11 +102,15 @@ func (s *LinkServer) updatePolicy(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &body) {
 		return
 	}
-	if _, ok := s.origin(w, body.Actor); !ok || !s.allow(w, "update-policy") {
+	if _, ok := s.origin(w, body.Actor); !ok {
+		return
+	}
+	reservation := s.allow(w, "update-policy")
+	if reservation == nil {
 		return
 	}
 	policy, err := s.supervisor.SetUpdatePolicy(r.Context(), supervisor.UpdatePolicy{Channel: body.Channel, PinnedVersion: body.PinnedVersion, AutomaticChecks: body.AutomaticChecks})
-	s.writeResult(w, "update-policy", policy, err)
+	s.writeResult(w, reservation, policy, err)
 }
 
 func (s *LinkServer) recoverUpdate(w http.ResponseWriter, r *http.Request) {
@@ -109,11 +119,15 @@ func (s *LinkServer) recoverUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	origin, ok := s.origin(w, body.Actor)
-	if !ok || !s.allow(w, "update-recover") {
+	if !ok {
+		return
+	}
+	reservation := s.allow(w, "update-recover")
+	if reservation == nil {
 		return
 	}
 	job, err := s.supervisor.RecoverUpdateNow(origin)
-	s.writeOperation(w, "update-recover", job, err)
+	s.writeOperation(w, reservation, job, err)
 }
 
 func (s *LinkServer) supervisorUpdate(w http.ResponseWriter, r *http.Request) {
@@ -122,11 +136,15 @@ func (s *LinkServer) supervisorUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	origin, ok := s.origin(w, body.Actor)
-	if !ok || !s.allow(w, "supervisor-update") {
+	if !ok {
+		return
+	}
+	reservation := s.allow(w, "supervisor-update")
+	if reservation == nil {
 		return
 	}
 	job, err := s.supervisor.StartSupervisorUpdate(origin, body.Version)
-	s.writeOperation(w, "supervisor-update", job, err)
+	s.writeOperation(w, reservation, job, err)
 }
 
 func (s *LinkServer) recoveryPoints(w http.ResponseWriter, _ *http.Request) {
@@ -148,11 +166,15 @@ func (s *LinkServer) configureOffsite(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	origin, ok := s.origin(w, body.Actor)
-	if !ok || !s.allow(w, "backup-offsite-configure") {
+	if !ok {
+		return
+	}
+	reservation := s.allow(w, "backup-offsite-configure")
+	if reservation == nil {
 		return
 	}
 	job, err := s.supervisor.ConfigureOffsite(origin, body.change())
-	s.writeOperation(w, "backup-offsite-configure", job, err)
+	s.writeOperation(w, reservation, job, err)
 }
 
 func (s *LinkServer) hostKey(w http.ResponseWriter, r *http.Request) {
@@ -160,7 +182,8 @@ func (s *LinkServer) hostKey(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &body) {
 		return
 	}
-	if !s.allow(w, "backup-offsite-host-key") {
+	reservation := s.allow(w, "backup-offsite-host-key")
+	if reservation == nil {
 		return
 	}
 	key, err := s.supervisor.ScanHostKey(r.Context(), body.Host, body.Port)
@@ -171,7 +194,7 @@ func (s *LinkServer) hostKey(w http.ResponseWriter, r *http.Request) {
 			err = keyErr
 		}
 	}
-	s.writeResult(w, "backup-offsite-host-key", key, err)
+	s.writeResult(w, reservation, key, err)
 }
 
 func (s *LinkServer) copyOffsite(w http.ResponseWriter, r *http.Request) {
@@ -180,11 +203,15 @@ func (s *LinkServer) copyOffsite(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	origin, ok := s.origin(w, body.Actor)
-	if !ok || !s.allow(w, "backup-offsite-copy") {
+	if !ok {
+		return
+	}
+	reservation := s.allow(w, "backup-offsite-copy")
+	if reservation == nil {
 		return
 	}
 	job, err := s.supervisor.Replicate(origin, body.Archive)
-	s.writeOperation(w, "backup-offsite-copy", job, err)
+	s.writeOperation(w, reservation, job, err)
 }
 
 func (s *LinkServer) checkOffsite(w http.ResponseWriter, r *http.Request) {
@@ -193,11 +220,15 @@ func (s *LinkServer) checkOffsite(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	origin, ok := s.origin(w, body.Actor)
-	if !ok || !s.allow(w, "backup-offsite-check") {
+	if !ok {
+		return
+	}
+	reservation := s.allow(w, "backup-offsite-check")
+	if reservation == nil {
 		return
 	}
 	job, err := s.supervisor.CheckOffsite(origin, body.Full)
-	s.writeOperation(w, "backup-offsite-check", job, err)
+	s.writeOperation(w, reservation, job, err)
 }
 
 func (s *LinkServer) offsiteSnapshots(w http.ResponseWriter, r *http.Request) {
@@ -219,11 +250,15 @@ func (s *LinkServer) stageSnapshot(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	origin, ok := s.origin(w, body.Actor)
-	if !ok || !s.allow(w, "backup-offsite-stage") {
+	if !ok {
+		return
+	}
+	reservation := s.allow(w, "backup-offsite-stage")
+	if reservation == nil {
 		return
 	}
 	job, err := s.supervisor.StageSnapshot(origin, r.PathValue("id"))
-	s.writeOperation(w, "backup-offsite-stage", job, err)
+	s.writeOperation(w, reservation, job, err)
 }
 
 func (s *LinkServer) pruneOffsite(w http.ResponseWriter, r *http.Request) {
@@ -232,34 +267,38 @@ func (s *LinkServer) pruneOffsite(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	origin, ok := s.origin(w, body.Actor)
-	if !ok || !s.allow(w, "backup-offsite-prune") {
+	if !ok {
+		return
+	}
+	reservation := s.allow(w, "backup-offsite-prune")
+	if reservation == nil {
 		return
 	}
 	job, err := s.supervisor.PruneOffsite(origin)
-	s.writeOperation(w, "backup-offsite-prune", job, err)
+	s.writeOperation(w, reservation, job, err)
 }
 
 // writeOperation writes an accepted job or the mapped error, and refunds
 // the cooldown of a refused request.
-func (s *LinkServer) writeOperation(w http.ResponseWriter, operation string, job state.Job, err error) {
+func (s *LinkServer) writeOperation(w http.ResponseWriter, reservation *reservation, job state.Job, err error) {
 	if err == nil {
 		writeData(w, http.StatusAccepted, supervisor.LinkJobView(job))
 		return
 	}
 	if writeOperationError(w, err) {
-		s.limiter.refund(operation)
+		s.limiter.refund(reservation)
 		return
 	}
 	// writeJob refunds the cooldown itself.
-	s.writeJob(w, operation, job, err)
+	s.writeJob(w, reservation, job, err)
 }
 
-func (s *LinkServer) writeResult(w http.ResponseWriter, operation string, value any, err error) {
+func (s *LinkServer) writeResult(w http.ResponseWriter, reservation *reservation, value any, err error) {
 	if err == nil {
 		writeData(w, http.StatusOK, value)
 		return
 	}
-	s.limiter.refund(operation)
+	s.limiter.refund(reservation)
 	if writeOperationError(w, err) {
 		return
 	}

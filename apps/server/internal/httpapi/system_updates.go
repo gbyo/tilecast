@@ -136,6 +136,8 @@ func (s *server) setManagedUpdatePolicy(w http.ResponseWriter, r *http.Request) 
 		writeError(w, http.StatusUnprocessableEntity, "invalid_setting", "pinnedVersion must be a release version.")
 		return
 	}
+	// The Supervisor call can run past the normal HTTP deadline.
+	_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(7 * time.Minute))
 	value, err := s.managedLink.SetUpdatePolicy(r.Context(), managed.PolicyRequest{Channel: body.Channel, PinnedVersion: body.PinnedVersion, AutomaticChecks: body.AutomaticChecks, Actor: actorFor(r)})
 	s.recordManagedOperation(r, "system.managed.update_policy_changed", managed.Job{}, err)
 	if err != nil {
@@ -285,6 +287,8 @@ func (s *server) scanManagedHostKey(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, "invalid_setting", "Enter a host name and a port.")
 		return
 	}
+	// The Supervisor call can run past the normal HTTP deadline.
+	_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(7 * time.Minute))
 	value, err := s.managedLink.ScanHostKey(r.Context(), strings.ToLower(body.Host), body.Port)
 	if err != nil {
 		s.writeManagedError(w, r, err)
@@ -347,6 +351,8 @@ func (s *server) checkManagedOffsite(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) managedSnapshots(w http.ResponseWriter, r *http.Request) {
+	// The Supervisor call can run past the normal HTTP deadline.
+	_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(7 * time.Minute))
 	value, err := s.managedLink.Snapshots(r.Context())
 	if err != nil {
 		s.writeManagedError(w, r, err)

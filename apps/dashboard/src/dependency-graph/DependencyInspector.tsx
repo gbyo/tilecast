@@ -374,7 +374,7 @@ function ResourceList({
   describe: (node: DependencyNode) => string;
 }) {
   return (
-    <ItemGroup className="gap-0.5">
+    <ItemGroup role="list" className="gap-0.5">
       {nodes.map((node) => {
         const key = nodeKey(node.type, node.id);
         return (

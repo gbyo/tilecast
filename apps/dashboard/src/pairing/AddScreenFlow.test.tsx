@@ -1,0 +1,355 @@
+// @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { api } from "../api/client";
+import { NativeHostProvider } from "../native-host/NativeHostProvider";
+import {
+  NativePresentationContext,
+  type NativePresentation,
+} from "../native-presentation/presentationContext";
+import { builtinCapabilities, mockAuthAs } from "../test/capabilities";
+import { AddScreenFlow } from "./AddScreenFlow";
+
+vi.mock("../auth/AuthProvider", () => ({
+  useAuth: () => ({
+    status: { csrfToken: "csrf", capabilities: builtinCapabilities("owner") },
+  }),
+}));
+
+afterEach(() => {
+  cleanup();
+  window.webkit = undefined;
+  vi.restoreAllMocks();
+});
+
+const edgeID = "550e8400-e29b-41d4-a716-446655440000";
+const windowsID = "550e8400-e29b-41d4-a716-446655440001";
+const armID = "550e8400-e29b-41d4-a716-446655440002";
+const androidID = "550e8400-e29b-41d4-a716-446655440003";
+
+function testPresentation() {
+  return {
+    presentationId: "add-screen",
+    update: vi.fn(),
+    close: vi.fn(),
+    navigate: vi.fn(),
+    onAction: () => () => {},
+    requestFullSize: vi.fn(),
+  } satisfies NativePresentation;
+}
+
+function nativeHost(systemFileExport: boolean, context = "presentation") {
+  const postMessage = vi.fn(
+    (message: { type: string; payload: Record<string, unknown> }) =>
+      Promise.resolve({
+        version: 1,
+        ok: true,
+        payload:
+          message.type === "config/get"
+            ? {
+                protocolVersion: 1,
+                context,
+                capabilities: { systemFileExport },
+              }
+            : {},
+      }),
+  );
+  window.webkit = { messageHandlers: { tilecastNative: { postMessage } } };
+  return postMessage;
+}
+
+function renderFlow(
+  canManage = true,
+  presentation: NativePresentation | null = null,
+) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const options = vi.spyOn(api, "playerSetupOptions").mockResolvedValue({
+    serverUrl: "https://signage.example.org",
+    releases: [
+      {
+        id: windowsID,
+        playerFamily: "windows",
+        architecture: "x86_64",
+        versionName: "1.0.0",
+        sizeBytes: 10,
+        sha256: "hash",
+      },
+      {
+        id: armID,
+        playerFamily: "windows",
+        architecture: "aarch64",
+        versionName: "1.0.0",
+        sizeBytes: 10,
+        sha256: "hash",
+      },
+    ],
+  });
+  const edge = vi.spyOn(api, "edgeInstallAvailability").mockResolvedValue({
+    serverUrl: "https://signage.example.org",
+    releases: [
+      {
+        releaseId: edgeID,
+        architecture: "x86_64",
+        versionName: "1.0.0",
+        versionCode: 1000099,
+      },
+    ],
+  });
+  vi.spyOn(api, "locations").mockResolvedValue({ items: [], total: 0 });
+  render(
+    <QueryClientProvider client={client}>
+      <NativeHostProvider>
+        <NativePresentationContext.Provider value={presentation}>
+          <MemoryRouter>
+            <AddScreenFlow
+              canManage={canManage}
+              onClose={vi.fn()}
+              onOpenScreen={vi.fn()}
+            />
+          </MemoryRouter>
+        </NativePresentationContext.Provider>
+      </NativeHostProvider>
+    </QueryClientProvider>,
+  );
+  return { user: userEvent.setup(), options, edge };
+}
+
+describe("guided Add screen", () => {
+  it("offers device choices and keeps existing code entry one click away", async () => {
+    const { user, options, edge } = renderFlow();
+    expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+    expect(
+      screen.getByRole("radio", { name: /Tilecast Edge.*Recommended/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("radio", { name: /Desktop|Legacy/ }),
+    ).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "I have a pairing code" }),
+    );
+    expect(
+      screen.getByRole("textbox", { name: "Pairing code" }),
+    ).toBeInTheDocument();
+    expect(options).not.toHaveBeenCalled();
+    expect(edge).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(
+      screen.getByRole("heading", { name: "Choose your player device" }),
+    ).toBeInTheDocument();
+  });
+  it("uses the canonical address and the pinned architecture-specific cached download", async () => {
+    const { user } = renderFlow();
+    await user.click(screen.getByRole("radio", { name: /Windows/ }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(
+      await screen.findByText("https://signage.example.org"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Download" })).toHaveAttribute(
+      "href",
+      `/api/v1/install/native/${windowsID}`,
+    );
+    await user.click(screen.getByRole("radio", { name: "ARM64" }));
+    expect(screen.getByRole("link", { name: "Download" })).toHaveAttribute(
+      "href",
+      `/api/v1/install/native/${armID}`,
+    );
+    await user.click(
+      screen.getByRole("button", { name: "I have a pairing code" }),
+    );
+    expect(
+      screen.getByRole("textbox", { name: "Pairing code" }),
+    ).toBeInTheDocument();
+  });
+  it("uses the signed Edge bootstrap and hides desktop/Legacy until explicitly expanded", async () => {
+    const { user, options, edge } = renderFlow();
+    await user.click(screen.getByRole("radio", { name: /Tilecast Edge/ }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(
+      await screen.findByText("Dedicated display only"),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText(/install-edge\.sh.*sudo bash/),
+    ).toBeVisible();
+    expect(edge).toHaveBeenCalledTimes(1);
+    expect(options).not.toHaveBeenCalled();
+    expect(
+      screen.queryByRole("link", { name: "Download" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Continue with Linux Legacy" }),
+    ).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", {
+        name: "Desktop or Legacy Linux (advanced)",
+      }),
+    );
+    expect(
+      await screen.findByRole("link", { name: "Continue with Linux Legacy" }),
+    ).toHaveAttribute("href", "https://tilecast.org/players/install-linux/");
+    expect(
+      screen.getByText(/Desktop-session support in Edge is not available/),
+    ).toBeVisible();
+    expect(screen.queryByText(/curl.*\/install\.sh/)).not.toBeInTheDocument();
+  });
+  it("does not offer an Edge command when no signed stable release is cached", async () => {
+    const { user, edge } = renderFlow();
+    edge.mockResolvedValue({
+      serverUrl: "https://signage.example.org",
+      releases: [],
+    });
+    await user.click(screen.getByRole("radio", { name: /Tilecast Edge/ }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(
+      await screen.findByText(/There is no cached Stable Edge release/),
+    ).toBeVisible();
+    expect(screen.queryByText(/install-edge\.sh/)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Open the Edge release library" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "I have a pairing code" }),
+    ).toBeEnabled();
+  });
+  it("explains a missing cached package without inventing a download", async () => {
+    const { user } = renderFlow();
+    await user.click(screen.getByRole("radio", { name: /^Android TV/ }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(
+      await screen.findByText(/No verified stable package/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Download" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Manage player downloads" }),
+    ).toHaveAttribute(
+      "href",
+      "/settings/player/updates?platform=android&view=releases",
+    );
+  });
+  it.each([
+    ["Windows", "x64", windowsID, "tilecast-player-windows-x86_64.msix"],
+    ["Windows", "ARM64", armID, "tilecast-player-windows-aarch64.msix"],
+    ["Android TV", "", androidID, "tilecast-player.apk"],
+  ])(
+    "exports the pinned %s %s package through the native sheet",
+    async (device, arch, id, filename) => {
+      const postMessage = nativeHost(true);
+      const { user, options } = renderFlow(true, testPresentation());
+      if (device === "Android TV") {
+        options.mockResolvedValue({
+          serverUrl: "https://signage.example.org",
+          releases: [
+            {
+              id,
+              playerFamily: "android",
+              architecture: "universal",
+              versionName: "1.0.0",
+              sizeBytes: 2,
+              sha256: "hash",
+            },
+          ],
+        });
+      }
+      await user.click(screen.getByRole("radio", { name: new RegExp(device) }));
+      await user.click(screen.getByRole("button", { name: "Continue" }));
+      if (arch === "ARM64")
+        await user.click(screen.getByRole("radio", { name: arch }));
+      const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+        new Response(new Uint8Array([1, 2]), {
+          headers: { "Content-Disposition": "attachment" },
+        }),
+      );
+      await user.click(await screen.findByRole("button", { name: "Download" }));
+      const commands = () =>
+        postMessage.mock.calls
+          .map(([message]) => message)
+          .filter((message) => message.type === "system/file-export")
+          .map((message) => message.payload);
+      await waitFor(() =>
+        expect(commands().map((command) => command.operation)).toEqual([
+          "start",
+          "append",
+          "finish",
+        ]),
+      );
+      expect(commands()[0]?.filename).toBe(filename);
+      expect(fetch).toHaveBeenCalledWith(
+        new URL(`/api/v1/install/native/${id}`, location.href),
+        expect.objectContaining({
+          credentials: "same-origin",
+          redirect: "error",
+        }),
+      );
+      expect(
+        screen.queryByRole("link", { name: "Download" }),
+      ).not.toBeInTheDocument();
+    },
+  );
+  it.each(["presentation", "main"])(
+    "offers browser instructions instead of a blocked download on an older %s host",
+    async (context) => {
+      nativeHost(false, context);
+      const { user } = renderFlow(
+        true,
+        context === "presentation" ? testPresentation() : null,
+      );
+      await user.click(screen.getByRole("radio", { name: /Windows/ }));
+      await user.click(screen.getByRole("button", { name: "Continue" }));
+      expect(
+        await screen.findByText(/open Studio in a web browser/),
+      ).toBeVisible();
+      expect(
+        screen.queryByRole("link", { name: "Download" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Download" }),
+      ).not.toBeInTheDocument();
+    },
+  );
+  it("opens the release settings in main Studio from the native sheet", async () => {
+    const presentation = testPresentation();
+    nativeHost(true);
+    const { user } = renderFlow(true, presentation);
+    await user.click(screen.getByRole("radio", { name: /^Android TV/ }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await user.click(
+      await screen.findByRole("link", { name: "Manage player downloads" }),
+    );
+    expect(presentation.navigate).toHaveBeenCalledWith(
+      "/settings/player/updates?platform=android&view=releases",
+    );
+  });
+  it("does not expose release settings to a pairing-only account", async () => {
+    mockAuthAs("custom.pairing", ["screen.pair"]);
+    const { user } = renderFlow(true, testPresentation());
+    await user.click(screen.getByRole("radio", { name: /^Android TV/ }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByText(/No verified stable package/)).toBeVisible();
+    expect(
+      screen.queryByRole("link", { name: "Manage player downloads" }),
+    ).not.toBeInTheDocument();
+  });
+  it("offers browser setup without a terminal and explains the HTTPS requirement", async () => {
+    const { user, options } = renderFlow();
+    await user.click(screen.getByRole("radio", { name: /Web browser/ }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(
+      screen.getByRole("button", { name: "Create Browser Player" }),
+    ).toBeDisabled();
+    expect(options).not.toHaveBeenCalled();
+  });
+  it("does not expose installation controls without pairing access", () => {
+    const { options } = renderFlow(false);
+    expect(
+      screen.queryByRole("radio", { name: /Tilecast Edge/ }),
+    ).not.toBeInTheDocument();
+    expect(options).not.toHaveBeenCalled();
+  });
+});

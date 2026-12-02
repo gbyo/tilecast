@@ -12,6 +12,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/tilecast/tilecast/apps/supervisor/internal/secrets"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/state"
@@ -257,7 +258,7 @@ func TestLinkValidatesRequests(t *testing.T) {
 
 func TestLinkRateLimitsDisruptiveOperations(t *testing.T) {
 	h := serveLink(t, self())
-	actor := &ActorRequest{ID: "0193b6b2-7c8d-7e4f-9a1b-2c3d4e5f6a7b", Name: "Ada Owner"}
+	actor := &ActorRequest{ID: "0193b6b2-7c8d-7e4f-9a1b-2c3d4e5f6a7b", Name: "Ada\u00a0Owner"}
 	response, decoded, _ := h.call(t, linkCall{method: http.MethodPost, path: "/v1/repair", body: RepairRequest{Actor: actor}})
 	if response.StatusCode != http.StatusAccepted {
 		t.Fatalf("repair = %d %v", response.StatusCode, decoded)
@@ -267,7 +268,7 @@ func TestLinkRateLimitsDisruptiveOperations(t *testing.T) {
 		t.Fatalf("requester = %v", job["requester"])
 	}
 	recorded, _ := h.fixture.Store.Job(job["id"].(string))
-	if recorded.Requester != "tilecast-server" || recorded.Actor == nil || recorded.Actor.ID != actor.ID || recorded.Actor.AssertedBy != "tilecast-server" {
+	if recorded.Requester != "tilecast-server" || recorded.Actor == nil || recorded.Actor.ID != actor.ID || recorded.Actor.Name != actor.Name || recorded.Actor.AssertedBy != "tilecast-server" {
 		t.Fatalf("recorded job = %+v", recorded)
 	}
 	h.fixture.WaitJob(t, recorded.ID)
@@ -294,6 +295,72 @@ func TestLinkRateLimitsDisruptiveOperations(t *testing.T) {
 	response, decoded, _ = h.call(t, linkCall{method: http.MethodPost, path: "/v1/restart", body: RestartRequest{Services: []string{"server"}}})
 	if response.StatusCode != http.StatusAccepted {
 		t.Fatalf("restart after busy = %d %v", response.StatusCode, decoded)
+	}
+}
+
+func TestActorAllowsUnicodeSpaceButNotControls(t *testing.T) {
+	request := ActorRequest{ID: "0193b6b2-7c8d-7e4f-9a1b-2c3d4e5f6a7b", Name: "Ada\u00a0Owner"}
+	actor, err := request.actor()
+	if err != nil || actor.Name != request.Name {
+		t.Fatalf("actor = %+v, error = %v", actor, err)
+	}
+	for _, name := range []string{"Ada\nOwner", "Ada\u202eOwner", strings.Repeat("x", 121)} {
+		request.Name = name
+		if _, err := request.actor(); err == nil {
+			t.Fatalf("accepted invalid name %q", name)
+		}
+	}
+}
+
+func TestLimiterRefundPreservesOverlappingReservations(t *testing.T) {
+	now := time.Now()
+	l := newLimiter(func() time.Time { return now })
+	take := func(operation string) *reservation {
+		t.Helper()
+		reserved, wait := l.take(operation)
+		if wait != 0 || reserved == nil {
+			t.Fatalf("%s reservation refused for %v", operation, wait)
+		}
+		return reserved
+	}
+
+	// Two operations reserve at the same time. The earlier one is refused
+	// by the job manager, while the later one is accepted.
+	refused := take("repair")
+	accepted := take("restart")
+	l.refund(refused)
+	if len(l.recent) != 1 || l.recent[0] != accepted {
+		t.Fatal("refund removed the accepted operation's reservation")
+	}
+	// A duplicate refund must not remove another reservation.
+	l.refund(refused)
+	if len(l.recent) != 1 {
+		t.Fatal("duplicate refund removed an accepted reservation")
+	}
+	if _, wait := l.take("restart"); wait != cooldowns["restart"] {
+		t.Fatalf("accepted restart cooldown = %v", wait)
+	}
+	for i := 1; i < linkHourlyLimit; i++ {
+		now = now.Add(time.Minute)
+		take("repair")
+	}
+	if _, wait := l.take("email-settings"); wait <= 0 {
+		t.Fatal("shared hourly limit did not include the accepted restart")
+	}
+}
+
+func TestLimiterLateRefundDoesNotClearNewerCooldown(t *testing.T) {
+	now := time.Now()
+	l := newLimiter(func() time.Time { return now })
+	old, _ := l.take("repair")
+	now = now.Add(time.Hour)
+	current, _ := l.take("repair")
+	l.refund(old)
+	if len(l.recent) != 1 || l.recent[0] != current {
+		t.Fatal("late refund removed the newer reservation")
+	}
+	if _, wait := l.take("repair"); wait != cooldowns["repair"] {
+		t.Fatalf("newer cooldown = %v", wait)
 	}
 }
 

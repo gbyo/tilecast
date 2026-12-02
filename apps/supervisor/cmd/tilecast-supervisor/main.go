@@ -186,7 +186,7 @@ func run(parent context.Context, options *globalOptions, trust *initOptions) err
 
 	specs := []host.SocketSpec{{Name: host.AdminSocketName, Unit: "tilecast-supervisor.socket", Path: options.socket, Group: options.adminGroup, Mode: 0o660}}
 	if options.serverSocket != "" {
-		specs = append(specs, host.SocketSpec{Name: host.ServerSocketName, Unit: "tilecast-supervisor-server.socket", Path: options.serverSocket, GID: options.serverGID, Mode: 0o660})
+		specs = append(specs, host.SocketSpec{Name: host.ServerSocketName, Unit: "tilecast-supervisor-server.socket", Path: options.serverSocket, GID: options.serverGID, Mode: 0o660, Optional: true})
 	}
 	listeners, activated, err := host.Listeners(specs...)
 	if err != nil {
@@ -199,6 +199,8 @@ func run(parent context.Context, options *globalOptions, trust *initOptions) err
 		credential := func() ([]byte, error) { return secretStore.Read(secrets.ServerCredential) }
 		link := api.NewLinkServer(service, credential, []int{options.serverUID}, logger)
 		go func() { serveErr <- link.Serve(ctx, listeners[1]) }()
+	} else if options.serverSocket != "" {
+		logger.Warn("Server socket unavailable; host management remains available")
 	}
 
 	go host.Watchdog(ctx, logger, store.Ping)

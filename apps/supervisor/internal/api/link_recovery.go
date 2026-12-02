@@ -56,11 +56,12 @@ func (s *LinkServer) issueRecoverySession(w http.ResponseWriter, r *http.Request
 		writeError(w, http.StatusBadRequest, "setup_code_required", "Verify the setup code first.")
 		return
 	}
-	if !s.allow(w, "recovery-session") {
+	reservation := s.allow(w, "recovery-session")
+	if reservation == nil {
 		return
 	}
 	session, err := s.supervisor.IssueRecoverySession(r.Context())
-	s.writeResult(w, "recovery-session", session, err)
+	s.writeResult(w, reservation, session, err)
 }
 
 func (s *LinkServer) endRecoverySession(w http.ResponseWriter, _ *http.Request) {
@@ -73,7 +74,8 @@ func (s *LinkServer) endRecoverySession(w http.ResponseWriter, _ *http.Request) 
 
 func (s *LinkServer) recoveryArchives(w http.ResponseWriter, r *http.Request) {
 	archives, err := s.supervisor.LocalArchives(r.Context())
-	s.writeResult(w, "recovery-archives", archives, err)
+	// Listing archives is not rate limited, so there is no reservation.
+	s.writeResult(w, nil, archives, err)
 }
 
 // connectRecoveryRepository connects an existing repository. A first-run
@@ -87,19 +89,21 @@ func (s *LinkServer) connectRecoveryRepository(w http.ResponseWriter, r *http.Re
 		writeError(w, http.StatusUnprocessableEntity, "invalid_destination", "A recovery connects an existing repository.")
 		return
 	}
-	if !s.allow(w, "backup-offsite-configure") {
+	reservation := s.allow(w, "backup-offsite-configure")
+	if reservation == nil {
 		return
 	}
 	job, err := s.supervisor.ConfigureRecoveryOffsite(supervisor.Origin{Requester: supervisor.RequesterServer}, body.change(), r.Header.Get(RecoveryHeader))
-	s.writeOperation(w, "backup-offsite-configure", job, err)
+	s.writeOperation(w, reservation, job, err)
 }
 
 func (s *LinkServer) recoveryInstallations(w http.ResponseWriter, r *http.Request) {
-	if !s.allow(w, "recovery-installations") {
+	reservation := s.allow(w, "recovery-installations")
+	if reservation == nil {
 		return
 	}
 	found, err := s.supervisor.RecoverableInstallations(r.Context())
-	s.writeResult(w, "recovery-installations", found, err)
+	s.writeResult(w, reservation, found, err)
 }
 
 func (s *LinkServer) recoveryRestore(w http.ResponseWriter, r *http.Request) {
@@ -107,11 +111,12 @@ func (s *LinkServer) recoveryRestore(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &body) {
 		return
 	}
-	if !s.allow(w, "recovery-restore") {
+	reservation := s.allow(w, "recovery-restore")
+	if reservation == nil {
 		return
 	}
 	job, err := s.supervisor.StartInstallationRestore(supervisor.Origin{Requester: supervisor.RequesterServer}, body)
-	s.writeOperation(w, "recovery-restore", job, err)
+	s.writeOperation(w, reservation, job, err)
 }
 
 // recoveryJob shows the jobs of a first-run recovery only.

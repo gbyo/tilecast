@@ -1,3 +1,7 @@
+import {
+  presentationPath,
+  useOpenNativeWorkflow,
+} from "@/native-presentation/openNativePresentation";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -51,6 +55,22 @@ export function RolesPage() {
   });
   const labels = useRoleLabels(roles.data);
   const [editor, setEditor] = useState<RoleEditorMode>();
+  const openNativeWorkflow = useOpenNativeWorkflow();
+  const openEditor = (mode: RoleEditorMode) => {
+    const role = mode.kind === "create" ? mode.from : mode.role;
+    const name = role ? labels.name(role.key, role.name) : "";
+    const title =
+      mode.kind === "create"
+        ? t("roleAdmin.editor.createTitle")
+        : mode.kind === "edit"
+          ? t("roleAdmin.editor.editTitle", { name })
+          : name;
+    const segments = ["role", mode.kind, ...(role ? [role.key] : [])];
+    openNativeWorkflow(
+      { path: presentationPath(...segments), title, size: "full" },
+      () => setEditor(mode),
+    );
+  };
   const { confirm, dialog: confirmDialog } = useConfirm();
   const remove = useMutation({
     mutationFn: (role: Role) => api.deleteRole(role.key, csrf),
@@ -73,7 +93,7 @@ export function RolesPage() {
           <Button
             type="button"
             disabled={!catalog.data}
-            onClick={() => setEditor({ kind: "create" })}
+            onClick={() => openEditor({ kind: "create" })}
           >
             <Plus size={16} aria-hidden="true" />{" "}
             {t("roleAdmin.page.createAction")}
@@ -126,7 +146,7 @@ export function RolesPage() {
                     type="button"
                     variant="secondary"
                     size="sm"
-                    onClick={() => setEditor({ kind: "edit", role })}
+                    onClick={() => openEditor({ kind: "edit", role })}
                   >
                     <Pencil size={15} aria-hidden="true" />{" "}
                     {t("common:actions.edit")}
@@ -136,7 +156,7 @@ export function RolesPage() {
                     type="button"
                     variant="secondary"
                     size="sm"
-                    onClick={() => setEditor({ kind: "view", role })}
+                    onClick={() => openEditor({ kind: "view", role })}
                   >
                     <Eye size={15} aria-hidden="true" />{" "}
                     {t("roleAdmin.page.viewAction")}
@@ -150,7 +170,7 @@ export function RolesPage() {
                     aria-label={t("roleAdmin.page.duplicateLabel", {
                       name: labels.name(role.key, role.name),
                     })}
-                    onClick={() => setEditor({ kind: "create", from: role })}
+                    onClick={() => openEditor({ kind: "create", from: role })}
                   >
                     <Copy size={15} aria-hidden="true" />{" "}
                     {t("roleAdmin.page.duplicateAction")}

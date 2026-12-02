@@ -283,6 +283,12 @@ func (s *Supervisor) RestoreLocalArchive(origin Origin, archive string) (state.J
 		_, restoreErr := s.runServerCommand(ctx, generation.Desired, project, command, func(phase string, percent int) {
 			report.Resource(state.Resource{ID: "restore", Text: phase, State: "Working", Percent: percent})
 		})
+		if restoreErr != nil && restoreStateUnknown(restoreErr) {
+			// The restore command could not put the previous state back,
+			// or did not report. Starting the Server on a half-restored
+			// database would serve it and let it write.
+			return &jobs.CodedError{Code: "restore_state_unknown", Message: "The restore failed and the previous database and media may not be intact. The Server stays stopped. Run repair", Err: restoreErr}
+		}
 		report.Phase("starting-server", 85)
 		if err := start(); err != nil {
 			return &jobs.CodedError{Code: "start_failed", Message: "The Server did not start after the restore. Run repair", Err: errors.Join(restoreErr, err)}
@@ -297,6 +303,23 @@ func (s *Supervisor) RestoreLocalArchive(origin Origin, archive string) (state.J
 		}
 		return report.Checkpoint("archive-restored")
 	})
+}
+
+// restoreStateUnknown reports whether a failed restore may have left the
+// database or media in a state that is neither the old one nor the new one.
+// Only the Server's own outcome codes show that the previous state is intact;
+// a command that crashed, was cancelled, or reported a failed rollback does
+// not.
+func restoreStateUnknown(err error) bool {
+	var coded *jobs.CodedError
+	if !errors.As(err, &coded) {
+		return true
+	}
+	switch coded.Code {
+	case "restore_failed", "identity_mismatch", "unexpected_identity", "installation_in_use", "server_running", "plan_failed", "usage":
+		return false
+	}
+	return true
 }
 
 // requireIdle refuses an offline operation while an update or another

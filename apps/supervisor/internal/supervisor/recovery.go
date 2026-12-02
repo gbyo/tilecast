@@ -498,7 +498,7 @@ func (s *Supervisor) runInstallationRestore(ctx context.Context, report *jobs.Re
 		if err != nil {
 			return err
 		}
-		if err := s.stageArchive(ctx, report, repo, entry.view.ArchiveSnapshot, entry.view.Archive, entry.view.SizeBytes, generation.Desired.ProjectName); err != nil {
+		if _, err := s.stageArchive(ctx, report, repo, entry.view.ArchiveSnapshot, entry.view.Archive, entry.view.SizeBytes, generation.Desired, project, false); err != nil {
 			return err
 		}
 		record.Archive = entry.view.Archive

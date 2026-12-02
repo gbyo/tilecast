@@ -141,3 +141,33 @@ func TestRestoreOntoFreshIsInTheClosedSet(t *testing.T) {
 		}
 	}
 }
+
+func TestBackupFinalizeVerifiesOnlyAPartialArchive(t *testing.T) {
+	const archive = "tilecast-backup-20261201T120000Z.tar"
+	for _, register := range []bool{false, true} {
+		command, err := BackupFinalize(archive, register)
+		if err != nil {
+			t.Fatal(err)
+		}
+		args := command.Args()
+		if args[len(args)-1] != BackupRootInServer+"/"+archive+PartialSuffix || slices.Contains(args, "--register") != register {
+			t.Fatalf("args = %v", args)
+		}
+		if !validMaintenanceArgs(args) {
+			t.Fatalf("%v is not in the closed set", args)
+		}
+	}
+	for _, args := range [][]string{
+		{"backup", "verify", "--json", "--finalize", BackupRootInServer + "/" + archive},
+		{"backup", "verify", "--json", "--finalize", "--force", BackupRootInServer + "/" + archive + PartialSuffix},
+		{"backup", "verify", "--json", "--finalize", BackupRootInServer + "/../" + archive + PartialSuffix},
+		{"backup", "verify", "--json", BackupRootInServer + "/" + archive + PartialSuffix},
+	} {
+		if validMaintenanceArgs(args) {
+			t.Errorf("%v passed the closed set", args)
+		}
+	}
+	if _, err := BackupFinalize(archive+PartialSuffix, false); !errors.Is(err, ErrInvalid) {
+		t.Fatal("BackupFinalize accepted a partial name as the archive")
+	}
+}

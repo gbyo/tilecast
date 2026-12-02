@@ -15,6 +15,7 @@ import { ReviewBody } from "./ReviewBody";
  * digest the review resolved, as before.
  */
 export function PackageReviewDialog({
+  embedded = false,
   open,
   onOpenChange,
   review,
@@ -25,6 +26,7 @@ export function PackageReviewDialog({
   onConfirm,
   error,
 }: {
+  embedded?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   review: GitHubInstallReview;
@@ -42,8 +44,12 @@ export function PackageReviewDialog({
   const name = review.manifest.name;
   return (
     <ResponsiveDialog
+      embedded={embedded}
+      busy={confirming}
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={(next) => {
+        if (next || !confirming) onOpenChange(next);
+      }}
       title={
         updating
           ? t("plugins:storeDetail.review.updateTitle", { name })
@@ -58,7 +64,11 @@ export function PackageReviewDialog({
       }
       footer={
         <>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button
+            variant="outline"
+            disabled={confirming}
+            onClick={() => onOpenChange(false)}
+          >
             {t("common:actions.cancel")}
           </Button>
           {canConfirm && (

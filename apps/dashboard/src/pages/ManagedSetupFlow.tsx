@@ -35,71 +35,16 @@ import {
   NativeSelectOption,
 } from "../components/ui/native-select";
 import { setPendingOrganizationTimezone } from "./onboardingHandoff";
+import {
+  readSetupDraft,
+  writeSetupDraft,
+  type SetupAnswers,
+} from "./setupDraft";
 
 const STEPS = ["welcome", "secure", "account", "organization"] as const;
 type Step = (typeof STEPS)[number];
 
-type Answers = {
-  ownerName: string;
-  username: string;
-  password: string;
-  confirmPassword: string;
-  organizationName: string;
-  timezone: string;
-};
-
-// Progress that may survive a reload of this tab. The setup code and the
-// password are never stored: they live only in memory.
-const DRAFT_KEY = "tilecast.setup.draft";
-type Draft = Pick<
-  Answers,
-  "ownerName" | "username" | "organizationName" | "timezone"
->;
-
-function readDraft(): Partial<Draft> {
-  try {
-    const raw = sessionStorage.getItem(DRAFT_KEY);
-    if (!raw) return {};
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object") return {};
-    const draft: Partial<Draft> = {};
-    for (const key of [
-      "ownerName",
-      "username",
-      "organizationName",
-      "timezone",
-    ] as const) {
-      const value = (parsed as Record<string, unknown>)[key];
-      if (typeof value === "string" && value.length <= 254) draft[key] = value;
-    }
-    return draft;
-  } catch {
-    return {};
-  }
-}
-
-function writeDraft(answers: Answers) {
-  try {
-    const draft: Draft = {
-      ownerName: answers.ownerName,
-      username: answers.username,
-      organizationName: answers.organizationName,
-      timezone: answers.timezone,
-    };
-    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-  } catch {
-    // Without storage the flow still works; only a reload loses answers.
-  }
-}
-
-/** Forgets the setup answers once the Owner exists. */
-export function clearSetupDraft() {
-  try {
-    sessionStorage.removeItem(DRAFT_KEY);
-  } catch {
-    // Nothing to clear.
-  }
-}
+type Answers = SetupAnswers;
 
 function browserTimezone() {
   try {
@@ -149,7 +94,7 @@ export function ManagedSetupFlow() {
   const [codeError, setCodeError] = useState<string>();
   const [checkingCode, setCheckingCode] = useState(false);
   const [answers, setAnswers] = useState<Answers>(() => {
-    const draft = readDraft();
+    const draft = readSetupDraft();
     return {
       ownerName: draft.ownerName ?? "",
       username: draft.username ?? "",
@@ -172,7 +117,7 @@ export function ManagedSetupFlow() {
   );
   const index = STEPS.indexOf(step);
 
-  useEffect(() => writeDraft(answers), [answers]);
+  useEffect(() => writeSetupDraft(answers), [answers]);
 
   // A setup request that the code no longer passes returns to the code step.
   useEffect(() => {
@@ -192,11 +137,12 @@ export function ManagedSetupFlow() {
       ...answers,
       setupCode: setupCode || "-",
     });
+    const wanted = new Set<keyof Answers>(fields);
     const found: Partial<Record<keyof Answers, string>> = {};
     if (!parsed.success)
       for (const issue of parsed.error.issues) {
         const key = issue.path[0] as keyof Answers;
-        if (fields.includes(key) && !found[key]) found[key] = issue.message;
+        if (wanted.has(key) && !found[key]) found[key] = issue.message;
       }
     return found;
   };

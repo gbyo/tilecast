@@ -1,4 +1,29 @@
 {
+  "edgeInstall": {
+    "installTitle": "Installer un Player Linux",
+    "migrationTitle": "Passer à Tilecast Edge",
+    "requirements": "Tilecast Edge est recommandé pour les écrans Linux dédiés. Utilisez un ordinateur compatible sous Debian 13 avec une sortie DRM/KMS. Gardez le Player AppImage si vous avez besoin d’une session de bureau ou d’AirPlay pour les groupes d’écrans.",
+    "reported": "Player signalé : {{player}} · Linux · {{hardware}} · {{architecture}}",
+    "compatibilityUnknown": "La compatibilité du matériel est inconnue. Exécutez la vérification préalable sur cet ordinateur avant la migration.",
+    "confirmArchitecture": "L’architecture de l’ordinateur n’est pas signalée. La disponibilité dépend de cet ordinateur. Exécutez uname -m dessus, puis sélectionnez le résultat pour rechercher une version correspondante en cache.",
+    "selectArchitecture": "Sélectionner l’architecture de l’ordinateur",
+    "unsupportedArchitecture": "Aucune version d’Edge n’est prévue pour l’architecture signalée.",
+    "loading": "Vérification des versions stables en cache…",
+    "error": "Impossible de vérifier les versions d’Edge.",
+    "available": "Versions stables en cache : {{releases}}",
+    "noRelease": "Aucune version stable d’Edge en cache pour cette sélection.",
+    "releaseLibrary": "Ouvrir la bibliothèque des versions d’Edge",
+    "askAdministrator": "Demandez à un administrateur disposant de l’accès aux versions Player de mettre une version stable d’Edge en cache.",
+    "runInstall": "Exécutez cette commande sur l’ordinateur de l’écran. Le programme détecte son architecture.",
+    "runMigration": "Exécutez cette commande sur l’ordinateur de l’écran ou via SSH. La migration conserve l’association de l’écran, ses affectations et son historique.",
+    "inspectHttp": "Ce serveur HTTP local peut fournir des versions signées, mais HTTP ne permet pas d’authentifier le script d’installation. N’exécutez pas un script téléchargé par HTTP. Obtenez une copie de confiance via HTTPS ou SSH authentifié, ou utilisez les fichiers signés dans le guide Edge.",
+    "copyCommand": "Copier la commande",
+    "command": "Commande",
+    "settlement": "L’écran peut se reconnecter pendant la vérification. Consultez l’état de la migration sur l’ordinateur pour confirmer son acceptation.",
+    "pairNext": "Une fois Edge démarré, utilisez le code de l’écran de configuration pour terminer l’association ici.",
+    "invalidUrl": "Cette URL de serveur n’est pas prise en charge. Utilisez une origine HTTPS accessible ou une origine HTTP locale prise en charge (IPv4 privée, localhost ou nom d’hôte .local ou .localhost).",
+    "guide": "Ouvrir le guide Edge"
+  },
   "browser": {
     "add": "Ajouter un navigateur Player",
     "createBody": "Connectez un écran de navigateur à ce serveur Tilecast.",
@@ -612,6 +637,7 @@
     "syncing": "Synchronisation"
   },
   "platform": {
+    "other": "Autres Players",
     "browser": "Navigateur Player",
     "linux": "Linux",
     "edge": "Bord Tilecast",
@@ -1531,6 +1557,10 @@
     "queued_many": "Commandes {{count}} mises en file d'attente{{failed}}."
   },
   "livePreview": {
+    "startupFailure": {
+      "drm_display_unavailable": "Edge n’a pas pu ouvrir le périphérique graphique. Sur un lecteur dédié, vérifiez si un gestionnaire d’affichage du bureau est en cours d’exécution.",
+      "renderer_startup_failed": "Consultez les journaux du service de rendu sur le lecteur."
+    },
     "title": "Aperçu en direct",
     "onDemand": "Sur demande",
     "watchLive": "Regarder en direct",
@@ -1639,6 +1669,8 @@
       "unknown": "Inconnu"
     },
     "causes": {
+      "drm_display_unavailable": "Affichage DRM indisponible",
+      "renderer_startup_failed": "Le moteur de rendu n’a pas démarré",
       "screen_disabled": "Écran désactivé",
       "credential_revoked": "Identifiant révoqué",
       "awaiting_player": "Joueur en attente",
@@ -1665,5 +1697,80 @@
       "incompatible": "Incompatible",
       "waiting_for_progress": "En attendant des progrès"
     }
+  },
+  "setup": {
+    "title": "Ajouter un écran",
+    "chooseTitle": "Choisissez votre appareil de lecture",
+    "chooseDescription": "Quel appareil sera connecté à votre écran ?",
+    "stage": "Étape {{step}} sur {{total}}",
+    "deviceStep": "Choisir l’appareil",
+    "installStep": "Installer et connecter",
+    "devices": {
+      "edge": {
+        "name": "Tilecast Edge",
+        "description": "Tilecast Edge pour les ordinateurs d’affichage dédiés."
+      },
+      "android": {
+        "name": "Android TV / Fire TV",
+        "description": "Appareils Android TV, Google TV et Fire TV."
+      },
+      "windows": {
+        "name": "Windows",
+        "description": "PC et mini-PC sous Windows 10 ou 11."
+      },
+      "browser": {
+        "name": "Navigateur web",
+        "description": "Créez un lien de lancement privé. Aucune installation du lecteur."
+      }
+    },
+    "experimental": "Expérimental",
+    "install": {
+      "edge": {
+        "title": "Configurer Tilecast Edge",
+        "description": "Utilisez Edge sur un écran Linux dédié compatible.",
+        "instructions": "Sur l’ordinateur Linux, suivez le guide pour vérifier la version signée et exécuter l’installateur avec les droits administrateur. Edge démarre au démarrage."
+      },
+      "android": {
+        "title": "Configurer Android TV ou Fire TV",
+        "description": "Installez l’APK signé Tilecast Player sur votre téléviseur.",
+        "instructions": "Transférez l’APK sur le téléviseur, ouvrez-le avec votre installateur habituel puis lancez Tilecast Player. Consultez le guide si Android demande une autorisation."
+      },
+      "windows": {
+        "title": "Configurer Tilecast Player sous Windows",
+        "description": "Choisissez le package MSIX signé pour votre PC.",
+        "instructions": "Vérifiez que WebView2 est installé et que l’éditeur est approuvé. Ouvrez le MSIX avec le programme d’installation d’application, installez-le puis lancez Tilecast Player depuis Démarrer."
+      }
+    },
+    "edgeNoticeTitle": "Écran dédié uniquement",
+    "edgeNotice": "Utilisez un ordinateur compatible avec Debian 13 et une sortie DRM/KMS. Edge prend le contrôle de l’écran ; consultez le guide de migration pour une installation Legacy existante.",
+    "download": "Télécharger le lecteur",
+    "architecture": "Architecture de l’appareil",
+    "loadingDownloads": "Recherche des téléchargements…",
+    "loadError": "Impossible de charger les téléchargements et l’adresse du serveur.",
+    "stableRelease": "Stable · {{version}}",
+    "verifiedCached": "Vérifié et disponible sur ce serveur",
+    "downloadRelease": "Télécharger",
+    "downloadInBrowser": "Pour télécharger ce package, ouvrez Studio dans un navigateur web et connectez-vous à ce serveur.",
+    "noCachedRelease": "Aucun package stable vérifié n’est en cache pour cet appareil. Le guide explique où en obtenir un.",
+    "installationGuide": "Guide d’installation",
+    "installPlayer": "Installer sur l’appareil",
+    "connect": "Se connecter à ce serveur",
+    "connectDescription": "Ouvrez Tilecast Player. S’il ne découvre pas le serveur, saisissez l’adresse ci-dessous.",
+    "copyServer": "Copier l’adresse du serveur",
+    "codeHint": "Continuez lorsque l’écran affiche un code d’association.",
+    "otherLinux": "Linux de bureau ou Legacy (avancé)",
+    "legacyDescription": "Utilisez Linux Legacy (Electron) uniquement si vous devez conserver une session de bureau ou utiliser AirPlay pour un groupe d’écrans. Le mode bureau d’Edge n’est pas disponible dans cette configuration.",
+    "copyLegacy": "Copier la commande d’installation Legacy",
+    "legacyGuide": "Continuer avec Linux Legacy",
+    "migrateGuide": "Migrer un lecteur existant",
+    "haveCode": "J’ai un code d’association",
+    "continue": "Continuer",
+    "back": "Retour",
+    "copy": "Copier",
+    "copied": "Copié dans le presse-papiers",
+    "copyFailed": "Impossible de copier. Sélectionnez et copiez le texte manuellement.",
+    "manageDownloads": "Gérer les téléchargements",
+    "connectNoAddress": "Ouvrez Tilecast Player et recherchez votre serveur, ou réessayez de charger son adresse.",
+    "recommended": "Recommandé"
   }
 }

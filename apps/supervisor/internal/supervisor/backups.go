@@ -15,6 +15,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/compose-spec/compose-go/v2/types"
+
 	"github.com/tilecast/tilecast/apps/supervisor/internal/deployment"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/jobs"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/restic"
@@ -948,14 +950,18 @@ func (s *Supervisor) StageSnapshot(origin Origin, snapshotID string) (state.Job,
 		if err != nil {
 			return err
 		}
-		if err := s.stageArchive(ctx, report, repo, snapshotID, archive, snapshots[index].SizeBytes, generation.Desired.ProjectName); err != nil {
-			return err
-		}
-		report.Phase("verifying", 85)
 		project, err := s.project(ctx, generation)
 		if err != nil {
 			return err
 		}
+		verified, err := s.stageArchive(ctx, report, repo, snapshotID, archive, snapshots[index].SizeBytes, generation.Desired, project, true)
+		if err != nil {
+			return err
+		}
+		if verified != nil {
+			return report.Checkpoint("snapshot-staged")
+		}
+		report.Phase("verifying", 85)
 		command, err := deployment.BackupVerify(archive)
 		if err != nil {
 			return err
@@ -967,19 +973,53 @@ func (s *Supervisor) StageSnapshot(origin Origin, snapshotID string) (state.Job,
 	})
 }
 
+// placeArchive copies an archive into the Server backup root. A Server
+// with FeatureArchiveFinalize receives it under its partial name, which the
+// catalog ignores, and renames it only after every checksum passed; register
+// also records it as a verified archive. placeArchive then returns the
+// verification result. An older Server receives the archive name, and the
+// result is nil: the caller verifies the archive as before.
+func (s *Supervisor) placeArchive(ctx context.Context, desired deployment.DesiredState, project *types.Project, archive string, size int64, content io.Reader, register bool) (*archiveSummary, error) {
+	build, err := s.serverBuild(ctx, desired, project)
+	if err != nil {
+		return nil, &jobs.CodedError{Code: "maintenance_unsupported", Message: "The Server image does not answer the maintenance interface", Err: err}
+	}
+	if !slices.Contains(build.Features, deployment.FeatureArchiveFinalize) {
+		if err := s.maint.CopyArchiveTo(ctx, desired.ProjectName, archive, size, content); err != nil {
+			return nil, &jobs.CodedError{Code: "stage_failed", Message: "The archive could not be placed in the Server backup root", Err: err}
+		}
+		return nil, nil
+	}
+	command, err := deployment.BackupFinalize(archive, register)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.maint.CopyArchiveTo(ctx, desired.ProjectName, archive+deployment.PartialSuffix, size, content); err != nil {
+		return nil, &jobs.CodedError{Code: "stage_failed", Message: "The archive could not be placed in the Server backup root", Err: err}
+	}
+	event, err := s.runServerCommand(ctx, desired, project, command, nil)
+	if err != nil {
+		return nil, &jobs.CodedError{Code: "archive_corrupt", Message: "The archive did not pass verification. It was not added to the backups", Err: err}
+	}
+	if event.Archive == nil || event.Archive.FileName != archive {
+		return nil, &jobs.CodedError{Code: "archive_corrupt", Message: "The Server did not describe the verified archive"}
+	}
+	return event.Archive, nil
+}
+
 // stageArchive downloads one archive snapshot through a root-only staging
-// directory and places it in the Server backup root, so a partial download
-// never appears in the Server.
-func (s *Supervisor) stageArchive(ctx context.Context, report *jobs.Reporter, repo restic.Repository, snapshotID, archive string, wantSize int64, projectName string) error {
+// directory and places it in the Server backup root (placeArchive), so a
+// partial download never appears in the Server.
+func (s *Supervisor) stageArchive(ctx context.Context, report *jobs.Reporter, repo restic.Repository, snapshotID, archive string, wantSize int64, desired deployment.DesiredState, project *types.Project, register bool) (*archiveSummary, error) {
 	dir := filepath.Join(s.paths.StateDir, "staging", snapshotID[:16])
 	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return err
+		return nil, err
 	}
 	defer os.RemoveAll(dir)
 	path := filepath.Join(dir, archive)
 	file, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	report.Phase("downloading", 20)
 	err = s.restic.Dump(ctx, repo, snapshotID, archive, file)
@@ -989,25 +1029,22 @@ func (s *Supervisor) stageArchive(ctx context.Context, report *jobs.Reporter, re
 	file.Close()
 	if err != nil {
 		s.recordOffsiteFailure("restore", err)
-		return resticError("download_failed", "The snapshot could not be downloaded", err)
+		return nil, resticError("download_failed", "The snapshot could not be downloaded", err)
 	}
 	info, err := os.Stat(path)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if wantSize > 0 && info.Size() != wantSize {
-		return &jobs.CodedError{Code: "download_incomplete", Message: "The downloaded archive does not have the size of the snapshot"}
+		return nil, &jobs.CodedError{Code: "download_incomplete", Message: "The downloaded archive does not have the size of the snapshot"}
 	}
 	report.Phase("staging", 70)
 	staged, err := os.Open(path)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer staged.Close()
-	if err := s.maint.CopyArchiveTo(ctx, projectName, archive, info.Size(), staged); err != nil {
-		return &jobs.CodedError{Code: "stage_failed", Message: "The archive could not be placed in the Server backup root", Err: err}
-	}
-	return nil
+	return s.placeArchive(ctx, desired, project, archive, info.Size(), staged, register)
 }
 
 // UnlockOffsite removes stale repository locks. Restic keeps the lock of a

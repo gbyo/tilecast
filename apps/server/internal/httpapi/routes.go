@@ -27,6 +27,7 @@ func (s *server) routes() chi.Router {
 	// has no credential yet, and these serve only what an operator has already
 	// published — the vetted script and a release they chose to cache.
 	r.With(s.installRateLimit).Get("/install.sh", s.installScript)
+	r.With(s.installRateLimit).Get("/install-edge.sh", s.installEdgeScript)
 	r.With(s.installRateLimit).Get("/install-airplay.sh", s.airplayInstallScript)
 	r.With(s.installRateLimit).Get("/install/tilecast-player.service", s.playerServiceUnit)
 	// The Presentation Network helper installer and its system unit. Same
@@ -46,6 +47,10 @@ func (s *server) routes() chi.Router {
 		api.With(s.installRateLimit).Get("/install/linux", s.installableLinuxRelease)
 		api.With(s.installRateLimit).Get("/install/linux/artifact", s.installableLinuxArtifact)
 		api.With(s.installRateLimit).Head("/install/linux/artifact", s.installableLinuxArtifact)
+		api.With(s.installRateLimit).Get("/install/edge", s.edgeInstallAvailability)
+		api.With(s.installRateLimit).Get("/install/edge/latest/{architecture}", s.installableEdgeRelease)
+		api.With(s.installRateLimit).Get("/install/edge/releases/{releaseId}/{asset}", s.installableEdgeAsset)
+		api.With(s.installRateLimit).Head("/install/edge/releases/{releaseId}/{asset}", s.installableEdgeAsset)
 		api.With(s.installRateLimit).Get("/install/airplay/uxplay", s.installableUxPlayArtifact)
 		api.With(s.installRateLimit).Head("/install/airplay/uxplay", s.installableUxPlayArtifact)
 		api.With(s.installRateLimit).Get("/install/airplay/uxplay.sha256", s.installableUxPlayChecksum)
@@ -528,6 +533,8 @@ func (s *server) routes() chi.Router {
 			dashboard.With(s.requireCapability(auth.CapMediaUpload), s.requireCSRF, s.blockDuringBackup, s.requireScope("write")).Post("/uploads/{id}/complete", s.completeUpload)
 			dashboard.With(s.requireCSRF, s.blockDuringBackup, s.requireScope("write")).Delete("/uploads/{id}", s.cancelUpload)
 			dashboard.With(s.requireCapability(auth.CapSystemManage), s.requireScope("read")).Get("/system/media-diagnostics", s.mediaDiagnostics)
+			dashboard.With(s.requireCapability(auth.CapScreenPair), s.installRateLimit, s.requireScope("read")).Get("/install/options", s.playerSetupOptions)
+			dashboard.With(s.requireCapability(auth.CapScreenPair), s.installRateLimit, s.requireScope("read")).Get("/install/native/{id}", s.playerSetupArtifact)
 			dashboard.With(s.requireCapability(auth.CapScreenPair), s.requireScope("read")).Get("/screens/pairing/pending", s.listPendingPairings)
 			dashboard.With(s.requireCapability(auth.CapScreenPair), s.requireCSRF, s.requireScope("write"), s.browserBoundary).Post("/screens/browser", s.createBrowserSlot)
 			dashboard.With(s.requireCapability(auth.CapScreenPair), s.requireScope("read")).Get("/screens/{id}/browser", s.getBrowserSlot)

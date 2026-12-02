@@ -31,7 +31,8 @@
     "saving": "正在保存…",
     "skip": "跳过",
     "submit": "提交",
-    "toggleOptions": "切换选项"
+    "toggleOptions": "切换选项",
+    "copy": "复制"
   },
   "status": {
     "loading": "正在加载…"
