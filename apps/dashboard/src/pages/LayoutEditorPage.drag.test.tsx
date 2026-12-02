@@ -246,6 +246,26 @@ describe("Layout editor drag: snap-then-clamp", () => {
     expect(parseFloat(style.top)).toBeCloseTo(pctOfHeight(130), 5);
   });
 
+  it("resizes through editor chrome outside the clipped artwork canvas", async () => {
+    mockAuth();
+    renderLayoutEditor();
+    const placement = await screen.findByText("New text");
+    const placementEl = placement.closest<HTMLElement>(".layout-placement")!;
+    dragBy(placementEl, 5000, 5000);
+    const handle = screen.getByRole("button", { name: "Resize" });
+    const artwork = placementEl.closest(".layout-canvas")!;
+    expect(artwork).not.toContainElement(handle);
+    expect(artwork.parentElement).toContainElement(handle);
+
+    // A handle at the bottom-right corner still lets the item shrink inward.
+    dragBy(handle, -20, -30);
+    expect(parseFloat(placementEl.style.width)).toBeCloseTo(pctOfWidth(85), 5);
+    expect(parseFloat(placementEl.style.height)).toBeCloseTo(
+      pctOfHeight(125),
+      5,
+    );
+  });
+
   it("moves by the raw unsnapped delta (still clamped) when snapping is disabled", async () => {
     mockAuth();
     renderLayoutEditor();

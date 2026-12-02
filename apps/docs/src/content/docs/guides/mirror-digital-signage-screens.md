@@ -7,10 +7,10 @@ Use a Display Group when several televisions should show the same full presentat
 
 ## Choose Mirror or Span
 
-| Mode | Result |
-| --- | --- |
-| Mirror | Each display shows the complete presentation. |
-| Span | Each display shows one panel of a larger canvas. |
+| Mode   | Result                                           |
+| ------ | ------------------------------------------------ |
+| Mirror | Each display shows the complete presentation.    |
+| Span   | Each display shows one panel of a larger canvas. |
 
 For three TVs above a counter showing the same menu or announcements, Mirror is normally the intended mode. If each television shows a different menu category, keep the displays separate or use a properly planned Span wall only if you want one shared canvas.
 

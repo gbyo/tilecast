@@ -19,15 +19,30 @@ const quality = 82;
 
 const browser = await chromium.launch();
 try {
-  const page = await browser.newPage({ viewport: { width: 2100, height: 2100 }, deviceScaleFactor: 1 });
+  const page = await browser.newPage({
+    viewport: { width: 2100, height: 2100 },
+    deviceScaleFactor: 1,
+  });
   await page.goto(pathToFileURL(join(here, "slides.html")).href);
   await page.evaluate(() => document.fonts.ready);
-  await page.waitForFunction(() => [...document.images].every((image) => image.complete && image.naturalWidth > 0));
-  const ids = await page.locator("section.slide").evaluateAll((nodes) => nodes.map((node) => node.id));
+  await page.waitForFunction(() =>
+    [...document.images].every(
+      (image) => image.complete && image.naturalWidth > 0,
+    ),
+  );
+  const ids = await page
+    .locator("section.slide")
+    .evaluateAll((nodes) => nodes.map((node) => node.id));
   for (const id of ids) {
     if (only.size && !only.has(id)) continue;
     const file = join(output, `${id}.jpg`);
-    await page.locator(`#${id}`).screenshot({ path: file, type: "jpeg", quality, animations: "disabled", scale: "css" });
+    await page.locator(`#${id}`).screenshot({
+      path: file,
+      type: "jpeg",
+      quality,
+      animations: "disabled",
+      scale: "css",
+    });
     console.log(`${id}.jpg ${Math.round((await stat(file)).size / 1024)} KB`);
   }
 } finally {

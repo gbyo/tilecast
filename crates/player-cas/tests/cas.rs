@@ -129,6 +129,88 @@ impl FetchObserver for Outcomes {
 const DATA: &[u8] = b"Tilecast Edge content-addressed store test payload 0123456789";
 
 #[tokio::test]
+async fn missing_verified_object_is_refetched_without_reopening_store() {
+    let env = env();
+    let store = store(&env).await;
+    let fetcher = Fetcher::new(store.clone(), 1);
+    let req = request(DATA);
+    fetcher.fetch(&req, &[Arc::new(Scripted::new("first", DATA))], None).await.unwrap();
+    std::fs::remove_file(store.verified_path(&req.digest).await.unwrap().unwrap()).unwrap();
+    assert!(store.open_verified(&req.digest).await.unwrap().is_none());
+    assert!(store.stat(&req.digest).await.unwrap().is_none());
+    let source = Scripted::new("repair", DATA);
+    let opens = source.opens.clone();
+    fetcher.fetch(&req, &[Arc::new(source)], None).await.unwrap();
+    assert_eq!(*opens.lock().unwrap(), vec![0]);
+    assert_eq!(std::fs::read(store.verified_path(&req.digest).await.unwrap().unwrap()).unwrap(), DATA);
+}
+
+#[tokio::test]
+async fn abandoned_partial_does_not_block_new_content_after_reopen() {
+    let env = env();
+    let store = store_with(&env, 100, 1 << 40).await;
+    for (size, written, byte) in [(60, 55, 1u8), (40, 35, 2u8)] {
+        let data = vec![byte; size];
+        let mut session = store.begin_write(Sha256Digest::of(&data), size as u64, meta()).await.unwrap().unwrap();
+        session.write(&data[..written]).unwrap();
+        session.suspend("origin").await.unwrap();
+    }
+    assert_eq!(store.usage().await.unwrap().partial_bytes, 90);
+    drop(store);
+    let store = store_with(&env, 100, 1 << 40).await;
+    let bytes = vec![3u8; 20];
+    Fetcher::new(store.clone(), 1)
+        .fetch(&request(&bytes), &[Arc::new(Scripted::new("new", &bytes))], None)
+        .await
+        .unwrap();
+    let usage = store.usage().await.unwrap();
+    assert_eq!(usage.used_bytes, 20);
+    assert!(usage.partial_bytes + usage.used_bytes <= 100);
+    store.evict(u64::MAX).await.unwrap();
+    assert_eq!(store.usage().await.unwrap().partial_bytes, 0);
+}
+
+#[tokio::test]
+async fn cancelled_writes_are_counted_and_resumes_respect_quota() {
+    let env = env();
+    let store = store_with(&env, 100, 1 << 40).await;
+    let a = vec![1u8; 80];
+    let b = vec![2u8; 40];
+    let mut session = store.begin_write(Sha256Digest::of(&a), 80, meta()).await.unwrap().unwrap();
+    session.write(&a[..60]).unwrap();
+    drop(session);
+    assert_eq!(store.usage().await.unwrap().partial_bytes, 60);
+    let fetcher = Fetcher::new(store.clone(), 1);
+    fetcher.fetch(&request(&b), &[Arc::new(Scripted::new("b", &b))], None).await.unwrap();
+    fetcher.fetch(&request(&a), &[Arc::new(Scripted::new("a", &a))], None).await.unwrap();
+    let usage = store.usage().await.unwrap();
+    assert_eq!(usage.used_bytes, 80);
+    assert_eq!(usage.partial_bytes, 0);
+}
+
+#[tokio::test]
+async fn eviction_preserves_active_writes_and_preparation_leases() {
+    let env = env();
+    let store = store_with(&env, 100, 1 << 40).await;
+    let a = vec![1u8; 60];
+    let b = vec![2u8; 40];
+    let ad = Sha256Digest::of(&a);
+    let bd = Sha256Digest::of(&b);
+    let mut active = store.begin_write(ad, 60, meta()).await.unwrap().unwrap();
+    active.write(&a[..50]).unwrap();
+    let lease = store.protect(vec![bd]).await;
+    let mut idle = store.begin_write(bd, 40, meta()).await.unwrap().unwrap();
+    idle.write(&b[..35]).unwrap();
+    drop(idle);
+    assert_eq!(store.evict(u64::MAX).await.unwrap(), 0);
+    drop(lease);
+    assert_eq!(store.evict(u64::MAX).await.unwrap(), 35);
+    assert_eq!(store.usage().await.unwrap().partial_bytes, 50);
+    active.write(&a[50..]).unwrap();
+    active.commit().await.unwrap();
+}
+
+#[tokio::test]
 async fn fetch_verifies_and_promotes() {
     let env = env();
     let store = store(&env).await;
@@ -269,6 +351,75 @@ async fn partial_survives_a_crash_and_resumes_after_reopen() {
 }
 
 #[tokio::test]
+async fn complete_partial_is_verified_after_reopen_without_opening_a_source() {
+    let env = env();
+    let req = request(DATA);
+    {
+        let store = store(&env).await;
+        let mut session = store.begin_write(req.digest, req.size_bytes, meta()).await.unwrap().unwrap();
+        session.write(DATA).unwrap();
+        // Crash after the last byte but before verification or promotion.
+        drop(session);
+    }
+    let store = store(&env).await;
+    let fetcher = Fetcher::new(store.clone(), 1);
+    let source = Scripted::new("origin", DATA);
+    let opens = Arc::clone(&source.opens);
+    let record = fetcher.fetch(&req, &[Arc::new(source)], None).await.unwrap();
+    assert!(opens.lock().unwrap().is_empty(), "a complete partial must not request a range at EOF");
+    assert_eq!(record.source_kind, RecordSource::Local);
+    assert_eq!(std::fs::read(store.verified_path(&req.digest).await.unwrap().unwrap()).unwrap(), DATA);
+    assert_eq!(store.usage().await.unwrap().partial_bytes, 0);
+}
+
+#[tokio::test]
+async fn corrupt_complete_partial_is_discarded_and_downloaded_from_zero() {
+    let env = env();
+    let req = request(DATA);
+    let store = store(&env).await;
+    let mut corrupt = DATA.to_vec();
+    corrupt[0] ^= 1;
+    let mut session = store.begin_write(req.digest, req.size_bytes, meta()).await.unwrap().unwrap();
+    session.write(&corrupt).unwrap();
+    session.suspend("origin").await.unwrap();
+    let fetcher = Fetcher::new(store.clone(), 1);
+    // A full length is not proof of integrity, even with no source available.
+    assert!(matches!(fetcher.fetch(&req, &[], None).await, Err(FetchError::Exhausted)));
+    assert!(store.stat(&req.digest).await.unwrap().is_none());
+    assert_eq!(store.usage().await.unwrap().partial_bytes, 0);
+
+    let mut session = store.begin_write(req.digest, req.size_bytes, meta()).await.unwrap().unwrap();
+    session.write(&corrupt).unwrap();
+    session.suspend("origin").await.unwrap();
+    let source = Scripted::new("origin", DATA);
+    let opens = Arc::clone(&source.opens);
+    let record = fetcher.fetch(&req, &[Arc::new(source)], None).await.unwrap();
+    assert_eq!(*opens.lock().unwrap(), vec![0], "a corrupt complete partial must restart from zero");
+    assert_eq!(record.source_kind, RecordSource::Origin);
+    assert_eq!(std::fs::read(store.verified_path(&req.digest).await.unwrap().unwrap()).unwrap(), DATA);
+    assert_eq!(store.usage().await.unwrap().partial_bytes, 0);
+}
+
+#[tokio::test]
+async fn transport_error_after_last_byte_still_verifies_complete_object() {
+    let env = env();
+    let store = store(&env).await;
+    let fetcher = Fetcher::new(store.clone(), 1);
+    let mut first = Scripted::new("origin-a", DATA);
+    first.fail_after = Some(DATA.len());
+    let second = Scripted::new("origin-b", DATA);
+    let second_opens = Arc::clone(&second.opens);
+    let sources: Vec<Arc<dyn BlobSource>> = vec![Arc::new(first), Arc::new(second)];
+    let observer = Outcomes::default();
+    let record = fetcher.fetch(&request(DATA), &sources, Some(&observer)).await.unwrap();
+    assert!(second_opens.lock().unwrap().is_empty(), "no fallback request at EOF");
+    assert_eq!(*observer.0.lock().unwrap(), vec![("origin-a".to_owned(), AttemptOutcome::Completed)]);
+    assert_eq!(record.source_kind, RecordSource::Origin);
+    assert_eq!(std::fs::read(store.verified_path(&record.sha256).await.unwrap().unwrap()).unwrap(), DATA);
+    assert_eq!(store.usage().await.unwrap().partial_bytes, 0);
+}
+
+#[tokio::test]
 async fn reconciliation_handles_every_crash_boundary() {
     let env = env();
     let good = Sha256Digest::of(DATA);
@@ -385,6 +536,29 @@ async fn free_space_reserve_is_enforced() {
 }
 
 #[tokio::test]
+async fn overflowing_free_space_requirement_fails_closed() {
+    let env = env();
+    let store = store_with(&env, u64::MAX, u64::MAX).await;
+    store.set_policy(StorePolicy { limit_bytes: u64::MAX, reserved_free_bytes: u64::MAX });
+    let digest = Sha256Digest::of(DATA);
+    let result = store.begin_write(digest, DATA.len() as u64, meta()).await;
+    assert!(matches!(result, Err(CasError::InsufficientSpace { .. })));
+    assert_eq!(store.usage().await.unwrap().partial_bytes, 0);
+}
+
+#[tokio::test]
+async fn overflowing_cache_requirement_fails_closed() {
+    let env = env();
+    let store = store_with(&env, u64::MAX, u64::MAX).await;
+    let digest = Sha256Digest::of(DATA);
+    store.import_file(&write_temp(&env, "existing", DATA), digest, DATA.len() as u64, meta()).await.unwrap();
+    let result = store.begin_write(Sha256Digest::of(b"oversized"), u64::MAX, meta()).await;
+    assert!(matches!(result, Err(CasError::OverLimit)));
+    assert!(store.stat(&digest).await.unwrap().is_some());
+    assert_eq!(store.usage().await.unwrap().partial_bytes, 0);
+}
+
+#[tokio::test]
 async fn suspect_objects_are_rehashed_before_use() {
     let env = env();
     let digest = Sha256Digest::of(DATA);
@@ -425,28 +599,4 @@ impl SpaceProbe for FixedSpace {
     }
 }
 
-/// A portable opener for tests. Production hosts supply their own adapter
-/// with the platform's race-free primitive; tests never need it.
-#[derive(Debug, Default)]
-struct TestOpener;
-impl player_cas::SecureOpener for TestOpener {
-    fn open_regular(&self, path: &std::path::Path, max_bytes: u64) -> std::io::Result<player_cas::RegularOpen> {
-        use player_cas::RegularOpen;
-        let metadata = match std::fs::symlink_metadata(path) {
-            Ok(metadata) => metadata,
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                return Ok(RegularOpen::Missing);
-            }
-            Err(error) => return Err(error),
-        };
-        if metadata.file_type().is_symlink() {
-            return Ok(RegularOpen::Refused);
-        }
-        let file = std::fs::File::open(path)?;
-        let metadata = file.metadata()?;
-        if !metadata.is_file() || metadata.len() > max_bytes {
-            return Ok(RegularOpen::Refused);
-        }
-        Ok(RegularOpen::Opened(file, metadata.len()))
-    }
-}
+use player_cas::open::TestOpener;

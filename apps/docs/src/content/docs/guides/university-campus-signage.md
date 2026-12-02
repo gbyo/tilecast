@@ -9,12 +9,12 @@ A campus can have displays operated by different departments even when all of th
 
 Create a Location for each building. Use [Display Groups](../../screens/display-groups/) for screens that need to share playback, such as a set of displays in a student union. A Location can contain screens with different presentations; a Display Group shares its fallback and schedule.
 
-| Area | Example presentation |
-| --- | --- |
-| Academic building | Room directions, departmental notices |
-| Student union | Club events, campus services |
-| Dining hall | Current menus and service hours |
-| Residence hall | Building notices and public contact information |
+| Area              | Example presentation                            |
+| ----------------- | ----------------------------------------------- |
+| Academic building | Room directions, departmental notices           |
+| Student union     | Club events, campus services                    |
+| Dining hall       | Current menus and service hours                 |
+| Residence hall    | Building notices and public contact information |
 
 Give each department [limited screen and content access](../../administration/users-and-roles/). Reserve central publishing responsibilities for the people who manage campus-wide information. Do not assume that a person allowed to upload department notices should also be able to change every display.
 

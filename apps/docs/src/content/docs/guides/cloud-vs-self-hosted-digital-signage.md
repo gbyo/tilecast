@@ -7,12 +7,12 @@ A cloud signage service runs the management server for you. A self-hosted instal
 
 ## Compare operational responsibilities
 
-| Question | Hosted service | Self-hosted |
-| --- | --- | --- |
-| Who maintains the management server? | Service provider | Your administrator |
-| Where is content stored? | According to the service's hosting arrangement | On your chosen infrastructure |
-| How are fees charged? | Check the plan and Player terms | Check licenses, hosting and operating costs |
-| Who handles backups? | Check service retention and export options | Your administrator |
+| Question                             | Hosted service                                 | Self-hosted                                 |
+| ------------------------------------ | ---------------------------------------------- | ------------------------------------------- |
+| Who maintains the management server? | Service provider                               | Your administrator                          |
+| Where is content stored?             | According to the service's hosting arrangement | On your chosen infrastructure               |
+| How are fees charged?                | Check the plan and Player terms                | Check licenses, hosting and operating costs |
+| Who handles backups?                 | Check service retention and export options     | Your administrator                          |
 
 A self-hosted server can run in a rented virtual machine as well as on premises. The important distinction is who operates it, not whether it sits in your building.
 
