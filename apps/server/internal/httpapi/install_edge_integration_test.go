@@ -119,6 +119,12 @@ func TestEdgeInstallReleasePinsVerifiedStableAssets(t *testing.T) {
 		if got := do(http.MethodGet, asset(id, "signature"), "", http.StatusOK); got.Body.String() != signature {
 			t.Fatal("the selected signature changed")
 		}
+		if got := do(http.MethodGet, asset(id, "envelope"), "bytes=0-7", http.StatusOK); !bytes.Equal(got.Body.Bytes(), envelope) {
+			t.Fatal("a range request changed the signed envelope")
+		}
+		if got := do(http.MethodGet, asset(id, "signature"), "bytes=0-7", http.StatusOK); got.Body.String() != signature {
+			t.Fatal("a range request changed the signature")
+		}
 		if got := do(http.MethodGet, asset(id, "archive"), "", http.StatusOK); got.Body.String() != "original x86 release" {
 			t.Fatal("the selected archive changed")
 		}
