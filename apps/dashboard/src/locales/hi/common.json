@@ -31,7 +31,8 @@
     "saving": "सहेजा जा रहा है…",
     "skip": "छोड़ें",
     "submit": "जमा करें",
-    "toggleOptions": "विकल्प टॉगल करें"
+    "toggleOptions": "विकल्प टॉगल करें",
+    "copy": "कॉपी करें"
   },
   "status": {
     "loading": "लोड हो रहा है…"

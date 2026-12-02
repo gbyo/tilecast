@@ -20,7 +20,7 @@ Tilecast never migrates a screen on its own. Updating Tilecast Server doesn't mo
 
 ## Before you start
 
-- Check the [requirements](../requirements/). Edge takes over the display on the first console, so the computer stops using its desktop session for the Player.
+- Check the [requirements](../requirements/). Dedicated Edge takes over the display on the first console, so the computer stops using its desktop session for the Player.
 - Check [content compatibility](../compatibility/) and recent [Activity](../../operations/activity/) for the screen.
 - Make sure Tilecast Server is reachable from the computer. The migration checks the server's identity before it keeps the Player credential.
 - Take a current [server backup](../../administration/backups/).
@@ -85,6 +85,26 @@ before starting migration.
 4. Check the screen in Studio. It shows the same screen, online, with its presentation.
 
 </Steps>
+
+## Advanced: migrate while retaining Wayland (experimental)
+
+Use this only on a pilot computer with a signed release that explicitly lists desktop migration. Dedicated Edge remains the recommended migration path. Leave unqualified desktop and X11 screens on Legacy.
+
+Choose the existing Legacy account and an active, unlocked local Wayland account (they may be the same). The Legacy account must already have lingering enabled so rollback can reach its user manager even if the graphical session disappears. Check with `loginctl show-user KIOSK -p Linger`; for a custom Legacy installation, arrange and test its existing user-service recovery before proceeding.
+
+With a reviewed Server installer:
+
+```sh
+sudo bash ./install-edge.sh --migrate --kiosk KIOSK --desktop SIGNAGE
+```
+
+Or with the verified installed migrator:
+
+```sh
+sudo /opt/tilecast-edge/current/bin/tilecast-edge-migrate migrate --kiosk KIOSK --desktop SIGNAGE
+```
+
+Substitute actual local usernames. The default seat is `seat0`. The explicit desktop profile never takes tty1 or stops the compositor. It checks Wayland presentation support before stopping Legacy. If fresh compositor evidence is lost during settlement, acceptance waits; after the deadline Edge stops and restores Legacy's original unit state. If the session is logged out, Legacy can display again when its session returns. Inspect `tilecast-edge-migrate status` and use the installed migration command with the same desktop account and seat to retry. Leave the Legacy files and credential intact.
 
 ## Automatic rollback
 

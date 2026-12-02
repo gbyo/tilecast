@@ -15,6 +15,7 @@ import {
   ChevronDown,
   ChevronUp,
   Plus,
+  MoreHorizontal,
   RotateCcw,
   Save,
   Send,
@@ -73,6 +74,28 @@ import { Skeleton } from "../components/ui/skeleton";
 import { Textarea } from "../components/ui/textarea";
 import { toast } from "../components/ui/toast";
 import { hasCapability } from "../auth/capabilities";
+import { useNavigationWarning } from "../settings/useNavigationWarning";
+import { TimezonePicker } from "../settings/SettingControl";
+import { PlaylistPicker } from "../components/content-picker/PlaylistPicker";
+import {
+  Combobox,
+  ComboboxInput,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxList,
+  ComboboxItem,
+} from "../components/ui/combobox";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "../components/ui/dropdown-menu";
+import {
+  Collapsible,
+  CollapsibleTrigger,
+  CollapsibleContent,
+} from "../components/ui/collapsible";
 
 function nextHour() {
   const date = new Date(Date.now() + 60 * 60 * 1000);
@@ -145,7 +168,7 @@ function dateTimeValue(value: string) {
 
 export function CampaignsPage() {
   const { id } = useParams();
-  return id ? <CampaignEditor campaignId={id} /> : <CampaignLibrary />;
+  return id ? <CampaignEditor key={id} campaignId={id} /> : <CampaignLibrary />;
 }
 
 function CampaignLibrary() {
@@ -325,7 +348,7 @@ function CampaignLibrary() {
 }
 
 function CampaignEditor({ campaignId }: { campaignId: string }) {
-  const { t } = useTranslation(["alerts", "common"]);
+  const { t } = useTranslation(["alerts", "common", "settings"]);
   const locale = useFormatLocale();
   const auth = useAuth();
   const csrf = auth.status?.csrfToken ?? "";
@@ -336,14 +359,6 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
   const campaignQuery = useQuery({
     queryKey: ["campaign", campaignId],
     queryFn: () => api.campaign(campaignId),
-  });
-  const playlists = useQuery({
-    queryKey: ["playlists", "campaign-picker"],
-    queryFn: () => api.playlists(),
-  });
-  const layouts = useQuery({
-    queryKey: ["layouts", "campaign-picker"],
-    queryFn: () => api.layouts(),
   });
   const screens = useQuery({
     queryKey: ["screens", "campaign-picker"],
@@ -369,6 +384,20 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
     enabled: Boolean(campaignQuery.data),
   });
   const [draft, setDraft] = useState<CampaignSnapshot>();
+  const [savedDraft, setSavedDraft] = useState<{
+    snapshot: CampaignSnapshot;
+    revision: number;
+  }>();
+  const dirty =
+    !!draft &&
+    !!savedDraft &&
+    JSON.stringify(draft) !== JSON.stringify(savedDraft.snapshot);
+  const navigationWarning = useNavigationWarning({
+    dirty,
+    title: t("settings:actionBar.unsavedTitle"),
+  });
+  const [contentPickerOpen, setContentPickerOpen] = useState(false);
+  const [selectedContentName, setSelectedContentName] = useState("");
   const [selectedType, setSelectedType] =
     useState<CampaignBlock["contentType"]>("playlist");
   const [selectedContent, setSelectedContent] = useState("");
@@ -379,22 +408,26 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
   const [expandedBlockId, setExpandedBlockId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (campaignQuery.data) {
-      setDraft((current) => current ?? snapshotForEdit(campaignQuery.data));
+    if (
+      campaignQuery.data &&
+      (!savedDraft ||
+        (!dirty && campaignQuery.data.draftRevision !== savedDraft.revision))
+    ) {
+      const snapshot = snapshotForEdit(campaignQuery.data);
+      setDraft(snapshot);
+      setSavedDraft({ snapshot, revision: campaignQuery.data.draftRevision });
     }
-  }, [campaignQuery.data]);
+  }, [campaignQuery.data, savedDraft, dirty]);
 
   const save = useMutation({
-    mutationFn: () =>
-      api.updateCampaignDraft(
-        campaignId,
-        campaignQuery.data?.draftRevision ?? 0,
-        draft!,
-        csrf,
-      ),
-    onSuccess: (campaign) => {
+    mutationFn: (snapshot: CampaignSnapshot) =>
+      api.updateCampaignDraft(campaignId, savedDraft!.revision, snapshot, csrf),
+    onSuccess: (campaign, submitted) => {
       toast.add({ title: "Campaign draft saved.", type: "success" });
-      setDraft(snapshotForEdit(campaign));
+      const snapshot = snapshotForEdit(campaign);
+      setDraft((current) => (current === submitted ? snapshot : current));
+      setSavedDraft({ snapshot, revision: campaign.draftRevision });
+      queryClient.setQueryData(["campaign", campaignId], campaign);
       void queryClient.invalidateQueries({
         queryKey: ["campaign", campaignId],
       });
@@ -411,11 +444,7 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
   });
   const publish = useMutation({
     mutationFn: () =>
-      api.publishCampaign(
-        campaignId,
-        campaignQuery.data?.draftRevision ?? 0,
-        csrf,
-      ),
+      api.publishCampaign(campaignId, savedDraft!.revision, csrf),
     onSuccess: () => {
       toast.add({ title: "Campaign published.", type: "success" });
       void queryClient.invalidateQueries({
@@ -438,7 +467,10 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
         title: "Campaign release restored to draft.",
         type: "success",
       });
-      setDraft(snapshotForEdit(campaign));
+      const snapshot = snapshotForEdit(campaign);
+      setDraft(snapshot);
+      setSavedDraft({ snapshot, revision: campaign.draftRevision });
+      queryClient.setQueryData(["campaign", campaignId], campaign);
       void queryClient.invalidateQueries({
         queryKey: ["campaign", campaignId],
       });
@@ -457,15 +489,19 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
       ),
     onSuccess: async () => {
       toast.add({ title: "Publication restored to draft.", type: "success" });
-      setDraft(undefined);
       await queryClient.invalidateQueries({
         queryKey: ["campaign", campaignId],
+        refetchType: "none",
       });
-      const restored = queryClient.getQueryData<Campaign>([
-        "campaign",
-        campaignId,
-      ]);
-      if (restored) setDraft(snapshotForEdit(restored));
+      const restored = await queryClient.fetchQuery({
+        queryKey: ["campaign", campaignId],
+        queryFn: () => api.campaign(campaignId),
+      });
+      if (restored) {
+        const snapshot = snapshotForEdit(restored);
+        setDraft(snapshot);
+        setSavedDraft({ snapshot, revision: restored.draftRevision });
+      }
       void queryClient.invalidateQueries({
         queryKey: ["campaign-preflight", campaignId],
       });
@@ -537,23 +573,10 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
       new Map(
         (draft?.blocks ?? []).map((block) => [
           block.id,
-          new Set(block.daysOfWeek),
+          new Set(block.daysOfWeek ?? []),
         ]),
       ),
     [draft?.blocks],
-  );
-  const contentOptions = useMemo(
-    () =>
-      selectedType === "playlist"
-        ? (playlists.data?.items ?? []).map((item) => ({
-            id: item.id,
-            name: item.name,
-          }))
-        : (layouts.data?.items ?? []).map((item) => ({
-            id: item.id,
-            name: item.name,
-          })),
-    [layouts.data?.items, playlists.data?.items, selectedType],
   );
   const destinationOptions =
     destinationType === "screen"
@@ -564,7 +587,7 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
       : (groups.data?.items.map((item) => ({ id: item.id, name: item.name })) ??
         []);
 
-  if (campaignQuery.error)
+  if (campaignQuery.error && !campaignQuery.data)
     return (
       <Alert variant="destructive">
         <AlertDescription>
@@ -587,6 +610,13 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
       </Alert>
     );
 
+  const authoringBusy =
+    restore.isPending ||
+    restorePublication.isPending ||
+    archive.isPending ||
+    rollback.isPending ||
+    publish.isPending;
+
   const addBlock = () => {
     if (!selectedContent) return;
     const block = makeBlock(selectedType, selectedContent, t);
@@ -596,6 +626,7 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
     });
     setExpandedBlockId(block.id);
     setSelectedContent("");
+    setSelectedContentName("");
   };
   const addDestination = () => {
     if (
@@ -625,6 +656,7 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
 
   return (
     <section className="grid gap-4">
+      {navigationWarning}
       <PageHeader
         title={campaign.name}
         description={t("campaigns.editor.subtitle", {
@@ -637,17 +669,18 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
               type="button"
               variant="outline"
               onClick={() => void preflightRun.mutate()}
-              disabled={preflightRun.isPending}
+              disabled={dirty || save.isPending || preflightRun.isPending}
             >
               {t("campaigns.editor.preflightButton")}
             </Button>
             {canEdit && (
               <Button
                 type="button"
-                onClick={() => save.mutate()}
+                variant={canPublish ? "outline" : "default"}
+                onClick={() => save.mutate(draft)}
                 // Saving and publishing both carry the draft revision, so one
                 // waits for the other.
-                disabled={save.isPending || publish.isPending}
+                disabled={!dirty || save.isPending || authoringBusy}
               >
                 <Save size={16} aria-hidden="true" />{" "}
                 {t("campaigns.editor.saveDraft")}
@@ -657,26 +690,67 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
               <Button
                 type="button"
                 onClick={() => publish.mutate()}
-                disabled={publish.isPending || save.isPending}
+                disabled={
+                  dirty ||
+                  authoringBusy ||
+                  save.isPending ||
+                  campaignQuery.isError ||
+                  savedDraft?.revision !== campaign.draftRevision
+                }
               >
                 <Send size={16} aria-hidden="true" />{" "}
                 {t("campaigns.editor.submitPublish")}
               </Button>
             )}
             {canEdit && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setConfirmingArchive(true)}
-                disabled={archive.isPending}
-              >
-                <Archive size={16} aria-hidden="true" />{" "}
-                {t("campaigns.editor.archiveButton")}
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      aria-label={t("common:actions.toggleOptions")}
+                    />
+                  }
+                >
+                  <MoreHorizontal aria-hidden="true" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem
+                    variant="destructive"
+                    disabled={dirty || authoringBusy || save.isPending}
+                    onClick={() => setConfirmingArchive(true)}
+                  >
+                    <Archive aria-hidden="true" />
+                    {t("campaigns.editor.archiveButton")}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             )}
           </>
         }
       />
+      {campaignQuery.isError && (
+        <Alert variant="destructive">
+          <AlertDescription>
+            {apiErrorMessage(campaignQuery.error)}
+          </AlertDescription>
+          <Button
+            variant="outline"
+            onClick={() => void campaignQuery.refetch()}
+          >
+            {t("common:actions.retry")}
+          </Button>
+        </Alert>
+      )}
+      {dirty && (
+        <Alert>
+          <AlertDescription>
+            {t("settings:actionBar.unsavedTitle")} ·{" "}
+            {t("campaigns.editor.saveDraft")}
+          </AlertDescription>
+        </Alert>
+      )}
       <AlertDialog
         open={confirmingArchive}
         onOpenChange={(open) => {
@@ -738,7 +812,11 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
         </Alert>
       )}
 
-      <div className="grid gap-6">
+      <div
+        className="grid gap-6"
+        inert={authoringBusy}
+        aria-busy={authoringBusy}
+      >
         <section className="grid gap-3 rounded-xl border border-border p-4">
           <header className="grid gap-1">
             <h3 className="text-base font-semibold">
@@ -766,17 +844,16 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
               <FieldLabel htmlFor="campaign-timezone">
                 {t("campaigns.editor.timezoneLabel")}
               </FieldLabel>
-              <Input
+              <TimezonePicker
                 id="campaign-timezone"
+                label={t("campaigns.editor.timezoneLabel")}
                 value={draft.timezone}
                 disabled={!canEdit}
-                onChange={(event) =>
-                  setDraft({ ...draft, timezone: event.target.value })
-                }
+                onChange={(timezone) => setDraft({ ...draft, timezone })}
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="campaign-start-date">
+              <FieldLabel htmlFor="campaign-start">
                 {t("campaigns.editor.startLabel")}
               </FieldLabel>
               <DateTimeInput
@@ -794,7 +871,7 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="campaign-end-date">
+              <FieldLabel htmlFor="campaign-end">
                 {t("campaigns.editor.endLabel")}
               </FieldLabel>
               <DateTimeInput
@@ -837,7 +914,11 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
             </p>
           </header>
           {draft.blocks.map((block, index) => (
-            <div
+            <Collapsible
+              open={canEdit && expandedBlockId === block.id}
+              onOpenChange={(open) =>
+                setExpandedBlockId(open ? block.id : null)
+              }
               className="grid gap-3 border-t border-border py-3 first:border-t-0 first:pt-0 last:pb-0"
               key={block.id}
             >
@@ -845,16 +926,14 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
                 <div className="flex min-w-0 items-start justify-between gap-3">
                   <strong className="truncate text-sm">{block.name}</strong>
                   {canEdit && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="shrink-0"
-                      aria-expanded={expandedBlockId === block.id}
-                      onClick={() =>
-                        setExpandedBlockId((current) =>
-                          current === block.id ? null : block.id,
-                        )
+                    <CollapsibleTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="shrink-0"
+                        />
                       }
                     >
                       {expandedBlockId === block.id ? (
@@ -865,7 +944,7 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
                       {expandedBlockId === block.id
                         ? t("common:actions.close")
                         : t("common:actions.edit")}
-                    </Button>
+                    </CollapsibleTrigger>
                   )}
                 </div>
                 <span className="text-xs text-muted-foreground">
@@ -878,8 +957,8 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
                     ? `${new Date(block.oneTimeStart ?? "").toLocaleString(locale)} – ${new Date(block.oneTimeEnd ?? "").toLocaleString(locale)}`
                     : `${block.dailyStart ?? ""} – ${block.dailyEnd ?? ""}`}
                 </span>
-                {canEdit && expandedBlockId === block.id && (
-                  <div className="grid gap-4 pt-2 sm:grid-cols-2">
+                {canEdit && (
+                  <CollapsibleContent className="grid gap-4 pt-2 sm:grid-cols-2">
                     <Field className="sm:col-span-2">
                       <FieldLabel htmlFor={`block-name-${block.id}`}>
                         {t("campaigns.editor.blockNameLabel", {
@@ -930,13 +1009,12 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
                       <FieldLabel htmlFor={`block-timezone-${block.id}`}>
                         {t("campaigns.editor.blockTimezoneLabel")}
                       </FieldLabel>
-                      <Input
+                      <TimezonePicker
                         id={`block-timezone-${block.id}`}
+                        label={t("campaigns.editor.blockTimezoneLabel")}
                         value={block.timezone}
-                        onChange={(event) =>
-                          updateBlock(block.id, {
-                            timezone: event.target.value,
-                          })
+                        onChange={(timezone) =>
+                          updateBlock(block.id, { timezone })
                         }
                       />
                     </Field>
@@ -1099,7 +1177,7 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
                         </fieldset>
                       </>
                     )}
-                  </div>
+                  </CollapsibleContent>
                 )}
               </div>
               {canEdit && expandedBlockId === block.id && (
@@ -1120,7 +1198,7 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
                   {t("campaigns.editor.removeButton")}
                 </Button>
               )}
-            </div>
+            </Collapsible>
           ))}
           {canEdit && (
             <div className="grid items-end gap-4 sm:grid-cols-3">
@@ -1133,6 +1211,7 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
                   onValueChange={(next) => {
                     setSelectedType(next as CampaignBlock["contentType"]);
                     setSelectedContent("");
+                    setSelectedContentName("");
                   }}
                   items={contentTypeOptions}
                 >
@@ -1157,51 +1236,34 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
                 <FieldLabel htmlFor="campaign-content">
                   {t("campaigns.editor.contentLabel")}
                 </FieldLabel>
-                <Select
-                  value={selectedContent}
-                  onValueChange={(next) => setSelectedContent(next as string)}
-                  items={[
-                    {
-                      value: "",
-                      label: t("campaigns.editor.selectContent"),
-                    },
-                    ...contentOptions.map((item) => ({
-                      value: item.id,
-                      label: item.name,
-                    })),
-                  ]}
+                <Button
+                  id="campaign-content"
+                  type="button"
+                  variant="outline"
+                  className="h-auto min-h-8 min-w-0 justify-start whitespace-normal wrap-anywhere"
+                  onClick={() => setContentPickerOpen(true)}
                 >
-                  <SelectTrigger
-                    id="campaign-content"
-                    aria-label={t("campaigns.editor.contentLabel")}
-                  >
-                    <SelectValue>
-                      {optionLabel(
-                        [
-                          {
-                            value: "",
-                            label: t("campaigns.editor.selectContent"),
-                          },
-                          ...contentOptions.map((item) => ({
-                            value: item.id,
-                            label: item.name,
-                          })),
-                        ],
-                        selectedContent,
-                      )}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="">
-                      {t("campaigns.editor.selectContent")}
-                    </SelectItem>
-                    {contentOptions.map((item) => (
-                      <SelectItem value={item.id} key={item.id}>
-                        {item.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  {selectedContentName || t("campaigns.editor.selectContent")}
+                </Button>
+                {contentPickerOpen && (
+                  <PlaylistPicker
+                    open
+                    allowedKinds={[selectedType]}
+                    selectedId={selectedContent}
+                    title={t("campaigns.editor.selectContent")}
+                    confirmLabel={t("common:actions.confirm")}
+                    onClose={() => setContentPickerOpen(false)}
+                    onConfirm={(choice) => {
+                      const item =
+                        choice.kind === "playlist"
+                          ? choice.playlist
+                          : choice.layout;
+                      setSelectedContent(item.id);
+                      setSelectedContentName(item.name);
+                      setContentPickerOpen(false);
+                    }}
+                  />
+                )}
               </Field>
               <Button
                 type="button"
@@ -1297,51 +1359,55 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
                 <FieldLabel htmlFor="campaign-destination">
                   {t("campaigns.editor.destinationLabel")}
                 </FieldLabel>
-                <Select
-                  value={destination}
-                  onValueChange={(next) => setDestination(next as string)}
-                  items={[
-                    {
-                      value: "",
-                      label: t("campaigns.editor.selectDestination"),
-                    },
-                    ...destinationOptions.map((item) => ({
-                      value: item.id,
-                      label: item.name,
-                    })),
-                  ]}
+                <Combobox
+                  items={destinationOptions.map((item) => item.id)}
+                  value={destination || null}
+                  onValueChange={(next) => setDestination(next ?? "")}
+                  itemToStringLabel={(id) =>
+                    destinationOptions.find((item) => item.id === id)?.name ??
+                    id
+                  }
                 >
-                  <SelectTrigger
+                  <ComboboxInput
                     id="campaign-destination"
-                    aria-label={t("campaigns.editor.destinationLabel")}
-                  >
-                    <SelectValue>
-                      {optionLabel(
-                        [
-                          {
-                            value: "",
-                            label: t("campaigns.editor.selectDestination"),
-                          },
-                          ...destinationOptions.map((item) => ({
-                            value: item.id,
-                            label: item.name,
-                          })),
-                        ],
-                        destination,
-                      )}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="">
+                    className="w-full"
+                    placeholder={t("campaigns.editor.selectDestination")}
+                  />
+                  <ComboboxContent>
+                    <ComboboxEmpty>
                       {t("campaigns.editor.selectDestination")}
-                    </SelectItem>
-                    {destinationOptions.map((item) => (
-                      <SelectItem value={item.id} key={item.id}>
-                        {item.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                    </ComboboxEmpty>
+                    <ComboboxList>
+                      {(id: string) => (
+                        <ComboboxItem key={id} value={id}>
+                          {destinationOptions.find((item) => item.id === id)
+                            ?.name ?? id}
+                        </ComboboxItem>
+                      )}
+                    </ComboboxList>
+                  </ComboboxContent>
+                </Combobox>
+                {(destinationType === "screen" ? screens : groups).isError && (
+                  <Alert variant="destructive">
+                    <AlertDescription>
+                      {apiErrorMessage(
+                        (destinationType === "screen" ? screens : groups).error,
+                      )}
+                    </AlertDescription>
+                    <Button
+                      variant="outline"
+                      onClick={() =>
+                        void (
+                          destinationType === "screen" ? screens : groups
+                        ).refetch()
+                      }
+                    >
+                      {t("common:actions.retry")}
+                    </Button>
+                  </Alert>
+                )}
+                {(destinationType === "screen" ? screens : groups)
+                  .isLoading && <Skeleton className="h-8" />}
               </Field>
               <Button
                 type="button"
@@ -1365,7 +1431,7 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
               {t("campaigns.editor.preflightHint")}
             </p>
           </header>
-          {preflight.data && (
+          {!dirty && preflight.data && (
             <Alert variant={preflight.data.valid ? undefined : "destructive"}>
               <AlertDescription>
                 <div>
@@ -1425,7 +1491,13 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
                   variant="outline"
                   size="sm"
                   onClick={() => restore.mutate(release.id)}
-                  disabled={restore.isPending}
+                  disabled={
+                    dirty ||
+                    restore.isPending ||
+                    save.isPending ||
+                    publish.isPending ||
+                    restorePublication.isPending
+                  }
                 >
                   <RotateCcw size={16} aria-hidden="true" />{" "}
                   {t("campaigns.editor.restoreDraft")}
@@ -1474,7 +1546,13 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
                     variant="outline"
                     size="sm"
                     onClick={() => restorePublication.mutate(publication.id)}
-                    disabled={restorePublication.isPending}
+                    disabled={
+                      dirty ||
+                      restorePublication.isPending ||
+                      save.isPending ||
+                      publish.isPending ||
+                      restore.isPending
+                    }
                   >
                     {t("campaigns.editor.restoreAsDraft")}
                   </Button>
@@ -1485,7 +1563,12 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
                     variant="outline"
                     size="sm"
                     onClick={() => rollback.mutate(publication.id)}
-                    disabled={rollback.isPending}
+                    disabled={
+                      dirty ||
+                      rollback.isPending ||
+                      save.isPending ||
+                      publish.isPending
+                    }
                   >
                     {t("campaigns.editor.rollbackToRelease")}
                   </Button>

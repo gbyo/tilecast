@@ -1,0 +1,28 @@
+[Unit]
+Description=Tilecast Edge Wayland preflight
+Documentation=https://github.com/gbyo/tilecast/blob/main/docs/tilecast-edge-desktop.md
+BindsTo=tilecast-renderer-wayland-probe.socket
+After=tilecast-renderer-wayland-probe.socket systemd-logind.service
+
+[Service]
+Type=oneshot
+User=tilecast
+Group=tilecast
+EnvironmentFile=/etc/tilecast-edge/desktop-session.conf
+ExecStart=/opt/tilecast-edge/current/bin/tilecast-renderer-wpe --platform=wayland --probe-wayland --desktop-uid=${TILECAST_DESKTOP_UID} --desktop-seat=${TILECAST_DESKTOP_SEAT}
+StandardOutput=truncate:/run/tilecast-edge-migrate/wayland-probe.json
+StandardError=truncate:/run/tilecast-edge-migrate/wayland-probe.err
+# The migrator reads the typed refusal from stderr and the exit status.
+SuccessExitStatus=4
+TimeoutStartSec=15s
+LimitFSIZE=256K
+PrivateDevices=yes
+PrivateNetwork=yes
+ProtectHome=yes
+ProtectSystem=strict
+InaccessiblePaths=-/var/lib/tilecast-edge -/run/tilecast-edge -/run/tilecast-web -/run/tilecast-edge-update -/run/tilecast
+PrivateTmp=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX
+SystemCallArchitectures=native
