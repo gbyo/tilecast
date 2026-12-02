@@ -1,6 +1,11 @@
 package main
 
 import (
+	"errors"
+	"io"
+	"io/fs"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -108,5 +113,22 @@ func TestCheckApprovedRepositories(t *testing.T) {
 	bad.Tunnel = "docker.io/library/postgres" + digest
 	if err := checkApprovedRepositories(bad); err == nil {
 		t.Fatal("tunnel image from another service's repository accepted")
+	}
+}
+
+func TestFailedFirstInitLeavesNoStateFile(t *testing.T) {
+	dir := t.TempDir()
+	global := &globalOptions{configDir: filepath.Join(dir, "etc"), stateDir: filepath.Join(dir, "var")}
+	options := &initOptions{
+		channel: "stable", version: "0.28.0", platform: "linux/arm64",
+		trustRoot: filepath.Join(dir, "missing-root.json"), trustMetadataURL: "http://127.0.0.1:1/metadata/", trustTargetsURL: "http://127.0.0.1:1/targets/",
+	}
+	command := initCommand(global)
+	command.SetOut(io.Discard)
+	if err := initialize(command, global, options); err == nil {
+		t.Fatal("init succeeded without release metadata")
+	}
+	if _, err := os.Stat(filepath.Join(global.stateDir, "supervisor.db")); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("a failed first init left the state file: %v", err)
 	}
 }

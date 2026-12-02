@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/netip"
 	"net/url"
 	"os"
@@ -89,7 +90,7 @@ The installer calls it.`,
 	return command
 }
 
-func initialize(cmd *cobra.Command, global *globalOptions, options *initOptions) error {
+func initialize(cmd *cobra.Command, global *globalOptions, options *initOptions) (retErr error) {
 	out := cmd.OutOrStdout()
 	bindings, err := parseBindings(options.bindings)
 	if err != nil {
@@ -102,11 +103,29 @@ func initialize(cmd *cobra.Command, global *globalOptions, options *initOptions)
 			return fmt.Errorf("create %s: %w", dir, err)
 		}
 	}
-	store, err := state.Open(filepath.Join(global.stateDir, "supervisor.db"))
+	statePath := filepath.Join(global.stateDir, "supervisor.db")
+	_, statErr := os.Stat(statePath)
+	created := errors.Is(statErr, fs.ErrNotExist)
+	store, err := state.Open(statePath)
 	if err != nil {
 		return fmt.Errorf("%w (stop tilecast-supervisor.service before running init)", err)
 	}
-	defer store.Close()
+	defer func() {
+		// A first init that stops before it records anything, for example
+		// because the release does not verify, leaves no state file. The
+		// installer then does not take the host for an existing
+		// installation on the next run.
+		abandoned := false
+		if created && retErr != nil {
+			_, desiredErr := store.Desired()
+			_, installationErr := store.Installation()
+			abandoned = errors.Is(desiredErr, state.ErrNotFound) && errors.Is(installationErr, state.ErrNotInitialized)
+		}
+		store.Close()
+		if abandoned {
+			_ = os.Remove(statePath)
+		}
+	}()
 	secretStore, err := secrets.Create(global.secretsDir())
 	if err != nil {
 		return err
