@@ -17,6 +17,7 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -231,6 +232,75 @@ func TestManagedLifecycleOnDocker(t *testing.T) {
 		}
 	})
 
+	t.Run("a foreign container arriving during pull blocks Compose mutations", func(t *testing.T) {
+		password, err := h.secrets.Read(secrets.PostgresPassword)
+		if err != nil {
+			t.Fatal(err)
+		}
+		key, err := h.secrets.Read(secrets.PresentationNetworkKey)
+		if err != nil {
+			t.Fatal(err)
+		}
+		policy := deployment.DefaultPolicy()
+		policy.Repositories[deployment.ServiceServer] = deployment.Repository(serverImage)
+		project, err := deployment.Render(ctx, h.desired, deployment.Secrets{
+			PostgresPassword:       strings.TrimSpace(string(password)),
+			PresentationNetworkKey: strings.TrimSpace(string(key)),
+		}, policy, t.TempDir())
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, service := range []string{"metrics", deployment.ServiceServer} {
+			t.Run(service, func(t *testing.T) {
+				before := containerIDs(t, ctx, docker, h.desired.ProjectName)
+				// The Supervisor's initial ownership check sees only managed
+				// containers. Inject a normally Compose-labelled foreign
+				// container at the beginning of the real SDK pull operation.
+				_, foreignIDs, err := h.engine.ProjectContainers(ctx, h.desired.ProjectName)
+				if err != nil || len(foreignIDs) != 0 {
+					t.Fatalf("preflight: foreign containers %v, err %v", foreignIDs, err)
+				}
+				var foreign testcontainers.Container
+				var createErr error
+				progress := operationProgress{onOperation: func(operation string) {
+					if operation != "pull" || foreign != nil || createErr != nil {
+						return
+					}
+					foreign, createErr = testcontainers.Run(ctx, "postgres:17-alpine",
+						testcontainers.WithCmd("sleep", "600"),
+						testcontainers.WithLabels(map[string]string{
+							api.ProjectLabel:         h.desired.ProjectName,
+							api.ServiceLabel:         service,
+							api.ConfigHashLabel:      "foreign-config",
+							api.OneoffLabel:          "False",
+							api.ContainerNumberLabel: "1",
+						}),
+					)
+				}}
+				err = h.engine.Apply(ctx, project, progress, time.Minute)
+				if foreign != nil {
+					testcontainers.CleanupContainer(t, foreign)
+				}
+				if createErr != nil || foreign == nil {
+					t.Fatalf("inject foreign container: %v", createErr)
+				}
+				if !errors.Is(err, runtime.ErrNotManaged) {
+					t.Fatalf("Apply = %v, want ownership refusal", err)
+				}
+				inspect, err := docker.ContainerInspect(ctx, foreign.GetContainerID(), client.ContainerInspectOptions{})
+				if err != nil || !inspect.Container.State.Running {
+					t.Fatalf("foreign container was changed: inspect %v, err %v", inspect, err)
+				}
+				if err := foreign.Terminate(ctx); err != nil {
+					t.Fatal(err)
+				}
+				if after := containerIDs(t, ctx, docker, h.desired.ProjectName); !slices.Equal(before, after) {
+					t.Fatalf("managed containers changed after rejected Apply: %v -> %v", before, after)
+				}
+			})
+		}
+	})
+
 	t.Run("the unrelated application is untouched", func(t *testing.T) {
 		inspect, err := docker.ContainerInspect(ctx, unrelated.GetContainerID(), client.ContainerInspectOptions{})
 		if err != nil {
@@ -307,9 +377,27 @@ func TestManagedLifecycleOnDocker(t *testing.T) {
 		if _, err := docker.ContainerRemove(ctx, list.Items[0].ID, client.ContainerRemoveOptions{Force: true}); err != nil {
 			t.Fatal(err)
 		}
+		for _, targets := range [][]string{{deployment.ServiceServer}, nil} {
+			job, err := h.supervisor.ServiceAction(supervisor.JobRestart, supervisor.Local("integration"), targets)
+			if err != nil {
+				t.Fatal(err)
+			}
+			job = h.wait(t, job.ID)
+			if job.Status != state.JobFailed || job.Error == nil || !strings.Contains(job.Error.Message, "tilecast-admin repair") {
+				t.Fatalf("restart with an absent service: %+v", job)
+			}
+		}
+
 		h.run(t, func() (state.Job, error) { return h.supervisor.Reconcile(supervisor.Local("integration")) })
 	})
 }
+
+type operationProgress struct {
+	onOperation func(string)
+}
+
+func (p operationProgress) Operation(name string)                              { p.onOperation(name) }
+func (operationProgress) Resource(string, string, string, string, string, int) {}
 
 func newHarness(t *testing.T, ctx context.Context, docker *client.Client, serverImage, repository string) *harness {
 	t.Helper()

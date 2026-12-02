@@ -60,8 +60,12 @@ export function mediaPermissionsFrom(
   };
 }
 
-export function useMyAccess() {
-  return useQuery({ queryKey: myAccessQueryKey, queryFn: api.myAccess });
+export function useMyAccess(enabled = true) {
+  return useQuery({
+    queryKey: myAccessQueryKey,
+    queryFn: api.myAccess,
+    enabled,
+  });
 }
 
 export function useMediaPermissions(): MediaPermissions {

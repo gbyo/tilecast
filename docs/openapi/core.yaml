@@ -7532,7 +7532,7 @@ paths:
   /api/v1/widgets:
     post:
       operationId: createWidget
-      description: Requires an authenticated dashboard session. Creates a reusable Widget or catalog App. An App recipe may atomically provision one hidden managed Data Source while preserving normal dependency and manifest behavior.
+      description: Requires an authenticated content author with write scope. Creates a reusable Widget or catalog App, directly in the specified folder. Restricted accounts must specify a writable folder. An App recipe may atomically provision one hidden managed Data Source.
       security: [{ sessionCookie: [] }, { userBearer: [] }]
       requestBody:
         required: true
@@ -7549,8 +7549,11 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/Asset" }
-        "422": { description: "Provider unknown, Data Source incompatible, or a
-              selected field does not exist" }
+        "404": { description: "Destination folder not found or not accessible" }
+        "422":
+          {
+            description: "Destination folder required, provider unknown, Data Source incompatible, or a selected field does not exist",
+          }
   /api/v1/provider-catalog:
     get:
       operationId: providerCatalog
@@ -10056,10 +10059,16 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/ManagedInterfaceReport" }
         "401": { description: Dashboard authentication required }
-        "403": { description: "Owner, system.manage, or a Studio session is required" }
+        "403":
+          {
+            description: "Owner, system.manage, or a Studio session is required",
+          }
         "409":
           { description: Not a Tilecast Managed installation (not_managed) }
-        "503": { description: Supervisor unreachable or the interfaces could not be read }
+        "503":
+          {
+            description: Supervisor unreachable or the interfaces could not be read,
+          }
   /api/v1/system/managed/network/plan:
     post:
       operationId: planManagedNetwork
@@ -10094,12 +10103,23 @@ paths:
                     required: [plan, passkeys]
                     properties:
                       plan: { $ref: "#/components/schemas/ManagedNetworkPlan" }
-                      passkeys: { $ref: "#/components/schemas/ManagedPasskeyImpact" }
+                      passkeys:
+                        { $ref: "#/components/schemas/ManagedPasskeyImpact" }
         "401": { description: Dashboard authentication required }
-        "403": { description: "Owner, system.manage, a Studio session, and CSRF are required" }
-        "409": { description: "The configuration changed (configuration_changed), a change is pending (network_change_pending), or not Managed" }
-        "422": { description: "Invalid settings (invalid_setting) or the mode is not in this release (mode_unavailable)" }
-        "429": { description: The operation ran recently (maintenance_rate_limited) }
+        "403":
+          {
+            description: "Owner, system.manage, a Studio session, and CSRF are required",
+          }
+        "409":
+          {
+            description: "The configuration changed (configuration_changed), a change is pending (network_change_pending), or not Managed",
+          }
+        "422":
+          {
+            description: "Invalid settings (invalid_setting) or the mode is not in this release (mode_unavailable)",
+          }
+        "429":
+          { description: The operation ran recently (maintenance_rate_limited) }
         "503": { description: Supervisor unreachable or incompatible }
   /api/v1/system/managed/network/changes:
     post:
@@ -10135,10 +10155,20 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/ManagedJob" }
         "401": { description: Dashboard authentication required }
-        "403": { description: "Owner, system.manage, a Studio session, and CSRF are required" }
-        "409": { description: "The configuration changed, maintenance is running, a change is pending, the Owner has no fallback second factor (owner_recovery_required), or not Managed" }
-        "422": { description: "Invalid settings, confirmation_required, or passkeys_acknowledgement_required" }
-        "429": { description: The operation ran recently (maintenance_rate_limited) }
+        "403":
+          {
+            description: "Owner, system.manage, a Studio session, and CSRF are required",
+          }
+        "409":
+          {
+            description: "The configuration changed, maintenance is running, a change is pending, the Owner has no fallback second factor (owner_recovery_required), or not Managed",
+          }
+        "422":
+          {
+            description: "Invalid settings, confirmation_required, or passkeys_acknowledgement_required",
+          }
+        "429":
+          { description: The operation ran recently (maintenance_rate_limited) }
         "503": { description: Supervisor unreachable or incompatible }
   /api/v1/system/managed/network/transaction/confirm:
     post:
@@ -10158,7 +10188,8 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/ManagedNetworkTransactionRequest" }
+            schema:
+              { $ref: "#/components/schemas/ManagedNetworkTransactionRequest" }
       responses:
         "200":
           description: The change is confirmed and commits
@@ -10174,9 +10205,15 @@ paths:
                     properties:
                       id: { type: string }
         "401": { description: Dashboard authentication required }
-        "403": { description: "Owner, CSRF, or the new Studio origin is required (confirmation_origin)" }
+        "403":
+          {
+            description: "Owner, CSRF, or the new Studio origin is required (confirmation_origin)",
+          }
         "404": { description: No change waits (network_change_not_found) }
-        "409": { description: The change is still being applied (network_change_not_ready) }
+        "409":
+          {
+            description: The change is still being applied (network_change_not_ready),
+          }
         "503": { description: Supervisor unreachable or incompatible }
   /api/v1/system/managed/network/transaction/cancel:
     post:
@@ -10195,7 +10232,8 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/ManagedNetworkTransactionRequest" }
+            schema:
+              { $ref: "#/components/schemas/ManagedNetworkTransactionRequest" }
       responses:
         "200":
           description: The change is being undone
@@ -10211,9 +10249,15 @@ paths:
                     properties:
                       id: { type: string }
         "401": { description: Dashboard authentication required }
-        "403": { description: "Owner, system.manage, a Studio session, and CSRF are required" }
+        "403":
+          {
+            description: "Owner, system.manage, a Studio session, and CSRF are required",
+          }
         "404": { description: No change waits (network_change_not_found) }
-        "409": { description: The change is still being applied (network_change_not_ready) }
+        "409":
+          {
+            description: The change is still being applied (network_change_not_ready),
+          }
         "503": { description: Supervisor unreachable or incompatible }
   /api/v1/system/managed/updates:
     get:
@@ -13897,7 +13941,11 @@ components:
           additionalProperties: false
           required: [mode]
           properties:
-            mode: { type: string, enum: [none, managed-https, cloudflare-tunnel, external-proxy] }
+            mode:
+              {
+                type: string,
+                enum: [none, managed-https, cloudflare-tunnel, external-proxy],
+              }
             hostname: { type: string, maxLength: 253 }
             port: { type: integer, minimum: 1, maximum: 65535 }
             proxyAddresses:
@@ -13935,11 +13983,36 @@ components:
     ManagedNetworkTransaction:
       type: object
       additionalProperties: false
-      required: [id, jobId, phase, previousGeneration, previousOrigin, candidateOrigin, requiresConfirmation, checks, createdAt, updatedAt]
+      required:
+        [
+          id,
+          jobId,
+          phase,
+          previousGeneration,
+          previousOrigin,
+          candidateOrigin,
+          requiresConfirmation,
+          checks,
+          createdAt,
+          updatedAt,
+        ]
       properties:
         id: { type: string }
         jobId: { type: string }
-        phase: { type: string, enum: [applying, verifying, awaiting-confirmation, committed, rolled-back, rollback-failed, rejected] }
+        phase:
+          {
+            type: string,
+            enum:
+              [
+                applying,
+                verifying,
+                awaiting-confirmation,
+                committed,
+                rolled-back,
+                rollback-failed,
+                rejected,
+              ],
+          }
         previousGeneration: { type: integer, minimum: 0 }
         candidateGeneration: { type: integer, minimum: 0 }
         previousOrigin: { type: string }
@@ -14254,7 +14327,19 @@ components:
     ManagedNetworkView:
       type: object
       additionalProperties: false
-      required: [revision, schemaVersion, legacy, network, tlsMode, studioOrigin, playerOrigins, recoveryUrl, available, discovery]
+      required:
+        [
+          revision,
+          schemaVersion,
+          legacy,
+          network,
+          tlsMode,
+          studioOrigin,
+          playerOrigins,
+          recoveryUrl,
+          available,
+          discovery,
+        ]
       properties:
         revision: { type: integer, minimum: 0 }
         schemaVersion: { type: integer, minimum: 1 }
@@ -14281,7 +14366,19 @@ components:
           additionalProperties: false
           required: [state, since]
           properties:
-            state: { type: string, enum: [disabled, starting, advertising, unavailable, failed, not-advertised] }
+            state:
+              {
+                type: string,
+                enum:
+                  [
+                    disabled,
+                    starting,
+                    advertising,
+                    unavailable,
+                    failed,
+                    not-advertised,
+                  ],
+              }
             name: { type: string }
             interface: { type: string }
             baseUrl: { type: string }
@@ -14294,7 +14391,8 @@ components:
           required: [hostname, state, checkedAt]
           properties:
             hostname: { type: string }
-            state: { type: string, enum: [valid, expiring, invalid, unreachable] }
+            state:
+              { type: string, enum: [valid, expiring, invalid, unreachable] }
             notAfter: { type: string, format: date-time }
             issuer: { type: string }
             detail: { type: string }
@@ -14304,7 +14402,17 @@ components:
     ManagedNetworkPlan:
       type: object
       additionalProperties: false
-      required: [revision, network, studioOrigin, previousOrigin, playerOrigins, requiresConfirmation, checks, ready]
+      required:
+        [
+          revision,
+          network,
+          studioOrigin,
+          previousOrigin,
+          playerOrigins,
+          requiresConfirmation,
+          checks,
+          ready,
+        ]
       properties:
         revision: { type: integer, minimum: 0 }
         network: { $ref: "#/components/schemas/ManagedNetwork" }
@@ -14360,10 +14468,23 @@ components:
           items:
             type: object
             additionalProperties: false
-            required: [name, kind, up, defaultRoute, addresses, excluded, requiresExplicit]
+            required:
+              [
+                name,
+                kind,
+                up,
+                defaultRoute,
+                addresses,
+                excluded,
+                requiresExplicit,
+              ]
             properties:
               name: { type: string }
-              kind: { type: string, enum: [loopback, ethernet, wireless, container, vpn, virtual] }
+              kind:
+                {
+                  type: string,
+                  enum: [loopback, ethernet, wireless, container, vpn, virtual],
+                }
               up: { type: boolean }
               defaultRoute: { type: boolean }
               excluded: { type: boolean }
@@ -14373,16 +14494,41 @@ components:
                 items:
                   type: object
                   additionalProperties: false
-                  required: [address, prefix, family, scope, dynamic, dynamicKnown, usable]
+                  required:
+                    [
+                      address,
+                      prefix,
+                      family,
+                      scope,
+                      dynamic,
+                      dynamicKnown,
+                      usable,
+                    ]
                   properties:
                     address: { type: string }
                     prefix: { type: integer }
                     family: { type: string, enum: [ipv4, ipv6] }
-                    scope: { type: string, enum: [loopback, private, shared, unique-local, link-local, public] }
+                    scope:
+                      {
+                        type: string,
+                        enum:
+                          [
+                            loopback,
+                            private,
+                            shared,
+                            unique-local,
+                            link-local,
+                            public,
+                          ],
+                      }
                     dynamic: { type: boolean }
                     dynamicKnown: { type: boolean }
                     usable: { type: boolean }
-                    reason: { type: string, enum: [internal, disconnected, link-local, public] }
+                    reason:
+                      {
+                        type: string,
+                        enum: [internal, disconnected, link-local, public],
+                      }
         recommendation:
           type: object
           additionalProperties: false
@@ -18561,15 +18707,21 @@ components:
             additionalProperties: false
             required: [type, id]
             properties:
-              type: { type: string, enum: [screen, group] }
+              type: { type: string, enum: [screen, group, location] }
               id: { type: string, format: uuid }
               name: { type: string }
     ScheduleTarget:
       type: object
+      description: >-
+        A screen, a Display Group, or a location. A location reaches every
+        active screen at it and every member of a Display Group that holds one
+        of those screens. Display Control schedules cannot target a location.
       additionalProperties: false
       required: [type, id]
       properties:
-        type: { type: string, enum: [screen, group] }
+        type:
+          type: string
+          x-extensible-enum: [screen, group, location]
         id: { type: string, format: uuid }
         name: { type: string }
     Schedule:
@@ -19475,6 +19627,10 @@ components:
       required: [provider, name, configuration]
       properties:
         provider: { $ref: "#/components/schemas/WidgetProvider" }
+        folderId:
+          type: string
+          format: uuid
+          description: "Create only. Destination folder. Omit for the library root; restricted accounts must specify a writable folder."
         presetId:
           {
             enum:

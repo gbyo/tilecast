@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { z } from "zod";
@@ -12,12 +13,13 @@ import {
 } from "../components/studio/StudioCollapsible";
 import { Field, FieldLabel } from "../components/ui/field";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "../components/ui/select";
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+} from "../components/ui/combobox";
 import { Textarea } from "../components/ui/textarea";
 import { useNativePresentation } from "../native-presentation/presentationContext";
 import { formatLocationAddress } from "../settings/LocationsPanel";
@@ -79,29 +81,56 @@ export function LocationPicker({
       };
     }),
   ];
+  const committedId = value ?? "__unassigned__";
+  const committedLabel =
+    items.find((item) => item.value === committedId)?.label ?? committedId;
+  const [search, setSearch] = useState<string | null>(null);
   return (
     <Field className="gap-2">
       <FieldLabel htmlFor="screen-location" className="text-sm font-medium">
         {t("picker.locationLabel")}
       </FieldLabel>
-      <Select
-        items={items}
-        value={value ?? "__unassigned__"}
-        onValueChange={(next) =>
-          onChange(next === "__unassigned__" || !next ? undefined : next)
+      <Combobox
+        items={items.map((item) => item.value)}
+        itemToStringLabel={(id) =>
+          items.find((item) => item.value === id)?.label ?? id
         }
+        value={committedId}
+        inputValue={search ?? committedLabel}
+        onInputValueChange={(next, details) => {
+          if (details.reason === "input-change") setSearch(next);
+        }}
+        onOpenChange={(open) => {
+          if (!open) setSearch(null);
+        }}
+        onValueChange={(next) => {
+          // Clearing the search is not a request to unassign the screen.
+          if (next == null) return;
+          setSearch(null);
+          onChange(next === "__unassigned__" ? undefined : next);
+        }}
       >
-        <SelectTrigger id="screen-location" className="w-full">
-          <SelectValue placeholder={t("shared.unassigned")} />
-        </SelectTrigger>
-        <SelectContent>
-          {items.map((item) => (
-            <SelectItem key={item.value} value={item.value}>
-              {item.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+        <ComboboxInput
+          id="screen-location"
+          onBlur={() => setSearch(null)}
+          placeholder={t("shared.unassigned")}
+          className="w-full"
+        />
+        <ComboboxContent>
+          <ComboboxEmpty>{t("list.noMatchingLocations")}</ComboboxEmpty>
+          <ComboboxList>
+            {(id: string) => (
+              <ComboboxItem
+                key={id}
+                value={id}
+                className="whitespace-normal wrap-anywhere"
+              >
+                {items.find((item) => item.value === id)?.label ?? id}
+              </ComboboxItem>
+            )}
+          </ComboboxList>
+        </ComboboxContent>
+      </Combobox>
       {selected && formatLocationAddress(selected) && (
         <small className="text-xs text-muted-foreground">
           {formatLocationAddress(selected)}

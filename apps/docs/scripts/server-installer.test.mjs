@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import {
   chmodSync,
   existsSync,
@@ -44,6 +44,8 @@ function fixture(t, settings = {}) {
   const log = join(root, "docker.log");
   const script = join(root, "install.sh");
   const directory = join(root, "Tilecast install");
+  const lock = join(root, "lock");
+  const allowStart = join(root, "allow-start");
   writeFileSync(script, installer);
   writeFileSync(
     bin,
@@ -51,12 +53,43 @@ function fixture(t, settings = {}) {
 set -euo pipefail
 printf '%s\\n' "$*" >> "$TEST_LOG"
 case "$*" in
-  'compose version --short') echo 2.40.0 ;;
-  'info') if [[ \${TEST_DAEMON:-ok} == unavailable ]]; then exit 1; fi ;;
-  'ps -a --filter label=com.docker.compose.project=tilecast --quiet') printf '%s' "\${TEST_CONTAINERS:-}" ;;
+  'context show') echo "\${DOCKER_CONTEXT:-default}" ;;
+  'context inspect '*" --format {{.Endpoints.docker.Host}}") echo "\${TEST_CONTEXT_ENDPOINT:-unix:///var/run/docker.sock}" ;;
+  'compose version --short') echo "\${TEST_COMPOSE_VERSION:-2.40.0}" ;;
+  'compose up --help')
+    if [[ \${TEST_NO_WAIT:-} != yes ]]; then echo '      --wait            Wait until healthy'; fi
+    if [[ \${TEST_NO_WAIT_TIMEOUT:-} != yes ]]; then echo '      --wait-timeout int  Timeout'; fi ;;
+  'info')
+    if [[ \${TEST_DAEMON:-ok} == unavailable ]]; then exit 1; fi
+    printf '%s\\n' "$DOCKER_HOST" > "$TEST_ROOT/endpoint" ;;
+  "version --format {{.Server.Version}}") echo "\${TEST_ENGINE_VERSION:-28.0.0}" ;;
+  'ps -a --filter label=com.docker.compose.project=tilecast --quiet')
+    count=0
+    if [[ -f $TEST_ROOT/check-count ]]; then read -r count < "$TEST_ROOT/check-count"; fi
+    echo "$((count + 1))" > "$TEST_ROOT/check-count"
+    if [[ -f $TEST_ROOT/project || $((count + 1)) == "\${TEST_APPEAR_ON_CHECK:-never}" ]]; then
+      echo 'new-project'
+    else
+      printf '%s' "\${TEST_CONTAINERS:-}"
+    fi ;;
   'volume ls --filter label=com.docker.compose.project=tilecast --quiet') printf '%s' "\${TEST_PROJECT_VOLUMES:-}" ;;
   'volume ls --quiet') printf '%s' "\${TEST_VOLUMES:-}" ;;
-  *' up -d --wait --wait-timeout 180 server postgres') if [[ \${TEST_START:-ok} == fail ]]; then exit 1; fi ;;
+  'create --name tilecast-install-lock --label org.tilecast.installer-lock=true --network none --tmpfs /data --entrypoint /bin/true ghcr.io/gbyo/tilecast-server:'*)
+    mkdir "$TEST_ROOT/lock" || exit 1
+    printf '%064d\\n' 1 ;;
+  'rm -v 0000000000000000000000000000000000000000000000000000000000000001') rmdir "$TEST_ROOT/lock" ;;
+  *' up -d --wait --wait-timeout 180 server postgres')
+    [[ -d $TEST_ROOT/lock ]] || exit 3
+    if [[ \${TEST_START:-ok} == fail ]]; then exit 1; fi
+    if [[ \${TEST_HOLD_START:-} == yes ]]; then
+      touch "$TEST_ROOT/starting"
+      for ((i=0; i<500; i++)); do
+        [[ ! -f $TEST_ROOT/allow-start ]] || break
+        sleep 0.02
+      done
+      [[ -f $TEST_ROOT/allow-start ]] || exit 4
+    fi
+    touch "$TEST_ROOT/project" ;;
   *' config --quiet'|*' pull server postgres') ;;
   *) printf 'Unexpected docker arguments: %s\\n' "$*" >&2; exit 2 ;;
 esac
@@ -66,24 +99,35 @@ esac
   const env = Object.fromEntries(
     Object.entries(process.env).filter(
       ([key]) =>
-        !/^(TILECAST_|POSTGRES_|COMPOSE_|CLOUDFLARE_TUNNEL_TOKEN$)/.test(key),
+        !/^(TILECAST_|POSTGRES_|COMPOSE_|DOCKER_|CLOUDFLARE_TUNNEL_TOKEN$)/.test(
+          key,
+        ),
     ),
   );
+  const options = {
+    env: {
+      ...env,
+      HOME: root,
+      PATH: `${root}:${env.PATH}`,
+      TEST_LOG: log,
+      TEST_ROOT: root,
+      ...settings,
+    },
+    stdio: ["ignore", "pipe", "pipe"],
+  };
   return {
+    root,
     directory,
     script,
     log,
+    lock,
+    allowStart,
+    start: (...args) =>
+      spawn("bash", [script, "--directory", directory, ...args], options),
     run: (...args) =>
       spawnSync("bash", [script, "--directory", directory, ...args], {
         encoding: "utf8",
-        env: {
-          ...env,
-          HOME: root,
-          PATH: `${root}:${env.PATH}`,
-          TEST_LOG: log,
-          ...settings,
-        },
-        stdio: ["ignore", "pipe", "pipe"],
+        ...options,
       }),
     config() {
       return Object.fromEntries(
@@ -115,6 +159,7 @@ test("new noninteractive installation is loopback-only with private configuratio
   );
   assert.ok(!result.stdout.includes(config.POSTGRES_PASSWORD));
   assert.match(result.stdout, /Tilecast Server is ready/);
+  assert.equal(existsSync(f.lock), false);
   assert.match(
     readFileSync(f.log, "utf8"),
     /up -d --wait --wait-timeout 180 server postgres/,
@@ -202,7 +247,128 @@ test("startup failure keeps configuration for recovery instead of claiming succe
   assert.equal(existsSync(join(f.directory, ".env")), true);
   assert.doesNotMatch(result.stdout, /Tilecast Server is ready/);
   assert.match(result.stderr, /configuration and any data have been preserved/);
+  assert.equal(existsSync(f.lock), false);
   assert.doesNotMatch(readFileSync(f.log, "utf8"), /down|volume rm/);
+});
+
+test("unsupported Compose startup options fail before writing files or acquiring a lock", (t) => {
+  for (const settings of [
+    { TEST_COMPOSE_VERSION: "2.16.0", TEST_NO_WAIT_TIMEOUT: "yes" },
+    { TEST_NO_WAIT: "yes" },
+  ]) {
+    const f = fixture(t, settings);
+    const result = f.run();
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /must support --wait and --wait-timeout/);
+    assert.equal(existsSync(f.directory), false);
+    assert.doesNotMatch(
+      readFileSync(f.log, "utf8"),
+      /create --name| pull | up -d /,
+    );
+  }
+});
+
+test("remote Docker endpoints are rejected even for an explicit URL", (t) => {
+  for (const settings of [
+    { TEST_CONTEXT_ENDPOINT: "ssh://remote.example.org" },
+    { DOCKER_HOST: "tcp://127.0.0.1:2375" },
+    { DOCKER_HOST: "npipe:////remote/pipe/docker_engine" },
+    {
+      DOCKER_CONTEXT: "remote",
+      DOCKER_HOST: "unix:///var/run/docker.sock",
+      TEST_CONTEXT_ENDPOINT: "tcp://remote.example.org:2376",
+    },
+  ]) {
+    const f = fixture(t, settings);
+    const result = f.run("--url", "https://signage.example.org");
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /requires a local Docker socket/);
+    assert.equal(existsSync(f.directory), false);
+    assert.doesNotMatch(
+      existsSync(f.log) ? readFileSync(f.log, "utf8") : "",
+      /create --name| pull | up -d /,
+    );
+  }
+  for (const settings of [
+    {
+      DOCKER_CONTEXT: "desktop-linux",
+      DOCKER_HOST: "ssh://remote.example.org",
+      TEST_CONTEXT_ENDPOINT: "unix:///home/user/.docker/docker.sock",
+    },
+    { DOCKER_HOST: "unix:///home/user/.docker/docker.sock" },
+  ]) {
+    const local = fixture(t, settings);
+    assert.equal(local.run().status, 0);
+    assert.equal(
+      readFileSync(join(local.root, "endpoint"), "utf8").trim(),
+      "unix:///home/user/.docker/docker.sock",
+    );
+  }
+});
+
+test("loopback installation rejects vulnerable and unknown Engine versions", (t) => {
+  for (const version of ["27.5.1", "28.0.0-rc.1", "unknown"]) {
+    for (const url of [
+      "http://localhost:8080",
+      "http://127.0.0.1:8080",
+      "https://signage.example.org",
+    ]) {
+      const f = fixture(t, { TEST_ENGINE_VERSION: version });
+      const result = f.run("--url", url);
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, /require Docker Engine 28.0.0 or later/);
+      assert.equal(existsSync(f.directory), false);
+      assert.doesNotMatch(
+        readFileSync(f.log, "utf8"),
+        /create --name| pull | up -d /,
+      );
+    }
+  }
+  const lan = fixture(t, { TEST_ENGINE_VERSION: "27.5.1" });
+  assert.equal(lan.run("--url", "http://192.168.1.10:8080").status, 0);
+});
+
+test("a project that appears during lock acquisition or image pull is not replaced", (t) => {
+  for (const check of ["2", "3"]) {
+    const f = fixture(t, { TEST_APPEAR_ON_CHECK: check });
+    const result = f.run();
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /existing Tilecast Docker project/);
+    assert.equal(existsSync(f.directory), check === "3");
+    assert.equal(existsSync(f.lock), false);
+    assert.doesNotMatch(readFileSync(f.log, "utf8"), / up -d /);
+  }
+});
+
+test("concurrent installers using different directories cannot both start the project", async (t) => {
+  const f = fixture(t, { TEST_HOLD_START: "yes" });
+  const first = f.start();
+  const completed = new Promise((resolve, reject) => {
+    first.on("error", reject);
+    first.on("close", resolve);
+  });
+  first.stdout.resume();
+  first.stderr.resume();
+  try {
+    for (let i = 0; i < 500 && !existsSync(join(f.root, "starting")); i++) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    assert.equal(existsSync(join(f.root, "starting")), true);
+    const otherDirectory = join(f.root, "Another install");
+    const result = f.run("--directory", otherDirectory);
+    assert.notEqual(result.status, 0);
+    assert.match(
+      result.stderr,
+      /Could not acquire the Tilecast installer lock/,
+    );
+    assert.equal(existsSync(otherDirectory), false);
+    assert.equal(existsSync(f.lock), true);
+  } finally {
+    writeFileSync(f.allowStart, "");
+    assert.equal(await completed, 0);
+  }
+  assert.equal(existsSync(f.lock), false);
+  assert.equal(readFileSync(f.log, "utf8").match(/ up -d /g).length, 1);
 });
 
 test("help is nonmutating and truncated scripts do not start Docker", (t) => {

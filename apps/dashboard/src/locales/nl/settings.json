@@ -1203,7 +1203,7 @@
     "loading": "Back-ups laden…",
     "loadError": "Back-ups konden niet worden geladen.",
     "title": "Installatieback-ups",
-    "description": "Volledige back-ups omvatten de database, mediabestanden, miniaturen, varianten en in de cache opgeslagen spelerupdates.",
+    "description": "Reguliere back-ups bevatten de database, mediabestanden, miniaturen en varianten, maar geen Player-updatebestanden. Releases van de provider kunnen opnieuw worden gedownload. Bewaar vóór herstel het originele Player-bestand, manifest en de handtekening van direct geüploade releases; upload ze opnieuw als ze ontbreken. Back-ups vóór herstel bewaren ook geverifieerde directe uploads.",
     "queuing": "In de rij staan…",
     "create": "Maak een back-up",
     "lastSuccessful": "Laatste succesvolle back-up:",
