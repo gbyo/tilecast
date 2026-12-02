@@ -163,6 +163,19 @@ The contracts are in [`tilecast-managed-adoption.md`](tilecast-managed-adoption.
 | An archive upload or a browser download carries host secrets.        | Studio cannot upload an archive and cannot download host secrets. A local archive enters the backup root through `tilecast-admin recovery import` on the host. The Studio request names an archive by its catalog ID; the Server maps it to a file name.                                                                                                                                                                                             |
 | The Server uses recovery operations to cause denial of service.      | The recovery operations are on the restricted socket with cooldowns, and a restore counts against the hourly limit of interrupting operations.                                                                                                                                                                                                                                                                                                       |
 
+## Release readiness (Phase 7)
+
+The release contract is in
+[`release-process.md`](release-process.md#tilecast-managed-packages).
+
+| Threat                                                                   | Control                                                                                                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A release ships packages with an empty or test trust anchor.             | From the `release` readiness stage, the package build stops when the production anchor is not embedded. The `trust` launch gate refuses an anchor whose topology is not the one in `deploy/managed/tuf/roles.json`.                                                                             |
+| A partial or unverified release becomes the public Managed installation. | Only a launch record in `deploy/managed/readiness.json` enables the Managed bootstrap on the website. `managed_readiness.py check` passes a release only on evidence for its exact commit and artifact digests. Skipped, blocked, or stale scenario results fail their gates.                   |
+| The website bootstrap installs before a release is qualified.            | `/install-managed.sh` is generated from the readiness model and refuses to install until the model is `enabled`. `/install.sh` stays the Container installer until a maintainer changes it.                                                                                                     |
+| An app platform definition weakens a Container installation.             | The definitions in `deploy/catalog` pin image digests, mount no Docker socket, publish no PostgreSQL port, and use a generated or derived database password, never a shared default. A CI contract test enforces these rules and compares the Server settings with `deploy/docker/compose.yml`. |
+| The Umbrel proxy blocks or bypasses Tilecast authentication.             | The definition turns off Umbrel proxy authentication, because Players cannot send an Umbrel session. Tilecast authentication stays the only access control for Studio and Players.                                                                                                              |
+
 ## Residual risks
 
 - Root on the host defeats every control. Managed does not protect against a
@@ -172,7 +185,8 @@ The contracts are in [`tilecast-managed-adoption.md`](tilecast-managed-adoption.
 - Docker Engine vulnerabilities are outside this model. Administrators keep
   the Engine updated through the distribution.
 - No TUF repository exists yet, so the compiled-in trust anchor is empty and
-  a verified installation is not possible. Development installations name
+  a verified installation is not possible. The configuration is prepared in
+  `deploy/managed/tuf`; the root key ceremony needs the maintainers. Development installations name
   images with `--allow-unverified-images`. They are reported with the
   `release-unverified` issue.
 - The PostgreSQL image has no Tilecast attestation. The signed inventory pins

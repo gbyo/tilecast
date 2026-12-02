@@ -611,9 +611,11 @@ Running it again resumes: it keeps the deployment and the secrets, and
 issues a new setup code only while setup is incomplete. It changes no
 firewall rule, network interface, proxy, or other Docker project.
 
-The installer is not yet served at `https://tilecast.org/install.sh`, which
-is the Tilecast Container installer. That change belongs to release
-readiness (Phase 7).
+`https://tilecast.org/install.sh` and `https://tilecast.org/install-container.sh`
+serve the Tilecast Container installer. `https://tilecast.org/install-managed.sh`
+serves the Managed bootstrap. It refuses to install until
+`deploy/managed/readiness.json` is `enabled` with a launch record. Only a
+maintainer changes the default installer.
 
 ## systemd
 
@@ -717,5 +719,7 @@ The package test covers a fresh host, host layout and permissions, secrets absen
 container environments and the journal, setup with and without the code,
 a rerun of the installer, a container restart, removal and purge without
 data loss, reinstallation, and refusal of an unsupported host. It is
-not VM qualification: a real kernel boot, real network interfaces, cloud
-images, and Ubuntu are still Phase 7.
+not VM qualification. The Lima harness in `scripts/qualification/managed`
+runs a real kernel boot, real network interfaces, and cloud images of Debian
+and Ubuntu. See the
+[Phase 7 qualification](tilecast-managed-phase7-qualification.md).

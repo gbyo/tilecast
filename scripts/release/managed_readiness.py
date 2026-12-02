@@ -306,7 +306,7 @@ def check(model, release, evidence_dir, trust_dir=TRUST):
         if failing or not ci.get("checks"):
             gates["ci"].append("checks did not pass: " + ", ".join(sorted(map(str, failing))) if failing else "the CI report lists no checks")
         names = {c.get("name", "") for c in ci.get("checks", []) if c.get("conclusion") == "success"}
-        for needed in ("Documentation", "Studio browser validation"):
+        for needed in ("Documentation", "Studio browser validation", "Studio accessibility"):
             if not any(needed in name for name in names):
                 gates["docs-accessibility"].append(f"no passing {needed} check")
 

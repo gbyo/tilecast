@@ -141,7 +141,8 @@ class Gates(unittest.TestCase):
         os.makedirs(os.path.join(self.evidence, "qualification"))
         self.put("ci.json", {"commit": COMMIT, "checks": [
             {"name": "docs_ci / Documentation", "conclusion": "success"},
-            {"name": "e2e_ci / Studio browser validation (Demo Mode)", "conclusion": "success"}]})
+            {"name": "e2e_ci / Studio browser validation (Demo Mode)", "conclusion": "success"},
+            {"name": "dashboard_ci / Studio accessibility (Tilecast Managed journeys)", "conclusion": "success"}]})
         self.put("managed-verify.json", {"version": VERSION, "components": ["managed-amd64", "managed-arm64", "managed-installer"], "problems": []})
         self.put("tuf.json", {"version": VERSION, "listed": True, "expired": False})
         self.put("server-provenance.json", {"digest": SERVER, "verified": True, "platforms": ["linux/amd64", "linux/arm64"]})
@@ -171,6 +172,14 @@ class Gates(unittest.TestCase):
         report, gates = self.check()
         self.assertEqual(report["result"], "passed", [g for g in gates.values() if not g["passed"]])
         self.assertEqual(report["qualifiedPlatforms"], ["debian-12-arm64"])
+
+    def test_a_missing_accessibility_check_fails_its_gate(self):
+        self.put("ci.json", {"commit": COMMIT, "checks": [
+            {"name": "docs_ci / Documentation", "conclusion": "success"},
+            {"name": "e2e_ci / Studio browser validation (Demo Mode)", "conclusion": "success"}]})
+        _, gates = self.check()
+        self.assertFalse(gates["docs-accessibility"]["passed"])
+        self.assertIn("Studio accessibility", " ".join(gates["docs-accessibility"]["reasons"]))
 
     def test_a_skipped_scenario_fails_its_gate(self):
         result = copy.deepcopy(self.result)

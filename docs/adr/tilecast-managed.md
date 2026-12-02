@@ -308,8 +308,10 @@ The engineering contract is
    detach and attach, and restore during onboarding. See
    [`tilecast-managed-adoption.md`](../tilecast-managed-adoption.md) and the
    [Phase 6 qualification](../tilecast-managed-phase6-qualification.md).
-7. **Release readiness.** Documentation, the website, accessibility, VM
-   qualification, catalog package definitions, and release gates.
+7. **Release readiness (development).** Documentation, the website,
+   accessibility, VM qualification, catalog package definitions, and release
+   gates. See the
+   [Phase 7 qualification](../tilecast-managed-phase7-qualification.md).
 
 ## Consequences and blockers
 
@@ -323,16 +325,18 @@ The engineering contract is
 - The TUF repository, its keys, and its host name do not exist. The root
   key ceremony is a maintainer decision and must happen before any host
   can install a verified release.
-- `supervisor-release.yml` builds and attests the packages and the
-  installer, but `release.yml` does not call it and the release contract
-  does not list them. Adding a package kind to `release_assemble.py` and
-  the reuse rules belongs to release readiness (Phase 7).
-- Qualification so far is the package test on a systemd host container
-  (Debian 13, arm64 under colima and amd64 in CI), and the network test on
-  the Docker host of colima with Caddy's local test CA and a real Avahi
-  daemon. Ubuntu, Debian 12, real VMs, reboots of a real kernel, multiple
-  physical network interfaces, issuance from a public ACME certificate authority, and a real
-  Cloudflare tunnel are not qualified.
+- `release.yml` builds, attests, and verifies the packages and the
+  installer. `deploy/managed/readiness.json` keeps them optional until a
+  maintainer moves it to the `release` stage. See
+  [`release-process.md`](../release-process.md#tilecast-managed-packages).
+- The Lima harness in `scripts/qualification/managed` runs the install,
+  network, update, and trust scenarios on Debian 12, Debian 13, Ubuntu 22.04,
+  and Ubuntu 24.04 VMs. Only arm64 guests ran, because the qualification host
+  has no amd64 virtualization. Issuance from a public ACME certificate
+  authority, a real Cloudflare tunnel, multiple physical network interfaces,
+  and disaster recovery on a second host are not qualified. The
+  [Phase 7 qualification](../tilecast-managed-phase7-qualification.md) has
+  the results.
 - Behind a proxy or a tunnel, the Server sees the proxy as the client.
   Login and pairing rate limits then count remote clients together. A
   trusted-proxy setting for client addresses is future work.
