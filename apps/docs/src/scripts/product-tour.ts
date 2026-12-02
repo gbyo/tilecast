@@ -30,6 +30,36 @@ type ReplayModule = {
 
 const base = "/product-tour/";
 
+type ScrollEvent = {
+  type: number;
+  data: { source?: number; id?: number; x?: number; y?: number };
+};
+type Scrollable = {
+  defaultView?: Window | null;
+  scrollTo?: (options: ScrollToOptions) => void;
+};
+
+// The recordings sample scrolling on every frame along an eased curve. rrweb
+// replays each sample as a smooth scroll, and every new sample restarts that
+// animation, so the page would crawl and then lurch at the end. This plugin
+// runs after rrweb applies a sample and sets the recorded position exactly,
+// which also ends rrweb's animation, so the recorded curve plays as recorded.
+const exactScroll = {
+  handler(
+    event: ScrollEvent,
+    isSync: boolean,
+    context: { replayer: { getMirror(): { getNode(id: number): unknown } } },
+  ) {
+    const { data } = event;
+    if (isSync || event.type !== 3 || data.source !== 3 || data.id == null)
+      return;
+    const node = context.replayer.getMirror().getNode(data.id) as
+      Scrollable | null | undefined;
+    const target = node?.defaultView ?? node;
+    target?.scrollTo?.({ top: data.y, left: data.x, behavior: "instant" });
+  },
+};
+
 export function createTour(root: HTMLElement) {
   const tabs = [...root.querySelectorAll<HTMLButtonElement>("[data-tab]")];
   const tabList = root.querySelector<HTMLElement>('[role="tablist"]')!;
@@ -178,6 +208,7 @@ export function createTour(root: HTMLElement) {
         skipInactive: false,
         showWarning: false,
         UNSAFE_replayCanvas: false,
+        plugins: [exactScroll],
       });
       replayer.on("finish", () => {
         if (request === token && playing)

@@ -25,6 +25,20 @@ test("native Player dependency gate is part of required CI contracts", () => {
   assert.match(commands, /unittest discover.*test_player_architecture\.py/);
 });
 
+test("repository Agent Skills are checked by required PR validation", () => {
+  const workflow = parse(
+    readFileSync(".github/workflows/pr-validation.yml", "utf8"),
+  );
+  const steps = workflow.jobs.changes.steps;
+  const skillCheck = steps.find((step) =>
+    step.run?.includes("scripts/ci/agent-skills.test.mjs"),
+  );
+  assert.ok(skillCheck);
+  assert.equal(skillCheck.if, undefined);
+  assert.equal(skillCheck["continue-on-error"], undefined);
+  assert.ok(workflow.jobs.required.needs.includes("changes"));
+});
+
 test("workflow YAML and aggregate dependencies stay complete", () => {
   for (const file of readdirSync(".github/workflows").filter((file) =>
     file.endsWith(".yml"),

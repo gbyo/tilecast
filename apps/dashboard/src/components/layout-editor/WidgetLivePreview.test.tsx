@@ -112,7 +112,9 @@ describe("WidgetLivePreview capture tracking", () => {
       const frame = await screen.findByRole("img", {
         name: "Live Widget preview",
       });
-      expect(frame.style.background).toBe("transparent");
+      expect(frame.style.backgroundColor).toMatch(
+        /^(transparent|rgba\(0,\s*0,\s*0,\s*0\))$/,
+      );
       await waitFor(() => {
         const widget = frame.querySelector<HTMLElement>("tc-widget-countdown");
         expect(widget).toBeInTheDocument();

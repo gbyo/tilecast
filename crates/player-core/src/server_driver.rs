@@ -511,6 +511,12 @@ mod push_tests {
         async fn prepare(&self, _: &Target) -> Result<ManifestPrepared, ManifestWorkerFailure> {
             Err(ManifestWorkerFailure { kind: ManifestFailureKind::Invalid, reason: "unused" })
         }
+        async fn repair_active(
+            &self,
+            _: &player_state::repo::manifests::StoredManifest,
+        ) -> Result<ManifestPrepared, ManifestWorkerFailure> {
+            Ok(ManifestPrepared::Current)
+        }
     }
     #[async_trait::async_trait]
     impl ServerLinkHost for Host {

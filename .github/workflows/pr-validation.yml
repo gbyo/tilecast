@@ -51,6 +51,8 @@ jobs:
           node-version: 22
       - name: Validate affected-area graph
         run: node --test scripts/ci/affected.test.mjs
+      - name: Validate repository Agent Skills
+        run: node --test scripts/ci/agent-skills.test.mjs
       - name: Classify changed paths
         id: paths
         env:

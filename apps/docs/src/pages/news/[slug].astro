@@ -12,13 +12,13 @@ export async function getStaticPaths() {
 
 const { post } = Astro.props;
 const { Content } = await render(post);
-const { title, description, publishedAt } = post.data;
+const { title, description, publishedAt, historical } = post.data;
 const structuredData = JSON.stringify({
   "@context": "https://schema.org",
   "@type": "BlogPosting",
   headline: title,
   description,
-  datePublished: publishedAt.toISOString(),
+  ...(historical ? {} : { datePublished: publishedAt.toISOString() }),
   url: new URL(Astro.url.pathname, Astro.site).href,
   mainEntityOfPage: new URL(Astro.url.pathname, Astro.site).href,
   publisher: { "@type": "Organization", name: "Tilecast", url: "https://tilecast.org/" },
@@ -33,11 +33,11 @@ const structuredData = JSON.stringify({
   next: false,
   head: [
     { tag: "meta", attrs: { property: "og:type", content: "article" } },
-    { tag: "meta", attrs: { property: "article:published_time", content: publishedAt.toISOString() } },
+    ...(!historical ? [{ tag: "meta" as const, attrs: { property: "article:published_time", content: publishedAt.toISOString() } }] : []),
   ],
 }}>
   <script type="application/ld+json" is:inline set:html={structuredData} />
-  <p class="news-date"><time datetime={publishedAt.toISOString()}>{formatNewsDate(publishedAt)}</time></p>
+  <p class="news-date">{historical && "Archive date: " }<time datetime={publishedAt.toISOString()}>{formatNewsDate(publishedAt)}</time></p>
   <article>
     <Content />
   </article>

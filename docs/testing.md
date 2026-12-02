@@ -41,7 +41,7 @@ The graph selects these contracts:
 
 Unknown shared packages select all areas. Workflow, dependency, and classifier changes also select all areas. Add a consumer rule and tests when you add a shared package.
 
-Detection runs only the dependency-free affected-area graph tests before classification, so unrelated helper tests do not delay job fan-out. The doctor and aggregate helper tests run in `CI workflow contracts` when CI infrastructure changes. Workflow YAML tests run there after installation of the root tool dependencies. `Required PR validation` includes its result.
+Detection runs the dependency-free affected-area graph tests before classification. The PR change-detection job also validates Agent Skills metadata, repository contract links, and exact parity of the canonical and Claude copies, including on changes that affect no product code. See [the contribution guide](../CONTRIBUTING.md#optional-agent-workflows) for the synchronization command. The doctor and aggregate helper tests run in `CI workflow contracts` when CI infrastructure changes. Workflow YAML tests run there after installation of the root tool dependencies. `Required PR validation` includes its result.
 
 Dashboard formatting and lint, the production build, and two coverage-enabled Vitest shards run as independent jobs. Each shard publishes its JUnit report. The coverage job merges the Vitest blob reports before it writes the coverage summary and artifact. The required Dashboard workflow does not pass if a selected job fails.
 
@@ -58,6 +58,28 @@ The Demo Mode browser job builds and starts the production server image. It also
 Every Linux Player change runs its unit tests and TypeScript build. Pull requests run the packaged release contract when a change can affect Electron packaging, release signing or verification, Player updates or installation, packaged assets, package metadata or dependencies, the shared Player Runtime, or the CI contract. Linux Player source and test changes outside those paths use the fast validation job.
 
 Changes to the Linux Player on `main` always run the packaged release contract. The reusable Linux workflow reports success only after fast validation and any selected package job pass. The aggregate PR check accepts a skipped package job when the path classifier did not select it.
+
+## Verification entrypoints
+
+These commands are entrypoints, not evidence that a platform was tested. Use the root Makefile and platform READMEs for prerequisites and full scopes.
+
+```sh
+make doctor AREA=dashboard # or server|edge|windows|android|media|docs
+make check                 # root integration checks (not a substitute for native/hardware tests)
+make build                 # full workspace/Server/Android debug build; requires platform toolchains
+make player-check player-test
+make edge-check edge-test
+make windows-check windows-test
+make android-check
+npm run build:player-web
+npm run docs:build
+```
+
+- For extensions, run `make plugins-check`, `make widgets-check`, and `make data-sources-check`, plus relevant package tests. Regenerate via the supported tools; do not edit generated contracts.
+- For Server and authentication/protocol changes, run relevant Go tests and PostgreSQL integration tests with `TEST_DATABASE_URL`. The test role must be able to create and drop isolated test databases. Check authorization, credential revocation, and Server/Player compatibility.
+- For Studio changes, run focused Vitest, typecheck/build, lint, i18n, and accessibility-relevant UI tests. For Browser Player changes, use its own tests and contract/e2e checks in [Browser Player](browser-player.md).
+- For Android native changes, run JVM tests and Rust host tests; use instrumented tests and real devices for focus, playback, WebView, and hardware behavior. For Edge, verify Linux WPE/systemd and device-specific behavior separately. For Windows, verify WebView2 on Windows.
+- Test pairing, reconnect, identity mismatch, revocation, offline playback, and recovery when touching related code. Do not reuse historical green results as proof for a changed branch.
 
 ## Local iteration
 
