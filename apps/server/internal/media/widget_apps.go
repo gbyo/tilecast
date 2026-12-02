@@ -97,7 +97,7 @@ func resolveAppRecipeTemplate(value any, configuration map[string]any) (any, err
 	}
 }
 
-func (s *Service) createAppRecipeWidget(ctx context.Context, user uuid.UUID, input WidgetInput, definition contentdefs.WidgetDefinition) (Asset, error) {
+func (s *Service) createAppRecipeWidget(ctx context.Context, user uuid.UUID, unrestricted bool, input WidgetInput, definition contentdefs.WidgetDefinition) (Asset, error) {
 	sourceID := uuid.New()
 	prepared, err := s.prepareAppRecipe(ctx, definition, input.Configuration, sourceID)
 	if err != nil {
@@ -120,7 +120,7 @@ func (s *Service) createAppRecipeWidget(ctx context.Context, user uuid.UUID, inp
 		return Asset{}, err
 	}
 	widgetID := uuid.New()
-	if _, err = tx.Exec(ctx, `INSERT INTO assets(id,organization_id,name,description,type,original_filename,detected_mime_type,sha256,original_size,processing_status,created_by) VALUES($1,$2,$3,$4,'widget','','application/vnd.tilecast.widget+json',''::bytea,0,'ready',$5)`, widgetID, organizationID, input.Name, input.Description, user); err != nil {
+	if err = insertWidgetAsset(ctx, tx, widgetID, organizationID, user, input.Name, input.Description, input.FolderID, unrestricted); err != nil {
 		return Asset{}, err
 	}
 	if _, err = tx.Exec(ctx, `INSERT INTO widgets(asset_id,provider,config_version,configuration,app_configuration,managed_data_source_id) VALUES($1,$2,$3,$4::jsonb,$5::jsonb,$6)`, widgetID, input.Provider, definition.PersistedConfigVersion(), string(prepared.widgetJSON), string(prepared.authorJSON), sourceID); err != nil {

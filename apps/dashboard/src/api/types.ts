@@ -2330,6 +2330,8 @@ export type WidgetPreset =
 export type WidgetInput = {
   provider: WidgetProvider;
   presetId?: WidgetPreset;
+  /** Destination for a new Widget. Existing Widgets are moved separately. */
+  folderId?: string;
   name: string;
   description: string;
   configuration:

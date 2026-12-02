@@ -375,17 +375,34 @@ func (s *server) createWidget(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "authentication_required", "Authentication is required.")
 		return
 	}
-	if !s.requireWholeLibrary(w, r) {
-		return
-	}
 	if body.Provider == "website" && websiteUsesDataSource(body.Configuration) && !principal.Can(auth.CapDataSourceRead) {
 		writeError(w, http.StatusForbidden, "forbidden", "Reading Data Sources is required to attach one to a Website.")
 		return
 	}
 	user := principal.User
-	asset, err := s.media.CreateWidget(r.Context(), user.ID, body)
+	access, err := s.contentAccess(r)
 	if err != nil {
-		s.writeMediaError(w, r, err)
+		s.internalError(w, r, err)
+		return
+	}
+	writeCreateError := func(err error) {
+		if !errors.Is(err, media.ErrOutOfScope) {
+			s.writeMediaError(w, r, err)
+			return
+		}
+		if body.FolderID == nil {
+			writeError(w, http.StatusUnprocessableEntity, "widget_folder_required", "Choose a folder to save the Widget in. Your account can save new Widgets only in its assigned folders.")
+		} else {
+			writeError(w, http.StatusNotFound, "content_folder_not_found", "The destination folder was not found.")
+		}
+	}
+	if err = s.media.FolderWritable(r.Context(), access, body.FolderID); err != nil {
+		writeCreateError(err)
+		return
+	}
+	asset, err := s.media.CreateWidgetForUser(r.Context(), user.ID, principal.IsOwner(), body)
+	if err != nil {
+		writeCreateError(err)
 		return
 	}
 	writeJSON(w, http.StatusCreated, map[string]any{"data": asset})
@@ -402,6 +419,10 @@ func (s *server) updateWidget(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if _, ok := s.authorizeAsset(w, r, id, assetEdit, false); !ok {
+		return
+	}
+	if body.FolderID != nil {
+		writeError(w, http.StatusBadRequest, "invalid_request", "Use the organize action to move a saved Widget.")
 		return
 	}
 	if body.Provider == "" {
