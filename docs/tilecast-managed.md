@@ -311,7 +311,9 @@ The Supervisor renders them exactly as before. Studio shows settings
 derived from their public URL and bindings and marks them as legacy. The
 first network change, or `tilecast-admin network reset`, writes a schema 2
 generation. Earlier generations are not rewritten. New installations from
-`tilecast-supervisor init` use schema 2. A release inventory may declare
+`tilecast-supervisor init` use schema 2. The installer rejects requested
+`--bind` addresses or ports that cannot be represented by the new schema,
+rather than silently dropping them. A release inventory may declare
 `deploymentSchema` 1 or 2.
 
 ### Preflight
@@ -362,7 +364,9 @@ At startup, before it accepts requests, the Supervisor reads the record:
   `confirmation_expired`.
 
 While a record exists, repair, restart, mail relay changes, and other
-network changes are refused with `network_change_pending`.
+network changes are refused with `network_change_pending`. A local
+`tilecast-admin network reset` cancels a pending change and waits for its
+rollback before resetting the restored configuration.
 
 ### Route verification
 
@@ -373,7 +377,7 @@ the Server reports through loopback.
 
 | Route           | Check                                                                                                     | Gate                     |
 | --------------- | --------------------------------------------------------------------------------------------------------- | ------------------------ |
-| Local           | The local origin, connected to the local address.                                                         | Yes                      |
+| Local           | The local origin, connected to the local address; if a hostname is configured, also through DNS.          | Yes                      |
 | Managed proxy   | The Studio origin, connected to the first proxy address, with a certificate trusted by the system roots.  | Yes, for up to 3 minutes |
 | Managed, public | The Studio origin through DNS. Many routers do not loop a public address back, so a failure is a warning. | No                       |
 | Tunnel          | The Studio origin through DNS and the Cloudflare edge.                                                    | Yes, for up to 3 minutes |
