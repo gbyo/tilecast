@@ -2616,6 +2616,72 @@
       }
     },
     {
+      "name": "system/file-export start",
+      "direction": "frontendToNative",
+      "outcome": "accept",
+      "message": {
+        "version": 1,
+        "type": "system/file-export",
+        "payload": {
+          "requestId": "export-1",
+          "operation": "start",
+          "filename": "report.csv"
+        }
+      }
+    },
+    {
+      "name": "system/file-export append",
+      "direction": "frontendToNative",
+      "outcome": "accept",
+      "message": {
+        "version": 1,
+        "type": "system/file-export",
+        "payload": {
+          "requestId": "export-1",
+          "operation": "append",
+          "data": "YWJj"
+        }
+      }
+    },
+    {
+      "name": "system/file-export finish",
+      "direction": "frontendToNative",
+      "outcome": "accept",
+      "message": {
+        "version": 1,
+        "type": "system/file-export",
+        "payload": { "requestId": "export-1", "operation": "finish" }
+      }
+    },
+    {
+      "name": "system/file-export refuses a path",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "system/file-export",
+        "payload": {
+          "requestId": "export-1",
+          "operation": "start",
+          "filename": "../report.csv"
+        }
+      }
+    },
+    {
+      "name": "system/file-export refuses invalid base64",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "system/file-export",
+        "payload": {
+          "requestId": "export-1",
+          "operation": "append",
+          "data": "!!!!"
+        }
+      }
+    },
+    {
       "name": "system/media-intake-status",
       "direction": "frontendToNative",
       "outcome": "accept",

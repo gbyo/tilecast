@@ -4,6 +4,7 @@ import { useParams } from "react-router";
 import { api } from "../api/client";
 import { useAuth } from "../auth/AuthProvider";
 import { Alert, AlertDescription } from "../components/ui/alert";
+import { Button } from "../components/ui/button";
 import { Skeleton } from "../components/ui/skeleton";
 import { apiErrorMessage } from "../i18n";
 import {
@@ -45,10 +46,18 @@ export function MediaAssetPresentation() {
 
   if (asset.isError) {
     return (
-      <div className="p-4">
+      <div className="grid gap-3 p-4">
         <Alert variant="destructive">
           <AlertDescription>{apiErrorMessage(asset.error)}</AlertDescription>
         </Alert>
+        <Button
+          variant="outline"
+          className="justify-self-start"
+          disabled={asset.isFetching}
+          onClick={() => void asset.refetch()}
+        >
+          {t("common:actions.retry")}
+        </Button>
       </div>
     );
   }
