@@ -33,6 +33,12 @@ import { ActivityIncidentPresentation } from "./pages/ActivityIncidentPresentati
 import { PairScreenPresentation } from "./pairing/PairScreenPresentation";
 import { UpdateDeploymentPresentation } from "./settings/UpdateDeploymentPresentation";
 import { MediaAssetPresentation } from "./pages/MediaAssetPresentation";
+import {
+  AddRepositoryPresentation,
+  DisplayGroupPresentation,
+  FontPresentation,
+  PlaylistCreatePresentation,
+} from "./native-presentation/WorkflowPresentations";
 import { PlaylistPreviewPage } from "./pages/PlaylistPreviewPage";
 import { SchedulesPage, ScheduleEditorPage } from "./pages/SchedulesPage";
 import { DisplayGroupsPage } from "./screens/groups/DisplayGroupsPage";
@@ -108,6 +114,12 @@ const presentationRoutes: RouteObject[] = [
   { path: "layout-preview/:id", element: <LayoutPreviewPage /> },
   { path: "playlist-preview/:id", element: <PlaylistPreviewPage /> },
   { path: "asset/:id", element: <MediaAssetPresentation /> },
+  { path: "playlist-create", element: <PlaylistCreatePresentation /> },
+  { path: "display-group-create", element: <DisplayGroupPresentation /> },
+  { path: "display-group-edit/:id", element: <DisplayGroupPresentation /> },
+  { path: "plugin-repository-add", element: <AddRepositoryPresentation /> },
+  { path: "font-google", element: <FontPresentation /> },
+  { path: "font-upload", element: <FontPresentation upload /> },
   {
     path: "update-deployment/:id",
     element: <UpdateDeploymentPresentation />,

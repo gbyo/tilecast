@@ -1,3 +1,4 @@
+import { presentationPath, useOpenNativePresentation } from "@/native-presentation/openNativePresentation";
 import {
   useInfiniteQuery,
   useMutation,
@@ -297,6 +298,15 @@ export function PlaylistLibraryPage() {
   const [sort, setSort] = useState<PlaylistLibrarySort>("updated");
   const [view, setView] = useState<"grid" | "list">(storedPlaylistView);
   const [creating, setCreating] = useState(false);
+  const openNativePresentation = useOpenNativePresentation();
+  const openCreate = async () => {
+    if (await openNativePresentation({
+      path: presentationPath("playlist-create"),
+      title: t("create.title"),
+      size: "compact",
+    })) return;
+    setCreating(true);
+  };
   const query = useInfiniteQuery(playlistQueries.pages(search));
 
   useEffect(() => {
@@ -368,7 +378,7 @@ export function PlaylistLibraryPage() {
         description={t("library.subtitle")}
         actions={
           canManage ? (
-            <Button type="button" onClick={() => setCreating(true)}>
+            <Button type="button" onClick={() => void openCreate()}>
               <Plus size={16} aria-hidden="true" />
               {t("library.create")}
             </Button>
@@ -472,7 +482,7 @@ export function PlaylistLibraryPage() {
           </EmptyHeader>
           {canManage && (
             <EmptyContent>
-              <Button type="button" onClick={() => setCreating(true)}>
+              <Button type="button" onClick={() => void openCreate()}>
                 {t("library.create")}
               </Button>
             </EmptyContent>

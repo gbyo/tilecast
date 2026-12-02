@@ -6,13 +6,13 @@ import { apiErrorMessage } from "../../i18n";
 import { Alert, AlertDescription } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "../../components/ui/dialog";
+  WorkflowDialog,
+  WorkflowContent,
+  WorkflowDescription,
+  WorkflowFooter,
+  WorkflowHeader,
+  WorkflowTitle,
+} from "@/native-presentation/WorkflowDialog";
 import { Field, FieldLabel } from "../../components/ui/field";
 import { Input } from "../../components/ui/input";
 import { RadioGroup, RadioGroupItem } from "../../components/ui/radio-group";
@@ -22,11 +22,13 @@ import { toast } from "../../components/ui/toast";
 // page and the playlist library: name the playlist and choose how its items
 // are selected. Both surfaces previously carried their own copy.
 export function PlaylistCreateDialog({
+  embedded = false,
   open,
   csrf,
   onClose,
   onCreated,
 }: {
+  embedded?: boolean;
   open: boolean;
   csrf: string;
   onClose: () => void;
@@ -44,17 +46,20 @@ export function PlaylistCreateDialog({
     },
   });
   return (
-    <Dialog
+    <WorkflowDialog
+      embedded={embedded}
+      title={t("create.title")}
+      busy={create.isPending}
       open={open}
       onOpenChange={(nextOpen) => {
-        if (!nextOpen) onClose();
+        if (!nextOpen && !create.isPending) onClose();
       }}
     >
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t("create.title")}</DialogTitle>
-          <DialogDescription>{t("create.description")}</DialogDescription>
-        </DialogHeader>
+      <WorkflowContent className="max-w-md">
+        <WorkflowHeader>
+          <WorkflowTitle>{t("create.title")}</WorkflowTitle>
+          <WorkflowDescription>{t("create.description")}</WorkflowDescription>
+        </WorkflowHeader>
         <div className="grid gap-4">
           <Field>
             <FieldLabel htmlFor="playlist-create-name">
@@ -113,8 +118,8 @@ export function PlaylistCreateDialog({
             </Alert>
           )}
         </div>
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
+        <WorkflowFooter>
+          <Button type="button" variant="outline" disabled={create.isPending} onClick={onClose}>
             {t("common:actions.cancel")}
           </Button>
           <Button
@@ -124,8 +129,8 @@ export function PlaylistCreateDialog({
           >
             {create.isPending ? t("create.creating") : t("create.submit")}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </WorkflowFooter>
+      </WorkflowContent>
+    </WorkflowDialog>
   );
 }
