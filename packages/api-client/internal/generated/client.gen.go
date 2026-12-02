@@ -7782,6 +7782,24 @@ func (e InstallAirPlayScriptParamsNetwork) Valid() bool {
 	}
 }
 
+// Defines values for InstallEdgeScriptParamsNetwork.
+const (
+	InstallEdgeScriptParamsNetworkLocal  InstallEdgeScriptParamsNetwork = "local"
+	InstallEdgeScriptParamsNetworkPublic InstallEdgeScriptParamsNetwork = "public"
+)
+
+// Valid indicates whether the value is a known member of the InstallEdgeScriptParamsNetwork enum.
+func (e InstallEdgeScriptParamsNetwork) Valid() bool {
+	switch e {
+	case InstallEdgeScriptParamsNetworkLocal:
+		return true
+	case InstallEdgeScriptParamsNetworkPublic:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for InstallLinuxPlayerScriptParamsNetwork.
 const (
 	InstallLinuxPlayerScriptParamsNetworkLocal  InstallLinuxPlayerScriptParamsNetwork = "local"
@@ -17243,6 +17261,15 @@ type InstallAirPlayScriptParams struct {
 // InstallAirPlayScriptParamsNetwork defines parameters for InstallAirPlayScript.
 type InstallAirPlayScriptParamsNetwork string
 
+// InstallEdgeScriptParams defines parameters for InstallEdgeScript.
+type InstallEdgeScriptParams struct {
+	// Network Select the configured local Player origin or the public origin.
+	Network *InstallEdgeScriptParamsNetwork `form:"network,omitempty" json:"network,omitempty"`
+}
+
+// InstallEdgeScriptParamsNetwork defines parameters for InstallEdgeScript.
+type InstallEdgeScriptParamsNetwork string
+
 // InstallLinuxPlayerScriptParams defines parameters for InstallLinuxPlayerScript.
 type InstallLinuxPlayerScriptParams struct {
 	// Network Select the configured local Player origin or the public origin.
@@ -22547,7 +22574,7 @@ type ClientInterface interface {
 	// InstallEdgeScript performs a GET /install-edge.sh (the `InstallEdgeScript` operationId) request.
 	//
 	// Public. Download the Tilecast Edge bootstrap with this installation's Server URL.
-	InstallEdgeScript(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+	InstallEdgeScript(ctx context.Context, params *InstallEdgeScriptParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// InstallLinuxPlayerScript performs a GET /install.sh (the `InstallLinuxPlayerScript` operationId) request.
 	//
@@ -32895,8 +32922,8 @@ func (c *Client) InstallAirPlayScript(ctx context.Context, params *InstallAirPla
 // InstallEdgeScript performs a GET /install-edge.sh (the `InstallEdgeScript` operationId) request.
 //
 // Public. Download the Tilecast Edge bootstrap with this installation's Server URL.
-func (c *Client) InstallEdgeScript(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewInstallEdgeScriptRequest(c.Server)
+func (c *Client) InstallEdgeScript(ctx context.Context, params *InstallEdgeScriptParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewInstallEdgeScriptRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -55517,7 +55544,7 @@ func NewInstallAirPlayScriptRequest(server string, params *InstallAirPlayScriptP
 }
 
 // NewInstallEdgeScriptRequest constructs an http.Request for the InstallEdgeScript method
-func NewInstallEdgeScriptRequest(server string) (*http.Request, error) {
+func NewInstallEdgeScriptRequest(server string, params *InstallEdgeScriptParams) (*http.Request, error) {
 	var err error
 
 	serverURL, err := url.Parse(server)
@@ -55533,6 +55560,33 @@ func NewInstallEdgeScriptRequest(server string) (*http.Request, error) {
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Network != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "network", *params.Network, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -60425,7 +60479,7 @@ type ClientWithResponsesInterface interface {
 	// Public. Download the Tilecast Edge bootstrap with this installation's Server URL.
 	//
 	// Returns a wrapper object for the known response body format(s).
-	InstallEdgeScriptWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*InstallEdgeScriptResponse, error)
+	InstallEdgeScriptWithResponse(ctx context.Context, params *InstallEdgeScriptParams, reqEditors ...RequestEditorFn) (*InstallEdgeScriptResponse, error)
 
 	// InstallLinuxPlayerScriptWithResponse performs a GET /install.sh (the `InstallLinuxPlayerScript` operationId) request.
 	//
@@ -89879,8 +89933,8 @@ func (c *ClientWithResponses) InstallAirPlayScriptWithResponse(ctx context.Conte
 // Public. Download the Tilecast Edge bootstrap with this installation's Server URL.
 //
 // Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) InstallEdgeScriptWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*InstallEdgeScriptResponse, error) {
-	rsp, err := c.InstallEdgeScript(ctx, reqEditors...)
+func (c *ClientWithResponses) InstallEdgeScriptWithResponse(ctx context.Context, params *InstallEdgeScriptParams, reqEditors ...RequestEditorFn) (*InstallEdgeScriptResponse, error) {
+	rsp, err := c.InstallEdgeScript(ctx, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
