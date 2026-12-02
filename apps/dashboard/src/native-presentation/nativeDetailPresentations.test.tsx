@@ -415,7 +415,7 @@ describe("playlist creation presentation", () => {
         expect.objectContaining({ presentationId: "p-1", dismissible: false }),
       ),
     );
-    await act(async () => finish({ id: "playlist-1" } as never));
+    await act(() => finish({ id: "playlist-1" } as never));
     await waitFor(() =>
       expect(host.ofType("presentation/navigate")).toEqual([
         { presentationId: "p-1", path: "/playlists/playlist-1" },
@@ -482,13 +482,11 @@ describe("playlist details as a native presentation", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     await userEvent.type(name, " updated");
     await waitFor(() =>
-      expect(host.ofType("presentation/update")).toContainEqual(
-        expect.objectContaining({
-          presentationId: "p-1",
-          dismissible: false,
-          header: expect.objectContaining({ navigation: "back" }),
-        }),
-      ),
+      expect(host.ofType("presentation/update").at(-1)).toMatchObject({
+        presentationId: "p-1",
+        dismissible: false,
+        header: { navigation: "back" },
+      }),
     );
     host.deliver("presentation/action", {
       presentationId: "p-1",
@@ -618,7 +616,7 @@ describe("screen workflows as native presentations", () => {
       actionId: "back",
     });
     expect(host.ofType("presentation/close")).toHaveLength(0);
-    await act(async () => finish(group));
+    await act(() => finish(group));
     await waitFor(() =>
       expect(host.ofType("presentation/close")).toEqual([
         { presentationId: "p-1" },
@@ -742,7 +740,7 @@ describe("native playlist item and history", () => {
       actionId: "back",
     });
     expect(host.ofType("presentation/close")).toHaveLength(0);
-    await act(async () =>
+    await act(() =>
       finish({ ...playlist, items: [{ ...item, usePlayerDefaults: true }] }),
     );
     await waitFor(() =>
