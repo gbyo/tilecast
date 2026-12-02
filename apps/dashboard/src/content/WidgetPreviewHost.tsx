@@ -251,7 +251,7 @@ export function WidgetPreviewHost({
               height: `${frame.height * scale}px`,
               overflow: "hidden",
               position: "relative",
-              background,
+              backgroundColor: background,
             }
           : fit === "fill"
             ? {
@@ -259,7 +259,7 @@ export function WidgetPreviewHost({
                 aspectRatio: `${frame.width} / ${frame.height}`,
                 overflow: "hidden",
                 position: "relative",
-                background,
+                backgroundColor: background,
               }
             : {
                 width: `${frame.width}px`,
@@ -267,7 +267,7 @@ export function WidgetPreviewHost({
                 aspectRatio: `${frame.width} / ${frame.height}`,
                 overflow: "hidden",
                 position: "relative",
-                background,
+                backgroundColor: background,
               }
       }
     >

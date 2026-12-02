@@ -7,6 +7,7 @@ import {
   WorkflowTitle,
 } from "@/native-presentation/WorkflowDialog";
 import { useOpenNativeWorkflow } from "@/native-presentation/openNativePresentation";
+import { newUuid } from "../lib/uuid";
 import { contentKeys, contentQueries } from "../data/content";
 
 import { formatDurationClock } from "../lib/formatDuration";
@@ -408,7 +409,7 @@ export function ContentPage() {
       ) as SavedUpload[];
       return saved.map((item) => ({
         ...item,
-        localId: item.sessionId ?? crypto.randomUUID(),
+        localId: item.sessionId ?? newUuid(),
         state: "failed",
         error: t("media.upload.resumePrompt"),
       }));
@@ -570,7 +571,7 @@ export function ContentPage() {
     );
 
   const uploadFile = async (file: File, resume?: QueueItem) => {
-    const localId = resume?.localId ?? crypto.randomUUID();
+    const localId = resume?.localId ?? newUuid();
     if (
       resume &&
       (file.name !== resume.filename || file.size !== resume.sizeBytes)
@@ -1996,7 +1997,9 @@ export function ManageOrganizationDialog({
       <WorkflowContent className="max-h-[85dvh] overflow-y-auto">
         <WorkflowHeader>
           <WorkflowTitle>{t("media.manage.title")}</WorkflowTitle>
-          <WorkflowDescription>{t("media.manage.description")}</WorkflowDescription>
+          <WorkflowDescription>
+            {t("media.manage.description")}
+          </WorkflowDescription>
         </WorkflowHeader>
         <div className="grid gap-5">
           {sections.map((section) => (
@@ -2182,25 +2185,19 @@ export function ContentOrganizer({
               aria-label={t("media.organize.sectionLabel")}
             >
               {permissions.createFolders && (
-                <DropdownMenuItem
-                  onClick={() => createOrganizer("folder")}
-                >
+                <DropdownMenuItem onClick={() => createOrganizer("folder")}>
                   <FolderPlus size={15} aria-hidden="true" />{" "}
                   {t("media.organizer.folderTitle")}
                 </DropdownMenuItem>
               )}
               {permissions.createCollections && (
-                <DropdownMenuItem
-                  onClick={() => createOrganizer("collection")}
-                >
+                <DropdownMenuItem onClick={() => createOrganizer("collection")}>
                   <Library size={15} aria-hidden="true" />{" "}
                   {t("media.organizer.collectionTitle")}
                 </DropdownMenuItem>
               )}
               {permissions.createTags && (
-                <DropdownMenuItem
-                  onClick={() => createOrganizer("tag")}
-                >
+                <DropdownMenuItem onClick={() => createOrganizer("tag")}>
                   <Tags size={15} aria-hidden="true" />{" "}
                   {t("media.organizer.tagTitle")}
                 </DropdownMenuItem>
@@ -2679,10 +2676,10 @@ export function useMediaAssetDetails({
   const queryClient = useQueryClient();
   const [name, setName] = useState(asset.name);
   const [description, setDescription] = useState(asset.description);
-  const [availableFrom, setAvailableFrom] = useState(
+  const [availableFrom, setAvailableFrom] = useState(() =>
     rfc3339ToLocalDateTime(asset.availableFrom),
   );
-  const [expiresAt, setExpiresAt] = useState(
+  const [expiresAt, setExpiresAt] = useState(() =>
     rfc3339ToLocalDateTime(asset.expiresAt),
   );
   const mutation = useMutation({

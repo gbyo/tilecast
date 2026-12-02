@@ -144,15 +144,6 @@ export default defineConfig({
           },
         },
         { tag: "script", content: syncTokenTheme },
-        {
-          tag: "script",
-          attrs: { type: "text/javascript" },
-          content: `if (!/^\\/setup\\/?$/.test(location.pathname)) (function(c,l,a,r,i,t,y){
-    c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-    t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-    y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-})(window, document, "clarity", "script", "ysr2mieho2");`,
-        },
       ],
       // The sidebar is a curated task map, not a table of contents. Each
       // group lists a section hub first, then a few direct links. Deeper
