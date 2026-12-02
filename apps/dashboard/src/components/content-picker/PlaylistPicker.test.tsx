@@ -99,7 +99,7 @@ describe("PlaylistPicker", () => {
     picker(confirm, true);
     const user = userEvent.setup();
 
-    await screen.findByRole("button", { name: /Retry/ });
+    await screen.findByRole("button", { name: "Try again" });
     await user.click(await screen.findByRole("button", { name: /Lobby loop/ }));
     await user.click(screen.getByRole("button", { name: "Add playlist" }));
     expect(confirm).toHaveBeenCalledWith({ kind: "playlist", playlist: items[0] });
@@ -113,7 +113,7 @@ describe("PlaylistPicker", () => {
     picker(confirm, true);
     const user = userEvent.setup();
 
-    await screen.findByRole("button", { name: /Retry/ });
+    await screen.findByRole("button", { name: "Try again" });
     await user.click(await screen.findByRole("button", { name: /Hero wall/ }));
     await user.click(screen.getByRole("button", { name: "Add playlist" }));
     expect(confirm).toHaveBeenCalledWith({ kind: "layout", layout: hero });
