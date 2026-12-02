@@ -259,6 +259,53 @@ async fn desktop_updates_wait_for_a_session_and_switch_through_the_listener() {
 
 #[tokio::test]
 async fn missing_desktop_profile_keeps_daemon_running_until_rollback_can_resume() {
+    for (reboot, reason) in [(false, "confirmation_timeout"), (true, "rebooted_while_provisional")] {
+        let root = tempfile::tempdir().unwrap();
+        if std::fs::metadata(root.path()).unwrap().uid() != 0 {
+            return;
+        }
+        let world = World::with_profile(root, true);
+        let candidate = world.candidate_with("0.2.0", None, |tree| write_desktop_units(tree, "0.2.0"));
+        world.stage(&candidate).await.unwrap();
+        let error = world.updater(Some(CrashPoint::AfterProvisionalSaved)).activate("0.2.0").await.unwrap_err();
+        assert!(matches!(error, UpdateError::Crashed(CrashPoint::AfterProvisionalSaved)));
+        let profile = world.layout.desktop_config.clone();
+        let saved = profile.with_extension("saved");
+        std::fs::rename(&profile, &saved).unwrap();
+        if reboot {
+            world.host.power_loss();
+        } else {
+            world.host.advance(TIMING.provisional);
+        }
+        let updater = world.updater(None);
+        for _ in 0..2 {
+            assert_eq!(updater.guard().await.unwrap_err().reason_code(), "desktop_profile_invalid");
+            let pending = world.store.load().unwrap().unwrap();
+            assert_eq!(pending.phase, Phase::RollbackIntent);
+            assert_eq!(pending.reason.as_deref(), Some(reason));
+            assert_eq!(current_version(&world.layout).as_deref(), Some("0.2.0"));
+            assert!(world.host.is_active(EDGE_DAEMON) && world.host.is_active(EDGE_WEB));
+            assert!(!world.host.is_active(DESKTOP_SOCKET));
+            assert!(!world.host.is_active(EDGE_RENDERER));
+            assert!(!profile.exists());
+            assert!(world.host.with(|s| s.guard_armed_for.is_some()));
+        }
+        std::fs::rename(saved, profile).unwrap();
+        let rolled_back = updater.guard().await.unwrap().unwrap();
+        assert_eq!(rolled_back.phase, Phase::RolledBack);
+        assert_eq!(rolled_back.reason.as_deref(), Some(reason));
+        assert_eq!(current_version(&world.layout).as_deref(), Some("0.1.0"));
+        assert_eq!(world.units_version(), "0.1.0");
+        assert!(world.host.is_active(EDGE_DAEMON) && world.host.is_active(EDGE_WEB));
+        assert!(world.host.is_active(DESKTOP_SOCKET));
+        assert!(!world.host.is_active(EDGE_RENDERER));
+        assert!(world.store.load().unwrap().is_none());
+        assert!(world.host.with(|s| s.guard_armed_for.is_none()));
+    }
+}
+
+#[tokio::test]
+async fn failed_desktop_rollback_file_write_keeps_management_running_until_retry() {
     let root = tempfile::tempdir().unwrap();
     if std::fs::metadata(root.path()).unwrap().uid() != 0 {
         return;
@@ -268,18 +315,35 @@ async fn missing_desktop_profile_keeps_daemon_running_until_rollback_can_resume(
     world.stage(&candidate).await.unwrap();
     let updater = world.updater(None);
     assert_eq!(updater.activate("0.2.0").await.unwrap().phase, Phase::Provisional);
-    let profile = world.layout.desktop_config.clone();
-    let saved = profile.with_extension("saved");
-    std::fs::rename(&profile, &saved).unwrap();
-    world.host.advance(TIMING.provisional);
-    assert!(updater.guard().await.is_err());
-    assert_eq!(world.store.load().unwrap().unwrap().phase, Phase::RollbackIntent);
-    assert_eq!(current_version(&world.layout).as_deref(), Some("0.2.0"));
-    assert!(world.host.is_active(EDGE_DAEMON) && world.host.is_active(EDGE_WEB));
-    assert!(!world.host.is_active(EDGE_RENDERER));
-    std::fs::rename(saved, profile).unwrap();
-    assert_eq!(updater.guard().await.unwrap().unwrap().phase, Phase::RolledBack);
+    // The directory prevents the atomic writer from creating its temporary
+    // file, even when the test runs as root.
+    let blocked = world.layout.unit_dir.join(".tilecast-edge.service.tmp");
+    std::fs::create_dir(&blocked).unwrap();
+
+    assert_eq!(updater.rollback("operator_requested").await.unwrap_err().reason_code(), "release_io_error");
+    for _ in 0..2 {
+        let pending = world.store.load().unwrap().unwrap();
+        assert_eq!(pending.phase, Phase::RollbackIntent);
+        assert_eq!(pending.reason.as_deref(), Some("operator_requested"));
+        assert_eq!(current_version(&world.layout).as_deref(), Some("0.2.0"));
+        assert!(world.host.is_active(EDGE_DAEMON) && world.host.is_active(EDGE_WEB));
+        assert!(!world.host.is_active(DESKTOP_SOCKET));
+        assert!(!world.host.is_active(EDGE_RENDERER));
+        assert!(world.host.with(|s| s.guard_armed_for.is_some()));
+        assert_eq!(updater.guard().await.unwrap_err().reason_code(), "release_io_error");
+    }
+
+    std::fs::remove_dir(&blocked).unwrap();
+    let rolled_back = updater.guard().await.unwrap().unwrap();
+    assert_eq!(rolled_back.phase, Phase::RolledBack);
+    assert_eq!(rolled_back.reason.as_deref(), Some("operator_requested"));
     assert_eq!(current_version(&world.layout).as_deref(), Some("0.1.0"));
+    assert_eq!(world.units_version(), "0.1.0");
+    assert!(world.host.is_active(EDGE_DAEMON) && world.host.is_active(EDGE_WEB));
+    assert!(world.host.is_active(DESKTOP_SOCKET));
+    assert!(!world.host.is_active(EDGE_RENDERER));
+    assert!(world.store.load().unwrap().is_none());
+    assert!(world.host.with(|s| s.guard_armed_for.is_none()));
 }
 
 #[tokio::test]

@@ -832,7 +832,10 @@ impl<'a, H: UpdateHost> Updater<'a, H> {
                 let renderer_entry = match self.renderer_entry_unit() {
                     Ok(unit) => unit,
                     Err(_) => {
-                        self.rollback_transaction(&mut transaction, "desktop_profile_invalid", Watch::No).await?;
+                        // Preserve the mandatory reboot or deadline reason even
+                        // when the installed profile cannot be read.
+                        let reason = self.expired(&transaction).unwrap_or("desktop_profile_invalid");
+                        self.rollback_transaction(&mut transaction, reason, Watch::No).await?;
                         return Ok(Some(transaction));
                     }
                 };
