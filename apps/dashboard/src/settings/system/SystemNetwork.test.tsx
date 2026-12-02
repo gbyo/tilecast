@@ -364,8 +364,11 @@ describe("SystemNetwork", () => {
       ).toBe(true),
     );
     expect(
-      await screen.findByRole("link", { name: "Open new address" }),
-    ).toHaveAttribute("href", "https://signage.example.org/settings/system/network");
+      await screen.findByRole("link", { name: "Open the new address" }),
+    ).toHaveAttribute(
+      "href",
+      "https://signage.example.org/settings/system/network",
+    );
     const change = requests.find((request) =>
       request.path.endsWith("/network/changes"),
     );
