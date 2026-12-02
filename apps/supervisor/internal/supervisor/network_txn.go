@@ -773,11 +773,12 @@ func (s *Supervisor) checkRoute(ctx context.Context, name string, request Identi
 
 // certificate measures the certificate of the Studio origin, at most once
 // every five minutes.
-func (s *Supervisor) certificate(ctx context.Context, network deployment.Network) *CertificateStatus {
+func (s *Supervisor) certificate(ctx context.Context, network deployment.Network, generation uint64) *CertificateStatus {
 	s.networkMu.Lock()
 	cached := s.certCache
+	cachedGeneration := s.certCacheGeneration
 	s.networkMu.Unlock()
-	if cached != nil && cached.Hostname == network.Remote.Hostname && time.Since(cached.CheckedAt) < 5*time.Minute {
+	if cached != nil && cachedGeneration == generation && cached.Hostname == network.Remote.Hostname && time.Since(cached.CheckedAt) < 5*time.Minute {
 		copy := *cached
 		return &copy
 	}
@@ -808,6 +809,7 @@ func (s *Supervisor) certificate(ctx context.Context, network deployment.Network
 	}
 	s.networkMu.Lock()
 	s.certCache = status
+	s.certCacheGeneration = generation
 	s.networkMu.Unlock()
 	copy := *status
 	return &copy
