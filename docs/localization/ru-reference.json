@@ -782,7 +782,7 @@
   "From name": "Имя отправителя",
   "From state": "Из состояния",
   "Full": "Полный",
-  "Full backups include the database, media files, thumbnails, and variants. Player update artifacts are excluded. Keep copies of directly uploaded releases.": "Полные копии включают базу данных, медиафайлы, миниатюры и варианты. Файлы обновлений плееров не включаются. Храните копии версий, загруженных вручную.",
+  "Regular backups include the database, media files, thumbnails, and variants, but omit Player update files. Provider releases can be downloaded again. Before restoring, keep the original Player file, manifest, and signature for direct uploads; you must upload them again if missing. Pre-restore backups also preserve verified direct uploads.": "Обычные резервные копии включают базу данных, медиафайлы, миниатюры и варианты, но не файлы обновлений плееров. Версии от поставщика можно скачать повторно. Перед восстановлением сохраните исходный файл плеера, манифест и подпись для версий, загруженных вручную: при их отсутствии потребуется повторная загрузка. Копии перед восстановлением также сохраняют проверенные файлы, загруженные вручную.",
   "Full HD landscape": "Full HD, альбомный",
   "Full HD portrait": "Full HD, портретный",
   "Fullscreen public website content. Duration is configured in the playlist.": "Публичный веб-сайт во весь экран. Длительность настраивается в плейлисте.",
