@@ -308,7 +308,7 @@ func preflightOnly(checks []NetworkCheck) []NetworkCheck {
 }
 
 func (s *Supervisor) awaitConfirmation(ctx context.Context, report *jobs.Reporter, record *transactionRecord) error {
-	deadline := time.Now().UTC().Add(s.confirmWindow).Truncate(time.Second)
+	deadline := time.Now().UTC().Add(s.confirmWindow)
 	if record.View.Deadline != nil {
 		deadline = *record.View.Deadline
 	}
