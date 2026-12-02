@@ -125,6 +125,9 @@ describe("network setup model", () => {
     expect(proxyExample("nginx", "signage.example.org", "http://:8080")).toBe(
       "",
     );
+    expect(
+      proxyExample("caddy", "signage.example.org", "http://192.168.1.10:65536"),
+    ).toBe("");
   });
   it("maps each setup to typed settings", () => {
     const local = initialState(view(), report);
