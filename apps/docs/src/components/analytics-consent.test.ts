@@ -55,7 +55,12 @@ test("regional defaults never override a denial or privacy signal", () => {
 test("country detection accepts a single well-formed country field", () => {
   assert.equal(countryFromTrace("h=tilecast.org\nloc=US\n"), "US");
   assert.equal(countryFromTrace("loc=GB\r\n"), "GB");
-  for (const value of ["", "loc=usa", "loc=US\nloc=DE", "<html>loc=US</html>"]) {
+  for (const value of [
+    "",
+    "loc=usa",
+    "loc=US\nloc=DE",
+    "<html>loc=US</html>",
+  ]) {
     assert.equal(countryFromTrace(value), null);
   }
 });
