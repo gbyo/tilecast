@@ -53,10 +53,124 @@ function installCommands(base: string, migrate: boolean) {
   }
 }
 
-function EdgeInstallInstructions({ screen }: { screen?: ReportedPlayer }) {
+function EdgeReleaseAvailability({
+  matches,
+  supportedArch,
+  pending,
+  failed,
+  onRetry,
+}: {
+  matches?: { architecture: string; versionName: string }[];
+  supportedArch: boolean;
+  pending: boolean;
+  failed: boolean;
+  onRetry: () => void;
+}) {
   const { t } = useTranslation(["screens", "common"]);
   const { can } = useCapabilities();
   const native = useNativePresentation();
+  return (
+    <div aria-live="polite" className="space-y-2">
+      {pending && <p>{t("edgeInstall.loading")}</p>}
+      {failed && (
+        <div className="flex flex-wrap items-center gap-2">
+          <p>{t("edgeInstall.error")}</p>
+          <Button type="button" size="sm" variant="outline" onClick={onRetry}>
+            {t("common:actions.retry")}
+          </Button>
+        </div>
+      )}
+      {matches &&
+        supportedArch &&
+        (matches.length > 0 ? (
+          <p>
+            {t("edgeInstall.available", {
+              releases: matches
+                .map(
+                  (release) => `${release.architecture} · ${release.versionName}`,
+                )
+                .join(", "),
+            })}
+          </p>
+        ) : (
+          <div className="space-y-1">
+            <p>{t("edgeInstall.noRelease")}</p>
+            {can("player.releases") ? (
+              <Link
+                to={releaseLibrary}
+                className="text-primary underline underline-offset-2"
+                onClick={(event) => {
+                  if (!native) return;
+                  event.preventDefault();
+                  native.navigate(releaseLibrary);
+                }}
+              >
+                {t("edgeInstall.releaseLibrary")}
+              </Link>
+            ) : (
+              <p className="text-muted-foreground">
+                {t("edgeInstall.askAdministrator")}
+              </p>
+            )}
+          </div>
+        ))}
+    </div>
+  );
+}
+
+function EdgeInstallCommandList({
+  commands,
+  migrate,
+}: {
+  commands: string[];
+  migrate: boolean;
+}) {
+  const { t } = useTranslation(["screens", "common"]);
+  return commands.length > 0 ? (
+    <div className="space-y-2">
+      <p className="text-muted-foreground">
+        {t(migrate ? "edgeInstall.runMigration" : "edgeInstall.runInstall")}
+      </p>
+      {commands.length === 2 && <p>{t("edgeInstall.inspectHttp")}</p>}
+      {commands.map((command) => (
+        <div
+          key={command}
+          className="flex min-w-0 flex-wrap items-center gap-2"
+        >
+          <pre className="max-w-full min-w-0 flex-1 basis-56 overflow-auto rounded-md bg-muted px-2 py-1.5 text-xs">
+            <code>{command}</code>
+          </pre>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            aria-label={t("edgeInstall.copyCommand")}
+            onClick={() =>
+              void copyText(command, {
+                success: t("common:clipboard.copied", {
+                  label: t("edgeInstall.command"),
+                }),
+                failure: t("common:clipboard.copyFailed", {
+                  label: t("edgeInstall.command"),
+                }),
+              })
+            }
+          >
+            {t("edgeInstall.copyCommand")}
+          </Button>
+        </div>
+      ))}
+      <p className="text-muted-foreground">
+        {t(migrate ? "edgeInstall.settlement" : "edgeInstall.pairNext")}
+      </p>
+    </div>
+  ) : (
+    <p>{t("edgeInstall.invalidUrl")}</p>
+  );
+}
+
+function EdgeInstallInstructions({ screen }: { screen?: ReportedPlayer }) {
+  const { t } = useTranslation(["screens", "common"]);
   const availability = useQuery({
     queryKey: ["edge-install-availability"],
     queryFn: api.edgeInstallAvailability,
@@ -93,101 +207,15 @@ function EdgeInstallInstructions({ screen }: { screen?: ReportedPlayer }) {
           </p>
         </div>
       )}
-      <div aria-live="polite" className="space-y-2">
-        {availability.isPending && <p>{t("edgeInstall.loading")}</p>}
-        {availability.isError && (
-          <div className="flex flex-wrap items-center gap-2">
-            <p>{t("edgeInstall.error")}</p>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => void availability.refetch()}
-            >
-              {t("common:actions.retry")}
-            </Button>
-          </div>
-        )}
-        {matches &&
-          supportedArch &&
-          (matches.length > 0 ? (
-            <p>
-              {t("edgeInstall.available", {
-                releases: matches
-                  .map(
-                    (release) =>
-                      `${release.architecture} · ${release.versionName}`,
-                  )
-                  .join(", "),
-              })}
-            </p>
-          ) : (
-            <div className="space-y-1">
-              <p>{t("edgeInstall.noRelease")}</p>
-              {can("player.releases") ? (
-                <Link
-                  to={releaseLibrary}
-                  className="text-primary underline underline-offset-2"
-                  onClick={(event) => {
-                    if (!native) return;
-                    event.preventDefault();
-                    native.navigate(releaseLibrary);
-                  }}
-                >
-                  {t("edgeInstall.releaseLibrary")}
-                </Link>
-              ) : (
-                <p className="text-muted-foreground">
-                  {t("edgeInstall.askAdministrator")}
-                </p>
-              )}
-            </div>
-          ))}
-      </div>
+      <EdgeReleaseAvailability
+        matches={matches}
+        supportedArch={supportedArch}
+        pending={availability.isPending}
+        failed={availability.isError}
+        onRetry={() => void availability.refetch()}
+      />
       {matches?.length ? (
-        commands.length > 0 ? (
-          <div className="space-y-2">
-            <p className="text-muted-foreground">
-              {t(
-                screen ? "edgeInstall.runMigration" : "edgeInstall.runInstall",
-              )}
-            </p>
-            {commands.length === 2 && <p>{t("edgeInstall.inspectHttp")}</p>}
-            {commands.map((command) => (
-              <div
-                key={command}
-                className="flex min-w-0 flex-wrap items-center gap-2"
-              >
-                <pre className="max-w-full min-w-0 flex-1 basis-56 overflow-auto rounded-md bg-muted px-2 py-1.5 text-xs">
-                  <code>{command}</code>
-                </pre>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  aria-label={t("edgeInstall.copyCommand")}
-                  onClick={() =>
-                    void copyText(command, {
-                      success: t("common:clipboard.copied", {
-                        label: t("edgeInstall.command"),
-                      }),
-                      failure: t("common:clipboard.copyFailed", {
-                        label: t("edgeInstall.command"),
-                      }),
-                    })
-                  }
-                >
-                  {t("edgeInstall.copyCommand")}
-                </Button>
-              </div>
-            ))}
-            <p className="text-muted-foreground">
-              {t(screen ? "edgeInstall.settlement" : "edgeInstall.pairNext")}
-            </p>
-          </div>
-        ) : (
-          <p>{t("edgeInstall.invalidUrl")}</p>
-        )
+        <EdgeInstallCommandList commands={commands} migrate={!!screen} />
       ) : null}
       <a
         className="inline-block text-primary underline underline-offset-2"
