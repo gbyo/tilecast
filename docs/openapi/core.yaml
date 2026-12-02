@@ -158,13 +158,21 @@ paths:
       operationId: installableEdgeAsset
       description: >-
         Public. Download an asset of one cached, verified Stable Edge release.
-        The envelope is returned as the exact signed bytes. The archive accepts byte ranges.
+        The envelope is returned as the exact signed JSON bytes; verify the signature against the raw response, not a re-encoded object. The archive accepts byte ranges.
+      parameters:
+        - in: header
+          name: Range
+          required: false
+          description: HTTP byte range for the archive only. Ignored for the signed envelope and signature.
+          schema: { type: string }
       responses:
         "200":
           description: Signed envelope, its Base64 Ed25519 signature, or its archive
           content:
             application/json:
-              schema: { type: string, format: binary }
+              schema:
+                type: object
+                additionalProperties: true
             text/plain:
               schema: { type: string }
             application/zstd:

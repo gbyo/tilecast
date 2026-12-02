@@ -36,6 +36,9 @@ type installableEdgeReleaseData struct {
 
 func (s *server) installableEdgeRelease(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox; frame-ancestors 'none'")
 	architecture := chi.URLParam(r, "architecture")
 	if !updates.EnvelopeArchitectures[architecture] {
 		writeError(w, http.StatusBadRequest, "edge_install_architecture_invalid", "Choose x86_64 or aarch64.")
@@ -58,6 +61,8 @@ func (s *server) installableEdgeRelease(w http.ResponseWriter, r *http.Request) 
 
 func (s *server) installableEdgeAsset(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox; frame-ancestors 'none'")
 	id, ok := urlUUID(w, r, "releaseId")
 	if !ok {
 		return
