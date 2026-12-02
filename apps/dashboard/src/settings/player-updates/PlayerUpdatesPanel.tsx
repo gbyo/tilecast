@@ -23,6 +23,7 @@ import {
 import {
   presentationPath,
   useOpenNativePresentation,
+  useOpenNativeWorkflow,
 } from "../../native-presentation/openNativePresentation";
 import { Alert, AlertDescription } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
@@ -90,6 +91,37 @@ function PlayerUpdatesWorkspace({
   const [upload, setUpload] = useState(false);
   const [deploymentId, setDeploymentId] = useState<string>();
   const openNative = useOpenNativePresentation();
+  const openNativeWorkflow = useOpenNativeWorkflow();
+  const openDeploy = (releaseId?: string) => {
+    openNativeWorkflow(
+      {
+        path: presentationPath("player-deploy", family, ...(releaseId ? [releaseId] : [])),
+        title: t("updates.panel.deployAction"),
+        size: "full",
+      },
+      () => setDraft({ releaseId }),
+    );
+  };
+  const openSource = () => {
+    openNativeWorkflow(
+      {
+        path: presentationPath("player-release-source"),
+        title: t("updates.console.configureSource"),
+        size: "compact",
+      },
+      () => setSource(true),
+    );
+  };
+  const openUpload = () => {
+    openNativeWorkflow(
+      {
+        path: presentationPath("player-release-upload", family),
+        title: t("updates.panel.uploadTitle", { platform: familyLabel(family, t) }),
+        size: "full",
+      },
+      () => setUpload(true),
+    );
+  };
   const releases = useQuery({
     queryKey: ["player-releases"],
     queryFn: api.playerReleases,
@@ -178,10 +210,10 @@ function PlayerUpdatesWorkspace({
             owner={owner}
             inventoryReady={!!screens.data && !!groups.data}
             syncPending={sync.isPending}
-            onDeploy={() => setDraft({})}
+            onDeploy={() => openDeploy()}
             onSync={() => sync.mutate()}
-            onUpload={() => setUpload(true)}
-            onConfigure={() => setSource(true)}
+            onUpload={openUpload}
+            onConfigure={openSource}
           />
         }
         familySwitch={
@@ -208,8 +240,8 @@ function PlayerUpdatesWorkspace({
         onOpenDeployment={(item) =>
           void showDeployment(item.id, item.versionName)
         }
-        onDeploy={(id) => setDraft({ releaseId: id })}
-        onConfigure={() => setSource(true)}
+        onDeploy={openDeploy}
+        onConfigure={openSource}
       />
       <PlayerUpdateOverlays
         draft={draft}

@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { api } from "@/api/client";
@@ -25,6 +26,12 @@ import { DisplayGroupDialog } from "@/screens/groups/DisplayGroupDialog";
 import { canManageGroups, groupPath } from "@/screens/groups/displayGroupModel";
 import { GoogleFontDialog } from "@/settings/fonts/GoogleFontDialog";
 import { UploadFontDialog } from "@/settings/fonts/UploadFontDialog";
+import { screenQueries } from "@/data/screens";
+import { releaseUpdateTab, type UpdateFamilyTab } from "@/playerPlatform";
+import { DeployUpdateSheet } from "@/settings/player-updates/DeployUpdateSheet";
+import { ReleaseSourceDialog } from "@/settings/player-updates/ReleaseSourceDialog";
+import { ReleaseUploadDialog } from "@/settings/player-updates/ReleaseUploadDialog";
+import { UpdateDeploymentBody } from "@/settings/UpdateDeploymentPresentation";
 import { useNativePresentation } from "./presentationContext";
 
 function Unavailable() {
@@ -260,6 +267,88 @@ export function RolePresentation() {
       csrf={auth.status?.csrfToken ?? ""}
       onClose={() => presentation?.close()}
       onSaved={() => presentation?.close()}
+    />
+  );
+}
+
+function validFamily(family: string | undefined): family is UpdateFamilyTab {
+  return family === "android" || family === "linux" || family === "edge" || family === "windows";
+}
+
+export function DeployPlayerUpdatePresentation() {
+  const { family, releaseId } = useParams();
+  const auth = useAuth();
+  const presentation = useNativePresentation();
+  const manageable = hasCapability(auth.status, "screen.manage");
+  const enabled = manageable && validFamily(family);
+  const [deploymentId, setDeploymentId] = useState<string>();
+  const releases = useQuery({
+    queryKey: ["player-releases"],
+    queryFn: api.playerReleases,
+    enabled,
+    refetchInterval: 10000,
+  });
+  const screens = useQuery({ ...screenQueries.list(), enabled, refetchInterval: 10000 });
+  const groups = useQuery({
+    queryKey: ["screen-groups"],
+    queryFn: () => api.screenGroups(),
+    enabled,
+  });
+  if (!enabled) return <Unavailable />;
+  const error = releases.error ?? screens.error ?? groups.error;
+  if (error) return <LoadError error={error} />;
+  if (!releases.data || !screens.data || !groups.data) return <Loading />;
+  if (deploymentId) {
+    return (
+      <UpdateDeploymentBody
+        deploymentId={deploymentId}
+        screens={screens.data.items}
+        manageable={manageable}
+      />
+    );
+  }
+  return (
+    <DeployUpdateSheet
+      embedded
+      releases={releases.data.items.filter((release) => releaseUpdateTab(release) === family)}
+      screens={screens.data.items}
+      groups={groups.data.items}
+      preselected={releaseId}
+      onClose={() => presentation?.close()}
+      onCreated={setDeploymentId}
+    />
+  );
+}
+
+export function ReleaseSourcePresentation() {
+  const auth = useAuth();
+  const presentation = useNativePresentation();
+  const close = useCallback(() => presentation?.close(), [presentation]);
+  const owner = hasCapability(auth.status, "player.releases");
+  const releases = useQuery({
+    queryKey: ["player-releases"],
+    queryFn: api.playerReleases,
+    enabled: owner,
+  });
+  if (!owner) return <Unavailable />;
+  if (releases.error) return <LoadError error={releases.error} />;
+  if (!releases.data) return <Loading />;
+  return <ReleaseSourceDialog embedded github={releases.data.githubAuth} onClose={close} />;
+}
+
+export function ReleaseUploadPresentation() {
+  const { family } = useParams();
+  const auth = useAuth();
+  const presentation = useNativePresentation();
+  if (!hasCapability(auth.status, "player.releases") || !validFamily(family)) {
+    return <Unavailable />;
+  }
+  return (
+    <ReleaseUploadDialog
+      embedded
+      family={family}
+      onClose={() => presentation?.close()}
+      onImported={() => presentation?.navigate(`/settings/player/updates?view=releases&platform=${family}`)}
     />
   );
 }

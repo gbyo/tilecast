@@ -35,12 +35,15 @@ import { UpdateDeploymentPresentation } from "./settings/UpdateDeploymentPresent
 import { MediaAssetPresentation } from "./pages/MediaAssetPresentation";
 import {
   AddRepositoryPresentation,
+  DeployPlayerUpdatePresentation,
   DisplayGroupPresentation,
   FontPresentation,
   MediaOrganizerCreatePresentation,
   MediaOrganizerManagePresentation,
   PlaylistCreatePresentation,
   RolePresentation,
+  ReleaseSourcePresentation,
+  ReleaseUploadPresentation,
 } from "./native-presentation/WorkflowPresentations";
 import { PlaylistPreviewPage } from "./pages/PlaylistPreviewPage";
 import { SchedulesPage, ScheduleEditorPage } from "./pages/SchedulesPage";
@@ -126,6 +129,9 @@ const presentationRoutes: RouteObject[] = [
   { path: "media-organizer-create/:kind", element: <MediaOrganizerCreatePresentation /> },
   { path: "media-organizer-manage", element: <MediaOrganizerManagePresentation /> },
   { path: "role/:mode/:key?", element: <RolePresentation /> },
+  { path: "player-deploy/:family/:releaseId?", element: <DeployPlayerUpdatePresentation /> },
+  { path: "player-release-source", element: <ReleaseSourcePresentation /> },
+  { path: "player-release-upload/:family", element: <ReleaseUploadPresentation /> },
   {
     path: "update-deployment/:id",
     element: <UpdateDeploymentPresentation />,
