@@ -2454,6 +2454,10 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 			return Manifest{}, "", err
 		}
 	}
+	// Clock samples must describe response time, not the start of the
+	// potentially expensive database and content projection above. Keep now
+	// as the consistent scheduling snapshot, but sample again for the Player.
+	manifest.ServerTime = time.Now().UTC()
 	encoded, encodeErr := json.Marshal(manifest)
 	if encodeErr != nil {
 		return Manifest{}, "", encodeErr
