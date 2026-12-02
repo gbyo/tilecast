@@ -573,6 +573,21 @@ pub struct RendererProgress {
     pub zone_id: Option<SafeText<160>>,
 }
 
+/// A native output observation for the renderer's current activation.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RendererOutput {
+    pub activation: ActivationRef,
+    pub state: RendererOutputState,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RendererOutputState {
+    Presented,
+    Unavailable,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ItemError {
@@ -840,6 +855,7 @@ pub enum Event {
     PresentationAccepted(PresentationAccepted),
     PresentationRejected(PresentationRejected),
     RendererProgress(RendererProgress),
+    RendererOutput(RendererOutput),
     ItemError(ItemError),
     RendererHealth(RendererHealth),
     PreviewResult(PreviewResult),
@@ -919,6 +935,7 @@ events! {
     PresentationAccepted => "presentation.accepted", ClientToDaemon, [Renderer];
     PresentationRejected => "presentation.rejected", ClientToDaemon, [Renderer];
     RendererProgress => "renderer.progress", ClientToDaemon, [Renderer];
+    RendererOutput => "renderer.output", ClientToDaemon, [Renderer];
     ItemError => "renderer.item_error", ClientToDaemon, [Renderer];
     RendererHealth => "renderer.health", ClientToDaemon, [Renderer];
     PreviewResult => "renderer.preview", ClientToDaemon, [Renderer];

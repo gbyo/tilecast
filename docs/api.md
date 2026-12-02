@@ -90,6 +90,13 @@ The AirPlay installer verifies the published checksum against its own pinned
 value before downloading and again against the archive bytes before building.
 It does not direct the signage player to GitHub or any other source-code host.
 
+## Studio player setup
+
+These authenticated, read-only endpoints are rate-limited and require the `screen.pair` capability and read scope.
+
+- `GET /api/v1/install/options` — canonical server URL and the latest available cached, verified Stable Android and Windows releases per family and architecture (requires `screen.pair`).
+- `GET /api/v1/install/native/{id}` — download an exact cached, verified Stable Android or Windows release by ID (requires `screen.pair`; no public access).
+
 ## Presentation Networks
 
 Presentation Networks are organization-level Wi-Fi definitions for supported
@@ -142,7 +149,7 @@ key and recovery implications.
 
 - `GET /api/v1/auth/status` — returns `setupRequired`, `setupCodeRequired` (only while setup is required on an installation with a setup code), `authenticated`, `passkeysAvailable`, `passkeysUnavailableReason`, and, for a valid session, the user, CSRF token, `authMethod`, and `mfaEnrollmentRequired`.
 - `POST /api/v1/auth/setup/code` — checks the setup code without consuming it or creating an account. It shares the setup code and authentication rate limits. Container installations return `setup_code_not_used`.
-- `POST /api/v1/auth/setup` — creates the single organization and first owner. Available exactly once. When `TILECAST_SETUP_CODE_FILE` is set (Tilecast Managed), the body must carry `setupCode`; a missing, wrong, or expired code answers `403` (`setup_code_required`, `setup_code_invalid`, `setup_code_expired`), and ten wrong codes in 15 minutes answer `429 setup_code_locked`.
+- `POST /api/v1/auth/setup` — creates the single organization and first owner. After setup is complete, the endpoint returns `409 setup_complete`. While setup is open and `TILECAST_SETUP_CODE_FILE` is set (Tilecast Managed), the body must carry `setupCode`. A missing, wrong, or expired code returns `403` (`setup_code_required`, `setup_code_invalid`, `setup_code_expired`). Ten wrong codes in 15 minutes return `429 setup_code_locked`.
 - `POST /api/v1/auth/login` — verifies a password. Creates a session, or returns a multi-factor challenge.
 - `POST /api/v1/auth/logout` — revokes the current session. Requires the session cookie and `X-CSRF-Token` header.
 

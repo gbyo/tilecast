@@ -172,9 +172,9 @@ def assert_legacy_restored(context):
     assert legacy_digests() == load("legacy-digests.json"), f"{context}: legacy files changed"
 
 
-def migrate(expect_code, settle=120):
+def migrate(expect_code, settle=120, backend="headless"):
     started = time.monotonic()
-    result = subprocess.run([MIGRATE, "migrate", f"--kiosk={KIOSK}", "--backend=headless",
+    result = subprocess.run([MIGRATE, "migrate", f"--kiosk={KIOSK}", f"--backend={backend}",
                              f"--settle-seconds={settle}"], capture_output=True, text=True, timeout=1800)
     print(result.stdout[-3000:])
     if result.returncode != expect_code:
@@ -332,6 +332,30 @@ def setup():
                              capture_output=True, text=True)
     assert refused.returncode != 0 and "release_file_unavailable" in refused.stderr, refused.stderr
     assert not os.path.exists("/opt/tilecast-edge/0.1.0"), "nothing installed from a tampered release"
+    # Use the same archive and envelope format as the update scenarios and the
+    # release builder. The bootstrap verifies before decoding, and this root
+    # command must independently refuse corrupted local inputs.
+    import update_e2e as updates
+
+    os.makedirs(os.path.join(updates.RELEASES, "0.1.0"), exist_ok=True)
+    archive, envelope, _ = updates.package("0.1.0", RELEASE)
+    bad_signature = os.path.join(WORK, "bad-envelope.sig")
+    with open(bad_signature, "w") as handle:
+        handle.write(base64.b64encode(bytes(64)).decode())
+    install_args = [os.path.join(RELEASE, "bin", "tilecast-edge-migrate"), "install-archive",
+                    "--archive", archive, "--envelope", envelope, "--signature"]
+    refused = run(*install_args, bad_signature, capture_output=True, text=True, check=False)
+    assert refused.returncode != 0 and "release_signature_invalid" in refused.stderr, refused.stderr
+    with open(archive, "r+b") as handle:
+        first = handle.read(1)
+        handle.seek(0)
+        handle.write(bytes([first[0] ^ 1]))
+    refused = run(*install_args, envelope + ".sig", capture_output=True, text=True, check=False)
+    assert refused.returncode != 0 and "release_archive_mismatch" in refused.stderr, refused.stderr
+    assert not os.path.exists("/opt/tilecast-edge/0.1.0"), "nothing installed from an unverified archive"
+    with open(archive, "r+b") as handle:
+        handle.write(first)
+    run(*install_args, envelope + ".sig")
     run(os.path.join(RELEASE, "bin", "tilecast-edge-migrate"), "install", "--from", RELEASE)
     assert os.readlink("/opt/tilecast-edge/current") == "0.1.0"
     assert unit_state("tilecast-edge.service")[0] == "disabled", "installed, not enabled"
@@ -359,6 +383,12 @@ def setup():
                 handle.write("[Service]\n" + dropin)
     run("systemctl", "daemon-reload")
 
+    setup_server_and_legacy(public)
+
+
+def setup_server_and_legacy(public, reuse_server=False):
+    """Create a real paired Legacy fixture, also used by the Wayland tests."""
+    environment = env()
     # A real server with a published playlist.
     cluster = os.listdir("/etc/postgresql")[0]
     hba = f"/etc/postgresql/{cluster}/main/pg_hba.conf"
@@ -369,7 +399,15 @@ def setup():
     subprocess.run(["sudo", "-u", "postgres", "createuser", "--superuser", "root"], capture_output=True)
     run("dropdb", "--if-exists", e2e.DATABASE)
     run("createdb", e2e.DATABASE)
-    run("go", "build", "-o", os.path.join(WORK, "tilecast"), "./cmd/tilecast-server", cwd=e2e.SERVER, env=environment)
+    # The Wayland lane uses an isolated container with read-only source
+    # and build mounts. Reuse the exact fixture server built by this job.
+    cached_server = "/target/migration-fixture-server"
+    if reuse_server:
+        shutil.copyfile(cached_server, os.path.join(WORK, "tilecast"))
+        os.chmod(os.path.join(WORK, "tilecast"), 0o755)
+    else:
+        run("go", "build", "-o", os.path.join(WORK, "tilecast"), "./cmd/tilecast-server", cwd=e2e.SERVER, env=environment)
+        shutil.copy2(os.path.join(WORK, "tilecast"), cached_server)
     save("server-env.json", {
         "TILECAST_DATABASE_URL": f"postgres://root@localhost:5432/{e2e.DATABASE}?sslmode=disable",
         "TILECAST_HTTP_ADDR": f"127.0.0.1:{e2e.PORT}", "TILECAST_PUBLIC_URL": e2e.BASE,
@@ -480,6 +518,36 @@ def setup():
     save("legacy-digests.json", legacy_digests())
     save("screen.json", {"screenId": screen_id, "playlistId": playlist["id"]})
     print("setup: server, paired legacy player and its user unit are running")
+
+
+def runtime_display_mask():
+    """A mask in /run must not hide an enabled display manager at DRM preflight."""
+    name = "tilecast-test-display-manager.service"
+    path = f"/usr/lib/systemd/system/{name}"
+    alias = f"{DROPINS}/display-manager.service"
+    boot_link = f"{DROPINS}/multi-user.target.wants/{name}"
+    assert not os.path.lexists(alias), "test requires a container without a display manager"
+    with open(path, "x") as handle:
+        handle.write("[Service]\nExecStart=/usr/bin/sleep infinity\n"
+                     "[Install]\nWantedBy=multi-user.target\nAlias=display-manager.service\n")
+    try:
+        run("systemctl", "daemon-reload")
+        run("systemctl", "enable", name)
+        assert os.path.islink(boot_link) and os.path.islink(alias)
+        run("systemctl", "mask", "--runtime", name)
+        assert unit_state(name) == ("masked-runtime", "inactive")
+        result, _ = migrate(expect_code=1, backend="drm")
+        assert result["phase"] == "refused", result
+        assert result["reason"] == f"display_unit_runtime_masked: {name}", result["reason"]
+        assert result.get("drmProbe") is None, "must refuse before probing DRM"
+        assert unit_state(name) == ("masked-runtime", "inactive")
+        assert os.path.islink(boot_link), "persistent boot enablement was changed"
+        assert_legacy_restored("runtime display mask")
+    finally:
+        run("systemctl", "unmask", "--runtime", name)
+        run("systemctl", "disable", name)
+        os.remove(path)
+        run("systemctl", "daemon-reload")
 
 
 def import_failure():
@@ -897,7 +965,8 @@ def accepted_reboot():
           "is healthy with a ready session, and presentation evidence is fresher than before the power loss")
 
 
-PHASES = {"preflight": preflight, "setup": setup, "import-failure": import_failure, "crash": crash,
+PHASES = {"preflight": preflight, "setup": setup, "runtime-display-mask": runtime_display_mask,
+          "import-failure": import_failure, "crash": crash,
           "start-settling": start_settling, "after-reboot": after_reboot, "accept": accept,
           "accepted-reboot": accepted_reboot}
 

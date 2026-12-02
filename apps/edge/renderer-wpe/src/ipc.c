@@ -37,6 +37,8 @@ disconnect (TcHost *host, const char *reason)
   /* host->payload is freed by the read callback, which always runs (with
    * G_IO_ERROR_CANCELLED) after cancellation. */
   host->welcomed = FALSE;
+  host->wayland_output_enabled = FALSE;
+  tc_view_reset_wayland_output (host);
   /* An encoder stream belongs to the daemon session that started it. */
   tc_live_encoder_stop_all (host);
   /* Pending page requests will never be answered by this session. */
@@ -149,6 +151,8 @@ send_hello (TcHost *host)
   json_builder_begin_array (builder);
   for (guint i = 0; features[i] != NULL; i++)
     json_builder_add_string_value (builder, features[i]);
+  if (host->wayland_presentation != NULL)
+    json_builder_add_string_value (builder, TC_WAYLAND_OUTPUT_FEATURE);
   json_builder_end_array (builder);
   json_builder_end_object (builder);
   g_autoptr (JsonNode) root = json_builder_get_root (builder);
@@ -177,6 +181,18 @@ handle_payload (TcHost *host)
   if (!host->welcomed) {
     if (g_strcmp0 (type, "welcome") == 0) {
       host->welcomed = TRUE;
+      JsonNode *features = json_object_get_member (frame, "features");
+      if (host->wayland_presentation != NULL && features != NULL && JSON_NODE_HOLDS_ARRAY (features)) {
+        JsonArray *agreed = json_node_get_array (features);
+        for (guint i = 0; i < json_array_get_length (agreed); i++) {
+          JsonNode *entry = json_array_get_element (agreed, i);
+          if (JSON_NODE_HOLDS_VALUE (entry) && json_node_get_value_type (entry) == G_TYPE_STRING
+              && g_strcmp0 (json_node_get_string (entry), TC_WAYLAND_OUTPUT_FEATURE) == 0) {
+            host->wayland_output_enabled = TRUE;
+            break;
+          }
+        }
+      }
       host->reconnect_delay_ms = 0;
       host->next_outbound_seq = 1;
       host->expected_inbound_seq = 1;

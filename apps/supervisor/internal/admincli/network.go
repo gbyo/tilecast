@@ -2,6 +2,7 @@ package admincli
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/netip"
@@ -165,6 +166,7 @@ func networkCancelCommand(opts *options) *cobra.Command {
 
 func networkResetCommand(opts *options) *cobra.Command {
 	var noWait bool
+	var loopbackOnly bool
 	var address string
 	var port int
 	command := &cobra.Command{
@@ -177,9 +179,14 @@ change is undone first. Player pairings, accounts, and content are kept.
 
 Use --address to choose a local address, for example after the host
 received a different address from DHCP. Run tilecast-admin network
-interfaces to list them.`,
+interfaces to list them. Use --loopback-only to recover even when the
+local address or hostname no longer works. Access Studio through an
+SSH tunnel to the recovery port.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			if loopbackOnly && (cmd.Flags().Changed("address") || cmd.Flags().Changed("port")) {
+				return &exitError{code: ExitUsage, err: errors.New("--loopback-only cannot be combined with --address or --port")}
+			}
 			if address != "" {
 				parsed, err := netip.ParseAddr(address)
 				if err != nil {
@@ -187,7 +194,11 @@ interfaces to list them.`,
 				}
 				address = parsed.String()
 			}
-			if err := opts.confirm(cmd, "Remote access to Studio stops. Remote Players lose their connection until remote access is set up again."); err != nil {
+			message := "Remote access to Studio stops. Remote Players lose their connection until remote access is set up again."
+			if loopbackOnly {
+				message = "All network access to Studio and Players stops. Studio remains reachable on the host recovery port."
+			}
+			if err := opts.confirm(cmd, message); err != nil {
 				return err
 			}
 			// A pending change may need a full deployment rollback before
@@ -198,7 +209,11 @@ interfaces to list them.`,
 				cancel()
 				ctx, cancel = opts.context(cmd.Context())
 			}
-			job, err := opts.client().ResetNetwork(ctx, address, port)
+			resetPort := port
+			if loopbackOnly {
+				resetPort = 0 // Keep the existing recovery port.
+			}
+			job, err := opts.client().ResetNetwork(ctx, address, resetPort, loopbackOnly)
 			cancel()
 			if err != nil {
 				return err
@@ -208,6 +223,7 @@ interfaces to list them.`,
 	}
 	command.Flags().StringVar(&address, "address", "", "local address to publish Tilecast on")
 	command.Flags().IntVar(&port, "port", 8080, "port for --address")
+	command.Flags().BoolVar(&loopbackOnly, "loopback-only", false, "disable local Player access and keep only the host recovery binding")
 	command.Flags().BoolVar(&noWait, "no-wait", false, "return after the job starts")
 	command.Flags().BoolVarP(&opts.yes, "yes", "y", false, "do not ask for confirmation")
 	return command

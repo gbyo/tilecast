@@ -11,7 +11,8 @@ use sha2::{Digest as _, Sha256};
 
 use crate::envelope::{UpdateEnvelope, VerifiedEnvelope, verify_envelope};
 use crate::manifest::{
-    MANIFEST_NAME, REQUIRED_FILES, REQUIRED_UNITS, REQUIRED_USER_UNITS, SBOM_PATH, SIGNATURE_NAME, hex, version_code,
+    DESKTOP_CONNECTOR, DESKTOP_PROBE_UNITS, DESKTOP_UNITS, MANIFEST_NAME, REQUIRED_FILES, REQUIRED_UNITS,
+    REQUIRED_USER_UNITS, SBOM_PATH, SIGNATURE_NAME, hex, version_code,
 };
 
 #[derive(Debug)]
@@ -116,6 +117,14 @@ fn write(dir: &Path, path: &str, bytes: &[u8], executable: bool) {
     std::fs::set_permissions(&target, std::fs::Permissions::from_mode(mode)).unwrap();
 }
 
+/// Adds the desktop unit set to a release fixture before rehashing and signing it.
+pub fn write_desktop_units(dir: &Path, version: &str) {
+    for path in DESKTOP_UNITS.iter().chain(DESKTOP_PROBE_UNITS) {
+        write(dir, path, format!("[Unit]\n# desktop profile {version}\n").as_bytes(), false);
+    }
+    write(dir, DESKTOP_CONNECTOR, b"test connector", true);
+}
+
 /// A manifest listing every regular file in `dir` except the manifest and
 /// its signature, as `stage-release.py` writes it.
 pub fn manifest_for(dir: &Path, version: &str) -> serde_json::Value {
@@ -184,5 +193,6 @@ pub fn layout(root: &Path) -> crate::install::Layout {
         modules_load_dir: root.join("modules-load"),
         user_unit_dir: root.join("etc-systemd-user"),
         key_override: root.join("no-key-override"),
+        desktop_config: root.join("desktop-session.conf"),
     }
 }

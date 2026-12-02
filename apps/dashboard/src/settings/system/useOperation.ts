@@ -35,7 +35,9 @@ export function useMaintenanceOperation<Input>(
     void client.invalidateQueries({ queryKey: installationKeys.status });
     void client.invalidateQueries({ queryKey: installationKeys.updates });
     void client.invalidateQueries({ queryKey: installationKeys.offsite });
-    void client.invalidateQueries({ queryKey: installationKeys.recoveryPoints });
+    void client.invalidateQueries({
+      queryKey: installationKeys.recoveryPoints,
+    });
   }, [client, finished, jobId]);
   const mutation = useMutation({
     mutationFn: (input: Input) => start(input, auth.status?.csrfToken ?? ""),
@@ -48,7 +50,9 @@ export function useMaintenanceOperation<Input>(
       void client.invalidateQueries({ queryKey: installationKeys.jobs });
       void client.invalidateQueries({ queryKey: installationKeys.updates });
       void client.invalidateQueries({ queryKey: installationKeys.offsite });
-      void client.invalidateQueries({ queryKey: installationKeys.recoveryPoints });
+      void client.invalidateQueries({
+        queryKey: installationKeys.recoveryPoints,
+      });
     },
   });
   return {

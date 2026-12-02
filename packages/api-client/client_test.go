@@ -233,3 +233,19 @@ func TestDownloadStreamsAfterReturn(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// The signature covers the exact JSON bytes, including whitespace and key order.
+func TestInstallableEdgeEnvelopeResponsePreservesSignedBytes(t *testing.T) {
+	const signed = "{\n  \"schemaVersion\": 1, \"versionName\": \"0.26.0\", \"future\": {\"field\": true}\n}\n"
+	response, err := gen.ParseInstallableEdgeAssetResponse(&http.Response{
+		StatusCode: http.StatusOK,
+		Header:     http.Header{"Content-Type": {"application/json"}},
+		Body:       io.NopCloser(strings.NewReader(signed)),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(response.Body) != signed {
+		t.Fatalf("signed envelope bytes changed: %q", response.Body)
+	}
+}

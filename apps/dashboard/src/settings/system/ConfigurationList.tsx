@@ -71,9 +71,10 @@ export function ConfigurationList({
       </Alert>
     );
   if (!query.data) return <FactListSkeleton rows={3} />;
+  const wanted = only ? new Set(only) : undefined;
   const settings = query.data.settings.filter(
     (setting) =>
-      setting.section === section && (!only || only.includes(setting.key)),
+      setting.section === section && (!wanted || wanted.has(setting.key)),
   );
 
   const display = (setting: ConfigurationSetting): string => {

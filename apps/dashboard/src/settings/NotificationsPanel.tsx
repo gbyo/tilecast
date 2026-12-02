@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trans, useTranslation } from "react-i18next";
 import { Send, Trash2 } from "lucide-react";
@@ -51,10 +51,8 @@ const allCategories = Object.keys(categoryLabelKeys) as NotificationCategory[];
 
 export function NotificationsPanel({ manageable }: { manageable: boolean }) {
   const { t } = useTranslation(["settings", "common"]);
-  const locale = useFormatLocale();
   const auth = useAuth();
   const client = useQueryClient();
-  const { can } = useCapabilities();
   const csrf = auth.status?.csrfToken ?? "";
   const status = useQuery({
     queryKey: notificationStatusKey,
@@ -65,12 +63,6 @@ export function NotificationsPanel({ manageable }: { manageable: boolean }) {
     queryFn: api.notificationWebhooks,
     enabled: manageable,
   });
-  const deliveries = useQuery({
-    queryKey: ["notification-deliveries"],
-    queryFn: () => api.notificationDeliveries(25),
-    enabled: manageable,
-  });
-
   const [newSecret, setNewSecret] = useState<string>();
   const [testResult, setTestResult] = useState<string>();
   const refresh = () => {
@@ -155,13 +147,6 @@ export function NotificationsPanel({ manageable }: { manageable: boolean }) {
   });
 
   const emailConfigured = status.data?.emailConfigured ?? false;
-  // A Managed installation configures email in System settings, not in
-  // environment variables.
-  const installation = useQuery({
-    ...installationQueries.status(),
-    enabled: can("system.manage"),
-  });
-  const managed = installation.data?.method === "managed";
 
   return (
     <>
@@ -193,39 +178,7 @@ export function NotificationsPanel({ manageable }: { manageable: boolean }) {
               {t("notifications.configured")}
             </p>
           ) : (
-            <Alert role="status">
-              <AlertDescription>
-                <strong>{t("notifications.emailUnavailable")}</strong>{" "}
-                {status.data?.emailUnavailableReason}
-                <br />
-                {managed ? (
-                  <Trans
-                    i18nKey="notifications.smtpSetupManaged"
-                    ns="settings"
-                    components={{
-                      link: (
-                        <Link
-                          className="font-medium underline underline-offset-4"
-                          to="/settings/system/email"
-                        />
-                      ),
-                    }}
-                  />
-                ) : (
-                  <Trans
-                    i18nKey="notifications.smtpSetup"
-                    ns="settings"
-                    // i18n-ignore: environment variable names are constants, not language text
-                    components={{
-                      smtpHost: <code>TILECAST_SMTP_HOST</code>, // i18n-ignore
-                      smtpPort: <code>TILECAST_SMTP_PORT</code>, // i18n-ignore
-                      smtpUsername: <code>TILECAST_SMTP_USERNAME</code>, // i18n-ignore
-                      smtpPassword: <code>TILECAST_SMTP_PASSWORD</code>, // i18n-ignore
-                    }}
-                  />
-                )}
-              </AlertDescription>
-            </Alert>
+            <EmailSetupHint reason={status.data?.emailUnavailableReason} />
           )}
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="grid gap-1">
@@ -287,71 +240,136 @@ export function NotificationsPanel({ manageable }: { manageable: boolean }) {
               onRemove={(webhook) => removeWebhook.mutate(webhook)}
             />
 
-            <section className="grid gap-3 rounded-xl border border-border p-4">
-              <header className="grid gap-1">
-                <h3 className="text-base font-semibold">
-                  {t("notifications.deliveries.title")}
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                  {t("notifications.deliveries.description")}
-                </p>
-              </header>
-              {deliveries.isLoading ? (
-                <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Spinner aria-hidden="true" />
-                  {t("notifications.loadingDeliveries")}
-                </p>
-              ) : deliveries.isError ? (
-                <NotificationsQueryError
-                  message={t("notifications.deliveriesLoadError")}
-                  onRetry={() => void deliveries.refetch()}
-                  retrying={deliveries.isFetching}
-                />
-              ) : !deliveries.data?.length ? (
-                <Empty>
-                  <EmptyHeader>
-                    <EmptyTitle>
-                      {t("notifications.deliveriesEmpty")}
-                    </EmptyTitle>
-                    <EmptyDescription>
-                      {t("notifications.deliveriesEmptyHint")}
-                    </EmptyDescription>
-                  </EmptyHeader>
-                </Empty>
-              ) : (
-                <div className="grid gap-2">
-                  {deliveries.data.map((delivery) => (
-                    <div
-                      key={delivery.id}
-                      className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-border p-3"
-                    >
-                      <span className="grid gap-0.5">
-                        <strong className="text-sm font-semibold">
-                          {delivery.subject || delivery.eventKey}
-                        </strong>
-                        <small className="text-xs text-muted-foreground">
-                          {formatDate(delivery.createdAt, locale)} ·{" "}
-                          {delivery.channel} · {delivery.target}
-                        </small>
-                      </span>
-                      <span className="text-sm text-muted-foreground">
-                        {delivery.status}
-                        {delivery.attempts > 1
-                          ? t("notifications.afterAttempts", {
-                              count: delivery.attempts,
-                            })
-                          : ""}
-                        {delivery.lastError ? ` — ${delivery.lastError}` : ""}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
+            <DeliveriesSection />
           </>
         )}
       </div>
     </>
+  );
+}
+
+function EmailSetupHint({ reason }: { reason?: string }) {
+  const { t } = useTranslation("settings");
+  const { can } = useCapabilities();
+  // A Managed installation configures email in System settings, not in
+  // environment variables.
+  const installation = useQuery({
+    ...installationQueries.status(),
+    enabled: can("system.manage"),
+  });
+  const managed = installation.data?.method === "managed";
+  return (
+    <Alert role="status">
+      <AlertDescription>
+        <strong>{t("notifications.emailUnavailable")}</strong> {reason}
+        <br />
+        {managed ? (
+          <Trans
+            i18nKey="notifications.smtpSetupManaged"
+            ns="settings"
+            components={{
+              link: (
+                <Link
+                  className="font-medium underline underline-offset-4"
+                  to="/settings/system/email"
+                />
+              ),
+            }}
+          />
+        ) : (
+          <Trans
+            i18nKey="notifications.smtpSetup"
+            ns="settings"
+            // i18n-ignore: environment variable names are constants, not language text
+            components={{
+              smtpHost: <code>TILECAST_SMTP_HOST</code>, // i18n-ignore
+              smtpPort: <code>TILECAST_SMTP_PORT</code>, // i18n-ignore
+              smtpUsername: <code>TILECAST_SMTP_USERNAME</code>, // i18n-ignore
+              smtpPassword: <code>TILECAST_SMTP_PASSWORD</code>, // i18n-ignore
+            }}
+          />
+        )}
+      </AlertDescription>
+    </Alert>
+  );
+}
+
+function DeliveriesSection() {
+  const { t } = useTranslation("settings");
+  const locale = useFormatLocale();
+  const deliveries = useQuery({
+    queryKey: ["notification-deliveries"],
+    queryFn: () => api.notificationDeliveries(25),
+  });
+  let body: ReactNode;
+  if (deliveries.isLoading)
+    body = (
+      <p className="flex items-center gap-2 text-sm text-muted-foreground">
+        <Spinner aria-hidden="true" />
+        {t("notifications.loadingDeliveries")}
+      </p>
+    );
+  else if (deliveries.isError)
+    body = (
+      <NotificationsQueryError
+        message={t("notifications.deliveriesLoadError")}
+        onRetry={() => void deliveries.refetch()}
+        retrying={deliveries.isFetching}
+      />
+    );
+  else if (!deliveries.data?.length)
+    body = (
+      <Empty>
+        <EmptyHeader>
+          <EmptyTitle>{t("notifications.deliveriesEmpty")}</EmptyTitle>
+          <EmptyDescription>
+            {t("notifications.deliveriesEmptyHint")}
+          </EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    );
+  else
+    body = (
+      <div className="grid gap-2">
+        {deliveries.data.map((delivery) => (
+          <div
+            key={delivery.id}
+            className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-border p-3"
+          >
+            <span className="grid gap-0.5">
+              <strong className="text-sm font-semibold">
+                {delivery.subject || delivery.eventKey}
+              </strong>
+              <small className="text-xs text-muted-foreground">
+                {formatDate(delivery.createdAt, locale)} · {delivery.channel} ·{" "}
+                {delivery.target}
+              </small>
+            </span>
+            <span className="text-sm text-muted-foreground">
+              {delivery.status}
+              {delivery.attempts > 1
+                ? t("notifications.afterAttempts", {
+                    count: delivery.attempts,
+                  })
+                : ""}
+              {delivery.lastError ? ` — ${delivery.lastError}` : ""}
+            </span>
+          </div>
+        ))}
+      </div>
+    );
+  return (
+    <section className="grid gap-3 rounded-xl border border-border p-4">
+      <header className="grid gap-1">
+        <h3 className="text-base font-semibold">
+          {t("notifications.deliveries.title")}
+        </h3>
+        <p className="text-sm text-muted-foreground">
+          {t("notifications.deliveries.description")}
+        </p>
+      </header>
+      {body}
+    </section>
   );
 }
 

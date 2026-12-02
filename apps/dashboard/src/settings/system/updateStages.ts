@@ -28,4 +28,3 @@ export function stageOf(job: Pick<ManagedJob, "phase">): Stage | undefined {
   }
   return stages.find((stage) => stage === job.phase);
 }
-

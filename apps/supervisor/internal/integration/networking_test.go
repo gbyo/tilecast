@@ -121,7 +121,7 @@ func TestNetworkingOnDockerHost(t *testing.T) {
 	// The Owner exists before anyone changes the network: first-run setup
 	// happens at the recovery address, as through an SSH tunnel.
 	recoveryOrigin := fmt.Sprintf("http://127.0.0.1:%d", h.desired.Network.RecoveryPort)
-	owner := newStudio(t, recoveryOrigin, h.setupCode, nil)
+	owner := newStudio(t, recoveryOrigin, h.issueSetupCode(t), nil)
 	installationID, _ := getJSON(t, http.DefaultClient, recoveryOrigin+"/api/v1/system/identity")["installationId"].(string)
 	if installationID == "" {
 		t.Fatal("no installation ID after setup")

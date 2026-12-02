@@ -4,9 +4,11 @@ import (
 	"context"
 	"crypto/x509"
 	"errors"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -90,6 +92,52 @@ func TestHostProberSendsNoCredentialsAndFollowsNoRedirect(t *testing.T) {
 	defer cancel()
 	if _, err := prober.Identity(ctx, IdentityRequest{Origin: "http://169.254.169.254"}); err == nil {
 		t.Fatal("reached a link-local address")
+	}
+}
+
+func TestHostProberResolvesLocalNameWithoutChangingHost(t *testing.T) {
+	seenHost := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		seenHost <- r.Host
+		_, _ = w.Write([]byte(`{"data":{"product":"tilecast","installationId":"test-installation"}}`))
+	}))
+	defer server.Close()
+	_, port, err := net.SplitHostPort(server.Listener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	prober := &hostProber{
+		lookupLocal: func(_ context.Context, host string) ([]netip.Addr, error) {
+			if host != "signage.local" {
+				t.Errorf("resolved %s", host)
+			}
+			return []netip.Addr{netip.MustParseAddr("127.0.0.1")}, nil
+		},
+	}
+	origin := "http://signage.local:" + port
+	result, err := prober.Identity(context.Background(), IdentityRequest{Origin: origin, AllowLoopback: true})
+	if err != nil || result.Product != "tilecast" || result.InstallationID != "test-installation" {
+		t.Fatalf("identity = %+v, error = %v", result, err)
+	}
+	if host := <-seenHost; host != "signage.local:"+port {
+		t.Fatalf("Host = %q", host)
+	}
+	if _, err := prober.Identity(context.Background(), IdentityRequest{Origin: origin}); err == nil || !strings.Contains(err.Error(), "does not connect") {
+		t.Fatalf("resolved loopback bypassed route restrictions: %v", err)
+	}
+	prober.lookupLocal = func(context.Context, string) ([]netip.Addr, error) {
+		return []netip.Addr{netip.MustParseAddr("169.254.169.254")}, nil
+	}
+	if _, err := prober.Identity(context.Background(), IdentityRequest{Origin: origin}); err == nil || !strings.Contains(err.Error(), "does not connect") {
+		t.Fatalf("resolved link-local bypassed route restrictions: %v", err)
+	}
+}
+
+func TestParseNSSAddresses(t *testing.T) {
+	output := "192.168.1.10 STREAM signage.local\n192.168.1.10 DGRAM\nfd00::10 STREAM\n::ffff:192.168.1.10 RAW\ninvalid\n"
+	want := []netip.Addr{netip.MustParseAddr("192.168.1.10"), netip.MustParseAddr("fd00::10")}
+	if got := parseNSSAddresses(output); !slices.Equal(got, want) {
+		t.Fatalf("addresses = %v, want %v", got, want)
 	}
 }
 

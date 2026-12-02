@@ -43,8 +43,8 @@ Usage: sudo bash install.sh [options]
   --channel CHANNEL   Updates follow stable (default) or beta.
   --port PORT         Host port for Tilecast (default: 8080).
   --bind ADDR:PORT    Publish Tilecast on this host address. Repeat for more.
-                      Default: 127.0.0.1 and the private LAN address of the
-                      default route. A public address is never chosen.
+                      Default: 127.0.0.1 and the RFC 1918 IPv4 address of
+                      the default route, when available.
   --public-url URL    Address that browsers and Players use.
   --install-docker    Install Docker Engine from Docker's official repository
                       when it is missing, without asking.
@@ -111,9 +111,10 @@ ensure_prerequisites() {
   [[ -s /etc/ssl/certs/ca-certificates.crt ]] || packages+=(ca-certificates)
   if ((${#packages[@]})); then
     say "Installing required host tools: ${packages[*]}"
-    apt-get update -qq &&
-      DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "${packages[@]}" >/dev/null ||
+    if ! apt-get update -qq ||
+      ! DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "${packages[@]}" >/dev/null; then
       fail "Could not install the required host tools. Check apt and run the installer again."
+    fi
   fi
 }
 
@@ -205,7 +206,7 @@ private_ipv4() {
   [[ $1 =~ ^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$ ]] || return 1
   a=${BASH_REMATCH[1]} b=${BASH_REMATCH[2]} c=${BASH_REMATCH[3]} d=${BASH_REMATCH[4]}
   ((a <= 255 && b <= 255 && c <= 255 && d <= 255)) || return 1
-  ((a == 10 || (a == 172 && b >= 16 && b <= 31) || (a == 192 && b == 168) || (a == 100 && b >= 64 && b <= 127)))
+  ((a == 10 || (a == 172 && b >= 16 && b <= 31) || (a == 192 && b == 168)))
 }
 
 choose_bindings() {
@@ -218,7 +219,7 @@ choose_bindings() {
   if [[ -n $lan ]] && private_ipv4 "$lan"; then
     BINDINGS+=("$lan:$PORT")
   elif [[ -n $lan ]]; then
-    warn "$lan is a public address. Tilecast stays on 127.0.0.1 until you finish setup and configure access."
+    warn "$lan is not an RFC 1918 IPv4 address. Tilecast stays on 127.0.0.1 until you finish setup and configure access."
   fi
 }
 
@@ -329,12 +330,13 @@ ensure_setup_code() {
   [[ -n $SETUP_CODE ]] && return
   local output status=0
   output=$(tilecast-admin --quiet setup-code --yes 2>&1) || status=$?
+  SETUP_CODE=$(sed -n 's/^Setup code: //p' <<<"$output")
   if ((status == 0)); then
-    SETUP_CODE=$(printf '%s\n' "$output" | sed -n 's/^Setup code: //p')
-  elif grep -q 'already complete' <<<"$output"; then
+    return
+  elif [[ -z $SETUP_CODE ]] && grep -q 'already complete' <<<"$output"; then
     SETUP_DONE=yes
   else
-    warn "Could not issue a setup code: $output"
+    warn "The setup code command did not finish successfully: $(sed '/^Setup code: /d' <<<"$output")"
   fi
 }
 

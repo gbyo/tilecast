@@ -55,7 +55,8 @@ export const graph = {
   // Mosaic's collector is a separate Cloudflare Worker. The Server embeds a
   // copy of its metric registry, so the contract selects both lanes below.
   mosaic: [],
-  linux: ["edge_runtime", "edge_conformance"],
+  // Legacy host edits use the dedicated Linux workflow, not Edge CI.
+  linux: [],
   protocol: ["server", "android", "runtime", "edge_rust", "edge_server"],
   activity: ["protocol", "edge_activity"],
   android: [],
@@ -121,7 +122,7 @@ const rules = [
     ["browser_player", "server", "dashboard", "docs", "ci"],
   ],
   // Pure Player policy shared by the TypeScript Players. The Activity package
-  // also drives the real Electron and Edge proof-of-play comparison. The
+  // also shares the Activity contract verified by the real-server Edge test. The
   // active-hours cases are pinned against Player Core as well.
   [
     /^packages\/player-activity\//,
@@ -347,7 +348,7 @@ const rules = [
   [/^crates\/webview-host\//, ["player_core", "windows"]],
   [/^apps\/edge\/(tilecastd|tilecastctl|crates)\//, ["edge_rust"]],
   [
-    /^apps\/edge\/(renderer-wpe|web-renderer-wpe|session-bridge)\//,
+    /^apps\/edge\/(renderer-wpe|web-renderer-wpe|session-bridge|desktop-session)\//,
     ["edge_wpe", "edge_conformance", "edge_server"],
   ],
   [

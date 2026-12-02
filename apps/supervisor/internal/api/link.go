@@ -333,7 +333,9 @@ func (a *ActorRequest) actor() (*state.Actor, error) {
 		return nil, errors.New("actor.id must be a UUID")
 	}
 	name := strings.TrimSpace(a.Name)
-	if len(name) > 120 || strings.IndexFunc(name, func(r rune) bool { return !unicode.IsPrint(r) }) >= 0 {
+	// Graphic characters include Unicode space separators such as a
+	// nonbreaking space, but still exclude control and format characters.
+	if len(name) > 120 || strings.IndexFunc(name, func(r rune) bool { return !unicode.IsGraphic(r) }) >= 0 {
 		return nil, errors.New("actor.name must be at most 120 printable characters")
 	}
 	return &state.Actor{Kind: "studio-user", ID: a.ID, Name: name, AssertedBy: supervisor.RequesterServer}, nil
@@ -354,11 +356,12 @@ func (s *LinkServer) repair(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
 		return
 	}
-	if !s.allow(w, "repair") {
+	reservation := s.allow(w, "repair")
+	if reservation == nil {
 		return
 	}
 	job, err := s.supervisor.Reconcile(supervisor.Origin{Requester: supervisor.RequesterServer, Actor: actor})
-	s.writeJob(w, "repair", job, err)
+	s.writeJob(w, reservation, job, err)
 }
 
 // RestartRequest restarts managed services. An empty list restarts both.
@@ -387,11 +390,12 @@ func (s *LinkServer) restart(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if !s.allow(w, "restart") {
+	reservation := s.allow(w, "restart")
+	if reservation == nil {
 		return
 	}
 	job, err := s.supervisor.ServiceAction(supervisor.JobRestart, supervisor.Origin{Requester: supervisor.RequesterServer, Actor: actor}, body.Services)
-	s.writeJob(w, "restart", job, err)
+	s.writeJob(w, reservation, job, err)
 }
 
 func (s *LinkServer) getEmail(w http.ResponseWriter, _ *http.Request) {
@@ -442,14 +446,15 @@ func (s *LinkServer) putEmail(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusConflict, "revision_conflict", "The installation configuration changed. Reload it and try again.")
 		return
 	}
-	if !s.allow(w, "email-settings") {
+	reservation := s.allow(w, "email-settings")
+	if reservation == nil {
 		return
 	}
 	job, err := s.supervisor.UpdateEmail(supervisor.Origin{Requester: supervisor.RequesterServer, Actor: actor}, supervisor.EmailChange{
 		Revision: body.Revision, Email: body.Email,
 		Password: supervisor.PasswordAction(body.Password.Action), NewPassword: body.Password.Value,
 	})
-	s.writeJob(w, "email-settings", job, err)
+	s.writeJob(w, reservation, job, err)
 }
 
 func (s *LinkServer) logs(w http.ResponseWriter, r *http.Request) {
@@ -537,16 +542,17 @@ func RedactLog(raw []byte) []byte {
 	return out
 }
 
-func (s *LinkServer) allow(w http.ResponseWriter, operation string) bool {
-	if wait := s.limiter.take(operation); wait > 0 {
+func (s *LinkServer) allow(w http.ResponseWriter, operation string) *reservation {
+	reservation, wait := s.limiter.take(operation)
+	if wait > 0 {
 		w.Header().Set("Retry-After", strconv.Itoa(int(wait.Round(time.Second).Seconds())))
 		writeError(w, http.StatusTooManyRequests, "rate_limited", fmt.Sprintf("This operation ran recently. Try again in %s.", wait.Round(time.Second)))
-		return false
+		return nil
 	}
-	return true
+	return reservation
 }
 
-func (s *LinkServer) writeJob(w http.ResponseWriter, operation string, job state.Job, err error) {
+func (s *LinkServer) writeJob(w http.ResponseWriter, reservation *reservation, job state.Job, err error) {
 	switch {
 	case err == nil:
 		writeData(w, http.StatusAccepted, supervisor.LinkJobView(job))
@@ -563,7 +569,7 @@ func (s *LinkServer) writeJob(w http.ResponseWriter, operation string, job state
 		s.internalError(w, err)
 	}
 	// A refused request did not run, so it does not use the cooldown.
-	s.limiter.refund(operation)
+	s.limiter.refund(reservation)
 }
 
 func (s *LinkServer) internalError(w http.ResponseWriter, err error) {
@@ -577,48 +583,60 @@ func (s *LinkServer) internalError(w http.ResponseWriter, err error) {
 type limiter struct {
 	mu     sync.Mutex
 	now    func() time.Time
-	last   map[string]time.Time
-	recent []time.Time
+	last   map[string]*reservation
+	recent []*reservation
+}
+
+// Each take returns a distinct reservation, even for simultaneous requests.
+type reservation struct {
+	operation string
+	at        time.Time
 }
 
 func newLimiter(now func() time.Time) *limiter {
-	return &limiter{now: now, last: map[string]time.Time{}}
+	return &limiter{now: now, last: map[string]*reservation{}}
 }
 
 // take reserves one use of operation, or returns how long to wait.
-func (l *limiter) take(operation string) time.Duration {
+func (l *limiter) take(operation string) (*reservation, time.Duration) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	now := l.now()
 	if last, ok := l.last[operation]; ok {
-		if wait := cooldowns[operation] - now.Sub(last); wait > 0 {
-			return wait
+		if wait := cooldowns[operation] - now.Sub(last.at); wait > 0 {
+			return nil, wait
 		}
 	}
 	cutoff := now.Add(-time.Hour)
 	kept := l.recent[:0]
-	for _, at := range l.recent {
-		if at.After(cutoff) {
-			kept = append(kept, at)
+	for _, reserved := range l.recent {
+		if reserved.at.After(cutoff) {
+			kept = append(kept, reserved)
 		}
 	}
 	l.recent = kept
 	if hourly[operation] && len(l.recent) >= linkHourlyLimit {
-		return l.recent[0].Add(time.Hour).Sub(now)
+		return nil, l.recent[0].at.Add(time.Hour).Sub(now)
 	}
-	l.last[operation] = now
+	reserved := &reservation{operation: operation, at: now}
+	l.last[operation] = reserved
 	if hourly[operation] {
-		l.recent = append(l.recent, now)
+		l.recent = append(l.recent, reserved)
 	}
-	return 0
+	return reserved, 0
 }
 
-// refund returns the last use of operation.
-func (l *limiter) refund(operation string) {
+// refund returns only the reservation belonging to the refused request.
+func (l *limiter) refund(reserved *reservation) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	delete(l.last, operation)
-	if hourly[operation] && len(l.recent) > 0 {
-		l.recent = l.recent[:len(l.recent)-1]
+	if l.last[reserved.operation] == reserved {
+		delete(l.last, reserved.operation)
+	}
+	for i, entry := range l.recent {
+		if entry == reserved {
+			l.recent = slices.Delete(l.recent, i, i+1)
+			break
+		}
 	}
 }

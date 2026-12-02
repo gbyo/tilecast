@@ -44,6 +44,18 @@ func TestNetworkResetNeedsConfirmationAndValidatesTheAddress(t *testing.T) {
 	if !strings.Contains(stdout, "http://192.168.1.10:8080") {
 		t.Fatalf("after reset = %s", stdout)
 	}
+	for _, flag := range []string{"--address=192.168.1.10", "--port=9090"} {
+		if code, _, stderr := run("network", "reset", "--yes", "--loopback-only", flag, "--socket", socket); code != ExitUsage || !strings.Contains(stderr, "cannot be combined") {
+			t.Fatalf("conflicting flag %s: code = %d stderr = %s", flag, code, stderr)
+		}
+	}
+	if code, _, stderr := run("network", "reset", "--yes", "--loopback-only", "--socket", socket); code != ExitOK {
+		t.Fatalf("loopback reset = %d %s", code, stderr)
+	}
+	_, stdout, _ = run("network", "--socket", socket)
+	if !strings.Contains(stdout, "Studio address:     http://127.0.0.1:8080") || strings.Contains(stdout, "http://192.168.1.10:8080") {
+		t.Fatalf("after loopback reset = %s", stdout)
+	}
 	if code, _, stderr := run("network", "cancel", "--socket", socket); code == ExitOK || !strings.Contains(stderr, "No network change") {
 		t.Fatalf("cancel without a change = %d %s", code, stderr)
 	}

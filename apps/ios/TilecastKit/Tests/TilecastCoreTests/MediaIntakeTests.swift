@@ -119,6 +119,23 @@ extension StubbedHTTPTests {
             #expect(bridge.isMediaIntakeAvailable?() == false)
         }
 
+        @Test func presentationSharesIntakeAndCannotStartWhileHidden() {
+            let secondary = StudioBridge(origin: serverOrigin, context: .presentation)
+            var visible: String?
+            coordinator.attachPresentation(bridge: secondary) { visible }
+            #expect(secondary.isMediaIntakeAvailable?() == false)
+            visible = "p-1"
+            #expect(secondary.isMediaIntakeAvailable?() == true)
+            #expect(secondary.onMediaIntake?(request()) == true)
+            #expect(coordinator.requestContext == .presentation)
+            #expect(bridge.isMediaIntakeAvailable?() == false)
+            visible = nil
+            coordinator.endPresentation(reportPartial: true)
+            #expect(coordinator.phase == .idle)
+            #expect(coordinator.requestContext == nil)
+            #expect(bridge.isMediaIntakeAvailable?() == true)
+        }
+
         // MARK: Transfer
 
         @Test func uploadsWhatWasChosenAndTellsStudioOnce() async throws {

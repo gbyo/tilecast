@@ -34,6 +34,29 @@ import { ActivityIncidentPresentation } from "./pages/ActivityIncidentPresentati
 import { PairScreenPresentation } from "./pairing/PairScreenPresentation";
 import { UpdateDeploymentPresentation } from "./settings/UpdateDeploymentPresentation";
 import { MediaAssetPresentation } from "./pages/MediaAssetPresentation";
+import { PlaylistDetailsPresentation } from "./native-presentation/PlaylistDetailsPresentation";
+import {
+  PlaylistHistoryPresentation,
+  PlaylistItemPresentation,
+} from "./native-presentation/PlaylistItemPresentation";
+import {
+  AddScreensPresentation,
+  AirPlayPresentation,
+} from "./native-presentation/ScreenWorkflowPresentations";
+import {
+  AddRepositoryPresentation,
+  DeployPlayerUpdatePresentation,
+  DisplayGroupPresentation,
+  FontPresentation,
+  MediaOrganizerCreatePresentation,
+  MediaOrganizerManagePresentation,
+  PlaylistCreatePresentation,
+  RolePresentation,
+  QuickPresentPresentation,
+  PackageReviewPresentation,
+  ReleaseSourcePresentation,
+  ReleaseUploadPresentation,
+} from "./native-presentation/WorkflowPresentations";
 import { PlaylistPreviewPage } from "./pages/PlaylistPreviewPage";
 import { SchedulesPage, ScheduleEditorPage } from "./pages/SchedulesPage";
 import { DisplayGroupsPage } from "./screens/groups/DisplayGroupsPage";
@@ -103,12 +126,56 @@ const settingsSearch: Partial<
  * native presentation page the root redirects to the start page.
  */
 const presentationRoutes: RouteObject[] = [
+  { path: "add-screen", element: <PairScreenPresentation guided /> },
   { path: "pair-screen", element: <PairScreenPresentation /> },
   { path: "pair-screen/:requestId", element: <PairScreenPresentation /> },
   { path: "live-stream/:screenId", element: <LiveStreamPresentation /> },
   { path: "layout-preview/:id", element: <LayoutPreviewPage /> },
   { path: "playlist-preview/:id", element: <PlaylistPreviewPage /> },
   { path: "asset/:id", element: <MediaAssetPresentation /> },
+  { path: "playlist-create", element: <PlaylistCreatePresentation /> },
+  { path: "playlist-history/:id", element: <PlaylistHistoryPresentation /> },
+  { path: "playlist-item/:id/:itemId", element: <PlaylistItemPresentation /> },
+  {
+    path: "playlist-details/:id/:tab?",
+    element: <PlaylistDetailsPresentation />,
+  },
+  {
+    path: "package-review/:mode/:id",
+    element: <PackageReviewPresentation />,
+  },
+  {
+    path: "quick-present/:targetType/:id",
+    element: <QuickPresentPresentation />,
+  },
+  { path: "display-group-create", element: <DisplayGroupPresentation /> },
+  { path: "display-group-edit/:id", element: <DisplayGroupPresentation /> },
+  {
+    path: "display-group-add-screens/:id",
+    element: <AddScreensPresentation />,
+  },
+  { path: "airplay/:targetType/:id", element: <AirPlayPresentation /> },
+  { path: "plugin-repository-add", element: <AddRepositoryPresentation /> },
+  { path: "font-google", element: <FontPresentation /> },
+  { path: "font-upload", element: <FontPresentation upload /> },
+  {
+    path: "media-organizer-create/:kind",
+    element: <MediaOrganizerCreatePresentation />,
+  },
+  {
+    path: "media-organizer-manage",
+    element: <MediaOrganizerManagePresentation />,
+  },
+  { path: "role/:mode/:key?", element: <RolePresentation /> },
+  {
+    path: "player-deploy/:family/:releaseId?",
+    element: <DeployPlayerUpdatePresentation />,
+  },
+  { path: "player-release-source", element: <ReleaseSourcePresentation /> },
+  {
+    path: "player-release-upload/:family",
+    element: <ReleaseUploadPresentation />,
+  },
   {
     path: "update-deployment/:id",
     element: <UpdateDeploymentPresentation />,
@@ -195,6 +262,14 @@ export const studioRoutes: RouteObject[] = [
                     "/screens/archive",
                     ["revoked", "archived", "players", "devices"],
                   ),
+                },
+              },
+              {
+                path: "add",
+                element: <ScreensPairRoute guided />,
+                handle: {
+                  breadcrumb: "Add screen",
+                  capabilities: ["screen.pair"],
                 },
               },
               {
