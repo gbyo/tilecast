@@ -328,7 +328,7 @@ func (s *Server) resetNetwork(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &body) {
 		return
 	}
-	job, err := s.supervisor.ResetNetwork(supervisor.Local(requesterOf(r)), body.Address, body.Port)
+	job, err := s.supervisor.ResetNetworkContext(r.Context(), supervisor.Local(requesterOf(r)), body.Address, body.Port)
 	if errors.Is(err, deployment.ErrInvalid) {
 		writeError(w, http.StatusUnprocessableEntity, "invalid_setting", strings.TrimPrefix(err.Error(), deployment.ErrInvalid.Error()+": "))
 		return
