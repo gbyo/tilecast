@@ -139,7 +139,148 @@ renderer failure as a diagnostic fact.
 
 ### Release family
 
-A heartbeat may carry `playerFamily` (`android`, `electron-linux`, `edge` or `windows`) and, for Tilecast Edge and Windows Player, `playerArchitecture` (`x86_64` or `aarch64`). The server records only these values; another value is recorded as absent and never rejects the heartbeat. Player Updates target a release only at screens of its family and architecture. A player that does not report a family keeps the family its platform always meant: `linux` is `electron-linux`, `windows` is `windows`, and every other platform is `android`.
+A heartbeat may carry `playerFamily` (`android`, `electron-linux`, `edge`, `windows`, `browser`, or a future identifier matching `^[a-z][a-z0-9-]{0,31}# Player pairing and connection protocol
+
+The bootstrap identity endpoint is public and returns only the product identifier, permanent installation ID, organization name, API version, and whether pairing is enabled. A configured player verifies the installation ID before sending any stored device credential. A native Player repeats this check during the session: see [Identity changes during a session](device-credential-security.md#identity-changes-during-a-session).
+
+## Presentation capability reports
+
+A heartbeat that omits all presentation capability fields keeps the last report.
+An explicit empty schema list or capability map clears that part of the report.
+A reduced WebSocket status must not clear the stored presentation capabilities.
+
+## Website URL variables (`web.remote` 3)
+
+A Player that reports `webRuntimeVersion` 3 can expand URL variables in a Website.
+A Website that sets `urlTemplatesEnabled` requires `web.remote` 3.
+A Website that does not set it requires `web.remote` 1 and its URL is never changed.
+
+The compiled `web` descriptor carries `url`, `urlTemplatesEnabled`, and `dataSourceId`.
+The raw Widget configuration is not in a v13 manifest.
+A Player expands the variables when it shows the item, from the manifest `screenId`, its own clock, and the Data Sources in the manifest.
+
+The variables are `{screen.id}`, `{date}`, `{time}`, `{datetime}`, `{data.FIELD}`, `{data.FIELD:N}`, `{data.values}`, and `{data.json}`.
+A Player expands them only inside query parameter values.
+It percent-encodes each value like `encodeURIComponent`.
+It refuses to load the page if a variable is unknown, a value is missing, a placeholder is in the host, path, fragment, or a parameter name, or the result is longer than 2,048 characters.
+A Player that cannot apply a Data Source date selection must refuse `{data.*}` variables for that source.
+Do not choose a different record than the other Players choose.
+
+Clock variables use the Player's local time.
+The Player expands them when the Website surface starts, not when it projects the Playlist.
+
+## Pairing
+
+1. The player reads `GET /api/v1/system/identity`.
+2. It creates a pairing session with device metadata and the expected installation ID.
+3. The server returns a six-character visible code, a separate private poll secret, an expiry, and an approval URL.
+4. An authenticated Owner or Administrator resolves the visible code, reviews the metadata, and approves or rejects it.
+5. The player polls with `Authorization: Pairing <poll-secret>`. The visible code cannot poll.
+6. The first approved poll atomically marks the session claimed and returns a one-time enrollment token.
+7. The player exchanges that token once. The server creates `tc_device_<public-id>.<secret>`, stores only the secret hash, clears the enrollment-token hash, and returns the credential once.
+8. The player stores the credential with Android Keystore and removes all temporary pairing secrets.
+
+Pairing sessions expire after ten minutes. Codes use an unambiguous alphabet and are compared through indexed SHA-256 hashes. Expired records are marked during pairing activity and may be removed by later maintenance.
+
+### Approval URL
+
+The approval URL has this form: `/screens/pair/<code>?installation=<uuid>`. The installation ID is non-secret context. It lets Studio match a scanned QR code to the active installation. The URL carries no poll secret, no enrollment token, and no device credential.
+
+The Player shows the visible code and the approval URL as a QR code. The visible code stays the manual fallback. The QR code never replaces it.
+
+Studio extracts the code from a scanned QR code and resolves it against the active Tilecast Server. Studio never loads the scanned URL. A QR code from the same installation resolves even when its origin differs from the configured address, for example a LAN address against a public hostname. A QR code from another installation cannot trigger a pairing lookup.
+
+### Pairing recovery
+
+The player installation UUID remains stable across upgrades and is used to recognize a previously paired screen. Studio shows the existing screen name and requires the deliberate **Repair and replace credential** action when that screen still has an active credential. Approval records the authorization but does not revoke the old credential. Only a successful one-time enrollment creates the replacement credential and revokes the previous active credentials in the same database transaction. The existing screen ID, assignments, groups, schedules, policies, and history remain unchanged.
+
+### Screen replacement
+
+Hardware replacement is a separate approval mode from pairing recovery. Studio can select **Replace hardware for an existing screen** for a new player installation. The server records the target logical screen ID in the pairing session but leaves its name, location, Display Group membership and geometry, assignments, schedules, policies, scopes, and snapshots untouched. The target screen is updated with the new physical metadata only during successful one-time enrollment.
+
+The new credential is inserted before the old credential is retired. The hardware update, history transition, old-credential revocation, and enrollment-token consumption commit together; any failure rolls back the whole replacement and leaves the old player usable. `screen_player_history` stores the installation ID, platform, version, hardware metadata, pairing time, retirement time, and reason. Credential repair continues to use the stable player installation UUID and does not create a hardware-replacement history row.
+
+Only the latest pending or approved pairing session for a player installation is actionable. Player Core stores its session ID, private poll secret, visible code, expiry, and polling interval in its private pairing file. Core resumes that session after activity or process recreation and clears it after enrollment or expiry. A stored device credential is attempted first and is cleared only after an authenticated endpoint confirms that it is invalid or revoked.
+
+### Revocation recovery
+
+After the server rejects a device credential, the binding keeps the server URL. The credential state becomes `rejected`. The Android host reports that URL as `retainedServerUrl` in its status. It never reports the credential.
+
+The Player then creates a new pairing session against the same server and shows the new code. It does not search the network again. An Owner or Administrator approves the code to restore the screen. When Core creates a session by itself, it polls that session at once, as it does after an explicit request.
+
+An explicit reset sets the credential state to `none`. The Player then searches for a server again.
+
+## Authenticated connection
+
+Browser Player uses a separate Secure, HttpOnly, SameSite Strict session cookie.
+Browser enrollment consumes the ordinary pairing token in the same transaction as device-key registration.
+It never returns a permanent bearer credential to JavaScript.
+A single-use P-256 device-key challenge can restore a lost session cookie.
+Managed recovery advances the binding epoch and invalidates older bindings.
+Browser cookie requests require the same HTTPS origin.
+They reach the shared Player handlers only through an explicit route allowlist.
+They cannot authorize Studio, native updates, capture, or platform provisioning.
+See [Browser Player architecture](browser-player.md).
+
+Player endpoints accept `Authorization: Bearer <device-credential>`. Dashboard cookies are never accepted. `/api/v1/player/socket` uses protocol version 1 and supports `player.hello`, `player.status`, `server.ping`, and `player.pong`. The `server.ping` `timestamp` is RFC 3339 with sub-second precision (servers before this change sent whole seconds), so a player can sample its clock offset from it. `/api/v1/player/heartbeat` is the lower-frequency fallback.
+
+The same authenticated socket carries bounded binary `TCLS` version 1 frames
+only while Studio holds an ephemeral live-stream lease. The fixed header is
+magic plus version, session UUID, capture time in Unix milliseconds, unsigned
+width and height, followed by a JPEG of at most 100 KiB. The server accepts a
+frame only for the socket's own screen and its current in-memory session.
+Frames never enter the preview, snapshot, Activity, audit, or backup paths.
+See [Ephemeral live streaming](live-streaming.md).
+
+Authenticated `player.status` messages and HTTP heartbeats share the same contact and Activity derivation path. The server records socket contact even when optional status metadata cannot be decoded or validated, while rejecting that metadata and logging only the error, screen ID, and invalid field names. A bad optional field therefore cannot leave an active Player with a stale `lastContactAt`, and it cannot silently bypass uptime measurement. Replacing a socket also uses connection-scoped cleanup, so the old socket cannot mark the replacement as disconnected.
+
+### Heartbeat identifier contract
+
+Presentation capability fields are optional in reduced status reports.
+An omitted capability array or map keeps its previous value.
+An explicit empty array or map clears that value.
+Omitting the full presentation capability block also keeps the stored
+Runtime version and bundle limit.
+
+Every identifier field in a heartbeat (`currentItemId`, `currentAssetId`, `currentPlaylistId`, `currentScheduleId`, `currentWebsiteAssetId`, `currentWidgetId`, `activeTakeoverId`, `assignedPlaylistId`, `lastCommandId`, `currentUpdateDeploymentId`) is a UUID. A player that has no valid UUID for one of them omits the field; it must never send a synthetic renderer key such as `layout-<uuid>`, and the server never accepts a non-UUID string in a UUID field. Renderer-local keys belong in bounded string telemetry (`POST /api/v1/player/telemetry` carries `currentItemId` as free text), not in the heartbeat contract. Tilecast Player for Linux validates each identifier before assigning it, logs the omission at debug level, and translates the synthetic key of a directly assigned Layout back to that Layout's UUID.
+
+Server-side handling is deliberately asymmetric. A malformed **optional playback identifier** — the eight fields listed first above — is dropped, named in the warning log, and returned in `data.ignoredFields`; the rest of the heartbeat is then processed normally. This exists because the same message carries the lifecycle facts that settle a self-update (`playerVersion`, `playerVersionCode`, `lastHealthyPlaybackAt`, `playbackState`, `safeMode`), and one unusable telemetry field must not strand a deployment on a healthy screen. A malformed **required, deployment, command, or credential-bearing** field still rejects the whole heartbeat: `currentUpdateDeploymentId` or `lastCommandId` with an unreadable value would misattribute an update or a command result. Dropped values are recorded as absent, never coerced or substituted.
+
+Render-progress measurements belong to the bounded telemetry snapshot, not the
+strict heartbeat document. Players report item start time as `itemStartedAt`
+and progress, stall, expected-motion, and renderer-response measurements through
+`POST /api/v1/player/telemetry`. The heartbeat carries liveness and supported
+device status; adding telemetry-only keys to it makes the strict HTTP fallback
+reject the full heartbeat.
+
+Edge reports renderer recovery facts in the heartbeat: `recoveryLevel` and
+`recoveryCount` (the recovery-ladder position), `lastRendererFailure` (the
+categorized Core rejection token), `rendererRestartCount` with
+`lastRendererRestartAt` and `lastRendererRestartReason`, and `safeModeReason`
+while in safe mode. Each is omitted when unknown. The server stores them in
+`screen_player_status` and derives one `playerHealth` presentation for Studio
+from connection state, player status, and the telemetry snapshot. A new
+heartbeat field ships server-first: the strict HTTP fallback rejects a
+heartbeat with unknown fields, so the server accepts a field before any
+player sends it.
+
+Edge also reports stream-backed video: the `media-streaming` presentation
+capability and the activation's `streamBackedAssetCount`, the number of
+videos playing through origin range reads without a complete local copy.
+A count of zero is known-empty; omission means a player that never reports
+it. The server persists the count and passes it through `playerHealth`.
+A `download`-policy video that does not fit the store fails preparation
+with `media_cache_too_small` in `lastSynchronizationError`; it never
+falls back to streaming.
+
+Stored renderer failures do not override intentional `sleep`, `disabled`, or
+`idle` playback in `playerHealth`. Active recovery and current renderer
+telemetry keep their priority. The reliability response retains the last
+renderer failure as a diagnostic fact.
+
+### Release family
+
+) and, for Tilecast Edge and Windows Player, `playerArchitecture` (`x86_64` or `aarch64`). The Server preserves valid future family identifiers for inventory, but they are not eligible for current native Player releases. An invalid family identifier is recorded as absent without rejecting the heartbeat. Player Updates target a release only at screens of its family and architecture. Only a missing family uses the historical platform mapping: `linux` is `electron-linux`, `windows` is `windows`, and other native platforms are `android`. Browser Players never participate in native updates.
 
 `install_player_update` payloads carry `playerFamily` and `expectedArtifactSha256` beside `expectedVersionCode` and the Android field `expectedApkSha256`. A player refuses a payload of another family and never downloads it: Tilecast Edge answers the command with `update_wrong_family`, and the Electron Linux Player reports the deployment `failed`.
 
