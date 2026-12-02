@@ -192,8 +192,11 @@ non-Owner account has one explicit policy:
   security-relevant. A scoped account must not reshape it.
 - **Widgets and websites share the asset table.** The type of an asset also
   follows the role: `media.read` reads images and videos, and `widget.read`
-  reads Widgets. A restricted account cannot create a Widget or website,
-  because a new Widget has no folder.
+  reads Widgets. A restricted account with `widget.edit` can create a Widget,
+  including a Website or catalog App, in a granted folder. The Server checks
+  the destination again in the transaction that creates the asset. The
+  legacy Website-create and Widget-duplicate routes still create at the root
+  and need the whole library.
 
 Content access is a management boundary. The Player, the manifest, and
 tag-driven playlists resolve the whole library. A tag playlist keeps every
@@ -250,6 +253,9 @@ Each non-Owner account has an explicit screen access policy: `all`, or
 `restricted` to granted locations and Display Groups. A missing policy and a
 restricted policy without grants reach no screen. Containers such as Display
 Groups and schedules need a concrete anchor; an empty container is refused.
+A schedule may target a location. A restricted account may do so only when it
+can reach the location and every screen the location reaches, which includes
+the members of Display Groups that hold a screen there.
 See [Screen access](screen-scopes.md) for the full rules, the pairing rules,
 and the organization structure rules.
 
@@ -329,9 +335,9 @@ The migration `Down` section moves accounts on a custom role to Viewer.
 
 - Historical Activity reporting is not scoped by content access or screen
   access. See [Screen access](screen-scopes.md).
-- Content access does not scope Widgets, Data Sources, playlists, or Layouts.
-  It scopes the Media library. A role without the related capability has no
-  access to those areas.
+- Content access scopes Media and Widgets in the asset library. It does not
+  scope Data Sources, playlists, or Layouts. A role without the related
+  capability has no access to those areas.
 - Collections are library-wide. Only an account with the whole library can
   create or change them.
 - Branding uploads in **Settings** need the whole library, because they land at

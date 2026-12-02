@@ -335,7 +335,17 @@
     "sharedNote": "As telas em um grupo de exibição sempre compartilham uma programação e seu conteúdo alternativo.",
     "unknown": "Alvo selecionado",
     "selectedLabel_many": "{{count}} alvos selecionados",
-    "groupDetail_many": "Grupo de exibição · Telas {{count}}"
+    "groupDetail_many": "Grupo de exibição · Telas {{count}}",
+    "searchAll": "Pesquisar telas, grupos de exibição e locais",
+    "loadingAll": "Carregando telas, grupos e locais…",
+    "loadErrorAll": "Não foi possível carregar telas, grupos de exibição e locais.",
+    "emptyAll": "Nenhuma tela, grupo de exibição ou local corresponde.",
+    "locations": "Locais",
+    "locationDetail_one": "Local · {{count}} tela",
+    "locationDetail_other": "Local · {{count}} telas",
+    "kindLocation": "Local",
+    "locationNote": "Um cronograma de local abrange todas as telas desse local e todas as telas de um grupo de exibição que inclua uma delas.",
+    "locationDetail_many": "Local · {{count}} telas"
   },
   "priority": {
     "customValue": "Personalizado ({{priority}})",

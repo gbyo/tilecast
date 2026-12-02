@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"image"
 	"image/color"
 	"image/png"
@@ -118,7 +119,11 @@ func withRBACEnvironment(t *testing.T, run func(*rbacEnvironment)) {
 		t.Fatal(err)
 	}
 	authService := auth.NewService(pool, time.Hour)
-	mediaService := media.NewService(pool, storage, media.Config{MaxUploadBytes: 50 << 20})
+	mediaService := media.NewService(pool, storage, media.Config{
+		MaxUploadBytes: 50 << 20,
+		Website:        media.WebsitePolicy{DefaultTimeoutSeconds: 20, MaxTimeoutSeconds: 120, MinRefreshSeconds: 30, MaxAllowedHosts: 25, MaxWebsites: 500},
+		SourceFetch:    media.SourceFetchPolicy{AllowPrivateNetworks: true, Timeout: 5 * time.Second, MaximumBytes: 1 << 20, MaximumRedirects: 3, MinimumRefresh: 5 * time.Minute, MaximumRefresh: 24 * time.Hour},
+	})
 	deviceService := devices.NewService(pool, devices.NewPresenceHub(), "")
 	playlistService := playlists.NewService(pool, deviceService)
 	mediaService.SetAssetInvalidator(playlistService)
@@ -596,6 +601,81 @@ func TestContentAccessRevocationAndUploadRevalidation(t *testing.T) {
 		var named int
 		if err := env.pool.QueryRow(ctx, `SELECT count(*) FROM assets WHERE name='Racing'`).Scan(&named); err != nil || named != 0 {
 			t.Fatalf("racing upload created %d assets err=%v", named, err)
+		}
+	})
+}
+
+func TestScopedWidgetCreation(t *testing.T) {
+	withRBACEnvironment(t, func(env *rbacEnvironment) {
+		owner := env.owner
+		room := env.id(env.must("create room", owner.post("/api/v1/content-folders", map[string]any{"name": "Room 313"}), http.StatusCreated))
+		child := env.id(env.must("create subfolder", owner.post("/api/v1/content-folders", map[string]any{"name": "Announcements", "parentId": room}), http.StatusCreated))
+		other := env.id(env.must("create other room", owner.post("/api/v1/content-folders", map[string]any{"name": "Room 200"}), http.StatusCreated))
+		account := env.must("create teacher", owner.post("/api/v1/users", map[string]any{
+			"name": "Teacher", "username": "teacher", "password": env.password, "role": "editor",
+			"contentAccess": map[string]any{"libraryMode": "restricted", "tagMode": "all", "folderIds": []string{room}},
+		}), http.StatusCreated)
+		teacher := env.login("teacher")
+		body := map[string]any{
+			"name": "Class clock", "provider": "clock",
+			"configuration": map[string]any{"timezone": "UTC", "format": "24", "showSeconds": false, "foregroundColor": "#ffffff", "backgroundColor": "#111111"},
+		}
+		if response := teacher.post("/api/v1/widgets", body); response.status != http.StatusUnprocessableEntity || response.code() != "widget_folder_required" {
+			t.Fatalf("root creation = %d %s", response.status, response.raw)
+		}
+		body["folderId"] = other
+		env.must("out of scope", teacher.post("/api/v1/widgets", body), http.StatusNotFound)
+		body["folderId"] = uuid.NewString()
+		env.must("missing folder", teacher.post("/api/v1/widgets", body), http.StatusNotFound)
+		body["folderId"] = child
+		created := env.must("create widget in descendant folder", teacher.post("/api/v1/widgets", body), http.StatusCreated).data()
+		if created["folderId"] != child {
+			t.Fatalf("created Widget folder = %v, want %s", created["folderId"], child)
+		}
+		id := created["id"].(string)
+		env.must("read saved widget", teacher.get("/api/v1/assets/"+id), http.StatusOK)
+		if names := assetNames(teacher.get("/api/v1/assets?type=widget")); strings.Join(names, ",") != "Class clock" {
+			t.Fatalf("teacher Widgets = %v", names)
+		}
+		env.must("reject moving via widget update", teacher.patch("/api/v1/widgets/"+id, body), http.StatusBadRequest)
+		delete(body, "folderId")
+		body["name"] = "Updated clock"
+		updated := env.must("save existing widget", teacher.patch("/api/v1/widgets/"+id, body), http.StatusOK).data()
+		if updated["folderId"] != child {
+			t.Fatalf("updated Widget folder = %v, want %s", updated["folderId"], child)
+		}
+		env.must("create owner root widget", owner.post("/api/v1/widgets", body), http.StatusCreated)
+		for _, provider := range []struct {
+			id            string
+			configuration json.RawMessage
+		}{
+			{"website", json.RawMessage(`{"url":"https://example.org/menu","javascriptEnabled":true,"domStorageEnabled":true}`)},
+			{"custom-rss", json.RawMessage(`{"feedUrl":"` + env.router.URL + `/feed","heading":"News","maxStories":8,"displayStyle":"headlines","showDescription":true,"showPublicationTime":true,"showSource":false,"skipWhenEmpty":false,"refreshIntervalSeconds":900,"emptyState":"No headlines"}`)},
+		} {
+			saved := env.must("create "+provider.id, teacher.post("/api/v1/widgets", map[string]any{
+				"name": provider.id, "provider": provider.id, "folderId": child, "configuration": provider.configuration,
+			}), http.StatusCreated).data()
+			if saved["folderId"] != child {
+				t.Fatalf("%s folder = %v, want %s", provider.id, saved["folderId"], child)
+			}
+		}
+		env.must("revoke access", owner.put("/api/v1/users/"+env.id(account)+"/content-access", map[string]any{"libraryMode": "restricted", "tagMode": "all", "folderIds": []string{}}), http.StatusOK)
+		body["folderId"] = child
+		env.must("create after revocation", teacher.post("/api/v1/widgets", body), http.StatusNotFound)
+		env.must("read after revocation", teacher.get("/api/v1/assets/"+id), http.StatusNotFound)
+		// The service must refuse a destination even if a caller passed the
+		// HTTP preflight before a grant was revoked.
+		folderID := uuid.MustParse(child)
+		_, err := env.media.CreateWidgetForUser(context.Background(), uuid.MustParse(env.id(account)), false, media.WidgetInput{
+			Name: "Late clock", Provider: "clock", FolderID: &folderID,
+			Configuration: json.RawMessage(`{"timezone":"UTC","format":"24","showSeconds":false,"foregroundColor":"#ffffff","backgroundColor":"#111111"}`),
+		})
+		if !errors.Is(err, media.ErrOutOfScope) {
+			t.Fatalf("register after revocation: %v", err)
+		}
+		var count int
+		if err := env.pool.QueryRow(context.Background(), `SELECT count(*) FROM assets WHERE created_by=(SELECT id FROM users WHERE username='teacher')`).Scan(&count); err != nil || count != 3 {
+			t.Fatalf("teacher created %d assets, want three: %v", count, err)
 		}
 	})
 }

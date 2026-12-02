@@ -3,7 +3,9 @@ title: Edge requirements
 description: Check the Linux, display, and network requirements for Tilecast Edge before you install it on a screen.
 ---
 
-These are the minimums Edge needs. A computer that meets them can still differ in graphics, codecs, and display hardware, so run a pilot screen before you roll Edge out. See [Plan your rollout](../../edge/#plan-your-rollout).
+Edge is production-qualified for dedicated Debian 13 computers using Intel i915 DRM/KMS graphics and HDMI output. The school deployment provides field evidence for that configuration. Other GPUs, boards (including ARM64), displays, and distributions need individual qualification; meeting the minimums below is not proof of compatibility.
+
+Run a pilot screen using your intended hardware and content before you roll Edge out. See [Plan your rollout](../../edge/#plan-your-rollout) and the [engineering qualification record](https://github.com/gbyo/tilecast/blob/main/docs/tilecast-edge-qualification.md).
 
 ## Linux computer
 
@@ -35,7 +37,7 @@ Output depends on the real graphics hardware, rotation, connectors, hardware dec
 
 ## Before you use a real screen
 
-Check the release notes for the supported architecture, Linux distribution, display output, codecs, and Display Control hardware. If your computer doesn't fit, keep using the [AppImage Player](../../players/install-linux/).
+Choose a signed Stable release and check your hardware against the reference profile and release notes. Test your content, display control if needed, and recovery after reboot on one screen before fleet rollout. If your computer must retain a desktop session or depends on a Legacy-only feature, keep using the [AppImage Player](../../players/install-linux/). Otherwise, follow [Install Edge](../install/) or [Migrate an existing Linux Player](../migrate/).
 
 ## Network
 

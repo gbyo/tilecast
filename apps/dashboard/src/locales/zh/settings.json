@@ -1171,7 +1171,7 @@
     "loading": "正在加载备份...",
     "loadError": "无法加载备份。",
     "title": "安装备份",
-    "description": "完整备份包括数据库、媒体文件、缩略图、变体和缓存的播放器更新。",
+    "description": "常规备份包含数据库、媒体文件、缩略图和变体，但不包含播放器更新文件。可以重新下载更新提供方的版本。恢复之前，请保留直接上传版本的原始播放器文件、清单和签名；如果缺失，必须重新上传。恢复前的备份还会保留已验证的直接上传文件。",
     "queuing": "排队…",
     "create": "创建备份",
     "lastSuccessful": "上次成功备份：",
@@ -2059,6 +2059,121 @@
       "manage": "添加或删除组织字体",
       "missing": "删除字体（使用后备）",
       "loadingFont": "正在加载字体..."
+    }
+  },
+  "mosaic": {
+    "title": "Mosaic",
+    "summary": "Mosaic 是 Tilecast 的使用情况与可靠性报告系统。启用后，此服务器每天向 Tilecast 项目发送一份包含有限统计信息的报告。",
+    "loading": "正在加载 Mosaic 状态…",
+    "loadError": "无法加载 Mosaic 状态。{{error}}",
+    "privacyLink": "Mosaic 如何处理数据",
+    "categories": {
+      "legend": "要共享的信息",
+      "requiresInstallation": "需要启用安装统计。",
+      "installation": {
+        "title": "安装统计",
+        "description": "软件版本、屏幕数量和平台。"
+      },
+      "reliability": {
+        "title": "可靠性与性能",
+        "description": "播放稳定性、硬件兼容性和更新结果。"
+      },
+      "features": {
+        "title": "功能使用情况",
+        "description": "小组件、插件和其他功能的汇总计数。"
+      }
+    },
+    "preview": {
+      "toggle": "显示将要发送的报告",
+      "nothing": "未选择任何类别，因此不会发送任何内容。",
+      "error": "无法生成预览。{{error}}",
+      "loading": "正在生成预览…",
+      "summary": "{{size}}，发送至 {{destination}}。这是由发送报告的同一代码生成的准确报告。",
+      "label": "Mosaic 报告预览"
+    },
+    "dialog": {
+      "title": "帮助改进 Tilecast",
+      "description": "Mosaic 会与 Tilecast 项目共享有限的安装统计信息，帮助我们改进可靠性、硬件支持和后续版本。",
+      "privacy": "绝不包含您的内容、凭据、屏幕名称或个人信息。",
+      "decline": "不共享",
+      "continue": "共享所选数据",
+      "savedSharing": "已保存 Mosaic 偏好设置。",
+      "savedDeclined": "Mosaic 已关闭。不会共享任何内容。",
+      "conflict": "另一位管理员已保存 Mosaic 偏好设置。现显示其选择。",
+      "saveFailed": "偏好设置未保存。{{error}}"
+    },
+    "state": {
+      "enabled": "正在共享",
+      "declined": "未共享",
+      "pending": "尚未选择",
+      "disabled": "已被部署配置禁用"
+    },
+    "availability": {
+      "disabledTitle": "已被部署策略禁用",
+      "disabledBody": "此服务器设置了 TILECAST_MOSAIC_DISABLED。Mosaic 不会发送任何内容，这些设置也无法改变这一点。",
+      "developmentTitle": "此构建不会发送报告",
+      "developmentBody": "开发构建从不联系 Mosaic 收集器。您的选择会被保存，并适用于正式发布的构建。",
+      "demoTitle": "演示模式不会发送报告",
+      "demoBody": "演示安装从不联系 Mosaic 收集器。"
+    },
+    "pending": {
+      "title": "Mosaic 正在等待选择",
+      "body": "在管理员做出选择之前，不会共享任何内容。您可以现在或稍后决定。",
+      "action": "查看并选择"
+    },
+    "review": {
+      "title": "Mosaic 已更新",
+      "body": "较新的报告可能包含您尚未查看的信息。在您查看之前不会发送这些信息。",
+      "action": "查看更改"
+    },
+    "actions": {
+      "save": "保存 Mosaic 偏好设置",
+      "discard": "放弃更改",
+      "saved": "已保存 Mosaic 偏好设置。",
+      "failed": "请求未完成。{{error}}",
+      "reportSent": "报告已发送。",
+      "sendNow": "立即发送报告",
+      "sendLater": "您可以在 {{time}} 之后再发送一份报告。",
+      "disable": "关闭报告",
+      "disableConfirmTitle": "关闭 Mosaic？",
+      "disableConfirmBody": "此服务器将停止发送报告。已发送的报告会在 30 天后从收集器中删除；如果同时删除已提交的数据，则立即删除。"
+    },
+    "details": {
+      "frequency": "频率",
+      "daily": "大约每天一次",
+      "everyHours": "大约每 {{hours}} 小时一次",
+      "status": "上次结果",
+      "lastSuccess": "上次成功的报告",
+      "never": "从未",
+      "next": "下次报告",
+      "notScheduled": "未安排",
+      "destination": "目标地址",
+      "deletion": "数据删除"
+    },
+    "status": {
+      "idle": "未报告",
+      "scheduled": "已安排",
+      "sent": "已发送",
+      "collector_unavailable": "无法连接收集器，将重试",
+      "rate_limited": "收集器繁忙，将重试",
+      "paused_by_collector": "收集器已暂停，将重试",
+      "rejected": "收集器拒绝了报告",
+      "clock_skew": "服务器时钟不正确，将重试",
+      "identity_reset": "标识已更换，将重试",
+      "report_invalid": "报告未通过校验，未发送",
+      "cancelled": "因偏好设置更改而取消"
+    },
+    "deletion": {
+      "action": "删除已提交的数据",
+      "completed": "已删除已提交的数据。",
+      "pending": "已请求删除。将持续重试，直到收集器确认。",
+      "confirmTitle": "删除已提交的数据？",
+      "confirmBody": "收集器将删除其为此安装保留的报告，此服务器将获得新的 Mosaic 标识。已发布且包含此安装的项目总计无法更改。",
+      "state": {
+        "none": "未请求",
+        "pending": "待处理",
+        "completed": "已完成"
+      }
     }
   }
 }

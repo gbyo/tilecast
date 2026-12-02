@@ -9,7 +9,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api/client";
 import type { Location, Screen } from "../api/types";
@@ -130,16 +130,23 @@ function queryClient() {
   return new QueryClient({ defaultOptions: { queries: { retry: false } } });
 }
 
-function renderList(overrides: Partial<{ canManage: boolean }> = {}) {
+function FleetLocation() {
+  return <output data-testid="fleet-location">{useLocation().search}</output>;
+}
+
+function renderList(
+  overrides: { canManage?: boolean; items?: Screen[]; entry?: string } = {},
+) {
   return render(
     <QueryClientProvider client={queryClient()}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[overrides.entry ?? "/screens"]}>
         <ScreenListContent
-          screens={screens}
+          screens={overrides.items ?? screens}
           loading={false}
           canManage={overrides.canManage ?? true}
           locations={locations}
         />
+        <FleetLocation />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -173,11 +180,11 @@ function renderWorkspace() {
   );
 }
 
-const rowNames = () =>
+const rowNames = (items = screens) =>
   screen
     .queryAllByRole("link")
     .map((link) => link.textContent)
-    .filter((text) => screens.some((item) => item.name === text));
+    .filter((text) => items.some((item) => item.name === text));
 
 /** A radio by option label, inside the named facet so shared labels stay unambiguous. */
 function facetRadio(dialog: HTMLElement, facet: string, option: string) {
@@ -376,6 +383,56 @@ describe("Fleet filters", () => {
 
     expect(await screen.findByText("Platform: Fire TV")).toBeInTheDocument();
     expect(rowNames()).toEqual(["Gym"]);
+  });
+
+  it("keeps Edge, Legacy and future Linux Players distinct across bookmarks and saved filters", async () => {
+    const legacy = screens[3];
+    if (!legacy) throw new Error("Expected a Legacy fixture");
+    const items: Screen[] = [
+      legacy,
+      { ...legacy, id: "edge", name: "Hall", playerFamily: "edge" },
+      {
+        ...legacy,
+        id: "future",
+        name: "Cafeteria",
+        playerFamily: "future-linux",
+      },
+    ];
+    window.localStorage.setItem("tilecast.screens.platform", "linux");
+    const user = userEvent.setup();
+    renderList({ items, entry: "/screens?platform=edge&from=dashboard" });
+    expect(rowNames(items)).toEqual(["Hall"]);
+    const dialog = await openFilters(user);
+    await user.click(
+      within(dialog).getByRole("combobox", { name: "Platform" }),
+    );
+    await user.click(
+      await screen.findByRole("option", { name: "Linux Player (Legacy)" }),
+    );
+    expect(rowNames(items)).toEqual([legacy.name]);
+    expect(screen.getByTestId("fleet-location")).toHaveTextContent(
+      "platform=electron-linux&from=dashboard",
+    );
+    expect(window.localStorage.getItem("tilecast.screens.platform")).toBe(
+      "electron-linux",
+    );
+    await user.click(
+      within(dialog).getByRole("combobox", { name: "Platform" }),
+    );
+    await user.click(
+      await screen.findByRole("option", { name: "Other Players" }),
+    );
+    expect(rowNames(items)).toEqual(["Cafeteria"]);
+    await user.click(
+      within(dialog).getByRole("combobox", { name: "Platform" }),
+    );
+    await user.click(await screen.findByRole("option", { name: "Linux" }));
+    expect(rowNames(items).sort()).toEqual(
+      ["Cafeteria", "Hall", legacy.name].sort(),
+    );
+    expect(window.localStorage.getItem("tilecast.screens.platform")).toBe(
+      "linux",
+    );
   });
 
   it("filters by Display Group with the Combobox", async () => {
@@ -649,6 +706,61 @@ describe("Fleet states", () => {
       </QueryClientProvider>,
     );
     expect(await screen.findByRole("alert")).toBeInTheDocument();
+  });
+
+  it("reviews selected screens even when the filter hides them", async () => {
+    stubViewport({ desktop: true });
+    const user = userEvent.setup();
+    renderList();
+    await user.click(screen.getByRole("checkbox", { name: /^Select Lobby/ }));
+    await user.type(
+      screen.getByRole("searchbox", { name: "Search screens" }),
+      "Cafeteria",
+    );
+
+    await user.click(screen.getByRole("button", { name: "1 selected" }));
+    const dialog = await screen.findByRole("dialog", { name: "1 selected" });
+    expect(within(dialog).getByText("Lobby")).toBeVisible();
+    expect(within(dialog).queryByText("Cafeteria")).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("does not send a restart until the exact selected screens are confirmed", async () => {
+    stubViewport({ desktop: true });
+    const command = vi
+      .spyOn(api, "createScreenCommand")
+      .mockResolvedValue(
+        {} as Awaited<ReturnType<typeof api.createScreenCommand>>,
+      );
+    const user = userEvent.setup();
+    renderList();
+    await user.click(screen.getByRole("checkbox", { name: /^Select Lobby/ }));
+    await user.click(screen.getByRole("button", { name: "Restart" }));
+    const dialog = await screen.findByRole("alertdialog", {
+      name: "Restart player",
+    });
+    expect(within(dialog).getByText("Lobby")).toBeVisible();
+    expect(command).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(command).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Restart" }));
+    await user.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Restart",
+      }),
+    );
+    await waitFor(() =>
+      expect(command).toHaveBeenCalledExactlyOnceWith(
+        "s1",
+        "restart_player_process",
+        {},
+        "",
+      ),
+    );
+    await waitFor(() => expect(screen.queryByText("1 selected")).toBeNull());
   });
 
   it("keeps bulk selection available above the fleet", async () => {

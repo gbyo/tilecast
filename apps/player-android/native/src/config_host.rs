@@ -676,6 +676,7 @@ impl AndroidConfigHost {
             Some(config) => {
                 self.cas.set_policy(Self::store_policy(&config));
                 self.cas.set_automatic_threshold(config.native.cache.automatic_threshold_bytes);
+                self.cas.set_download_concurrency(config.native.cache.concurrent_downloads);
                 let tmp = self.installed_path.with_extension("json.tmp");
                 let written = serde_json::to_vec_pretty(&config.installed_json())
                     .map_err(|_| ())
@@ -691,6 +692,7 @@ impl AndroidConfigHost {
                     reserved_free_bytes: CAS_RESERVED_FREE_BYTES,
                 });
                 self.cas.set_automatic_threshold(None);
+                self.cas.set_download_concurrency(None);
                 let _ = std::fs::remove_file(&self.installed_path);
             }
         }
@@ -862,7 +864,7 @@ mod tests {
             db,
             clock,
             std::sync::Arc::new(crate::host::StatvfsProbe),
-            std::sync::Arc::new(crate::host::AndroidSecureOpener),
+            std::sync::Arc::new(player_cas::UnixSecureOpener),
             StorePolicy { limit_bytes: CAS_LIMIT_BYTES, reserved_free_bytes: CAS_RESERVED_FREE_BYTES },
             std::sync::Arc::new(LruByDomain),
         )

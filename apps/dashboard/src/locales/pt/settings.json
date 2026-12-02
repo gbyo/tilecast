@@ -1171,7 +1171,7 @@
     "loading": "Carregando backups…",
     "loadError": "Não foi possível carregar os backups.",
     "title": "Backups de instalação",
-    "description": "Os backups completos incluem banco de dados, arquivos de mídia, miniaturas, variantes e atualizações do player em cache.",
+    "description": "Os backups regulares incluem o banco de dados, arquivos de mídia, miniaturas e variantes, mas não os arquivos de atualização do Player. As versões do provedor podem ser baixadas novamente. Antes de restaurar, guarde o arquivo original do Player, o manifesto e a assinatura das versões enviadas diretamente; será necessário enviá-los novamente se estiverem ausentes. Os backups anteriores à restauração também preservam os envios diretos verificados.",
     "queuing": "Na fila…",
     "create": "Criar backup",
     "lastSuccessful": "Último backup bem-sucedido:",
@@ -1191,11 +1191,11 @@
     "restoreTitle": "Restaurar {{fileName}}?",
     "restoreBody": "Tilecast ficará temporariamente indisponível e o banco de dados atual e o estado da mídia serão substituídos. Um backup de pré-restauração será criado primeiro.",
     "restoreBodyMismatch": "Tilecast ficará temporariamente indisponível e o banco de dados atual e o estado da mídia serão substituídos. Um backup de pré-restauração será criado primeiro. AVISO: Este backup pertence a uma instalação diferente. Os jogadores inscritos precisarão ser redefinidos e emparelhados novamente.",
-    "restoreBodySecrets": "WARNING: {{count}} plugin secret(s) in this backup need keys this server does not have. After the restore they show “needs a new value” until someone enters them again:\n{{list}}\n(and {{more}} more)",
     "restoreAction": "Restaurar",
     "deleteTitle": "Excluir {{fileName}}? Isto não pode ser desfeito.",
     "deleteLastTitle": "Este é o último backup completo. Excluir mesmo assim?",
-    "deleteLastBody": "Você não terá nenhum backup em bom estado para restaurar."
+    "deleteLastBody": "Você não terá nenhum backup em bom estado para restaurar.",
+    "restoreBodySecrets": "WARNING: {{count}} plugin secret(s) in this backup need keys this server does not have. After the restore they show “needs a new value” until someone enters them again:\n{{list}}\n(and {{more}} more)"
   },
   "integrations": {
     "ownerOnly": "Somente o Proprietário pode gerenciar tokens de integração.",
@@ -1221,7 +1221,6 @@
     "lastUsed": "{{date}} usado pela última vez",
     "neverUsed": "Nunca usado",
     "limited_one": "Limitado à fonte de dados {{count}}",
-    "limited_many": "Limitado às fontes de dados {{count}}",
     "limited_other": "Limitado às fontes de dados {{count}}",
     "scopes": {
       "write": {
@@ -1251,7 +1250,8 @@
     "creating": "Criando…",
     "createAction": "Criar token",
     "created": "Token de integração criado.",
-    "revoked": "Token de integração revogado."
+    "revoked": "Token de integração revogado.",
+    "limited_many": "Limitado às fontes de dados {{count}}"
   },
   "locations": {
     "searchLabel": "Locais de pesquisa",
@@ -1266,7 +1266,6 @@
     "loading": "Carregando locais…",
     "noAddress": "Nenhum endereço definido",
     "screens_one": "Tela {{count}}",
-    "screens_many": "Telas {{count}}",
     "screens_other": "Telas {{count}}",
     "editLocation": "Editar {{name}}",
     "deleteLocation": "Excluir {{name}}",
@@ -1290,7 +1289,8 @@
       "country": "País",
       "latitude": "Latitude",
       "longitude": "Longitude"
-    }
+    },
+    "screens_many": "Telas {{count}}"
   },
   "updates": {
     "console": {
@@ -1313,15 +1313,12 @@
       "workspaceViews": "Visualizações de atualização Player",
       "fleetCount": "Telas {{count}}",
       "fleetCount_one": "Tela {{count}}",
-      "fleetCount_many": "Telas {{count}}",
       "fleetCount_other": "Telas {{count}}",
       "targetCount": "Telas {{count}}",
       "targetCount_one": "Tela {{count}}",
-      "targetCount_many": "Telas {{count}}",
       "targetCount_other": "Telas {{count}}",
       "selectedCount": "Telas {{count}} selecionadas",
       "selectedCount_one": "Tela {{count}} selecionada",
-      "selectedCount_many": "Telas {{count}} selecionadas",
       "selectedCount_other": "Telas {{count}} selecionadas",
       "activeDeployments": "Implantações ativas e atenção",
       "recentDeployments": "Implantações recentes",
@@ -1363,7 +1360,6 @@
       "invalidCanary": "Use de 1 a 50 telas canário, menos do que os alvos elegíveis. Remova as telas já atuais antes de usar canários.",
       "canarySummary": "Telas canário {{count}}",
       "canarySummary_one": "Tela canário {{count}}",
-      "canarySummary_many": "Telas canário {{count}}",
       "canarySummary_other": "Telas canário {{count}}",
       "canaryPhase": "Estágio de implementação: {{phase}}",
       "waitingCanary": "Esperando pelo canário",
@@ -1371,11 +1367,9 @@
       "blockedTitle": "As telas selecionadas não podem receber esta versão",
       "offlineWarning": "As telas {{count}} não têm pulsação recente. Seus comandos de atualização aguardam a reconexão e expiram após sete dias.",
       "offlineWarning_one": "A tela {{count}} não tem pulsação recente. Seu comando de atualização aguarda reconexão e expira após sete dias.",
-      "offlineWarning_many": "As telas {{count}} não têm pulsação recente. Seus comandos de atualização aguardam a reconexão e expiram após sete dias.",
       "offlineWarning_other": "As telas {{count}} não têm pulsação recente. Seus comandos de atualização aguardam a reconexão e expiram após sete dias.",
       "currentWarning": "As telas {{count}} já possuem esta versão ou mais recente. Eles não recebem nenhum comando de atualização.",
       "currentWarning_one": "A tela {{count}} já possui esta versão ou mais recente. Ele não recebe nenhum comando de atualização.",
-      "currentWarning_many": "As telas {{count}} já possuem esta versão ou mais recente. Eles não recebem nenhum comando de atualização.",
       "currentWarning_other": "As telas {{count}} já possuem esta versão ou mais recente. Eles não recebem nenhum comando de atualização.",
       "configureSource": "Configurar fonte",
       "sourceHint": "O acesso ao GitHub é opcional. Uploads assinados também funcionam sem GitHub.",
@@ -1404,7 +1398,13 @@
       "certificate": "Certificado de assinatura SHA-256",
       "releaseNotes": "Notas de lançamento",
       "noNotes": "Nenhuma nota de lançamento fornecida.",
-      "trustedKeyMissing": "Configure a chave pública do manifesto de atualização confiável no servidor antes de importar versões."
+      "trustedKeyMissing": "Configure a chave pública do manifesto de atualização confiável no servidor antes de importar versões.",
+      "fleetCount_many": "Telas {{count}}",
+      "targetCount_many": "Telas {{count}}",
+      "selectedCount_many": "Telas {{count}} selecionadas",
+      "canarySummary_many": "Telas canário {{count}}",
+      "offlineWarning_many": "As telas {{count}} não têm pulsação recente. Seus comandos de atualização aguardam a reconexão e expiram após sete dias.",
+      "currentWarning_many": "As telas {{count}} já possuem esta versão ou mais recente. Eles não recebem nenhum comando de atualização."
     },
     "states": {
       "held": {
@@ -1489,14 +1489,14 @@
     "headline": {
       "cancelled": "Cancelado.",
       "retry_one": "A tela {{count}} precisa de uma nova tentativa.",
-      "retry_many": "As telas {{count}} precisam de uma nova tentativa.",
       "retry_other": "As telas {{count}} precisam de uma nova tentativa.",
       "waiting_one": "A tela {{count}} está aguardando alguém na TV.",
-      "waiting_many": "As telas {{count}} estão esperando por alguém na TV.",
       "waiting_other": "As telas {{count}} estão esperando por alguém na TV.",
       "pausedFallback": "Pausado após uma falha canário.",
       "complete": "Cada tela está nesta versão.",
-      "rolling": "Rolando. Nada precisa de atenção."
+      "rolling": "Rolando. Nada precisa de atenção.",
+      "retry_many": "As telas {{count}} precisam de uma nova tentativa.",
+      "waiting_many": "As telas {{count}} estão esperando por alguém na TV."
     },
     "requestFailed": "A solicitação falhou.",
     "retryRequested": "Nova tentativa solicitada para esta tela.",
@@ -1749,7 +1749,6 @@
     "searchLabel": "Pesquisar configurações do jogador",
     "overriddenOnly": "Somente substituído",
     "overrides_one": "Substituição de {{count}}",
-    "overrides_many": "Substituições {{count}}",
     "overrides_other": "Substituições {{count}}",
     "resetAll": "Redefinir todas as substituições",
     "resetTitle": "Redefinir todas as substituições de configuração do player?",
@@ -1809,19 +1808,20 @@
     "valueNoneAllowed": "Nenhum permitido",
     "valueNotSet": "Não definido",
     "allowedCount_one": "{{count}} permitido",
-    "allowedCount_many": "{{count}} permitido",
     "allowedCount_other": "{{count}} permitido",
     "duration": {
       "hours_one": "Hora {{count}}",
-      "hours_many": "{{count}} horas",
       "hours_other": "{{count}} horas",
       "minutes_one": "{{count}} minuto",
-      "minutes_many": "{{count}} minutos",
       "minutes_other": "{{count}} minutos",
       "seconds_one": "{{count}} segundo",
-      "seconds_many": "{{count}} segundos",
-      "seconds_other": "{{count}} segundos"
-    }
+      "seconds_other": "{{count}} segundos",
+      "hours_many": "{{count}} horas",
+      "minutes_many": "{{count}} minutos",
+      "seconds_many": "{{count}} segundos"
+    },
+    "overrides_many": "Substituições {{count}}",
+    "allowedCount_many": "{{count}} permitido"
   },
   "networks": {
     "saved": "Rede de apresentação salva.",
@@ -1843,13 +1843,11 @@
     "credentialSaved": "Credencial salva",
     "credentialMissing": "Credencial ausente",
     "screens_one": "Tela {{count}}",
-    "screens_many": "Telas {{count}}",
     "screens_other": "Telas {{count}}",
     "revision": "revisão {{revision}}",
     "edit": "Editar",
     "deleteTitle": "Excluir {{name}}?",
     "deleteAssigned_one": "{{name}} é atribuído à tela {{count}}. Excluí-lo e remover essas atribuições?",
-    "deleteAssigned_many": "{{name}} é atribuído às telas {{count}}. Excluí-lo e remover essas atribuições?",
     "deleteAssigned_other": "{{name}} é atribuído às telas {{count}}. Excluí-lo e remover essas atribuições?",
     "deleteError": "A Rede de Apresentação não pôde ser excluída.",
     "addTitle": "Adicionar rede de apresentação",
@@ -1887,7 +1885,9 @@
     "detailError": "Não foi possível carregar esta rede.",
     "retry": "Tente novamente.",
     "save": "Salvar rede",
-    "leaveTitle": "Descartar alterações de rede não salvas?"
+    "leaveTitle": "Descartar alterações de rede não salvas?",
+    "screens_many": "Telas {{count}}",
+    "deleteAssigned_many": "{{name}} é atribuído às telas {{count}}. Excluí-lo e remover essas atribuições?"
   },
   "notifications": {
     "categories": {
@@ -2035,7 +2035,6 @@
     "sample": "A rápida raposa marrom salta sobre o cachorro preguiçoso 0123456789",
     "licenseAttested": "Direitos confirmados no upload",
     "files_one": "Arquivo {{count}}",
-    "files_many": "Arquivos {{count}}",
     "files_other": "Arquivos {{count}}",
     "deleteFamily": "Remover {{family}}",
     "deleteTitle": "Remover {{family}}?",
@@ -2060,12 +2059,10 @@
       "categoryLabel": "Categoria",
       "loading": "Carregando o catálogo…",
       "results_one": "Família {{count}}",
-      "results_many": "Famílias {{count}}",
       "results_other": "Famílias {{count}}",
       "more": "Mostrar mais",
       "variable": "Variável",
       "styles_one": "Peso {{count}}",
-      "styles_many": "Pesos {{count}}",
       "styles_other": "Pesos {{count}}",
       "back": "Voltar ao catálogo",
       "license": "Licença: {{license}}",
@@ -2079,7 +2076,9 @@
       "weights": "Pesos",
       "copyNote": "Escolha apenas os conjuntos de caracteres que seu conteúdo precisa. Cada um adiciona um arquivo que é baixado em cada tela que usa essa fonte.",
       "add": "Adicionar à organização",
-      "adding": "Adicionando…"
+      "adding": "Adicionando…",
+      "results_many": "Famílias {{count}}",
+      "styles_many": "Pesos {{count}}"
     },
     "uploadDialog": {
       "title": "Carregar arquivos de fonte",
@@ -2088,11 +2087,11 @@
       "filesHint": "Até 15 MB cada. Coleções de fontes e fontes da web (WOFF, WOFF2) não são aceitas.",
       "rights": "Minha organização tem o direito de exibir essas fontes em seus displays.",
       "submit_one": "Carregar arquivo {{count}}",
-      "submit_many": "Carregar arquivos {{count}}",
       "submit_other": "Carregar arquivos {{count}}",
       "uploading": "Fazendo upload…",
       "stored": "Adicionado a {{family}}.",
-      "restricted": "Adicionado a {{family}}. Os próprios sinalizadores de licença da fonte dizem que ela não pode ser incorporada; confirme se sua licença permite o uso de exibição."
+      "restricted": "Adicionado a {{family}}. Os próprios sinalizadores de licença da fonte dizem que ela não pode ser incorporada; confirme se sua licença permite o uso de exibição.",
+      "submit_many": "Carregar arquivos {{count}}"
     },
     "picker": {
       "libraryGroup": "Fontes de organização",
@@ -2101,6 +2100,122 @@
       "manage": "Adicionar ou remover fontes da organização",
       "missing": "Fonte removida (usa o substituto)",
       "loadingFont": "Carregando fonte…"
+    },
+    "files_many": "Arquivos {{count}}"
+  },
+  "mosaic": {
+    "title": "Mosaic",
+    "summary": "O Mosaic é o sistema de relatórios de uso e confiabilidade do Tilecast. Quando ativado, este servidor envia um relatório por dia com estatísticas limitadas ao projeto Tilecast.",
+    "loading": "Carregando o status do Mosaic…",
+    "loadError": "Não foi possível carregar o status do Mosaic. {{error}}",
+    "privacyLink": "Como o Mosaic trata os dados",
+    "categories": {
+      "legend": "Informações a compartilhar",
+      "requiresInstallation": "Requer as estatísticas de instalação.",
+      "installation": {
+        "title": "Estatísticas de instalação",
+        "description": "Versões de software, quantidade de telas e plataformas."
+      },
+      "reliability": {
+        "title": "Confiabilidade e desempenho",
+        "description": "Estabilidade de reprodução, compatibilidade de hardware e resultados de atualizações."
+      },
+      "features": {
+        "title": "Uso de recursos",
+        "description": "Contagens agregadas de widgets, plugins e outros recursos."
+      }
+    },
+    "preview": {
+      "toggle": "Mostrar o relatório que seria enviado",
+      "nothing": "Nenhuma categoria selecionada, então nada seria enviado.",
+      "error": "Não foi possível gerar a prévia. {{error}}",
+      "loading": "Gerando a prévia…",
+      "summary": "{{size}}, enviado para {{destination}}. Este é o relatório exato, gerado pelo mesmo código que o envia.",
+      "label": "Prévia do relatório do Mosaic"
+    },
+    "dialog": {
+      "title": "Ajude a melhorar o Tilecast",
+      "description": "O Mosaic compartilha estatísticas limitadas da instalação com o projeto Tilecast para nos ajudar a melhorar a confiabilidade, o suporte a hardware e as próximas versões.",
+      "privacy": "Seu conteúdo, credenciais, nomes de telas e informações pessoais nunca são incluídos.",
+      "decline": "Não compartilhar",
+      "continue": "Compartilhar dados selecionados",
+      "savedSharing": "Preferências do Mosaic salvas.",
+      "savedDeclined": "O Mosaic está desativado. Nada será compartilhado.",
+      "conflict": "Outro administrador já salvou as preferências do Mosaic. A escolha dele está sendo exibida.",
+      "saveFailed": "As preferências não foram salvas. {{error}}"
+    },
+    "state": {
+      "enabled": "Compartilhando",
+      "declined": "Sem compartilhar",
+      "pending": "Sem escolha",
+      "disabled": "Desativado pela implantação"
+    },
+    "availability": {
+      "disabledTitle": "Desativado pela política de implantação",
+      "disabledBody": "TILECAST_MOSAIC_DISABLED está definido neste servidor. O Mosaic não envia nada, e estas configurações não podem alterar isso.",
+      "developmentTitle": "Esta compilação não envia relatórios",
+      "developmentBody": "Compilações de desenvolvimento nunca contatam o coletor do Mosaic. Sua escolha é salva e vale para as versões publicadas.",
+      "demoTitle": "O modo de demonstração não envia relatórios",
+      "demoBody": "Instalações de demonstração nunca contatam o coletor do Mosaic."
+    },
+    "pending": {
+      "title": "O Mosaic aguarda uma escolha",
+      "body": "Nada é compartilhado até que um administrador escolha. Você pode decidir agora ou depois.",
+      "action": "Revisar e escolher"
+    },
+    "review": {
+      "title": "O Mosaic mudou",
+      "body": "Relatórios mais recentes podem incluir informações que você não revisou. Elas só são enviadas depois da sua revisão.",
+      "action": "Revisar as mudanças"
+    },
+    "actions": {
+      "save": "Salvar preferências do Mosaic",
+      "discard": "Descartar alterações",
+      "saved": "Preferências do Mosaic salvas.",
+      "failed": "A solicitação não foi concluída. {{error}}",
+      "reportSent": "Relatório enviado.",
+      "sendNow": "Enviar relatório agora",
+      "sendLater": "Você poderá enviar outro relatório depois de {{time}}.",
+      "disable": "Desativar relatórios",
+      "disableConfirmTitle": "Desativar o Mosaic?",
+      "disableConfirmBody": "Este servidor para de enviar relatórios. Os relatórios já enviados são excluídos do coletor após 30 dias, ou agora se você também excluir os dados enviados."
+    },
+    "details": {
+      "frequency": "Frequência",
+      "daily": "Cerca de uma vez por dia",
+      "everyHours": "Cerca de a cada {{hours}} horas",
+      "status": "Último resultado",
+      "lastSuccess": "Último relatório bem-sucedido",
+      "never": "Nunca",
+      "next": "Próximo relatório",
+      "notScheduled": "Não agendado",
+      "destination": "Destino",
+      "deletion": "Exclusão de dados"
+    },
+    "status": {
+      "idle": "Sem relatórios",
+      "scheduled": "Agendado",
+      "sent": "Enviado",
+      "collector_unavailable": "Coletor inacessível; nova tentativa depois",
+      "rate_limited": "Coletor ocupado; nova tentativa depois",
+      "paused_by_collector": "Coletor em pausa; nova tentativa depois",
+      "rejected": "Relatório recusado pelo coletor",
+      "clock_skew": "Relógio do servidor incorreto; nova tentativa depois",
+      "identity_reset": "Identidade substituída; nova tentativa depois",
+      "report_invalid": "O relatório falhou na validação e não foi enviado",
+      "cancelled": "Cancelado após uma mudança de preferências"
+    },
+    "deletion": {
+      "action": "Excluir dados enviados",
+      "completed": "Dados enviados excluídos.",
+      "pending": "Exclusão solicitada. Ela será repetida até que o coletor confirme.",
+      "confirmTitle": "Excluir os dados enviados?",
+      "confirmBody": "O coletor exclui os relatórios que mantém desta instalação e este servidor recebe uma nova identidade do Mosaic. Totais do projeto já publicados que incluem esta instalação não podem ser alterados.",
+      "state": {
+        "none": "Não solicitada",
+        "pending": "Pendente",
+        "completed": "Concluída"
+      }
     }
   }
 }

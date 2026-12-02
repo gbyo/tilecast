@@ -232,7 +232,7 @@ describe("Media workspace anatomy", () => {
 
     await user.click(screen.getByRole("button", { name: "Organize" }));
     const menu = await screen.findByRole("menu", {
-      name: "Organize",
+      name: "Content organization",
     });
     for (const name of ["Create folder", "Create collection", "Create tag"]) {
       expect(within(menu).getByRole("menuitem", { name })).toBeInTheDocument();

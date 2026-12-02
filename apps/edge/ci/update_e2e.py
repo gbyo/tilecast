@@ -300,17 +300,21 @@ def assert_guard_disarmed(context):
     assert timer == "inactive", f"{context}: guard timer {timer}"
 
 
-def helper_request(request, user=None):
-    """Sends one request on the helper socket from a transient unit that is
-    not tilecast-edge.service, as the renderer or another root process would."""
-    code = ("import socket,sys; s=socket.socket(socket.AF_UNIX); s.connect(sys.argv[1]); "
-            "s.sendall(sys.argv[2].encode()+b'\\n'); print(s.makefile().readline().strip())")
+def helper_refusal(user=None):
+    """Read the rejection from a transient unit outside tilecast-edge.service.
+
+    Peer policy runs before request parsing. Writing a request can race the
+    helper closing the rejected connection and lose the refusal.
+    """
+    code = ("import socket,sys; s=socket.socket(socket.AF_UNIX); s.settimeout(10); "
+            "s.connect(sys.argv[1]); print(s.makefile().readline().strip())")
     argv = ["systemd-run", "--wait", "--pipe", "--quiet", "--collect"]
     if user:
         argv += [f"--uid={user}"]
-    result = subprocess.run(argv + ["/usr/bin/python3", "-c", code, SOCKET, json.dumps(request)],
+    result = subprocess.run(argv + ["/usr/bin/python3", "-c", code, SOCKET],
                             capture_output=True, text=True, timeout=60)
-    return json.loads(result.stdout.strip() or "{}")
+    assert result.returncode == 0, f"helper refusal probe failed: {result.stderr}"
+    return json.loads(result.stdout.strip())
 
 
 def assert_helper_boundary(context):
@@ -320,7 +324,7 @@ def assert_helper_boundary(context):
     assert (uid, gid, mode) == (0, os.stat("/var/lib/tilecast-edge").st_gid, "0o660"), (uid, gid, mode)
     assert mode_of(os.path.dirname(SOCKET))[2] == "0o755"
     for user in ("tilecast", None):
-        answer = helper_request({"op": "status"}, user)
+        answer = helper_refusal(user)
         assert answer == {"ok": False, "code": "peer_not_allowed"}, f"{context}: {user or 'root'}: {answer}"
     socket_props = show("tilecast-edge-update.socket", "ActiveState", "UnitFileState")
     assert socket_props == {"ActiveState": "active", "UnitFileState": "enabled"}, socket_props
@@ -465,6 +469,7 @@ def stage_tree(version, bin_dir, out):
         "--bin-dir", bin_dir, "--renderer", os.path.join(m.RENDERER_BUILD, "tilecast-renderer-wpe"),
         "--web-renderer", os.path.join(m.WEB_BUILD, "tilecast-web-renderer-wpe"),
         "--session-bridge", os.path.join(m.BRIDGE_BUILD, "tilecast-session-bridge"),
+        "--wayland-connector", os.path.join(m.BRIDGE_BUILD, "tilecast-wayland-connector"),
         "--gst-plugin-dir", os.path.join(m.RENDERER_BUILD, "gstreamer-1.0"), "--runtime-dir", m.RUNTIME,
         "--uxplay-dir", m.stage_uxplay_inputs(),
         "--sbom", sbom, "--wpe-version", wpe, "--base-distribution", "debian-sid-ci", stdout=subprocess.DEVNULL)
@@ -699,6 +704,10 @@ def update_success():
     assert os.path.isdir(f"{INSTALL}/0.1.0"), "0.1.0 is retained"
     helper = json.loads(output(f"{INSTALL}/current/bin/tilecast-edge-update", "status"))
     assert {"0.1.0", "0.2.0"} <= set(helper["installed"]) and helper["current"]["versionName"] == "0.2.0", helper
+    assert os.path.isfile(f"{INSTALL}/current/share/tilecast/desktop/tilecast-renderer.service")
+    assert not os.path.lexists("/etc/systemd/system/tilecast-renderer.socket")
+    assert not os.path.lexists("/etc/systemd/user/tilecast-wayland-connector.service")
+    assert "--platform=wayland" not in show("tilecast-renderer.service", "ExecStart")["ExecStart"]
     assert_switch_order(started_usec, "0.2.0", "tilecast-edge-update.service", "A")
     assert_migration_untouched("A")
     settle_field_workaround()
