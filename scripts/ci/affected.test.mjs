@@ -155,7 +155,7 @@ test("installer runs Rust and migration without Studio", () => {
     "edge_rust",
   ]);
 });
-test("runtime semantics select both renderers but no migration", () => {
+test("runtime selects native renderers and Legacy validation, not migration", () => {
   assert.deepEqual(selected(["packages/player-runtime/src/widgets/host.ts"]), [
     "browser_player",
     "edge_conformance",
@@ -440,7 +440,7 @@ test("every HTTP Player handler has a player consumer mapping", () => {
     assert.equal(affected([`${directory}/${file}`]).edge_server, true, file);
   }
 });
-test("activity ingestion, derivation and shared evidence select parity", () => {
+test("activity ingestion and shared evidence select Edge proof of play", () => {
   for (const path of [
     "apps/server/internal/httpapi/activity_ingest.go",
     "apps/server/internal/httpapi/activity_proof.go",
@@ -596,6 +596,13 @@ test("full run and empty diff", () => {
     Object.fromEntries(areas.map((area) => [area, true])),
   );
   assert.deepEqual(selected([]), []);
+});
+test("Legacy-only host edits do not select native Edge jobs", () => {
+  const result = affected(["apps/player-linux/src/core/player.ts"]);
+  assert.equal(result.linux, true);
+  assert.equal(result.edge_runtime, false);
+  assert.equal(result.edge_conformance, false);
+  assert.equal(result.edge_activity, false);
 });
 test("Linux release contract is limited to package, update, and CI inputs", () => {
   for (const path of [
