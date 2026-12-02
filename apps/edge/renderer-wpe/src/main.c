@@ -365,7 +365,7 @@ main (int argc, char **argv)
     g_printerr ("tilecast-renderer-wpe: cannot create the web view: %s\n", error->message);
     cleanup_present_relay (&host);
     tc_desktop_session_close (&desktop);
-    return 4;
+    return 1;
   }
 
   if (desktop.uid) {
