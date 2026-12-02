@@ -7125,7 +7125,7 @@ paths:
   /api/v1/widgets:
     post:
       operationId: createWidget
-      description: Requires an authenticated dashboard session. Creates a reusable Widget or catalog App. An App recipe may atomically provision one hidden managed Data Source while preserving normal dependency and manifest behavior.
+      description: Requires an authenticated content author with write scope. Creates a reusable Widget or catalog App, directly in the specified folder. Restricted accounts must specify a writable folder. An App recipe may atomically provision one hidden managed Data Source.
       security: [{ sessionCookie: [] }, { userBearer: [] }]
       requestBody:
         required: true
@@ -7142,9 +7142,10 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/Asset" }
+        "404": { description: "Destination folder not found or not accessible" }
         "422":
           {
-            description: "Provider unknown, Data Source incompatible, or a selected field does not exist",
+            description: "Destination folder required, provider unknown, Data Source incompatible, or a selected field does not exist",
           }
   /api/v1/provider-catalog:
     get:
@@ -17597,6 +17598,10 @@ components:
       required: [provider, name, configuration]
       properties:
         provider: { $ref: "#/components/schemas/WidgetProvider" }
+        folderId:
+          type: string
+          format: uuid
+          description: "Create only. Destination folder. Omit for the library root; restricted accounts must specify a writable folder."
         presetId:
           {
             enum:
