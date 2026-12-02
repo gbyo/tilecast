@@ -1,0 +1,96 @@
+package deployment
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"testing"
+)
+
+func TestMaintenanceProjectNarrowsTheServer(t *testing.T) {
+	desired := testDesired()
+	desired.Network.Remote = RemoteAccess{Mode: RemoteCloudflareTunnel, Hostname: "signage.example.org", TunnelID: "3f2c5a9e-8b1d-4c7e-9a6f-2d4e8b1c0a7f", TokenSet: true}
+	desired = desired.WithNetwork(*desired.Network)
+	secrets := testSecrets()
+	secrets.TunnelToken = "token"
+	project, err := Render(context.Background(), desired, secrets, DefaultPolicy(), t.TempDir())
+	if err != nil {
+		t.Fatalf("Render: %v", err)
+	}
+	command, err := BackupCreate(ArchivePreUpdate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	derived, err := MaintenanceProject(project, desired, DefaultPolicy(), command)
+	if err != nil {
+		t.Fatalf("MaintenanceProject: %v", err)
+	}
+	server := derived.Services[MaintenanceService]
+	if len(server.Ports) != 0 {
+		t.Fatalf("maintenance container publishes %d ports", len(server.Ports))
+	}
+	if len(server.Volumes) != 1 || server.Volumes[0].Source != "tilecast_data" {
+		t.Fatalf("maintenance volumes = %+v", server.Volumes)
+	}
+	if _, ok := derived.Services[ServiceTunnel]; ok {
+		t.Fatal("the tunnel must not run with a maintenance container")
+	}
+	if _, ok := derived.Environment[secretVariables["tunnel_token"]]; ok {
+		t.Fatal("the tunnel token must not reach a maintenance project")
+	}
+	if _, ok := derived.Environment[secretVariables["supervisor_token"]]; ok {
+		t.Fatal("the Server credential must not reach a maintenance project")
+	}
+	if !slices.Equal([]string(server.Command), []string{"backup", "create", "--json", "--kind", "pre_update"}) {
+		t.Fatalf("command = %v", server.Command)
+	}
+	// The original project is unchanged.
+	if len(project.Services[ServiceServer].Ports) == 0 || project.Services[ServiceTunnel].Name == "" {
+		t.Fatal("deriving a maintenance project changed the deployment project")
+	}
+}
+
+func TestMaintenanceCommandsAreClosed(t *testing.T) {
+	for _, name := range []string{"../etc/passwd", "/data/backups/x.tar", "tilecast-backup-20261201T120000Z.tar;rm", "x.tar", ""} {
+		if _, err := BackupVerify(name); !errors.Is(err, ErrInvalid) {
+			t.Errorf("BackupVerify(%q) accepted", name)
+		}
+		if _, err := RestoreApply(name, false); !errors.Is(err, ErrInvalid) {
+			t.Errorf("RestoreApply(%q) accepted", name)
+		}
+	}
+	if _, err := BackupCreate("scheduled"); !errors.Is(err, ErrInvalid) {
+		t.Fatal("BackupCreate accepted a kind outside the managed set")
+	}
+	restore, err := RestoreApply("tilecast-backup-20261201T120000Z-pre-update.tar", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, arg := range restore.Args() {
+		if arg == "--force" || arg == "--confirm-identity-mismatch" {
+			t.Fatalf("restore passes %s", arg)
+		}
+	}
+	if validMaintenanceArgs([]string{"restore", "apply", "--json", "--yes", "--force", "/data/backups/tilecast-backup-20261201T120000Z.tar"}) {
+		t.Fatal("a restore with --force passed the closed set")
+	}
+	if validMaintenanceArgs([]string{"serve"}) {
+		t.Fatal("serve passed the closed set")
+	}
+}
+
+func TestMaintenanceFenceIsRendered(t *testing.T) {
+	desired := testDesired()
+	desired.Maintenance = MaintenanceUpdate
+	project, err := Render(context.Background(), desired, testSecrets(), DefaultPolicy(), t.TempDir())
+	if err != nil {
+		t.Fatalf("Render: %v", err)
+	}
+	if value := project.Services[ServiceServer].Environment["TILECAST_MAINTENANCE_MODE"]; value == nil || *value != "update" {
+		t.Fatalf("maintenance fence = %v", value)
+	}
+	desired.Maintenance = "restore"
+	if err := desired.Validate(); !errors.Is(err, ErrInvalid) {
+		t.Fatal("an unknown maintenance value was accepted")
+	}
+}

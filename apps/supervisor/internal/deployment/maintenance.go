@@ -72,6 +72,12 @@ func BackupCreate(kind ArchiveKind) (MaintenanceCommand, error) {
 	return MaintenanceCommand{name: "backup-create", args: []string{"backup", "create", "--json", "--kind", string(kind)}}, nil
 }
 
+// BackupList lists the archive catalog. It reconciles the catalog with
+// the backup root first, so an archive placed there appears.
+func BackupList() MaintenanceCommand {
+	return MaintenanceCommand{name: "backup-list", args: []string{"backup", "list", "--json"}}
+}
+
 // BackupVerify checks every checksum of an archive in the backup root.
 func BackupVerify(archive string) (MaintenanceCommand, error) {
 	if !ValidArchiveName(archive) {
@@ -108,7 +114,7 @@ func RestoreApply(archive string, preRestoreBackup bool) (MaintenanceCommand, er
 // project, so a constructed command cannot reach the Engine.
 func validMaintenanceArgs(args []string) bool {
 	switch {
-	case slices.Equal(args, MaintenanceInfo().args):
+	case slices.Equal(args, MaintenanceInfo().args), slices.Equal(args, BackupList().args):
 		return true
 	case len(args) == 5 && args[0] == "backup" && args[1] == "create" && args[2] == "--json" && args[3] == "--kind":
 		return args[4] == string(ArchiveManual) || args[4] == string(ArchivePreUpdate)

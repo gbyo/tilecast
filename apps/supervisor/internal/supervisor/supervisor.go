@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net/http"
 	"net/netip"
 	"slices"
 	"strings"
@@ -26,6 +27,7 @@ import (
 	"github.com/tilecast/tilecast/apps/supervisor/internal/proxy"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/runtime"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/secrets"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/selfupdate"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/state"
 )
 
@@ -106,6 +108,20 @@ type Supervisor struct {
 	certCache           *CertificateStatus
 	certCacheGeneration uint64
 	identityCache       discoveryIdentity
+
+	// Updates and backups.
+	releases     ReleaseSource
+	maint        Maintenance
+	hostPlatform string
+	checkMu      sync.Mutex
+	updateMu     sync.Mutex
+	updateResume *updateRecord
+	restic       ResticRunner
+	backupMu     sync.Mutex
+
+	packageClient *http.Client
+	selfHost      selfupdate.Host
+	startExecutor func(context.Context) error
 }
 
 // New returns a Supervisor.
@@ -117,6 +133,24 @@ func New(store *state.Store, secretStore *secrets.Store, engine Engine, manager 
 		advertiser: discovery.NewAdvertiser(discovery.DialAvahi, logger.With("component", "discovery")),
 		prober:     &hostProber{}, inspectInterfaces: netinfo.Inspect, proxyIssuer: proxy.IssuerPublic,
 		confirmWindow: DefaultConfirmationWindow, routeWait: 3 * time.Minute, routeRetry: 5 * time.Second,
+		releases: unconfiguredSource{}, maint: maintenanceOf(engine), hostPlatform: "linux/amd64",
+		startExecutor: defaultExecutorStarter,
+	}
+}
+
+// maintenanceOf returns the maintenance part of an engine that has one.
+func maintenanceOf(engine Engine) Maintenance {
+	if m, ok := engine.(Maintenance); ok {
+		return m
+	}
+	return nil
+}
+
+// SetHostPlatform records the image platform of the Docker Engine. main
+// sets it from the Engine architecture.
+func (s *Supervisor) SetHostPlatform(platform string) {
+	if deployment.ValidPlatform(platform) {
+		s.hostPlatform = platform
 	}
 }
 
@@ -188,6 +222,9 @@ func (s *Supervisor) Reconcile(origin Origin) (state.Job, error) {
 			return err
 		}
 		if err := s.pendingNetworkChange(); err != nil {
+			return err
+		}
+		if err := s.pendingUpdate(); err != nil {
 			return err
 		}
 		// The recovery may have restored a different desired generation.
@@ -397,11 +434,25 @@ func (s *Supervisor) Recover(ctx context.Context) {
 		backoff = min(backoff*2, 5*time.Minute)
 	}
 	for ctx.Err() == nil {
-		// A change that waits for confirmation continues in its own job,
-		// which applies the candidate generation first.
-		resumed, err := s.resumeNetwork()
-		if !resumed {
-			_, err = s.Reconcile(Local(RequesterSupervisor))
+		// An interrupted update resolves in its own job. Reconciling the
+		// desired generation underneath it could start a Server against a
+		// database that the candidate migrated.
+		pending, err := s.resumeUpdate()
+		if pending {
+			if err == nil || !errors.Is(err, jobs.ErrBusy) {
+				if err != nil {
+					s.logger.Error("resume the interrupted update", "error", err)
+				}
+				return
+			}
+		} else {
+			// A change that waits for confirmation continues in its own
+			// job, which applies the candidate generation first.
+			var resumed bool
+			resumed, err = s.resumeNetwork()
+			if !resumed {
+				_, err = s.Reconcile(Local(RequesterSupervisor))
+			}
 		}
 		if err == nil {
 			return

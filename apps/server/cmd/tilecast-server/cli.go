@@ -32,6 +32,7 @@ Usage:
   tilecast-server serve                    Run the Tilecast server
   tilecast-server backup create            Create a full backup into TILECAST_BACKUP_ROOT
   tilecast-server maintenance info         Show the maintenance interface of this build
+  tilecast-server backup list              List the archives of the backup catalog
   tilecast-server backup verify <file>     Fully verify a backup archive
   tilecast-server backup inspect <file>    Show a backup archive's manifest
   tilecast-server restore verify <file>    Verify an archive and show the restore plan
@@ -70,6 +71,8 @@ func runCLI(command string, args []string) {
 	switch {
 	case command == "backup" && len(args) > 0 && args[0] == "create":
 		cliBackupCreate(ctx, logger, args[1:])
+	case command == "backup" && len(args) > 0 && args[0] == "list":
+		cliBackupList(ctx, args[1:])
 	case command == "backup" && len(args) > 1 && args[0] == "verify":
 		cliArchiveVerify(ctx, args[1:])
 	case command == "backup" && len(args) > 1 && args[0] == "inspect":
@@ -230,6 +233,42 @@ func cliArchiveInspect(ctx context.Context, args []string) {
 	}
 	printManifestSummary(manifest, size)
 	fmt.Println("\nNote: inspect reads only the manifest. Run 'tilecast backup verify' to check every checksum.")
+}
+
+func cliBackupList(ctx context.Context, args []string) {
+	for _, arg := range args {
+		if arg != "--json" {
+			out.usage("usage: tilecast-server backup list [--json]")
+		}
+		out.json = true
+	}
+	cfg := loadCLIConfig()
+	db, err := database.Open(ctx, cfg.DatabaseURL)
+	if err != nil {
+		out.fail("database_unavailable", "database connection failed", err)
+	}
+	defer db.Close()
+	service, err := backup.NewService(db, cfg.Backup.Root, backup.NewGuard())
+	if err != nil {
+		out.fail("backup_failed", "initialize backup service", err)
+	}
+	if err := service.ReconcileDisk(ctx); err != nil {
+		out.fail("backup_failed", "read the backup root", err)
+	}
+	archives, err := service.List(ctx)
+	if err != nil {
+		out.fail("backup_failed", "list backups", err)
+	}
+	if out.json {
+		if archives == nil {
+			archives = []backup.Archive{}
+		}
+		out.result(map[string]any{"archives": archives})
+		return
+	}
+	for _, archive := range archives {
+		fmt.Printf("%s  %-12s %-12s %12d bytes  %s\n", archive.CreatedAt.Format("2006-01-02 15:04"), archive.Kind, archive.Verification, archive.SizeBytes, archive.FileName)
+	}
 }
 
 // archiveArgument parses [--json] <file> and sets the output mode.

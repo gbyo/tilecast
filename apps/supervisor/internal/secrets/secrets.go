@@ -40,6 +40,17 @@ const (
 	// is not committed: the previous generation and, when the change
 	// replaces it, the previous tunnel token. Never mount it.
 	NetworkTransaction = "network_transaction"
+	// ResticPassword opens the off-site backup repository. The Owner keeps
+	// a copy outside the installation; it is never written into the
+	// repository it opens.
+	ResticPassword = "restic_password"
+	// ResticSSHKey is the private key the Supervisor uses for an SFTP
+	// repository. Only its public key is ever shown.
+	ResticSSHKey = "restic_ssh_key"
+	// ResticKnownHosts pins the confirmed host key of an SFTP repository.
+	ResticKnownHosts = "restic_known_hosts"
+	// ResticS3 holds the access key of an S3 repository as JSON.
+	ResticS3 = "restic_s3"
 )
 
 // maxSecretBytes caps a secret file. Every Managed secret is a short token.

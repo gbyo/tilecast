@@ -463,3 +463,103 @@ func (s *Store) NetworkResult(value any) error {
 		return json.Unmarshal(raw, value)
 	})
 }
+
+// Records the Supervisor keeps in the metadata bucket. None holds a
+// secret. Each write is one bbolt transaction, which bbolt syncs to disk
+// before it returns, so a record that a caller wrote survives a crash.
+const (
+	// RecordUpdatePolicy is the release channel and pinned version.
+	RecordUpdatePolicy = "update-policy"
+	// RecordUpdateCheck is the result of the last release check.
+	RecordUpdateCheck = "update-check"
+	// RecordUpdateTransaction is the durable state of an uncommitted
+	// Server update. It exists from before the first host change until
+	// the update commits or rolls back.
+	RecordUpdateTransaction = "update-transaction"
+	// RecordUpdateHistory is the outcome of recent Server updates.
+	RecordUpdateHistory = "update-history"
+	// RecordSupervisorUpdate is the outcome of the last Supervisor update.
+	RecordSupervisorUpdate = "supervisor-update"
+	// RecordBackupDestination is the off-site backup configuration.
+	RecordBackupDestination = "backup-destination"
+	// RecordBackupRoots are the host directories a local administrator
+	// approved for local backup repositories.
+	RecordBackupRoots = "backup-roots"
+	// RecordBackupStatus is the outcome of the last off-site operations.
+	RecordBackupStatus = "backup-status"
+)
+
+var records = map[string]bool{
+	RecordUpdatePolicy: true, RecordUpdateCheck: true, RecordUpdateTransaction: true, RecordUpdateHistory: true,
+	RecordSupervisorUpdate: true, RecordBackupDestination: true, RecordBackupRoots: true, RecordBackupStatus: true,
+}
+
+// PutRecord stores a JSON record.
+func (s *Store) PutRecord(name string, value any) error {
+	if !records[name] {
+		return fmt.Errorf("unknown record %q", name)
+	}
+	return s.db.Update(func(tx *bolt.Tx) error {
+		return putJSON(tx.Bucket(bucketMeta), []byte("record/"+name), value)
+	})
+}
+
+// Record reads a JSON record into value. It returns ErrNotFound when none
+// was stored.
+func (s *Store) Record(name string, value any) error {
+	if !records[name] {
+		return fmt.Errorf("unknown record %q", name)
+	}
+	return s.db.View(func(tx *bolt.Tx) error {
+		raw := tx.Bucket(bucketMeta).Get([]byte("record/" + name))
+		if raw == nil {
+			return ErrNotFound
+		}
+		return json.Unmarshal(raw, value)
+	})
+}
+
+// DeleteRecord removes a record. Removing a missing record succeeds.
+func (s *Store) DeleteRecord(name string) error {
+	if !records[name] {
+		return fmt.Errorf("unknown record %q", name)
+	}
+	return s.db.Update(func(tx *bolt.Tx) error {
+		return tx.Bucket(bucketMeta).Delete([]byte("record/" + name))
+	})
+}
+
+// PutDesiredAndRecord stores the next desired generation and a record in
+// one transaction, so a crash leaves either both or neither.
+func (s *Store) PutDesiredAndRecord(expected uint64, desired deployment.DesiredState, reason, name string, record func(Generation) any) (Generation, error) {
+	if !records[name] {
+		return Generation{}, fmt.Errorf("unknown record %q", name)
+	}
+	if err := desired.Validate(); err != nil {
+		return Generation{}, err
+	}
+	var generation Generation
+	err := s.db.Update(func(tx *bolt.Tx) error {
+		meta := tx.Bucket(bucketMeta)
+		if meta.Get(keyInstallation) == nil {
+			return ErrNotInitialized
+		}
+		if current := decodeUint(meta.Get(keyDesired)); current != expected {
+			return fmt.Errorf("%w: generation %d is no longer the desired generation (now %d)", ErrRevisionConflict, expected, current)
+		}
+		deployments := tx.Bucket(bucketDeployments)
+		number, err := deployments.NextSequence()
+		if err != nil {
+			return err
+		}
+		generation = Generation{Number: number, CreatedAt: s.now(), Reason: reason, Desired: desired}
+		if err := putJSON(deployments, encodeUint(number), generation); err != nil {
+			return err
+		}
+		if err := meta.Put(keyDesired, encodeUint(number)); err != nil {
+			return err
+		}
+		return putJSON(meta, []byte("record/"+name), record(generation))
+	})
+	return generation, err
+}
