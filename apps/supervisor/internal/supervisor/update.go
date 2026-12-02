@@ -497,11 +497,13 @@ func (s *Supervisor) PlanUpdate(ctx context.Context, version string) (UpdatePlan
 	if err != nil {
 		return UpdatePlan{}, err
 	}
-	plan, _, err := s.planUpdate(ctx, generation, version)
+	plan, _, err := s.planUpdate(ctx, generation, version, false)
 	return plan, err
 }
 
-func (s *Supervisor) planUpdate(ctx context.Context, generation state.Generation, version string) (UpdatePlan, release.Inventory, error) {
+// planUpdate evaluates an update. inJob is true when the update job itself
+// runs the plan and therefore holds the maintenance slot.
+func (s *Supervisor) planUpdate(ctx context.Context, generation state.Generation, version string, inJob bool) (UpdatePlan, release.Inventory, error) {
 	plan := UpdatePlan{Installed: installedRelease(generation), Checks: []UpdateCheckItem{}, Restarts: []string{}}
 	add := func(id, status, code, detail string) {
 		plan.Checks = append(plan.Checks, UpdateCheckItem{ID: id, Status: status, Code: code, Detail: detail})
@@ -538,7 +540,7 @@ func (s *Supervisor) planUpdate(ctx context.Context, generation state.Generation
 	} else {
 		add("provenance", "pass", "provenance_verified", "The Server image attestation names the Tilecast release workflow and build "+shortCommit(inventory.ServerCommit)+".")
 	}
-	s.hostPreflight(ctx, generation, add, &plan)
+	s.hostPreflight(ctx, generation, add, &plan, inJob)
 	plan.Restarts = append(plan.Restarts, assessment.Changes...)
 	if !slices.Contains(plan.Restarts, deployment.ServiceServer) {
 		plan.Restarts = append(plan.Restarts, deployment.ServiceServer)
@@ -560,12 +562,12 @@ func shortCommit(commit string) string {
 }
 
 // hostPreflight checks the installation and the host for an update.
-func (s *Supervisor) hostPreflight(ctx context.Context, generation state.Generation, add func(id, status, code, detail string), plan *UpdatePlan) {
+func (s *Supervisor) hostPreflight(ctx context.Context, generation state.Generation, add func(id, status, code, detail string), plan *UpdatePlan, inJob bool) {
 	if s.maint == nil {
 		add("runtime", "fail", "maintenance_unavailable", "The container runtime cannot run maintenance commands.")
 		return
 	}
-	if running := s.jobs.Running(); running != "" {
+	if running := s.jobs.Running(); running != "" && !inJob {
 		add("jobs", "fail", "operation_in_progress", "Another maintenance operation is running.")
 	}
 	if err := s.pendingUpdate(); err != nil {
@@ -673,7 +675,7 @@ func (s *Supervisor) runUpdate(ctx context.Context, report *jobs.Reporter, origi
 		return err
 	}
 	report.Phase(StageChecking, 2)
-	plan, inventory, err := s.planUpdate(ctx, current, version)
+	plan, inventory, err := s.planUpdate(ctx, current, version, true)
 	if errors.Is(err, ErrUpdateChanged) {
 		return &jobs.CodedError{Code: "update_changed", Message: "The available update changed. Check for updates again", Err: err}
 	}

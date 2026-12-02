@@ -13,6 +13,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -66,9 +67,27 @@ type Runner struct {
 	// AllowLoopback lets tests reach a repository server on this host.
 	// Production code never sets it.
 	AllowLoopback bool
+	// CACertFile adds a certificate authority for an S3 test server.
+	// Production code never sets it: S3 endpoints use the system roots.
+	CACertFile string
 	Resolve       Resolver
-	// Timeout bounds one run. Zero means six hours.
+	// Timeout bounds a run that moves data: backup, dump, check, prune.
+	// Zero means six hours.
 	Timeout time.Duration
+	// MetadataTimeout bounds a run that only reads or writes repository
+	// metadata. Restic retries a refused request with backoff, so without
+	// a bound a wrong credential would hold a job for many minutes. Zero
+	// means two minutes.
+	MetadataTimeout time.Duration
+}
+
+// metadata bounds a metadata operation.
+func (r *Runner) metadata(ctx context.Context) (context.Context, context.CancelFunc) {
+	timeout := r.MetadataTimeout
+	if timeout == 0 {
+		timeout = 2 * time.Minute
+	}
+	return context.WithTimeout(ctx, timeout)
 }
 
 // NewRunner returns a runner with the production executables. stateDir is
@@ -132,6 +151,12 @@ func (r *Runner) command(ctx context.Context, repo Repository, args ...string) (
 		}
 	}
 	full := []string{"--repo", r.repositoryArgument(repo), "--retry-lock", "2m", "--cache-dir", r.CacheDir}
+	if r.CACertFile != "" {
+		if !pathSafe.MatchString(r.CACertFile) {
+			return nil, fmt.Errorf("%w: an internal path is not valid", ErrFailed)
+		}
+		full = append(full, "--cacert", r.CACertFile)
+	}
 	if repo.Destination.Type == BackendSFTP {
 		for _, path := range []string{repo.SSHKeyFile, repo.KnownHostsFile, r.SSH} {
 			if !pathSafe.MatchString(path) {
@@ -199,32 +224,104 @@ func (r *Runner) timeout(ctx context.Context) (context.Context, context.CancelFu
 
 // run executes Restic, sends stdout to out (bounded by the caller), and
 // classifies a failure from the exit code and the error stream.
+//
+// Standard input goes through a pipe that this function owns. When the
+// source fails, Restic is interrupted before the pipe closes, so Restic
+// never mistakes a failed source for the end of the input and never
+// stores a truncated snapshot.
 func (r *Runner) run(ctx context.Context, repo Repository, stdin io.Reader, out io.Writer, args ...string) error {
 	if err := r.prepare(); err != nil {
 		return err
 	}
 	ctx, cancel := r.timeout(ctx)
 	defer cancel()
-	cmd, err := r.command(ctx, repo, args...)
+	runCtx, abort := context.WithCancel(ctx)
+	defer abort()
+	cmd, err := r.command(runCtx, repo, args...)
 	if err != nil {
 		return err
 	}
 	var stderr tail
 	stderr.limit = 64 << 10
-	cmd.Stdin = stdin
 	cmd.Stdout = out
 	cmd.Stderr = &stderr
-	err = cmd.Run()
+	var sourceErr error
+	var sourceFailed atomic.Bool
+	var writer, reader *os.File
+	copied := make(chan struct{})
+	if stdin != nil {
+		pipeReader, pipeWriter, err := os.Pipe()
+		if err != nil {
+			return err
+		}
+		cmd.Stdin = pipeReader
+		reader, writer = pipeReader, pipeWriter
+		defer reader.Close()
+	}
+	if err := cmd.Start(); err != nil {
+		if writer != nil {
+			writer.Close()
+		}
+		if errors.Is(err, exec.ErrNotFound) || errors.Is(err, os.ErrNotExist) {
+			return ErrUnavailable
+		}
+		return err
+	}
+	if writer != nil {
+		go func() {
+			defer close(copied)
+			_, sourceErr = io.Copy(writer, onlySource{stdin})
+			var source *sourceError
+			if errors.As(sourceErr, &source) {
+				// Interrupt first; the pipe stays open until Restic exits.
+				sourceFailed.Store(true)
+				abort()
+				return
+			}
+			writer.Close()
+		}()
+	} else {
+		close(copied)
+	}
+	err = cmd.Wait()
+	if writer != nil {
+		// Restic has exited. Closing the read end ends a copy that is
+		// still blocked on a full pipe.
+		reader.Close()
+		writer.Close()
+	}
+	<-copied
+	if sourceFailed.Load() {
+		return fmt.Errorf("%w: the source stream failed: %v", ErrIncomplete, sourceErr)
+	}
 	if err == nil {
 		return nil
 	}
-	if errors.Is(err, exec.ErrNotFound) || errors.Is(err, os.ErrNotExist) {
-		return ErrUnavailable
-	}
 	if ctx.Err() != nil {
-		return fmt.Errorf("%w: %v", ErrFailed, ctx.Err())
+		// A deadline usually means Restic kept retrying a refused or
+		// unreachable request.
+		if classified := classify(err, stderr.String()); !errors.Is(classified, ErrFailed) {
+			return classified
+		}
+		return fmt.Errorf("%w: the repository did not answer in time", ErrUnreachable)
 	}
 	return classify(err, stderr.String())
+}
+
+// sourceError marks a read error of the caller's stream, as opposed to a
+// write error on the pipe after Restic exited.
+type sourceError struct{ err error }
+
+func (e *sourceError) Error() string { return e.err.Error() }
+
+type onlySource struct{ reader io.Reader }
+
+func (o onlySource) Read(p []byte) (int, error) {
+	n, err := o.reader.Read(p)
+	if err != nil && !errors.Is(err, io.EOF) {
+		return n, &sourceError{err: err}
+	}
+	return n, err
 }
 
 // classify maps an exit status and error output to a stable error. Restic
@@ -336,6 +433,8 @@ func (r *Runner) Version(ctx context.Context) (string, error) {
 // RepositoryID returns the identity of an existing repository. It proves
 // that the location holds a repository and that the password opens it.
 func (r *Runner) RepositoryID(ctx context.Context, repo Repository) (string, error) {
+	ctx, cancel := r.metadata(ctx)
+	defer cancel()
 	var out limitedBuffer
 	out.limit = 64 << 10
 	if err := r.run(ctx, repo, nil, &out, "cat", "config", "--no-lock"); err != nil {
@@ -352,6 +451,8 @@ func (r *Runner) RepositoryID(ctx context.Context, repo Repository) (string, err
 
 // Init creates a repository and returns its identity.
 func (r *Runner) Init(ctx context.Context, repo Repository) (string, error) {
+	ctx, cancel := r.metadata(ctx)
+	defer cancel()
 	var out limitedBuffer
 	out.limit = 64 << 10
 	if err := r.run(ctx, repo, nil, &out, "init", "--json"); err != nil {
@@ -459,6 +560,8 @@ type Snapshot struct {
 
 // Snapshots lists the snapshots of host that carry every tag.
 func (r *Runner) Snapshots(ctx context.Context, repo Repository, host string, tags []string) ([]Snapshot, error) {
+	ctx, cancel := r.metadata(ctx)
+	defer cancel()
 	if !tagPattern.MatchString(host) {
 		return nil, fmt.Errorf("%w: host", ErrInvalid)
 	}
@@ -580,6 +683,8 @@ func (r *Runner) Prune(ctx context.Context, repo Repository) error {
 // Unlock removes stale locks only. Restic decides which locks are stale:
 // a lock of a live process is never removed.
 func (r *Runner) Unlock(ctx context.Context, repo Repository) error {
+	ctx, cancel := r.metadata(ctx)
+	defer cancel()
 	var out tail
 	out.limit = 64 << 10
 	return r.run(ctx, repo, nil, &out, "unlock")
