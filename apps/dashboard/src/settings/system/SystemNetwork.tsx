@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
-import { Settings2 } from "lucide-react";
+import { ExternalLink, Settings2 } from "lucide-react";
 import type {
   ManagedNetworkTransaction,
   ManagedNetworkView,
@@ -21,7 +21,7 @@ import {
 } from "../../components/ui/tabs";
 import { ConfigurationList } from "./ConfigurationList";
 import { CopyBlock, NetworkWizard } from "./network/NetworkWizard";
-import { PendingChange } from "./network/PendingChange";
+import { NETWORK_PATH, PendingChange } from "./network/PendingChange";
 import { linuxInstallCommand } from "./network/model";
 import {
   ConnectionNotice,
@@ -126,8 +126,22 @@ function ManagedNetwork() {
   const network = useQuery(installationQueries.network());
   const [params, setParams] = useSearchParams();
   const [editing, setEditing] = useState(false);
+  const [proposed, setProposed] = useState<{
+    origin: string;
+    lastResultId?: string;
+  }>();
   const view = network.data;
   const transaction = view?.transaction;
+  const lastResult = view?.lastResult;
+  useEffect(() => {
+    if (
+      proposed &&
+      lastResult?.candidateOrigin === proposed.origin &&
+      lastResult.id !== proposed.lastResultId
+    ) {
+      setProposed(undefined);
+    }
+  }, [proposed, lastResult]);
   useEffect(() => {
     // Onboarding links here with ?setup=1 to open the guided setup.
     if (params.get("setup") === "1" && isOwner && view && !transaction) {
@@ -144,6 +158,30 @@ function ManagedNetwork() {
       {network.error && !view ? (
         <Alert variant="destructive">
           <AlertDescription>{apiErrorMessage(network.error)}</AlertDescription>
+        </Alert>
+      ) : null}
+      {proposed &&
+      proposed.origin !== window.location.origin &&
+      transaction?.phase !== "awaiting-confirmation" ? (
+        <Alert role="status">
+          <AlertTitle>{t("network.pending.applyingTitle")}</AlertTitle>
+          <AlertDescription className="grid gap-2">
+            <p className="break-all">{proposed.origin}</p>
+            <Button
+              className="w-fit"
+              nativeButton={false}
+              render={
+                <a
+                  href={proposed.origin + NETWORK_PATH}
+                  target="_blank"
+                  rel="noopener"
+                />
+              }
+            >
+              <ExternalLink aria-hidden="true" />
+              {t("network.pending.open")}
+            </Button>
+          </AlertDescription>
         </Alert>
       ) : null}
       {view && transaction ? (
@@ -177,7 +215,13 @@ function ManagedNetwork() {
       {view && editing && !transaction ? (
         <NetworkWizard
           view={view}
-          onClose={() => setEditing(false)}
+          onClose={() => {
+            setEditing(false);
+            setProposed(undefined);
+          }}
+          onApplying={(origin) =>
+            setProposed({ origin, lastResultId: lastResult?.id })
+          }
           onStarted={() => setEditing(false)}
         />
       ) : null}
