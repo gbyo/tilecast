@@ -16,15 +16,16 @@ import {
  */
 export function useMaintenanceOperation<Input>(
   start: (input: Input, csrfToken: string) => Promise<ManagedJob>,
+  scope?: string,
 ) {
   const auth = useAuth();
   const client = useQueryClient();
-  const [jobId, setJobId] = useState<string | undefined>(() => watchedJob());
+  const [jobId, setJobId] = useState<string | undefined>(() => watchedJob(scope));
   const mutation = useMutation({
     mutationFn: (input: Input) => start(input, auth.status?.csrfToken ?? ""),
     retry: false,
     onSuccess: (job) => {
-      rememberWatchedJob(job.id);
+      rememberWatchedJob(job.id, scope);
       setJobId(job.id);
       client.setQueryData(installationKeys.job(job.id), job);
       void client.invalidateQueries({ queryKey: installationKeys.status });
@@ -37,7 +38,7 @@ export function useMaintenanceOperation<Input>(
     error: mutation.error,
     jobId,
     dismiss: () => {
-      rememberWatchedJob(undefined);
+      rememberWatchedJob(undefined, scope);
       setJobId(undefined);
       mutation.reset();
     },

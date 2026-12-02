@@ -1161,7 +1161,8 @@
       "manual": "Handmatig",
       "scheduled": "Gepland",
       "preRestore": "Vóór herstel",
-      "imported": "Geïmporteerd"
+      "imported": "Geïmporteerd",
+      "preUpdate": "Vóór update"
     },
     "verification": {
       "unverified": "Niet geverifieerd",
