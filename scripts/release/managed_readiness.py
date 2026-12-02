@@ -53,13 +53,56 @@ SCENARIO_GROUPS = ("install", "network", "updates", "adoption")
 COMMIT = re.compile(r"^[0-9a-f]{40}$")
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")
-# The required root and targets topology of the release trust contract
-# (docs/tilecast-managed-release-trust.md).
-TRUST_TOPOLOGY = {"root": (3, 2), "targets": (2, 1), "snapshot": (1, 1), "timestamp": (1, 1)}
-
-
 class ReadinessError(Exception):
     pass
+
+
+# The prepared TUF repository (deploy/managed/tuf): its role topology and
+# published URLs are what a production anchor must carry.
+TUF_ROLES = os.path.join(ROOT, "deploy", "managed", "tuf", "roles.json")
+TOP_LEVEL_ROLES = ("root", "targets", "snapshot", "timestamp")
+
+
+def load_tuf_roles(path=TUF_ROLES):
+    """The TUF repository configuration, checked for the rules of
+    docs/tilecast-managed-release-trust.md."""
+    with open(path) as handle:
+        config = json.load(handle)
+    roles = config.get("roles", {})
+    problems = []
+    for name, role in roles.items():
+        signers, threshold = role.get("signers", 0), role.get("threshold", 0)
+        if not 1 <= threshold <= signers:
+            problems.append(f"{name}: the threshold must be between 1 and the number of signers")
+        if not 0 < role.get("signingPeriodDays", 0) < role.get("expiryDays", 0):
+            problems.append(f"{name}: the signing period must be shorter than the expiry")
+        online = name in ("snapshot", "timestamp")
+        if role.get("keys") != ("online" if online else "hardware"):
+            problems.append(f"{name}: {'online' if online else 'offline hardware'} keys are required")
+        if "delegatedBy" in role and name not in roles.get(role["delegatedBy"], {}).get("delegations", []):
+            problems.append(f"{name}: {role['delegatedBy']} does not delegate it")
+    for name in TOP_LEVEL_ROLES:
+        if name not in roles:
+            problems.append(f"{name}: missing")
+    if roles.get("root", {}).get("threshold", 0) < 2:
+        problems.append("root: a root change needs at least two signers")
+    # tuf-on-ci signs only top-level files in the targets role, so the
+    # channel and release targets must be in a delegated role.
+    paths = [p for role in roles.values() for p in role.get("paths", [])]
+    for target in ("channels/*", "releases/*"):
+        if target not in paths:
+            problems.append(f"no delegated role signs {target}")
+    repository = config.get("repository", {})
+    for field in ("metadataUrl", "targetsUrl"):
+        if not str(repository.get(field, "")).startswith("https://"):
+            problems.append(f"repository.{field} must be an https URL")
+    if problems:
+        raise ReadinessError("deploy/managed/tuf/roles.json: " + "; ".join(problems))
+    return config
+
+
+TRUST_TOPOLOGY = {name: (role["signers"], role["threshold"])
+                  for name, role in load_tuf_roles()["roles"].items() if name in TOP_LEVEL_ROLES}
 
 
 def load(path=MODEL):
@@ -180,10 +223,13 @@ def trust_problems(trust_dir=TRUST):
         entry = roles.get(role) or {}
         if len(entry.get("keyids", [])) < keys or entry.get("threshold", 0) < threshold:
             problems.append(f"the {role} role needs {keys} keys and threshold {threshold}")
+    published = load_tuf_roles()["repository"]
     for field in ("metadataUrl", "targetsUrl"):
         url = repository.get(field, "") if isinstance(repository, dict) else ""
         if not url.startswith("https://"):
             problems.append(f"repository.json {field} must be an https URL")
+        elif url != published[field]:
+            problems.append(f"repository.json {field} is not {published[field]} of deploy/managed/tuf/roles.json")
     return problems
 
 

@@ -348,6 +348,11 @@ func TestVerifyThroughRegistryFailsClosed(t *testing.T) {
 	if _, err := NewImageVerifier(registryPolicy(empty), OCIBundles{PlainHTTP: true}, trusted).VerifyForCommit(context.Background(), empty.image(), commit); !errors.Is(err, ErrProvenanceMissing) {
 		t.Fatalf("no attestation: err = %v", err)
 	}
+	// An image that was never pushed has no attestation either.
+	unpublished := empty.repository() + "@sha256:" + strings.Repeat("d", 64)
+	if _, err := NewImageVerifier(registryPolicy(empty), OCIBundles{PlainHTTP: true}, trusted).VerifyForCommit(context.Background(), unpublished, commit); !errors.Is(err, ErrProvenanceMissing) {
+		t.Fatalf("image not in the registry: err = %v", err)
+	}
 
 	// A certificate without the pinned build configuration does not verify,
 	// even though everything else about it is valid.

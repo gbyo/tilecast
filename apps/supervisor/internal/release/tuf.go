@@ -212,8 +212,9 @@ func (c *Client) trustedRoot(metadataDir string) ([]byte, error) {
 	return cached, nil
 }
 
-// Expiry returns the expiry and version of each verified top-level role.
-// Monitoring uses it to warn before the online roles expire.
+// Expiry returns the expiry and version of each verified role, including
+// the delegated targets roles that this session loaded. Monitoring uses it
+// to warn before a role expires.
 func (s *Session) Expiry() map[string]RoleState {
 	trusted := s.updater.GetTrustedMetadataSet()
 	roles := map[string]RoleState{
@@ -221,8 +222,10 @@ func (s *Session) Expiry() map[string]RoleState {
 		metadata.TIMESTAMP: {Version: trusted.Timestamp.Signed.Version, Expires: trusted.Timestamp.Signed.Expires},
 		metadata.SNAPSHOT:  {Version: trusted.Snapshot.Signed.Version, Expires: trusted.Snapshot.Signed.Expires},
 	}
-	if targets := trusted.Targets[metadata.TARGETS]; targets != nil {
-		roles[metadata.TARGETS] = RoleState{Version: targets.Signed.Version, Expires: targets.Signed.Expires}
+	for name, targets := range trusted.Targets {
+		if targets != nil {
+			roles[name] = RoleState{Version: targets.Signed.Version, Expires: targets.Signed.Expires}
+		}
 	}
 	return roles
 }

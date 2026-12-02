@@ -22,6 +22,11 @@ umask 077
 mkdir -p "$WORK"
 chmod 0700 "$WORK"
 
+# Seconds since boot. Deadlines use it because the wall clock of a fresh
+# VM can jump when time synchronization starts, and bash SECONDS follows
+# the wall clock.
+now() { local up; read -r up _ </proc/uptime; echo "${up%.*}"; }
+
 result() { printf 'TCQ-RESULT|%s|%s|%s\n' "$1" "$2" "${3//|//}"; }
 pass() { result "$1" passed "$2"; }
 fail() { result "$1" failed "$2"; }
@@ -50,9 +55,9 @@ ready() {
 }
 
 wait_ready() {
-  local deadline=$((SECONDS + ${2:-300}))
+  local deadline=$(($(now) + ${2:-300}))
   until ready "$1"; do
-    ((SECONDS < deadline)) || return 1
+    (($(now) < deadline)) || return 1
     sleep 3
   done
 }
@@ -180,9 +185,9 @@ step_signed_flow() {
     --server-image "$SERVER_IMAGE" --server-platforms "linux/$ARCH" --postgres-image "$(cat "$WORK/postgres-image")" \
     --packages "$INPUT/$PACKAGE" >"$WORK/tuf.log" 2>&1 &
   echo $! >"$WORK/tuf.pid"
-  local deadline=$((SECONDS + 30))
+  local deadline=$(($(now) + 30))
   until curl -fsS -o /dev/null "http://$TUF/metadata/timestamp.json"; do
-    ((SECONDS < deadline)) || {
+    (($(now) < deadline)) || {
       blocked install.release-metadata-unavailable "the disposable TUF repository did not start"
       return
     }
@@ -232,9 +237,9 @@ step_install() {
   local first status=0 output
   development_args; installer --yes "${DEV[@]}" >"$WORK/install-interrupted.log" 2>&1 &
   first=$!
-  local deadline=$((SECONDS + 600))
+  local deadline=$(($(now) + 600))
   until [[ -e /var/lib/tilecast/supervisor.db ]] && systemctl is-active --quiet tilecast-supervisor.service; do
-    if ! kill -0 "$first" 2>/dev/null || ((SECONDS >= deadline)); then
+    if ! kill -0 "$first" 2>/dev/null || (($(now) >= deadline)); then
       break
     fi
     sleep 0.5
@@ -346,17 +351,18 @@ step_services() {
   # A hung Supervisor stops sending watchdog keep-alives; systemd must
   # restart it, and the sockets keep accepting connections meanwhile.
   kill -STOP "$pid"
-  local deadline=$((SECONDS + 240))
+  local deadline=$(($(now) + 240))
   until [[ $(systemctl show tilecast-supervisor.service -p NRestarts --value) -gt $before ]] &&
     systemctl is-active --quiet tilecast-supervisor.service; do
-    ((SECONDS < deadline)) || break
+    (($(now) < deadline)) || break
     sleep 2
   done
   after=$(systemctl show tilecast-supervisor.service -p NRestarts --value)
+  local waited=$(($(now) - deadline + 240))
   if ((after > before)) && tilecast-admin --quiet status >/dev/null 2>&1 && ready 127.0.0.1; then
     pass $id "three units active; watchdog $watchdog restarted a stopped Supervisor (restarts $before -> $after); Tilecast kept answering"
   else
-    fail $id "watchdog $watchdog; restarts $before -> $after"
+    fail $id "watchdog $watchdog; restarts $before -> $after after ${waited}s"
   fi
 }
 
@@ -392,8 +398,8 @@ network_change() {
 # Waits until the transaction reaches a phase in $1 (a regular
 # expression) and prints the view.
 network_wait() {
-  local deadline=$((SECONDS + ${2:-240})) view phase
-  while ((SECONDS < deadline)); do
+  local deadline=$(($(now) + ${2:-240})) view phase
+  while (($(now) < deadline)); do
     if view=$(network_view); then
       phase=$(jq -r --arg old "$(cat "$WORK/network-previous" 2>/dev/null)" \
         '.transaction.phase // (.lastResult | select(. != null and .id != $old) | .phase) // empty' <<<"$view")
@@ -500,10 +506,10 @@ step_avahi() {
     blocked $id "avahi-daemon could not be installed"
     return
   fi
-  local deadline=$((SECONDS + 90)) found=''
+  local deadline=$(($(now) + 90)) found=''
   until [[ -n $found ]]; do
     found=$(avahi-browse -rpt _tilecast._tcp 2>/dev/null | grep '^=' | head -n1)
-    ((SECONDS < deadline)) || break
+    (($(now) < deadline)) || break
     [[ -n $found ]] || sleep 5
   done
   if [[ -n $found ]] && grep -q 'base-url=' <<<"$found"; then
