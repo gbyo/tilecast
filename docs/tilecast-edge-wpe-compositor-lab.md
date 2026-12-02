@@ -762,8 +762,9 @@ The trace and result directories belong to other accounts. The tool reads each
 file in them without following a link, and only if it is a regular file. The GL
 renderer string is not collected, because no EGL context is created for it.
 For `trace collect` and `bundle`, the tool writes a new file and then replaces
-the output name. It does not write through an existing link. Use an output
-directory path without symbolic links.
+the output name. It does not write through an existing link. It refuses
+special files such as devices and FIFOs. Use an output directory path without
+symbolic links or parent components (`..`).
 
 `--renderer-log` passes the journal through `sanitize_log.py`. Then it checks
 the result for the same patterns and for the screen's host name, machine ID

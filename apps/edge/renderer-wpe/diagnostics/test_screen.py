@@ -15,6 +15,7 @@ import os
 import platform
 import re
 import shutil
+import stat
 import sys
 import tempfile
 import time
@@ -766,6 +767,35 @@ class TraceEnableTwice(unittest.TestCase):
 
 
 class BundleFacts(unittest.TestCase):
+    def test_bundle_refuses_special_files_and_parent_references(self):
+        with tempfile.TemporaryDirectory() as work:
+            screen = FakeScreen(work)
+            screen.start()
+            parent = Path(work)
+            fifo = parent / "bundle.fifo"
+            os.mkfifo(fifo)
+            inode = fifo.stat().st_ino
+            nested = parent / "real" / "nested"
+            nested.mkdir(parents=True)
+            alias = parent / "alias"
+            alias.symlink_to(nested, target_is_directory=True)
+            unrelated = parent / "bundle.tar.gz"
+            unrelated.write_bytes(b"unrelated archive")
+            intended = nested.parent / unrelated.name
+            intended.write_bytes(b"other archive")
+            with screen.patched(), contextlib.redirect_stdout(io.StringIO()), \
+                    mock.patch.object(tool, "package_versions", lambda _: {}), \
+                    mock.patch.object(tool, "run", lambda *a, **k: ""):
+                for out, message in ((fifo, "existing output is not a regular file or symbolic link"),
+                                     (alias / ".." / unrelated.name, "parent component")):
+                    with self.subTest(out=out), self.assertRaisesRegex(tool.Refused, message):
+                        tool.bundle(screen.paths, type("A", (), {
+                            "out": str(out), "trace": False, "results": None, "renderer_log": False})())
+            self.assertTrue(stat.S_ISFIFO(fifo.lstat().st_mode))
+            self.assertEqual(fifo.stat().st_ino, inode)
+            self.assertEqual(unrelated.read_bytes(), b"unrelated archive")
+            self.assertEqual(intended.read_bytes(), b"other archive")
+
     def test_the_bundle_carries_the_commit_and_the_observed_environment(self):
         with tempfile.TemporaryDirectory() as work:
             screen = FakeScreen(work, release_traceable=False)
@@ -1044,6 +1074,37 @@ class ArchiveBoundaries(unittest.TestCase):
 
 
 class PrivilegedFileAccess(unittest.TestCase):
+    def test_trace_collection_refuses_parent_references(self):
+        with tempfile.TemporaryDirectory() as work:
+            parent = Path(work)
+            paths = tool.Paths(root=parent)
+            paths.trace_dir.mkdir(parents=True)
+            (paths.trace_dir / tool.TRACE_FILES[0]).write_bytes(b"new trace")
+            nested = parent / "real" / "nested"
+            nested.mkdir(parents=True)
+            alias = parent / "alias"
+            alias.symlink_to(nested, target_is_directory=True)
+            unrelated = parent / "output"
+            unrelated.mkdir()
+            old_trace = unrelated / tool.TRACE_FILES[0]
+            old_trace.write_bytes(b"unrelated trace")
+            with self.assertRaisesRegex(tool.Refused, "parent component"):
+                tool.trace_collect(paths, type("A", (), {"out": str(alias / ".." / "output")})())
+            self.assertEqual(old_trace.read_bytes(), b"unrelated trace")
+            self.assertFalse((nested.parent / "output").exists())
+
+    def test_the_publisher_rechecks_destination_before_replacing_it(self):
+        with tempfile.TemporaryDirectory() as work:
+            out = Path(work) / "output"
+            out.write_bytes(b"old")
+            with self.assertRaisesRegex(tool.Refused, "existing output is not a regular file or symbolic link"):
+                with tool.replacing_output(out.parent, out.name) as handle:
+                    handle.write(b"new")
+                    out.unlink()
+                    os.mkfifo(out)
+            self.assertTrue(stat.S_ISFIFO(out.lstat().st_mode))
+            self.assertEqual(list(out.parent.iterdir()), [out])
+
     def test_trace_collection_does_not_write_through_output_links(self):
         with tempfile.TemporaryDirectory() as work:
             paths = tool.Paths(root=Path(work))

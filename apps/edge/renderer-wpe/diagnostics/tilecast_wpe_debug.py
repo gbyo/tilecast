@@ -394,6 +394,9 @@ def read_regular_files(directory, names):
 
 def open_output_directory(directory, create=False):
     """Walk an output path without following directory symlinks."""
+    # Normalization would erase a symlink followed by '..' before we check it.
+    if ".." in Path(directory).parts:
+        raise Refused(f"refusing output directory {directory}: use a path without parent components (..)")
     absolute = Path(os.path.abspath(directory))
     fd = open_directory(absolute.anchor)
     try:
@@ -412,23 +415,37 @@ def open_output_directory(directory, create=False):
         raise
 
 
+def check_output_destination(directory_fd, name):
+    """Only a regular file, a symbolic link itself, or an absent name may be replaced."""
+    try:
+        info = os.stat(name, dir_fd=directory_fd, follow_symlinks=False)
+    except FileNotFoundError:
+        return
+    if not (stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode)):
+        raise Refused(f"refusing {name}: existing output is not a regular file or symbolic link")
+
+
 @contextmanager
 def replacing_output(directory, name):
     """Publishes a root-written file in a directory another account owns.
 
     The content goes to a new file created exclusively (never an existing path)
-    and is renamed over the destination, so whatever the directory's owner put
-    at that name is replaced, never opened or written through.
+    and is renamed over an absent name, regular file or symbolic link. Existing
+    special files are refused, and links are never opened or written through.
     """
+    if name in ("", ".", "..") or "/" in name:
+        raise Refused(f"refusing output name {name!r}: specify a file name without parent components (..)")
     directory_fd = open_output_directory(directory)
     temporary = None
     try:
+        check_output_destination(directory_fd, name)
         candidate = f".tilecast-output-{os.getpid()}.{os.urandom(6).hex()}"
         fd = os.open(candidate, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o644,
                      dir_fd=directory_fd)
         temporary = candidate
         with os.fdopen(fd, "wb") as handle:
             yield handle
+        check_output_destination(directory_fd, name)
         os.replace(temporary, name, src_dir_fd=directory_fd, dst_dir_fd=directory_fd)
         temporary = None
     finally:
