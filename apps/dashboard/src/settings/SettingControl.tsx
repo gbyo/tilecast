@@ -85,6 +85,7 @@ export function SettingControl({
   if (definition.type === "timezone") {
     return (
       <TimezonePicker
+        id={id}
         label={title}
         value={normalizeTimezone(value)}
         disabled={disabled}
@@ -251,12 +252,14 @@ function SettingSelect({
   );
 }
 
-function TimezonePicker({
+export function TimezonePicker({
+  id,
   label,
   value,
   disabled,
   onChange,
 }: {
+  id?: string;
   label: string;
   value: string;
   disabled?: boolean;
@@ -297,6 +300,7 @@ function TimezonePicker({
       onInputValueChange={setSearch}
     >
       <ComboboxInput
+        id={id}
         aria-label={label}
         placeholder={t("controls.timezone.search")}
       />
