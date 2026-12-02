@@ -3,6 +3,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -14,7 +15,7 @@ import {
 import { PlaylistWidgetPreview } from "../../content/PlaylistWidgetPreview";
 import { useAuth } from "../../auth/AuthProvider";
 import { specFromYouTube } from "@tilecast/player-runtime/projection";
-import type { CSSProperties } from "react";
+import type { ComponentProps, CSSProperties } from "react";
 import { Image as ImageIcon, ListVideo } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
@@ -66,15 +67,38 @@ export function assetPreviewStyle(
   };
 }
 
+function PreviewVideo({
+  paused,
+  ...props
+}: ComponentProps<"video"> & { paused?: boolean }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || paused === undefined) return;
+    if (paused) video.pause();
+    else void video.play().catch(() => undefined);
+  }, [paused]);
+  return <video {...props} ref={videoRef} autoPlay={!paused} />;
+}
+
 export function AssetPlaybackPreview({
   asset,
   placement,
+  paused,
+  muted,
 }: {
   asset: Asset;
   placement: LayoutPlacement;
+  paused?: boolean;
+  muted?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [asset.id]);
+  // Another asset starts fresh; adjusted while rendering, not in an effect.
+  const [failedAssetId, setFailedAssetId] = useState(asset.id);
+  if (asset.id !== failedAssetId) {
+    setFailedAssetId(asset.id);
+    setFailed(false);
+  }
   if (failed || (asset.type !== "image" && asset.type !== "video"))
     return (
       <div className="layout-placement-placeholder">
@@ -93,12 +117,12 @@ export function AssetPlaybackPreview({
   };
   if (asset.type === "video")
     return (
-      <video
+      <PreviewVideo
         {...common}
-        autoPlay
+        paused={paused}
         playsInline
         loop={placement.playback?.loop ?? true}
-        muted={placement.playback?.muted ?? true}
+        muted={Boolean(muted) || (placement.playback?.muted ?? true)}
         preload="auto"
       />
     );
@@ -164,12 +188,16 @@ export function PlaylistZonePreview({
   playlist,
   assetsById,
   previewDate,
+  paused,
+  muted,
 }: {
   placement: LayoutPlacement;
   playlist: Playlist;
   assetsById: Map<string, Asset>;
   /** Layout-selected instant interpreted in the organization timezone. */
   previewDate?: string;
+  paused?: boolean;
+  muted?: boolean;
 }) {
   const { t } = useTranslation("layouts");
   const settingsQuery = useQuery({
@@ -285,6 +313,18 @@ export function PlaylistZonePreview({
   }, [actor]);
   const index = Math.max(0, snapshot.context.shown - 1);
   const epoch = snapshot.context.epoch;
+  const loaded = useRef<{ actor: typeof actor; epoch: number } | null>(null);
+  useEffect(() => {
+    if (paused === undefined) return;
+    const currentEpoch = actor.getSnapshot().context.epoch;
+    actor.send({ type: paused ? "PAUSE" : "RESUME", epoch: currentEpoch });
+    if (
+      !paused &&
+      loaded.current?.actor === actor &&
+      loaded.current.epoch === currentEpoch
+    )
+      actor.send({ type: "MEDIA_READY", epoch: currentEpoch });
+  }, [actor, paused]);
   const [lastGoodItemId, setLastGoodItemId] = useState<string | null>(null);
   const current = items[index % Math.max(1, items.length)];
   useEffect(() => {
@@ -319,6 +359,7 @@ export function PlaylistZonePreview({
     )
       return;
     setLastGoodItemId(current.id);
+    loaded.current = { actor, epoch };
     actor.send({ type: "MEDIA_READY", epoch });
   }, [actor, current, shownItem?.id, epoch]);
 
@@ -391,14 +432,17 @@ export function PlaylistZonePreview({
     );
   if (asset.type === "video")
     return (
-      <video
+      <PreviewVideo
         key={`${actor.sessionId}-${shownItem!.id}-${epoch}`}
         className={className}
         src={api.assetPreviewUrl(asset.id)}
         style={assetPreviewStyle(fit, radius)}
-        autoPlay
+        paused={paused}
         playsInline
-        muted={placement.playback?.muted ?? !itemPlayback.audioEnabled}
+        muted={
+          Boolean(muted) ||
+          (placement.playback?.muted ?? !itemPlayback.audioEnabled)
+        }
         preload="auto"
         onLoadedMetadata={(event) => {
           event.currentTarget.volume = itemPlayback.volume;
@@ -460,6 +504,7 @@ function ZoneWidgetPreview({
       regional={regional}
       className={className}
       frame={{ width: placement.width, height: placement.height }}
+      transparentBackdrop
       previewDate={previewDate}
       onReady={onReady}
       onError={onError}
@@ -567,6 +612,7 @@ export function WidgetLivePreview({
         width={item.width}
         height={item.height}
         fit="fill"
+        transparentBackdrop
         previewDate={previewDate}
         onState={
           captureTracking

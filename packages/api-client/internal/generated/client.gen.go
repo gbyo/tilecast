@@ -2388,6 +2388,156 @@ func (e ManifestScheduleType) Valid() bool {
 	}
 }
 
+// Defines values for MosaicPreferencesRequestDecision.
+const (
+	Decline MosaicPreferencesRequestDecision = "decline"
+	Share   MosaicPreferencesRequestDecision = "share"
+)
+
+// Valid indicates whether the value is a known member of the MosaicPreferencesRequestDecision enum.
+func (e MosaicPreferencesRequestDecision) Valid() bool {
+	switch e {
+	case Decline:
+		return true
+	case Share:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MosaicStatusCategoryInfoId.
+const (
+	MosaicStatusCategoryInfoIdFeatures     MosaicStatusCategoryInfoId = "features"
+	MosaicStatusCategoryInfoIdInstallation MosaicStatusCategoryInfoId = "installation"
+	MosaicStatusCategoryInfoIdReliability  MosaicStatusCategoryInfoId = "reliability"
+)
+
+// Valid indicates whether the value is a known member of the MosaicStatusCategoryInfoId enum.
+func (e MosaicStatusCategoryInfoId) Valid() bool {
+	switch e {
+	case MosaicStatusCategoryInfoIdFeatures:
+		return true
+	case MosaicStatusCategoryInfoIdInstallation:
+		return true
+	case MosaicStatusCategoryInfoIdReliability:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MosaicStatusConsent.
+const (
+	MosaicStatusConsentDeclined MosaicStatusConsent = "declined"
+	MosaicStatusConsentEnabled  MosaicStatusConsent = "enabled"
+	MosaicStatusConsentPending  MosaicStatusConsent = "pending"
+)
+
+// Valid indicates whether the value is a known member of the MosaicStatusConsent enum.
+func (e MosaicStatusConsent) Valid() bool {
+	switch e {
+	case MosaicStatusConsentDeclined:
+		return true
+	case MosaicStatusConsentEnabled:
+		return true
+	case MosaicStatusConsentPending:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MosaicStatusDeletionStatus.
+const (
+	MosaicStatusDeletionStatusCompleted MosaicStatusDeletionStatus = "completed"
+	MosaicStatusDeletionStatusNone      MosaicStatusDeletionStatus = "none"
+	MosaicStatusDeletionStatusPending   MosaicStatusDeletionStatus = "pending"
+)
+
+// Valid indicates whether the value is a known member of the MosaicStatusDeletionStatus enum.
+func (e MosaicStatusDeletionStatus) Valid() bool {
+	switch e {
+	case MosaicStatusDeletionStatusCompleted:
+		return true
+	case MosaicStatusDeletionStatusNone:
+		return true
+	case MosaicStatusDeletionStatusPending:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MosaicStatusReportingAvailability.
+const (
+	MosaicStatusReportingAvailabilityAvailable            MosaicStatusReportingAvailability = "available"
+	MosaicStatusReportingAvailabilityDemo                 MosaicStatusReportingAvailability = "demo"
+	MosaicStatusReportingAvailabilityDevelopmentBuild     MosaicStatusReportingAvailability = "development_build"
+	MosaicStatusReportingAvailabilityDisabledByDeployment MosaicStatusReportingAvailability = "disabled_by_deployment"
+)
+
+// Valid indicates whether the value is a known member of the MosaicStatusReportingAvailability enum.
+func (e MosaicStatusReportingAvailability) Valid() bool {
+	switch e {
+	case MosaicStatusReportingAvailabilityAvailable:
+		return true
+	case MosaicStatusReportingAvailabilityDemo:
+		return true
+	case MosaicStatusReportingAvailabilityDevelopmentBuild:
+		return true
+	case MosaicStatusReportingAvailabilityDisabledByDeployment:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MosaicStatusReportingStatus.
+const (
+	MosaicStatusReportingStatusCancelled            MosaicStatusReportingStatus = "cancelled"
+	MosaicStatusReportingStatusClockSkew            MosaicStatusReportingStatus = "clock_skew"
+	MosaicStatusReportingStatusCollectorUnavailable MosaicStatusReportingStatus = "collector_unavailable"
+	MosaicStatusReportingStatusIdentityReset        MosaicStatusReportingStatus = "identity_reset"
+	MosaicStatusReportingStatusIdle                 MosaicStatusReportingStatus = "idle"
+	MosaicStatusReportingStatusPausedByCollector    MosaicStatusReportingStatus = "paused_by_collector"
+	MosaicStatusReportingStatusRateLimited          MosaicStatusReportingStatus = "rate_limited"
+	MosaicStatusReportingStatusRejected             MosaicStatusReportingStatus = "rejected"
+	MosaicStatusReportingStatusReportInvalid        MosaicStatusReportingStatus = "report_invalid"
+	MosaicStatusReportingStatusScheduled            MosaicStatusReportingStatus = "scheduled"
+	MosaicStatusReportingStatusSent                 MosaicStatusReportingStatus = "sent"
+)
+
+// Valid indicates whether the value is a known member of the MosaicStatusReportingStatus enum.
+func (e MosaicStatusReportingStatus) Valid() bool {
+	switch e {
+	case MosaicStatusReportingStatusCancelled:
+		return true
+	case MosaicStatusReportingStatusClockSkew:
+		return true
+	case MosaicStatusReportingStatusCollectorUnavailable:
+		return true
+	case MosaicStatusReportingStatusIdentityReset:
+		return true
+	case MosaicStatusReportingStatusIdle:
+		return true
+	case MosaicStatusReportingStatusPausedByCollector:
+		return true
+	case MosaicStatusReportingStatusRateLimited:
+		return true
+	case MosaicStatusReportingStatusRejected:
+		return true
+	case MosaicStatusReportingStatusReportInvalid:
+		return true
+	case MosaicStatusReportingStatusScheduled:
+		return true
+	case MosaicStatusReportingStatusSent:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MultiFactorMethod.
 const (
 	MultiFactorMethodPasskey      MultiFactorMethod = "passkey"
@@ -4433,14 +4583,17 @@ func (e ScheduleType) Valid() bool {
 
 // Defines values for ScheduleInputTargetsType.
 const (
-	ScheduleInputTargetsTypeGroup  ScheduleInputTargetsType = "group"
-	ScheduleInputTargetsTypeScreen ScheduleInputTargetsType = "screen"
+	ScheduleInputTargetsTypeGroup    ScheduleInputTargetsType = "group"
+	ScheduleInputTargetsTypeLocation ScheduleInputTargetsType = "location"
+	ScheduleInputTargetsTypeScreen   ScheduleInputTargetsType = "screen"
 )
 
 // Valid indicates whether the value is a known member of the ScheduleInputTargetsType enum.
 func (e ScheduleInputTargetsType) Valid() bool {
 	switch e {
 	case ScheduleInputTargetsTypeGroup:
+		return true
+	case ScheduleInputTargetsTypeLocation:
 		return true
 	case ScheduleInputTargetsTypeScreen:
 		return true
@@ -4536,24 +4689,6 @@ func (e SchedulePreflightScreenOutcome) Valid() bool {
 	case SchedulePreflightScreenOutcomeSuperseded:
 		return true
 	case SchedulePreflightScreenOutcomeUnsupported:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ScheduleTargetType.
-const (
-	ScheduleTargetTypeGroup  ScheduleTargetType = "group"
-	ScheduleTargetTypeScreen ScheduleTargetType = "screen"
-)
-
-// Valid indicates whether the value is a known member of the ScheduleTargetType enum.
-func (e ScheduleTargetType) Valid() bool {
-	switch e {
-	case ScheduleTargetTypeGroup:
-		return true
-	case ScheduleTargetTypeScreen:
 		return true
 	default:
 		return false
@@ -9337,6 +9472,87 @@ type MediaDiagnostics struct {
 	WorkerCount           int  `json:"workerCount"`
 }
 
+// MosaicCategories defines model for MosaicCategories.
+type MosaicCategories struct {
+	Features     bool `json:"features"`
+	Installation bool `json:"installation"`
+	Reliability  bool `json:"reliability"`
+}
+
+// MosaicPreferencesRequest defines model for MosaicPreferencesRequest.
+type MosaicPreferencesRequest struct {
+	Categories MosaicCategories                 `json:"categories"`
+	Decision   MosaicPreferencesRequestDecision `json:"decision"`
+	Revision   int                              `json:"revision"`
+}
+
+// MosaicPreferencesRequestDecision defines model for MosaicPreferencesRequest.Decision.
+type MosaicPreferencesRequestDecision string
+
+// MosaicPreview defines model for MosaicPreview.
+type MosaicPreview struct {
+	Bytes       int    `json:"bytes"`
+	Destination string `json:"destination"`
+
+	// Report The report document exactly as it would be sent, or null when no category is selected. Its fields are defined by apps/mosaic/contract/metrics.json.
+	Report *map[string]interface{} `json:"report"`
+}
+
+// MosaicStatus defines model for MosaicStatus.
+type MosaicStatus struct {
+	Categories   MosaicCategories `json:"categories"`
+	CategoryInfo []struct {
+		Description string                     `json:"description"`
+		Id          MosaicStatusCategoryInfoId `json:"id"`
+		Metrics     int                        `json:"metrics"`
+		Required    bool                       `json:"required"`
+		Requires    *string                    `json:"requires,omitempty"`
+	} `json:"categoryInfo"`
+	Consent              MosaicStatusConsent `json:"consent"`
+	CurrentPolicyVersion int                 `json:"currentPolicyVersion"`
+	DecidedAt            *time.Time          `json:"decidedAt,omitempty"`
+	Deletion             struct {
+		CompletedAt *time.Time                 `json:"completedAt,omitempty"`
+		RequestedAt *time.Time                 `json:"requestedAt,omitempty"`
+		Status      MosaicStatusDeletionStatus `json:"status"`
+	} `json:"deletion"`
+	Documentation    string `json:"documentation"`
+	IdentityAssigned bool   `json:"identityAssigned"`
+	Metrics          struct {
+		Total int `json:"total"`
+	} `json:"metrics"`
+	PolicyVersion int              `json:"policyVersion"`
+	PromptPending bool             `json:"promptPending"`
+	Recommended   MosaicCategories `json:"recommended"`
+	Reporting     struct {
+		Availability      MosaicStatusReportingAvailability `json:"availability"`
+		Destination       string                            `json:"destination"`
+		IntervalHours     int                               `json:"intervalHours"`
+		LastAttemptAt     *time.Time                        `json:"lastAttemptAt,omitempty"`
+		LastSuccessAt     *time.Time                        `json:"lastSuccessAt,omitempty"`
+		ManualAvailableAt *time.Time                        `json:"manualAvailableAt,omitempty"`
+		NextReportAt      *time.Time                        `json:"nextReportAt,omitempty"`
+		Status            MosaicStatusReportingStatus       `json:"status"`
+	} `json:"reporting"`
+	ReviewRequired bool `json:"reviewRequired"`
+	Revision       int  `json:"revision"`
+}
+
+// MosaicStatusCategoryInfoId defines model for MosaicStatus.CategoryInfo.Id.
+type MosaicStatusCategoryInfoId string
+
+// MosaicStatusConsent defines model for MosaicStatus.Consent.
+type MosaicStatusConsent string
+
+// MosaicStatusDeletionStatus defines model for MosaicStatus.Deletion.Status.
+type MosaicStatusDeletionStatus string
+
+// MosaicStatusReportingAvailability defines model for MosaicStatus.Reporting.Availability.
+type MosaicStatusReportingAvailability string
+
+// MosaicStatusReportingStatus defines model for MosaicStatus.Reporting.Status.
+type MosaicStatusReportingStatus string
+
 // MultiFactorMethod defines model for MultiFactorMethod.
 type MultiFactorMethod string
 
@@ -11435,15 +11651,12 @@ type SchedulePublicationRequest struct {
 	RequestedPublicationAt time.Time `json:"requestedPublicationAt"`
 }
 
-// ScheduleTarget defines model for ScheduleTarget.
+// ScheduleTarget A screen, a Display Group, or a location. A location reaches every active screen at it and every member of a Display Group that holds one of those screens. Display Control schedules cannot target a location.
 type ScheduleTarget struct {
 	Id   openapi_types.UUID `json:"id"`
 	Name *string            `json:"name,omitempty"`
-	Type ScheduleTargetType `json:"type"`
+	Type string             `json:"type"`
 }
-
-// ScheduleTargetType defines model for ScheduleTarget.Type.
-type ScheduleTargetType string
 
 // Screen defines model for Screen.
 type Screen struct {
@@ -14653,6 +14866,12 @@ type VerifyBackupParams struct {
 // RunSystemMaintenanceParamsAction defines parameters for RunSystemMaintenance.
 type RunSystemMaintenanceParamsAction string
 
+// PreviewMosaicReportParams defines parameters for PreviewMosaicReport.
+type PreviewMosaicReportParams struct {
+	// Categories Comma-separated categories (installation, reliability, features).
+	Categories *string `form:"categories,omitempty" json:"categories,omitempty"`
+}
+
 // CreateTakeoverJSONBody defines parameters for CreateTakeover.
 type CreateTakeoverJSONBody struct {
 	// Class Takeover class. life_safety and automation are not available from Studio.
@@ -15219,6 +15438,9 @@ type ResetSettingsJSONRequestBody ResetSettingsJSONBody
 
 // RestoreBackupJSONRequestBody defines body for RestoreBackup for application/json ContentType.
 type RestoreBackupJSONRequestBody RestoreBackupJSONBody
+
+// PutMosaicPreferencesJSONRequestBody defines body for PutMosaicPreferences for application/json ContentType.
+type PutMosaicPreferencesJSONRequestBody = MosaicPreferencesRequest
 
 // ApplySettingsImportJSONRequestBody defines body for ApplySettingsImport for application/json ContentType.
 type ApplySettingsImportJSONRequestBody = SettingsExport
@@ -19303,6 +19525,59 @@ type ClientInterface interface {
 	//
 	// Read media pipeline diagnostics. Requires an Owner or Administrator with the read scope.
 	GetMediaDiagnostics(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetMosaic Read Mosaic reporting status
+	//
+	// Read the installation's Mosaic consent, category choices, reporting schedule and deletion state. Requires the system.manage capability and the read scope. The response never contains the signing key.
+	//
+	// Corresponds with GET /api/v1/system/mosaic (the `GetMosaic` operationId).
+	GetMosaic(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteMosaicData Delete submitted Mosaic data
+	//
+	// Ask the collector to delete the data it retains for this installation and retire the installation's Mosaic identity. If the collector cannot be reached, the request is kept and retried. Requires the system.manage capability, the admin scope and the CSRF token.
+	//
+	// Corresponds with POST /api/v1/system/mosaic/deletion (the `DeleteMosaicData` operationId).
+	DeleteMosaicData(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutMosaicPreferencesWithBody Save Mosaic preferences
+	//
+	// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /api/v1/system/mosaic/preferences (the `PutMosaicPreferences` operationId).
+	PutMosaicPreferencesWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutMosaicPreferences Save Mosaic preferences
+	//
+	// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /api/v1/system/mosaic/preferences (the `PutMosaicPreferences` operationId).
+	PutMosaicPreferences(ctx context.Context, body PutMosaicPreferencesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PreviewMosaicReport Preview the next Mosaic report
+	//
+	// Build the exact report the next transmission would send, through the same builder and registry validation, without sending it. Pass categories to preview another selection. Requires the system.manage capability and the read scope.
+	//
+	// Corresponds with GET /api/v1/system/mosaic/preview (the `PreviewMosaicReport` operationId).
+	PreviewMosaicReport(ctx context.Context, params *PreviewMosaicReportParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ClaimMosaicPrompt Claim the one-time Mosaic consent prompt
+	//
+	// Report whether this administrator should see the one-time consent dialog. Only the first caller receives show true. Closing the dialog does not record a decision. Requires the system.manage capability, the write scope and the CSRF token.
+	//
+	// Corresponds with POST /api/v1/system/mosaic/prompt (the `ClaimMosaicPrompt` operationId).
+	ClaimMosaicPrompt(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SendMosaicReport Send a Mosaic report now
+	//
+	// Send a report immediately. Allowed once an hour and only while reporting is enabled. Requires the system.manage capability, the admin scope and the CSRF token.
+	//
+	// Corresponds with POST /api/v1/system/mosaic/report (the `SendMosaicReport` operationId).
+	SendMosaicReport(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ExportSettings Export non-secret settings
 	//
@@ -28049,6 +28324,129 @@ func (c *Client) RunSystemMaintenance(ctx context.Context, action RunSystemMaint
 // Read media pipeline diagnostics. Requires an Owner or Administrator with the read scope.
 func (c *Client) GetMediaDiagnostics(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetMediaDiagnosticsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetMosaic Read Mosaic reporting status
+//
+// Read the installation's Mosaic consent, category choices, reporting schedule and deletion state. Requires the system.manage capability and the read scope. The response never contains the signing key.
+//
+// Corresponds with GET /api/v1/system/mosaic (the `GetMosaic` operationId).
+func (c *Client) GetMosaic(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetMosaicRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteMosaicData Delete submitted Mosaic data
+//
+// Ask the collector to delete the data it retains for this installation and retire the installation's Mosaic identity. If the collector cannot be reached, the request is kept and retried. Requires the system.manage capability, the admin scope and the CSRF token.
+//
+// Corresponds with POST /api/v1/system/mosaic/deletion (the `DeleteMosaicData` operationId).
+func (c *Client) DeleteMosaicData(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteMosaicDataRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PutMosaicPreferencesWithBody Save Mosaic preferences
+//
+// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /api/v1/system/mosaic/preferences (the `PutMosaicPreferences` operationId).
+func (c *Client) PutMosaicPreferencesWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutMosaicPreferencesRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PutMosaicPreferences Save Mosaic preferences
+//
+// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /api/v1/system/mosaic/preferences (the `PutMosaicPreferences` operationId).
+func (c *Client) PutMosaicPreferences(ctx context.Context, body PutMosaicPreferencesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutMosaicPreferencesRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PreviewMosaicReport Preview the next Mosaic report
+//
+// Build the exact report the next transmission would send, through the same builder and registry validation, without sending it. Pass categories to preview another selection. Requires the system.manage capability and the read scope.
+//
+// Corresponds with GET /api/v1/system/mosaic/preview (the `PreviewMosaicReport` operationId).
+func (c *Client) PreviewMosaicReport(ctx context.Context, params *PreviewMosaicReportParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPreviewMosaicReportRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ClaimMosaicPrompt Claim the one-time Mosaic consent prompt
+//
+// Report whether this administrator should see the one-time consent dialog. Only the first caller receives show true. Closing the dialog does not record a decision. Requires the system.manage capability, the write scope and the CSRF token.
+//
+// Corresponds with POST /api/v1/system/mosaic/prompt (the `ClaimMosaicPrompt` operationId).
+func (c *Client) ClaimMosaicPrompt(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewClaimMosaicPromptRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SendMosaicReport Send a Mosaic report now
+//
+// Send a report immediately. Allowed once an hour and only while reporting is enabled. Requires the system.manage capability, the admin scope and the CSRF token.
+//
+// Corresponds with POST /api/v1/system/mosaic/report (the `SendMosaicReport` operationId).
+func (c *Client) SendMosaicReport(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSendMosaicReportRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -47971,6 +48369,208 @@ func NewGetMediaDiagnosticsRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewGetMosaicRequest constructs an http.Request for the GetMosaic method
+func NewGetMosaicRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/mosaic")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDeleteMosaicDataRequest constructs an http.Request for the DeleteMosaicData method
+func NewDeleteMosaicDataRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/mosaic/deletion")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPutMosaicPreferencesRequest calls the generic PutMosaicPreferences builder with application/json body
+func NewPutMosaicPreferencesRequest(server string, body PutMosaicPreferencesJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPutMosaicPreferencesRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewPutMosaicPreferencesRequestWithBody constructs an http.Request for the PutMosaicPreferences method, with any body, and a specified content type
+func NewPutMosaicPreferencesRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/mosaic/preferences")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewPreviewMosaicReportRequest constructs an http.Request for the PreviewMosaicReport method
+func NewPreviewMosaicReportRequest(server string, params *PreviewMosaicReportParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/mosaic/preview")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Categories != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "categories", *params.Categories, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewClaimMosaicPromptRequest constructs an http.Request for the ClaimMosaicPrompt method
+func NewClaimMosaicPromptRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/mosaic/prompt")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSendMosaicReportRequest constructs an http.Request for the SendMosaicReport method
+func NewSendMosaicReportRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/mosaic/report")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewExportSettingsRequest constructs an http.Request for the ExportSettings method
 func NewExportSettingsRequest(server string) (*http.Request, error) {
 	var err error
@@ -53499,6 +54099,69 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	GetMediaDiagnosticsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetMediaDiagnosticsResponse, error)
+
+	// GetMosaicWithResponse Read Mosaic reporting status
+	//
+	// Read the installation's Mosaic consent, category choices, reporting schedule and deletion state. Requires the system.manage capability and the read scope. The response never contains the signing key.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/system/mosaic (the `GetMosaic` operationId).
+	GetMosaicWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetMosaicResponse, error)
+
+	// DeleteMosaicDataWithResponse Delete submitted Mosaic data
+	//
+	// Ask the collector to delete the data it retains for this installation and retire the installation's Mosaic identity. If the collector cannot be reached, the request is kept and retried. Requires the system.manage capability, the admin scope and the CSRF token.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/system/mosaic/deletion (the `DeleteMosaicData` operationId).
+	DeleteMosaicDataWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*DeleteMosaicDataResponse, error)
+
+	// PutMosaicPreferencesWithBodyWithResponse Save Mosaic preferences
+	//
+	// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /api/v1/system/mosaic/preferences (the `PutMosaicPreferences` operationId).
+	PutMosaicPreferencesWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutMosaicPreferencesResponse, error)
+
+	// PutMosaicPreferencesWithResponse Save Mosaic preferences
+	//
+	// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /api/v1/system/mosaic/preferences (the `PutMosaicPreferences` operationId).
+	PutMosaicPreferencesWithResponse(ctx context.Context, body PutMosaicPreferencesJSONRequestBody, reqEditors ...RequestEditorFn) (*PutMosaicPreferencesResponse, error)
+
+	// PreviewMosaicReportWithResponse Preview the next Mosaic report
+	//
+	// Build the exact report the next transmission would send, through the same builder and registry validation, without sending it. Pass categories to preview another selection. Requires the system.manage capability and the read scope.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/system/mosaic/preview (the `PreviewMosaicReport` operationId).
+	PreviewMosaicReportWithResponse(ctx context.Context, params *PreviewMosaicReportParams, reqEditors ...RequestEditorFn) (*PreviewMosaicReportResponse, error)
+
+	// ClaimMosaicPromptWithResponse Claim the one-time Mosaic consent prompt
+	//
+	// Report whether this administrator should see the one-time consent dialog. Only the first caller receives show true. Closing the dialog does not record a decision. Requires the system.manage capability, the write scope and the CSRF token.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/system/mosaic/prompt (the `ClaimMosaicPrompt` operationId).
+	ClaimMosaicPromptWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ClaimMosaicPromptResponse, error)
+
+	// SendMosaicReportWithResponse Send a Mosaic report now
+	//
+	// Send a report immediately. Allowed once an hour and only while reporting is enabled. Requires the system.manage capability, the admin scope and the CSRF token.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/system/mosaic/report (the `SendMosaicReport` operationId).
+	SendMosaicReportWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SendMosaicReportResponse, error)
 
 	// ExportSettingsWithResponse Export non-secret settings
 	//
@@ -70825,6 +71488,280 @@ func (r GetMediaDiagnosticsResponse) ContentType() string {
 	return ""
 }
 
+type GetMosaicResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data MosaicStatus `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetMosaicResponse) GetJSON200() *struct {
+	Data MosaicStatus `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetMosaicResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetMosaicResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetMosaicResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetMosaicResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeleteMosaicDataResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *struct {
+		Data MosaicStatus `json:"data"`
+	}
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r DeleteMosaicDataResponse) GetJSON202() *struct {
+	Data MosaicStatus `json:"data"`
+} {
+	return r.JSON202
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteMosaicDataResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteMosaicDataResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteMosaicDataResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteMosaicDataResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PutMosaicPreferencesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data MosaicStatus `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PutMosaicPreferencesResponse) GetJSON200() *struct {
+	Data MosaicStatus `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r PutMosaicPreferencesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PutMosaicPreferencesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PutMosaicPreferencesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PutMosaicPreferencesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PreviewMosaicReportResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data MosaicPreview `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PreviewMosaicReportResponse) GetJSON200() *struct {
+	Data MosaicPreview `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r PreviewMosaicReportResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PreviewMosaicReportResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PreviewMosaicReportResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PreviewMosaicReportResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ClaimMosaicPromptResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Show bool `json:"show"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ClaimMosaicPromptResponse) GetJSON200() *struct {
+	Data struct {
+		Show bool `json:"show"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ClaimMosaicPromptResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ClaimMosaicPromptResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ClaimMosaicPromptResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ClaimMosaicPromptResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SendMosaicReportResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data MosaicStatus `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SendMosaicReportResponse) GetJSON200() *struct {
+	Data MosaicStatus `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r SendMosaicReportResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SendMosaicReportResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SendMosaicReportResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SendMosaicReportResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ExportSettingsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -79581,6 +80518,111 @@ func (c *ClientWithResponses) GetMediaDiagnosticsWithResponse(ctx context.Contex
 		return nil, err
 	}
 	return ParseGetMediaDiagnosticsResponse(rsp)
+}
+
+// GetMosaicWithResponse Read Mosaic reporting status
+//
+// Read the installation's Mosaic consent, category choices, reporting schedule and deletion state. Requires the system.manage capability and the read scope. The response never contains the signing key.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/system/mosaic (the `GetMosaic` operationId).
+func (c *ClientWithResponses) GetMosaicWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetMosaicResponse, error) {
+	rsp, err := c.GetMosaic(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetMosaicResponse(rsp)
+}
+
+// DeleteMosaicDataWithResponse Delete submitted Mosaic data
+//
+// Ask the collector to delete the data it retains for this installation and retire the installation's Mosaic identity. If the collector cannot be reached, the request is kept and retried. Requires the system.manage capability, the admin scope and the CSRF token.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/system/mosaic/deletion (the `DeleteMosaicData` operationId).
+func (c *ClientWithResponses) DeleteMosaicDataWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*DeleteMosaicDataResponse, error) {
+	rsp, err := c.DeleteMosaicData(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteMosaicDataResponse(rsp)
+}
+
+// PutMosaicPreferencesWithBodyWithResponse Save Mosaic preferences
+//
+// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /api/v1/system/mosaic/preferences (the `PutMosaicPreferences` operationId).
+func (c *ClientWithResponses) PutMosaicPreferencesWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutMosaicPreferencesResponse, error) {
+	rsp, err := c.PutMosaicPreferencesWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutMosaicPreferencesResponse(rsp)
+}
+
+// PutMosaicPreferencesWithResponse Save Mosaic preferences
+//
+// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /api/v1/system/mosaic/preferences (the `PutMosaicPreferences` operationId).
+func (c *ClientWithResponses) PutMosaicPreferencesWithResponse(ctx context.Context, body PutMosaicPreferencesJSONRequestBody, reqEditors ...RequestEditorFn) (*PutMosaicPreferencesResponse, error) {
+	rsp, err := c.PutMosaicPreferences(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutMosaicPreferencesResponse(rsp)
+}
+
+// PreviewMosaicReportWithResponse Preview the next Mosaic report
+//
+// Build the exact report the next transmission would send, through the same builder and registry validation, without sending it. Pass categories to preview another selection. Requires the system.manage capability and the read scope.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/system/mosaic/preview (the `PreviewMosaicReport` operationId).
+func (c *ClientWithResponses) PreviewMosaicReportWithResponse(ctx context.Context, params *PreviewMosaicReportParams, reqEditors ...RequestEditorFn) (*PreviewMosaicReportResponse, error) {
+	rsp, err := c.PreviewMosaicReport(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePreviewMosaicReportResponse(rsp)
+}
+
+// ClaimMosaicPromptWithResponse Claim the one-time Mosaic consent prompt
+//
+// Report whether this administrator should see the one-time consent dialog. Only the first caller receives show true. Closing the dialog does not record a decision. Requires the system.manage capability, the write scope and the CSRF token.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/system/mosaic/prompt (the `ClaimMosaicPrompt` operationId).
+func (c *ClientWithResponses) ClaimMosaicPromptWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ClaimMosaicPromptResponse, error) {
+	rsp, err := c.ClaimMosaicPrompt(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseClaimMosaicPromptResponse(rsp)
+}
+
+// SendMosaicReportWithResponse Send a Mosaic report now
+//
+// Send a report immediately. Allowed once an hour and only while reporting is enabled. Requires the system.manage capability, the admin scope and the CSRF token.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/system/mosaic/report (the `SendMosaicReport` operationId).
+func (c *ClientWithResponses) SendMosaicReportWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SendMosaicReportResponse, error) {
+	rsp, err := c.SendMosaicReport(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSendMosaicReportResponse(rsp)
 }
 
 // ExportSettingsWithResponse Export non-secret settings
@@ -91878,6 +92920,233 @@ func ParseGetMediaDiagnosticsResponse(rsp *http.Response) (*GetMediaDiagnosticsR
 		break // No content-type
 
 	case rsp.StatusCode == 403:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseGetMosaicResponse parses an HTTP response from a GetMosaicWithResponse call
+func ParseGetMosaicResponse(rsp *http.Response) (*GetMosaicResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetMosaicResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data MosaicStatus `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseDeleteMosaicDataResponse parses an HTTP response from a DeleteMosaicDataWithResponse call
+func ParseDeleteMosaicDataResponse(rsp *http.Response) (*DeleteMosaicDataResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteMosaicDataResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest struct {
+			Data MosaicStatus `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParsePutMosaicPreferencesResponse parses an HTTP response from a PutMosaicPreferencesWithResponse call
+func ParsePutMosaicPreferencesResponse(rsp *http.Response) (*PutMosaicPreferencesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PutMosaicPreferencesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data MosaicStatus `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParsePreviewMosaicReportResponse parses an HTTP response from a PreviewMosaicReportWithResponse call
+func ParsePreviewMosaicReportResponse(rsp *http.Response) (*PreviewMosaicReportResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PreviewMosaicReportResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data MosaicPreview `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseClaimMosaicPromptResponse parses an HTTP response from a ClaimMosaicPromptWithResponse call
+func ParseClaimMosaicPromptResponse(rsp *http.Response) (*ClaimMosaicPromptResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ClaimMosaicPromptResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Show bool `json:"show"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseSendMosaicReportResponse parses an HTTP response from a SendMosaicReportWithResponse call
+func ParseSendMosaicReportResponse(rsp *http.Response) (*SendMosaicReportResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SendMosaicReportResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data MosaicStatus `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 429:
 		break // No content-type
 
 	}

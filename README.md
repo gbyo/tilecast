@@ -17,11 +17,11 @@
 </h1>
 
 <p align="center">
-  <strong>Actually open source signage.</strong>
+  <strong>Signage without strings.</strong>
 </p>
 
 <p align="center">
-  Self-hosted digital signage for Android TV, Fire TV, Google TV, Linux, and Windows.
+  Create, publish and manage content across your screens with an open-source platform that runs on your own infrastructure.
 </p>
 
 <p align="center">
@@ -66,9 +66,15 @@ Player development and platform-specific details live in [`apps/`](apps/) and [`
 
 ## Run Tilecast
 
-You need Docker Engine and Docker Compose v2.
+You need Docker Engine and Docker Compose v2. For the default installer setup, use a local Docker Engine 28.0.0 or later and a Compose version that supports `up --wait --wait-timeout`. For a new installation with Bash, curl, and OpenSSL, run:
 
-Create the environment file:
+```sh
+curl -fsSL https://tilecast.org/install.sh -o tilecast-install.sh && bash tilecast-install.sh
+```
+
+The installer creates a new Compose deployment in `~/tilecast` and prints the address for initial setup in Studio. See the [installation guide](https://tilecast.org/installation/) for supported addresses and options. It refuses to overwrite an existing installation.
+
+To configure the Compose deployment from this repository instead, create the environment file:
 
 ```sh
 cp deploy/docker/.env.example deploy/docker/.env
@@ -125,4 +131,4 @@ Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) be
 
 ## License
 
-Tilecast is licensed under the [GNU Affero General Public License v3.0](LICENSE).
+Tilecast Server, Studio, Players, and bundled features are licensed under the [GNU Affero General Public License v3.0](LICENSE). The public SDKs, API clients, and selected integration contracts are licensed under Apache 2.0. See [Licensing](LICENSING.md) for the exact scope.

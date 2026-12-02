@@ -46,9 +46,16 @@ vi.mock("../auth/AuthProvider", () => ({
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 beforeEach(() => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query === "(any-hover: hover) and (any-pointer: fine)",
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
   HTMLDialogElement.prototype.showModal = function showModal() {
     this.open = true;
   };
@@ -789,11 +796,15 @@ describe("content organizer entry point", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("renders a selection as a compact fixed action bar", () => {
+  it("renders a selection inside the workspace with a count badge", () => {
     renderOrganizer({ assetIds: ["asset-1", "asset-2"] });
 
     const bar = screen.getByRole("toolbar", { name: "2 selected" });
-    expect(bar.className).toContain("fixed");
+    expect(bar.className).not.toContain("fixed");
+    expect(within(bar).getByText("2 selected")).toHaveAttribute(
+      "data-slot",
+      "badge",
+    );
     expect(
       within(bar).getByRole("button", { name: "Select loaded" }),
     ).toBeInTheDocument();
@@ -820,15 +831,17 @@ describe("content organizer entry point", () => {
     ).toBeInTheDocument();
   });
 
-  it("offers restore and permanent delete in archive mode", () => {
+  it("offers restore and permanent delete in archive mode", async () => {
+    const user = userEvent.setup();
     renderOrganizer({ assetIds: ["asset-1"], archiveMode: true });
 
     const bar = screen.getByRole("toolbar", { name: "1 selected" });
     expect(
       within(bar).getByRole("button", { name: "Restore" }),
     ).toBeInTheDocument();
+    await user.click(within(bar).getByRole("button", { name: "More" }));
     expect(
-      within(bar).getByRole("button", { name: "Delete permanently" }),
+      await screen.findByRole("menuitem", { name: "Delete permanently" }),
     ).toBeInTheDocument();
     expect(
       within(bar).queryByRole("button", { name: "Organize" }),

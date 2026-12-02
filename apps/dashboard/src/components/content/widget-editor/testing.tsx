@@ -22,6 +22,7 @@ import type {
 } from "@/api/types";
 import { AuthProvider } from "@/auth/AuthProvider";
 import { builtinCapabilities } from "@/test/capabilities";
+import { RethrowRouteError } from "@/test/RethrowRouteError";
 import { WidgetEditorPage } from "@/pages/WidgetEditorPage";
 import { WidgetSnapshotQueue } from "./WidgetSnapshotQueue";
 
@@ -63,9 +64,11 @@ export function useViewport(kind: "desktop" | "tablet" | "phone") {
     matches:
       query === "(min-width: 1024px)"
         ? kind === "desktop"
-        : query === "(max-width: 639px)"
-          ? kind === "phone"
-          : false,
+        : query === "(max-width: 1023px)"
+          ? kind !== "desktop"
+          : query === "(max-width: 639px)"
+            ? kind === "phone"
+            : false,
     media: query,
     addEventListener: () => undefined,
     removeEventListener: () => undefined,
@@ -200,6 +203,7 @@ export function renderEditorRoute(url: string) {
     [
       {
         path: "/",
+        errorElement: <RethrowRouteError />,
         element: (
           <>
             <CurrentPath />

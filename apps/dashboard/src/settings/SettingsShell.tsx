@@ -53,6 +53,12 @@ export function SettingsShell({
 }) {
   const { t } = useTranslation(["settings", "common"]);
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
+  // Confirmed navigation can complete asynchronously after the Sheet link returns.
+  const [previousSection, setPreviousSection] = useState(active);
+  if (previousSection !== active) {
+    setPreviousSection(active);
+    setMobileNavigationOpen(false);
+  }
   const details = sectionDetails[active];
   const settingsNavigation = useVisibleSettings();
   const items = settingsNavigation.flatMap((group) => group.items);
@@ -117,7 +123,7 @@ export function SettingsShell({
           />
         </nav>
       </div>
-      <main className="min-w-0 pb-[88px]">
+      <main className="min-w-0">
         <header className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 border-b border-border pb-[18px] max-[850px]:mt-[18px]">
           <span className="grid size-[38px] place-items-center rounded-md bg-primary/10 row-span-2 text-primary">
             <details.icon size={20} aria-hidden="true" />
@@ -153,6 +159,11 @@ function SettingsWorkspace({
 }) {
   const { t } = useTranslation(["settings", "common"]);
   const [open, setOpen] = useState(false);
+  const [previousSection, setPreviousSection] = useState(active);
+  if (previousSection !== active) {
+    setPreviousSection(active);
+    setOpen(false);
+  }
   const details = sectionDetails[active];
   return (
     <main className="grid min-w-0 content-start gap-4">
@@ -189,8 +200,9 @@ function SettingsWorkspace({
                 active={active}
                 dirty={dirty}
                 onNavigate={(next) => {
-                  setOpen(false);
-                  return onNavigate(next);
+                  const shouldNavigate = onNavigate(next);
+                  if (shouldNavigate) setOpen(false);
+                  return shouldNavigate;
                 }}
               />
             </nav>

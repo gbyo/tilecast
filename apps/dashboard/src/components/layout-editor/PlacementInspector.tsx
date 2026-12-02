@@ -47,6 +47,7 @@ import {
 } from "../ui/combobox";
 import { Field, FieldDescription, FieldLabel } from "../ui/field";
 import { Input } from "../ui/input";
+import { ColorInput } from "../ColorInput";
 import {
   InputGroup,
   InputGroupAddon,
@@ -328,11 +329,12 @@ function ColorField({
   return (
     <Field>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <Input
+      <ColorInput
         id={id}
-        type="color"
-        value={value.slice(0, 7)}
-        onChange={(event) => onChange(event.target.value)}
+        allowAlpha
+        validOnly
+        value={value}
+        onChange={onChange}
       />
     </Field>
   );
