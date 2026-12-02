@@ -15,7 +15,6 @@ import {
   Copy,
   EllipsisVertical,
   FileImage,
-  FileUp,
   Folder,
   FolderPlus,
   Library,
@@ -63,15 +62,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "../components/ui/alert-dialog";
-import {
-  Attachment,
-  AttachmentAction,
-  AttachmentActions,
-  AttachmentContent,
-  AttachmentDescription,
-  AttachmentMedia,
-  AttachmentTitle,
-} from "../components/ui/attachment";
+import { AttachmentAction } from "../components/ui/attachment";
+import { UploadAttachment } from "../components/content-picker/UploadAttachment";
 import { Badge } from "../components/ui/badge";
 import { AspectRatio } from "../components/ui/aspect-ratio";
 import { Button } from "../components/ui/button";
@@ -117,7 +109,6 @@ import {
   ItemGroup,
   ItemTitle,
 } from "../components/ui/item";
-import { Progress } from "../components/ui/progress";
 import {
   Select,
   SelectContent,
@@ -158,7 +149,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { AssetPreview } from "../components/content/AssetPreview";
 import { droppedFiles } from "../components/content/dragDrop";
 import { UsedByPanel } from "../content/UsedByPanel";
-import { useDesktopLayout } from "../hooks/use-desktop-layout";
+import { usePhoneLayout } from "../hooks/use-phone-layout";
 import { hasCapability } from "../auth/capabilities";
 import {
   useMediaPermissions,
@@ -696,7 +687,13 @@ export function ContentPage() {
       onDrop={libraryView === "active" ? dropFiles : undefined}
     >
       <h1 className="sr-only">{t("media.library.title")}</h1>
-      <div className="space-y-3">
+      <div
+        className={
+          checkedAssetIds.size > 0
+            ? "sticky top-0 z-20 space-y-3 bg-background pt-2"
+            : "space-y-3"
+        }
+      >
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <SingleToggleGroup
@@ -863,12 +860,13 @@ export function ContentPage() {
             </span>
           </p>
           {queue.map((item) => {
-            const percent = Math.round(
-              (item.uploadedBytes / item.sizeBytes) * 100,
-            );
+            const percent = item.sizeBytes
+              ? Math.round((item.uploadedBytes / item.sizeBytes) * 100)
+              : 100;
             return (
-              <Attachment
+              <UploadAttachment
                 key={item.localId}
+                name={item.filename}
                 state={
                   item.state === "failed"
                     ? "error"
@@ -878,51 +876,42 @@ export function ContentPage() {
                         ? "idle"
                         : "processing"
                 }
-              >
-                <AttachmentMedia>
-                  <FileUp aria-hidden="true" />
-                </AttachmentMedia>
-                <AttachmentContent>
-                  <AttachmentTitle>{item.filename}</AttachmentTitle>
-                  <AttachmentDescription>
-                    {t("media.upload.progress", {
-                      uploaded: formatBytes(item.uploadedBytes, locale),
-                      total: formatBytes(item.sizeBytes, locale),
-                      percent,
-                      state: queueStateLabel(item.state, t),
-                    })}
-                  </AttachmentDescription>
-                  {item.error && (
-                    <p className="text-sm text-destructive">{item.error}</p>
-                  )}
-                  <Progress
-                    aria-label={t("media.upload.progressLabel", {
-                      name: item.filename,
-                    })}
-                    value={percent}
-                  />
-                </AttachmentContent>
-                <AttachmentActions>
-                  {item.state === "failed" && (
+                description={t("media.upload.progress", {
+                  uploaded: formatBytes(item.uploadedBytes, locale),
+                  total: formatBytes(item.sizeBytes, locale),
+                  percent,
+                  state: queueStateLabel(item.state, t),
+                })}
+                error={item.error}
+                progress={{
+                  label: t("media.upload.progressLabel", {
+                    name: item.filename,
+                  }),
+                  value: percent,
+                }}
+                actions={
+                  <>
+                    {item.state === "failed" && (
+                      <AttachmentAction
+                        aria-label={t("media.upload.retryResume", {
+                          name: item.filename,
+                        })}
+                        onClick={() => resume(item)}
+                      >
+                        <RotateCcw aria-hidden="true" />
+                      </AttachmentAction>
+                    )}
                     <AttachmentAction
-                      aria-label={t("media.upload.retryResume", {
+                      aria-label={t("media.upload.cancelUpload", {
                         name: item.filename,
                       })}
-                      onClick={() => resume(item)}
+                      onClick={() => void cancel(item)}
                     >
-                      <RotateCcw aria-hidden="true" />
+                      <X aria-hidden="true" />
                     </AttachmentAction>
-                  )}
-                  <AttachmentAction
-                    aria-label={t("media.upload.cancelUpload", {
-                      name: item.filename,
-                    })}
-                    onClick={() => void cancel(item)}
-                  >
-                    <X aria-hidden="true" />
-                  </AttachmentAction>
-                </AttachmentActions>
-              </Attachment>
+                  </>
+                }
+              />
             );
           })}
         </section>
@@ -2123,8 +2112,8 @@ export function ContentOrganizer({
     }
   };
   // Renders inline into whatever action cluster the caller places it in: the
-  // zero-selection trigger belongs to the workspace band, while the dialogs
-  // and the fixed selection toolbar do not take part in layout.
+  // trigger and selection toolbar belong to the workspace band, while the
+  // dialogs are portalled.
   return (
     <>
       {!archiveMode &&
@@ -2194,17 +2183,17 @@ export function ContentOrganizer({
         )}
       {assetIds.length > 0 && (
         <div
-          className="fixed bottom-4 left-1/2 z-30 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl border border-border bg-card shadow-lg"
+          className="w-full min-w-0 rounded-lg border border-border bg-card"
           role="toolbar"
           aria-label={t("picker.tray.selectedCount", {
             count: assetIds.length,
           })}
         >
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2">
-            <strong className="flex-none text-sm font-medium">
+            <Badge variant="secondary" className="h-auto whitespace-normal">
               {t("picker.tray.selectedCount", { count: assetIds.length })}
-            </strong>
-            <span className="flex flex-none items-center gap-1">
+            </Badge>
+            <span className="flex min-w-0 flex-wrap items-center gap-1">
               <Button
                 type="button"
                 variant="ghost"
@@ -2217,7 +2206,7 @@ export function ContentOrganizer({
                 {t("media.organize.clear")}
               </Button>
             </span>
-            <span className="flex flex-none items-center gap-1">
+            <span className="flex min-w-0 flex-wrap items-center gap-1">
               {!archiveMode && (permissions.organize || permissions.tag) && (
                 <Button
                   type="button"
@@ -2248,16 +2237,24 @@ export function ContentOrganizer({
                 </Button>
               )}
               {archiveMode && permissions.remove && (
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="sm"
-                  disabled={busy}
-                  onClick={() => void run(onDelete)}
-                >
-                  <Trash2 size={15} aria-hidden="true" />{" "}
-                  {t("media.action.deletePermanently")}
-                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <Button variant="outline" size="sm" disabled={busy} />
+                    }
+                  >
+                    {t("common:a11y.more")} <ChevronDown aria-hidden="true" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem
+                      variant="destructive"
+                      onClick={() => void run(onDelete)}
+                    >
+                      <Trash2 aria-hidden="true" />
+                      {t("media.action.deletePermanently")}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               )}
             </span>
           </div>
@@ -2898,8 +2895,8 @@ function MediaAssetDetails({
     onRequestClose,
     onChanged,
   });
-  const desktop = useDesktopLayout();
-  const header = desktop ? (
+  const phone = usePhoneLayout();
+  const header = !phone ? (
     <SheetHeader>
       <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
         {t("media.details.eyebrow")}
@@ -2921,7 +2918,7 @@ function MediaAssetDetails({
     if (!nextOpen) onRequestClose();
   };
 
-  return desktop ? (
+  return !phone ? (
     <Sheet
       open={open}
       onOpenChange={onOpenChange}

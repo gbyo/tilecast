@@ -13,9 +13,8 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use player_cas::open::{RegularOpen, SecureOpener};
 use player_cas::space::SpaceProbe;
-use player_cas::{ContentStore, LruByDomain, StorePolicy};
+use player_cas::{ContentStore, LruByDomain, StorePolicy, UnixSecureOpener};
 use player_core::{ConfigurationOutcome, Dependencies, ManifestPrepared, PairingError, PlayerCore};
 use player_state::repo::binding;
 use player_state::{OpenOptions, StateDb};
@@ -60,37 +59,6 @@ impl SpaceProbe for StatvfsProbe {
     fn available_bytes(&self, path: &Path) -> std::io::Result<u64> {
         let stat = rustix::fs::statvfs(path).map_err(std::io::Error::from)?;
         Ok(stat.f_bavail.saturating_mul(stat.f_frsize))
-    }
-}
-
-/// Regular-file opens with `O_NOFOLLOW`, so a symbolic link can never be
-/// followed, however it is swapped in. Same semantics as the Edge opener;
-/// Android and Linux share these open-file metadata semantics.
-#[derive(Debug, Default, Clone, Copy)]
-pub struct AndroidSecureOpener;
-
-impl SecureOpener for AndroidSecureOpener {
-    fn open_regular(&self, path: &Path, max_bytes: u64) -> std::io::Result<RegularOpen> {
-        use rustix::fs::OFlags;
-        use std::os::unix::fs::OpenOptionsExt as _;
-        let flags = OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::NOCTTY;
-        let file: std::fs::File =
-            match std::fs::OpenOptions::new().read(true).custom_flags(flags.bits() as i32).open(path) {
-                Ok(file) => file,
-                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                    return Ok(RegularOpen::Missing);
-                }
-                // ELOOP: the final component is a symbolic link.
-                Err(error) if error.raw_os_error() == Some(rustix::io::Errno::LOOP.raw_os_error()) => {
-                    return Ok(RegularOpen::Refused);
-                }
-                Err(error) => return Err(error),
-            };
-        let metadata = file.metadata()?;
-        if !metadata.file_type().is_file() || metadata.len() > max_bytes {
-            return Ok(RegularOpen::Refused);
-        }
-        Ok(RegularOpen::Opened(file, metadata.len()))
     }
 }
 
@@ -177,6 +145,7 @@ pub struct AndroidHost {
     renderer: Arc<tokio::sync::Mutex<PresentationEngine>>,
     renderer_broker: Arc<player_core::CaptureBroker>,
     renderer_snapshot: Arc<Mutex<RendererSnapshot>>,
+    resume: Arc<Mutex<crate::resume::ResumeState>>,
 }
 
 impl std::fmt::Debug for AndroidHost {
@@ -205,6 +174,7 @@ impl AndroidHost {
             .build()
             .map_err(|_| HostError::Runtime)?;
         let state = StateDb::open(paths.state_db.clone(), OpenOptions::default()).map_err(|_| HostError::State)?;
+        let resume = Arc::new(Mutex::new(crate::resume::load_resume_state(&state)));
         let clock: SharedClock = Arc::new(SystemClock);
         let core = PlayerCore::new(Dependencies { state: state.clone(), clock: clock.clone() });
         let policy = StorePolicy { limit_bytes: CAS_LIMIT_BYTES, reserved_free_bytes: CAS_RESERVED_FREE_BYTES };
@@ -215,7 +185,7 @@ impl AndroidHost {
                 state.clone(),
                 clock.clone(),
                 Arc::new(StatvfsProbe),
-                Arc::new(AndroidSecureOpener),
+                Arc::new(UnixSecureOpener),
                 policy,
                 Arc::new(LruByDomain),
             ))
@@ -256,6 +226,7 @@ impl AndroidHost {
                 renderer_broker: renderer_broker.clone(),
                 renderer_snapshot: renderer_snapshot.clone(),
                 signals: signals.clone(),
+                resume: resume.clone(),
             },
         );
         // The engine reports through the same Activity channel the
@@ -278,6 +249,7 @@ impl AndroidHost {
             renderer,
             renderer_broker,
             renderer_snapshot,
+            resume,
         })
     }
 
@@ -650,6 +622,7 @@ impl AndroidHost {
     fn unbind_link(&self) {
         let signals = self.drivers.link_signals();
         *signals.link_state.lock().unwrap_or_else(|error| error.into_inner()) = player_core::ServerLinkState::Unbound;
+        crate::resume::clear_binding(&self.resume);
     }
 
     /// Issues a presentation activation from a projected host message.
@@ -731,6 +704,44 @@ impl AndroidHost {
         };
         let activation = report.get("activationId").and_then(serde_json::Value::as_str).unwrap_or("");
         let activation_generation = report.get("activationGeneration").and_then(serde_json::Value::as_u64).unwrap_or(0);
+        if kind == "progress" {
+            let Some(progress_kind) = report.get("kind").and_then(serde_json::Value::as_str) else {
+                return MALFORMED;
+            };
+            let item_id = report.get("itemId").and_then(serde_json::Value::as_str).map(str::to_owned);
+            let zone_id = report.get("zoneId").and_then(serde_json::Value::as_str).map(str::to_owned);
+            return self.runtime.block_on(async {
+                let (current, meaningful, identity, now) = {
+                    let mut engine = self.renderer.lock().await;
+                    let now = engine.clock().now();
+                    let (current, meaningful) = engine.progress(
+                        generation,
+                        activation,
+                        activation_generation,
+                        progress_kind,
+                        item_id.as_deref(),
+                        zone_id.as_deref(),
+                        now,
+                    );
+                    let identity = if current && meaningful {
+                        engine
+                            .current_activation()
+                            .filter(|active| active.timing.is_none())
+                            .and_then(|active| active.identity.clone())
+                    } else {
+                        None
+                    };
+                    (current, meaningful, identity, now)
+                };
+                if current
+                    && meaningful
+                    && let (Some(item_id), Some(identity)) = (item_id.as_deref(), identity.as_ref())
+                {
+                    crate::resume::note_item_evidence(&self.state, &self.resume, item_id, identity, now).await;
+                }
+                if current { APPLIED } else { IGNORED }
+            });
+        }
         self.runtime.block_on(async {
             let mut engine = self.renderer.lock().await;
             let now = engine.clock().now();
@@ -751,22 +762,6 @@ impl AndroidHost {
                     activation_generation,
                     report.get("code").and_then(serde_json::Value::as_str),
                 ),
-                "progress" => {
-                    let Some(kind) = report.get("kind").and_then(serde_json::Value::as_str) else {
-                        return MALFORMED;
-                    };
-                    engine
-                        .progress(
-                            generation,
-                            activation,
-                            activation_generation,
-                            kind,
-                            report.get("itemId").and_then(serde_json::Value::as_str),
-                            report.get("zoneId").and_then(serde_json::Value::as_str),
-                            now,
-                        )
-                        .0
-                }
                 "error" => {
                     let (Some(code), Some(message)) = (
                         report.get("code").and_then(serde_json::Value::as_str),
@@ -993,31 +988,6 @@ mod tests {
         let dir = tempfile::tempdir().expect("tempdir");
         let bytes = StatvfsProbe.available_bytes(dir.path()).expect("statvfs");
         assert!(bytes > 0);
-    }
-
-    #[test]
-    fn bounded_regular_open_rejects_links_directories_and_oversize() {
-        let opener = AndroidSecureOpener;
-        let dir = tempfile::tempdir().expect("tempdir");
-        let path = dir.path().join("object");
-        std::fs::write(&path, b"content").expect("write");
-        let opened = opener.open_regular(&path, 7).expect("open");
-        assert!(matches!(opened, RegularOpen::Opened(_, 7)), "{opened:?}");
-        assert!(matches!(opener.open_regular(&path, 6).expect("over limit"), RegularOpen::Refused));
-        assert!(matches!(opener.open_regular(dir.path(), 7).expect("directory"), RegularOpen::Refused));
-        assert!(matches!(opener.open_regular(&dir.path().join("missing"), 7).expect("missing"), RegularOpen::Missing));
-        let link = dir.path().join("link");
-        std::os::unix::fs::symlink(&path, &link).expect("symlink");
-        assert!(matches!(opener.open_regular(&link, 7).expect("link"), RegularOpen::Refused));
-    }
-
-    #[test]
-    fn fifo_is_refused_without_blocking() {
-        let opener = AndroidSecureOpener;
-        let dir = tempfile::tempdir().expect("tempdir");
-        let path = dir.path().join("fifo");
-        assert!(std::process::Command::new("mkfifo").arg(&path).status().expect("mkfifo").success());
-        assert!(matches!(opener.open_regular(&path, 7).expect("fifo"), RegularOpen::Refused));
     }
 
     #[test]

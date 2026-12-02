@@ -64,6 +64,7 @@ Revoking the Screen also disables recovery and revokes its bindings.
 - `GET /readyz` — readiness; returns 503 when PostgreSQL, writable media storage, FFmpeg, or FFprobe is unavailable.
 - `GET /api/v1/system/health` — versioned liveness response.
 - `GET /api/v1/system/identity` — public, safe installation bootstrap identity.
+- `GET /api/v1/system/mosaic`, `GET /api/v1/system/mosaic/preview`, `PUT /api/v1/system/mosaic/preferences`, `POST /api/v1/system/mosaic/prompt`, `POST /api/v1/system/mosaic/report`, `POST /api/v1/system/mosaic/deletion` — Mosaic consent, report preview, manual report and deletion. They need `system.manage`. See [Mosaic](mosaic.md).
 
 ## Linux provisioning
 
@@ -388,6 +389,8 @@ playback.
 
 Website playlist items require `durationMs` and always use `deliveryPolicy: "stream"`. Manifest schema v3 carries relevant website settings and optional fallback image/variant references. It never includes dashboard users, audit data, credentials, filesystem paths, full player logs, or unrelated websites.
 
+A Website configuration can set `urlTemplatesEnabled` and an optional `dataSourceId`. When `urlTemplatesEnabled` is true, Players expand `{screen.id}`, `{date}`, `{time}`, `{datetime}`, and `{data.*}` in query parameter values, and the Website requires `web.remote` 3 (see [Website URL variables](player-protocol.md#website-url-variables-webremote-3)). Saving a URL that contains one of these placeholders without `urlTemplatesEnabled` fails with a validation error. Setting `dataSourceId` requires `datasource.read` on every create and update that submits it, including URL-only edits, because a changed URL could otherwise send the source's records to another host. The Server does not check that the Data Source exists when it saves; a Player refuses a URL that needs a source it does not have.
+
 Website data clearing is the typed `clear_website_data` persistent player command. It is Owner/Administrator-only and CSRF protected.
 
 ## Widgets and Data Sources
@@ -456,7 +459,7 @@ Manifest v10 adds root and scheduled Layout presentations. A Layout entry includ
 
 ## Takeover, NWS alerts, and commands
 
-Dashboard routes include `GET/POST /takeovers`, `GET /takeovers/{id}`, `POST /takeovers/{id}/cancel`, `GET/POST /screens/{id}/commands`, and command cancellation. Device-authenticated players use `GET /player/commands`, `POST /player/commands/{id}/acknowledge`, and `POST /player/commands/{id}/result`. Commands are typed, bounded, expiring, and scoped to the authenticated screen. The former one-off website clearing route is replaced by `clear_website_data`.
+Dashboard routes include `GET/POST /takeovers`, `GET /takeovers/{id}`, `POST /takeovers/{id}/cancel`. A Takeover has a `class` (`life_safety`, `emergency`, `operator`, or `automation`); Studio starts `operator` or `emergency`, an activation never cancels another Takeover, and each screen shows the strongest active class (see `docs/takeover-and-operations.md`). Other operations routes include `GET/POST /screens/{id}/commands`, and command cancellation. Device-authenticated players use `GET /player/commands`, `POST /player/commands/{id}/acknowledge`, and `POST /player/commands/{id}/result`. Commands are typed, bounded, expiring, and scoped to the authenticated screen. The former one-off website clearing route is replaced by `clear_website_data`.
 
 `GET /alerts/nws` returns the NWS monitor, automatic Takeover rules, poll health, and active matches. `GET /alerts/nws/zones?area=OH` returns the official county and forecast-zone choices for a state or territory. Owners and Administrators manage scope with `PUT /alerts/nws/monitor`, test retrieval with `POST /alerts/nws/poll`, and create, replace, or delete rules beneath `/alerts/nws/rules`. Rules use closed severity and urgency thresholds, a bounded duration, explicit screen/group targets, a `responseMode` of `takeover` or `ticker`, and a `presentationMode` of `builtin` or `playlist`. Built-in mode creates a hidden Tilecast-managed fullscreen alert presentation and updates it with the matching NWS event, headline, severity, affected area, instructions, sender, and expiry. Playlist mode requires a ready custom playlist. A matching alert raises one idempotent Takeover per rule; when it disappears from the active feed, Tilecast ends that Takeover and restores current playback.
 
@@ -487,6 +490,8 @@ Playlist authoring writes a separate working draft. The published normalized Pla
 The review policy is `content.review_policy=off|contributors|everyone`, with `content.allow_self_approval` and `content.auto_publish_on_approval` controls. The old `content.approval_required` setting migrates to `everyone` when true and `off` when false. Assignment still retains the server-side transactional gate: it checks the currently published revision's authorization while holding the revision-bearing row, so single, Display Group, and bulk assignment paths remain protected against edit/assignment races. See [Content review](content-review.md) and [Playlist history](playlist-history.md).
 
 ## Campaigns
+
+The Server clears timing fields for the inactive block schedule type when it saves a Campaign draft or prepares a submission. Weekly blocks use `dailyStart`, `dailyEnd`, and `daysOfWeek`. One-time blocks use `oneTimeStart` and `oneTimeEnd`. Publication also clears inactive timing fields when it creates schedules from an older submission.
 
 Campaigns are scheduling containers, not a Player playback type. `GET/POST /api/v1/campaigns` lists or creates them; `GET /api/v1/campaigns/{id}` reads the draft; `PATCH /api/v1/campaigns/{id}/draft` updates it with `expectedDraftRevision`; `GET /api/v1/campaigns/{id}/preflight` runs readiness, target, root-revision, and schedule validation; and `DELETE /api/v1/campaigns/{id}` archives it. A Campaign draft contains a global time envelope, screen/Display Group destinations, and one or more Playlist/Layout schedule blocks.
 
