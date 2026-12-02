@@ -113,6 +113,14 @@ func initialize(cmd *cobra.Command, global *globalOptions, options *initOptions)
 	}
 	defer secretStore.Close()
 
+	for _, record := range []string{state.RecordAdoptionTransaction, state.RecordDetachTransaction, state.RecordRecoveryTransaction} {
+		if _, err := store.RawRecord(record); err == nil || !errors.Is(err, state.ErrNotFound) {
+			return fmt.Errorf("an unfinished %s needs recovery first; start tilecast-supervisor.service and run tilecast-admin status", strings.TrimSuffix(record, "-transaction"))
+		}
+	}
+	if installation, err := store.Installation(); err == nil && installation.Method == state.MethodDetached {
+		return errors.New("this installation was returned to Tilecast Container; the Supervisor does not initialize it again")
+	}
 	if generation, err := store.Desired(); err == nil {
 		fmt.Fprintf(out, "Tilecast Managed is already initialized (deployment generation %d). The deployment was not changed.\n", generation.Number)
 		return ensureSetupCode(out, secretStore)

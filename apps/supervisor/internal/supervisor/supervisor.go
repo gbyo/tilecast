@@ -410,6 +410,15 @@ func (s *Supervisor) InterruptUnfinished() error {
 // Recover runs in the background after startup job recovery. When a
 // deployment exists, it waits for Docker and queues a reconcile.
 func (s *Supervisor) Recover(ctx context.Context) {
+	// A host transaction that changes which project owns the services
+	// resolves before anything reconciles; it may have no desired
+	// generation yet. A detached installation is never reconciled.
+	if installation, err := s.store.Installation(); err == nil && installation.Method == state.MethodDetached {
+		return
+	}
+	if s.resumeHostTransaction(ctx) {
+		return
+	}
 	if _, err := s.store.Desired(); err != nil {
 		if !errors.Is(err, state.ErrNotFound) {
 			s.logger.Error("read desired deployment for recovery", "error", err)
@@ -464,6 +473,30 @@ func (s *Supervisor) Recover(ctx context.Context) {
 		case <-time.After(time.Second):
 		}
 	}
+}
+
+// resumeHostTransaction starts the recovery of an interrupted adoption
+// once the Docker Engine answers. It reports whether one was pending.
+func (s *Supervisor) resumeHostTransaction(ctx context.Context) bool {
+	pending, _ := s.adoptionJournal().Pending()
+	if !pending {
+		return false
+	}
+	for ctx.Err() == nil {
+		if _, err := s.engine.Info(ctx); err == nil {
+			if _, err := s.resumeAdoption(); err == nil || !errors.Is(err, jobs.ErrBusy) {
+				if err != nil {
+					s.logger.Error("resume the interrupted adoption", "error", err)
+				}
+				return true
+			}
+		}
+		select {
+		case <-ctx.Done():
+		case <-time.After(5 * time.Second):
+		}
+	}
+	return true
 }
 
 type progressReporter struct{ report *jobs.Reporter }

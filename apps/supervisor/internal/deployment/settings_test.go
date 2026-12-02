@@ -132,3 +132,36 @@ func FuzzServerSettingValidate(f *testing.F) {
 		}
 	})
 }
+
+// A maintenance container runs with the settings of the Server, and with
+// nothing else the desired state does not carry.
+func TestMaintenanceProjectCarriesSettings(t *testing.T) {
+	desired := testDesired()
+	desired.Settings = map[string]string{"TILECAST_MEDIA_WORKERS": "4"}
+	project, err := Render(context.Background(), desired, testSecrets(), DefaultPolicy(), t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	command, err := BackupCreate(ArchivePreUpdate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	derived, err := MaintenanceProject(project, desired, DefaultPolicy(), command)
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := derived.Services[MaintenanceService]
+	if got := server.Environment["TILECAST_MEDIA_WORKERS"]; got == nil || *got != "4" {
+		t.Fatalf("media workers = %v", got)
+	}
+	value := "8"
+	server.Environment["TILECAST_MEDIA_WORKERS"] = &value
+	derived.Services[MaintenanceService] = server
+	if err := CheckMaintenanceProject(derived, desired, DefaultPolicy()); err == nil || !strings.Contains(err.Error(), "TILECAST_MEDIA_WORKERS") {
+		t.Fatalf("CheckMaintenanceProject = %v", err)
+	}
+	delete(desired.Settings, "TILECAST_MEDIA_WORKERS")
+	if err := CheckMaintenanceProject(derived, desired, DefaultPolicy()); err == nil {
+		t.Fatal("a setting the desired state does not carry was accepted")
+	}
+}

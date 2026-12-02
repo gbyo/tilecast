@@ -241,7 +241,13 @@ func CheckMaintenanceProject(project *types.Project, desired DesiredState, polic
 			add("maintenance container must not receive the %s secret", secret.Source)
 		}
 	}
-	for key := range server.Environment {
+	for key, value := range server.Environment {
+		if want, carried := desired.Settings[key]; carried {
+			if value == nil || *value != want {
+				add("maintenance setting %s does not match the desired state", key)
+			}
+			continue
+		}
 		if !slices.Contains(serverEnvironment, key) || key == "TILECAST_SUPERVISOR_SOCKET" || key == "TILECAST_SUPERVISOR_TOKEN_FILE" {
 			add("maintenance environment variable %s is not allowed", key)
 		}

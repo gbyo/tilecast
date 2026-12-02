@@ -40,6 +40,8 @@ type Engine struct {
 	ApplyHook func(*types.Project) error
 	// Published are ports other containers publish.
 	Published []netip.AddrPort
+	// Host is the scripted Docker host of adoption tests.
+	Host *Host
 }
 
 func (e *Engine) record(call string) {
@@ -340,7 +342,14 @@ func LegacyDesired() deployment.DesiredState {
 
 // New builds an initialized fixture with one desired generation. The
 // readiness probe succeeds once the fake services run.
-func New(t testing.TB) *Fixture {
+func New(t testing.TB) *Fixture { return build(t, true) }
+
+// NewUninitialized builds a fixture of a host where the Supervisor package
+// is installed but no installation exists: the state of a host before an
+// adoption or a first-run restore.
+func NewUninitialized(t testing.TB) *Fixture { return build(t, false) }
+
+func build(t testing.TB, initialized bool) *Fixture {
 	t.Helper()
 	root := t.TempDir()
 	stateDir := filepath.Join(root, "state")
@@ -352,23 +361,27 @@ func New(t testing.TB) *Fixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{secrets.PostgresPassword, secrets.PresentationNetworkKey} {
-		if _, err := secretStore.Ensure(name, 32); err != nil {
+	code := ""
+	if initialized {
+		for _, name := range []string{secrets.PostgresPassword, secrets.PresentationNetworkKey} {
+			if _, err := secretStore.Ensure(name, 32); err != nil {
+				t.Fatal(err)
+			}
+		}
+		var document []byte
+		code, document, err = setupcode.Issue(time.Now())
+		if err != nil {
 			t.Fatal(err)
 		}
-	}
-	code, document, err := setupcode.Issue(time.Now())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := secretStore.Put(secrets.SetupCode, document); err != nil {
-		t.Fatal(err)
-	}
-	if _, _, err := store.Initialize("managed"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := store.PutDesired(Desired(), "test"); err != nil {
-		t.Fatal(err)
+		if err := secretStore.Put(secrets.SetupCode, document); err != nil {
+			t.Fatal(err)
+		}
+		if _, _, err := store.Initialize("managed"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := store.PutDesired(Desired(), "test"); err != nil {
+			t.Fatal(err)
+		}
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
