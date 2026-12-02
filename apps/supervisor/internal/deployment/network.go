@@ -163,12 +163,17 @@ func (n Network) Validate() error {
 				add("network.local.address: %s", problem)
 			}
 		}
+		if local.Hostname == "" && err == nil && (!address.Is4() || !address.IsPrivate()) {
+			add("network.local.address: Players need a private IPv4 address or a .local hostname for HTTP")
+		}
 		if local.Port < 1 || local.Port > 65535 {
 			add("network.local.port must be between 1 and 65535")
 		}
 		if local.Hostname != "" {
 			if err := ValidateHostname(local.Hostname, true); err != nil {
 				add("network.local.hostname: %v", err)
+			} else if !strings.HasSuffix(local.Hostname, ".local") {
+				add("network.local.hostname: Players need a .local hostname for HTTP")
 			}
 		}
 	} else if local.Address != "" || local.Port != 0 || local.Hostname != "" {
