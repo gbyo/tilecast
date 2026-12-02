@@ -5,7 +5,7 @@ publishedAt: 2026-10-05T00:03:33Z
 historical: true
 ---
 
-*From the project archive. Written retrospectively; the date above is the date of the development milestone (UTC).*
+_From the project archive. Written retrospectively; the date above is the date of the development milestone (UTC)._
 
 A preview in Studio should follow the same presentation rules as the display. If each keeps its own rules for advancing a playlist zone or deciding what to show when content is missing, the two can disagree.
 

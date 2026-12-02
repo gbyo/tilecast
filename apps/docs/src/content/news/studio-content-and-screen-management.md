@@ -5,7 +5,7 @@ publishedAt: 2026-07-31T19:02:15Z
 historical: true
 ---
 
-*From the project archive. Written retrospectively; the date above marks the original release or development milestone (UTC).*
+_From the project archive. Written retrospectively; the date above marks the original release or development milestone (UTC)._
 
 Throughout July, Tilecast Studio grew from the first management dashboard into a workspace for creating content and operating a fleet of screens. The Android and Linux Players still had separate release versions.
 

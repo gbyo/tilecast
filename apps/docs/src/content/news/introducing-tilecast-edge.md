@@ -5,7 +5,7 @@ publishedAt: 2026-09-26T07:18:39Z
 historical: true
 ---
 
-*From the project archive. Written retrospectively; the date above marks the original release or development milestone (UTC).*
+_From the project archive. Written retrospectively; the date above marks the original release or development milestone (UTC)._
 
 Tilecast Edge is a new Linux Player built around a native service and a WPE WebKit renderer. It shares the Player Runtime with the existing Electron-based Linux Player, but handles system integration through Linux services.
 

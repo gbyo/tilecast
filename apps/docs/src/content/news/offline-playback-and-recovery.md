@@ -5,7 +5,7 @@ publishedAt: 2026-07-16T20:34:25Z
 historical: true
 ---
 
-*From the project archive. Written retrospectively; the date above is the date of the development milestone (UTC).*
+_From the project archive. Written retrospectively; the date above is the date of the development milestone (UTC)._
 
 A screen can lose its connection to Tilecast Server and still have everything it needs to play downloaded content. Restarting playback every time the network drops would interrupt content that was working.
 

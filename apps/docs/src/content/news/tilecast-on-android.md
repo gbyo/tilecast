@@ -5,7 +5,7 @@ publishedAt: 2026-07-16T04:22:51Z
 historical: true
 ---
 
-*From the project archive. Written retrospectively; the date above marks the original release or development milestone (UTC).*
+_From the project archive. Written retrospectively; the date above marks the original release or development milestone (UTC)._
 
 The first Tilecast Player runs on Android TV. The early July releases establish a way to pair a display with Tilecast Server, download its content, and check on it from Studio.
 

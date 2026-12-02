@@ -5,7 +5,7 @@ publishedAt: 2026-12-01T20:20:50Z
 historical: true
 ---
 
-*From the release archive. Written retrospectively; the date above is the original GitHub release date (UTC).*
+_From the release archive. Written retrospectively; the date above is the original GitHub release date (UTC)._
 
 The Countdown Widget has a new design, supports fonts from the organization font library, and lets you change the background opacity. The ticker also has a configurable text scale, and a manual text-list Data Source gives you another way to enter content without an external feed.
 

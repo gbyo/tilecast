@@ -5,7 +5,7 @@ publishedAt: 2026-07-20T23:07:27Z
 historical: true
 ---
 
-*From the project archive. Written retrospectively; the date above is the date of the development milestone (UTC).*
+_From the project archive. Written retrospectively; the date above is the date of the development milestone (UTC)._
 
 Before the first Linux Player release, the Player Updates pipeline handled Android APKs. Adding Linux required more than publishing an AppImage. Studio needed to find the release, the Server needed to represent the platform, and the Player needed to accept an update command.
 

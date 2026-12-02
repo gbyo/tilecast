@@ -5,7 +5,7 @@ publishedAt: 2026-10-10T18:41:50Z
 historical: true
 ---
 
-*From the project archive. Written retrospectively; the date above marks the original release or development milestone (UTC).*
+_From the project archive. Written retrospectively; the date above marks the original release or development milestone (UTC)._
 
 Tilecast now publishes coordinated releases. Previously, Android and Linux Player releases had separate version numbers. The [first coordinated beta](https://github.com/gbyo/tilecast/releases/tag/v0.26.0-beta.3) brings the Server, Browser Player, Edge, Windows, and Android together under one version built from one commit.
 

@@ -5,7 +5,7 @@ publishedAt: 2026-08-10T19:11:16Z
 historical: true
 ---
 
-*From the project archive. Written retrospectively; the date above marks the original release or development milestone (UTC).*
+_From the project archive. Written retrospectively; the date above marks the original release or development milestone (UTC)._
 
 The August release series adds ways to manage displays together and separate preparing content from publishing it.
 
