@@ -245,8 +245,11 @@ The request and response schemas are in `docs/openapi/core.yaml`.
 ### Transaction
 
 An off-site restore first stages the archive into the backup root. This
-changes nothing that the fresh installation uses. Then the transaction
-starts:
+changes nothing that the fresh installation uses. An import never replaces
+an archive. If an earlier import stopped after it published the archive and
+before it registered it, a new import of the same bytes completes the
+registration. An import of different bytes with the same name fails with
+`archive_exists`. Then the transaction starts:
 
 | Phase       | Step                                                                                                   |
 | ----------- | ------------------------------------------------------------------------------------------------------ |

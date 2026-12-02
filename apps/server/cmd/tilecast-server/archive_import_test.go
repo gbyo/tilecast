@@ -107,6 +107,16 @@ func TestPublishStagedImportNeverOverwrites(t *testing.T) {
 	checkFile(sidecar, metadata)
 	checkStageRemoved()
 
+	// A retry after an import stopped between publication and
+	// registration completes with the same bytes.
+	writeStage(original)
+	if _, err := publishStagedImport(ctx, nil, stage, destination, backup.Limits{}); err != nil {
+		t.Fatalf("retry of an interrupted import: %v", err)
+	}
+	checkFile(destination, original)
+	checkFile(sidecar, metadata)
+	checkStageRemoved()
+
 	writeStage(stagedArchiveBytes(t, "different valid contents"))
 	if _, err := publishStagedImport(ctx, nil, stage, destination, backup.Limits{}); !errors.Is(err, os.ErrExist) {
 		t.Fatalf("duplicate import: %v", err)
@@ -114,4 +124,31 @@ func TestPublishStagedImportNeverOverwrites(t *testing.T) {
 	checkFile(destination, original)
 	checkFile(sidecar, metadata)
 	checkStageRemoved()
+}
+
+func TestSameRegularFileRefusesLinksAndDifferences(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name, content string) string {
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	reference := write("reference", "archive bytes")
+	if same, err := sameRegularFile(write("same", "archive bytes"), reference); err != nil || !same {
+		t.Fatalf("identical file = %v, %v", same, err)
+	}
+	for _, other := range []string{write("longer", "archive bytes!"), write("changed", "archive bytez")} {
+		if same, _ := sameRegularFile(other, reference); same {
+			t.Fatalf("%s matched", other)
+		}
+	}
+	link := filepath.Join(dir, "link")
+	if err := os.Symlink(reference, link); err != nil {
+		t.Fatal(err)
+	}
+	if same, _ := sameRegularFile(link, reference); same {
+		t.Fatal("a symbolic link matched")
+	}
 }
