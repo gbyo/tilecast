@@ -192,7 +192,10 @@ beforeEach(() => {
           requester: "studio",
           createdAt: now,
         });
-      return respond({ error: { code: "not_found", message: "Not found" } }, 404);
+      return respond(
+        { error: { code: "not_found", message: "Not found" } },
+        404,
+      );
     }),
   );
 });
@@ -224,7 +227,9 @@ describe("Managed updates", () => {
     method = "container";
     const rendered = setup();
     expect(
-      await screen.findByText(/Update this installation the way you installed it/),
+      await screen.findByText(
+        /Update this installation the way you installed it/,
+      ),
     ).toBeInTheDocument();
     expect(requests.some(({ path }) => path.includes("/managed/updates"))).toBe(
       false,
@@ -267,8 +272,12 @@ describe("Managed updates", () => {
     await user.click(
       await screen.findByRole("button", { name: "Review update" }),
     );
-    expect(await screen.findByText("Not enough free space")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Install update" })).toBeDisabled();
+    expect(
+      await screen.findByText("Not enough free space"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Install update" }),
+    ).toBeDisabled();
     expect(screen.queryByLabelText("Your current password")).toBeNull();
     expect(requests.some(({ path }) => path.endsWith("/updates/install"))).toBe(
       false,
@@ -325,7 +334,9 @@ describe("Managed backups", () => {
     method = "container";
     setup(true);
     expect(
-      await screen.findByText(/Off-site copies and update recovery points need Tilecast Managed/),
+      await screen.findByText(
+        /Off-site copies and update recovery points need Tilecast Managed/,
+      ),
     ).toBeInTheDocument();
     expect(requests.some(({ path }) => path.includes("/managed/backups"))).toBe(
       false,
@@ -362,9 +373,11 @@ describe("Managed backups", () => {
       screen.getByText(/It does not restore anything/),
     ).toBeInTheDocument();
     expect(requests.some(({ path }) => path.endsWith("/stage"))).toBe(false);
-    await user.click(screen.getByRole("button", { name: "Download", exact: true }));
+    await user.click(screen.getByRole("button", { name: "Download" }));
     await waitFor(() =>
-      expect(requests.find(({ path }) => path.endsWith("/stage"))).toMatchObject({
+      expect(
+        requests.find(({ path }) => path.endsWith("/stage")),
+      ).toMatchObject({
         path: `/api/v1/system/managed/backups/offsite/snapshots/${"a".repeat(64)}/stage`,
         verb: "POST",
         body: {},
