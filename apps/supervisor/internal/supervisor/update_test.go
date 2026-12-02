@@ -369,6 +369,10 @@ func TestCheckRecordsAvailableAndFailedChecks(t *testing.T) {
 func crashDuring(t *testing.T, h *updateHarness, phase string, hold func(release chan struct{})) *updateHarness {
 	t.Helper()
 	gate := make(chan struct{})
+	// Release the crashed process's job when the test ends, so its
+	// manager can stop. Cleanups run in reverse order, so this runs before
+	// the fixture waits for its jobs.
+	t.Cleanup(func() { close(gate) })
 	hold(gate)
 	job, err := h.Supervisor.StartUpdate(supervisor.Local("test"), "0.28.0")
 	if err != nil {
