@@ -829,6 +829,11 @@ function ExternalProxyFields({
             value={state.upstreamAddress}
             onChange={(event) => set("upstreamAddress", event.target.value)}
           >
+            {choices.length === 0 ? (
+              <NativeSelectOption value="">
+                {t("network.wizard.noAddresses")}
+              </NativeSelectOption>
+            ) : null}
             {choices.map((choice) => (
               <NativeSelectOption
                 key={`${choice.interface}-${choice.address}`}
