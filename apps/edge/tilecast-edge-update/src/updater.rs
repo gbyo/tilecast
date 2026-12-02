@@ -621,10 +621,10 @@ impl<'a, H: UpdateHost> Updater<'a, H> {
         if transaction.rollback_cleanup_pending {
             let previous = verify_manifest(&self.layout.version_dir(&transaction.previous.version_name), &self.key)?;
             if previous.manifest_sha256 != transaction.previous.manifest_sha256 {
-            return Err(UpdateError::RollbackIncomplete("previous_release_corrupt"));
-        }
+                return Err(UpdateError::RollbackIncomplete("previous_release_corrupt"));
+            }
             self.remove_candidate_units(transaction, &previous).await?;
-        self.host.reload().await?;
+            self.host.reload().await?;
             transaction.rollback_cleanup_pending = false;
         } else {
             self.restore_previous(transaction).await?;
