@@ -50,10 +50,10 @@ func TestNetworkOriginsAndBindings(t *testing.T) {
 			[]Binding{{"127.0.0.1", 8080}, {"192.168.1.10", 8080}}},
 		"loopback only": {Network{RecoveryPort: 8080, Remote: RemoteAccess{Mode: RemoteNone}}, "http://127.0.0.1:8080", "",
 			[]Binding{{"127.0.0.1", 8080}}},
-		"local hostname on port 80": {Network{RecoveryPort: 8080, Local: LocalAccess{Enabled: true, Address: "10.0.0.5", Port: 80, Hostname: "signage.lan"}, Remote: RemoteAccess{Mode: RemoteNone}},
-			"http://signage.lan", "http://signage.lan", []Binding{{"127.0.0.1", 8080}, {"10.0.0.5", 80}}},
-		"IPv6": {Network{RecoveryPort: 8080, Local: LocalAccess{Enabled: true, Address: "fd00::10", Port: 8080}, Remote: RemoteAccess{Mode: RemoteNone}},
-			"http://[fd00::10]:8080", "http://[fd00::10]:8080", []Binding{{"127.0.0.1", 8080}, {"fd00::10", 8080}}},
+		"local hostname on port 80": {Network{RecoveryPort: 8080, Local: LocalAccess{Enabled: true, Address: "10.0.0.5", Port: 80, Hostname: "signage.local"}, Remote: RemoteAccess{Mode: RemoteNone}},
+			"http://signage.local", "http://signage.local", []Binding{{"127.0.0.1", 8080}, {"10.0.0.5", 80}}},
+		"IPv6 with local hostname": {Network{RecoveryPort: 8080, Local: LocalAccess{Enabled: true, Address: "fd00::10", Port: 8080, Hostname: "signage.local"}, Remote: RemoteAccess{Mode: RemoteNone}},
+			"http://signage.local:8080", "http://signage.local:8080", []Binding{{"127.0.0.1", 8080}, {"fd00::10", 8080}}},
 		"managed HTTPS with local Players": {managedHTTPS(), "https://signage.example.org", "http://192.168.1.10:8080",
 			[]Binding{{"127.0.0.1", 8080}, {"192.168.1.10", 8080}}},
 		"external proxy on another port": {func() Network {
@@ -93,6 +93,21 @@ func TestNetworkOriginsAndBindings(t *testing.T) {
 
 func TestNetworkValidationRefusesUnsafeSettings(t *testing.T) {
 	cases := map[string]Network{
+		"unsupported local hostname": func() Network {
+			network := localNetwork()
+			network.Local.Hostname = "signage.lan"
+			return network
+		}(),
+		"IPv6 literal": func() Network {
+			network := localNetwork()
+			network.Local.Address = "fd00::10"
+			return network
+		}(),
+		"shared IPv4 literal": func() Network {
+			network := localNetwork()
+			network.Local.Address = "100.72.1.9"
+			return network
+		}(),
 		"public plaintext": func() Network {
 			network := localNetwork()
 			network.Local.Address = "203.0.113.5"
@@ -190,10 +205,11 @@ func TestNetworkValidationRefusesUnsafeSettings(t *testing.T) {
 			t.Errorf("%s: Validate = %v", name, err)
 		}
 	}
-	// Shared address space and unique local addresses are local networks.
+	// Shared and unique-local addresses require a Player-compatible name.
 	for _, address := range []string{"100.72.1.9", "fd12:3456::10", "172.20.4.4"} {
 		network := localNetwork()
 		network.Local.Address = address
+		network.Local.Hostname = "signage.local"
 		if err := network.Validate(); err != nil {
 			t.Errorf("%s: %v", address, err)
 		}
@@ -214,8 +230,8 @@ func TestLegacyNetworkDescribesPhaseThreeInstallations(t *testing.T) {
 	if err := network.Validate(); err != nil {
 		t.Fatal(err)
 	}
-	legacy.PublicURL = "http://signage.lan:8080"
-	if network := LegacyNetwork(legacy); network.Local.Hostname != "signage.lan" || network.StudioOrigin() != "http://signage.lan:8080" {
+	legacy.PublicURL = "http://signage.local:8080"
+	if network := LegacyNetwork(legacy); network.Local.Hostname != "signage.local" || network.StudioOrigin() != "http://signage.local:8080" {
 		t.Fatalf("network = %+v", network)
 	}
 	// A schema 1 state renders exactly as before.
