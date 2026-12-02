@@ -18,17 +18,17 @@
 //!
 //! Capability: [`probe`] enumerates the H.264 encoder MFTs and encodes real
 //! frames with each. A hardware MFT that produces a Baseline keyframe at
-//! 1280x720 advertises `h264-720p15` and below; a software MFT starts at
-//! `h264-540p15`; nothing working advertises no H.264 profile. The platform
-//! name never decides it.
+//! 1280x720 may advertise `h264-720p15`; each lower profile is tested
+//! independently with its own rate and bitrate. The platform name never
+//! decides it.
 
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
 use player_core::{
-    CaptureError, EncodedChunkSink, EncodedVideoChunk, EncoderConfig, EncoderSample, LiveEncoder, WatchLiveProfile,
-    fit_encoder_dimensions,
+    CaptureError, EncodedChunkSink, EncodedVideoChunk, EncoderConfig, EncoderSample, LiveEncoder,
+    WatchLiveCapabilities, WatchLiveProfile, fit_encoder_dimensions,
 };
 
 /// One captured frame: tight BGRA rows, top to bottom.
@@ -56,7 +56,12 @@ pub trait FrameSource {
 
 /// The persistent H.264 encoder of one stream size.
 pub trait H264Encoder {
-    fn encode(&mut self, nv12: &[u8], timestamp_hns: i64, force_keyframe: bool) -> Result<Vec<EncodedUnit>, &'static str>;
+    fn encode(
+        &mut self,
+        nv12: &[u8],
+        timestamp_hns: i64,
+        force_keyframe: bool,
+    ) -> Result<Vec<EncodedUnit>, &'static str>;
     /// SPS and PPS the encoder reported out of band, if any.
     fn parameter_sets(&self) -> Option<Vec<u8>>;
 }
@@ -72,8 +77,8 @@ pub fn bgra_to_nv12(frame: &Bgra, width: u32, height: u32) -> Option<Vec<u8>> {
         || source_height == 0
         || width == 0
         || height == 0
-        || width % 2 != 0
-        || height % 2 != 0
+        || !width.is_multiple_of(2)
+        || !height.is_multiple_of(2)
         || frame.pixels.len() != source_width * source_height * 4
     {
         return None;
@@ -162,31 +167,31 @@ pub fn is_baseline_keyframe(unit: &[u8]) -> bool {
     let types = nal_types(unit);
     let ordered = matches!((types.iter().position(|t| *t == 7), types.iter().position(|t| *t == 8), types.iter().position(|t| *t == 5)),
         (Some(s), Some(p), Some(i)) if s < i && p < i);
-    ordered && (profile_idc == 66 || constraint & 0x40 != 0)
+    ordered && (profile_idc == 66 || (matches!(profile_idc, 77 | 88 | 100) && constraint & 0x40 != 0))
 }
 
 /// What an encoder probe found.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ProbeResult {
-    pub encoder: Option<String>,
-    pub hardware: bool,
-    pub supports_720p: bool,
-    pub supports_540p: bool,
+    encoders: Vec<(WatchLiveProfile, String)>,
 }
 
 impl ProbeResult {
-    /// The H.264 profiles a probe result may advertise. A software encoder
-    /// never advertises 720p without a measured qualification.
     pub fn profiles(&self) -> Vec<WatchLiveProfile> {
-        let mut profiles = Vec::new();
-        if self.hardware && self.supports_720p {
-            profiles.push(WatchLiveProfile::H264_720p15);
-        }
-        if self.supports_540p || (self.hardware && self.supports_720p) {
-            profiles.extend([WatchLiveProfile::H264_540p15, WatchLiveProfile::H264_540p10]);
-        }
-        profiles
+        self.encoders.iter().map(|(profile, _)| *profile).collect()
     }
+
+    #[cfg(windows)]
+    fn encoder(&self, profile: WatchLiveProfile) -> Option<&str> {
+        self.encoders.iter().find(|(tested, _)| *tested == profile).map(|(_, id)| id.as_str())
+    }
+}
+
+static PROBE: OnceLock<ProbeResult> = OnceLock::new();
+
+/// Advertise only completed probe results, with the mandatory MJPEG fallback.
+pub fn capabilities() -> WatchLiveCapabilities {
+    WatchLiveCapabilities::new(PROBE.get().into_iter().flat_map(ProbeResult::profiles))
 }
 
 /// Shared between Core's handle and the encoder thread.
@@ -228,20 +233,23 @@ pub fn run_encoder_loop<S, E, F>(
             sink.report(EncoderSample { missed_deadline: true, ..EncoderSample::default() });
         }
         if protected() {
-            // Core stops the encoder too; never capture a protected screen.
-            last = None;
-            force_keyframe = true;
-            continue;
+            // Discard the capture session and transform, including any
+            // pixels buffered by the compositor. Core owns any restart.
+            return;
         }
         let started = Instant::now();
         match source.next_frame(interval / 2) {
             Ok(Some(frame)) => last = Some(frame),
             Ok(None) => {}
             Err(reason) => {
+                last = None;
                 tracing::debug!(component = "live_stream", event = "capture_failed", reason);
                 sink.report(EncoderSample { missed_deadline: true, ..EncoderSample::default() });
                 continue;
             }
+        }
+        if protected() || control.stop.load(Ordering::Acquire) || sink.is_closed() {
+            return;
         }
         let Some(frame) = last.as_ref() else { continue };
         let Some((width, height)) =
@@ -250,6 +258,9 @@ pub fn run_encoder_loop<S, E, F>(
             continue;
         };
         if encoder.as_ref().is_none_or(|(_, w, h)| (*w, *h) != (width, height)) {
+            // Release the previously activated transform before requesting a
+            // new instance from the same Media Foundation activation object.
+            drop(encoder.take());
             match make_encoder(width, height) {
                 Ok(created) => encoder = Some((created, width, height)),
                 Err(reason) => {
@@ -261,9 +272,12 @@ pub fn run_encoder_loop<S, E, F>(
         }
         let Some(nv12) = bgra_to_nv12(frame, width, height) else { continue };
         let capture = started.elapsed();
+        let requested = control.keyframe.swap(false, Ordering::AcqRel);
+        let sink_requested = sink.take_keyframe_request();
         let keyframe = force_keyframe
-            || control.keyframe.swap(false, Ordering::AcqRel)
-            || sink.take_keyframe_request();
+            || requested
+            || sink_requested
+            || frame_index % i64::from(config.keyframe_interval_frames.max(1)) == 0;
         force_keyframe = false;
         let timestamp_hns = frame_index * 10_000_000 / i64::from(config.fps.max(1));
         frame_index += 1;
@@ -276,10 +290,18 @@ pub fn run_encoder_loop<S, E, F>(
                 return;
             }
         };
+        if protected() || control.stop.load(Ordering::Acquire) || sink.is_closed() {
+            return;
+        }
         sink.report(EncoderSample { capture, encode: Some(encode_started.elapsed()), ..EncoderSample::default() });
         let parameter_sets = active.parameter_sets();
         for unit in units {
-            let data = if unit.keyframe { ensure_parameter_sets(unit.data, parameter_sets.as_deref()) } else { unit.data };
+            let data =
+                if unit.keyframe { ensure_parameter_sets(unit.data, parameter_sets.as_deref()) } else { unit.data };
+            if unit.keyframe && !is_baseline_keyframe(&data) {
+                sink.failed("encoder_keyframe");
+                return;
+            }
             if !sink.push(EncodedVideoChunk {
                 timestamp_micros: u64::try_from(unit.timestamp_hns / 10).unwrap_or(0),
                 duration_micros: Some(interval.as_micros() as u32),
@@ -295,7 +317,7 @@ pub fn run_encoder_loop<S, E, F>(
 }
 
 /// Core's handle. Dropping it stops the thread, which drops the encoder and
-/// the capture session within one frame.
+/// the capture session after its bounded current operation.
 #[derive(Debug)]
 pub struct WindowsLiveEncoder {
     control: Arc<Control>,
@@ -334,7 +356,6 @@ pub fn start(
 
 /// Probes the H.264 encoders once per process.
 pub fn probe() -> &'static ProbeResult {
-    static PROBE: std::sync::OnceLock<ProbeResult> = std::sync::OnceLock::new();
     PROBE.get_or_init(platform::probe)
 }
 
@@ -354,66 +375,104 @@ mod platform {
 #[cfg(windows)]
 mod platform {
     use super::*;
-    use crate::media_foundation::{MfH264Encoder, enumerate_encoders};
+    use crate::win32::{MfH264Encoder, MfSession, WindowCapture, enumerate_encoders};
+
+    impl FrameSource for WindowCapture {
+        fn next_frame(&mut self, timeout: Duration) -> Result<Option<Bgra>, &'static str> {
+            Ok(self.next(timeout)?.map(|frame| Bgra {
+                width: frame.width,
+                height: frame.height,
+                pixels: Arc::new(frame.pixels),
+            }))
+        }
+    }
+
+    impl H264Encoder for MfH264Encoder {
+        fn encode(&mut self, nv12: &[u8], timestamp_hns: i64, force: bool) -> Result<Vec<EncodedUnit>, &'static str> {
+            Ok(self
+                .encode(nv12, timestamp_hns, force)?
+                .into_iter()
+                .map(|(data, keyframe, timestamp_hns)| EncodedUnit { data, keyframe, timestamp_hns })
+                .collect())
+        }
+        fn parameter_sets(&self) -> Option<Vec<u8>> {
+            self.parameter_sets()
+        }
+    }
 
     pub fn probe() -> ProbeResult {
         let mut result = ProbeResult::default();
+        let Ok(_session) = MfSession::start() else { return result };
         let Ok(candidates) = enumerate_encoders() else { return result };
-        for candidate in candidates {
-            let try_size = |width: u32, height: u32| -> bool {
-                let config = EncoderConfig::for_profile(WatchLiveProfile::H264_540p15);
-                let Ok(mut encoder) = MfH264Encoder::new(&candidate, width, height, config.fps, config.target_bitrate)
+        for profile in [WatchLiveProfile::H264_720p15, WatchLiveProfile::H264_540p15, WatchLiveProfile::H264_540p10] {
+            let config = EncoderConfig::for_profile(profile);
+            let (width, height) = (config.max_width, config.max_height);
+            let try_profile = |candidate: &crate::win32::MfCandidate| -> bool {
+                let Ok(mut encoder) = MfH264Encoder::new(candidate, width, height, config.fps, config.target_bitrate)
                 else {
                     return false;
                 };
                 let frame = Bgra { width, height, pixels: Arc::new(vec![96; (width * height * 4) as usize]) };
                 let Some(nv12) = bgra_to_nv12(&frame, width, height) else { return false };
                 for index in 0..6 {
-                    let Ok(units) = encoder.encode(&nv12, index * 666_666, index == 0) else { return false };
+                    let Ok(units) = H264Encoder::encode(
+                        &mut encoder,
+                        &nv12,
+                        index * 10_000_000 / i64::from(config.fps),
+                        index == 0,
+                    ) else {
+                        return false;
+                    };
                     if let Some(unit) = units.into_iter().find(|unit| unit.keyframe) {
                         let unit = ensure_parameter_sets(unit.data, encoder.parameter_sets().as_deref());
-                        return is_baseline_keyframe(&unit) && unit.len() <= 512 * 1024;
+                        return is_baseline_keyframe(&unit)
+                            && unit.len() <= player_client::live_stream::MAX_ACCESS_UNIT_BYTES;
                     }
                 }
                 false
             };
-            let supports_720p = candidate.hardware && try_size(1280, 720);
-            let supports_540p = supports_720p || try_size(960, 540);
-            if supports_540p {
-                result = ProbeResult {
-                    encoder: Some(candidate.name.clone()),
-                    hardware: candidate.hardware,
-                    supports_720p,
-                    supports_540p,
-                };
-                break;
+            for candidate in &candidates {
+                if profile == WatchLiveProfile::H264_720p15 && !candidate.hardware {
+                    continue;
+                }
+                if try_profile(candidate) {
+                    tracing::info!(component = "live_stream", event = "encoder_probe", encoder = %candidate.name, hardware = candidate.hardware, profile = profile.id());
+                    result.encoders.push((profile, candidate.id.clone()));
+                    break;
+                }
+                tracing::info!(component = "live_stream", event = "encoder_rejected", encoder = %candidate.name, profile = profile.id());
             }
-            tracing::info!(component = "live_stream", event = "encoder_rejected", encoder = %candidate.name);
         }
-        tracing::info!(
-            component = "live_stream",
-            event = "encoder_probe",
-            encoder = result.encoder.as_deref().unwrap_or("none"),
-            hardware = result.hardware,
-            profiles = result.profiles().len()
-        );
         result
     }
 
-    pub fn run(window: usize, config: EncoderConfig, sink: EncodedChunkSink, control: &Control, protected: &dyn Fn() -> bool) {
+    pub fn run(
+        window: usize,
+        config: EncoderConfig,
+        sink: EncodedChunkSink,
+        control: &Control,
+        protected: &dyn Fn() -> bool,
+    ) {
+        let Ok(_session) = MfSession::start() else {
+            sink.failed("media_foundation");
+            return;
+        };
         let Ok(candidates) = enumerate_encoders() else {
             sink.failed("encoder_unavailable");
             return;
         };
-        let Some(chosen) = probe().encoder.clone() else {
+        let Some(chosen) = PROBE.get().and_then(|result| result.encoder(config.profile)) else {
             sink.failed("encoder_unavailable");
             return;
         };
-        let Some(candidate) = candidates.into_iter().find(|candidate| candidate.name == chosen) else {
+        let Some(candidate) = candidates.into_iter().find(|candidate| candidate.id == chosen) else {
             sink.failed("encoder_unavailable");
             return;
         };
-        let mut source = match crate::win32::WindowCapture::open(window as *mut std::ffi::c_void) {
+        if control.stop.load(Ordering::Acquire) || sink.is_closed() || protected() {
+            return;
+        }
+        let mut source = match WindowCapture::open(window as *mut std::ffi::c_void) {
             Ok(source) => source,
             Err(reason) => {
                 sink.failed(reason);
@@ -448,11 +507,11 @@ mod tests {
 
     #[test]
     fn nv12_conversion_scales_and_uses_bt601_limited_range() {
-        let white = bgra_to_nv12(&solid(1920, 1080, [255, 255, 255]), 960, 540).unwrap();
+        let white = bgra_to_nv12(&solid(1920, 1080, [255, 255, 255]), 960, 540).expect("valid NV12");
         assert_eq!(white.len(), 960 * 540 * 3 / 2);
         assert!(white[..960 * 540].iter().all(|&y| y == 235));
         assert!(white[960 * 540..].iter().all(|&c| c == 128));
-        let red = bgra_to_nv12(&solid(64, 32, [0, 0, 255]), 32, 16).unwrap();
+        let red = bgra_to_nv12(&solid(64, 32, [0, 0, 255]), 32, 16).expect("valid NV12");
         assert_eq!((red[0], red[32 * 16], red[32 * 16 + 1]), (82, 90, 240));
         assert!(bgra_to_nv12(&solid(64, 32, [0, 0, 0]), 31, 16).is_none(), "4:2:0 needs even sizes");
         let truncated = Bgra { width: 4, height: 4, pixels: Arc::new(vec![0; 10]) };
@@ -475,12 +534,17 @@ mod tests {
     #[test]
     fn capability_policy_follows_the_probe_not_the_platform() {
         assert!(ProbeResult::default().profiles().is_empty());
-        let software = ProbeResult { supports_540p: true, supports_720p: true, ..ProbeResult::default() };
-        assert_eq!(software.profiles(), [WatchLiveProfile::H264_540p15, WatchLiveProfile::H264_540p10]);
-        let hardware = ProbeResult { hardware: true, supports_720p: true, supports_540p: true, ..ProbeResult::default() };
-        assert_eq!(hardware.profiles()[0], WatchLiveProfile::H264_720p15);
-        let weak = ProbeResult { hardware: true, supports_540p: true, ..ProbeResult::default() };
-        assert_eq!(weak.profiles()[0], WatchLiveProfile::H264_540p15);
+        let result = ProbeResult {
+            encoders: vec![
+                (WatchLiveProfile::H264_720p15, "hardware".into()),
+                (WatchLiveProfile::H264_540p10, "software".into()),
+            ],
+        };
+        let capabilities = WatchLiveCapabilities::new(result.profiles());
+        assert!(capabilities.contains(WatchLiveProfile::H264_720p15));
+        assert!(!capabilities.contains(WatchLiveProfile::H264_540p15));
+        assert!(capabilities.contains(WatchLiveProfile::H264_540p10));
+        assert!(capabilities.contains(WatchLiveProfile::Mjpeg360p8));
     }
 
     struct Source {
@@ -491,7 +555,7 @@ mod tests {
         fn next_frame(&mut self, _: Duration) -> Result<Option<Bgra>, &'static str> {
             self.frames += 1;
             // Every other call: nothing new; the loop reuses the last frame.
-            Ok((self.frames % 2 == 1).then(|| solid(1920, 1080, [10, 20, 30])))
+            Ok((!self.frames.is_multiple_of(2)).then(|| solid(960, 540, [10, 20, 30])))
         }
     }
 
@@ -503,7 +567,7 @@ mod tests {
     impl H264Encoder for Encoder {
         fn encode(&mut self, nv12: &[u8], timestamp_hns: i64, force: bool) -> Result<Vec<EncodedUnit>, &'static str> {
             assert_eq!(nv12.len() as u32, self.made.0 * self.made.1 * 3 / 2);
-            self.forced.lock().unwrap().push(force);
+            self.forced.lock().expect("force lock").push(force);
             let data = if force { IDR.to_vec() } else { DELTA.to_vec() };
             Ok(vec![EncodedUnit { data, keyframe: force, timestamp_hns }])
         }
@@ -543,12 +607,12 @@ mod tests {
         control.keyframe.store(true, Ordering::Release);
         std::thread::sleep(Duration::from_millis(200));
         drop(WindowsLiveEncoder { control: Arc::clone(&control) });
-        worker.join().unwrap();
+        worker.join().expect("encoder thread");
         assert!(chunks.len() >= 6, "{}", chunks.len());
         assert!(chunks[0].keyframe && is_baseline_keyframe(&chunks[0].data), "the stream starts restartable");
         assert!(chunks.iter().all(|chunk| (chunk.width, chunk.height) == (960, 540)));
         assert!(chunks.windows(2).all(|pair| pair[0].timestamp_micros < pair[1].timestamp_micros));
-        let forced = forced.lock().unwrap();
+        let forced = forced.lock().expect("force lock");
         assert!(forced.iter().skip(1).any(|force| *force), "a keyframe request reached the encoder");
     }
 
@@ -561,12 +625,7 @@ mod tests {
             }
         }
         let (sink, _events) = EncodedChunkSink::new(Arc::new(AtomicU64::new(1)));
-        let control = Arc::new(Control::default());
-        let stopper = Arc::clone(&control);
-        std::thread::spawn(move || {
-            std::thread::sleep(Duration::from_millis(300));
-            stopper.stop.store(true, Ordering::Release);
-        });
+        let control = Control::default();
         run_encoder_loop::<_, Encoder, _>(
             EncoderConfig::for_profile(WatchLiveProfile::H264_540p15),
             &mut Panicking,
@@ -575,5 +634,27 @@ mod tests {
             &control,
             &|| true,
         );
+    }
+
+    #[test]
+    fn protection_during_capture_discards_the_frame_before_encoding() {
+        struct Transition<'a>(&'a AtomicBool);
+        impl FrameSource for Transition<'_> {
+            fn next_frame(&mut self, _: Duration) -> Result<Option<Bgra>, &'static str> {
+                self.0.store(true, Ordering::Release);
+                Ok(Some(solid(64, 32, [1, 2, 3])))
+            }
+        }
+        let protected = AtomicBool::new(false);
+        let (sink, mut events) = EncodedChunkSink::new(Arc::new(AtomicU64::new(1)));
+        run_encoder_loop::<_, Encoder, _>(
+            EncoderConfig::for_profile(WatchLiveProfile::H264_540p15),
+            &mut Transition(&protected),
+            |_, _| panic!("a protected frame reached the encoder"),
+            &sink,
+            &Control::default(),
+            &|| protected.load(Ordering::Acquire),
+        );
+        assert!(events.try_recv().is_err());
     }
 }

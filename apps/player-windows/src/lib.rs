@@ -25,6 +25,7 @@ pub mod device;
 pub mod discovery;
 pub mod envelope;
 pub mod link;
+pub mod live_encoder;
 pub mod live_stream;
 pub mod manifest;
 pub mod media;

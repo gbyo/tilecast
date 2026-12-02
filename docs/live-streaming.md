@@ -209,7 +209,7 @@ viewer.
 | Player                | Watch Live                                                                      |
 | --------------------- | ------------------------------------------------------------------------------- |
 | Tilecast Edge         | H.264 when its encoder probe finds a working encoder; otherwise `mjpeg-540p10`. |
-| Windows native Player | `mjpeg-360p8`. H.264 through Media Foundation is a separate change.             |
+| Windows native Player | H.264 when its Media Foundation probe passes; otherwise `mjpeg-360p8`.         |
 | Android Player        | `mjpeg-360p8`. H.264 through MediaCodec is a separate change.                   |
 | Linux Legacy          | `mjpeg-360p8`, unchanged. Linux Legacy (Electron) does not get H.264.           |
 
@@ -248,6 +248,23 @@ Hardware qualification: the e2e image has OpenH264 only. VA-API encoders
 (`vah264lpenc`, `vah264enc`) and the 720p profile need a physical Edge
 device to qualify. Until then, treat a hardware encoder's 720p advertisement
 as probed, not qualified.
+
+### Windows encoder
+
+The Windows host starts Media Foundation on a blocking thread. It tests
+each H.264 profile independently at its specified size, frame rate, and
+bitrate. It accepts a profile when an encoder produces a bounded Baseline
+keyframe with SPS, PPS, and IDR. Only hardware encoders can qualify for
+`h264-720p15`. The Player retains `mjpeg-360p8` as a fallback.
+
+For an active H.264 lease, the encoder thread owns a Windows Graphics
+Capture session for the Player window and a Media Foundation transform.
+The host changes the frame pool size when the window changes size.
+Core owns session lifetime, protection, transport, and degradation.
+Preview and MJPEG use the one-shot capture path.
+
+Physical qualification of the hardware and software encoder profiles
+is pending. See [Windows qualification](tilecast-windows-qualification.md).
 
 ## Transport and storage boundary
 

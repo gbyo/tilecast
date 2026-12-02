@@ -519,6 +519,7 @@ mod imp {
     pub struct WindowCapture {
         session: windows::Graphics::Capture::GraphicsCaptureSession,
         pool: windows::Graphics::Capture::Direct3D11CaptureFramePool,
+        direct: windows::Graphics::DirectX::Direct3D11::IDirect3DDevice,
         device: windows::Win32::Graphics::Direct3D11::ID3D11Device,
         context: windows::Win32::Graphics::Direct3D11::ID3D11DeviceContext,
         arrived: std::sync::mpsc::Receiver<()>,
@@ -643,7 +644,7 @@ mod imp {
             });
             let _token = pool.FrameArrived(&handler).map_err(|_| "capture_item")?;
             session.StartCapture().map_err(|_| "capture_item")?;
-            Ok(Self { session, pool, device, context, arrived, size, _apartment: apartment })
+            Ok(Self { session, pool, direct, device, context, arrived, size, _apartment: apartment })
         }
 
         /// The newest composed frame, waiting up to `timeout` for one.
@@ -657,17 +658,52 @@ mod imp {
             use windows::Win32::System::WinRT::Direct3D11::IDirect3DDxgiInterfaceAccess;
             use windows::core::Interface as _;
 
-            if self.arrived.recv_timeout(timeout).is_err() {
-                return Ok(None);
+            // Check the pool before waiting: notifications are coalesced,
+            // and a stale notification must not hide an available frame.
+            let deadline = std::time::Instant::now() + timeout;
+            let frame = loop {
+                if let Ok(mut frame) = self.pool.TryGetNextFrame() {
+                    // At most the second buffered frame, not an unbounded
+                    // drain if the compositor keeps producing new frames.
+                    if let Ok(newer) = self.pool.TryGetNextFrame() {
+                        let _ = frame.Close();
+                        frame = newer;
+                    }
+                    break frame;
+                }
+                let remaining = deadline.saturating_duration_since(std::time::Instant::now());
+                if remaining.is_zero() || self.arrived.recv_timeout(remaining).is_err() {
+                    return Ok(None);
+                }
+            };
+            // Close each borrowed pool frame even on an early return.
+            struct Frame(windows::Graphics::Capture::Direct3D11CaptureFrame);
+            impl Drop for Frame {
+                fn drop(&mut self) {
+                    let _ = self.0.Close();
+                }
             }
-            // Drain to the newest frame; older ones go back to the pool.
-            let mut newest = None;
-            while let Ok(frame) = self.pool.TryGetNextFrame() {
-                newest = Some(frame);
+            let frame = Frame(frame);
+            let content = frame.0.ContentSize().map_err(|_| "no_frame")?;
+            if content.Width <= 0 || content.Height <= 0 || content.Width > 8192 || content.Height > 8192 {
+                return Err("readback");
             }
-            let Some(frame) = newest else { return Ok(None) };
-            let content = frame.ContentSize().map_err(|_| "no_frame")?;
-            let surface = frame.Surface().map_err(|_| "no_frame")?;
+            if content.Width != self.size.Width || content.Height != self.size.Height {
+                // A frame from the old pool can be clipped after display
+                // growth. Release it before rebuilding at the new size.
+                drop(frame);
+                self.pool
+                    .Recreate(
+                        &self.direct,
+                        windows::Graphics::DirectX::DirectXPixelFormat::B8G8R8A8UIntNormalized,
+                        2,
+                        content,
+                    )
+                    .map_err(|_| "capture_item")?;
+                self.size = content;
+                return Err("capture_resized");
+            }
+            let surface = frame.0.Surface().map_err(|_| "no_frame")?;
             let access: IDirect3DDxgiInterfaceAccess = surface.cast().map_err(|_| "readback")?;
             // SAFETY: the surface comes from a D3D11 frame pool.
             let texture: ID3D11Texture2D = unsafe { access.GetInterface() }.map_err(|_| "readback")?;
@@ -679,12 +715,8 @@ mod imp {
             if desc.Format != DXGI_FORMAT_B8G8R8A8_UNORM || desc.SampleDesc.Count != 1 {
                 return Err("readback");
             }
-            let (width, height) =
-                (content.Width.clamp(0, self.size.Width) as u32, content.Height.clamp(0, self.size.Height) as u32);
-            // A resize racing the capture shrinks the valid region to the
-            // texture the pool actually produced.
-            let (width, height) = (width.min(desc.Width), height.min(desc.Height));
-            if width == 0 || height == 0 || width > 8192 || height > 8192 {
+            let (width, height) = (content.Width as u32, content.Height as u32);
+            if width > desc.Width || height > desc.Height {
                 return Err("readback");
             }
             desc.Usage = D3D11_USAGE_STAGING;
@@ -735,7 +767,18 @@ mod imp {
         window: *mut std::ffi::c_void,
         timeout: std::time::Duration,
     ) -> Result<CapturedBgra, &'static str> {
-        WindowCapture::open(window)?.next(timeout)?.ok_or("no_frame")
+        let mut capture = WindowCapture::open(window)?;
+        let deadline = std::time::Instant::now() + timeout;
+        loop {
+            let remaining = deadline.saturating_duration_since(std::time::Instant::now());
+            if remaining.is_zero() {
+                return Err("no_frame");
+            }
+            match capture.next(remaining) {
+                Err("capture_resized") => continue,
+                result => return result?.ok_or("no_frame"),
+            }
+        }
     }
 
     /// Media Foundation for one thread: an MTA plus MFStartup, undone on
@@ -781,6 +824,7 @@ mod imp {
     /// One H.264 encoder MFT that accepts NV12.
     pub struct MfCandidate {
         pub name: String,
+        pub id: String,
         pub hardware: bool,
         activate: windows::Win32::Media::MediaFoundation::IMFActivate,
     }
@@ -797,7 +841,8 @@ mod imp {
         use windows::Win32::Media::MediaFoundation::{
             IMFActivate, MFMediaType_Video, MFT_CATEGORY_VIDEO_ENCODER, MFT_ENUM_FLAG_ASYNCMFT, MFT_ENUM_FLAG_HARDWARE,
             MFT_ENUM_FLAG_SORTANDFILTER, MFT_ENUM_FLAG_SYNCMFT, MFT_ENUM_HARDWARE_URL_Attribute,
-            MFT_FRIENDLY_NAME_Attribute, MFT_REGISTER_TYPE_INFO, MFTEnumEx, MFVideoFormat_H264, MFVideoFormat_NV12,
+            MFT_FRIENDLY_NAME_Attribute, MFT_REGISTER_TYPE_INFO, MFT_TRANSFORM_CLSID_Attribute, MFTEnumEx,
+            MFVideoFormat_H264, MFVideoFormat_NV12,
         };
         let input = MFT_REGISTER_TYPE_INFO { guidMajorType: MFMediaType_Video, guidSubtype: MFVideoFormat_NV12 };
         let output = MFT_REGISTER_TYPE_INFO { guidMajorType: MFMediaType_Video, guidSubtype: MFVideoFormat_H264 };
@@ -835,11 +880,15 @@ mod imp {
                 unsafe { CoTaskMemFree(Some(value.0 as *const _)) };
                 text
             };
-            let hardware = string(&MFT_ENUM_HARDWARE_URL_Attribute).is_some();
+            let hardware_url = string(&MFT_ENUM_HARDWARE_URL_Attribute);
+            let hardware = hardware_url.is_some();
+            // SAFETY: the CLSID is an attribute of this live activation.
+            let Ok(clsid) = (unsafe { activate.GetGUID(&MFT_TRANSFORM_CLSID_Attribute) }) else { continue };
+            let id = format!("{clsid:?}:{}", hardware_url.unwrap_or_default());
             let name = string(&MFT_FRIENDLY_NAME_Attribute)
                 .unwrap_or_else(|| if hardware { "hardware".into() } else { "software".into() });
             let name: String = name.chars().filter(|c| c.is_ascii_graphic() || *c == ' ').take(64).collect();
-            candidates.push(MfCandidate { name, hardware, activate });
+            candidates.push(MfCandidate { name, id, hardware, activate });
         }
         // SAFETY: every entry was moved out above; the array itself is
         // CoTaskMem.
@@ -884,6 +933,22 @@ mod imp {
         fps: u32,
         frame_bytes: usize,
         parameter_sets: Option<Vec<u8>>,
+        _activation: MfActivation,
+    }
+
+    // IMFActivate can cache an activated object. Shut it down on all paths
+    // (including partial configuration failure) so each profile gets a
+    // fresh transform rather than reconfiguring a previously used MFT.
+    struct MfActivation(windows::Win32::Media::MediaFoundation::IMFActivate);
+
+    impl Drop for MfActivation {
+        fn drop(&mut self) {
+            // SAFETY: the transform was activated on this thread; it and
+            // the transform's interface references have been released.
+            unsafe {
+                let _ = self.0.ShutdownObject();
+            }
+        }
     }
 
     impl std::fmt::Debug for MfH264Encoder {
@@ -927,6 +992,7 @@ mod imp {
                 return Err("encoder_config");
             }
             // SAFETY: activation of an enumerated MFT on this MF thread.
+            let activation = MfActivation(candidate.activate.clone());
             let transform: IMFTransform =
                 unsafe { candidate.activate.ActivateObject() }.map_err(|_| "encoder_activate")?;
             // SAFETY: attribute reads and writes on the live transform.
@@ -1010,6 +1076,7 @@ mod imp {
                 fps,
                 frame_bytes: (width * height * 3 / 2) as usize,
                 parameter_sets,
+                _activation: activation,
             })
         }
 
@@ -1387,6 +1454,82 @@ pub use imp::*;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // This test needs an unlocked Windows desktop and a working WGC
+    // compositor. Run it explicitly on each qualification machine.
+    #[cfg(windows)]
+    #[test]
+    #[ignore = "requires an interactive Windows desktop"]
+    fn windows_capture_stills_and_live_resize() {
+        use std::sync::Arc;
+        use std::sync::atomic::{AtomicBool, Ordering};
+        use std::time::{Duration, Instant};
+        use windows::Win32::Foundation::HWND;
+        use windows::Win32::UI::WindowsAndMessaging::{
+            SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOZORDER, SetWindowPos, WS_POPUP,
+        };
+
+        let (ready_tx, ready_rx) = std::sync::mpsc::sync_channel(1);
+        let stopped = Arc::new(AtomicBool::new(false));
+        let stop = Arc::clone(&stopped);
+        let ui = std::thread::spawn(move || {
+            let window = windows_window::Window::new("Tilecast capture qualification")
+                .size(320, 240)
+                .style(WS_POPUP.0)
+                .create()
+                .expect("create capture fixture");
+            ready_tx.send(window.hwnd() as usize).expect("publish window");
+            windows_window::run_with(|| {
+                if stop.load(Ordering::Acquire) {
+                    windows_window::quit();
+                }
+                std::thread::sleep(Duration::from_millis(5));
+                Ok(true)
+            })
+            .expect("window message pump");
+        });
+        struct StopUi(Arc<AtomicBool>, Option<std::thread::JoinHandle<()>>);
+        impl Drop for StopUi {
+            fn drop(&mut self) {
+                self.0.store(true, Ordering::Release);
+                if let Some(ui) = self.1.take() {
+                    let _ = ui.join();
+                }
+            }
+        }
+        let _ui = StopUi(stopped, Some(ui));
+        let raw = ready_rx.recv_timeout(Duration::from_secs(10)).expect("fixture ready") as *mut std::ffi::c_void;
+        let timeout = Duration::from_secs(10);
+        let mut capture = WindowCapture::open(raw).expect("start persistent capture");
+        let initial = capture.next(timeout).expect("read initial frame").expect("initial frame");
+
+        // Preview and MJPEG use fresh one-shot WGC sessions and the same
+        // JPEG encoder. Verify both budgets separately from the H.264 path.
+        for (width, height, bytes) in [(960, 540, 256 * 1024), (640, 360, 100 * 1024)] {
+            let frame = capture_window_bgra(raw, timeout).expect("capture static window");
+            assert_eq!((frame.width, frame.height), (initial.width, initial.height));
+            let (jpeg, w, h) = crate::capture::encode_jpeg_fit(&frame, width, height, bytes).expect("bounded JPEG");
+            assert_eq!((w, h), (initial.width, initial.height));
+            assert!(jpeg.starts_with(&[0xff, 0xd8]) && jpeg.len() <= bytes as usize);
+            let decoded = image::load_from_memory(&jpeg).expect("decodable JPEG");
+            assert_eq!((decoded.width(), decoded.height()), (w, h));
+        }
+
+        // SAFETY: the fixture HWND remains live on its pumping UI thread.
+        unsafe { SetWindowPos(HWND(raw), None, 0, 0, 640, 480, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE) }
+            .expect("grow fixture window");
+        let deadline = Instant::now() + timeout;
+        let grown = loop {
+            let remaining = deadline.saturating_duration_since(Instant::now());
+            assert!(!remaining.is_zero(), "persistent capture did not grow");
+            match capture.next(remaining.min(Duration::from_millis(250))) {
+                Ok(Some(frame)) if frame.width > initial.width && frame.height > initial.height => break frame,
+                Ok(_) | Err("capture_resized") => {}
+                Err(reason) => panic!("capture after resize: {reason}"),
+            }
+        };
+        assert_eq!(grown.pixels.len(), grown.width as usize * grown.height as usize * 4);
+    }
 
     #[test]
     fn single_instance_claims_exactly_once_per_session() {

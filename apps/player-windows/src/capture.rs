@@ -86,7 +86,13 @@ impl CaptureBroker {
 /// Why the active presentation must not be captured right now, if it must
 /// not: nothing shown, or a setup, pairing, or safe-mode surface.
 fn presentation_capture_check(context: &DaemonContext) -> Result<(), CaptureError> {
-    let engine = context.presentation.lock().unwrap_or_else(|poison| poison.into_inner());
+    capture_check(&context.presentation)
+}
+
+pub(crate) fn capture_check(
+    presentation: &std::sync::Mutex<crate::presentation::PresentationEngine>,
+) -> Result<(), CaptureError> {
+    let engine = presentation.lock().unwrap_or_else(|poison| poison.into_inner());
     let Some(active) = engine.current() else {
         return Err(CaptureError::NothingShown);
     };
@@ -94,9 +100,9 @@ fn presentation_capture_check(context: &DaemonContext) -> Result<(), CaptureErro
 }
 
 /// `true` when the active presentation must never be captured (setup,
-/// pairing, or safe mode).
+/// pairing, safe mode, or an empty stage).
 pub fn presentation_protected(context: &DaemonContext) -> bool {
-    matches!(presentation_capture_check(context), Err(CaptureError::ProtectedState))
+    presentation_capture_check(context).is_err()
 }
 
 /// Scales a BGRA frame into the requested bounds (never up) and encodes
