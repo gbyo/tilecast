@@ -87,7 +87,6 @@ export function LiveStreamViewer({
    */
   posterUrl?: string | null;
 }) {
-  const { t } = useTranslation(["alerts", "common"]);
   const [session, setSession] = useState<WireLiveStreamSession | null>(null);
   const [playing, setPlaying] = useState(false);
   const [frameSize, setFrameSize] = useState<{
@@ -375,138 +374,259 @@ export function LiveStreamViewer({
   );
 
   const view = session ? liveStreamView(session, offered) : null;
-  const profile = profileById(session?.profile);
-  const errorMessage =
-    error === "start"
-      ? t("liveStream.startError")
-      : error === "renew"
-        ? t("liveStream.leaseRenewError")
-        : error === "replaced"
-          ? t("liveStream.replaced")
-          : error === "connection"
-            ? t("liveStream.connectionEnded")
-            : null;
-
-  const previewWidth = frameSize?.width ?? initialWidth ?? session?.maxWidth;
-  const previewHeight =
-    frameSize?.height ?? initialHeight ?? session?.maxHeight;
 
   return (
     <>
-      <div
-        className="relative grid w-full place-items-center overflow-hidden rounded-lg border border-border bg-[#080b0f]"
-        style={livePreviewFrameStyle(previewWidth, previewHeight)}
-      >
-        {posterUrl && !errorMessage ? (
-          <img
-            className="absolute inset-0 size-full object-contain"
-            src={posterUrl}
-            alt=""
-            aria-hidden="true"
-          />
-        ) : null}
-        <div
-          className={cn(
-            "relative size-full transition-opacity duration-500 ease-out motion-reduce:transition-none",
-            playing ? "opacity-100" : "opacity-0",
-          )}
-        >
-          {session && view === "h264" ? (
-            <H264Surface
-              key={`${session.id}:h264:${session.profileGeneration ?? 0}:${streamAttempt}`}
-              url={api.screenLiveStreamH264Url(screenId, session.id)}
-              sessionId={session.id}
-              alt={t("liveStream.imageAlt", { name: screenName })}
-              events={surfaceEvents}
-            />
-          ) : session && view === "mjpeg" ? (
-            <MjpegSurface
-              key={`${session.id}:mjpeg:${session.profileGeneration ?? 0}:${streamAttempt}`}
-              url={`${api.screenLiveStreamUrl(screenId, session.id)}${
-                streamAttempt ? `?retry=${streamAttempt}` : ""
-              }`}
-              alt={t("liveStream.imageAlt", { name: screenName })}
-              events={surfaceEvents}
-            />
-          ) : null}
-        </div>
-        <div
-          className={cn(
-            "absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 text-center text-slate-100 transition-opacity duration-300 motion-reduce:transition-none",
-            posterUrl && !errorMessage && "bg-black/55",
-            playing && "pointer-events-none opacity-0",
-          )}
-          aria-live="polite"
-          aria-hidden={playing ? true : undefined}
-        >
-          {errorMessage && !playing ? (
-            <>
-              <WifiOff className="size-7" aria-hidden="true" />
-              <strong>{t("liveStream.unavailable")}</strong>
-              <span className="text-sm text-slate-300">{errorMessage}</span>
-              {session && error !== "replaced" ? (
-                <Button
-                  className="mt-2"
-                  variant="outline"
-                  onClick={() => {
-                    transportRetryCount.current = 0;
-                    retryTransport(true);
-                  }}
-                >
-                  {t("liveStream.retry")}
-                </Button>
-              ) : null}
-            </>
-          ) : (
-            <>
-              <Video className="size-7" aria-hidden="true" />
-              <strong>{t("liveStream.connecting")}</strong>
-              <span className="text-sm text-slate-300">
-                {view === "negotiating"
-                  ? t("liveStream.negotiating")
-                  : t("liveStream.waitingFrame")}
-              </span>
-            </>
-          )}
-        </div>
-        {playing && (
-          <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-md border border-white/20 bg-black/80 px-2 py-1 text-xs font-bold uppercase tracking-wide text-white">
-            <Radio className="size-3.5 text-red-400" aria-hidden="true" />
-            {t("liveStream.liveBadge")}
-          </span>
-        )}
-      </div>
-      <div className="mt-3.5 grid gap-1 text-sm text-muted-foreground">
-        <p className="m-0">
-          <Trans
-            i18nKey="liveStream.targetLine"
-            ns="alerts"
-            values={{
-              target:
-                !session || view === "negotiating"
-                  ? t("liveStream.targetNegotiating")
-                  : t(
-                      view === "h264"
-                        ? "liveStream.targetValueH264"
-                        : "liveStream.targetValueMjpeg",
-                      {
-                        fps:
-                          profile?.fps ??
-                          Math.round(1_000 / session.frameIntervalMillis),
-                        width: session.maxWidth,
-                        height: session.maxHeight,
-                        megabits: (
-                          (session.targetBitrate ?? 0) / 1_000_000
-                        ).toFixed(1),
-                      },
-                    ),
-            }}
-            components={{ strong: <strong /> }}
-          />
-        </p>
-        <p className="m-0">{t("liveStream.privacyNote")}</p>
-      </div>
+      <LiveStreamFrame
+        session={session}
+        view={view}
+        playing={playing}
+        error={error}
+        frameSize={frameSize}
+        initialWidth={initialWidth}
+        initialHeight={initialHeight}
+        posterUrl={posterUrl}
+        screenId={screenId}
+        screenName={screenName}
+        streamAttempt={streamAttempt}
+        surfaceEvents={surfaceEvents}
+        onRetry={() => {
+          transportRetryCount.current = 0;
+          retryTransport(true);
+        }}
+      />
+      <LiveStreamDetails session={session} view={view} />
     </>
+  );
+}
+
+const streamErrorKeys = {
+  start: "liveStream.startError",
+  renew: "liveStream.leaseRenewError",
+  replaced: "liveStream.replaced",
+  connection: "liveStream.connectionEnded",
+} as const;
+
+function LiveStreamFrame({
+  session,
+  view,
+  playing,
+  error,
+  frameSize,
+  initialWidth,
+  initialHeight,
+  posterUrl,
+  screenId,
+  screenName,
+  streamAttempt,
+  surfaceEvents,
+  onRetry,
+}: {
+  session: WireLiveStreamSession | null;
+  view: LiveStreamView | null;
+  playing: boolean;
+  error: LiveStreamViewerError | null;
+  frameSize: { width: number; height: number } | null;
+  initialWidth?: number | null;
+  initialHeight?: number | null;
+  posterUrl?: string | null;
+  screenId: string;
+  screenName: string;
+  streamAttempt: number;
+  surfaceEvents: SurfaceEvents;
+  onRetry: () => void;
+}) {
+  const { t } = useTranslation(["alerts", "common"]);
+  const errorMessage = error ? t(streamErrorKeys[error]) : null;
+  const previewWidth = frameSize?.width ?? initialWidth ?? session?.maxWidth;
+  const previewHeight = frameSize?.height ?? initialHeight ?? session?.maxHeight;
+
+  return (
+    <div
+      className="relative grid w-full place-items-center overflow-hidden rounded-lg border border-border bg-[#080b0f]"
+      style={livePreviewFrameStyle(previewWidth, previewHeight)}
+    >
+      {posterUrl && !errorMessage ? (
+        <img
+          className="absolute inset-0 size-full object-contain"
+          src={posterUrl}
+          alt=""
+          aria-hidden="true"
+        />
+      ) : null}
+      <StreamSurface
+        playing={playing}
+        session={session}
+        view={view}
+        screenId={screenId}
+        screenName={screenName}
+        streamAttempt={streamAttempt}
+        surfaceEvents={surfaceEvents}
+      />
+      <StreamConnectionOverlay
+        playing={playing}
+        posterUrl={posterUrl}
+        error={error}
+        errorMessage={errorMessage}
+        canRetry={Boolean(session)}
+        view={view}
+        onRetry={onRetry}
+      />
+      {playing && (
+        <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-md border border-white/20 bg-black/80 px-2 py-1 text-xs font-bold uppercase tracking-wide text-white">
+          <Radio className="size-3.5 text-red-400" aria-hidden="true" />
+          {t("liveStream.liveBadge")}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function StreamSurface({
+  playing,
+  session,
+  view,
+  screenId,
+  screenName,
+  streamAttempt,
+  surfaceEvents,
+}: {
+  playing: boolean;
+  session: WireLiveStreamSession | null;
+  view: LiveStreamView | null;
+  screenId: string;
+  screenName: string;
+  streamAttempt: number;
+  surfaceEvents: SurfaceEvents;
+}) {
+  const { t } = useTranslation(["alerts", "common"]);
+  return (
+    <div
+      className={cn(
+        "relative size-full transition-opacity duration-500 ease-out motion-reduce:transition-none",
+        playing ? "opacity-100" : "opacity-0",
+      )}
+    >
+      {session && view === "h264" ? (
+        <H264Surface
+          key={`${session.id}:h264:${session.profileGeneration ?? 0}:${streamAttempt}`}
+          url={api.screenLiveStreamH264Url(screenId, session.id)}
+          sessionId={session.id}
+          alt={t("liveStream.imageAlt", { name: screenName })}
+          events={surfaceEvents}
+        />
+      ) : session && view === "mjpeg" ? (
+        <MjpegSurface
+          key={`${session.id}:mjpeg:${session.profileGeneration ?? 0}:${streamAttempt}`}
+          url={`${api.screenLiveStreamUrl(screenId, session.id)}${
+            streamAttempt ? `?retry=${streamAttempt}` : ""
+          }`}
+          alt={t("liveStream.imageAlt", { name: screenName })}
+          events={surfaceEvents}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function StreamConnectionOverlay({
+  playing,
+  posterUrl,
+  error,
+  errorMessage,
+  canRetry,
+  view,
+  onRetry,
+}: {
+  playing: boolean;
+  posterUrl?: string | null;
+  error: LiveStreamViewerError | null;
+  errorMessage: string | null;
+  canRetry: boolean;
+  view: LiveStreamView | null;
+  onRetry: () => void;
+}) {
+  const { t } = useTranslation(["alerts", "common"]);
+  return (
+    <div
+      className={cn(
+        "absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 text-center text-slate-100 transition-opacity duration-300 motion-reduce:transition-none",
+        posterUrl && !errorMessage && "bg-black/55",
+        playing && "pointer-events-none opacity-0",
+      )}
+      aria-live="polite"
+      aria-hidden={playing ? true : undefined}
+    >
+      {errorMessage && !playing ? (
+        <>
+          <WifiOff className="size-7" aria-hidden="true" />
+          <strong>{t("liveStream.unavailable")}</strong>
+          <span className="text-sm text-slate-300">{errorMessage}</span>
+          {canRetry && error !== "replaced" ? (
+            <Button
+              className="mt-2"
+              variant="outline"
+              onClick={onRetry}
+            >
+              {t("liveStream.retry")}
+            </Button>
+          ) : null}
+        </>
+      ) : (
+        <>
+          <Video className="size-7" aria-hidden="true" />
+          <strong>{t("liveStream.connecting")}</strong>
+          <span className="text-sm text-slate-300">
+            {view === "negotiating"
+              ? t("liveStream.negotiating")
+              : t("liveStream.waitingFrame")}
+          </span>
+        </>
+      )}
+    </div>
+  );
+}
+
+function LiveStreamDetails({
+  session,
+  view,
+}: {
+  session: WireLiveStreamSession | null;
+  view: LiveStreamView | null;
+}) {
+  const { t } = useTranslation(["alerts", "common"]);
+  const profile = profileById(session?.profile);
+  return (
+    <div className="mt-3.5 grid gap-1 text-sm text-muted-foreground">
+      <p className="m-0">
+        <Trans
+          i18nKey="liveStream.targetLine"
+          ns="alerts"
+          values={{
+            target:
+              !session || view === "negotiating"
+                ? t("liveStream.targetNegotiating")
+                : t(
+                    view === "h264"
+                      ? "liveStream.targetValueH264"
+                      : "liveStream.targetValueMjpeg",
+                    {
+                      fps:
+                        profile?.fps ??
+                        Math.round(1_000 / session.frameIntervalMillis),
+                      width: session.maxWidth,
+                      height: session.maxHeight,
+                      megabits: (
+                        (session.targetBitrate ?? 0) / 1_000_000
+                      ).toFixed(1),
+                    },
+                  ),
+          }}
+          components={{ strong: <strong /> }}
+        />
+      </p>
+      <p className="m-0">{t("liveStream.privacyNote")}</p>
+    </div>
   );
 }
 
