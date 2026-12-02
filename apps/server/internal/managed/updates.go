@@ -201,7 +201,7 @@ type PolicyRequest struct {
 
 // Destination is a Restic repository location. It contains no credential.
 type Destination struct {
-	Type  string           `json:"type"`
+	Type  string            `json:"type"`
 	Local *LocalDestination `json:"local,omitempty"`
 	SFTP  *SFTPDestination  `json:"sftp,omitempty"`
 	S3    *S3Destination    `json:"s3,omitempty"`

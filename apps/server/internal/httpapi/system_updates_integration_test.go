@@ -111,8 +111,8 @@ func TestManagedOffsiteRoutes(t *testing.T) {
 			"destination":     map[string]any{"type": "s3", "s3": map[string]any{"endpoint": "https://s3.example.org", "bucket": "signage"}},
 			"retention":       map[string]any{"keepDaily": 7, "keepWeekly": 4, "keepMonthly": 12},
 			"automaticCopies": true, "create": true,
-			"password":        map[string]any{"action": "replace", "value": "a-long-repository-password"},
-			"s3Key":           map[string]any{"action": "replace", "accessKeyId": "AKIDEXAMPLE", "secretAccessKey": "s3-secret-value"},
+			"password": map[string]any{"action": "replace", "value": "a-long-repository-password"},
+			"s3Key":    map[string]any{"action": "replace", "accessKeyId": "AKIDEXAMPLE", "secretAccessKey": "s3-secret-value"},
 		}
 		if response := env.owner.put("/api/v1/system/managed/backups/offsite", destination); response.code() != "reauthentication_required" {
 			t.Fatalf("configure without the password = %d %s", response.status, response.raw)
