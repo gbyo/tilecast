@@ -88,6 +88,17 @@ def offer_probe_descriptor():
         channel.recv(1)
 
 
+def stall_display():
+    # The handoff accepts only a display whose listener belongs to the
+    # desktop user, so this account must call listen(). Never accept.
+    path = Path(sys.argv[2])
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as stalled:
+        stalled.bind(str(path))
+        stalled.listen()
+        print("ready", flush=True)
+        sys.stdin.read()
+
+
 def sandboxed_web_processes(renderer_pid):
     table = {}
     for process in Path("/proc").glob("[0-9]*"):
@@ -238,15 +249,17 @@ def main():
         # The compositor can accept a socket while never answering a registry
         # request. A socket with no reader simulates that without timing races.
         frozen = runtime / "wayland-frozen"
-        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as stalled:
-            stalled.bind(str(frozen))
-            frozen.chmod(0o777)
-            stalled.listen()
-            receiver, trace = launch("display-probe-frozen", "--probe-wayland")
-            probe = start(stack, [sys.executable, __file__, "--probe-rights", str(frozen)],
-                          stdout=subprocess.PIPE, text=True, **identity(desktop))
-            rejected(receiver, trace, "desktop_probe_timeout")
-            assert probe.wait(timeout=5) == 0
+        stack.callback(frozen.unlink, missing_ok=True)
+        stalled = start(stack, [sys.executable, __file__, "--stall-display", str(frozen)],
+                        stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, **identity(desktop))
+        if read_line(stalled) != "ready":
+            raise RuntimeError("stalled display fixture failed")
+        receiver, trace = launch("display-probe-frozen", "--probe-wayland")
+        probe = start(stack, [sys.executable, __file__, "--probe-rights", str(frozen)],
+                      stdout=subprocess.PIPE, text=True, **identity(desktop))
+        rejected(receiver, trace, "desktop_probe_timeout")
+        assert probe.wait(timeout=5) == 0
+        stop(stalled)
         frozen.unlink()
         state.touch()
         receiver, trace = launch("display-probe-locked", "--probe-wayland")
@@ -299,5 +312,7 @@ if __name__ == "__main__":
         offer_bad_descriptor()
     elif len(sys.argv) > 1 and sys.argv[1] == "--probe-rights":
         offer_probe_descriptor()
+    elif len(sys.argv) > 1 and sys.argv[1] == "--stall-display":
+        stall_display()
     else:
         main()
