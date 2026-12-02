@@ -536,9 +536,12 @@ def runtime_display_mask():
         assert os.path.islink(boot_link) and os.path.islink(alias)
         run("systemctl", "mask", "--runtime", name)
         assert unit_state(name) == ("masked-runtime", "inactive")
+        alias_state = output("systemctl", "list-unit-files", "--no-legend", "display-manager.service")
+        assert alias_state.split()[:2] == ["display-manager.service", "masked-runtime"], alias_state
         result, _ = migrate(expect_code=1, backend="drm")
         assert result["phase"] == "refused", result
-        assert result["reason"] == f"display_unit_runtime_masked: {name}", result["reason"]
+        assert result["reason"] in (f"display_unit_runtime_masked: {name}",
+                                    "display_unit_runtime_masked: display-manager.service"), result["reason"]
         assert result.get("drmProbe") is None, "must refuse before probing DRM"
         assert unit_state(name) == ("masked-runtime", "inactive")
         assert os.path.islink(boot_link), "persistent boot enablement was changed"

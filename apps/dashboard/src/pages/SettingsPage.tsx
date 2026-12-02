@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ComponentType } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { Trans, useTranslation } from "react-i18next";
@@ -232,49 +232,81 @@ export function SettingsPage() {
   );
 }
 
-function Destination({
-  active,
-  capabilities,
-  definitions,
-  values,
-  onChange,
-  onRetentionDirtyChange,
-}: {
+const standaloneSettingsDestinations: Partial<
+  Record<SettingsSectionId, ComponentType>
+> = {
+  users: UsersPage,
+  roles: RolesPage,
+  "dependency-graph": DependencyExplorerPage,
+  system: SystemOverview,
+  "system-network": SystemNetwork,
+  "system-updates": SystemUpdates,
+  "system-storage": SystemStorage,
+  "system-performance": SystemPerformance,
+  "system-email": SystemEmail,
+  "system-diagnostics": SystemDiagnostics,
+};
+
+type DestinationProps = {
   active: SettingsSectionId;
   capabilities: Capabilities;
   definitions: SettingDefinition[];
   values: Record<string, unknown>;
   onChange: (key: string, value: unknown) => void;
   onRetentionDirtyChange: (dirty: boolean) => void;
-}) {
-  const { t } = useTranslation(["settings", "common"]);
+};
+
+function Destination(props: DestinationProps) {
+  const { active, capabilities } = props;
   const { can } = capabilities;
   // Locations and Presentation Network definitions are organization
   // structure: changing them changes what other accounts reach, so they need
   // their own capability and access to every screen.
   const myAccess = useMyAccess();
   const wholeFleet = myAccess.data?.screens.mode === "all";
-  // Organization settings are one document; settings.manage edits it. The
-  // panels below each follow the capability for what they change.
-  const manageable = can("settings.manage");
-  if (active === "users") return <UsersPage />;
-  if (active === "roles") return <RolesPage />;
-  if (active === "dependency-graph") return <DependencyExplorerPage />;
+  const Standalone = standaloneSettingsDestinations[active];
+  if (Standalone) return <Standalone />;
   if (active === "locations")
     return (
       <LocationsPanel
         canManage={can("screen.locations.manage") && wholeFleet}
       />
     );
-  if (active === "system") return <SystemOverview />;
-  if (active === "system-network") return <SystemNetwork />;
-  if (active === "system-updates") return <SystemUpdates />;
-  if (active === "system-storage") return <SystemStorage />;
-  if (active === "system-performance") return <SystemPerformance />;
-  if (active === "system-email") return <SystemEmail />;
-  if (active === "system-diagnostics") return <SystemDiagnostics />;
   if (active === "fonts")
     return <FontLibraryPanel canManage={can("settings.manage")} />;
+  if (active === "integrations")
+    return <IntegrationTokensPanel owner={can("integrations.manage")} />;
+  if (active === "import-export")
+    return <ImportExportPanel owner={can("system.backups")} />;
+  if (active === "player-updates")
+    return (
+      <PlayerUpdatesPanel
+        owner={can("player.releases")}
+        manageable={can("screen.manage")}
+      />
+    );
+  if (active === "presentation-networks")
+    return (
+      <PresentationNetworksPanel
+        canManage={can("screen.networks.manage") && wholeFleet}
+      />
+    );
+  return <OrganizationDestination {...props} />;
+}
+
+function OrganizationDestination({
+  active,
+  capabilities,
+  definitions,
+  values,
+  onChange,
+  onRetentionDirtyChange,
+}: DestinationProps) {
+  const { t } = useTranslation(["settings", "common"]);
+  const { can } = capabilities;
+  // Organization settings are one document; settings.manage edits it. The
+  // panels below each follow the capability for what they change.
+  const manageable = can("settings.manage");
   if (active === "backups")
     return (
       <>
@@ -341,74 +373,6 @@ function Destination({
         </div>
       </>
     );
-  if (active === "integrations")
-    return <IntegrationTokensPanel owner={can("integrations.manage")} />;
-  if (active === "import-export")
-    return <ImportExportPanel owner={can("system.backups")} />;
-  if (active === "player-updates")
-    return (
-      <PlayerUpdatesPanel
-        owner={can("player.releases")}
-        manageable={can("screen.manage")}
-      />
-    );
-  if (active === "presentation-networks")
-    return (
-      <PresentationNetworksPanel
-        canManage={can("screen.networks.manage") && wholeFleet}
-      />
-    );
-  let before: React.ReactNode;
-  // Automatic NWS alert handling is the Emergency Alerts plugin, not a default.
-  // What is left here is the policy for a Takeover a person starts by hand.
-  if (active === "takeover")
-    before = (
-      <Alert>
-        <AlertTitle>{t("page.takeoverAlert.title")}</AlertTitle>
-        <AlertDescription>
-          <Trans
-            i18nKey="page.takeoverAlert.description"
-            ns="settings"
-            components={{
-              alertsLink: <Link to="/plugins/emergency-alerts" />,
-            }}
-          />
-        </AlertDescription>
-      </Alert>
-    );
-  if (active === "branding")
-    before = (
-      <>
-        <BrandingAssets
-          values={values}
-          editable={manageable}
-          onChange={onChange}
-        />
-        <BrandingPreview values={values} />
-      </>
-    );
-  if (active === "accessibility")
-    before = (
-      <Alert>
-        <AlertTitle>{t("page.accessibilityAlert.title")}</AlertTitle>
-        <AlertDescription>
-          {t("page.accessibilityAlert.description")}
-        </AlertDescription>
-      </Alert>
-    );
-  if (active === "security") before = <MFAPolicyNotice values={values} />;
-  if (
-    active === "power" &&
-    values["power.active_hours_enabled"] === true &&
-    values["power.active_hours_start"] === values["power.active_hours_end"]
-  )
-    before = (
-      <Alert>
-        <AlertDescription role="alert">
-          {t("page.powerAlert.description")}
-        </AlertDescription>
-      </Alert>
-    );
   const visibleDefinitions =
     active === "branding"
       ? definitions.filter(
@@ -429,9 +393,77 @@ function Destination({
       values={values}
       editable={manageable}
       onChange={onChange}
-      before={before}
+      before={
+        <SettingsSectionNotice
+          active={active}
+          values={values}
+          editable={manageable}
+          onChange={onChange}
+        />
+      }
     />
   );
+}
+function SettingsSectionNotice({
+  active,
+  values,
+  editable,
+  onChange,
+}: Pick<DestinationProps, "active" | "values" | "onChange"> & {
+  editable: boolean;
+}) {
+  const { t } = useTranslation(["settings", "common"]);
+  // Automatic NWS alert handling is the Emergency Alerts plugin, not a default.
+  // What is left here is the policy for a Takeover a person starts by hand.
+  if (active === "takeover")
+    return (
+      <Alert>
+        <AlertTitle>{t("page.takeoverAlert.title")}</AlertTitle>
+        <AlertDescription>
+          <Trans
+            i18nKey="page.takeoverAlert.description"
+            ns="settings"
+            components={{
+              alertsLink: <Link to="/plugins/emergency-alerts" />,
+            }}
+          />
+        </AlertDescription>
+      </Alert>
+    );
+  if (active === "branding")
+    return (
+      <>
+        <BrandingAssets
+          values={values}
+          editable={editable}
+          onChange={onChange}
+        />
+        <BrandingPreview values={values} />
+      </>
+    );
+  if (active === "accessibility")
+    return (
+      <Alert>
+        <AlertTitle>{t("page.accessibilityAlert.title")}</AlertTitle>
+        <AlertDescription>
+          {t("page.accessibilityAlert.description")}
+        </AlertDescription>
+      </Alert>
+    );
+  if (active === "security") return <MFAPolicyNotice values={values} />;
+  if (
+    active === "power" &&
+    values["power.active_hours_enabled"] === true &&
+    values["power.active_hours_start"] === values["power.active_hours_end"]
+  )
+    return (
+      <Alert>
+        <AlertDescription role="alert">
+          {t("page.powerAlert.description")}
+        </AlertDescription>
+      </Alert>
+    );
+  return null;
 }
 /**
  * Requiring a second factor changes what happens at other people's next
