@@ -1,6 +1,6 @@
 # App Store product page header
 
-A 12-second seamless loop for the Tilecast product page header. A 3D Tilecast logo sits in the art safe area in front of a wall of screens. The screens have the same slant as the tiles in the mark. Every 6 seconds the mark sends a ring across the wall, and the ring lights screens in Tilecast blues as it passes. The wall is seen in perspective with a shallow depth of field, so the logo stays sharp.
+A 12-second loop for the Tilecast product page header. A 3D Tilecast logo sits in the art safe area in front of a wall of screens. The screens have the same slant as the tiles in the mark. Every 6 seconds the mark sends a ring across the wall, and the ring lights screens in Tilecast blues as it passes. The wall is seen in perspective with a shallow depth of field, so the logo stays sharp.
 
 The App Store specification for this placement is 21:9, 3840 x 1646 pixels, 30 or 60 fps, 5 to 30 seconds, `.mov`, `.m4v`, or `.mp4`. The art safe area is 1646 x 661 pixels at (1097, 493). Static images must be PNG without an alpha channel.
 

@@ -64,6 +64,7 @@ Revoking the Screen also disables recovery and revokes its bindings.
 - `GET /readyz` — readiness; returns 503 when PostgreSQL, writable media storage, FFmpeg, or FFprobe is unavailable.
 - `GET /api/v1/system/health` — versioned liveness response.
 - `GET /api/v1/system/identity` — public, safe installation bootstrap identity.
+- `GET /api/v1/system/mosaic`, `GET /api/v1/system/mosaic/preview`, `PUT /api/v1/system/mosaic/preferences`, `POST /api/v1/system/mosaic/prompt`, `POST /api/v1/system/mosaic/report`, `POST /api/v1/system/mosaic/deletion` — Mosaic consent, report preview, manual report and deletion. They need `system.manage`. See [Mosaic](mosaic.md).
 
 ## Linux provisioning
 

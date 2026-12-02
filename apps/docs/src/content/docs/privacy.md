@@ -12,7 +12,7 @@ tilecast.org is a static site hosted on GitHub Pages. It doesn't have accounts, 
 
 - **Website analytics.** tilecast.org uses [Microsoft Clarity](https://clarity.microsoft.com/) to understand how people use the site, including page visits, clicks or taps, scrolling, device and browser information, and session replays. Tilecast uses this information to improve the website and documentation, not for advertising. Clarity masks input fields and drop-down menus in all masking modes and masks other sensitive content by default; masked content is not uploaded to Clarity. Microsoft currently retains playback data for 30 days and click and heatmap data for 9 months; favorited or sampled recordings can also be retained for up to 9 months. See Microsoft's documentation on [masking](https://learn.microsoft.com/en-us/clarity/setup-and-installation/clarity-masking) and [data retention](https://learn.microsoft.com/en-us/clarity/setup-and-installation/data-retention).
 
-Clarity runs only on tilecast.org. It is not included in Tilecast Server, Studio, or Players, and the Tilecast project does not associate Clarity sessions with Tilecast accounts or self-hosted installations.
+Clarity runs only on tilecast.org, and is not loaded on the Setup Advisor at `/setup/`. The advisor uses a URL fragment to save answers, which is not sent in HTTP requests. Older shared links may contain answers in their query string, which the hosting service can receive when the page is requested. It is not included in Tilecast Server, Studio, or Players, and the Tilecast project does not associate Clarity sessions with Tilecast accounts or self-hosted installations.
 
 - **Cookies and browser storage.** Microsoft Clarity may use cookies and similar browser technologies to measure visits and sessions. Separately, if you change the theme with the picker in the page header, your browser keeps that choice in local storage so the next page loads in the same theme.
 - **Search runs in your browser.** The search index is downloaded with the page assets, and queries are matched on your device. They aren't sent to a server.
@@ -24,14 +24,20 @@ Links to github.com, including the repository and its releases, take you to GitH
 
 ## The Tilecast software
 
-Tilecast is self-hosted. Tilecast Server, Studio, and Players run on hardware you control, and their data stays there: accounts, media, screens, schedules, and activity records are stored in your installation's PostgreSQL database and media volume. The Tilecast project doesn't operate a cloud service, and the software doesn't send usage data, crash reports, or analytics to the project.
+Tilecast is self-hosted. Tilecast Server, Studio, and Players run on hardware you control, and their data stays there: accounts, media, screens, schedules, and activity records are stored in your installation's PostgreSQL database and media volume. The Tilecast project does not host your installation or receive its content. Optional Mosaic reporting is the exception described below.
 
 Your organization decides who can see that data and how long it's kept. If you run Tilecast for other people, such as students, patrons, or staff, you are responsible for telling them what your installation records. See [Activity](../operations/activity/) and the retention settings in Studio for what is kept and for how long.
 
-Two features connect to outside services, and only when an administrator uses them:
+Features that connect to outside services include:
 
 - **Player updates.** **Sync from GitHub** in **Settings** > **Player updates** makes your server contact github.com to list and download signed Player releases. GitHub sees your server's IP address, as it would for any download. You can upload releases by hand instead. See [Update Tilecast Player](../administration/player-updates/).
 - **Content you add.** Websites, data sources, and streams you configure are fetched from the addresses you give. Those services see requests from your server or displays and apply their own policies.
+
+### Mosaic reporting
+
+Mosaic is optional usage and reliability reporting. Nothing is sent until an administrator explicitly chooses to share. In **Settings** > **System**, administrators can choose installation statistics (versions, platforms and screen counts), reliability and performance, and feature usage. The latter two require installation statistics. Administrators can preview the report, change their choices, stop sharing, or request deletion of retained installation-level reports. Deployment operators can disable Mosaic with `TILECAST_MOSAIC_DISABLED=true`.
+
+Tilecast Server sends bounded aggregate reports to `https://mosaic.tilecast.org` over HTTPS, normally once a day. Players do not contact Mosaic. Reports use a randomly generated reporting identifier and signing key; they do not contain account details, screen names, content, URLs, addresses, logs or hardware serial numbers. The collector runs on Cloudflare and uses client IP addresses for rate limiting but does not store them in its database. Latest installation snapshots are retained for 30 days after last contact and reliability windows for 7 days. A short-lived record of the retired random reporting identifier prevents in-flight reports from recreating deleted data and is removed after one full UTC day. Project-level aggregates may remain after deletion; public statistics suppress small groups. See the [Mosaic data inventory and reporting contract](https://github.com/gbyo/tilecast/blob/main/docs/mosaic.md).
 
 If you put Tilecast behind a service such as Cloudflare Tunnel, that service handles your traffic under its own terms.
 

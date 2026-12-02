@@ -4,7 +4,7 @@ This document is the implementation ledger for Tilecast Edge 1. It records what 
 
 **Historical milestone snapshot (2026-09-29):** M1–M10 were merged; M11 remote-web software had merged, but physical qualification and production rollout were not complete at that checkpoint. The milestone table below records **September 29**, not today's release status.
 
-**Release and field status (2026-10-08):** Edge has published preview releases through `edge-v0.2.1-preview.1`. The [0.2.1 reliability review](tilecast-edge-sandbox-review.md) records hardware field problems and hardening. Preview releases and field tests are **not** general hardware-class or production qualification; the review requires verification on each deployment class. Check release notes, installed version, and device-specific qualification before migrating a production screen.
+**Production status (2026-11-30):** The maintainer confirmed sustained school production use. Edge is now a supported production Linux Player for the dedicated direct-display reference profile (Debian 13, Intel i915 DRM/KMS, HDMI). M12 rollout is underway; M11 remains open for additional hardware, optional features and controlled acceptance cases. The [qualification ledger](tilecast-edge-qualification.md) defines the scope and evidence. The [October 0.2.1 reliability review](tilecast-edge-sandbox-review.md) remains a historical record of early release problems and hardening. Use a supported signed Stable release and pilot each hardware class before fleet migration.
 
 Read in this order:
 
@@ -82,7 +82,7 @@ It reports proof of play, playback failures and bounded telemetry with the Activ
 
 It runs the display control, Presentation Network, idle inhibitor and legacy Noise Meter software (M9, §9), now inactive. It installs signed `edge` Player releases from a Studio deployment, keeps each new release provisional until it confirms, and rolls back a candidate that does not confirm (M10, §10).
 
-Do not migrate a production screen before physical qualification of its hardware class (M11).
+Use the [production qualification decision](tilecast-edge-qualification.md) and pilot the intended hardware and content before migrating a production fleet.
 
 ## 2. Invariants
 
@@ -317,7 +317,11 @@ M11 is not complete until the physical-device ledger records the reference hardw
 - the first real signed Edge release, update, power loss while provisional, and rollback with a real disk and power supply;
 - a long-running mixed-content soak that exercises native content, Layouts, Widgets, Website/YouTube, network loss/recovery and renderer/helper restarts.
 
-Until those results are recorded, Edge remains unqualified for production screens and M12 does not start.
+These are the remaining full M11 acceptance and expansion goals. The
+[2026-11-30 production decision](tilecast-edge-qualification.md) accepts
+field evidence for the direct-display reference profile; M12 rollout has
+begun. Unrecorded results remain open and do not qualify additional
+hardware or features.
 
 ### 11.1 Edge 0.2.1 hardening and the two release flows
 
