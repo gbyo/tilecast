@@ -130,7 +130,7 @@ export function FontPresentation({ upload = false }: { upload?: boolean }) {
     <UploadFontDialog
       embedded
       onClose={() => presentation?.close()}
-      onUploaded={async () => undefined}
+      onUploaded={() => Promise.resolve()}
     />
   ) : (
     <GoogleFontDialog
