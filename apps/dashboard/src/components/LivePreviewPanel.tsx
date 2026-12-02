@@ -19,13 +19,14 @@ import { livePreviewFrameStyle } from "./livePreviewFrameStyle";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { api } from "../api/client";
+import type { WireScreenPreview } from "../api/domains/screens";
 import { useAuth } from "../auth/AuthProvider";
 import { apiErrorMessage, useFormatLocale } from "../i18n";
-import { useOpenNativePresentation } from "../native-presentation/openNativePresentation";
 import {
-  LiveStreamDialog,
-  liveStreamPresentationPath,
-} from "./LiveStreamDialog";
+  presentationPath,
+  useOpenNativePresentation,
+} from "../native-presentation/openNativePresentation";
+import { LiveStreamDialog } from "./LiveStreamDialog";
 import { Button } from "./ui/button";
 import {
   Card,
@@ -85,7 +86,7 @@ export function LivePreviewPanel({
   // always in a browser, Studio's dialog shows it.
   const watchLive = async () => {
     const presented = await openNativePresentation({
-      path: liveStreamPresentationPath(screenId),
+      path: presentationPath("live-stream", screenId),
       title: t("alerts:liveStream.title", { name: screenName }),
       size: "full",
     });
@@ -152,9 +153,12 @@ export function LivePreviewPanel({
   const capturedAt = preview.data?.capturedAt
     ? new Date(preview.data.capturedAt)
     : null;
-  const captureAge = preview.data?.capturedAt
-    ? previewAge(preview.data.capturedAt, now, t)
-    : null;
+  const posterUrl =
+    !imageLoadFailed && (state === "live" || state === "stale") ? imageUrl : null;
+  const captureAge =
+    imageUrl && !imageLoadFailed && preview.data?.capturedAt
+      ? previewAge(preview.data.capturedAt, now, t)
+      : null;
 
   useEffect(() => {
     if (!preview.data?.capturedAt) return;
@@ -201,46 +205,16 @@ export function LivePreviewPanel({
       </CardHeader>
 
       <CardContent className="min-w-0">
-        <div
-          className="relative mx-auto grid max-w-full overflow-hidden rounded-xl border border-border bg-[#080b0f]"
-          style={livePreviewFrameStyle(
-            preview.data?.width,
-            preview.data?.height,
-            55,
-          )}
-        >
-          {!imageLoadFailed &&
-          (state === "live" || state === "stale") &&
-          imageUrl ? (
-            <img
-              className="size-full bg-black object-contain"
-              src={imageUrl}
-              alt={t("livePreview.imageAlt", {
-                name: screen.data?.name ?? t("livePreview.unknownScreen"),
-              })}
-              onError={() => setImageLoadFailed(true)}
-            />
-          ) : (
-            <PreviewState
-              state={displayState}
-              failureStatus={preview.data?.captureFailureStatus}
-            />
-          )}
-          {imageUrl && !imageLoadFailed && captureAge && (
-            <span
-              className={`absolute right-2 bottom-2 rounded-md px-2 py-1 text-xs font-semibold ${captureAgeToneClasses[captureAge.tone]}`}
-              title={
-                capturedAt
-                  ? t("livePreview.capturedTitle", {
-                      date: capturedAt.toLocaleString(formatLocale),
-                    })
-                  : undefined
-              }
-            >
-              {captureAge.label}
-            </span>
-          )}
-        </div>
+        <PreviewCaptureFrame
+          preview={preview.data}
+          screenName={screen.data?.name}
+          imageUrl={posterUrl}
+          displayState={displayState}
+          captureAge={captureAge}
+          capturedAt={capturedAt}
+          formatLocale={formatLocale}
+          onImageError={() => setImageLoadFailed(true)}
+        />
 
         <div className="grid gap-1" aria-live="polite">
           <strong className="text-sm font-medium">
@@ -257,35 +231,12 @@ export function LivePreviewPanel({
             )}
         </div>
 
-        <dl className="grid gap-3 border-y border-border py-3 text-xs sm:grid-cols-3">
-          <div className="grid gap-1">
-            <dt>{t("livePreview.lastCapture")}</dt>
-            <dd className="m-0 break-words text-muted-foreground">
-              {capturedAt
-                ? capturedAt.toLocaleString(formatLocale)
-                : t("livePreview.notCaptured")}
-            </dd>
-          </div>
-          <div className="grid gap-1">
-            <dt>{t("livePreview.player")}</dt>
-            <dd className="m-0 break-words text-muted-foreground">
-              {preview.data?.playerVersion ||
-                screen.data?.playerVersion ||
-                t("shared.unknown")}
-            </dd>
-          </div>
-          <div className="grid gap-1">
-            <dt>{t("livePreview.image")}</dt>
-            <dd className="m-0 break-words text-muted-foreground">
-              {preview.data?.width && preview.data?.height
-                ? `${preview.data.width}×${preview.data.height} · ${formatBytes(
-                    preview.data.fileSize,
-                    formatLocale,
-                  )}`
-                : t("livePreview.noImage")}
-            </dd>
-          </div>
-        </dl>
+        <PreviewCaptureDetails
+          preview={preview.data}
+          playerVersion={screen.data?.playerVersion}
+          capturedAt={capturedAt}
+          formatLocale={formatLocale}
+        />
       </CardContent>
 
       <CardFooter className="border-t text-xs text-muted-foreground">
@@ -303,15 +254,112 @@ export function LivePreviewPanel({
           csrfToken={csrfToken}
           initialWidth={preview.data?.width}
           initialHeight={preview.data?.height}
-          posterUrl={
-            !imageLoadFailed && (state === "live" || state === "stale")
-              ? imageUrl
-              : null
-          }
+          posterUrl={posterUrl}
           onClose={() => setWatchingLive(false)}
         />
       )}
     </Card>
+  );
+}
+
+function PreviewCaptureFrame({
+  preview,
+  screenName,
+  imageUrl,
+  displayState,
+  captureAge,
+  capturedAt,
+  formatLocale,
+  onImageError,
+}: {
+  preview?: WireScreenPreview;
+  screenName?: string;
+  imageUrl: string | null;
+  displayState: LivePreviewDisplayState;
+  captureAge: ReturnType<typeof previewAge> | null;
+  capturedAt: Date | null;
+  formatLocale: string;
+  onImageError: () => void;
+}) {
+  const { t } = useTranslation("screens");
+  return (
+    <div
+      className="relative mx-auto grid max-w-full overflow-hidden rounded-xl border border-border bg-[#080b0f]"
+      style={livePreviewFrameStyle(preview?.width, preview?.height, 55)}
+    >
+      {imageUrl ? (
+        <img
+          className="size-full bg-black object-contain"
+          src={imageUrl}
+          alt={t("livePreview.imageAlt", {
+            name: screenName ?? t("livePreview.unknownScreen"),
+          })}
+          onError={onImageError}
+        />
+      ) : (
+        <PreviewState
+          state={displayState}
+          failureStatus={preview?.captureFailureStatus}
+        />
+      )}
+      {captureAge && (
+        <span
+          className={`absolute right-2 bottom-2 rounded-md px-2 py-1 text-xs font-semibold ${captureAgeToneClasses[captureAge.tone]}`}
+          title={
+            capturedAt
+              ? t("livePreview.capturedTitle", {
+                  date: capturedAt.toLocaleString(formatLocale),
+                })
+              : undefined
+          }
+        >
+          {captureAge.label}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function PreviewCaptureDetails({
+  preview,
+  playerVersion,
+  capturedAt,
+  formatLocale,
+}: {
+  preview?: WireScreenPreview;
+  playerVersion?: string;
+  capturedAt: Date | null;
+  formatLocale: string;
+}) {
+  const { t } = useTranslation("screens");
+  return (
+    <dl className="grid gap-3 border-y border-border py-3 text-xs sm:grid-cols-3">
+      <div className="grid gap-1">
+        <dt>{t("livePreview.lastCapture")}</dt>
+        <dd className="m-0 break-words text-muted-foreground">
+          {capturedAt
+            ? capturedAt.toLocaleString(formatLocale)
+            : t("livePreview.notCaptured")}
+        </dd>
+      </div>
+      <div className="grid gap-1">
+        <dt>{t("livePreview.player")}</dt>
+        <dd className="m-0 break-words text-muted-foreground">
+          {preview?.playerVersion || playerVersion || t("shared.unknown")}
+        </dd>
+      </div>
+      <div className="grid gap-1">
+        <dt>{t("livePreview.image")}</dt>
+        <dd className="m-0 break-words text-muted-foreground">
+          {preview?.width && preview?.height
+            ? `${preview.width}×${preview.height} · ${formatBytes(
+                preview.fileSize,
+                formatLocale,
+              )}`
+            : t("livePreview.noImage")}
+        </dd>
+      </div>
+    </dl>
   );
 }
 
