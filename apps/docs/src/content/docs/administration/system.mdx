@@ -82,7 +82,9 @@ sudo tilecast-admin network cancel
 sudo tilecast-admin network reset
 ```
 
-For local screens, the Network page shows the local address and a Linux
+For local screens, use a private IPv4 address or a `.local` hostname that resolves to the host. Shared IPv4 and unique-local IPv6 bindings require the `.local` hostname for Player compatibility.
+
+The Network page shows the local address and a Linux
 install command that writes the local address into the Player, so you
 don't need to edit the Player service. The engineering contract is in
 [Tilecast Managed networking](https://github.com/gbyo/tilecast/blob/main/docs/tilecast-managed.md#networking).
