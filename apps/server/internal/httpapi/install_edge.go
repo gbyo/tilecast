@@ -9,8 +9,30 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 	"github.com/tilecast/tilecast/apps/server/internal/updates"
 )
+
+// edgeArchiveWriteTimeout bounds a stalled archive transfer, not its total duration.
+const edgeArchiveWriteTimeout = 30 * time.Second
+
+type edgeArchiveWriter struct {
+	http.ResponseWriter
+}
+
+func (w edgeArchiveWriter) Write(p []byte) (int, error) {
+	if err := http.NewResponseController(w.ResponseWriter).SetWriteDeadline(time.Now().Add(edgeArchiveWriteTimeout)); err != nil && !errors.Is(err, http.ErrNotSupported) {
+		return 0, err
+	}
+	return w.ResponseWriter.Write(p)
+}
+
+type installableEdgeReleaseData struct {
+	ReleaseID    uuid.UUID `json:"releaseId"`
+	Architecture string    `json:"architecture"`
+	VersionName  string    `json:"versionName"`
+	VersionCode  int64     `json:"versionCode"`
+}
 
 func (s *server) installableEdgeRelease(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
@@ -24,11 +46,13 @@ func (s *server) installableEdgeRelease(w http.ResponseWriter, r *http.Request) 
 		s.edgeInstallReleaseError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"data": map[string]any{
-		"releaseId":    release.ID,
-		"architecture": release.Architecture,
-		"versionName":  release.VersionName,
-		"versionCode":  release.VersionCode,
+	writeJSON(w, http.StatusOK, struct {
+		Data installableEdgeReleaseData `json:"data"`
+	}{Data: installableEdgeReleaseData{
+		ReleaseID:    release.ID,
+		Architecture: release.Architecture,
+		VersionName:  release.VersionName,
+		VersionCode:  release.VersionCode,
 	}})
 }
 
@@ -71,7 +95,7 @@ func (s *server) installableEdgeAsset(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/zstd")
 		w.Header().Set("ETag", `"sha256-`+release.SHA256+`"`)
 		w.Header().Set("Content-Disposition", `attachment; filename="`+filename+`"`)
-		http.ServeContent(w, r, filename, time.Time{}, io.NewSectionReader(file, 0, release.SizeBytes))
+		http.ServeContent(edgeArchiveWriter{w}, r, filename, time.Time{}, io.NewSectionReader(file, 0, release.SizeBytes))
 	}
 }
 
