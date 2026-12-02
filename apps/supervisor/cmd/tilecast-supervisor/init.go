@@ -73,7 +73,7 @@ The installer calls it.`,
 	flags.StringVar(&options.version, "version", "", "install this release instead of the newest release of the channel")
 	flags.StringVar(&options.platform, "platform", "", "image platform, linux/amd64 or linux/arm64 (default: the Docker Engine platform)")
 	flags.StringVar(&options.publicURL, "public-url", "", "address that browsers and Players use (default: first non-loopback binding, or first loopback binding)")
-	flags.StringSliceVar(&options.bindings, "bind", []string{"127.0.0.1:8080"}, "host address and port for the Server; repeat for more")
+	flags.StringSliceVar(&options.bindings, "bind", []string{"127.0.0.1:8080"}, "host address and port for the Server; one local address plus IPv4 loopback recovery")
 	flags.BoolVar(&options.allowUnverified, "allow-unverified-images", false, "development only: use --server-image and --postgres-image without release verification")
 	flags.StringVar(&options.serverImage, "server-image", "", "development only: Server image pinned to a digest")
 	flags.StringVar(&options.postgresImage, "postgres-image", "", "development only: PostgreSQL image pinned to a digest")
@@ -165,10 +165,15 @@ func initialize(cmd *cobra.Command, global *globalOptions, options *initOptions)
 		fmt.Fprintf(out, "Verified Tilecast %s (%s) from the signed release metadata.\n", inventory.Version, inventory.Channel)
 		fmt.Fprintf(out, "Verified the Server image attestation from %s.\n", provenance.Signer)
 	}
-	// New installations use the typed network settings. The installer
-	// chooses only loopback and private addresses, so the settings derived
-	// from its bindings are valid.
-	desired = desired.WithNetwork(deployment.LegacyNetwork(desired))
+	// New installations use typed network settings. Refuse a conversion
+	// that would discard an explicitly requested binding.
+	next := desired.WithNetwork(deployment.LegacyNetwork(desired))
+	for _, binding := range desired.Bindings {
+		if !slices.Contains(next.Bindings, binding) {
+			return fmt.Errorf("--bind %s cannot be represented by managed network settings; specify one local address and optionally the IPv4 loopback recovery address", netip.AddrPortFrom(netip.MustParseAddr(binding.Address), uint16(binding.Port)))
+		}
+	}
+	desired = next
 	if err := desired.Validate(); err != nil {
 		return err
 	}
