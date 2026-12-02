@@ -1,0 +1,41 @@
+---
+const groups = [
+  { title: "Product", links: [["Features", "/features/"], ["Download", "/download/"], ["Find your setup", "/setup/"], ["Releases", "/reference/releases/"]] },
+  { title: "Resources", links: [["Documentation", "/getting-started/"], ["Guides", "/guides/"], ["News", "/news/"], ["RSS", "/rss.xml"]] },
+  { title: "Project", links: [["GitHub", "https://github.com/gbyo/tilecast"], ["License", "https://github.com/gbyo/tilecast/blob/main/LICENSE"], ["Privacy", "/privacy/"]] },
+];
+---
+<footer class="product-footer not-content">
+  <div class="identity">
+    <strong>Tilecast</strong>
+    <p>Open-source, self-hosted digital signage.</p>
+  </div>
+  {groups.map(({ title, links }) => (
+    <nav aria-label={title}>
+      <h2>{title}</h2>
+      {links.map(([label, href]) => <a href={href}>{label}</a>)}
+    </nav>
+  ))}
+</footer>
+<style>
+  .product-footer {
+    border-top: 1px solid var(--tc-border-default);
+    margin-top: 4rem;
+    padding: 2rem 0;
+    display: grid;
+    grid-template-columns: 1.4fr repeat(3, 1fr);
+    gap: 1.5rem;
+    color: var(--tc-text-secondary);
+    font-size: var(--sl-text-sm);
+  }
+  .identity strong { color: var(--tc-text-primary); font-size: var(--sl-text-lg); }
+  .identity p { margin: 0.5rem 0 0; }
+  nav { display: flex; flex-direction: column; gap: 0.5rem; }
+  h2 { margin: 0; color: var(--tc-text-primary); font-size: inherit; font-weight: 600; }
+  a { color: inherit; text-decoration: none; }
+  a:hover, a:focus-visible { color: var(--tc-text-primary); text-decoration: underline; }
+  @media (max-width: 42rem) {
+    .product-footer { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .identity { grid-column: 1 / -1; }
+  }
+</style>

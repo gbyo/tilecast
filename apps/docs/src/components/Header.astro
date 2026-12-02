@@ -1,0 +1,339 @@
+---
+import DefaultHeader from "@astrojs/starlight/components/Header.astro";
+import Wordmark from "../../../../.github/logos/tilecast-logo-black.svg";
+import SocialIcons from "@astrojs/starlight/components/SocialIcons.astro";
+import Search from "@astrojs/starlight/components/Search.astro";
+import ThemeSelect from "@astrojs/starlight/components/ThemeSelect.astro";
+import AnalyticsConsent from "./AnalyticsConsent.astro";
+
+const isProductPage = ["/", "/features/", "/setup/", "/download/"].includes(Astro.url.pathname);
+const links = [
+  { label: "Features", href: "/features/" },
+  { label: "Docs", href: "/getting-started/" },
+  { label: "Guides", href: "/guides/" },
+  { label: "News", href: "/news/" },
+  { label: "Download", href: "/download/" },
+];
+---
+
+{
+  isProductPage ? (
+    <div class="home-header">
+      <div class="home-brand">
+        <a class="site-title home-wordmark" href={import.meta.env.BASE_URL} aria-label="Tilecast home">
+          <Wordmark aria-hidden="true" focusable="false" />
+        </a>
+      </div>
+      <nav class="home-nav print:hidden" aria-label="Main navigation">
+        {links.map(({ label, href }) => <a href={href} aria-current={Astro.url.pathname === href ? "page" : undefined}>{label}</a>)}
+      </nav>
+      <div class="home-actions print:hidden">
+        <div class="home-github">
+          <SocialIcons />
+        </div>
+        <div class="home-search">
+          <Search />
+        </div>
+        <div class="home-theme">
+          <ThemeSelect />
+        </div>
+        <button
+          class="home-menu-button"
+          type="button"
+          popovertarget="tilecast-home-menu"
+          aria-label="Navigation menu"
+          aria-controls="tilecast-home-menu"
+          aria-expanded="false"
+        >
+          <svg class="menu-open-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+          <svg class="menu-close-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="m6 6 12 12M18 6 6 18" />
+          </svg>
+        </button>
+        <div id="tilecast-home-menu" class="home-menu" popover="auto">
+          <nav aria-label="Mobile navigation">
+            {links.map(({ label, href }) => <a href={href} aria-current={Astro.url.pathname === href ? "page" : undefined}>{label}</a>)}
+          </nav>
+          <div class="home-menu-theme">
+            <ThemeSelect />
+          </div>
+        </div>
+      </div>
+    </div>
+  ) : (
+    <DefaultHeader />
+  )
+}
+
+<AnalyticsConsent />
+
+<script>
+  const wordmark = document.querySelector<HTMLAnchorElement>(".home-wordmark");
+  if (wordmark) {
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    const hoverCapable = matchMedia("(any-hover: hover)");
+    let hovered = false;
+    const isActive = () =>
+      (hovered && hoverCapable.matches) || wordmark.matches(":focus-visible");
+
+    const startIfActive = () => {
+      if (isActive() && !reducedMotion.matches) {
+        wordmark.classList.add("is-casting");
+      }
+    };
+
+    wordmark.addEventListener("pointerenter", (event) => {
+      if (event.pointerType === "touch") return;
+      hovered = true;
+      startIfActive();
+    });
+    const clearHover = () => {
+      hovered = false;
+    };
+    wordmark.addEventListener("pointerleave", clearHover);
+    wordmark.addEventListener("pointercancel", clearHover);
+    wordmark.addEventListener("focus", startIfActive);
+    wordmark.addEventListener("keydown", startIfActive);
+
+    // Keep running until all three paths return to their resting geometry.
+    // Re-entering during that cycle simply keeps the current animation going.
+    wordmark.addEventListener("animationend", (event) => {
+      if (event.animationName !== "tc-wordmark-screen") return;
+      wordmark.classList.remove("is-casting");
+      // A finite cycle has already settled, even if this event is delayed.
+      // Flush the class removal so another cycle can start without a cut.
+      if (event.target instanceof Element) {
+        void getComputedStyle(event.target).animationName;
+      }
+      startIfActive();
+    });
+
+    reducedMotion.addEventListener("change", () => {
+      if (reducedMotion.matches) wordmark.classList.remove("is-casting");
+      else startIfActive();
+    });
+    hoverCapable.addEventListener("change", startIfActive);
+    startIfActive();
+  }
+
+  const menu = document.querySelector<HTMLElement>("#tilecast-home-menu");
+  const menuButton = document.querySelector<HTMLButtonElement>(".home-menu-button");
+  menu?.addEventListener("toggle", () => {
+    menuButton?.setAttribute("aria-expanded", String(menu?.matches(":popover-open") ?? false));
+  });
+  menu?.addEventListener("click", (event) => {
+    if (event.target instanceof Element && event.target.closest("a")) {
+      menu.hidePopover();
+    }
+  });
+  matchMedia("(min-width: 56rem)").addEventListener("change", (event) => {
+    if (!event.matches || !menu?.matches(":popover-open")) return;
+    const focused = document.activeElement;
+    const moveFocus = menu.contains(focused) || focused === menuButton;
+    menu.hidePopover();
+    if (moveFocus) {
+      const desktopLinks = [...document.querySelectorAll<HTMLAnchorElement>(".home-nav a")];
+      const matchingLink = focused instanceof HTMLAnchorElement
+        ? desktopLinks.find((link) => link.href === focused.href)
+        : undefined;
+      (matchingLink ?? desktopLinks[0])?.focus({ preventScroll: true });
+    }
+  });
+</script>
+
+<style>
+  /* Center the homepage row in the fixed-height Starlight header. */
+  :global(header:has(> .home-header)) {
+    display: flex;
+    align-items: center;
+    padding-block: 0;
+  }
+
+  .home-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 0;
+    align-self: center;
+    max-width: 90rem;
+    margin-inline: auto;
+  }
+
+  .home-brand {
+    display: flex;
+    align-items: center;
+    justify-self: start;
+    min-width: 0;
+  }
+
+  .home-nav {
+    display: none;
+    align-items: center;
+    gap: clamp(1rem, 2vw, 1.75rem);
+  }
+
+  .home-nav a,
+  .home-menu a {
+    color: var(--tc-text-secondary);
+    font-size: var(--sl-text-sm);
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .home-nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    line-height: 1.25;
+  }
+
+  .home-nav a[aria-current="page"],
+  .home-menu a[aria-current="page"] {
+    color: var(--tc-text-primary);
+  }
+
+  .home-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    flex-shrink: 0;
+  }
+
+  .home-github,
+  .home-search {
+    display: flex;
+    align-items: center;
+  }
+
+  .home-github :global(a),
+  .home-search :global(button[data-open-modal]),
+  .home-menu-button {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--tc-text-secondary);
+    font-size: var(--sl-text-xl);
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .home-search :global(button[data-open-modal] > span),
+  .home-search :global(button[data-open-modal] > kbd) {
+    display: none;
+  }
+
+  .home-theme {
+    display: none;
+    align-items: center;
+    margin-inline-start: 0.5rem;
+  }
+
+  .home-menu {
+    position: fixed;
+    inset: calc(var(--sl-nav-height) + 0.5rem) var(--sl-nav-pad-x) auto auto;
+    width: min(22rem, calc(100% - 2 * var(--sl-nav-pad-x)));
+    max-height: calc(100dvh - var(--sl-nav-height) - 1rem);
+    overflow: auto;
+    margin: 0;
+    padding: 0.625rem;
+    overscroll-behavior: contain;
+    color: var(--tc-text-primary);
+    background: var(--tc-bg-surface);
+    border: 1px solid var(--tc-border-default);
+    border-radius: var(--tc-radius-card);
+    box-shadow: var(--sl-shadow-md);
+  }
+
+  .home-nav a[aria-current="page"] {
+    text-decoration: underline;
+    text-underline-offset: 0.35em;
+  }
+
+  .home-menu nav {
+    display: grid;
+  }
+
+  .home-menu a {
+    display: flex;
+    align-items: center;
+    min-height: 3rem;
+    padding-inline: 0.875rem;
+    border-radius: 0.5rem;
+  }
+
+  .home-menu a[aria-current="page"] {
+    background: var(--tc-site-selected);
+    color: var(--tc-site-link);
+  }
+
+  .home-menu a:focus-visible,
+  .home-menu a:active {
+    background: var(--tc-site-subtle);
+  }
+
+  .menu-close-icon,
+  .home-menu-button[aria-expanded="true"] .menu-open-icon {
+    display: none;
+  }
+
+  .home-menu-button[aria-expanded="true"] .menu-close-icon {
+    display: block;
+  }
+
+  .home-menu-button[aria-expanded="true"] {
+    color: var(--tc-site-link);
+    background: var(--tc-site-selected);
+  }
+
+  @media (hover: hover) {
+    .home-menu a:hover:not([aria-current="page"]) {
+      background: var(--tc-site-subtle);
+    }
+  }
+
+  .home-menu-theme {
+    margin-top: 0.5rem;
+    padding: 0.875rem 0.75rem 0.5rem;
+    border-top: 1px solid var(--tc-border-default);
+  }
+
+  @media (min-width: 56rem) {
+    .home-header {
+      display: grid;
+      /* Reserve space for the full wordmark and action buttons before sharing spare space. */
+      grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+      align-content: center;
+    }
+
+    .home-nav,
+    .home-theme {
+      display: flex;
+    }
+
+    .home-actions {
+      justify-self: end;
+    }
+
+    .home-menu-button {
+      display: none;
+    }
+  }
+
+  @media print {
+    .home-nav,
+    .home-actions {
+      display: none;
+    }
+  }
+</style>

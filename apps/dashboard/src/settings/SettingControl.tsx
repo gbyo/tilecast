@@ -21,6 +21,7 @@ import {
   timezoneOptions,
 } from "./settingValues";
 import { Button } from "../components/ui/button";
+import { ColorInput as HexColorInput } from "../components/ColorInput";
 import { FieldDescription, FieldError } from "../components/ui/field";
 import { Input } from "../components/ui/input";
 import {
@@ -369,6 +370,8 @@ function WeekdayPicker({
   return (
     <ToggleGroup
       multiple
+      spacing={1}
+      className="max-w-full flex-wrap"
       aria-label={t("controls.weekdays.label")}
       value={selected}
       disabled={disabled}
@@ -600,22 +603,16 @@ function ColorInput({
   const { t } = useTranslation(["settings", "common"]);
   const valid = /^#[0-9A-Fa-f]{6}$/.test(value);
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <input
-        aria-label={t("controls.color.picker")}
-        type="color"
-        className="h-8 w-10 cursor-pointer rounded-md border border-border bg-background p-0.5 disabled:cursor-not-allowed disabled:opacity-50"
-        value={valid ? value : signalColors.colorInputFallback}
-        disabled={disabled}
-        onChange={(event) => onChange(event.target.value.toUpperCase())}
-      />
-      <Input
+    <div className="grid gap-2">
+      <HexColorInput
         id={id}
         aria-label={t("controls.color.hex")}
+        pickerLabel={t("controls.color.picker")}
+        fallback={signalColors.colorInputFallback}
         value={value}
         disabled={disabled}
         aria-invalid={!valid}
-        onChange={(event) => onChange(event.target.value.toUpperCase())}
+        onChange={(next) => onChange(next.toUpperCase())}
       />
       {!valid && <FieldError>{t("controls.color.hint")}</FieldError>}
     </div>

@@ -15,6 +15,7 @@ import {
 } from "../../components/ui/dialog";
 import { Field, FieldLabel } from "../../components/ui/field";
 import { Input } from "../../components/ui/input";
+import { RadioGroup, RadioGroupItem } from "../../components/ui/radio-group";
 import { toast } from "../../components/ui/toast";
 
 // PlaylistCreateDialog is the single creation dialog shared by the Playlists
@@ -70,32 +71,39 @@ export function PlaylistCreateDialog({
             <legend className="text-sm font-medium">
               {t("create.typeLabel")}
             </legend>
-            <div className="grid gap-2 sm:grid-cols-2">
-              <Button
-                type="button"
-                variant={sourceType === "static" ? "default" : "outline"}
-                className="h-auto min-w-0 flex-col items-start gap-1 whitespace-normal p-3 text-left"
-                aria-pressed={sourceType === "static"}
-                onClick={() => setSourceType("static")}
-              >
-                <strong className="text-sm">{t("create.standardTitle")}</strong>
-                <span className="text-xs font-normal opacity-80">
-                  {t("create.standardDescription")}
-                </span>
-              </Button>
-              <Button
-                type="button"
-                variant={sourceType === "tag" ? "default" : "outline"}
-                className="h-auto min-w-0 flex-col items-start gap-1 whitespace-normal p-3 text-left"
-                aria-pressed={sourceType === "tag"}
-                onClick={() => setSourceType("tag")}
-              >
-                <strong className="text-sm">{t("create.tagTitle")}</strong>
-                <span className="text-xs font-normal opacity-80">
-                  {t("create.tagDescription")}
-                </span>
-              </Button>
-            </div>
+            <RadioGroup
+              className="sm:grid-cols-2"
+              aria-label={t("create.typeLabel")}
+              value={sourceType}
+              onValueChange={(value: unknown) => {
+                if (value === "static" || value === "tag") setSourceType(value);
+              }}
+            >
+              <FieldLabel className="w-full min-w-0">
+                <Field orientation="horizontal" className="items-start">
+                  <RadioGroupItem value="static" />
+                  <span className="grid min-w-0 gap-1">
+                    <strong className="text-sm">
+                      {t("create.standardTitle")}
+                    </strong>
+                    <span className="text-xs font-normal opacity-80">
+                      {t("create.standardDescription")}
+                    </span>
+                  </span>
+                </Field>
+              </FieldLabel>
+              <FieldLabel className="w-full min-w-0">
+                <Field orientation="horizontal" className="items-start">
+                  <RadioGroupItem value="tag" />
+                  <span className="grid min-w-0 gap-1">
+                    <strong className="text-sm">{t("create.tagTitle")}</strong>
+                    <span className="text-xs font-normal opacity-80">
+                      {t("create.tagDescription")}
+                    </span>
+                  </span>
+                </Field>
+              </FieldLabel>
+            </RadioGroup>
           </fieldset>
           {create.error && (
             <Alert variant="destructive">

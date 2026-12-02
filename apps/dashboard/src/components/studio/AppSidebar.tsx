@@ -1,4 +1,5 @@
 import { Link, useLocation } from "react-router";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import type { User } from "@/api/types";
 import { Brand } from "@/components/Brand";
@@ -10,6 +11,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import {
   resolveActiveDestination,
@@ -32,7 +34,13 @@ export function AppSidebar({
   // The browser sidebar renders the same resolved model that native hosts
   // receive as their navigation catalog.
   const navigation = useStudioNavigation();
-  const { pathname } = useLocation();
+  const { pathname, key } = useLocation();
+  const { setOpenMobile } = useSidebar();
+  // Close the mobile sheet after a navigation actually commits, including
+  // account links and browser history navigation.
+  useEffect(() => {
+    setOpenMobile(false);
+  }, [key, setOpenMobile]);
   const activeId = resolveActiveDestination(
     pathname,
     navigation.destinations,
