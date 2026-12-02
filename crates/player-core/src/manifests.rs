@@ -141,6 +141,83 @@ pub enum ManifestPrepared {
 }
 
 impl ManifestCoordinator {
+    /// Repairs the committed manifest's bytes without preparing or replacing
+    /// any target. The active row is checked again before the repaired pins
+    /// are published; a concurrent promotion cannot resurrect an old manifest.
+    pub async fn repair_active<P: crate::ManifestSourcePlan>(
+        &self,
+        store: &player_cas::ContentStore,
+        plan: &P,
+        active: &StoredManifest,
+    ) -> Result<ManifestPrepared, crate::ManifestPreparationError> {
+        let binding = active.binding.clone();
+        let digest = active.digest;
+        let lookup = binding.clone();
+        if !self
+            .dependencies
+            .state
+            .run(move |c| manifests::get_for(c, Stage::Active, &lookup))
+            .await
+            .map_err(|_| crate::ManifestPreparationError::State)?
+            .is_some_and(|stored| stored.digest == digest)
+        {
+            return Ok(ManifestPrepared::Superseded);
+        }
+        let candidate = NativeManifest::parse(active.document.clone(), binding.screen_id, digest)
+            .map_err(|_| crate::ManifestPreparationError::State)?;
+        self.repair_stages(store, plan, &binding, &candidate, &[Stage::Active]).await
+    }
+
+    async fn repair_stages<P: crate::ManifestSourcePlan>(
+        &self,
+        store: &player_cas::ContentStore,
+        plan: &P,
+        binding: &Binding,
+        candidate: &NativeManifest,
+        stages: &'static [Stage],
+    ) -> Result<ManifestPrepared, crate::ManifestPreparationError> {
+        if candidate.verify_content(store).await.is_ok() {
+            return Ok(ManifestPrepared::Current);
+        }
+        // Fetch and verify again, without changing the stage. Keep the
+        // preparation lease in the DB operation even if the task is cancelled.
+        let prepared = candidate.prepare_content(store, plan).await?;
+        let digest = candidate.digest;
+        let binding = binding.clone();
+        let now = self.dependencies.clock.now();
+        let repaired = self
+            .dependencies
+            .state
+            .run(move |c| {
+                let _lease = prepared.lease;
+                for &stage in stages {
+                    if manifests::get_for(c, stage, &binding)?.is_some_and(|stored| stored.digest == digest) {
+                        let reason = if stage == Stage::Active {
+                            PinReason::ActivePresentation
+                        } else {
+                            PinReason::PendingPresentation
+                        };
+                        player_state::repo::cas::replace_pins(
+                            c,
+                            reason,
+                            &crate::manifest_pin_holder(&digest),
+                            &prepared.verified,
+                            now,
+                        )?;
+                        return Ok(true);
+                    }
+                }
+                Ok(false)
+            })
+            .await
+            .map_err(|_| crate::ManifestPreparationError::State)?;
+        if !repaired {
+            return Ok(ManifestPrepared::Superseded);
+        }
+        tracing::info!(component = "manifest", event = "repaired", manifest = %candidate.digest.short());
+        Ok(ManifestPrepared::Repaired)
+    }
+
     pub async fn prepare_target<P: crate::ManifestSourcePlan>(
         &self,
         store: &player_cas::ContentStore,
@@ -161,46 +238,7 @@ impl ManifestCoordinator {
                 .await
                 .map_err(|_| crate::ManifestPreparationError::State)?;
             if stored.is_some_and(|stored| stored.digest == target.digest) {
-                if candidate.verify_content(store).await.is_ok() {
-                    return Ok(ManifestPrepared::Current);
-                }
-                // An object this manifest needs failed its re-check (a damaged
-                // file after an unclean stop, say) and was removed. Fetch and
-                // verify it again; the stage is unchanged, and activation pins
-                // and shows the manifest once it is whole.
-                let prepared = candidate.prepare_content(store, plan).await?;
-                let digest = candidate.digest;
-                let binding = binding.clone();
-                let now = self.dependencies.clock.now();
-                let repaired = db
-                    .run(move |c| {
-                        let _lease = prepared.lease;
-                        for stage in [Stage::Active, Stage::Pending] {
-                            if manifests::get_for(c, stage, &binding)?.is_some_and(|stored| stored.digest == digest) {
-                                let reason = if stage == Stage::Active {
-                                    PinReason::ActivePresentation
-                                } else {
-                                    PinReason::PendingPresentation
-                                };
-                                player_state::repo::cas::replace_pins(
-                                    c,
-                                    reason,
-                                    &crate::manifest_pin_holder(&digest),
-                                    &prepared.verified,
-                                    now,
-                                )?;
-                                return Ok(true);
-                            }
-                        }
-                        Ok(false)
-                    })
-                    .await
-                    .map_err(|_| crate::ManifestPreparationError::State)?;
-                if !repaired {
-                    return Ok(ManifestPrepared::Superseded);
-                }
-                tracing::info!(component = "manifest", event = "repaired", manifest = %candidate.digest.short());
-                return Ok(ManifestPrepared::Repaired);
+                return self.repair_stages(store, plan, &binding, candidate, &[Stage::Active, Stage::Pending]).await;
             }
         }
         let prepared = candidate.prepare_content(store, plan).await?;
@@ -529,6 +567,76 @@ mod tests {
                 .await
                 .unwrap()
         );
+    }
+
+    #[tokio::test]
+    async fn active_repair_restores_bytes_without_replacing_a_newer_target() {
+        let (dir, core, binding) = fixture();
+        let store = content_store(&dir, &core).await;
+        let bytes = b"committed image";
+        let path = dir.path().join("source");
+        std::fs::write(&path, bytes).unwrap();
+        let sources = Sources { path, supersede: None };
+        let target = core
+            .reconcile_with(&Api::modified(with_media(&binding, 1, bytes), "one"), &binding)
+            .await
+            .unwrap()
+            .unwrap();
+        let candidate = NativeManifest::parse(target.document.clone(), binding.screen_id, target.digest).unwrap();
+        assert_eq!(
+            core.prepare_target(&store, &sources, &target, &candidate).await.unwrap(),
+            ManifestPrepared::Pending
+        );
+        let active = core
+            .dependencies
+            .state
+            .run({
+                let binding = binding.clone();
+                let digest = target.digest;
+                move |c| {
+                    assert!(manifests::promote_pending(c, &binding, &digest)?);
+                    manifests::get_for(c, Stage::Active, &binding)
+                }
+            })
+            .await
+            .unwrap()
+            .unwrap();
+        let newer = core.reconcile_with(&Api::modified(document(&binding, 2), "two"), &binding).await.unwrap().unwrap();
+        let digest = candidate.required_downloads[0].digest;
+        std::fs::remove_file(store.verified_path(&digest).await.unwrap().unwrap()).unwrap();
+        assert_eq!(core.repair_active(&store, &sources, &active).await.unwrap(), ManifestPrepared::Repaired);
+        assert_eq!(std::fs::read(store.verified_path(&digest).await.unwrap().unwrap()).unwrap(), bytes);
+        assert_eq!(core.persisted_target(&binding).await.unwrap(), newer);
+        let stages = core
+            .dependencies
+            .state
+            .run({
+                let binding = binding.clone();
+                move |c| {
+                    Ok((
+                        manifests::get_for(c, Stage::Active, &binding)?,
+                        manifests::get_for(c, Stage::Pending, &binding)?,
+                        player_state::repo::cas::is_pinned(c, &digest)?,
+                    ))
+                }
+            })
+            .await
+            .unwrap();
+        assert_eq!(stages, (Some(active.clone()), None, true));
+        let next = NativeManifest::parse(newer.document.clone(), binding.screen_id, newer.digest).unwrap();
+        assert_eq!(core.prepare_target(&store, &sources, &newer, &next).await.unwrap(), ManifestPrepared::Pending);
+        core.dependencies
+            .state
+            .run({
+                let binding = binding.clone();
+                let digest = newer.digest;
+                move |c| manifests::promote_pending(c, &binding, &digest)
+            })
+            .await
+            .unwrap();
+        // Once superseded, a stale repair request must not re-stage the old manifest.
+        assert_eq!(core.repair_active(&store, &sources, &active).await.unwrap(), ManifestPrepared::Superseded);
+        assert_eq!(core.persisted_target(&binding).await.unwrap(), newer);
     }
 
     #[tokio::test]

@@ -178,6 +178,8 @@ The manifest version is a label, not an order. A Server that restores its databa
 
 Native Players try a replacement on screen before they commit it. A refusal of the whole activation, no content evidence in 30 seconds, or failure to promote at the deadline fails the trial. A failed item does not fail the trial. After a failure, the Player shows the committed presentation and tries the replacement again after one minute, then five minutes, fifteen minutes, and one hour. While the replacement is held back, the heartbeat omits `pendingManifestVersion` and reports `lastSynchronizationError` as `activation_trial_failed:<reason>`. The reasons are `renderer_refused`, `no_content_evidence`, `activation_rejected`, `promotion_failed`, and `trial_interrupted`. See [Native Player Core](player-core.md#activation-trials).
 
+The manifest’s `serverTime` samples the clock after content projection, immediately before response encoding. Players use it to correct their clocks; it does not participate in the stable manifest identity or ETag. Scheduling and availability within the manifest use a consistent snapshot taken at the beginning of the build.
+
 Synchronized playlists use that same boundary rule. Their monotonic shared timeline supplies the boundary, so rapid manifest revisions coalesce without remounting the current item several times. Takeovers and root Layout presentations still activate immediately; root Layouts do not emit playlist boundaries.
 
 Native Players can refresh plugin state without a presentation activation.

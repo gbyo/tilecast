@@ -560,6 +560,20 @@ impl ManifestWorkerHost for AndroidManifestHost {
     async fn prepare(&self, target: &Target) -> Result<ManifestPrepared, ManifestWorkerFailure> {
         self.prepare_target(target).await.map_err(|error| worker_failure(&error))
     }
+    async fn repair_active(
+        &self,
+        active: &player_state::repo::manifests::StoredManifest,
+    ) -> Result<ManifestPrepared, ManifestWorkerFailure> {
+        let plan = ManifestOriginSources { server: &self.server };
+        let result = self.core.manifests().repair_active(&self.cas, &plan, active).await.map_err(|error| {
+            ManifestWorkerFailure { kind: player_core::ManifestFailureKind::Retryable, reason: error.reason_code() }
+        })?;
+        // Do not change facts about the newly staged target.
+        if result == ManifestPrepared::Repaired {
+            self.manifest_wake.notify_one();
+        }
+        Ok(result)
+    }
 }
 
 #[cfg(test)]
