@@ -62,11 +62,6 @@ updates:
       go-dependencies:
         patterns:
           - "*"
-    ignore:
-      # The CLI uses the pre-1.0 tool registration and schema API. Migrate
-      # tool handlers and exercise their authorization tests in a separate PR.
-      - dependency-name: "github.com/modelcontextprotocol/go-sdk"
-        update-types: ["version-update:semver-major"]
 
   # Shared native Player, Edge, Windows, macOS, and Android Rust workspace.
   - package-ecosystem: "cargo"
