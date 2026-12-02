@@ -263,6 +263,12 @@ installation, start a new installation to select another release. Verify the
 signature with the separately trusted release key and verify the archive
 against the signed envelope before decoding it.
 
+`GET /install-edge.sh` serves the direct-display bootstrap. It embeds the
+Server public URL, the Tilecast release public key, and the release's Debian
+runtime package list. The local root key override is the only alternative
+key for bootstrap. See the [migration threat review](tilecast-edge-migration-threat-review.md)
+and the [installation guide](../apps/docs/src/content/docs/edge/install.mdx).
+
 ## Deployment preflight and creation
 
 Owners and Administrators select **Deploy update** to open a three-stage workflow.

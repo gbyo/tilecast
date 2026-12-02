@@ -56,6 +56,17 @@ paths:
           content:
             text/x-shellscript:
               schema: { type: string }
+  /install-edge.sh:
+    get:
+      operationId: installEdgeScript
+      description: Public. Download the Tilecast Edge bootstrap with this installation's Server URL.
+      responses:
+        "200":
+          description: Edge shell installer
+          content:
+            text/x-shellscript:
+              schema: { type: string }
+        "429": { description: Installation rate limit exceeded }
   /install/tilecast-player.service:
     get:
       operationId: installLinuxPlayerService

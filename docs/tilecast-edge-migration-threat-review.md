@@ -57,6 +57,40 @@ The compatibility input is copied into `/run/tilecast-edge-migrate/compat` (root
 - **Before each migration.** The installed tree is verified again: the signature, every file's size, digest and mode, and no extra entry or link in the tree.
 - **Bootstrap.** The first verifier cannot verify itself. The operator verifies the downloaded manifest with `openssl pkeyutl -verify` before the first `install` (the command is in the packaging README).
 
+#### 3.3.1 Server-delivered bootstrap
+
+The administrator selects the Tilecast Server and authorizes the bootstrap as
+local root code. For a pipe to `sudo bash`, the Server and HTTPS connection
+are trusted to deliver the script itself. The download-and-inspect workflow
+also lets an operator run a trusted script obtained separately. The script
+uses Tilecast's built-in release key or the existing root-owned local key
+override. It never requests a key from the Server.
+
+The bootstrap runs only when an administrator invokes it. Compatibility mode
+uses no root writes and leaves packages, Player state, and display units
+alone. Install mode can install only the named Debian dependencies when the
+administrator explicitly authorizes that operation. A separate confirmation
+permits display takeover, and only a separate migration option permits
+credential import. Kiosk detection treats user files and unit metadata as
+signals only. It reads no credential and does not parse a unit's environment.
+The migrator validates the selected account and data again.
+
+The Server returns one UUID. The script makes bounded downloads for that UUID
+from the selected origin and will not follow redirects. It authenticates the
+envelope with OpenSSL Ed25519 before reading its archive claims, then checks
+the exact archive size and SHA-256 before invoking any decoder. The only
+bootstrap extraction streams the fixed migrator member to a new private
+file. The archive reader applies no paths, links, ownership, or modes to disk.
+The script limits the bootstrap extraction by time, memory, and output size.
+
+The root migrator's `install-archive` operation accepts three local files.
+It verifies them with the existing `edge-release` library and installs only
+the signed tree through the same staging and activation as an unpacked
+release. The migrator starts no download and enables no unit during that
+step. The existing migration service owns self-test, cutover, settlement,
+and recovery. An older signed archive without `install-archive` still uses
+the manual installation procedure.
+
 ### 3.4 systemd
 
 - **System manager.** Reached over D-Bus. The migrator starts, stops, enables and disables only units from a fixed list in the crate, plus the unit ID that systemd itself reported for `display-manager.service`. Display units are restored only from the state that the migrator recorded before the cutover.

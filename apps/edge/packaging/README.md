@@ -51,7 +51,13 @@ While an update is provisional, the helper also writes `tilecast-edge-update-gua
 
 ## 1. Verify and install the release
 
-A release is a directory tree with `tilecast-edge-release.json` (every file with its size, SHA-256 and mode) and `tilecast-edge-release.json.sig` (an Ed25519 signature with the Tilecast update key, the same key that signs Linux Player updates). Unpack it anywhere.
+For a cached Stable release with the `install-archive` command, the
+[Server bootstrap](../../docs/src/content/docs/edge/install.mdx) runs the
+checks and calls the migrator. The migrator uses the same `edge-release`
+archive verifier as the update helper. The procedure below also works when
+the Server cannot provide a release.
+
+A release is a directory tree with `tilecast-edge-release.json` (every file with its size, SHA-256 and mode) and `tilecast-edge-release.json.sig` (an Ed25519 signature with the Tilecast update key, the same key that signs Linux Player updates). For a release archive, first verify the detached signature on the matching `tilecast-edge-update-<arch>.json` envelope with the command below and the independently trusted release key. Compare the archive's byte count and SHA-256 with `artifactSizeBytes` and `artifactSha256` in that signed envelope. Then unpack the verified archive as an ordinary user in an empty private directory.
 
 The first installation cannot verify the migrator with itself, so verify the manifest first with OpenSSL and the published public key, [`apps/edge/release/tilecast-update-key.pem`](../release/tilecast-update-key.pem) (the same key as the server's `DefaultUpdateManifestPublicKey`):
 
@@ -61,7 +67,9 @@ openssl pkeyutl -verify -rawin -pubin -inkey tilecast-update-key.pem \
   -sigfile <(openssl base64 -d -A -in tilecast-edge-release.json.sig)
 ```
 
-Then, as root:
+Compare the output of `sha256sum bin/tilecast-edge-migrate` with the
+`sha256` in the signed manifest's entry for that exact path. Stop if the
+digest differs. Then, as root:
 
 ```sh
 ./bin/tilecast-edge-migrate install --from .

@@ -12,14 +12,51 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/tilecast/tilecast/apps/server/internal/config"
 	"github.com/tilecast/tilecast/apps/server/internal/updates"
 )
+
+func TestEdgeInstallScriptUsesCanonicalURLKeyAndDependencies(t *testing.T) {
+	baseline, err := os.ReadFile("../../../edge/release/system-baseline.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(baseline) != edgeSystemBaseline {
+		t.Fatal("embedded Edge package baseline is stale; run go generate ./apps/server/internal/httpapi")
+	}
+	s := &server{publicURL: "https://signage.example.org", installLimiter: newRateLimiter(60, time.Minute)}
+	record := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "http://internal.example/install-edge.sh", nil)
+	s.routes().ServeHTTP(record, req)
+	if record.Code != http.StatusOK || record.Header().Get("Cache-Control") != "no-store" {
+		t.Fatalf("script status %d; headers %v", record.Code, record.Header())
+	}
+	raw := record.Body.String()
+	for _, wanted := range []string{`server="https://signage.example.org"`, config.DefaultUpdateManifestPublicKey,
+		"libgstreamer1.0-0", "bubblewrap", "/api/v1/install/edge/latest/"} {
+		if !strings.Contains(raw, wanted) {
+			t.Errorf("script missing %q", wanted)
+		}
+	}
+	if strings.Contains(raw, "__TILECAST_") {
+		t.Fatal("script has an unexpanded placeholder")
+	}
+	if _, err := exec.LookPath("bash"); err != nil {
+		t.Skip("Bash is required for the script parser check")
+	}
+	parser := exec.Command("bash", "-n")
+	parser.Stdin = strings.NewReader(raw)
+	if output, err := parser.CombinedOutput(); err != nil {
+		t.Fatalf("served script has invalid Bash syntax: %v\n%s", err, output)
+	}
+}
 
 func TestEdgeInstallReleasePinsVerifiedStableAssets(t *testing.T) {
 	withActivityDatabase(t, func(env activityTestEnvironment) {
