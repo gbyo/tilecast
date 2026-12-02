@@ -815,7 +815,7 @@ async fn activation_waits_for_the_window_a_takeover_and_the_server_but_staging_d
 
 #[tokio::test]
 async fn a_missing_desktop_session_keeps_the_release_staged_until_the_helper_can_activate() {
-    let world = World::new();
+    let world = World::build(Build { state_schema: edge_state::latest_schema_version() + 1, ..Build::default() });
     world.accept("install_now").await;
     world.bridge.faults.desktop_unavailable.store(true, Ordering::SeqCst);
     let old = world.daemon(OLD).await;
@@ -827,6 +827,7 @@ async fn a_missing_desktop_session_keeps_the_release_staged_until_the_helper_can
     assert!(job.activation_requested_at_ms.is_none());
     assert_eq!(world.current(), OLD);
     assert!(world.bridge.store.load().unwrap().is_none());
+    assert!(!checkpoint_manifest(&world).exists(), "deferral discards the unused checkpoint");
     let calls = world.bridge.calls.load(Ordering::SeqCst);
     let mut disconnected = healthy(&world);
     disconnected.renderer_ready = false;
@@ -836,6 +837,7 @@ async fn a_missing_desktop_session_keeps_the_release_staged_until_the_helper_can
     world.bridge.faults.desktop_unavailable.store(false, Ordering::SeqCst);
     assert_eq!(world.pass(&old, &healthy(&world)).await, Pass::Waiting("activating"));
     assert_eq!(world.current(), NEW);
+    assert!(checkpoint_manifest(&world).exists(), "activation creates a fresh checkpoint");
 }
 
 #[tokio::test]
