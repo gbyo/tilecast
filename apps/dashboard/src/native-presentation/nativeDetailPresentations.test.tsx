@@ -630,6 +630,14 @@ describe("screen workflows as native presentations", () => {
       airplaySupported: true,
       airplayMaxProfile: "1080p30",
       externalPresentationSessionId: "session-a",
+      powerAssist: {
+        deviceSleep: "untested",
+        tvStandby: "untested",
+        deviceWake: "untested",
+        tvWake: "untested",
+        inputSelection: "untested",
+        tilecastStartup: "untested",
+      },
     });
     const session = {
       id: "session-a",
