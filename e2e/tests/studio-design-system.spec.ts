@@ -241,3 +241,117 @@ test.describe("coarse pointer", () => {
     ).toBe(true);
   });
 });
+
+test.describe("narrow touch viewports", () => {
+  test.use({ hasTouch: true, viewport: { width: 320, height: 568 } });
+
+  test("keeps create-layout actions reachable and template copy inside its cards", async ({
+    page,
+  }) => {
+    await page.goto("/layouts");
+    await page
+      .getByRole("button", { name: "Create layout", exact: true })
+      .click();
+    const dialog = page.getByRole("dialog", {
+      name: "Create layout",
+      exact: true,
+    });
+    const title = dialog.getByRole("heading", { name: "Create layout" });
+    const close = dialog.locator('[data-slot="dialog-close"]');
+    await expect(dialog).toBeInViewport({ ratio: 1 });
+    const titleBox = await title.boundingBox();
+    const closeBox = await close.boundingBox();
+    expect(titleBox!.x + titleBox!.width).toBeLessThanOrEqual(closeBox!.x);
+    const announcement = dialog.getByRole("radio", { name: /Announcement/ });
+    await announcement.scrollIntoViewIfNeeded();
+    expect(
+      await announcement
+        .locator("xpath=ancestor::label")
+        .evaluate((card) => card.scrollWidth <= card.clientWidth),
+    ).toBe(true);
+    await announcement.click();
+    const create = dialog.getByRole("button", {
+      name: "Create layout",
+      exact: true,
+    });
+    await create.scrollIntoViewIfNeeded();
+    await expect(create).toBeInViewport();
+    expect(
+      await dialog.evaluate(
+        (element) => element.scrollWidth <= element.clientWidth,
+      ),
+    ).toBe(true);
+  });
+
+  test("lays out the preview toolbar, canvas and a full-size calendar", async ({
+    page,
+  }) => {
+    await page.goto(
+      "/layouts/de300006-0000-4000-8000-000000000001/preview?date=2026-09-10",
+    );
+    const date = page.getByRole("button", { name: "Preview date" });
+    await expect(date).toBeInViewport({ ratio: 1 });
+    await expect(
+      page.getByRole("button", { name: "Close preview" }),
+    ).toBeInViewport({ ratio: 1 });
+    await expect(page.locator(".layout-preview-frame")).toBeInViewport({
+      ratio: 1,
+    });
+    await date.click();
+    const calendar = page.locator('[data-slot="calendar"]');
+    await expect(calendar).toBeInViewport({ ratio: 1 });
+    const day = calendar.getByRole("button", { name: /September 15/ });
+    await expectTarget(day, true);
+    await day.click();
+    await expect(calendar).toBeHidden();
+    await expect(date).toHaveText("9/15/2026");
+  });
+});
+
+test("the preview calendar is clickable above the fullscreen canvas on desktop", async ({
+  page,
+}) => {
+  await page.goto(
+    "/layouts/de300006-0000-4000-8000-000000000001/preview?date=2026-09-10",
+  );
+  const date = page.getByRole("button", { name: "Preview date" });
+  await date.click();
+  await page
+    .locator('[data-slot="calendar"]')
+    .getByRole("button", { name: /September 15/ })
+    .click();
+  await expect(date).toHaveText("9/15/2026");
+});
+
+test("a layout resize target remains hittable beyond the artwork corner", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/layouts/de300006-0000-4000-8000-000000000001");
+  await page
+    .locator(".layout-placement")
+    .filter({ hasText: "Go Falcons!" })
+    .click();
+  const handle = page.getByRole("button", { name: "Resize", exact: true });
+  await expect(handle).toBeVisible();
+  // The floating inspector is separate editor chrome. Collapse it to test
+  // hit-testing at the artwork boundary without an intentional overlay.
+  const inspector = page.getByRole("complementary", { name: /Inspector/i });
+  const collapse = inspector.getByRole("button", { name: /collapse/i });
+  if (await collapse.isVisible()) await collapse.click();
+  await expect.poll(() =>
+    handle.evaluate((element) => {
+      const bounds = element.getBoundingClientRect();
+      const canvas = document
+        .querySelector(".layout-canvas")!
+        .getBoundingClientRect();
+      const x = bounds.right - 4;
+      const y = bounds.bottom - 4;
+      return (
+        x > canvas.right &&
+        y > canvas.bottom &&
+        element.contains(document.elementFromPoint(x, y))
+      );
+    }),
+  ).toBe(true);
+});

@@ -32,6 +32,24 @@ export async function hideDemoChrome(page: Page) {
   await page.addStyleTag({ content: demoChrome });
 }
 
+// A replay has no focus and no native control state, so the recording carries
+// them as attributes the adapters below maintain, and this sheet draws them
+// the way Studio and the browser do: the focus ring of a text field, and the
+// highlighted segment of a time field while it is typed into.
+const replayState = `
+input[data-tour-focus]:not([type=checkbox]):not([type=radio]), textarea[data-tour-focus] {
+  border-color: var(--ring) !important;
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent) !important;
+}
+input[data-tour-segment=hour]::-webkit-datetime-edit-hour-field,
+input[data-tour-segment=minute]::-webkit-datetime-edit-minute-field,
+input[data-tour-segment=meridiem]::-webkit-datetime-edit-ampm-field {
+  background-color: Highlight;
+  color: HighlightText;
+  border-radius: 2px;
+}
+[data-tour-live-source] { visibility: hidden; }`;
+
 // The recorder runs from document start on every page, so it observes the
 // fonts Studio registers through the FontFace API (library fonts in Layouts)
 // while the page loads. startRecording then cuts the recording at a fresh
@@ -46,7 +64,7 @@ const recorderInit = `(function () {\n${recorderSource}\n}).call(window);
     collectFonts: true,
     slimDOMOptions: "all",
     maskInputOptions: { password: true },
-    sampling: { mousemove: 16, scroll: 50, input: "last", media: 800 },
+    sampling: { mousemove: 16, scroll: 16, input: "last", media: 800 },
   });
 })();`;
 
@@ -56,25 +74,47 @@ export async function installRecorder(page: Page) {
 
 /** Marks the chapter start on a settled page; everything after is replayed. */
 export async function startRecording(page: Page) {
-  await page.evaluate(() => {
+  await page.evaluate((css) => {
     const record = window.rrwebRecord.record as unknown as {
       takeFullSnapshot: (checkout?: boolean) => void;
     };
     (window as unknown as { __tourMark: number }).__tourMark =
       window.__tourEvents.length;
+    const sheet = document.createElement("style");
+    sheet.setAttribute("data-tour-replay-state", "");
+    sheet.textContent = css;
+    document.head.append(sheet);
+    // Focus is not part of the DOM, so it is mirrored into one.
+    const field = (target: EventTarget | null) =>
+      target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement
+        ? target
+        : null;
+    document.addEventListener("focusin", (event) =>
+      field(event.target)?.setAttribute("data-tour-focus", ""),
+    );
+    document.addEventListener("focusout", (event) => {
+      field(event.target)?.removeAttribute("data-tour-focus");
+      field(event.target)?.removeAttribute("data-tour-segment");
+    });
     record.takeFullSnapshot(true);
     // Watch Live streams multipart JPEG into an <img>, which a DOM recording
     // cannot carry. This adapter mirrors the stream into a positioned copy a
     // few times a second; the mirror's frames become ordinary images.
+    // The stream's own image has no source in the replay, so it is hidden
+    // there, and the first frame is mirrored at once so it fades in with
+    // Studio's own transition.
     const canvas = document.createElement("canvas");
-    window.setInterval(() => {
+    const mirrorFrames = (firstOnly: boolean) => {
       for (const stream of document.querySelectorAll<HTMLImageElement>(
         'img[src*="/live-stream/"]',
       )) {
         if (!stream.complete || !stream.naturalWidth || !stream.offsetParent)
           continue;
         let mirror = stream.nextElementSibling as HTMLImageElement | null;
+        if (mirror?.hasAttribute("data-tour-live-frame") && firstOnly) continue;
         if (!mirror?.hasAttribute("data-tour-live-frame")) {
+          stream.setAttribute("data-tour-live-source", "");
           mirror = document.createElement("img");
           mirror.setAttribute("data-tour-live-frame", "");
           mirror.alt = "";
@@ -95,8 +135,10 @@ export async function startRecording(page: Page) {
         canvas.getContext("2d")?.drawImage(stream, 0, 0);
         mirror.src = canvas.toDataURL("image/jpeg", 0.78);
       }
-    }, 300);
-  });
+    };
+    window.setInterval(() => mirrorFrames(false), 300);
+    window.setInterval(() => mirrorFrames(true), 40);
+  }, replayState);
 }
 
 type RecordedEvent = {
@@ -135,7 +177,91 @@ export async function stopRecording(page: Page): Promise<unknown[]> {
     });
   if (chapter[0]?.type !== 4 || chapter[1]?.type !== 2)
     throw new Error("The chapter does not start with a full snapshot.");
-  return [chapter[0], chapter[1], ...fonts, ...chapter.slice(2)];
+  return smoothScrolls(
+    paceEntrances([chapter[0], chapter[1], ...fonts, ...chapter.slice(2)]),
+  );
+}
+
+type ScrollEvent = RecordedEvent & {
+  data: { source?: number; id?: number; x: number; y: number };
+};
+
+/**
+ * The page reports scrolling once per rendered frame, which in the recording
+ * browser is about every 33 ms. Between two samples of the same scroll that
+ * are close in time, a sample is added halfway, so the replay, which sets
+ * each recorded position exactly, moves on every display frame.
+ */
+export function smoothScrolls<T extends RecordedEvent>(events: T[]): T[] {
+  const scroll = (event: RecordedEvent): event is ScrollEvent & T =>
+    event.type === 3 && event.data.source === 3;
+  const result: T[] = [];
+  const last = new Map<number, ScrollEvent>();
+  for (const event of events) {
+    if (scroll(event) && event.data.id !== undefined) {
+      const previous = last.get(event.data.id);
+      const gap = previous ? event.timestamp - previous.timestamp : 0;
+      if (previous && gap > 20 && gap <= 60) {
+        const midpoint = {
+          ...event,
+          timestamp: previous.timestamp + gap / 2,
+          data: {
+            ...event.data,
+            x: Math.round((previous.data.x + event.data.x) / 2),
+            y: Math.round((previous.data.y + event.data.y) / 2),
+          },
+        };
+        // Only the new sample moves into time order; rrweb's own events
+        // keep the order they were recorded in.
+        let index = result.length;
+        while (index > 0 && result[index - 1].timestamp > midpoint.timestamp)
+          index--;
+        result.splice(index, 0, midpoint);
+      }
+      last.set(event.data.id, event);
+    }
+    result.push(event);
+  }
+  return result;
+}
+
+type MutationEvent = RecordedEvent & {
+  data: { source?: number; attributes?: { attributes: object }[] };
+};
+
+// The minimum time a popup's starting style stays on screen in the replay.
+const entranceFrame = 48;
+
+/**
+ * Studio's popups and dialogs animate in from a starting style that is
+ * removed on the next frame. The replay applies events that arrive within one
+ * frame together, so it would paint only the end state. Each removal is moved
+ * to at least three frames after the event before it, and everything after it
+ * moves by the same amount, so the entrance plays as it did in Studio.
+ */
+export function paceEntrances<T extends RecordedEvent>(events: T[]): T[] {
+  let shift = 0;
+  return events.map((event, index) => {
+    if (index === 0) return event;
+    let timestamp = event.timestamp + shift;
+    const previous = events[index - 1].timestamp + shift;
+    const mutation = event as unknown as MutationEvent;
+    const entrance =
+      event.type === 3 &&
+      mutation.data.source === 0 &&
+      (mutation.data.attributes ?? []).some(
+        (change) =>
+          "data-starting-style" in change.attributes &&
+          (change.attributes as Record<string, unknown>)[
+            "data-starting-style"
+          ] === null,
+      );
+    if (entrance && timestamp - previous < entranceFrame) {
+      shift += entranceFrame - (timestamp - previous);
+      timestamp = previous + entranceFrame;
+    }
+    return timestamp === event.timestamp ? event : { ...event, timestamp };
+  });
 }
 
 type Packaged = {

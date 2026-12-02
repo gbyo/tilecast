@@ -580,10 +580,10 @@ function CommandPalette({
       }}
       title={t("palette.title")}
       description={t("palette.description")}
-      className="command-palette-dialog w-[min(42rem,calc(100vw-2rem))]"
+      className="command-palette-dialog max-w-[42rem]"
     >
       <Command
-        className="min-h-72 p-1"
+        className="min-h-0 p-1"
         label={t("palette.label")}
         loop
         shouldFilter={false}
@@ -597,7 +597,7 @@ function CommandPalette({
         />
         <CommandList
           label={t("palette.resultsLabel")}
-          className="max-h-[min(65vh,28rem)]"
+          className="max-h-[min(65dvh,28rem)]"
         >
           <CommandEmpty>
             {query.trim()
@@ -628,7 +628,7 @@ function CommandPalette({
             </CommandGroup>
           ))}
         </CommandList>
-        <div className="flex items-center gap-3 border-t px-3 py-2 text-xs text-muted-foreground">
+        <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-t px-3 py-2 text-xs text-muted-foreground">
           <span>
             {/* i18n-ignore: arrow-key glyphs, not language text */}
             <Kbd>↑</Kbd> <Kbd>↓</Kbd> {t("palette.hints.move")}

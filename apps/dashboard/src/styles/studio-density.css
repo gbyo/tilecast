@@ -4,6 +4,14 @@ html[data-density="compact"] [data-slot="studio-page"] {
   padding-block: 1rem;
 }
 
+/* Seven 44px day targets fit in a 320px viewport only without the
+   calendar's horizontal padding. Keep those targets and collision gutters. */
+@media (any-pointer: coarse) and (max-width: 359px) {
+  [data-slot="calendar"] {
+    padding-inline: 0;
+  }
+}
+
 html[data-density="compact"] [data-slot="table-body"] > tr {
   height: auto;
 }

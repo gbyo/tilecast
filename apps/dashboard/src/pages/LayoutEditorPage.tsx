@@ -114,6 +114,7 @@ import { CanvasInspector } from "../components/layout-editor/CanvasInspector";
 import { PlacementInspector } from "../components/layout-editor/PlacementInspector";
 import { toast } from "../components/ui/toast";
 import { LayoutPlacementView as PlacementView } from "../components/layout-editor/LayoutPlacementView";
+import { LayoutSelectionLayer } from "../components/layout-editor/LayoutSelectionLayer";
 import {
   playlistZoneIssue,
   playlistZoneQueryKey,
@@ -3773,13 +3774,15 @@ export function LayoutEditorPage() {
                     assetsById={contentByID}
                     canvas={document.canvas}
                     captureCoordinator={captureCoordinator}
-                    selected={selection.has(item.id)}
                     onPointerDown={(event) => beginMove(event, item)}
-                    onResize={(event) => beginMove(event, item, true)}
                     onContextMenu={(event) => openPlacementMenu(event, item)}
                   />
                 ))}
             </div>
+            <LayoutSelectionLayer
+              items={selected}
+              onResize={(event, item) => beginMove(event, item, true)}
+            />
             {draftBox}
           </div>
           {selectionOverlay}

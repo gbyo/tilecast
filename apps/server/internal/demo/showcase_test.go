@@ -27,7 +27,17 @@ func TestShowcaseSeed(t *testing.T) {
 		assertCount(t, pool, "SELECT count(*) FROM screens", want)
 		assertCount(t, pool, "SELECT count(*) FROM screens WHERE NOT enabled", 0)
 		assertCount(t, pool, "SELECT count(*) FROM device_pairing_sessions WHERE status='pending'", 0)
-		assertCount(t, pool, "SELECT count(*) FROM screen_state_intervals WHERE state <> 'healthy'", 0)
+		// Healthy now, with exactly the written faults in the last day.
+		assertCount(t, pool, `SELECT count(*) FROM screen_state_intervals i WHERE i.ended_at=(SELECT max(ended_at) FROM screen_state_intervals WHERE screen_id=i.screen_id) AND state <> 'healthy'`, 0)
+		faults := 0
+		for _, written := range showcaseRecentFaults {
+			faults += len(written)
+		}
+		assertCount(t, pool, "SELECT count(*) FROM screen_state_intervals WHERE state <> 'healthy' AND started_at >= now() - interval '24 hours'", faults)
+		// The day of expected playback the replay is measured against, all
+		// closed before the seed and covering most of the day.
+		assertCount(t, pool, "SELECT count(DISTINCT screen_id) FROM expected_playback_windows WHERE expected_start <= now() - interval '23 hours'", want)
+		assertCount(t, pool, "SELECT count(*) FROM expected_playback_windows WHERE expected_end IS NULL AND expected_start < now() - interval '1 minute'", 0)
 		// Every screen is a Tilecast Edge Player of the showcase release.
 		assertCount(t, pool, "SELECT count(*) FROM screen_player_status WHERE player_family='edge' AND player_architecture='x86_64'", want)
 		assertCount(t, pool, "SELECT count(*) FROM screens WHERE player_version='"+showcaseEdgeRelease+"'", want)

@@ -140,6 +140,10 @@ type Player struct {
 	// History makes a rendering player report the day before the seed once.
 	// Only a fresh seed sets it, so a restart never reports a day twice.
 	History bool
+	// Faults are the outages and impaired spells in the screen's recorded
+	// state history for that day. The replayed proof of play stops for each
+	// one, so playback and uptime tell the same story.
+	Faults []historyInterval
 }
 
 type builder struct {
@@ -211,12 +215,17 @@ func (b *builder) screen(spec ScreenSpec) error {
 	// The past is written directly: a fielded player would have built this
 	// timeline over weeks, and without it every uptime range is empty until
 	// the demo has run that long.
-	if err = backfillHistory(b.ctx, b.svc.DB, spec, time.Now()); err != nil {
+	seededAt := time.Now()
+	history, err := backfillHistory(b.ctx, b.svc.DB, spec, seededAt)
+	if err != nil {
 		return err
 	}
 	if spec.State.simulated() {
 		player := playerFor(spec, credential)
 		player.History = player.Renders
+		if player.History {
+			player.Faults = replayedFaults(history, seededAt)
+		}
 		b.players = append(b.players, player)
 		return nil
 	}

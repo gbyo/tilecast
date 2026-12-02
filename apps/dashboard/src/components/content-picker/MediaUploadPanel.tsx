@@ -1,14 +1,6 @@
 import { formatDurationClock } from "../../lib/formatDuration";
 import { formatBytes } from "../../lib/formatBytes";
-import {
-  CircleCheck,
-  Clock,
-  FileUp,
-  FileWarning,
-  RotateCcw,
-  Upload,
-  X,
-} from "lucide-react";
+import { FileUp, RotateCcw, Upload, X } from "lucide-react";
 import { cn } from "cn";
 import {
   useCallback,
@@ -34,20 +26,11 @@ import { useNativeHaptic } from "../../native-host/useNativeSystem";
 import { useNativeMediaIntake } from "../../native-host/useNativeMediaIntake";
 import type { MediaIntakeCompletedPayload } from "../../native-host/protocol";
 import { droppedFiles } from "../content/dragDrop";
-import {
-  Attachment,
-  AttachmentAction,
-  AttachmentActions,
-  AttachmentContent,
-  AttachmentDescription,
-  AttachmentMedia,
-  AttachmentTitle,
-} from "../ui/attachment";
+import { AttachmentAction } from "../ui/attachment";
+import { UploadAttachment } from "./UploadAttachment";
 import { Button } from "../ui/button";
 import { Field, FieldLabel } from "../ui/field";
 import { NativeSelect, NativeSelectOption } from "../ui/native-select";
-import { Progress } from "../ui/progress";
-import { Spinner } from "../ui/spinner";
 
 export type MediaUploadState =
   "waiting" | "uploading" | "processing" | "failed" | "ready";
@@ -444,83 +427,58 @@ function MediaUploadRow({
   const settledRow = item.state === "failed" || item.state === "ready";
 
   return (
-    <Attachment
+    <UploadAttachment
+      name={name}
       state={attachmentState(item.state)}
-      className="w-full"
-      aria-label={name}
-    >
-      <AttachmentMedia
-        variant={
-          item.state === "ready" && item.asset?.thumbnailUrl ? "image" : "icon"
-        }
-      >
-        {item.state === "waiting" ? (
-          <Clock aria-hidden="true" />
-        ) : item.state === "uploading" || item.state === "processing" ? (
-          <Spinner aria-hidden="true" />
-        ) : item.state === "failed" ? (
-          <FileWarning aria-hidden="true" />
-        ) : item.asset?.thumbnailUrl ? (
-          <img src={item.asset.thumbnailUrl} alt="" />
-        ) : (
-          <CircleCheck aria-hidden="true" />
-        )}
-      </AttachmentMedia>
-      <AttachmentContent>
-        <AttachmentTitle>{name}</AttachmentTitle>
-        <AttachmentDescription role="status">
-          {item.state === "waiting"
-            ? t("picker.upload.rowWaiting", {
-                size: formatBytes(item.file.size, locale),
+      thumbnailUrl={item.asset?.thumbnailUrl}
+      description={
+        item.state === "waiting"
+          ? t("picker.upload.rowWaiting", {
+              size: formatBytes(item.file.size, locale),
+            })
+          : item.state === "uploading"
+            ? t("picker.upload.rowUploading", {
+                percent,
+                uploaded: formatBytes(item.uploaded, locale),
+                total: formatBytes(item.file.size, locale),
               })
-            : item.state === "uploading"
-              ? t("picker.upload.rowUploading", {
-                  percent,
-                  uploaded: formatBytes(item.uploaded, locale),
-                  total: formatBytes(item.file.size, locale),
-                })
-              : item.state === "processing"
-                ? processingLabel(t, item.asset)
-                : item.state === "failed"
-                  ? item.error
-                  : readyLabel(t, item.asset)}
-        </AttachmentDescription>
-        {item.state === "uploading" && (
-          <Progress
-            className="mt-2"
-            aria-label={t("media.upload.progressLabel", { name })}
-            value={percent}
-          />
-        )}
-        {item.state === "processing" &&
-          item.asset?.processingProgress != null && (
-            <Progress
-              className="mt-2"
-              aria-label={t("picker.upload.processingProgressLabel", {
-                name,
-              })}
-              value={Math.round(item.asset.processingProgress)}
-            />
-          )}
-      </AttachmentContent>
-      {settledRow && (
-        <AttachmentActions>
-          {retryable && (
+            : item.state === "processing"
+              ? processingLabel(t, item.asset)
+              : item.state === "failed"
+                ? item.error
+                : readyLabel(t, item.asset)
+      }
+      progress={
+        item.state === "uploading"
+          ? { label: t("media.upload.progressLabel", { name }), value: percent }
+          : item.state === "processing" &&
+              item.asset?.processingProgress != null
+            ? {
+                label: t("picker.upload.processingProgressLabel", { name }),
+                value: Math.round(item.asset.processingProgress),
+              }
+            : undefined
+      }
+      actions={
+        settledRow && (
+          <>
+            {retryable && (
+              <AttachmentAction
+                aria-label={t("picker.upload.retryUpload", { name })}
+                onClick={onRetry}
+              >
+                <RotateCcw aria-hidden="true" />
+              </AttachmentAction>
+            )}
             <AttachmentAction
-              aria-label={t("picker.upload.retryUpload", { name })}
-              onClick={onRetry}
+              aria-label={t("picker.upload.dismiss", { name })}
+              onClick={onDismiss}
             >
-              <RotateCcw aria-hidden="true" />
+              <X aria-hidden="true" />
             </AttachmentAction>
-          )}
-          <AttachmentAction
-            aria-label={t("picker.upload.dismiss", { name })}
-            onClick={onDismiss}
-          >
-            <X aria-hidden="true" />
-          </AttachmentAction>
-        </AttachmentActions>
-      )}
-    </Attachment>
+          </>
+        )
+      }
+    />
   );
 }
