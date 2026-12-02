@@ -3,6 +3,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useMemo,
   useRef,
   useState,
   type PropsWithChildren,
@@ -81,7 +82,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const passkeyAutofillController = useRef<AbortController | null>(null);
   const passkeyAutofillRequest = useRef<Promise<void> | null>(null);
   const passkeyAutofillGeneration = useRef(0);
-  const cancelPasskeyAutofill = () => {
+  const cancelPasskeyAutofill = useCallback(() => {
     const pendingRequest = passkeyAutofillRequest.current;
     const controller = passkeyAutofillController.current;
     if (controller) {
@@ -89,14 +90,14 @@ export function AuthProvider({ children }: PropsWithChildren) {
       controller.abort();
     }
     return pendingRequest ?? Promise.resolve();
-  };
+  }, []);
   const query = useQuery({
     queryKey: authKey,
     queryFn: api.authStatus,
     retry: false,
     staleTime: 30_000,
   });
-  const clearSessionQueries = () => {
+  const clearSessionQueries = useCallback(() => {
     // Query keys are shared across accounts. Removing also cancels pending
     // requests so a previous session cannot repopulate the next one's cache.
     queryClient.removeQueries({
@@ -107,17 +108,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
           queryKey[1] === authKey[1]
         ),
     });
-  };
-  const setSession = (result: SessionResult) => {
-    leaveChallenge();
-    clearSessionQueries();
-    queryClient.setQueryData<AuthStatus>(authKey, {
-      ...(query.data ?? { setupRequired: false }),
-      setupRequired: false,
-      authenticated: true,
-      ...result,
-    });
-  };
+  }, [queryClient]);
   const setupMutation = useMutation({
     mutationFn: api.setup,
     onSuccess: setSession,
@@ -164,29 +155,32 @@ export function AuthProvider({ children }: PropsWithChildren) {
   // pending for as long as the page is open, so it deliberately does not run
   // through a mutation — its "pending" is idle waiting, not work in progress,
   // and would otherwise disable the sign-in button forever.
-  const runPasskeyCeremony = async (signal?: AbortSignal) => {
-    const ceremony = await api.passkeyLoginOptions();
-    const credential = (await navigator.credentials.get({
-      publicKey: toRequestOptions(ceremony.options),
-      ...(signal ? { mediation: "conditional" as const, signal } : {}),
-    })) as PublicKeyCredential | null;
-    if (!credential) throw new Error(t("errors.noPasskeyProvided"));
-    try {
-      return await api.passkeyLogin(
-        ceremony.challengeToken,
-        serializeAssertion(credential),
-      );
-    } catch (error) {
-      // A credential this server no longer holds should stop being offered,
-      // rather than reappearing at every sign-in and failing again.
-      if (error instanceof ApiError && error.code === "passkey_rejected") {
-        const rpId = ceremony.options.rpId;
-        if (typeof rpId === "string")
-          void signalUnknownCredential(rpId, credential.id);
+  const runPasskeyCeremony = useCallback(
+    async (signal?: AbortSignal) => {
+      const ceremony = await api.passkeyLoginOptions();
+      const credential = (await navigator.credentials.get({
+        publicKey: toRequestOptions(ceremony.options),
+        ...(signal ? { mediation: "conditional" as const, signal } : {}),
+      })) as PublicKeyCredential | null;
+      if (!credential) throw new Error(t("errors.noPasskeyProvided"));
+      try {
+        return await api.passkeyLogin(
+          ceremony.challengeToken,
+          serializeAssertion(credential),
+        );
+      } catch (error) {
+        // A credential this server no longer holds should stop being offered,
+        // rather than reappearing at every sign-in and failing again.
+        if (error instanceof ApiError && error.code === "passkey_rejected") {
+          const rpId = ceremony.options.rpId;
+          if (typeof rpId === "string")
+            void signalUnknownCredential(rpId, credential.id);
+        }
+        throw error;
       }
-      throw error;
-    }
-  };
+    },
+    [t],
+  );
 
   const passkeyLoginMutation = useMutation({
     mutationFn: async () => {
@@ -196,7 +190,41 @@ export function AuthProvider({ children }: PropsWithChildren) {
     onSuccess: setSession,
   });
 
-  const watchForPasskeyAutofill = () => {
+  /**
+   * Every error here is rendered from mutation state, which outlives the view
+   * that produced it. Leaving the challenge without clearing it puts "That
+   * code is not correct" on the plain sign-in form before the user has typed
+   * anything, so the step-scoped mutations are reset on every transition out.
+   */
+  const { reset: resetVerify } = verifyMutation;
+  const { reset: resetPasskeyChallenge } = passkeyChallengeMutation;
+  const { reset: resetPasskeyLogin } = passkeyLoginMutation;
+  const leaveChallenge = useCallback(() => {
+    setChallenge(undefined);
+    resetVerify();
+    resetPasskeyChallenge();
+    resetPasskeyLogin();
+  }, [resetVerify, resetPasskeyChallenge, resetPasskeyLogin]);
+
+  function setSession(result: SessionResult): void {
+    leaveChallenge();
+    clearSessionQueries();
+    queryClient.setQueryData<AuthStatus>(authKey, {
+      ...(query.data ?? { setupRequired: false }),
+      setupRequired: false,
+      authenticated: true,
+      ...result,
+    });
+  }
+
+  const completeAutofillSession = useCallback(setSession, [
+    leaveChallenge,
+    clearSessionQueries,
+    queryClient,
+    query.data,
+  ]);
+
+  const watchForPasskeyAutofill = useCallback(() => {
     // Chromium allows only one WebAuthn ceremony at a time. Keep the pending
     // conditional request owned here so an explicit passkey action can cancel
     // it before opening its modal ceremony.
@@ -209,7 +237,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       if (!(await conditionalMediationAvailable())) return;
       if (controller.signal.aborted) return;
       try {
-        setSession(await runPasskeyCeremony(controller.signal));
+        completeAutofillSession(await runPasskeyCeremony(controller.signal));
       } catch {
         // Abandoning or dismissing an autofill request is the normal outcome
         // and must never surface as a sign-in error.
@@ -226,19 +254,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         passkeyAutofillController.current = null;
       controller.abort();
     };
-  };
-  /**
-   * Every error here is rendered from mutation state, which outlives the view
-   * that produced it. Leaving the challenge without clearing it puts "That
-   * code is not correct" on the plain sign-in form before the user has typed
-   * anything, so the step-scoped mutations are reset on every transition out.
-   */
-  function leaveChallenge() {
-    setChallenge(undefined);
-    verifyMutation.reset();
-    passkeyChallengeMutation.reset();
-    passkeyLoginMutation.reset();
-  }
+  }, [cancelPasskeyAutofill, runPasskeyCeremony, completeAutofillSession]);
 
   const signOutHooks = useRef(new Set<() => Promise<void>>());
   const addSignOutHook = useCallback((hook: () => Promise<void>) => {
@@ -284,33 +300,58 @@ export function AuthProvider({ children }: PropsWithChildren) {
     // report back to the user.
     (isPasskeyCancellation(passkeyError) ? null : passkeyError) ??
     logoutMutation.error;
+  const { mutateAsync: setupAsync } = setupMutation;
+  const { mutateAsync: loginAsync } = loginMutation;
+  const { mutateAsync: verifyAsync } = verifyMutation;
+  const { mutateAsync: verifyPasskeyAsync } = passkeyChallengeMutation;
+  const { mutateAsync: loginPasskeyAsync } = passkeyLoginMutation;
+  const { mutateAsync: logoutAsync } = logoutMutation;
+  const error = query.error ?? mutationError;
+  const isSubmitting =
+    setupMutation.isPending ||
+    loginMutation.isPending ||
+    verifyMutation.isPending ||
+    passkeyChallengeMutation.isPending ||
+    passkeyLoginMutation.isPending ||
+    logoutMutation.isPending;
+
+  const contextValue = useMemo<AuthContextValue>(
+    () => ({
+      status: query.data,
+      isLoading: query.isLoading,
+      error,
+      challenge,
+      setup: (input) => settle(setupAsync(input)),
+      login: (input) => settle(loginAsync(input)),
+      verifyMfa: (code) => settle(verifyAsync(code)),
+      verifyMfaPasskey: () => settle(verifyPasskeyAsync()),
+      loginWithPasskey: () => settle(loginPasskeyAsync()),
+      watchForPasskeyAutofill,
+      cancelChallenge: leaveChallenge,
+      logout: () => settle(logoutAsync()),
+      addSignOutHook,
+      isSubmitting,
+    }),
+    [
+      query.data,
+      query.isLoading,
+      error,
+      challenge,
+      setupAsync,
+      loginAsync,
+      verifyAsync,
+      verifyPasskeyAsync,
+      loginPasskeyAsync,
+      watchForPasskeyAutofill,
+      leaveChallenge,
+      logoutAsync,
+      addSignOutHook,
+      isSubmitting,
+    ],
+  );
+
   return (
-    <AuthContext.Provider
-      value={{
-        status: query.data,
-        isLoading: query.isLoading,
-        error: query.error ?? mutationError,
-        challenge,
-        setup: (input) => settle(setupMutation.mutateAsync(input)),
-        login: (input) => settle(loginMutation.mutateAsync(input)),
-        verifyMfa: (code) => settle(verifyMutation.mutateAsync(code)),
-        verifyMfaPasskey: () => settle(passkeyChallengeMutation.mutateAsync()),
-        loginWithPasskey: () => settle(passkeyLoginMutation.mutateAsync()),
-        watchForPasskeyAutofill,
-        cancelChallenge: leaveChallenge,
-        logout: () => settle(logoutMutation.mutateAsync()),
-        addSignOutHook,
-        isSubmitting:
-          setupMutation.isPending ||
-          loginMutation.isPending ||
-          verifyMutation.isPending ||
-          passkeyChallengeMutation.isPending ||
-          passkeyLoginMutation.isPending ||
-          logoutMutation.isPending,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
+    <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>
   );
 }
 

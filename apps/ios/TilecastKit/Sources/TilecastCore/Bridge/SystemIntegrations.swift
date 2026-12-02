@@ -146,6 +146,22 @@ public enum MediaIntakeOutcome: String, Equatable, Sendable {
     case cancelled
 }
 
+/// A bounded stream of bytes Studio has already retrieved with its own
+/// session. The host never fetches a URL or reads a file for this request.
+public enum FileExportCommand: Equatable, Sendable {
+    case start(String, String)
+    case append(String, Data)
+    case finish(String)
+    case cancel(String)
+
+    static func isSafeFilename(_ name: String) -> Bool {
+        !name.isEmpty && name.utf8.count <= 200 && name != "." && name != ".." &&
+        !name.hasPrefix(".") && !name.unicodeScalars.contains {
+            $0 == "/" || $0 == "\\" || $0.value < 32 || $0.value == 127
+        }
+    }
+}
+
 /// Studio's request for `system/scan-qr`. It carries only an opaque id: the
 /// scanner is a generic OS capability, and nothing about pairing crosses here.
 public struct QRScanRequest: Equatable, Sendable {
@@ -185,6 +201,9 @@ public typealias QRScanDriver = @MainActor (QRScanRequest) async -> QRScanOutcom
 /// feedback, the same share sheet, and the same scanner.
 @MainActor
 public final class SystemIntegrationHandlers {
+    var fileExport: (@MainActor (FileExportCommand, StudioBridge) -> Bool)?
+    var fileExportSupported: (@MainActor () -> Bool)?
+    var withdrawFileExport: (@MainActor (StudioBridge) -> Void)?
     /// Performs standard system feedback for a semantic request.
     public var haptic: (@MainActor (HapticFeedback) -> Void)?
     /// Presents the system share sheet. Returns whether it did.
@@ -203,6 +222,14 @@ public final class SystemIntegrationHandlers {
     public init() {}
 
     func install(on bridge: StudioBridge) {
+        bridge.onFileExport = { [weak self, weak bridge] command in
+            guard let bridge else { return false }
+            return self?.fileExport?(command, bridge) == true
+        }
+        bridge.isFileExportSupported = { [weak self] in self?.fileExportSupported?() == true }
+        bridge.onFileExportInvalidated = { [weak self, weak bridge] in
+            if let bridge { self?.withdrawFileExport?(bridge) }
+        }
         bridge.onHaptic = { [weak self] feedback in self?.haptic?(feedback) }
         bridge.onShare = { [weak self] share in self?.share?(share) ?? false }
         bridge.isQRScannerAvailable = { [weak self] in self?.isQRScannerAvailable?() == true }
