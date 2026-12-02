@@ -50,7 +50,10 @@ when those facts are available. Use its **Activity**, **Commands**, and
 **Player updates** links to investigate or take action.
 
 If Edge's renderer fails to start, **Live preview** and **Player health**
-show the startup error while connection status remains **Online**. For
+can show a recognized startup error while connection status remains **Online**.
+The daemon reports a startup error code only when it reads a recognized exit
+status from systemd successfully. Other exits and timed-out reads report no
+startup error. For
 **DRM display unavailable**, check whether a desktop display manager is
 running on the signage computer. See [Edge troubleshooting](../../edge/troubleshooting/).
 The preview does not show an old image as if it were the current screen.

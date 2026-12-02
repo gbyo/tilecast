@@ -34,7 +34,9 @@ vi.mock("../auth/AuthProvider", () => ({
 }));
 
 vi.mock("./LiveStreamDialog", () => ({
-  LiveStreamDialog: () => null,
+  LiveStreamDialog: ({ posterUrl }: { posterUrl: string | null }) => (
+    <div data-testid="watch-live-poster" data-poster-url={posterUrl ?? ""} />
+  ),
 }));
 
 const preview = {
@@ -137,6 +139,87 @@ describe("LivePreviewPanel", () => {
     expect(
       await screen.findByText("Check the renderer service logs on the player."),
     ).toBeInTheDocument();
+  });
+
+  it("shows manual refresh errors during a renderer startup failure", async () => {
+    metadataMock.mockResolvedValue({
+      ...preview,
+      status: "capture_error",
+      imageAvailable: false,
+      captureFailureStatus: "renderer_startup_failed",
+    });
+    renderPanel();
+    expect(
+      await screen.findByText("Check the renderer service logs on the player."),
+    ).toBeInTheDocument();
+    renewMock.mockRejectedValueOnce(new Error("Could not refresh preview"));
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    expect(
+      await screen.findByText("Could not refresh preview"),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("Renderer failed to start")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    expect(
+      await screen.findByText("Check the renderer service logs on the player."),
+    ).toBeInTheDocument();
+  });
+
+  it.each([10_000, 60_000])(
+    "hides a %d ms old capture and Watch Live poster until a newer capture arrives",
+    async (age) => {
+      const now = Date.now();
+      metadataMock.mockResolvedValue({
+        ...preview,
+        capturedAt: new Date(now - age).toISOString(),
+      });
+      const { client } = renderPanel(undefined, {
+        state: "renderer_unavailable",
+        cause: "renderer_startup_failed",
+        observedAt: new Date(now - 5_000).toISOString(),
+      });
+      expect(
+        await screen.findByText(
+          "Check the renderer service logs on the player.",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.getAllByText("Renderer failed to start")).toHaveLength(2);
+      expect(
+        screen.queryByAltText("Current Tilecast output for Lobby"),
+      ).not.toBeInTheDocument();
+      expect(screen.getByTestId("watch-live-poster")).toHaveAttribute(
+        "data-poster-url",
+        "",
+      );
+
+      client.setQueryData(["screen-preview", "screen-1"], {
+        ...preview,
+        capturedAt: new Date(now).toISOString(),
+      });
+      const image = await screen.findByAltText(
+        "Current Tilecast output for Lobby",
+      );
+      expect(screen.getByTestId("watch-live-poster")).toHaveAttribute(
+        "data-poster-url",
+        image.getAttribute("src"),
+      );
+      expect(
+        screen.queryByText("Renderer failed to start"),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it("does not infer capture ordering without a health observation timestamp", async () => {
+    renderPanel(undefined, {
+      state: "renderer_unavailable",
+      cause: "renderer_startup_failed",
+    });
+    const image = await screen.findByAltText(
+      "Current Tilecast output for Lobby",
+    );
+    expect(screen.getByTestId("watch-live-poster")).toHaveAttribute(
+      "data-poster-url",
+      image.getAttribute("src"),
+    );
   });
 
   it("keeps protected previews protected even if a renderer failure was reported", async () => {

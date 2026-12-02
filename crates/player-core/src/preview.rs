@@ -26,6 +26,14 @@ impl PreviewHealth {
         self.suspended_until.is_some_and(|until| now < until)
     }
 
+    /// A connected renderer invalidates startup-only observations, even when
+    /// there is no active preview lease. Preserve other capture outcomes.
+    pub fn clear_startup_failure(&mut self) {
+        if matches!(self.last, Some(Err("renderer_startup_failed" | "drm_display_unavailable"))) {
+            self.last = None;
+        }
+    }
+
     /// Records a capture; returns the suspension it started, if any.
     pub fn record(&mut self, outcome: Result<(), &'static str>, now: Instant) -> Option<Duration> {
         self.last = Some(outcome);
@@ -408,5 +416,32 @@ mod tests {
             (capability.state, capability.reason_code.unwrap().as_str()),
             (CapabilityState::Supported, "protected_state")
         );
+    }
+
+    #[test]
+    fn renderer_reconnection_clears_only_startup_failures_without_a_capture() {
+        let mut health = PreviewHealth::default();
+        let now = Instant::now();
+        let observed = Timestamp::from_unix_millis(0).unwrap();
+        for reason in ["renderer_startup_failed", "drm_display_unavailable"] {
+            health.record(Err(reason), now);
+            let capability = health.capability_at(now, observed).unwrap();
+            assert_eq!(capability.state, CapabilityState::Degraded);
+            assert_eq!(capability.reason_code.unwrap().as_str(), reason);
+
+            health.clear_startup_failure();
+            let capability = health.capability_at(now, observed).unwrap();
+            assert_eq!(capability.state, CapabilityState::Supported);
+            assert_eq!(capability.reason_code.unwrap().as_str(), "preview_not_requested");
+        }
+
+        health.record(Err("renderer_unavailable"), now);
+        health.clear_startup_failure();
+        let capability = health.capability_at(now, observed).unwrap();
+        assert_eq!(capability.reason_code.unwrap().as_str(), "renderer_capture_unavailable");
+
+        health.record(Err("renderer_timeout"), now);
+        health.clear_startup_failure();
+        assert!(health.suspended(now));
     }
 }

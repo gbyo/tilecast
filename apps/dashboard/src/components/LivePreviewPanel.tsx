@@ -154,21 +154,38 @@ export function LivePreviewPanel({
     setImageLoadFailed(false);
   }
 
-  const displayState: LivePreviewDisplayState =
-    imageLoadFailed && imageUrl && (state === "live" || state === "stale")
-      ? "image-error"
-      : state;
+  const healthStartupFailure =
+    health?.state === "renderer_unavailable"
+      ? rendererStartupFailure(health.cause)
+      : undefined;
+  // Health and preview arrive independently. Use the available observation
+  // timestamp as a best-effort ordering, not the time we fetched either query.
+  const capturePredatesFailure =
+    healthStartupFailure &&
+    health?.observedAt &&
+    preview.data?.capturedAt &&
+    Date.parse(preview.data.capturedAt) < Date.parse(health.observedAt);
   const startupFailure =
     !protectedPreview &&
     (screen.data?.status === "online" || screen.data?.status === "recent") &&
-    (displayState === "capture-error" ||
-      displayState === "unavailable" ||
-      displayState === "loading")
-      ? (rendererStartupFailure(preview.data?.captureFailureStatus) ??
-        (health?.state === "renderer_unavailable"
-          ? rendererStartupFailure(health.cause)
-          : undefined))
+    (capturePredatesFailure ||
+      state === "capture-error" ||
+      state === "unavailable" ||
+      state === "loading")
+      ? capturePredatesFailure
+        ? healthStartupFailure
+        : (rendererStartupFailure(preview.data?.captureFailureStatus) ??
+          healthStartupFailure)
       : undefined;
+  const displayState: LivePreviewDisplayState = startupFailure
+    ? "capture-error"
+    : imageLoadFailed && imageUrl && (state === "live" || state === "stale")
+      ? "image-error"
+      : state;
+  const visibleImageUrl =
+    !imageLoadFailed && (displayState === "live" || displayState === "stale")
+      ? imageUrl
+      : null;
   const failureLabel = startupFailure
     ? t(`playerHealth.causes.${startupFailure}`)
     : undefined;
@@ -232,12 +249,10 @@ export function LivePreviewPanel({
             55,
           )}
         >
-          {!imageLoadFailed &&
-          (state === "live" || state === "stale") &&
-          imageUrl ? (
+          {visibleImageUrl ? (
             <img
               className="size-full bg-black object-contain"
-              src={imageUrl}
+              src={visibleImageUrl}
               alt={t("livePreview.imageAlt", {
                 name: screen.data?.name ?? t("livePreview.unknownScreen"),
               })}
@@ -250,7 +265,7 @@ export function LivePreviewPanel({
               failureLabel={failureLabel}
             />
           )}
-          {imageUrl && !imageLoadFailed && captureAge && (
+          {visibleImageUrl && captureAge && (
             <span
               className={`absolute right-2 bottom-2 rounded-md px-2 py-1 text-xs font-semibold ${captureAgeToneClasses[captureAge.tone]}`}
               title={
@@ -271,16 +286,15 @@ export function LivePreviewPanel({
             {failureLabel ?? t(stateLabelKeys[displayState])}
           </strong>
           <span className="text-sm text-muted-foreground">
-            {startupFailure
+            {startupFailure && !previewError
               ? t(`livePreview.startupFailure.${startupFailure}`)
               : stateDescription(displayState, previewError, t)}
           </span>
-          {preview.data?.status === "capture_error" &&
-            preview.data.imageAvailable && (
-              <span className="text-xs text-destructive">
-                {t("livePreview.states.captureError.label")}
-              </span>
-            )}
+          {preview.data?.status === "capture_error" && visibleImageUrl && (
+            <span className="text-xs text-destructive">
+              {t("livePreview.states.captureError.label")}
+            </span>
+          )}
         </div>
 
         <dl className="grid gap-3 border-y border-border py-3 text-xs sm:grid-cols-3">
@@ -329,11 +343,7 @@ export function LivePreviewPanel({
           csrfToken={csrfToken}
           initialWidth={preview.data?.width}
           initialHeight={preview.data?.height}
-          posterUrl={
-            !imageLoadFailed && (state === "live" || state === "stale")
-              ? imageUrl
-              : null
-          }
+          posterUrl={visibleImageUrl}
           onClose={() => setWatchingLive(false)}
         />
       )}

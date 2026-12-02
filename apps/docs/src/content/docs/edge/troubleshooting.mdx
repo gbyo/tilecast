@@ -3,6 +3,8 @@ title: Troubleshoot Tilecast Edge
 description: Check local status and logs, and fix common pairing, playback, renderer, hardware, migration, and update problems on a Tilecast Edge Player.
 ---
 
+import { Steps } from "@astrojs/starlight/components";
+
 Start in Studio. Edge reports through the normal Screens, Activity, and Player updates pages, so check those before you open a shell on the computer.
 
 ## Local status and logs
@@ -22,7 +24,6 @@ journalctl -u tilecast-renderer.service
 - **Watch live uses MJPEG instead of H.264 on Edge:** Edge starts H.264 only when its renderer found a working encoder. Look for the `live-encoder:` line in the renderer log: `journalctl -u tilecast-renderer | grep live-encoder`. "no working H.264 encoder" means VA-API and OpenH264 both failed their check. Studio also needs HTTPS (or `localhost`) to decode H.264. MJPEG is a full fallback, so the stream still works.
 - **Live preview or Watch live shows a black area where a video plays:** Edge normally captures what the display shows, so video is included. Look in the renderer log for `preview:` lines: `journalctl -u tilecast-renderer.service | grep 'preview:'`. `using presented WPE buffer` is the normal source. `falling back to WebKit snapshot` means Edge couldn't read the display image, and the reason in brackets says why. A fallback image can leave out video. Playback itself isn't affected.
 - **Renderer keeps restarting:** check Activity and safe mode before you delete any Player data.
-- **Studio says DRM display unavailable:** Edge is connected, but its renderer can't open the graphics device. Run `sudo journalctl -u tilecast-renderer.service -n 40` on the Player. If it reports that it can't become DRM master, run `sudo fuser -v /dev/dri/card*` to look for another process using the device. On a dedicated signage installation, if LightDM is the competing display manager, run `sudo systemctl disable --now lightdm.service`, `sudo systemctl mask lightdm.service`, `sudo chvt 1`, and `sudo systemctl restart tilecast-renderer.service`. Don't disable or mask a display manager on a desktop that you use for other purposes. These commands don't reset pairing or cached content.
 - **The screen enters safe mode but the content looked fine:** read the Player log for `playback_stalled` and `heal_action` lines before the first recovery step. They name the content kind, the reason, the item, and the Layout zone when one applies, so you can see what Edge was waiting for. Edge doesn't treat a page, Widget, or Layout that stays unchanged as stalled. It recovers when a Layout zone that must keep updating stops, when a Website or zone never draws its first frame, or when a video stops advancing. Activity records the same reason on each recovery event. With the default reliability policy, the recovery supervisor waits three minutes without meaningful progress, then tries **reactivate**, **reload renderer**, and **restart renderer**, spacing actions by 90 seconds. Safe mode is entered only after the full ladder is exhausted three times inside one hour. Ten minutes of sustained healthy progress clears that recovery history. Player policy can change the configurable recovery values.
 - **A Layout appears and later triggers recovery:** Layout health is zone-aware. A new item gets 90 seconds to produce its first render. A Layout zone that declares ongoing rotation can be silent for up to five minutes before it is considered stalled; static zones owe their first render but do not need to keep changing. Video has a separate 20-second progress tolerance. These evidence windows decide when content is stalled; the recovery ladder then decides what action to take.
 
@@ -35,6 +36,42 @@ journalctl -u tilecast-renderer.service
   - `display_manager_not_masked` or `display_unit_still_enabled_or_active` means the desktop display manager or console was not safely shut down. The migration rolls back instead of leaving both display stacks competing.
   - `self_test_failed: renderer_start_failed` or `renderer_exited` means the test renderer didn't start or stopped. The text after it has the exit status or signal and the last line it printed. A message that mentions `bwrap` points to missing `bubblewrap` or blocked user namespaces.
   - `self_test_failed: fixture_import_failed` means the built-in test content couldn't be stored, for example because the disk is full.
+
+## Studio says DRM display unavailable
+
+Edge is connected, but its renderer can't open the graphics device. Run `sudo journalctl -u tilecast-renderer.service -n 40` on the Player. If it reports that it can't become DRM master, run `sudo fuser -v /dev/dri/card*` to look for another process using the device.
+
+On a dedicated signage installation, if LightDM is the competing display manager, follow these steps. Don't disable or mask a display manager on a desktop that you use for other purposes.
+
+<Steps>
+
+1. Stop and disable LightDM.
+
+   ```sh
+   sudo systemctl disable --now lightdm.service
+   ```
+
+2. Mask LightDM.
+
+   ```sh
+   sudo systemctl mask lightdm.service
+   ```
+
+3. Switch to virtual terminal 1.
+
+   ```sh
+   sudo chvt 1
+   ```
+
+4. Restart the renderer.
+
+   ```sh
+   sudo systemctl restart tilecast-renderer.service
+   ```
+
+</Steps>
+
+These commands don't reset pairing or cached content.
 
 ## Updates
 

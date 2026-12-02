@@ -404,8 +404,11 @@ A renderer can fail before it connects to the daemon. The DRM renderer
 writes its startup error to the system journal and exits with status 20
 when it cannot open the DRM display (status 4 for other startup failures).
 The daemon reads only the fixed renderer unit's exit properties from systemd,
-with a 500 ms timeout. It sends a bounded failure code while the unit is failed
-or in automatic restart and the renderer has no IPC connection. It does not
+with a 500 ms timeout. Reporting is best-effort. While the unit is failed
+or in automatic restart and the renderer has no IPC connection, the daemon
+sends a bounded failure code only when `ExecMainCode` is 1 and
+`ExecMainStatus` is 20 or 4. Signal deaths, other exit statuses, and timed-out
+systemd reads produce no code, even if the unit is failed or restarting. It does not
 read or transmit journal text. A connected renderer clears this current
 observation; playback health still requires meaningful evidence.
 
