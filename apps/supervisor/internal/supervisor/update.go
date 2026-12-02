@@ -182,6 +182,8 @@ type ServerBuild struct {
 	Channel       string `json:"channel"`
 	Commit        string `json:"commit"`
 	SchemaVersion int64  `json:"schemaVersion"`
+	// Features are additions to the interface the image supports.
+	Features []string `json:"features,omitempty"`
 }
 
 // UpdateTransaction is the public state of a Server update. It contains
@@ -1173,11 +1175,12 @@ type maintenanceEvent struct {
 	Message string          `json:"message"`
 	Archive *archiveSummary `json:"archive"`
 	// Maintenance info fields.
-	Interface     int    `json:"interface"`
-	Version       string `json:"version"`
-	Channel       string `json:"channel"`
-	Commit        string `json:"commit"`
-	SchemaVersion int64  `json:"schemaVersion"`
+	Interface     int      `json:"interface"`
+	Version       string   `json:"version"`
+	Channel       string   `json:"channel"`
+	Commit        string   `json:"commit"`
+	SchemaVersion int64    `json:"schemaVersion"`
+	Features      []string `json:"features"`
 	// Restore plan fields.
 	IdentityMismatch bool `json:"identityMismatch"`
 }
@@ -1263,7 +1266,7 @@ func (s *Supervisor) serverBuild(ctx context.Context, desired deployment.Desired
 	if event.Interface != 1 {
 		return ServerBuild{}, fmt.Errorf("maintenance interface %d is not supported", event.Interface)
 	}
-	return ServerBuild{Interface: event.Interface, Version: event.Version, Channel: event.Channel, Commit: event.Commit, SchemaVersion: event.SchemaVersion}, nil
+	return ServerBuild{Interface: event.Interface, Version: event.Version, Channel: event.Channel, Commit: event.Commit, SchemaVersion: event.SchemaVersion, Features: event.Features}, nil
 }
 
 // createRecoveryPoint runs the Server's backup engine with the stopped

@@ -24,7 +24,9 @@ func loadContainerCompose(t *testing.T, environment types.Mapping) *types.Projec
 	if environment == nil {
 		environment = types.Mapping{}
 	}
-	environment["POSTGRES_PASSWORD"] = "placeholder"
+	if environment["POSTGRES_PASSWORD"] == "" {
+		environment["POSTGRES_PASSWORD"] = "placeholder"
+	}
 	project, err := loader.LoadWithContext(context.Background(), types.ConfigDetails{
 		WorkingDir:  filepath.Dir(canonical),
 		ConfigFiles: []types.ConfigFile{{Filename: canonical, Content: content}},

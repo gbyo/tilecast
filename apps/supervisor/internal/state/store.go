@@ -564,8 +564,21 @@ func (s *Store) PutRawRecord(name string, raw []byte, create bool) error {
 // transaction or its finished outcome, never both or neither. The history
 // keeps at most limit entries.
 func (s *Store) FinishRecord(name, history string, entry any, limit int) error {
-	if !records[name] || !records[history] {
-		return fmt.Errorf("unknown record %q or %q", name, history)
+	if !records[name] {
+		return fmt.Errorf("unknown record %q", name)
+	}
+	return s.prependHistory(name, history, entry, limit)
+}
+
+// AppendRecord prepends entry to a history record that no transaction
+// record finishes.
+func (s *Store) AppendRecord(history string, entry any, limit int) error {
+	return s.prependHistory("", history, entry, limit)
+}
+
+func (s *Store) prependHistory(name, history string, entry any, limit int) error {
+	if !records[history] {
+		return fmt.Errorf("unknown record %q", history)
 	}
 	encoded, err := json.Marshal(entry)
 	if err != nil {
@@ -588,6 +601,9 @@ func (s *Store) FinishRecord(name, history string, entry any, limit int) error {
 		}
 		if err := putJSON(meta, key, entries); err != nil {
 			return err
+		}
+		if name == "" {
+			return nil
 		}
 		return meta.Delete([]byte("record/" + name))
 	})

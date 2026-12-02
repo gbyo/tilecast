@@ -351,3 +351,30 @@ func hasTag(tags []string, tag string) bool {
 	}
 	return false
 }
+
+// A replacement host lists the snapshots of every host to find the
+// installations a repository holds.
+func TestSnapshotsOfEveryHost(t *testing.T) {
+	runner := testRunner(t)
+	ctx := context.Background()
+	repo, _ := localRepository(t, "correct horse battery staple")
+	if _, err := runner.Init(ctx, repo); err != nil {
+		t.Fatal(err)
+	}
+	for _, host := range []string{"tilecast-abc", "tilecast-def"} {
+		if _, err := runner.Backup(ctx, repo, bytes.NewReader([]byte(host)), "tilecast-recovery.json", host, []string{"tilecast", "tilecast-recovery"}, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	every, err := runner.Snapshots(ctx, repo, "", []string{"tilecast-recovery"})
+	if err != nil || len(every) != 2 {
+		t.Fatalf("every host = %+v, %v", every, err)
+	}
+	one, err := runner.Snapshots(ctx, repo, "tilecast-def", []string{"tilecast-recovery"})
+	if err != nil || len(one) != 1 || one[0].Hostname != "tilecast-def" {
+		t.Fatalf("one host = %+v, %v", one, err)
+	}
+	if _, err := runner.Snapshots(ctx, repo, "Not A Host", nil); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("invalid host = %v", err)
+	}
+}

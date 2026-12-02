@@ -42,6 +42,8 @@ type Engine struct {
 	Published []netip.AddrPort
 	// Host is the scripted Docker host of adoption tests.
 	Host *Host
+	// DownErr makes Down fail.
+	DownErr error
 }
 
 func (e *Engine) record(call string) {
@@ -197,7 +199,7 @@ func (f *Fixture) Restart(t testing.TB) *Fixture {
 	ctx, cancel := context.WithCancel(context.Background())
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	manager := jobs.NewManager(ctx, store, logger)
-	service := supervisor.New(store, secretStore, f.Engine, manager, logger, supervisor.Paths{StateDir: f.root, SecretsDir: filepath.Join(f.root, "secrets")})
+	service := supervisor.New(store, secretStore, f.Engine, manager, logger, supervisor.Paths{StateDir: f.root, SecretsDir: filepath.Join(f.root, "secrets"), ContainerDir: filepath.Join(f.root, "container")})
 	service.SetReadinessProbe(func(context.Context, string) error { return nil })
 	service.SetSetupStateProbe(func(context.Context, string) (bool, error) { return true, nil })
 	service.SetProber(f.Prober)
@@ -387,7 +389,7 @@ func build(t testing.TB, initialized bool) *Fixture {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	manager := jobs.NewManager(ctx, store, logger)
 	engine := &Engine{}
-	service := supervisor.New(store, secretStore, engine, manager, logger, supervisor.Paths{StateDir: root, SecretsDir: filepath.Join(root, "secrets")})
+	service := supervisor.New(store, secretStore, engine, manager, logger, supervisor.Paths{StateDir: root, SecretsDir: filepath.Join(root, "secrets"), ContainerDir: filepath.Join(root, "container")})
 	service.SetReadinessProbe(func(context.Context, string) error {
 		engine.mu.Lock()
 		defer engine.mu.Unlock()
@@ -434,4 +436,11 @@ func (e *Engine) SetBlock(block chan struct{}) {
 	e.mu.Lock()
 	e.Block = block
 	e.mu.Unlock()
+}
+
+// SetInstallationID changes the identity the Server reports.
+func (p *Prober) SetInstallationID(id string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.InstallationID = id
 }

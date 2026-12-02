@@ -917,41 +917,8 @@ func (s *Supervisor) StageSnapshot(origin Origin, snapshotID string) (state.Job,
 		if err != nil {
 			return err
 		}
-		dir := filepath.Join(s.paths.StateDir, "staging", snapshotID[:16])
-		if err := os.MkdirAll(dir, 0o700); err != nil {
+		if err := s.stageArchive(ctx, report, repo, snapshotID, archive, snapshots[index].SizeBytes, generation.Desired.ProjectName); err != nil {
 			return err
-		}
-		defer os.RemoveAll(dir)
-		path := filepath.Join(dir, archive)
-		file, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
-		if err != nil {
-			return err
-		}
-		report.Phase("downloading", 20)
-		err = s.restic.Dump(ctx, repo, snapshotID, archive, file)
-		if syncErr := file.Sync(); err == nil {
-			err = syncErr
-		}
-		file.Close()
-		if err != nil {
-			s.recordOffsiteFailure("restore", err)
-			return resticError("download_failed", "The snapshot could not be downloaded", err)
-		}
-		info, err := os.Stat(path)
-		if err != nil {
-			return err
-		}
-		if want := snapshots[index].SizeBytes; want > 0 && info.Size() != want {
-			return &jobs.CodedError{Code: "download_incomplete", Message: "The downloaded archive does not have the size of the snapshot"}
-		}
-		report.Phase("staging", 70)
-		staged, err := os.Open(path)
-		if err != nil {
-			return err
-		}
-		defer staged.Close()
-		if err := s.maint.CopyArchiveTo(ctx, generation.Desired.ProjectName, archive, info.Size(), staged); err != nil {
-			return &jobs.CodedError{Code: "stage_failed", Message: "The archive could not be placed in the Server backup root", Err: err}
 		}
 		report.Phase("verifying", 85)
 		project, err := s.project(ctx, generation)
@@ -967,6 +934,49 @@ func (s *Supervisor) StageSnapshot(origin Origin, snapshotID string) (state.Job,
 		}
 		return report.Checkpoint("snapshot-staged")
 	})
+}
+
+// stageArchive downloads one archive snapshot through a root-only staging
+// directory and places it in the Server backup root, so a partial download
+// never appears in the Server.
+func (s *Supervisor) stageArchive(ctx context.Context, report *jobs.Reporter, repo restic.Repository, snapshotID, archive string, wantSize int64, projectName string) error {
+	dir := filepath.Join(s.paths.StateDir, "staging", snapshotID[:16])
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	defer os.RemoveAll(dir)
+	path := filepath.Join(dir, archive)
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+	if err != nil {
+		return err
+	}
+	report.Phase("downloading", 20)
+	err = s.restic.Dump(ctx, repo, snapshotID, archive, file)
+	if syncErr := file.Sync(); err == nil {
+		err = syncErr
+	}
+	file.Close()
+	if err != nil {
+		s.recordOffsiteFailure("restore", err)
+		return resticError("download_failed", "The snapshot could not be downloaded", err)
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		return err
+	}
+	if wantSize > 0 && info.Size() != wantSize {
+		return &jobs.CodedError{Code: "download_incomplete", Message: "The downloaded archive does not have the size of the snapshot"}
+	}
+	report.Phase("staging", 70)
+	staged, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer staged.Close()
+	if err := s.maint.CopyArchiveTo(ctx, projectName, archive, info.Size(), staged); err != nil {
+		return &jobs.CodedError{Code: "stage_failed", Message: "The archive could not be placed in the Server backup root", Err: err}
+	}
+	return nil
 }
 
 // UnlockOffsite removes stale repository locks. Restic keeps the lock of a

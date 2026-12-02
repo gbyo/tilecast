@@ -94,3 +94,26 @@ func TestMaintenanceFenceIsRendered(t *testing.T) {
 		t.Fatal("an unknown maintenance value was accepted")
 	}
 }
+
+func TestRestoreOntoFreshIsInTheClosedSet(t *testing.T) {
+	const id = "5b0b4b0e-1111-4111-8111-111111111111"
+	command, err := RestoreOntoFresh("tilecast-backup-20261201T120000Z.tar", id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !validMaintenanceArgs(command.Args()) {
+		t.Fatalf("args %v are refused", command.Args())
+	}
+	if _, err := RestoreOntoFresh("tilecast-backup-20261201T120000Z.tar", "not-an-id"); err == nil {
+		t.Fatal("an invalid installation ID was accepted")
+	}
+	for _, args := range [][]string{
+		{"restore", "apply", "--json", "--yes", "--expect-installation-id", id, BackupRootInServer + "/tilecast-backup-20261201T120000Z.tar"},
+		{"restore", "apply", "--json", "--yes", "--skip-pre-restore-backup", "--expect-installation-id", "--force", BackupRootInServer + "/tilecast-backup-20261201T120000Z.tar"},
+		{"restore", "apply", "--json", "--yes", "--skip-pre-restore-backup", "--confirm-identity-mismatch", id, BackupRootInServer + "/tilecast-backup-20261201T120000Z.tar"},
+	} {
+		if validMaintenanceArgs(args) {
+			t.Fatalf("args %v are accepted", args)
+		}
+	}
+}

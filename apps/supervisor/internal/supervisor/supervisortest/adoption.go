@@ -260,7 +260,10 @@ func (e *Engine) ContainerHealth(ctx context.Context, id, project string) (bool,
 func (e *Engine) Down(_ context.Context, _ *types.Project, _ runtime.Progress) error {
 	e.record("down")
 	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.DownErr != nil {
+		return e.DownErr
+	}
 	e.Running = false
-	e.mu.Unlock()
 	return nil
 }

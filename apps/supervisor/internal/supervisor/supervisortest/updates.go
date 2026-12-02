@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -41,14 +42,23 @@ type Maintenance struct {
 	Block map[string]chan struct{}
 	// Restores counts completed restores.
 	Restores int
-	pulls    []string
+	// Archives maps an archive to the installation it is of; others are
+	// of InstallationID.
+	Archives map[string]string
+	// Accounts says the database has accounts, so a restore onto a fresh
+	// installation is refused.
+	Accounts bool
+	// OnRestore runs after a restore with the restored installation.
+	OnRestore func(installation string)
+	pulls     []string
 }
 
 // Build is what a fake image reports.
 type Build struct {
-	Version string
-	Commit  string
-	Schema  int64
+	Version  string
+	Commit   string
+	Schema   int64
+	Features []string
 }
 
 // NewMaintenance returns a runtime whose installed image reports schema
@@ -145,15 +155,19 @@ func (m *Maintenance) RunMaintenance(ctx context.Context, project *types.Project
 	build := m.Builds[server.Image]
 	archive := func(fileName string, data []byte, schema int64) map[string]any {
 		sum := sha256.Sum256(data)
+		installation := InstallationID
+		if id, ok := m.Archives[fileName]; ok {
+			installation = id
+		}
 		return map[string]any{
 			"fileName": fileName, "sizeBytes": len(data), "archiveSha256": hex.EncodeToString(sum[:]),
-			"tilecastVersion": build.Version, "schemaVersion": schema, "installationId": InstallationID,
+			"tilecastVersion": build.Version, "schemaVersion": schema, "installationId": installation,
 			"createdAt": time.Now().UTC().Format(time.RFC3339),
 		}
 	}
 	switch name {
 	case "maintenance info":
-		emit(map[string]any{"type": "result", "interface": 1, "version": build.Version, "commit": build.Commit, "schemaVersion": build.Schema})
+		emit(map[string]any{"type": "result", "interface": 1, "version": build.Version, "commit": build.Commit, "schemaVersion": build.Schema, "features": build.Features})
 	case "backup create":
 		fileName := fmt.Sprintf("tilecast-backup-%sZ-pre-update.tar", time.Now().UTC().Format("20060102T150405"))
 		data := []byte(fmt.Sprintf("archive schema=%d at %s", m.Schema, time.Now().UTC().Format(time.RFC3339Nano)))
@@ -180,8 +194,32 @@ func (m *Maintenance) RunMaintenance(ctx context.Context, project *types.Project
 				return runtime.MaintenanceResult{}, errors.New("a restore must never be forced")
 			}
 		}
+		installation := InstallationID
+		if id, ok := m.Archives[fileName]; ok {
+			installation = id
+		}
+		if index := slices.Index(args, "--expect-installation-id"); index >= 0 {
+			if !slices.Contains(build.Features, deployment.FeatureExpectedIdentity) {
+				emit(map[string]any{"type": "error", "code": "usage", "message": "unknown flag"})
+				return runtime.MaintenanceResult{ExitCode: 2}, nil
+			}
+			if args[index+1] != installation {
+				emit(map[string]any{"type": "error", "code": "unexpected_identity", "message": "archive is not of the expected installation"})
+				return runtime.MaintenanceResult{ExitCode: 1}, nil
+			}
+			if m.Accounts {
+				emit(map[string]any{"type": "error", "code": "installation_in_use", "message": "only an installation without accounts"})
+				return runtime.MaintenanceResult{ExitCode: 1}, nil
+			}
+		} else if installation != InstallationID {
+			emit(map[string]any{"type": "error", "code": "identity_mismatch", "message": "archive belongs to a different installation"})
+			return runtime.MaintenanceResult{ExitCode: 1}, nil
+		}
 		m.Schema = schemaOf(data)
 		m.Restores++
+		if m.OnRestore != nil {
+			m.OnRestore(installation)
+		}
 		emit(map[string]any{"type": "result", "archive": archive(fileName, data, m.Schema)})
 	case "backup list":
 		emit(map[string]any{"type": "result", "archives": []any{}})

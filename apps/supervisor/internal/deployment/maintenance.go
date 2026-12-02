@@ -2,6 +2,7 @@ package deployment
 
 import (
 	"fmt"
+	"github.com/google/uuid"
 	"maps"
 	"regexp"
 	"slices"
@@ -110,6 +111,25 @@ func RestoreApply(archive string, preRestoreBackup bool) (MaintenanceCommand, er
 	return MaintenanceCommand{name: "restore-apply", args: append(args, BackupRootInServer+"/"+archive)}, nil
 }
 
+// RestoreOntoFresh restores the archive of installation onto an
+// installation without accounts, which takes the archive's identity. It
+// is the restore of a replacement host. The Server refuses it when the
+// archive is of another installation or the current one has accounts, so
+// it never replaces an installation in use. It needs the Server feature
+// FeatureExpectedIdentity.
+func RestoreOntoFresh(archive, installation string) (MaintenanceCommand, error) {
+	if !ValidArchiveName(archive) {
+		return MaintenanceCommand{}, fmt.Errorf("%w: archive name %q", ErrInvalid, archive)
+	}
+	if _, err := uuid.Parse(installation); err != nil {
+		return MaintenanceCommand{}, fmt.Errorf("%w: installation ID", ErrInvalid)
+	}
+	return MaintenanceCommand{name: "restore-onto-fresh", args: []string{"restore", "apply", "--json", "--yes", "--skip-pre-restore-backup", "--expect-installation-id", installation, BackupRootInServer + "/" + archive}}, nil
+}
+
+// FeatureExpectedIdentity is the maintenance feature of RestoreOntoFresh.
+const FeatureExpectedIdentity = "restore-expected-identity"
+
 // maintenanceCommands is the closed set, checked again on the rendered
 // project, so a constructed command cannot reach the Engine.
 func validMaintenanceArgs(args []string) bool {
@@ -122,8 +142,14 @@ func validMaintenanceArgs(args []string) bool {
 		return archivePath(args[3])
 	case len(args) >= 5 && args[0] == "restore" && args[1] == "apply" && args[2] == "--json" && args[3] == "--yes":
 		rest := args[4:]
-		if len(rest) == 2 && rest[0] == "--skip-pre-restore-backup" {
+		if len(rest) >= 2 && rest[0] == "--skip-pre-restore-backup" {
 			rest = rest[1:]
+			if len(rest) == 3 && rest[0] == "--expect-installation-id" {
+				if _, err := uuid.Parse(rest[1]); err != nil || len(rest[1]) != 36 {
+					return false
+				}
+				rest = rest[2:]
+			}
 		}
 		return len(rest) == 1 && archivePath(rest[0])
 	}
