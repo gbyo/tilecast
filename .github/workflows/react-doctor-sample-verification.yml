@@ -53,3 +53,15 @@ jobs:
             ${{ runner.temp }}/react-doctor-diagnostics
             ${{ runner.temp }}/react-doctor-rules
           if-no-files-found: error
+      - name: Focused regression tests
+        if: matrix.revision == 'head'
+        working-directory: apps/dashboard
+        run: |
+          npm test -- \
+            src/auth/AuthProvider.test.tsx \
+            src/components/FireTvAccessibilityAdbPanel.test.ts \
+            src/components/AirPlayPresentDialog.test.tsx \
+            src/components/LivePreviewPanel.test.tsx \
+            src/components/LiveStreamDialog.test.tsx \
+            src/components/livePreviewState.test.ts \
+            src/native-presentation/nativePresentation.test.tsx
