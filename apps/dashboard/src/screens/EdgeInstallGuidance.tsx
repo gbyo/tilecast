@@ -12,15 +12,21 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "../components/ui/collapsible";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "../components/ui/native-select";
 import { copyText } from "../lib/clipboard";
 import { useNativePresentation } from "../native-presentation/presentationContext";
 import { screenPlayerLabel } from "../playerPlatform";
 
 const releaseLibrary = "/settings/player/updates?platform=edge&view=releases";
 const edgeDocs = "https://tilecast.org/edge/";
+const supportedArchitectures = ["x86_64", "aarch64"];
 
 type ReportedPlayer = Pick<
   Screen,
+  | "id"
   | "deviceManufacturer"
   | "deviceModel"
   | "platform"
@@ -28,29 +34,41 @@ type ReportedPlayer = Pick<
   | "playerArchitecture"
 >;
 
-function installCommands(base: string, migrate: boolean) {
+// Keep these LAN-only HTTP ranges and names aligned with install-edge.sh.
+// The script allows HTTP for signed assets, not for authenticating itself.
+function localHttpHost(host: string): boolean {
+  if (
+    host === "localhost" ||
+    host.endsWith(".local") ||
+    host.endsWith(".localhost")
+  )
+    return true;
+  if (!/^\d+\.\d+\.\d+\.\d+$/.test(host)) return false;
+  const [first, second] = host.split(".").map(Number);
+  return (
+    first === 10 ||
+    first === 127 ||
+    (first === 172 && second >= 16 && second <= 31) ||
+    (first === 192 && second === 168) ||
+    (first === 169 && second === 254)
+  );
+}
+
+function installOrigin(base: string) {
   try {
     const url = new URL(base);
+    if (url.href !== url.origin + "/" || url.port === "0") {
+      return undefined;
+    }
     if (
-      url.href !== url.origin + "/" ||
-      !["https:", "http:"].includes(url.protocol)
-    ) {
-      return [];
-    }
-    // Quote the configured origin even though the server limits its syntax.
-    const address = url.origin.replaceAll("'", "'\\''");
-    const script = `'${address}/install-edge.sh'`;
-    if (url.protocol === "https:") {
-      const args = migrate ? " -s -- --migrate" : "";
-      return [`curl --proto '=https' -fsS ${script} | sudo bash${args}`];
-    }
-    return [
-      `curl -fsS -o install-edge.sh ${script}`,
-      `sudo bash ./install-edge.sh --server '${address}'${migrate ? " --migrate" : ""}`,
-    ];
+      url.protocol === "https:" ||
+      (url.protocol === "http:" && localHttpHost(url.hostname))
+    )
+      return url;
   } catch {
-    return [];
+    return undefined;
   }
+  return undefined;
 }
 
 function EdgeReleaseAvailability({
@@ -119,54 +137,62 @@ function EdgeReleaseAvailability({
   );
 }
 
-function EdgeInstallCommandList({
-  commands,
+function EdgeInstallCommand({
+  serverUrl,
   migrate,
 }: {
-  commands: string[];
+  serverUrl: string;
   migrate: boolean;
 }) {
   const { t } = useTranslation(["screens", "common"]);
-  return commands.length > 0 ? (
+  const url = installOrigin(serverUrl);
+  if (!url) return <p>{t("edgeInstall.invalidUrl")}</p>;
+  if (url.protocol === "http:") {
+    return (
+      <div className="space-y-2">
+        <p>{t("edgeInstall.inspectHttp")}</p>
+        <p className="text-muted-foreground">
+          {t(migrate ? "edgeInstall.settlement" : "edgeInstall.pairNext")}
+        </p>
+      </div>
+    );
+  }
+  // Disable personal curl configuration and URL globbing; authenticate HTTPS.
+  const address = url.origin.replaceAll("'", "'\\''");
+  const args = migrate ? " -s -- --migrate" : "";
+  const command = `curl --disable --globoff --proto '=https' -fsS '${address}/install-edge.sh' | sudo bash${args}`;
+  return (
     <div className="space-y-2">
       <p className="text-muted-foreground">
         {t(migrate ? "edgeInstall.runMigration" : "edgeInstall.runInstall")}
       </p>
-      {commands.length === 2 && <p>{t("edgeInstall.inspectHttp")}</p>}
-      {commands.map((command) => (
-        <div
-          key={command}
-          className="flex min-w-0 flex-wrap items-center gap-2"
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <pre className="max-w-full min-w-0 flex-1 basis-56 overflow-auto rounded-md bg-muted px-2 py-1.5 text-xs">
+          <code>{command}</code>
+        </pre>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          aria-label={t("edgeInstall.copyCommand")}
+          onClick={() =>
+            void copyText(command, {
+              success: t("common:clipboard.copied", {
+                label: t("edgeInstall.command"),
+              }),
+              failure: t("common:clipboard.copyFailed", {
+                label: t("edgeInstall.command"),
+              }),
+            })
+          }
         >
-          <pre className="max-w-full min-w-0 flex-1 basis-56 overflow-auto rounded-md bg-muted px-2 py-1.5 text-xs">
-            <code>{command}</code>
-          </pre>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            aria-label={t("edgeInstall.copyCommand")}
-            onClick={() =>
-              void copyText(command, {
-                success: t("common:clipboard.copied", {
-                  label: t("edgeInstall.command"),
-                }),
-                failure: t("common:clipboard.copyFailed", {
-                  label: t("edgeInstall.command"),
-                }),
-              })
-            }
-          >
-            {t("edgeInstall.copyCommand")}
-          </Button>
-        </div>
-      ))}
+          {t("edgeInstall.copyCommand")}
+        </Button>
+      </div>
       <p className="text-muted-foreground">
         {t(migrate ? "edgeInstall.settlement" : "edgeInstall.pairNext")}
       </p>
     </div>
-  ) : (
-    <p>{t("edgeInstall.invalidUrl")}</p>
   );
 }
 
@@ -176,16 +202,17 @@ function EdgeInstallInstructions({ screen }: { screen?: ReportedPlayer }) {
     queryKey: ["edge-install-availability"],
     queryFn: api.edgeInstallAvailability,
   });
-  const architecture = screen?.playerArchitecture;
+  const [confirmedArchitecture, setConfirmedArchitecture] = useState("");
+  const reportedArchitecture = screen?.playerArchitecture;
+  const architecture = reportedArchitecture || confirmedArchitecture;
+  // The legacy heartbeat does not reliably identify the distribution or CPU.
+  // In migration mode, no reported/confirmed architecture is not a match.
+  const needsArchitecture = !!screen && !architecture;
   const supportedArch =
-    !architecture || ["x86_64", "aarch64"].includes(architecture);
-  const matches = availability.data?.releases.filter(
+    !architecture || supportedArchitectures.includes(architecture);
+  const releases = availability.data?.releases.filter(
     (release) => !architecture || release.architecture === architecture,
   );
-  const commands =
-    matches?.length && availability.data
-      ? installCommands(availability.data.serverUrl, !!screen)
-      : [];
 
   return (
     <div className="min-w-0 space-y-3 px-3 pb-3 text-sm">
@@ -198,9 +225,30 @@ function EdgeInstallInstructions({ screen }: { screen?: ReportedPlayer }) {
               hardware:
                 `${screen.deviceManufacturer} ${screen.deviceModel}`.trim() ||
                 t("shared.notReported"),
-              architecture: architecture || t("shared.notReported"),
+              architecture: reportedArchitecture || t("shared.notReported"),
             })}
           </p>
+          {!reportedArchitecture && (
+            <>
+              <p>{t("edgeInstall.confirmArchitecture")}</p>
+              <NativeSelect
+                aria-label={t("edgeInstall.selectArchitecture")}
+                value={confirmedArchitecture}
+                onChange={(event) =>
+                  setConfirmedArchitecture(event.target.value)
+                }
+              >
+                <NativeSelectOption value="">
+                  {t("edgeInstall.selectArchitecture")}
+                </NativeSelectOption>
+                {supportedArchitectures.map((value) => (
+                  <NativeSelectOption key={value} value={value}>
+                    {value}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </>
+          )}
           <p className="text-muted-foreground">
             {supportedArch
               ? t("edgeInstall.compatibilityUnknown")
@@ -209,14 +257,20 @@ function EdgeInstallInstructions({ screen }: { screen?: ReportedPlayer }) {
         </div>
       )}
       <EdgeReleaseAvailability
-        matches={matches}
+        matches={releases}
         supportedArch={supportedArch}
         pending={availability.isPending}
         failed={availability.isError}
         onRetry={() => void availability.refetch()}
       />
-      {matches?.length ? (
-        <EdgeInstallCommandList commands={commands} migrate={!!screen} />
+      {supportedArch &&
+      !needsArchitecture &&
+      releases?.length &&
+      availability.data ? (
+        <EdgeInstallCommand
+          serverUrl={availability.data.serverUrl}
+          migrate={!!screen}
+        />
       ) : null}
       <a
         className="inline-block text-primary underline underline-offset-2"
@@ -252,7 +306,7 @@ export function EdgeInstallGuidance({ screen }: { screen?: ReportedPlayer }) {
         <ChevronDown aria-hidden="true" />
       </CollapsibleTrigger>
       <CollapsibleContent>
-        {open && <EdgeInstallInstructions screen={screen} />}
+        {open && <EdgeInstallInstructions key={screen?.id} screen={screen} />}
       </CollapsibleContent>
     </Collapsible>
   );
