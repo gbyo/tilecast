@@ -150,7 +150,7 @@ export interface paths {
       };
       cookie?: never;
     };
-    /** @description Public. Download an asset of one cached, verified Stable Edge release. The envelope is returned as the exact signed bytes. The archive accepts byte ranges. */
+    /** @description Public. Download an asset of one cached, verified Stable Edge release. The envelope is returned as the exact signed JSON bytes; verify the signature against the raw response, not a re-encoded object. The archive accepts byte ranges. */
     get: operations["installableEdgeAsset"];
     put?: never;
     post?: never;
@@ -12801,7 +12801,10 @@ export interface operations {
   installableEdgeAsset: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description HTTP byte range for the archive only. Ignored for the signed envelope and signature. */
+        Range?: string;
+      };
       path: {
         releaseId: string;
         asset: "envelope" | "signature" | "archive";
@@ -12816,7 +12819,9 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": string;
+          "application/json": {
+            [key: string]: unknown;
+          };
           "text/plain": string;
           "application/zstd": string;
         };

@@ -13653,6 +13653,12 @@ type CreateFormJSONBody struct {
 	Name        string                 `json:"name"`
 }
 
+// InstallableEdgeAssetParams defines parameters for InstallableEdgeAsset.
+type InstallableEdgeAssetParams struct {
+	// Range HTTP byte range for the archive only. Ignored for the signed envelope and signature.
+	Range *string `json:"Range,omitempty"`
+}
+
 // CreateIntegrationTokenJSONBody defines parameters for CreateIntegrationToken.
 type CreateIntegrationTokenJSONBody struct {
 	DataSourceIds *[]openapi_types.UUID `json:"dataSourceIds,omitempty"`
@@ -17280,8 +17286,8 @@ type ClientInterface interface {
 
 	// InstallableEdgeAsset performs a GET /api/v1/install/edge/releases/{releaseId}/{asset} (the `InstallableEdgeAsset` operationId) request.
 	//
-	// Public. Download an asset of one cached, verified Stable Edge release. The envelope is returned as the exact signed bytes. The archive accepts byte ranges.
-	InstallableEdgeAsset(ctx context.Context, releaseId openapi_types.UUID, asset string, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// Public. Download an asset of one cached, verified Stable Edge release. The envelope is returned as the exact signed JSON bytes; verify the signature against the raw response, not a re-encoded object. The archive accepts byte ranges.
+	InstallableEdgeAsset(ctx context.Context, releaseId openapi_types.UUID, asset string, params *InstallableEdgeAssetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// HeadInstallableEdgeAsset performs a HEAD /api/v1/install/edge/releases/{releaseId}/{asset} (the `HeadInstallableEdgeAsset` operationId) request.
 	//
@@ -22570,9 +22576,9 @@ func (c *Client) InstallableEdgeRelease(ctx context.Context, architecture string
 
 // InstallableEdgeAsset performs a GET /api/v1/install/edge/releases/{releaseId}/{asset} (the `InstallableEdgeAsset` operationId) request.
 //
-// Public. Download an asset of one cached, verified Stable Edge release. The envelope is returned as the exact signed bytes. The archive accepts byte ranges.
-func (c *Client) InstallableEdgeAsset(ctx context.Context, releaseId openapi_types.UUID, asset string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewInstallableEdgeAssetRequest(c.Server, releaseId, asset)
+// Public. Download an asset of one cached, verified Stable Edge release. The envelope is returned as the exact signed JSON bytes; verify the signature against the raw response, not a re-encoded object. The archive accepts byte ranges.
+func (c *Client) InstallableEdgeAsset(ctx context.Context, releaseId openapi_types.UUID, asset string, params *InstallableEdgeAssetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewInstallableEdgeAssetRequest(c.Server, releaseId, asset, params)
 	if err != nil {
 		return nil, err
 	}
@@ -36649,7 +36655,7 @@ func NewInstallableEdgeReleaseRequest(server string, architecture string) (*http
 }
 
 // NewInstallableEdgeAssetRequest constructs an http.Request for the InstallableEdgeAsset method
-func NewInstallableEdgeAssetRequest(server string, releaseId openapi_types.UUID, asset string) (*http.Request, error) {
+func NewInstallableEdgeAssetRequest(server string, releaseId openapi_types.UUID, asset string, params *InstallableEdgeAssetParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -36684,6 +36690,21 @@ func NewInstallableEdgeAssetRequest(server string, releaseId openapi_types.UUID,
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+
+		if params.Range != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Range", *params.Range, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("Range", headerParam0)
+		}
+
 	}
 
 	return req, nil
@@ -51170,10 +51191,10 @@ type ClientWithResponsesInterface interface {
 
 	// InstallableEdgeAssetWithResponse performs a GET /api/v1/install/edge/releases/{releaseId}/{asset} (the `InstallableEdgeAsset` operationId) request.
 	//
-	// Public. Download an asset of one cached, verified Stable Edge release. The envelope is returned as the exact signed bytes. The archive accepts byte ranges.
+	// Public. Download an asset of one cached, verified Stable Edge release. The envelope is returned as the exact signed JSON bytes; verify the signature against the raw response, not a re-encoded object. The archive accepts byte ranges.
 	//
 	// Returns a wrapper object for the known response body format(s).
-	InstallableEdgeAssetWithResponse(ctx context.Context, releaseId openapi_types.UUID, asset string, reqEditors ...RequestEditorFn) (*InstallableEdgeAssetResponse, error)
+	InstallableEdgeAssetWithResponse(ctx context.Context, releaseId openapi_types.UUID, asset string, params *InstallableEdgeAssetParams, reqEditors ...RequestEditorFn) (*InstallableEdgeAssetResponse, error)
 
 	// HeadInstallableEdgeAssetWithResponse performs a HEAD /api/v1/install/edge/releases/{releaseId}/{asset} (the `HeadInstallableEdgeAsset` operationId) request.
 	//
@@ -60078,11 +60099,11 @@ type InstallableEdgeAssetResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *openapi_types.File
+	JSON200 *map[string]interface{}
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r InstallableEdgeAssetResponse) GetJSON200() *openapi_types.File {
+func (r InstallableEdgeAssetResponse) GetJSON200() *map[string]interface{} {
 	return r.JSON200
 }
 
@@ -75306,11 +75327,11 @@ func (c *ClientWithResponses) InstallableEdgeReleaseWithResponse(ctx context.Con
 
 // InstallableEdgeAssetWithResponse performs a GET /api/v1/install/edge/releases/{releaseId}/{asset} (the `InstallableEdgeAsset` operationId) request.
 //
-// Public. Download an asset of one cached, verified Stable Edge release. The envelope is returned as the exact signed bytes. The archive accepts byte ranges.
+// Public. Download an asset of one cached, verified Stable Edge release. The envelope is returned as the exact signed JSON bytes; verify the signature against the raw response, not a re-encoded object. The archive accepts byte ranges.
 //
 // Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) InstallableEdgeAssetWithResponse(ctx context.Context, releaseId openapi_types.UUID, asset string, reqEditors ...RequestEditorFn) (*InstallableEdgeAssetResponse, error) {
-	rsp, err := c.InstallableEdgeAsset(ctx, releaseId, asset, reqEditors...)
+func (c *ClientWithResponses) InstallableEdgeAssetWithResponse(ctx context.Context, releaseId openapi_types.UUID, asset string, params *InstallableEdgeAssetParams, reqEditors ...RequestEditorFn) (*InstallableEdgeAssetResponse, error) {
+	rsp, err := c.InstallableEdgeAsset(ctx, releaseId, asset, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -84541,7 +84562,7 @@ func ParseInstallableEdgeAssetResponse(rsp *http.Response) (*InstallableEdgeAsse
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest openapi_types.File
+		var dest map[string]interface{}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
