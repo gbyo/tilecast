@@ -51,7 +51,7 @@ const sameSet = (left: readonly string[], right: readonly string[]) =>
 /**
  * Pair Plugin API v1 manifests with runtime definitions. Every renderer lives
  * in its own plugin below plugins/; nothing central lists plugins or renders
- * for them. Plugin API v2 modules are left to `discoverPlayerPlugins`.
+ * for them. Plugin API v2 and v3 modules are left to `discoverPlayerPlugins`.
  */
 export function discoverRuntimePlugins(
   manifests: ManifestModules,
@@ -70,7 +70,7 @@ export function discoverRuntimePlugins(
   for (const [path, module] of Object.entries(modules)) {
     const dir = directoryOf(path);
     const manifest = byDir.get(dir);
-    if (manifest?.apiVersion === 2) continue;
+    if (manifest && manifest.apiVersion !== 1) continue;
     candidates.push({
       dir,
       definition: module.default as RuntimePluginDefinition | undefined,
