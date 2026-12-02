@@ -14,11 +14,11 @@ curl --fail http://tilecast.local:8080/readyz
 
 A readiness failure can point to PostgreSQL, media storage, FFmpeg, or FFprobe even when the server process itself is running.
 
-With Docker Compose, check the services and server log:
+With Docker Compose, change to the directory containing `compose.yml` and `.env` (`~/tilecast` for the default installer, or `deploy/docker` for a repository checkout). Check the services and server log:
 
 ```sh title="Inspect the Compose services"
-docker compose --env-file deploy/docker/.env -f deploy/docker/compose.yml ps
-docker compose --env-file deploy/docker/.env -f deploy/docker/compose.yml logs server
+docker compose ps
+docker compose logs server
 ```
 
 ## Studio cannot connect
