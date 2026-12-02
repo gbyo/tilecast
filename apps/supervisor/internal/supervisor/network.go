@@ -209,7 +209,7 @@ func (s *Supervisor) Network(ctx context.Context) (NetworkView, error) {
 		view.Upstream = "http://" + netip.AddrPortFrom(netip.MustParseAddr(upstream.Address), uint16(upstream.Port)).String()
 	}
 	if network.RemoteEnabled() {
-		view.Certificate = s.certificate(ctx, network)
+		view.Certificate = s.certificate(ctx, network, generation.Number)
 	}
 	if record, err := s.readTransaction(); err == nil && record != nil {
 		public := record.View
