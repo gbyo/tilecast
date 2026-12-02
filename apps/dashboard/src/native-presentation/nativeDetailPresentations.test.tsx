@@ -25,6 +25,8 @@ import { ActivityIncidentPresentation } from "@/pages/ActivityIncidentPresentati
 import { IncidentsTab } from "@/pages/ActivityIncidentsTab";
 import { UpdateDeploymentPresentation } from "@/settings/UpdateDeploymentPresentation";
 import { NativePresentationHost } from "./NativePresentationHost";
+import { PlaylistCreatePresentation } from "./WorkflowPresentations";
+import { PlaylistCreateDialog } from "@/components/playlist-editor/PlaylistCreateDialog";
 import { builtinCapabilities } from "../test/capabilities";
 
 vi.mock("@/auth/AuthProvider", () => ({
@@ -329,6 +331,7 @@ describe("update deployment status as a native presentation", () => {
           navigationLabel: "Close",
         },
         size: "full",
+        dismissible: true,
       }),
     );
   });
@@ -354,5 +357,66 @@ describe("update deployment status as a native presentation", () => {
       }),
     );
     await waitFor(() => expect(cancel).toHaveBeenCalledWith("d1", "csrf"));
+  });
+});
+
+describe("playlist creation presentation", () => {
+  const children: RouteObject[] = [
+    { path: "playlist-create", element: <PlaylistCreatePresentation /> },
+  ];
+
+  it("renders inline, protects an active save, and returns to the new playlist", async () => {
+    let finish!: (value: Awaited<ReturnType<typeof api.createPlaylist>>) => void;
+    const create = vi.spyOn(api, "createPlaylist").mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const host = installNativeHost("presentation");
+    renderPresentationRoutes(children);
+    await show(host, "/__native/modal/playlist-create");
+    const name = await screen.findByRole("textbox", { name: "Name" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await userEvent.type(name, "Morning announcements");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Create playlist" }),
+    );
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledWith(
+        { name: "Morning announcements", description: "", sourceType: "static" },
+        "csrf",
+      ),
+    );
+    await waitFor(() =>
+      expect(host.ofType("presentation/update")).toContainEqual(
+        expect.objectContaining({ presentationId: "p-1", dismissible: false }),
+      ),
+    );
+    await act(async () => finish({ id: "playlist-1" } as never));
+    await waitFor(() =>
+      expect(host.ofType("presentation/navigate")).toEqual([
+        { presentationId: "p-1", path: "/playlists/playlist-1" },
+      ]),
+    );
+  });
+
+  it("keeps the browser dialog and its cancel action", async () => {
+    const close = vi.fn();
+    render(
+      <QueryClientProvider client={client()}>
+        <NativeHostProvider>
+          <PlaylistCreateDialog
+            open
+            csrf="csrf"
+            onClose={close}
+            onCreated={vi.fn()}
+          />
+        </NativeHostProvider>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole("dialog")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(close).toHaveBeenCalledOnce();
   });
 });

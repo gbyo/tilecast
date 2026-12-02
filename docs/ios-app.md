@@ -340,7 +340,7 @@ To add a destination, add a Studio route with `navigation` metadata and a locali
 
 ## Native presentations
 
-Studio owns the content. SwiftUI owns the presentation. A supported Studio surface can show in a native SwiftUI sheet with native chrome, and Studio renders everything inside it. The surfaces are Live Stream, the Layout preview, the Playlist preview, media asset details, incident details in Activity, and the update deployment status. A browser keeps its own popup, Sheet, or Drawer. The Layout editor saves the draft first, then opens the sheet, as it does for the popup. The decision record is [ADR: two WebPages, one data store](adr/ios-native-presentations.md).
+Studio owns the content. SwiftUI owns the presentation. A supported Studio surface can show in a native SwiftUI sheet with native chrome, and Studio renders everything inside it. The surfaces include Live Stream, layout and playlist previews, media asset details, incident details, update deployment status, playlist creation, display group editing, media organization, plugin repository setup, font management, role management, and Player release and deployment workflows. A browser keeps its own popup, Sheet, or Drawer. The Layout editor saves the draft first, then opens the sheet, as it does for the popup. The decision record is [ADR: two WebPages, one data store](adr/ios-native-presentations.md).
 
 ### Two pages, one data store
 
@@ -388,13 +388,15 @@ The app keeps the page for the next presentation. On a memory warning, the app d
 
 - `compact` uses the medium and large detents with a drag indicator, and `.form` sizing on iPad.
 - `full` uses the large detent, and `.page` sizing on iPad. Any other size is `full`.
-- `dismissible: false` disables interactive dismissal.
+- `dismissible: false` disables interactive dismissal and the native close button while the presentation content is ready. A failed presentation remains closable.
 
-A dialog that Studio opens in a presentation shows in the presentation page. The Studio dialog primitives make the sheet grow to `full`, and it stays full. Milestone 4 has no stacked native presentations. A new-window request from the presentation page is refused.
+A dialog, sheet, or modal drawer that Studio opens in a presentation shows in the presentation page. The Studio overlay primitives make the sheet grow to `full`, and it stays full. Milestone 4 has no stacked native presentations. A new-window request from the presentation page is refused.
 
 ### Adding a presentation
 
 Add a child route to `presentationRoutes` in `apps/dashboard/src/App.tsx`. Open it with `useOpenNativePresentation()` from `apps/dashboard/src/native-presentation/`, and show the web dialog when it returns `false`. Describe the chrome with `usePresentationChrome()`. Use `useNativePresentation()` to close or to navigate. Do not change `apps/ios`.
+
+For a shared form, use `WorkflowDialog` and its content, header, and footer components. Only the registered presentation route opts into embedded rendering. The browser uses its regular Shadcn dialog. Use `useOpenNativeWorkflow()` for a native-first action with a browser fallback, and set the presentation's `busy` state during a save. Prefer compact sheets for short forms and full sheets for multi-step workflows. A presentation must load and authorize its own data; the two WebViews do not share React state. Keep editor-local drafts and selection dialogs in the owning page until a typed result contract can preserve their state.
 
 ### Alerts
 
