@@ -10,6 +10,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/managed"
 	"github.com/tilecast/tilecast/apps/server/internal/managed/managedtest"
 	"github.com/tilecast/tilecast/apps/server/internal/oauth"
+	"github.com/tilecast/tilecast/apps/server/internal/settings"
 )
 
 func managedEnvironment(t *testing.T, run func(env *rbacEnvironment, fake *managedtest.Supervisor)) {
@@ -106,6 +107,54 @@ func TestOnboardingSettingsPreserveOrganizationOverrides(t *testing.T) {
 		var defaultStored bool
 		if err := env.pool.QueryRow(context.Background(), `SELECT settings ? 'media.upload.max_bytes' FROM organization_runtime_settings`).Scan(&defaultStored); err != nil || defaultStored {
 			t.Fatalf("untouched default stored = %v, error = %v", defaultStored, err)
+		}
+	})
+}
+
+func TestSettingsPatchTakeoverDeploymentLimit(t *testing.T) {
+	withRBACEnvironment(t, func(env *rbacEnvironment) {
+		const path = "/api/v1/settings"
+		env.server.settings = settings.NewService(env.pool, nil, settings.HardLimits{MaxTakeoverMinutes: 720})
+		current := env.must("settings", env.owner.get(path), http.StatusOK).data()
+		patch := func(values map[string]any) rbacResponse {
+			return env.owner.patch(path, map[string]any{"revision": current["revision"], "values": values})
+		}
+		current = env.must("valid inherited maximum", patch(map[string]any{
+			"takeover.default_duration_minutes": 30,
+		}), http.StatusOK).data()
+		env.must("default exceeds deployment cap", patch(map[string]any{
+			"takeover.default_duration_minutes": 721,
+		}), http.StatusUnprocessableEntity)
+		env.must("explicit maximum exceeds deployment cap", patch(map[string]any{
+			"takeover.maximum_duration_minutes": 721,
+		}), http.StatusUnprocessableEntity)
+
+		// The effective deployment limit must not become an override.
+		var stored bool
+		if err := env.pool.QueryRow(context.Background(), `SELECT settings ? 'takeover.maximum_duration_minutes' FROM organization_runtime_settings`).Scan(&stored); err != nil || stored {
+			t.Fatalf("inherited maximum stored = %v, error = %v", stored, err)
+		}
+
+		current = env.must("valid explicit maximum", patch(map[string]any{
+			"takeover.maximum_duration_minutes": 60,
+		}), http.StatusOK).data()
+		env.must("default exceeds explicit maximum", patch(map[string]any{
+			"takeover.default_duration_minutes": 61,
+		}), http.StatusUnprocessableEntity)
+		env.must("maximum below current default", patch(map[string]any{
+			"takeover.maximum_duration_minutes": 29,
+		}), http.StatusUnprocessableEntity)
+
+		// A deployment cap can be lowered after a higher override was saved.
+		env.server.settings = settings.NewService(env.pool, nil, settings.HardLimits{MaxTakeoverMinutes: 30})
+		current = env.must("update under lowered cap", patch(map[string]any{
+			"takeover.default_duration_minutes": 20,
+		}), http.StatusOK).data()
+		env.must("default exceeds lowered cap", patch(map[string]any{
+			"takeover.default_duration_minutes": 31,
+		}), http.StatusUnprocessableEntity)
+		if got := current["values"].(map[string]any)["takeover.maximum_duration_minutes"]; got != float64(60) {
+			t.Fatalf("stored maximum changed to %v", got)
 		}
 	})
 }

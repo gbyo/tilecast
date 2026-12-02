@@ -50,27 +50,23 @@ const categoryLabelKeys: Record<NotificationCategory, CategoryLabelKey> = {
 const allCategories = Object.keys(categoryLabelKeys) as NotificationCategory[];
 
 export function NotificationsPanel({ manageable }: { manageable: boolean }) {
-  const { t } = useTranslation(["settings", "common"]);
   const auth = useAuth();
-  const client = useQueryClient();
   const csrf = auth.status?.csrfToken ?? "";
+  return (
+    <div className="grid gap-4">
+      <EmailNotificationSection csrf={csrf} />
+      {manageable && <WebhookNotificationsSection csrf={csrf} />}
+    </div>
+  );
+}
+
+function EmailNotificationSection({ csrf }: { csrf: string }) {
+  const { t } = useTranslation(["settings", "common"]);
   const status = useQuery({
     queryKey: notificationStatusKey,
     queryFn: api.notificationStatus,
   });
-  const webhooks = useQuery({
-    queryKey: ["notification-webhooks"],
-    queryFn: api.notificationWebhooks,
-    enabled: manageable,
-  });
-  const [newSecret, setNewSecret] = useState<string>();
   const [testResult, setTestResult] = useState<string>();
-  const refresh = () => {
-    void client.invalidateQueries({ queryKey: ["notification-webhooks"] });
-    void client.invalidateQueries({ queryKey: ["notification-deliveries"] });
-    void client.invalidateQueries({ queryKey: notificationStatusKey });
-  };
-
   const sendTest = useMutation({
     mutationFn: () => api.sendTestNotification(csrf),
     onSuccess: (data) => {
@@ -80,6 +76,82 @@ export function NotificationsPanel({ manageable }: { manageable: boolean }) {
     },
     onError: () => setTestResult(undefined),
   });
+  const emailConfigured = status.data?.emailConfigured ?? false;
+  return (
+    <section className="grid gap-3 rounded-xl border border-border p-4">
+      <header className="grid gap-1">
+        <h3 className="text-base font-semibold">
+          {t("notifications.email.title")}
+        </h3>
+        <p className="text-sm text-muted-foreground">
+          {t("notifications.email.description")}
+        </p>
+      </header>
+      {status.isLoading ? (
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Spinner aria-hidden="true" />
+          {t("notifications.checking")}
+        </p>
+      ) : status.isError ? (
+        <NotificationsQueryError
+          message={t("notifications.statusLoadError")}
+          onRetry={() => void status.refetch()}
+          retrying={status.isFetching}
+        />
+      ) : emailConfigured ? (
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <Badge variant="default">{t("notifications.available")}</Badge>{" "}
+          {t("notifications.configured")}
+        </p>
+      ) : (
+        <EmailSetupHint reason={status.data?.emailUnavailableReason} />
+      )}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="grid gap-1">
+          <p className="text-sm text-muted-foreground">
+            {t("notifications.testHint")}
+          </p>
+        </div>
+        <Button
+          variant="secondary"
+          disabled={!emailConfigured || sendTest.isPending}
+          onClick={() => {
+            setTestResult(undefined);
+            sendTest.mutate();
+          }}
+        >
+          <Send size={15} aria-hidden="true" />{" "}
+          {sendTest.isPending
+            ? t("notifications.sending")
+            : t("notifications.sendTest")}
+        </Button>
+      </div>
+      {testResult && (
+        <p className="text-sm text-muted-foreground">{testResult}</p>
+      )}
+      {sendTest.error && (
+        <Alert variant="destructive">
+          <AlertDescription>{apiErrorMessage(sendTest.error)}</AlertDescription>
+        </Alert>
+      )}
+    </section>
+  );
+}
+
+function WebhookNotificationsSection({ csrf }: { csrf: string }) {
+  const { t } = useTranslation(["settings", "common"]);
+  const client = useQueryClient();
+  const webhooks = useQuery({
+    queryKey: ["notification-webhooks"],
+    queryFn: api.notificationWebhooks,
+  });
+  const [newSecret, setNewSecret] = useState<string>();
+  const refresh = () => {
+    void client.invalidateQueries({ queryKey: ["notification-webhooks"] });
+    void client.invalidateQueries({ queryKey: ["notification-deliveries"] });
+    void client.invalidateQueries({ queryKey: notificationStatusKey });
+  };
+
   const createWebhook = useMutation({
     mutationFn: (body: {
       name: string;
@@ -146,104 +218,36 @@ export function NotificationsPanel({ manageable }: { manageable: boolean }) {
     },
   });
 
-  const emailConfigured = status.data?.emailConfigured ?? false;
-
   return (
     <>
       {confirmDialog}
-      <div className="grid gap-4">
-        <section className="grid gap-3 rounded-xl border border-border p-4">
-          <header className="grid gap-1">
-            <h3 className="text-base font-semibold">
-              {t("notifications.email.title")}
-            </h3>
-            <p className="text-sm text-muted-foreground">
-              {t("notifications.email.description")}
-            </p>
-          </header>
-          {status.isLoading ? (
-            <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Spinner aria-hidden="true" />
-              {t("notifications.checking")}
-            </p>
-          ) : status.isError ? (
-            <NotificationsQueryError
-              message={t("notifications.statusLoadError")}
-              onRetry={() => void status.refetch()}
-              retrying={status.isFetching}
-            />
-          ) : emailConfigured ? (
-            <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-              <Badge variant="default">{t("notifications.available")}</Badge>{" "}
-              {t("notifications.configured")}
-            </p>
-          ) : (
-            <EmailSetupHint reason={status.data?.emailUnavailableReason} />
-          )}
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="grid gap-1">
-              <p className="text-sm text-muted-foreground">
-                {t("notifications.testHint")}
-              </p>
-            </div>
-            <Button
-              variant="secondary"
-              disabled={!emailConfigured || sendTest.isPending}
-              onClick={() => {
-                setTestResult(undefined);
-                sendTest.mutate();
-              }}
-            >
-              <Send size={15} aria-hidden="true" />{" "}
-              {sendTest.isPending
-                ? t("notifications.sending")
-                : t("notifications.sendTest")}
-            </Button>
-          </div>
-          {testResult && (
-            <p className="text-sm text-muted-foreground">{testResult}</p>
-          )}
-          {sendTest.error && (
-            <Alert variant="destructive">
-              <AlertDescription>
-                {apiErrorMessage(sendTest.error)}
-              </AlertDescription>
-            </Alert>
-          )}
-        </section>
+      <WebhookSection
+        webhooks={webhooks.data ?? []}
+        loading={webhooks.isLoading}
+        error={webhooks.isError}
+        retrying={webhooks.isFetching}
+        onRetry={() => void webhooks.refetch()}
+        newSecret={newSecret}
+        onDismissSecret={() => setNewSecret(undefined)}
+        createError={createWebhook.error?.message}
+        testError={testWebhook.error?.message}
+        actionError={
+          toggleWebhook.error?.message ??
+          (removeWebhook.error instanceof CancelledAction
+            ? undefined
+            : removeWebhook.error?.message)
+        }
+        creating={createWebhook.isPending}
+        onCreate={(body) => {
+          setNewSecret(undefined);
+          createWebhook.mutate(body);
+        }}
+        onToggle={(webhook) => toggleWebhook.mutate(webhook)}
+        onTest={(id) => testWebhook.mutate(id)}
+        onRemove={(webhook) => removeWebhook.mutate(webhook)}
+      />
 
-        {manageable && (
-          <>
-            <WebhookSection
-              webhooks={webhooks.data ?? []}
-              loading={webhooks.isLoading}
-              error={webhooks.isError}
-              retrying={webhooks.isFetching}
-              onRetry={() => void webhooks.refetch()}
-              newSecret={newSecret}
-              onDismissSecret={() => setNewSecret(undefined)}
-              createError={createWebhook.error?.message}
-              testError={testWebhook.error?.message}
-              actionError={
-                toggleWebhook.error?.message ??
-                (removeWebhook.error instanceof CancelledAction
-                  ? undefined
-                  : removeWebhook.error?.message)
-              }
-              creating={createWebhook.isPending}
-              onCreate={(body) => {
-                setNewSecret(undefined);
-                createWebhook.mutate(body);
-              }}
-              onToggle={(webhook) => toggleWebhook.mutate(webhook)}
-              onTest={(id) => testWebhook.mutate(id)}
-              onRemove={(webhook) => removeWebhook.mutate(webhook)}
-            />
-
-            <DeliveriesSection />
-          </>
-        )}
-      </div>
+      <DeliveriesSection />
     </>
   );
 }

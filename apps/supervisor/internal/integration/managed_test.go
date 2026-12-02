@@ -244,12 +244,17 @@ func TestManagedLifecycleOnDocker(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		credential, err := h.secrets.Read(secrets.ServerCredential)
+		if err != nil {
+			t.Fatal(err)
+		}
 		policy := deployment.DefaultPolicy()
 		policy.Repositories[deployment.ServiceServer] = deployment.Repository(serverImage)
 		project, err := deployment.Render(ctx, h.desired, deployment.Secrets{
 			PostgresPassword:       strings.TrimSpace(string(password)),
 			PresentationNetworkKey: strings.TrimSpace(string(key)),
 			SetupCode:              setupDocument,
+			ServerCredential:       strings.TrimSpace(string(credential)),
 		}, policy, t.TempDir())
 		if err != nil {
 			t.Fatal(err)
