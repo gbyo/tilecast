@@ -223,7 +223,15 @@ func (s *Supervisor) ServiceAction(kind, requester string, services []string) (s
 	}
 	return s.jobs.Start(jobs.Request{Kind: kind, Requester: requester, Generation: generation.Number, Services: services}, func(ctx context.Context, report *jobs.Reporter) error {
 		report.Phase("render", 5)
-		project, err := deployment.RenderLifecycle(ctx, generation.Desired, s.policy, s.paths.StateDir)
+		var project *types.Project
+		var err error
+		if kind == JobStart {
+			// Compose injects environment-sourced secrets again when it starts
+			// an existing container. Keep their values in the project only.
+			project, err = s.project(ctx, generation)
+		} else {
+			project, err = deployment.RenderLifecycle(ctx, generation.Desired, s.policy, s.paths.StateDir)
+		}
 		if err != nil {
 			return &jobs.CodedError{Code: "render_failed", Message: "The managed deployment could not be prepared", Err: err}
 		}

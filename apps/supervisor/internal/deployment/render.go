@@ -58,7 +58,8 @@ func Render(ctx context.Context, desired DesiredState, secrets Secrets, policy P
 }
 
 // RenderLifecycle renders the same restricted project without loading secret
-// values. Only operations on existing containers may use this model.
+// values. Only stop and restart operations may use this model; Compose Start
+// injects secrets again even when the containers already exist.
 func RenderLifecycle(ctx context.Context, desired DesiredState, policy Policy, workingDir string) (*types.Project, error) {
 	return render(ctx, desired, nil, policy, workingDir)
 }

@@ -129,12 +129,19 @@ func TestServiceActionsAreClosed(t *testing.T) {
 	}
 }
 
-func TestLifecycleActionsDoNotReadSecretValues(t *testing.T) {
+func TestStartRequiresSecretsButStopAndRestartDoNot(t *testing.T) {
 	fixture := supervisortest.New(t)
+	start, err := fixture.Supervisor.ServiceAction(supervisor.JobStart, "test", []string{"postgres"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if final := fixture.WaitJob(t, start.ID); final.Status != state.JobSucceeded {
+		t.Fatalf("start with secrets = %+v", final)
+	}
 	if err := os.Remove(filepath.Join(filepath.Dir(fixture.StateDir), "secrets", secrets.PostgresPassword)); err != nil {
 		t.Fatal(err)
 	}
-	for _, action := range []string{supervisor.JobStop, supervisor.JobStart, supervisor.JobRestart} {
+	for _, action := range []string{supervisor.JobStop, supervisor.JobRestart} {
 		job, err := fixture.Supervisor.ServiceAction(action, "test", []string{"postgres"})
 		if err != nil {
 			t.Fatal(err)
@@ -143,7 +150,14 @@ func TestLifecycleActionsDoNotReadSecretValues(t *testing.T) {
 			t.Fatalf("%s job = %+v", action, final)
 		}
 	}
-	job, err := fixture.Supervisor.Reconcile("test")
+	job, err := fixture.Supervisor.ServiceAction(supervisor.JobStart, "test", []string{"postgres"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if final := fixture.WaitJob(t, job.ID); final.Status != state.JobFailed || final.Error == nil || final.Error.Code != "render_failed" {
+		t.Fatalf("start without secret = %+v", final)
+	}
+	job, err = fixture.Supervisor.Reconcile("test")
 	if err != nil {
 		t.Fatal(err)
 	}

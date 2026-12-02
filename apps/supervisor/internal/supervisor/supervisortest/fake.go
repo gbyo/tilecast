@@ -80,7 +80,12 @@ func (e *Engine) Apply(ctx context.Context, project *types.Project, progress run
 	return nil
 }
 
-func (e *Engine) Start(_ context.Context, _ *types.Project, services []string, _ runtime.Progress, _ time.Duration) error {
+func (e *Engine) Start(_ context.Context, project *types.Project, services []string, _ runtime.Progress, _ time.Duration) error {
+	for _, secret := range project.Secrets {
+		if secret.Environment != "" && project.Environment[secret.Environment] == "" {
+			return fmt.Errorf("start requires the environment-sourced secret %s", secret.Environment)
+		}
+	}
 	e.record("start " + strings.Join(services, ","))
 	return nil
 }

@@ -242,7 +242,8 @@ paths:
             (setup_code_invalid), or expired (setup_code_expired).
         "409": { description: Setup was already completed }
         "422": { description: Validation failed }
-        "429": { description: Too many incorrect setup codes (setup_code_locked) }
+        "429":
+          { description: Too many incorrect setup codes (setup_code_locked) }
   /api/v1/auth/login:
     post:
       operationId: login

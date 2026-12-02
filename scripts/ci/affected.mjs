@@ -379,7 +379,10 @@ const rules = [
   // The Managed installer and release inputs are tested by the Supervisor
   // package test, and the Supervisor reads the release tooling fixture.
   [/^deploy\/managed\//, ["supervisor"]],
-  [/^scripts\/release\/(managed_inventory\.py|testdata\/managed\/)/, ["supervisor"]],
+  [
+    /^scripts\/release\/(managed_inventory\.py|testdata\/managed\/)/,
+    ["supervisor"],
+  ],
   [/^deploy\/docker\//, ["container", "e2e"]],
   [/^\.dockerignore$/, ["container", "e2e"]],
   [/^\.(prettierignore|prettierrc(?:\.[^/]+)?)$/, ["dashboard", "docs"]],
