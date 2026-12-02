@@ -43,6 +43,9 @@ configuration if the Server does not become ready.
 If the Supervisor is disconnected, Studio still identifies the installation
 as Managed. Host actions are unavailable until the connection returns.
 Local administration remains available on the host.
+If the restricted Server socket is unavailable at Supervisor startup,
+the local management socket still accepts requests. Restore the Server
+socket unit and restart the Supervisor to reconnect Studio.
 
 An Owner can also change how Tilecast is reached under **Settings** >
 **System** > **Network**. See [Network setup on Tilecast Managed](#network-setup-on-tilecast-managed).
@@ -107,6 +110,14 @@ sudo tilecast-admin network cancel
 
 ```sh title="Go back to local access only"
 sudo tilecast-admin network reset
+```
+
+If the current local address or hostname is also broken, recover on the host
+only instead. This disables both local and remote Player connections and
+keeps Studio available through an SSH tunnel to the existing recovery port.
+
+```sh
+sudo tilecast-admin network reset --loopback-only
 ```
 
 For local screens, use a private IPv4 address or a `.local` hostname that resolves to the host. Shared IPv4 and unique-local IPv6 bindings require the `.local` hostname for Player compatibility.

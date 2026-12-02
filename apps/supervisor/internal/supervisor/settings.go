@@ -222,9 +222,6 @@ func (s *Supervisor) requireRecoveredSettings() error {
 // RecoverSettings restores an uncommitted change before accepting new work.
 // Startup reconcile then applies the restored generation.
 func (s *Supervisor) RecoverSettings() error {
-	if err := s.recoverOffsite(); err != nil {
-		return err
-	}
 	raw, err := s.secrets.Read(secrets.SettingsRollback)
 	if errors.Is(err, secrets.ErrNotFound) {
 		return nil

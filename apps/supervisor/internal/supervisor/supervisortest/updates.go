@@ -64,9 +64,10 @@ type Maintenance struct {
 
 // Build is what a fake image reports.
 type Build struct {
-	Version  string
-	Commit   string
-	Schema   int64
+	Version string
+	Commit  string
+	Schema  int64
+	// Features are the maintenance features the image reports.
 	Features []string
 }
 

@@ -143,9 +143,9 @@ func (c *Client) CancelNetwork(ctx context.Context) error {
 }
 
 // ResetNetwork turns off remote access and keeps or sets one local address.
-func (c *Client) ResetNetwork(ctx context.Context, address string, port int) (state.Job, error) {
+func (c *Client) ResetNetwork(ctx context.Context, address string, port int, loopbackOnly bool) (state.Job, error) {
 	var job state.Job
-	err := c.do(ctx, http.MethodPost, "/v1/network/reset", ResetRequest{Address: address, Port: port}, &job)
+	err := c.do(ctx, http.MethodPost, "/v1/network/reset", ResetRequest{Address: address, Port: port, LoopbackOnly: loopbackOnly}, &job)
 	return job, err
 }
 

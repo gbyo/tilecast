@@ -41,7 +41,6 @@ import (
 	"github.com/tilecast/tilecast/apps/supervisor/internal/jobs"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/runtime"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/secrets"
-	"github.com/tilecast/tilecast/apps/supervisor/internal/setupcode"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/state"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/supervisor"
 )
@@ -67,9 +66,7 @@ type harness struct {
 	manager    *jobs.Manager
 	desired    deployment.DesiredState
 	secrets    *secrets.Store
-	// setupCode is the first-run code of the Server.
-	setupCode string
-	root      string
+	root       string
 }
 
 func TestManagedLifecycleOnDocker(t *testing.T) {
@@ -118,7 +115,7 @@ func TestManagedLifecycleOnDocker(t *testing.T) {
 
 	h := newHarness(t, ctx, docker, serverImage, fmt.Sprintf("localhost:%d/tilecast-server", registryPort.Num()))
 
-	t.Run("reconcile installs and verifies the deployment", func(t *testing.T) {
+	t.Run("reconcile upgrades the setup secret and verifies the deployment", func(t *testing.T) {
 		job := h.run(t, func() (state.Job, error) { return h.supervisor.Reconcile(supervisor.Local("integration")) })
 		for _, checkpoint := range []string{supervisor.CheckpointRendered, supervisor.CheckpointPulledUp, supervisor.CheckpointVerified, supervisor.CheckpointCommitted} {
 			if !job.Reached(checkpoint) {
@@ -243,11 +240,16 @@ func TestManagedLifecycleOnDocker(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		setupDocument, err := h.secrets.Read(secrets.SetupCode)
+		if err != nil {
+			t.Fatal(err)
+		}
 		policy := deployment.DefaultPolicy()
 		policy.Repositories[deployment.ServiceServer] = deployment.Repository(serverImage)
 		project, err := deployment.Render(ctx, h.desired, deployment.Secrets{
 			PostgresPassword:       strings.TrimSpace(string(password)),
 			PresentationNetworkKey: strings.TrimSpace(string(key)),
+			SetupCode:              setupDocument,
 		}, policy, t.TempDir())
 		if err != nil {
 			t.Fatal(err)
@@ -315,7 +317,7 @@ func TestManagedLifecycleOnDocker(t *testing.T) {
 
 	t.Run("offline backup restores the original installation and Player credential", func(t *testing.T) {
 		origin := fmt.Sprintf("http://127.0.0.1:%d", h.desired.Network.RecoveryPort)
-		owner := newStudio(t, origin, h.setupCode, nil)
+		owner := newStudio(t, origin, h.issueSetupCode(t), nil)
 		identity, _ := getJSON(t, http.DefaultClient, origin+"/api/v1/system/identity")["installationId"].(string)
 		if identity == "" {
 			t.Fatal("no installation identity")
@@ -421,13 +423,8 @@ func newHarness(t *testing.T, ctx context.Context, docker *client.Client, server
 			t.Fatal(err)
 		}
 	}
-	code, setupDocument, err := setupcode.Issue(time.Now())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := secretStore.Put(secrets.SetupCode, setupDocument); err != nil {
-		t.Fatal(err)
-	}
+	// Phase 1 stored the deployment and these secrets before setup codes
+	// existed. The first reconcile must fill in the missing document.
 	suffix := make([]byte, 4)
 	_, _ = rand.Read(suffix)
 	port := freePort(t)
@@ -461,7 +458,22 @@ func newHarness(t *testing.T, ctx context.Context, docker *client.Client, server
 		secretStore.Close()
 		engine.Close()
 	})
-	return &harness{t: t, ctx: ctx, docker: docker, engine: engine, store: store, supervisor: service, manager: manager, desired: desired, secrets: secretStore, setupCode: code, root: root}
+	return &harness{t: t, ctx: ctx, docker: docker, engine: engine, store: store, supervisor: service, manager: manager, desired: desired, secrets: secretStore, root: root}
+}
+
+// issueSetupCode returns a new first-run code. The harness never sees the
+// code the first reconcile stored, so it issues one the way an
+// administrator recovers a lost code, and waits for the Server to restart.
+func (h *harness) issueSetupCode(t *testing.T) string {
+	t.Helper()
+	var code string
+	h.run(t, func() (state.Job, error) {
+		issued, err := h.supervisor.IssueSetupCode(h.ctx, "integration")
+		code = issued.Code
+		return issued.Job, err
+	})
+	waitReady(t, h.ctx, h)
+	return code
 }
 
 func (h *harness) run(t *testing.T, start func() (state.Job, error)) state.Job {

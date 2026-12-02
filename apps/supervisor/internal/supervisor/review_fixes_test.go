@@ -4,19 +4,19 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
-	"encoding/base64"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/tilecast/tilecast/apps/supervisor/internal/deployment"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/release"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/restic"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/secrets"
@@ -225,72 +225,76 @@ func offsiteFixture(t *testing.T) (*supervisortest.Fixture, string) {
 	return fixture, root
 }
 
-func TestConfigureOffsiteKeepsNoRecoveryRecordAfterCommit(t *testing.T) {
-	fixture, root := offsiteFixture(t)
-	job, err := fixture.Supervisor.ConfigureOffsite(supervisor.Local("test"), offsiteChange(root, "a long repository password"))
+// A staged off-site snapshot is copied under its partial name and becomes
+// an archive only after the Server verified it. A copy that does not verify
+// leaves the local archive of the same name unchanged; one that verifies is
+// registered, so Studio can restore it without a second verification.
+func TestStagedSnapshotIsFinalizedAndRegisteredOnlyAfterVerification(t *testing.T) {
+	const archive = "tilecast-backup-20261201T000000Z.tar"
+	h := newUpdateHarness(t)
+	installed := supervisortest.Desired().Images.Server
+	build := h.maint.Builds[installed]
+	build.Features = append(build.Features, deployment.FeatureArchiveFinalize)
+	h.maint.Builds[installed] = build
+	repository := supervisortest.NewRestic()
+	h.Supervisor.SetRestic(repository)
+	root := t.TempDir()
+	if _, err := h.Supervisor.ApproveRoot(root); err != nil {
+		t.Skipf("the test directory cannot be an approved root: %v", err)
+	}
+	job, err := h.Supervisor.ConfigureOffsite(supervisor.Local("test"), offsiteChange(root, "a long repository password"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if job = fixture.WaitJob(t, job.ID); job.Status != state.JobSucceeded {
-		t.Fatalf("job = %+v", job.Error)
+	if job = h.WaitJob(t, job.ID); job.Status != state.JobSucceeded {
+		t.Fatalf("configure = %+v", job.Error)
 	}
-	if fixture.Secrets.Exists(secrets.OffsiteRollback) {
-		t.Fatal("a committed change left its recovery record")
+	h.maint.Volume[archive] = []byte("archive schema=100")
+	if job, err = h.Supervisor.Replicate(supervisor.Local("test"), archive); err != nil {
+		t.Fatal(err)
 	}
-	if value, err := fixture.Secrets.Read(secrets.ResticPassword); err != nil || string(value) != "a long repository password" {
-		t.Fatalf("password = %q, %v", value, err)
+	if job = h.WaitJob(t, job.ID); job.Status != state.JobSucceeded {
+		t.Fatalf("replicate = %+v", job.Error)
 	}
-}
+	snapshots, err := h.Supervisor.OffsiteSnapshots(context.Background())
+	if err != nil || len(snapshots) != 1 {
+		t.Fatalf("snapshots = %+v, %v", snapshots, err)
+	}
+	stage := func() state.Job {
+		t.Helper()
+		job, err := h.Supervisor.StageSnapshot(supervisor.Local("test"), snapshots[0].ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return h.WaitJob(t, job.ID)
+	}
 
-// A crash after the credentials changed and before the destination was
-// stored must give the old repository its old password back at startup.
-func TestRecoverSettingsRestoresOffsiteCredentialsOfAnUncommittedChange(t *testing.T) {
-	fixture := supervisortest.New(t)
-	if err := fixture.Secrets.Put(secrets.ResticPassword, []byte("the new password, never committed")); err != nil {
-		t.Fatal(err)
+	// The off-site copy is corrupt: the local archive stays as it was.
+	h.maint.Volume[archive] = []byte("the local archive")
+	repository.Replace(snapshots[0].ID, []byte("corrupt schema=100"))
+	if job := stage(); job.Status != state.JobFailed || job.Error == nil || job.Error.Code != "archive_corrupt" {
+		t.Fatalf("stage of a corrupt copy = %+v, %+v", job.Status, job.Error)
 	}
-	at := time.Now().UTC()
-	record, _ := json.Marshal(map[string]any{
-		"configuredAt": at,
-		"previous":     map[string]any{secrets.ResticPassword: base64.StdEncoding.EncodeToString([]byte("the old password, still valid")), secrets.ResticS3: nil},
-	})
-	if err := fixture.Secrets.Put(secrets.OffsiteRollback, record); err != nil {
-		t.Fatal(err)
+	if got := string(h.maint.Volume[archive]); got != "the local archive" {
+		t.Fatalf("the local archive changed to %q", got)
 	}
-	if err := fixture.Supervisor.RecoverSettings(); err != nil {
-		t.Fatal(err)
+	if len(h.maint.Registered) != 0 {
+		t.Fatalf("a corrupt copy was registered: %v", h.maint.Registered)
 	}
-	if value, err := fixture.Secrets.Read(secrets.ResticPassword); err != nil || string(value) != "the old password, still valid" {
-		t.Fatalf("password = %q, %v", value, err)
-	}
-	if fixture.Secrets.Exists(secrets.OffsiteRollback) {
-		t.Fatal("the recovery record remained")
-	}
-}
 
-// A crash after the new destination was stored only needs the record
-// removed: the new credentials are the committed ones.
-func TestRecoverSettingsKeepsCommittedOffsiteCredentials(t *testing.T) {
-	fixture := supervisortest.New(t)
-	if err := fixture.Secrets.Put(secrets.ResticPassword, []byte("the new committed password")); err != nil {
-		t.Fatal(err)
+	repository.Replace(snapshots[0].ID, []byte("archive schema=100"))
+	if job := stage(); job.Status != state.JobSucceeded {
+		t.Fatalf("stage = %+v", job.Error)
 	}
-	at := time.Now().UTC()
-	config := supervisor.OffsiteConfig{Destination: restic.Destination{Type: restic.BackendLocal, Local: &restic.Local{Root: t.TempDir(), Directory: "repo"}}, ConfiguredAt: at}
-	if err := fixture.Store.PutRecord(state.RecordBackupDestination, config); err != nil {
-		t.Fatal(err)
+	if got := string(h.maint.Volume[archive]); got != "archive schema=100" {
+		t.Fatalf("staged archive = %q", got)
 	}
-	record, _ := json.Marshal(map[string]any{"configuredAt": at, "previous": map[string]any{secrets.ResticPassword: base64.StdEncoding.EncodeToString([]byte("an older password"))}})
-	if err := fixture.Secrets.Put(secrets.OffsiteRollback, record); err != nil {
-		t.Fatal(err)
+	if !slices.Equal(h.maint.Registered, []string{archive}) {
+		t.Fatalf("registered = %v", h.maint.Registered)
 	}
-	if err := fixture.Supervisor.RecoverSettings(); err != nil {
-		t.Fatal(err)
-	}
-	if value, _ := fixture.Secrets.Read(secrets.ResticPassword); string(value) != "the new committed password" {
-		t.Fatalf("password = %q", value)
-	}
-	if fixture.Secrets.Exists(secrets.OffsiteRollback) {
-		t.Fatal("the recovery record remained")
+	for name := range h.maint.Volume {
+		if strings.HasSuffix(name, deployment.PartialSuffix) {
+			t.Fatalf("a partial archive was left in the volume: %s", name)
+		}
 	}
 }

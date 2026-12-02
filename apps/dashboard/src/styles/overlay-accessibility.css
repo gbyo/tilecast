@@ -1,0 +1,40 @@
+/* A software keyboard may reduce the visual viewport without changing dvh.
+   Center dialogs in the visible area and limit their height so Base UI's
+   existing scroll regions, including the footer actions, remain reachable.
+   Do not change the normal (or pinch-zoomed) desktop/mobile geometry. */
+html[data-visual-viewport-constrained="true"]
+  :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
+  top: calc(var(--studio-visible-top) + var(--studio-visible-height) / 2);
+  max-height: max(0px, calc(var(--studio-visible-height) - 2rem));
+}
+
+/* The Studio preference already shortens animations globally. Honor the OS
+   preference for overlay entry/exit as well, without changing the duration
+   of unrelated infinite animations such as loading indicators. */
+@media (prefers-reduced-motion: reduce) {
+  :is(
+    [data-slot="dialog-overlay"],
+    [data-slot="dialog-content"],
+    [data-slot="alert-dialog-overlay"],
+    [data-slot="alert-dialog-content"],
+    [data-slot="sheet-overlay"],
+    [data-slot="sheet-content"],
+    [data-slot="drawer-overlay"],
+    [data-slot="drawer-popup"],
+    [data-slot="drawer-content"],
+    [data-slot="dropdown-menu-content"],
+    [data-slot="dropdown-menu-sub-content"],
+    [data-slot="context-menu-content"],
+    [data-slot="context-menu-sub-content"],
+    [data-slot="menubar-content"],
+    [data-slot="menubar-sub-content"],
+    [data-slot="popover-content"],
+    [data-slot="select-content"],
+    [data-slot="combobox-content"],
+    [data-slot="tooltip-content"],
+    [data-slot="hover-card-content"]
+  ) {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -67,12 +67,13 @@ func (s *LinkServer) planNetwork(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
 		return
 	}
-	if !s.allow(w, "network-plan") {
+	reservation := s.allow(w, "network-plan")
+	if reservation == nil {
 		return
 	}
 	plan, err := s.supervisor.PlanNetwork(r.Context(), body.change())
 	if err != nil {
-		s.refund(w, "network-plan")
+		s.limiter.refund(reservation)
 		s.writeNetworkError(w, err)
 		return
 	}
@@ -89,12 +90,13 @@ func (s *LinkServer) changeNetwork(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
 		return
 	}
-	if !s.allow(w, "network-change") {
+	reservation := s.allow(w, "network-change")
+	if reservation == nil {
 		return
 	}
 	job, err := s.supervisor.ChangeNetwork(supervisor.Origin{Requester: supervisor.RequesterServer, Actor: actor}, body.change())
 	if err != nil {
-		s.refund(w, "network-change")
+		s.limiter.refund(reservation)
 		s.writeNetworkError(w, err)
 		return
 	}
@@ -132,11 +134,12 @@ func (s *LinkServer) cancelNetwork(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_request", "id and a valid actor are required.")
 		return
 	}
-	if !s.allow(w, "network-cancel") {
+	reservation := s.allow(w, "network-cancel")
+	if reservation == nil {
 		return
 	}
 	if err := s.supervisor.CancelNetwork(body.ID); err != nil {
-		s.refund(w, "network-cancel")
+		s.limiter.refund(reservation)
 		s.writeNetworkError(w, err)
 		return
 	}

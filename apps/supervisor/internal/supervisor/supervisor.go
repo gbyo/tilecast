@@ -13,7 +13,6 @@ import (
 	"log/slog"
 	"net/http"
 	"net/netip"
-	"os"
 	"slices"
 	"strings"
 	"sync"
@@ -179,17 +178,11 @@ func (s *Supervisor) project(ctx context.Context, generation state.Generation) (
 	if err != nil {
 		return nil, err
 	}
-	// Installations from before the setup code, and a restart that ran
-	// without init, have no document. Create an unused one; the Server
-	// ignores it once an Owner exists. Put never replaces an existing one.
-	if !s.secrets.Exists(secrets.SetupCode) {
-		_, document, err := setupcode.Issue(time.Now())
-		if err != nil {
-			return nil, err
-		}
-		if err := s.secrets.Put(secrets.SetupCode, document); err != nil && !errors.Is(err, os.ErrExist) {
-			return nil, err
-		}
+	// Earlier deployments have no setup code document. Keep setup gated
+	// without publishing the plaintext. A local administrator can issue
+	// a usable code if setup is still open.
+	if _, err := setupcode.Ensure(s.secrets, time.Now()); err != nil {
+		return nil, err
 	}
 	setupCode, err := s.secrets.Read(secrets.SetupCode)
 	if err != nil {

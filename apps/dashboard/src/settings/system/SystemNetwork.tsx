@@ -213,30 +213,28 @@ function useNetworkEditing(
 ) {
   const [params, setParams] = useSearchParams();
   const [editing, setEditing] = useState(false);
-  const transaction = view?.transaction;
+  // Onboarding links here with ?setup=1 to open the guided setup.
+  const requested =
+    params.get("setup") === "1" && isOwner && !!view && !view.transaction;
+  if (requested && !editing) setEditing(true);
   useEffect(() => {
-    // Onboarding links here with ?setup=1 to open the guided setup.
-    if (params.get("setup") === "1" && isOwner && view && !transaction) {
-      setEditing(true);
-      const next = new URLSearchParams(params);
-      next.delete("setup");
-      setParams(next, { replace: true });
-    }
-  }, [params, setParams, isOwner, view, transaction]);
+    if (!requested) return;
+    const next = new URLSearchParams(params);
+    next.delete("setup");
+    setParams(next, { replace: true });
+  }, [requested, params, setParams]);
   return [editing, setEditing] as const;
 }
 
 function useProposedAddress(lastResult: ManagedNetworkTransaction | undefined) {
   const [proposed, setProposed] = useState<ProposedAddress>();
-  useEffect(() => {
-    if (
-      proposed &&
-      lastResult?.candidateOrigin === proposed.origin &&
-      lastResult.id !== proposed.lastResultId
-    ) {
-      setProposed(undefined);
-    }
-  }, [proposed, lastResult]);
+  // A newer result for the proposed address replaces the proposal.
+  if (
+    proposed &&
+    lastResult?.candidateOrigin === proposed.origin &&
+    lastResult.id !== proposed.lastResultId
+  )
+    setProposed(undefined);
   return [proposed, setProposed] as const;
 }
 

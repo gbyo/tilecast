@@ -249,8 +249,9 @@ that finds nothing is tried again for a short time. A draft that shows an
 A reused platform is not rebuilt and not signed again. Its bytes stay as they
 are. An asset uploaded by an interrupted run is replaced only in a draft. The
 Server image resumes from the digest in the draft inventory, or from a version
-tag that an interrupted run published for the same commit. A version tag from
-any other commit stops the release. A version tag is immutable.
+tag that an interrupted run published for the same commit. In both cases the
+existing build attestation must verify for the digest and commit. A version
+tag is immutable.
 
 Dispatch with `publish` off to build and verify the draft without publishing.
 A later run with `publish` on resumes from that draft.
@@ -315,9 +316,14 @@ resumed by its tag. One that was inherited is planned again.
 `actions/attest-build-provenance` and `push-to-registry`. The attestation is
 an OCI referrer of the digest in GHCR. Tilecast Managed installs a Server
 image only when this attestation verifies: the certificate must name
-`server-release.yml` on `main`, called by `release.yml`. A resumed build
-attests the same digest again, which is harmless. Development images from
-`server-image.yml` are not attested.
+`server-release.yml` on `main`, called by `release.yml`. The workflow signs
+only the digest that its build step produces in the current job. It checks
+that the version tag points to that digest before it signs. If a run stops
+after it pushes the image and before the attestation becomes available, a
+resume stops at verification. Investigate the unpublished tag and its
+provenance before dispatching another run. If the tag cannot be verified,
+choose a new version. Development images from `server-image.yml` are not
+attested.
 
 ## Tilecast Managed packages
 

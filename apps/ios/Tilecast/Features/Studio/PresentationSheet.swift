@@ -25,6 +25,7 @@ struct PresentationSheet: View {
     @State private var last: NativePresentation
     @State private var showingDownloadNotice = false
     @Environment(\.openURL) private var openURL
+    @Environment(StudioHost.self) private var host
 
     init(coordinator: PresentationCoordinator, presentation: NativePresentation) {
         self.coordinator = coordinator
@@ -69,6 +70,7 @@ struct PresentationSheet: View {
         }
         .onChange(of: coordinator.pendingEvents, initial: true) { perform(coordinator.takeEvents()) }
         .nativeAlert(from: coordinator.alerts, for: .presentation)
+        .mediaIntake(host.mediaIntake, context: .presentation)
         .alert("Downloads Aren’t Available Yet", isPresented: $showingDownloadNotice) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -120,9 +122,15 @@ struct PresentationSheet: View {
                     Button {
                         coordinator.perform(actionID: action.id)
                     } label: {
-                        ToolbarIcon(image: NavigationIcon.imageName(for: action.icon))
+                        if action.isBusy {
+                            ProgressView().accessibilityHidden(true)
+                        } else {
+                            ToolbarIcon(image: NavigationIcon.imageName(for: action.icon))
+                        }
                     }
+                    .disabled(action.isDisabled || action.isBusy)
                     .accessibilityLabel(Text(verbatim: action.label))
+                    .accessibilityValue(action.isBusy ? Text("Loading…") : Text(verbatim: ""))
                     .accessibilityIdentifier("presentation.action.\(action.id)")
                 }
                 if !header.menu.isEmpty { menu(header) }
@@ -146,6 +154,7 @@ struct PresentationSheet: View {
             Button(role: .close) { coordinator.dismiss(presentationID: presentationID) }
                 .accessibilityLabel(header?.navigationLabel.map { Text(verbatim: $0) } ?? Text("Close"))
                 .accessibilityIdentifier("presentation.close")
+                .disabled(presentation?.isDismissible == false && coordinator.contentState == .ready)
         }
     }
 
@@ -165,7 +174,7 @@ struct PresentationSheet: View {
                         Text(verbatim: item.label)
                     }
                 }
-                .disabled(item.isDisabled)
+                .disabled(item.isDisabled || item.isBusy)
             }
         } label: {
             ToolbarIcon(image: AppIcon.more)

@@ -4,6 +4,7 @@ import { Link, Navigate, useNavigate } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleCheck, PartyPopper, RefreshCw } from "lucide-react";
 import { api } from "../api/client";
+import type { InstallationStatus } from "../api/domains/installation";
 import { useAuth } from "../auth/AuthProvider";
 import { useCapabilities } from "../auth/capabilities";
 import { Brand } from "../components/Brand";
@@ -18,7 +19,7 @@ import {
   StatusText,
   type Tone,
 } from "../settings/system/shared";
-import { clearSetupDraft } from "./ManagedSetupFlow";
+import { clearSetupDraft } from "./setupDraft";
 import {
   clearPendingOrganizationTimezone,
   pendingOrganizationTimezone,
@@ -300,64 +301,111 @@ const tones: Record<CheckState, Tone> = {
   skip: "neutral",
 };
 
+type CheckRowData = {
+  id: string;
+  label: string;
+  state: CheckState;
+  detail?: string;
+};
+
+// A check without a status is pending, or skipped once the status failed.
+function unknownState(failed: boolean): CheckState {
+  return failed ? "skip" : "pending";
+}
+
+function localCheckState(
+  status: InstallationStatus | undefined,
+  failed: boolean,
+  id: "database" | "media",
+): CheckState {
+  const check = status?.checks.find((item) => item.id === id);
+  if (!check) return unknownState(failed);
+  if (check.status === "pass" || check.status === "skip") return check.status;
+  return "fail";
+}
+
+function supervisorCheckState(
+  status: InstallationStatus | undefined,
+  failed: boolean,
+): CheckState {
+  if (!status) return unknownState(failed);
+  return status.connection?.state === "connected" ? "pass" : "fail";
+}
+
+function releaseCheckState(
+  status: InstallationStatus | undefined,
+  failed: boolean,
+): CheckState {
+  if (!status) return unknownState(failed);
+  if (status.release.verification === "verified") return "pass";
+  if (status.release.verification === "unknown") return "skip";
+  return "warn";
+}
+
+function serverCheckState(
+  status: InstallationStatus | undefined,
+  failed: boolean,
+): CheckState {
+  if (failed) return "fail";
+  return status ? "pass" : "pending";
+}
+
+function CheckRow({ row }: { row: CheckRowData }) {
+  const { t } = useTranslation("system");
+  return (
+    <li className="grid grid-cols-[1fr_auto] items-start gap-4 py-3 text-sm">
+      <span className="grid gap-0.5">
+        <span className="font-medium">{row.label}</span>
+        {row.detail ? (
+          <span className="text-xs text-muted-foreground">{row.detail}</span>
+        ) : null}
+      </span>
+      {row.state === "pending" ? (
+        <span className="flex items-center gap-2 text-muted-foreground">
+          <Spinner aria-hidden="true" />
+          {t("onboarding.check.pending")}
+        </span>
+      ) : (
+        <StatusText tone={tones[row.state]} className="whitespace-nowrap">
+          {row.state === "warn"
+            ? t("release.unverified")
+            : t(`onboarding.check.${row.state}`)}
+        </StatusText>
+      )}
+    </li>
+  );
+}
+
 function SystemCheck({ onContinue }: { onContinue: () => void }) {
   const { t } = useTranslation("system");
   const query = useQuery(installationQueries.status());
   const status = query.data;
-  const local = (id: "database" | "media"): CheckState => {
-    const check = status?.checks.find((item) => item.id === id);
-    return !check
-      ? query.error
-        ? "skip"
-        : "pending"
-      : check.status === "pass"
-        ? "pass"
-        : check.status === "skip"
-          ? "skip"
-          : "fail";
-  };
-  const supervisor: CheckState = !status
-    ? query.error
-      ? "skip"
-      : "pending"
-    : status.connection?.state === "connected"
-      ? "pass"
-      : "fail";
-  const release: CheckState = !status
-    ? query.error
-      ? "skip"
-      : "pending"
-    : status.release.verification === "verified"
-      ? "pass"
-      : status.release.verification === "unknown"
-        ? "skip"
-        : "warn";
-  const rows: {
-    id: string;
-    label: string;
-    state: CheckState;
-    detail?: string;
-  }[] = [
+  const failed = Boolean(query.error);
+  const rows: CheckRowData[] = [
     {
       id: "server",
       label: t("onboarding.check.server"),
-      state: query.error ? "fail" : status ? "pass" : "pending",
+      state: serverCheckState(status, failed),
     },
     {
       id: "database",
       label: t("onboarding.check.database"),
-      state: local("database"),
+      state: localCheckState(status, failed, "database"),
     },
-    { id: "media", label: t("onboarding.check.media"), state: local("media") },
+    {
+      id: "media",
+      label: t("onboarding.check.media"),
+      state: localCheckState(status, failed, "media"),
+    },
     {
       id: "supervisor",
       label: t("onboarding.check.supervisor"),
-      state: supervisor,
+      state: supervisorCheckState(status, failed),
     },
     {
       id: "release",
       label: t("onboarding.check.release"),
-      state: release,
+      state: releaseCheckState(status, failed),
       detail:
         status?.release.verification === "unverified"
           ? t("release.unverifiedHint")
@@ -365,7 +413,7 @@ function SystemCheck({ onContinue }: { onContinue: () => void }) {
     },
   ];
   const problems =
-    Boolean(query.error) ||
+    failed ||
     rows.some((row) => row.state === "fail") ||
     (status?.issues.length ?? 0) > 0;
   return (
@@ -376,31 +424,7 @@ function SystemCheck({ onContinue }: { onContinue: () => void }) {
         aria-busy={query.isFetching}
       >
         {rows.map((row) => (
-          <li
-            key={row.id}
-            className="grid grid-cols-[1fr_auto] items-start gap-4 py-3 text-sm"
-          >
-            <span className="grid gap-0.5">
-              <span className="font-medium">{row.label}</span>
-              {row.detail ? (
-                <span className="text-xs text-muted-foreground">
-                  {row.detail}
-                </span>
-              ) : null}
-            </span>
-            {row.state === "pending" ? (
-              <span className="flex items-center gap-2 text-muted-foreground">
-                <Spinner aria-hidden="true" />
-                {t("onboarding.check.pending")}
-              </span>
-            ) : (
-              <StatusText tone={tones[row.state]} className="whitespace-nowrap">
-                {row.state === "warn"
-                  ? t("release.unverified")
-                  : t(`onboarding.check.${row.state}`)}
-              </StatusText>
-            )}
-          </li>
+          <CheckRow key={row.id} row={row} />
         ))}
       </ul>
       {status?.deployment?.publicUrl ? (
@@ -519,20 +543,16 @@ function Finish({
 }) {
   const { t } = useTranslation("system");
   const navigate = useNavigate();
-  const finish = useMutation({
-    mutationFn: async (target: string) => {
-      if (!(await complete())) return undefined;
-      try {
-        sessionStorage.removeItem(STEP_KEY);
-      } catch {
-        // Nothing stored.
-      }
-      return target;
-    },
-    onSuccess: (target) => {
-      if (target) void navigate(target);
-    },
-  });
+  // complete() writes the organization settings cache itself.
+  const finish = async (target: string) => {
+    if (!(await complete())) return;
+    try {
+      sessionStorage.removeItem(STEP_KEY);
+    } catch {
+      // Nothing stored.
+    }
+    await navigate(target);
+  };
   return (
     <div className="grid gap-5">
       <div className="flex items-center gap-3 rounded-xl bg-muted/40 p-4">
@@ -552,15 +572,11 @@ function Finish({
           <Button
             variant="secondary"
             disabled={saving}
-            onClick={() => finish.mutate("/settings/system")}
+            onClick={() => void finish("/settings/system")}
           >
             {t("onboarding.finish.settings")}
           </Button>
-          <Button
-            disabled={saving}
-            onClick={() => finish.mutate("/")}
-            autoFocus
-          >
+          <Button disabled={saving} onClick={() => void finish("/")} autoFocus>
             {t("onboarding.finish.open")}
           </Button>
         </div>

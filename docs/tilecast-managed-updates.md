@@ -114,6 +114,11 @@ and enable automatic copies if necessary. Copy a verified archive to test
 the destination. A same-disk warning means the copy does not protect against
 disk failure.
 
+A destination change keeps the previous credentials in the root-only
+recovery record `offsite_transaction` until the new destination is stored.
+If the Supervisor stops before that point, the next start restores the
+previous credentials. The previous destination continues to operate.
+
 Use these commands to examine and check the repository:
 
 ```sh
@@ -143,10 +148,10 @@ image lists the `archive-finalize` maintenance feature, the Server runs
 `backup verify --finalize --register` on the copy. The command renames the
 copy to the archive name only after every checksum passes, and adds the
 archive to the catalog as verified. An interrupted copy thus never replaces
-an archive. The Supervisor uses the same rename for an uploaded recovery
-archive and for the protected copy of an update recovery point, without
-`--register`. A Server image without the feature receives the archive name
-and a separate verification, as in earlier releases.
+an archive. The Supervisor uses the same rename for the protected copy of
+an update recovery point, without `--register`. A Server image without the
+feature receives the archive name and a separate verification, as in
+earlier releases.
 
 The off-site repository also contains encrypted recovery material with
 deployment settings and the Presentation Network key. Keep this repository

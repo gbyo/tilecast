@@ -106,7 +106,13 @@ jobs:
             docker buildx imagetools inspect "$image@$RECORDED_DIGEST" >/dev/null
             digest="$RECORDED_DIGEST"
             echo "Resuming with the recorded image $digest."
-          elif raw="$(docker buildx imagetools inspect --raw "$image:$RELEASE_VERSION" 2>/dev/null)"; then
+          elif manifest="$(docker buildx imagetools inspect "$image:$RELEASE_VERSION" --format '{{json .Manifest}}' 2>/dev/null)"; then
+            digest="$(printf '%s' "$manifest" | jq -er .digest)"
+            if ! [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+              echo "The version tag has an invalid digest." >&2
+              exit 1
+            fi
+            raw="$(docker buildx imagetools inspect --raw "$image@$digest")"
             revision="$(printf '%s' "$raw" | jq -r '.annotations["org.opencontainers.image.revision"] // ""')"
             published="$(printf '%s' "$raw" | jq -r '.annotations["org.opencontainers.image.version"] // ""')"
             if [ "$revision" != "$GITHUB_SHA" ] || [ "$published" != "$RELEASE_VERSION" ]; then
@@ -114,8 +120,7 @@ jobs:
               echo "A version tag is immutable. Delete that package version or choose a new version." >&2
               exit 1
             fi
-            digest="$(docker buildx imagetools inspect "$image:$RELEASE_VERSION" --format '{{json .Manifest}}' | jq -er .digest)"
-            echo "Adopting the image an interrupted run published for this commit: $digest."
+            echo "Found an existing image to verify: $digest."
           fi
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
 

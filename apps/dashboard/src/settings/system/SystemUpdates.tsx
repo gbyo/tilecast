@@ -56,7 +56,7 @@ import {
 import { Input } from "../../components/ui/input";
 import { RadioGroup, RadioGroupItem } from "../../components/ui/radio-group";
 import { Switch } from "../../components/ui/switch";
-import { WatchedJob } from "./MaintenanceJob";
+import { DismissibleJob, WatchedJob } from "./MaintenanceJob";
 import {
   ConnectionNotice,
   FactList,
@@ -180,25 +180,17 @@ function ServerUpdate({
   owner: boolean;
 }) {
   const { t } = useTranslation("system");
-  const locale = useFormatLocale();
-  const auth = useAuth();
-  const client = useQueryClient();
   const [reviewing, setReviewing] = useState(false);
   const operation = useMaintenanceOperation(
     (input: { version: string; password: string }, csrf: string) =>
       installManagedUpdate(input, csrf),
     "server-update",
   );
-  const check = useMutation({
-    mutationFn: () => checkManagedUpdates(auth.status?.csrfToken ?? ""),
-    retry: false,
-    onSuccess: () =>
-      client.invalidateQueries({ queryKey: installationKeys.updates }),
-  });
+  const check = useUpdateCheck();
   const last = view.check;
-  const available = last?.available;
-  const offered =
-    available && available.assessment.newer ? available : undefined;
+  const offered = last?.available?.assessment.newer
+    ? last.available
+    : undefined;
   const busy = Boolean(view.pending) || Boolean(operation.jobId);
   return (
     <SystemSection
@@ -206,61 +198,21 @@ function ServerUpdate({
       description={t("updates.serverHint")}
       action={
         owner ? (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => check.mutate()}
-            disabled={check.isPending || !view.configured}
-          >
-            <RefreshCw
-              aria-hidden="true"
-              className={check.isPending ? "motion-safe:animate-spin" : ""}
-            />
-            {check.isPending ? t("updates.checking") : t("updates.check")}
-          </Button>
+          <CheckUpdatesButton check={check} disabled={!view.configured} />
         ) : undefined
       }
     >
       <div className="grid gap-4">
-        {!view.configured ? (
-          <Alert>
-            <AlertDescription>{t("updates.notConfigured")}</AlertDescription>
-          </Alert>
-        ) : null}
-        <p className="text-sm text-muted-foreground">
-          {last
-            ? t("updates.lastChecked", {
-                time: formatDateTime(last.checkedAt, locale),
-              })
-            : t("updates.neverChecked")}
-        </p>
-        {check.error ? (
-          <Alert variant="destructive">
-            <AlertDescription>{apiErrorMessage(check.error)}</AlertDescription>
-          </Alert>
-        ) : null}
-        {last?.error ? (
-          <Alert variant="destructive">
-            <AlertTitle>{t("updates.checkFailed")}</AlertTitle>
-            <AlertDescription>
-              {t(`updates.releaseErrors.${releaseError(last.error.code)}`)}
-            </AlertDescription>
-          </Alert>
-        ) : null}
+        <UpdateCheckStatus view={view} checkError={check.error} />
         {view.pending ? <PendingUpdate view={view} owner={owner} /> : null}
         {operation.jobId ? (
-          <div className="grid gap-3 rounded-lg border p-4">
+          <DismissibleJob
+            id={operation.jobId}
+            onDismiss={operation.dismiss}
+            className="grid gap-3 rounded-lg border p-4"
+          >
             <UpdateProgress jobId={operation.jobId} />
-            <WatchedJob id={operation.jobId} />
-            <Button
-              variant="ghost"
-              size="sm"
-              className="w-fit"
-              onClick={operation.dismiss}
-            >
-              {t("updates.dismiss")}
-            </Button>
-          </div>
+          </DismissibleJob>
         ) : null}
         {!busy && offered ? (
           <AvailableRelease
@@ -290,6 +242,83 @@ function ServerUpdate({
         />
       ) : null}
     </SystemSection>
+  );
+}
+
+function useUpdateCheck() {
+  const auth = useAuth();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => checkManagedUpdates(auth.status?.csrfToken ?? ""),
+    retry: false,
+    onSuccess: () =>
+      client.invalidateQueries({ queryKey: installationKeys.updates }),
+  });
+}
+
+function CheckUpdatesButton({
+  check,
+  disabled,
+}: {
+  check: ReturnType<typeof useUpdateCheck>;
+  disabled: boolean;
+}) {
+  const { t } = useTranslation("system");
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={() => check.mutate()}
+      disabled={check.isPending || disabled}
+    >
+      <RefreshCw
+        aria-hidden="true"
+        className={check.isPending ? "motion-safe:animate-spin" : ""}
+      />
+      {check.isPending ? t("updates.checking") : t("updates.check")}
+    </Button>
+  );
+}
+
+/** When releases were last checked, and why a check failed. */
+function UpdateCheckStatus({
+  view,
+  checkError,
+}: {
+  view: ManagedUpdatesView;
+  checkError: Error | null;
+}) {
+  const { t } = useTranslation("system");
+  const locale = useFormatLocale();
+  const last = view.check;
+  return (
+    <>
+      {!view.configured ? (
+        <Alert>
+          <AlertDescription>{t("updates.notConfigured")}</AlertDescription>
+        </Alert>
+      ) : null}
+      <p className="text-sm text-muted-foreground">
+        {last
+          ? t("updates.lastChecked", {
+              time: formatDateTime(last.checkedAt, locale),
+            })
+          : t("updates.neverChecked")}
+      </p>
+      {checkError ? (
+        <Alert variant="destructive">
+          <AlertDescription>{apiErrorMessage(checkError)}</AlertDescription>
+        </Alert>
+      ) : null}
+      {last?.error ? (
+        <Alert variant="destructive">
+          <AlertTitle>{t("updates.checkFailed")}</AlertTitle>
+          <AlertDescription>
+            {t(`updates.releaseErrors.${releaseError(last.error.code)}`)}
+          </AlertDescription>
+        </Alert>
+      ) : null}
+    </>
   );
 }
 
@@ -958,18 +987,16 @@ function SupervisorUpdate({
   owner: boolean;
 }) {
   const { t } = useTranslation("system");
-  const locale = useFormatLocale();
   const supervisor = view.supervisor;
   const operation = useMaintenanceOperation(
     (input: { version: string; password: string }, csrf: string) =>
       updateManagedSupervisor(input, csrf),
     "supervisor-update",
   );
-  const [password, setPassword] = useState("");
   const available = supervisor.available?.newer
     ? supervisor.available
     : undefined;
-  const last = supervisor.last;
+  const installable = available && !supervisor.pending && !operation.jobId;
   return (
     <SystemSection
       title={t("updates.supervisor.title")}
@@ -993,72 +1020,24 @@ function SupervisorUpdate({
             {t("updates.supervisor.pending")}
           </StatusText>
         ) : null}
-        {last ? (
-          <p className="text-sm text-muted-foreground">
-            {last.result === "succeeded"
-              ? t("updates.supervisor.lastSucceeded", {
-                  version: last.to,
-                  time: formatDateTime(last.finishedAt, locale),
-                })
-              : last.result === "rolled-back"
-                ? t("updates.supervisor.lastRolledBack", {
-                    version: last.to,
-                    time: formatDateTime(last.finishedAt, locale),
-                  })
-                : t("updates.supervisor.lastFailed", {
-                    version: last.to,
-                    time: formatDateTime(last.finishedAt, locale),
-                  })}
-          </p>
+        {supervisor.last ? (
+          <LastSupervisorUpdate last={supervisor.last} />
         ) : null}
         {supervisor.development ? (
           <p className="text-sm text-muted-foreground">
             {t("updates.supervisor.development")}
           </p>
         ) : null}
-        {available && !supervisor.pending && !operation.jobId ? (
-          owner ? (
-            <form
-              className="grid max-w-md gap-3 rounded-lg border p-4"
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (password)
-                  operation.run({ version: available.version, password });
-              }}
-            >
-              <p className="font-medium">
-                {t("updates.supervisor.available", {
-                  version: available.version,
-                  size: formatBytes(available.sizeBytes, locale),
-                })}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {t("updates.supervisor.explain")}
-              </p>
-              <Field>
-                <FieldLabel htmlFor="supervisor-password">
-                  {t("updates.password")}
-                </FieldLabel>
-                <Input
-                  id="supervisor-password"
-                  type="password"
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                />
-              </Field>
-              <Button
-                type="submit"
-                className="w-fit"
-                disabled={!password || operation.pending}
-              >
-                {t("updates.supervisor.install")}
-              </Button>
-            </form>
-          ) : (
-            <OwnerOnly />
-          )
+        {installable && owner ? (
+          <SupervisorInstallForm
+            available={available}
+            pending={operation.pending}
+            onInstall={(password) =>
+              operation.run({ version: available.version, password })
+            }
+          />
         ) : null}
+        {installable && !owner ? <OwnerOnly /> : null}
         {operation.error ? (
           <Alert variant="destructive">
             <AlertDescription>
@@ -1067,19 +1046,85 @@ function SupervisorUpdate({
           </Alert>
         ) : null}
         {operation.jobId ? (
-          <div className="grid gap-2">
-            <WatchedJob id={operation.jobId} />
-            <Button
-              variant="ghost"
-              size="sm"
-              className="w-fit"
-              onClick={operation.dismiss}
-            >
-              {t("updates.dismiss")}
-            </Button>
-          </div>
+          <DismissibleJob id={operation.jobId} onDismiss={operation.dismiss} />
         ) : null}
       </div>
     </SystemSection>
+  );
+}
+
+type SupervisorView = ManagedUpdatesView["supervisor"];
+
+const supervisorResultKeys = {
+  succeeded: "updates.supervisor.lastSucceeded",
+  "rolled-back": "updates.supervisor.lastRolledBack",
+} as const;
+
+function LastSupervisorUpdate({
+  last,
+}: {
+  last: NonNullable<SupervisorView["last"]>;
+}) {
+  const { t } = useTranslation("system");
+  const locale = useFormatLocale();
+  const key =
+    last.result === "succeeded" || last.result === "rolled-back"
+      ? supervisorResultKeys[last.result]
+      : "updates.supervisor.lastFailed";
+  return (
+    <p className="text-sm text-muted-foreground">
+      {t(key, {
+        version: last.to,
+        time: formatDateTime(last.finishedAt, locale),
+      })}
+    </p>
+  );
+}
+
+function SupervisorInstallForm({
+  available,
+  pending,
+  onInstall,
+}: {
+  available: NonNullable<SupervisorView["available"]>;
+  pending: boolean;
+  onInstall: (password: string) => void;
+}) {
+  const { t } = useTranslation("system");
+  const locale = useFormatLocale();
+  const [password, setPassword] = useState("");
+  return (
+    <form
+      className="grid max-w-md gap-3 rounded-lg border p-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (password) onInstall(password);
+      }}
+    >
+      <p className="font-medium">
+        {t("updates.supervisor.available", {
+          version: available.version,
+          size: formatBytes(available.sizeBytes, locale),
+        })}
+      </p>
+      <p className="text-sm text-muted-foreground">
+        {t("updates.supervisor.explain")}
+      </p>
+      <Field>
+        <FieldLabel htmlFor="supervisor-password">
+          {t("updates.password")}
+        </FieldLabel>
+        <Input
+          id="supervisor-password"
+          type="password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+        />
+      </Field>
+      <Button type="submit" className="w-fit" disabled={!password || pending}>
+        {t("updates.supervisor.install")}
+      </Button>
+    </form>
   );
 }

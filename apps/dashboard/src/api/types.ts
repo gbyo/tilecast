@@ -372,8 +372,8 @@ export type Screen = {
   updateDownloadedBytes?: number;
   updateExpectedBytes?: number;
   updateError?: string;
-  /** What the running player reported; absent for players that do not. */
-  playerFamily?: PlayerFamily;
+  /** What the running player reported. Future families remain distinct from absent values. */
+  playerFamily?: string;
   playerArchitecture?: string;
   screenWidth: number;
   screenHeight: number;

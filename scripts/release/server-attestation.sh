@@ -3,12 +3,20 @@
 # it did not build: neither a recorded digest nor an adopted tag.
 set -euo pipefail
 
+# The attestation must come from this workflow on main, called by the
+# coordinated release workflow.
 verify() {
-  gh attestation verify "oci://$IMAGE" --bundle-from-oci \
-    --repo "$GITHUB_REPOSITORY" \
-    --cert-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/server-release.yml@refs/heads/main" \
-    --source-ref refs/heads/main --source-digest "$GITHUB_SHA" \
-    --predicate-type https://slsa.dev/provenance/v1
+  local repository_url="https://github.com/$GITHUB_REPOSITORY"
+  if ! gh attestation verify "oci://$IMAGE" --bundle-from-oci \
+      --repo "$GITHUB_REPOSITORY" \
+      --cert-identity "$repository_url/.github/workflows/server-release.yml@refs/heads/main" \
+      --source-ref refs/heads/main --source-digest "$GITHUB_SHA" \
+      --predicate-type https://slsa.dev/provenance/v1 --format json |
+    jq -e --arg caller "$repository_url/.github/workflows/release.yml@refs/heads/main" \
+      'any(.[]; .verificationResult.signature.certificate.buildConfigURI == $caller)' >/dev/null; then
+    echo "No verified Server image attestation from the coordinated release workflow." >&2
+    return 1
+  fi
 }
 
 case "${1:-}" in

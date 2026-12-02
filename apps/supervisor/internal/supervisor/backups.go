@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -23,6 +22,7 @@ import (
 	"github.com/tilecast/tilecast/apps/supervisor/internal/restic"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/secrets"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/state"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/txn"
 )
 
 // Off-site backups store the verified archives of the Tilecast Server
@@ -426,7 +426,8 @@ func (s *Supervisor) EnsureClientKey() (string, error) {
 
 // ConfigureOffsite validates a destination, stores its credentials,
 // connects to the repository or creates one, and stores the
-// configuration. A failure restores the previous credentials.
+// configuration. A failure, or a crash before the configuration is
+// committed, restores the previous credentials.
 func (s *Supervisor) ConfigureOffsite(origin Origin, change OffsiteChange) (state.Job, error) {
 	return s.configureOffsite(origin, change, "")
 }
@@ -457,6 +458,11 @@ func (s *Supervisor) configureOffsite(origin Origin, change OffsiteChange, recov
 				return err
 			}
 		}
+		// A change that an earlier process left unresolved is finished
+		// before this one records its own.
+		if err := s.RecoverOffsite(); err != nil {
+			return err
+		}
 		if err := s.pendingTransaction(txnNetwork, txnSettings); err != nil {
 			return err
 		}
@@ -481,32 +487,25 @@ func (s *Supervisor) configureOffsite(origin Origin, change OffsiteChange, recov
 				return resticError("destination_refused", "The local repository directory could not be prepared", err)
 			}
 		}
-		previous := s.snapshotSecrets(secrets.ResticPassword, secrets.ResticKnownHosts, secrets.ResticS3)
-		configuredAt := time.Now().UTC()
-		// The previous credentials go to a protected record before any
-		// of them changes, so a crash cannot leave the old repository
-		// with the new password. Startup recovery restores them.
-		if err := s.beginOffsiteChange(previous, configuredAt); err != nil {
+		// The credentials have fixed names, so the journal keeps the
+		// previous values until the matching destination record is stored.
+		record, err := s.beginOffsite(report.JobID())
+		if err != nil {
 			return err
 		}
-		restore := func() {
-			if err := s.restoreOffsiteSecrets(previous); err != nil {
+		rollback := func(cause error) error {
+			if err := s.resolveOffsite(record); err != nil {
 				s.logger.Error("restore the off-site credentials", "error", err)
-				return
 			}
-			if err := s.secrets.Remove(secrets.OffsiteRollback); err != nil {
-				s.logger.Error("remove the off-site recovery record", "error", err)
-			}
+			return cause
 		}
 		if err := s.storeOffsiteSecrets(change); err != nil {
-			restore()
-			return err
+			return rollback(err)
 		}
-		config := OffsiteConfig{Destination: change.Destination, Retention: change.Retention, AutomaticCopies: change.AutomaticCopies, ConfiguredAt: configuredAt}
+		config := OffsiteConfig{Destination: change.Destination, Retention: change.Retention, AutomaticCopies: change.AutomaticCopies, ConfiguredAt: time.Now().UTC()}
 		repo, err := s.repository(config)
 		if err != nil {
-			restore()
-			return err
+			return rollback(err)
 		}
 		report.Phase("connecting", 40)
 		id, err := s.restic.RepositoryID(ctx, repo)
@@ -515,28 +514,24 @@ func (s *Supervisor) configureOffsite(origin Origin, change OffsiteChange, recov
 			id, err = s.restic.Init(ctx, repo)
 		}
 		if err != nil {
-			restore()
 			s.recordOffsiteFailure("configure", err)
 			if errors.Is(err, restic.ErrNoRepository) {
-				return &jobs.CodedError{Code: "repository_missing", Message: "No repository exists at the destination. Choose to create one, or check the location", Err: err}
+				return rollback(&jobs.CodedError{Code: "repository_missing", Message: "No repository exists at the destination. Choose to create one, or check the location", Err: err})
 			}
-			return resticError("repository_unavailable", "The repository could not be opened", err)
+			return rollback(resticError("repository_unavailable", "The repository could not be opened", err))
 		}
 		config.RepositoryID = id
 		if recoveryToken != "" {
-			if err := s.AuthorizeRecoveryRequest(ctx, recoveryToken); err != nil {
-				restore()
-				return err
+			if err := s.authorizeRecoveryRequest(ctx, recoveryToken, txnOffsite); err != nil {
+				return rollback(err)
 			}
 		}
-		if err := s.store.PutRecord(state.RecordBackupDestination, config); err != nil {
-			restore()
-			return err
-		}
-		// Removing the record commits the change. A failure here is safe:
-		// recovery sees that the stored destination is the new one.
-		if err := s.secrets.Remove(secrets.OffsiteRollback); err != nil {
-			s.logger.Error("remove the off-site recovery record", "error", err)
+		if err := s.commitOffsite(record, config); err != nil {
+			if record.Decision == txn.Commit {
+				// Recovery stores the destination; the new credentials stay.
+				return err
+			}
+			return rollback(err)
 		}
 		s.updateOffsiteStatus(func(status *OffsiteStatus) { status.LastFailure = nil })
 		return report.Checkpoint("destination-configured")
@@ -572,89 +567,6 @@ func (c OffsiteChange) validate(roots []string) error {
 		}
 	}
 	return nil
-}
-
-func (s *Supervisor) snapshotSecrets(names ...string) map[string][]byte {
-	out := map[string][]byte{}
-	for _, name := range names {
-		value, err := s.secrets.Read(name)
-		if err == nil {
-			out[name] = value
-		} else {
-			out[name] = nil
-		}
-	}
-	return out
-}
-
-// offsiteRollback is the protected record of a destination change that is
-// not committed: the credentials it replaces and the time stamp of the
-// destination it stores.
-type offsiteRollback struct {
-	ConfiguredAt time.Time         `json:"configuredAt"`
-	Previous     map[string][]byte `json:"previous"`
-}
-
-var offsiteSecretNames = []string{secrets.ResticPassword, secrets.ResticKnownHosts, secrets.ResticS3}
-
-func (s *Supervisor) beginOffsiteChange(previous map[string][]byte, configuredAt time.Time) error {
-	raw, err := json.Marshal(offsiteRollback{ConfiguredAt: configuredAt, Previous: previous})
-	if err != nil {
-		return err
-	}
-	if err := s.secrets.Put(secrets.OffsiteRollback, raw); err != nil {
-		if errors.Is(err, fs.ErrExist) {
-			return &jobs.CodedError{Code: "rollback_failed", Message: "A previous change of the off-site destination needs recovery. Run repair before making another change", Err: err}
-		}
-		return &jobs.CodedError{Code: "secret_write_failed", Message: "The recovery record could not be stored", Err: err}
-	}
-	return nil
-}
-
-// restoreOffsiteSecrets puts the previous credentials back. A name with no
-// previous value is removed.
-func (s *Supervisor) restoreOffsiteSecrets(previous map[string][]byte) error {
-	var failures []error
-	for name, value := range previous {
-		if !slices.Contains(offsiteSecretNames, name) {
-			failures = append(failures, fmt.Errorf("secret %s is not an off-site credential", name))
-			continue
-		}
-		var err error
-		if len(value) == 0 {
-			err = s.secrets.Remove(name)
-		} else {
-			err = s.secrets.Replace(name, value)
-		}
-		if err != nil {
-			failures = append(failures, fmt.Errorf("%s: %w", name, err))
-		}
-	}
-	return errors.Join(failures...)
-}
-
-// recoverOffsite settles an interrupted destination change. When the new
-// destination was stored, the change committed and only the record is
-// removed; otherwise the previous credentials return.
-func (s *Supervisor) recoverOffsite() error {
-	raw, err := s.secrets.Read(secrets.OffsiteRollback)
-	if errors.Is(err, secrets.ErrNotFound) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	var rollback offsiteRollback
-	if err := json.Unmarshal(raw, &rollback); err != nil {
-		return errors.New("invalid off-site recovery record")
-	}
-	var stored OffsiteConfig
-	if err := s.store.Record(state.RecordBackupDestination, &stored); err != nil || !stored.ConfiguredAt.Equal(rollback.ConfiguredAt) {
-		if err := s.restoreOffsiteSecrets(rollback.Previous); err != nil {
-			return err
-		}
-	}
-	return s.secrets.Remove(secrets.OffsiteRollback)
 }
 
 func (s *Supervisor) storeOffsiteSecrets(change OffsiteChange) error {

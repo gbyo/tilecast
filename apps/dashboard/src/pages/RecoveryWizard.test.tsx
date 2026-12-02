@@ -38,6 +38,19 @@ const archive = {
   createdAt: now,
 };
 
+const installation = {
+  installationId: "0a0b0c0d-1e2f-4a3b-9c4d-5e6f7a8b9c0d",
+  serverInstallationId: "7d1f0c2e-3a4b-4c5d-8e6f-112233445566",
+  host: "signage-old",
+  recordedAt: now,
+  serverVersion: "0.28.0",
+  publicUrl: "https://signage.example.test",
+  archive: "tilecast-backup-20261130T120000Z.tar",
+  archiveSnapshot: "a".repeat(64),
+  archiveTime: now,
+  reenterCredentials: [],
+};
+
 type Call = {
   url: string;
   method: string;
@@ -73,6 +86,21 @@ function renderWizard(onExit = vi.fn(), jobStatus = "running") {
             type: "ssh-ed25519",
           });
         }
+        if (target.endsWith("/setup/recovery/offsite") && method === "PUT")
+          return response(
+            {
+              id: "connect-1",
+              kind: "backup-destination",
+              status: "running",
+              phase: "connecting",
+              progress: 40,
+              requester: "studio",
+              createdAt: now,
+            },
+            202,
+          );
+        if (target.endsWith("/setup/recovery/installations"))
+          return response([installation]);
         if (target.endsWith("/setup/recovery/offsite"))
           return response({
             configured: false,
@@ -194,6 +222,47 @@ describe("first-run restore wizard", () => {
       expect(call.header).toBe(token);
       expect(call.url).not.toContain(token);
     }
+  });
+
+  it("lists the installations of a repository once the connection job succeeds", async () => {
+    const user = userEvent.setup();
+    const { calls } = renderWizard(vi.fn(), "succeeded");
+    await user.click(
+      screen.getByRole("button", { name: /An off-site backup repository/ }),
+    );
+    await user.type(
+      await screen.findByLabelText("Endpoint"),
+      "https://s3.example.test",
+    );
+    await user.type(screen.getByLabelText("Bucket"), "tilecast");
+    await user.type(screen.getByLabelText("Access key ID"), "AKIAEXAMPLE");
+    await user.type(
+      screen.getByLabelText("Secret access key"),
+      "secret-access-key",
+    );
+    await user.type(
+      screen.getByLabelText("Repository password"),
+      "repository-password",
+    );
+    await user.click(screen.getByRole("button", { name: "Connect" }));
+    await user.click(
+      await screen.findByRole("radio", {
+        name: "https://signage.example.test",
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(
+      await screen.findByRole("button", { name: /Restore/ }),
+    ).toBeInTheDocument();
+    const put = calls.find(
+      (call) =>
+        call.method === "PUT" && call.url.endsWith("/setup/recovery/offsite"),
+    );
+    expect(put?.header).toBe(token);
+    expect(put?.body).toMatchObject({
+      destination: { type: "s3", s3: { bucket: "tilecast" } },
+      password: "repository-password",
+    });
   });
 
   it("shows a newly generated SFTP client key after the server fingerprint scan", async () => {

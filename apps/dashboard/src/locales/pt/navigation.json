@@ -67,7 +67,7 @@
     },
     "actions": {
       "pairScreen": {
-        "label": "Parear uma tela",
+        "label": "Adicionar tela",
         "description": "Conectar um novo player de sinalização"
       },
       "uploadMedia": {

@@ -15,6 +15,8 @@ restricted Supervisor protocol. See [Tilecast Managed](tilecast-managed.md).
 The organization setting `onboarding.state` stores the state of Managed
 guided setup: `pending`, `completed`, or `dismissed`. It does not change
 Container setup or installation detection.
+Organization settings PATCH requests change only the specified keys at the
+requested revision. Reset and import can replace the stored settings.
 
 The typed registry in `apps/server/internal/settings/registry.go` is closed: every key has a stable name, scope, type, default, validation, application timing, and documentation metadata. Unknown keys and keys used at the wrong scope are rejected. Runtime values remain bounded by deployment hard limits.
 

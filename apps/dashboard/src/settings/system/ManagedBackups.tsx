@@ -33,14 +33,14 @@ import {
 } from "../../components/ui/field";
 import { Input } from "../../components/ui/input";
 import { Switch } from "../../components/ui/switch";
+import { BackupDestinationFields } from "./BackupDestinationFields";
 import {
-  BackupDestinationFields,
   checkLocation,
   destinationOf,
   locationDefaults,
   locationShape,
   useSftpHostKey,
-} from "./BackupDestinationFields";
+} from "./backupDestination";
 import { WatchedJob } from "./MaintenanceJob";
 import {
   HostCommand,
@@ -194,58 +194,65 @@ function OffsiteSection({ latestArchiveId }: { latestArchiveId?: string }) {
   );
 }
 
-function OffsiteSummary({ view }: { view: ManagedOffsite }) {
+function LastCheck({ status }: { status: OffsiteStatus }) {
+  const { t } = useTranslation("system");
+  const locale = useFormatLocale();
+  const check = status.lastCheck;
+  if (!check) return <>{t("backups.never")}</>;
+  let key:
+    | "backups.lastFailure"
+    | "backups.lastCheckFull"
+    | "backups.lastCheckMetadata" = "backups.lastCheckMetadata";
+  if (!check.ok) key = "backups.lastFailure";
+  else if (check.full) key = "backups.lastCheckFull";
+  return (
+    <StatusText tone={check.ok ? "success" : "danger"}>
+      {t(key, { time: formatDateTime(check.at, locale) })}
+    </StatusText>
+  );
+}
+
+function OffsiteDetails({ view }: { view: ManagedOffsite }) {
   const { t } = useTranslation("system");
   const locale = useFormatLocale();
   const status = view.status as OffsiteStatus;
   return (
+    <dl className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-[auto_1fr]">
+      <dt className="text-muted-foreground">{t("backups.destination")}</dt>
+      <dd className="break-all">{view.description}</dd>
+      <dt className="text-muted-foreground">{t("backups.retention")}</dt>
+      <dd>
+        {t("backups.retentionValue", {
+          daily: view.retention.keepDaily,
+          weekly: view.retention.keepWeekly,
+          monthly: view.retention.keepMonthly,
+        })}
+      </dd>
+      <dt className="text-muted-foreground">{t("backups.automaticCopies")}</dt>
+      <dd>{view.automaticCopies ? t("common.on") : t("common.off")}</dd>
+      <dt className="text-muted-foreground">{t("backups.lastCopy")}</dt>
+      <dd>
+        {status.lastCopy
+          ? t("backups.lastCopyValue", {
+              time: formatDateTime(status.lastCopy.at, locale),
+              added: formatBytes(status.lastCopy.addedBytes, locale),
+            })
+          : t("backups.never")}
+      </dd>
+      <dt className="text-muted-foreground">{t("backups.lastCheck")}</dt>
+      <dd>
+        <LastCheck status={status} />
+      </dd>
+    </dl>
+  );
+}
+
+function OffsiteSummary({ view }: { view: ManagedOffsite }) {
+  const { t } = useTranslation("system");
+  const status = view.status as OffsiteStatus;
+  return (
     <>
-      {view.configured ? (
-        <dl className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-[auto_1fr]">
-          <dt className="text-muted-foreground">{t("backups.destination")}</dt>
-          <dd className="break-all">{view.description}</dd>
-          <dt className="text-muted-foreground">{t("backups.retention")}</dt>
-          <dd>
-            {t("backups.retentionValue", {
-              daily: view.retention.keepDaily,
-              weekly: view.retention.keepWeekly,
-              monthly: view.retention.keepMonthly,
-            })}
-          </dd>
-          <dt className="text-muted-foreground">
-            {t("backups.automaticCopies")}
-          </dt>
-          <dd>{view.automaticCopies ? t("common.on") : t("common.off")}</dd>
-          <dt className="text-muted-foreground">{t("backups.lastCopy")}</dt>
-          <dd>
-            {status.lastCopy
-              ? t("backups.lastCopyValue", {
-                  time: formatDateTime(status.lastCopy.at, locale),
-                  added: formatBytes(status.lastCopy.addedBytes, locale),
-                })
-              : t("backups.never")}
-          </dd>
-          <dt className="text-muted-foreground">{t("backups.lastCheck")}</dt>
-          <dd>
-            {status.lastCheck ? (
-              <StatusText tone={status.lastCheck.ok ? "success" : "danger"}>
-                {t(
-                  !status.lastCheck.ok
-                    ? "backups.lastFailure"
-                    : status.lastCheck.full
-                      ? "backups.lastCheckFull"
-                      : "backups.lastCheckMetadata",
-                  {
-                    time: formatDateTime(status.lastCheck.at, locale),
-                  },
-                )}
-              </StatusText>
-            ) : (
-              t("backups.never")
-            )}
-          </dd>
-        </dl>
-      ) : null}
+      {view.configured ? <OffsiteDetails view={view} /> : null}
       {view.sameDisk ? (
         <Alert>
           <AlertDescription>{t("backups.sameDisk")}</AlertDescription>

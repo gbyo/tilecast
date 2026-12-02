@@ -23,6 +23,9 @@ type Restic struct {
 	next      int
 	// Calls records each command.
 	Calls []string
+	// OnRepositoryID runs when a repository is opened, before its ID is
+	// returned. A test uses it to stop the process at that point.
+	OnRepositoryID func()
 }
 
 // NewRestic returns an empty repository.
@@ -42,6 +45,13 @@ func (r *Restic) Add(host, name string, tags []string, at time.Time, data []byte
 	return id
 }
 
+// Replace changes the content of a snapshot, as a damaged repository would.
+func (r *Restic) Replace(id string, data []byte) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.content[id] = slices.Clone(data)
+}
+
 func (r *Restic) record(call string) {
 	r.mu.Lock()
 	r.Calls = append(r.Calls, call)
@@ -53,6 +63,9 @@ func (r *Restic) Version(context.Context) (string, error) { return "0.18.0", nil
 
 // RepositoryID implements supervisor.ResticRunner.
 func (r *Restic) RepositoryID(context.Context, restic.Repository) (string, error) {
+	if r.OnRepositoryID != nil {
+		r.OnRepositoryID()
+	}
 	return strings.Repeat("e", 64), nil
 }
 
@@ -68,8 +81,8 @@ func (r *Restic) Backup(_ context.Context, _ restic.Repository, stdin io.Reader,
 		return restic.Summary{}, err
 	}
 	r.record("backup " + name)
-	r.Add(host, name, tags, time.Now().UTC(), data)
-	return restic.Summary{TotalBytesProcessed: int64(len(data))}, nil
+	id := r.Add(host, name, tags, time.Now().UTC(), data)
+	return restic.Summary{SnapshotID: id, TotalBytesProcessed: int64(len(data))}, nil
 }
 
 // Snapshots implements supervisor.ResticRunner.

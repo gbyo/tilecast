@@ -107,9 +107,29 @@ func TestSetupCodeGatesFirstOwner(t *testing.T) {
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM users WHERE role='owner'`).Scan(&owners); err != nil || owners != 1 {
 		t.Fatalf("owners = %d, %v", owners, err)
 	}
-	// The used code cannot create anything more.
+	for _, setupCode := range []string{"", "K7QM-4RTX-9WZD", "K7QM-4RTX-9WZC"} {
+		if _, err := service.Setup(ctx, input("late", setupCode)); !errors.Is(err, auth.ErrSetupComplete) {
+			t.Fatalf("submission after setup: %v", err)
+		}
+	}
+	now := time.Now().UTC()
+	for range 10 {
+		_ = code.Check("K7QM-4RTX-9WZD", now)
+	}
+	if err := code.Check("K7QM-4RTX-9WZC", now); !errors.Is(err, auth.ErrSetupCodeLocked) {
+		t.Fatalf("test setup code should be locked: %v", err)
+	}
 	if _, err := service.Setup(ctx, input("late", "K7QM-4RTX-9WZC")); !errors.Is(err, auth.ErrSetupComplete) {
-		t.Fatalf("reuse: %v", err)
+		t.Fatalf("locked code after setup: %v", err)
+	}
+	expired, err := auth.ParseSetupCode([]byte(fmt.Sprintf(`{"version":1,"sha256":%q,"issuedAt":%q,"expiresAt":%q}`,
+		hex.EncodeToString(hash[:]), now.Add(-2*time.Hour).Format(time.RFC3339), now.Add(-time.Hour).Format(time.RFC3339))))
+	if err != nil {
+		t.Fatal(err)
+	}
+	service.RequireSetupCode(expired)
+	if _, err := service.Setup(ctx, input("late", "K7QM-4RTX-9WZC")); !errors.Is(err, auth.ErrSetupComplete) {
+		t.Fatalf("expired code after setup: %v", err)
 	}
 	// A stale form with a wrong or missing code learns that setup is
 	// complete; it is not a code failure and does not count as an attempt.

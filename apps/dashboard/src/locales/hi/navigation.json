@@ -65,7 +65,7 @@
     },
     "actions": {
       "pairScreen": {
-        "label": "स्क्रीन पेयर करें",
+        "label": "स्क्रीन जोड़ें",
         "description": "नया डिजिटल साइनेज प्लेयर कनेक्ट करें"
       },
       "uploadMedia": {

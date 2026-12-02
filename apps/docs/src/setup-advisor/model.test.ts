@@ -353,6 +353,10 @@ test("Player platform controls the install steps", () => {
   assert.ok(
     considerationIds({ ...local, platform: "linux" }).includes("edge-hardware"),
   );
+  const linux = recommend({ ...local, platform: "linux" });
+  const edge = linux.considerations.find(({ id }) => id === "edge-hardware");
+  assert.match(edge?.text ?? "", /compatible dedicated Linux signage/);
+  assert.match(edge?.text ?? "", /desktop sessions or Display Group AirPlay/);
 });
 
 test("Windows preview option survives the shareable URL round trip", () => {

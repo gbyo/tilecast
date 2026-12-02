@@ -52,10 +52,10 @@ const (
 	ResticKnownHosts = "restic_known_hosts"
 	// ResticS3 holds the access key of an S3 repository as JSON.
 	ResticS3 = "restic_s3"
-	// OffsiteRollback is the root-only recovery record of an off-site
-	// destination change: the previous repository credentials. It exists
-	// until the change commits or rolls back. Never mount it.
-	OffsiteRollback = "offsite_rollback"
+	// OffsiteTransaction is the root-only record of a backup destination
+	// change that is not committed: the previous repository credentials.
+	// Never mount it.
+	OffsiteTransaction = "offsite_transaction"
 	// AdoptionVault is the root-only rollback payload of an adoption: the
 	// original container configuration and credentials of the Tilecast
 	// Container installation. It exists until the adoption commits or
@@ -214,19 +214,17 @@ func (s *Store) Put(name string, value []byte) error {
 // The Server credential, mail password, tunnel token, and off-site
 // repository credentials can be changed by an authorized configuration
 // operation. Replacing the stored Restic password does not change the
-// repository's encryption password. The Restic credentials change only
-// together with the configured repository, under the offsite_rollback
-// record. The network transaction record changes phase.
+// repository's encryption password. The network transaction record changes phase.
 var replaceable = map[string]bool{
 	SetupCode: true, ServerCredential: true, SMTPPassword: true, TunnelToken: true, NetworkTransaction: true,
-	ResticPassword: true, ResticKnownHosts: true, ResticS3: true,
+	ResticPassword: true, ResticKnownHosts: true, ResticS3: true, OffsiteTransaction: true,
 }
 
 // removable lists the optional secrets that may be deleted.
 var removable = map[string]bool{
 	SMTPPassword: true, SettingsRollback: true, TunnelToken: true, NetworkTransaction: true,
 	AdoptionVault: true, RecoveryVault: true,
-	ResticPassword: true, ResticKnownHosts: true, ResticS3: true, OffsiteRollback: true,
+	ResticPassword: true, ResticKnownHosts: true, ResticS3: true, OffsiteTransaction: true,
 }
 
 // IsNotFound reports whether err means a missing secret.

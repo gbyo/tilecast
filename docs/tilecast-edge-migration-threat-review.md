@@ -57,9 +57,46 @@ The compatibility input is copied into `/run/tilecast-edge-migrate/compat` (root
 - **Before each migration.** The installed tree is verified again: the signature, every file's size, digest and mode, and no extra entry or link in the tree.
 - **Bootstrap.** The first verifier cannot verify itself. The operator verifies the downloaded manifest with `openssl pkeyutl -verify` before the first `install` (the command is in the packaging README).
 
+#### 3.3.1 Server-delivered bootstrap
+
+The administrator selects the Tilecast Server and authorizes the bootstrap as
+local root code. For a pipe to `sudo bash`, the Server and HTTPS connection
+are trusted to deliver the script itself. Studio supplies a root bootstrap
+command only for HTTPS origins. For supported local HTTP origins, Studio
+requires an independently authenticated copy of the script or the signed
+release-file procedure. Inspection of an HTTP download alone does not
+authenticate the script. The script
+uses Tilecast's built-in release key or the existing root-owned local key
+override. It never requests a key from the Server.
+
+The bootstrap runs only when an administrator invokes it. Compatibility mode
+uses no root writes and leaves packages, Player state, and display units
+alone. Install mode can install only the named Debian dependencies when the
+administrator explicitly authorizes that operation. A separate confirmation
+permits display takeover, and only a separate migration option permits
+credential import. Kiosk detection treats user files and unit metadata as
+signals only. It reads no credential and does not parse a unit's environment.
+The migrator validates the selected account and data again.
+
+The Server returns one UUID. The script makes bounded downloads for that UUID
+from the selected origin and will not follow redirects. It authenticates the
+envelope with OpenSSL Ed25519 before reading its archive claims, then checks
+the exact archive size and SHA-256 before invoking any decoder. The only
+bootstrap extraction streams the fixed migrator member to a new private
+file. The archive reader applies no paths, links, ownership, or modes to disk.
+The script limits the bootstrap extraction by time, memory, and output size.
+
+The root migrator's `install-archive` operation accepts three local files.
+It verifies them with the existing `edge-release` library and installs only
+the signed tree through the same staging and activation as an unpacked
+release. The migrator starts no download and enables no unit during that
+step. The existing migration service owns self-test, cutover, settlement,
+and recovery. An older signed archive without `install-archive` still uses
+the manual installation procedure.
+
 ### 3.4 systemd
 
-- **System manager.** Reached over D-Bus. The migrator starts, stops, enables and disables only units from a fixed list in the crate, plus the unit ID that systemd itself reported for `display-manager.service`. Display units are restored only from the state that the migrator recorded before the cutover.
+- **System manager.** Reached over D-Bus. The migrator starts, stops, enables and disables only units from a fixed list in the crate, plus the unit ID that systemd itself reported for `display-manager.service`. Display units are restored only from the state that the migrator recorded before the cutover. Only a loaded, previously unmasked canonical display manager recorded for a DRM attempt can be persistently masked (`MaskUnitFiles`, runtime false, force false). The mask survives recreation of the generic alias by a package. Recovery removes the mask with `UnmaskUnitFiles` before restoring the recorded enable and active state, after Edge stops. The record exists before the first mask operation. This uses the existing system-manager privilege; it neither starts another privileged process nor widens the sandbox. No server argument or renderer data controls the unit name.
 - **User manager.** Reached with `/usr/bin/systemctl --user --machine=<user>@.host`, a verb from a fixed set, and the fixed unit `tilecast-player.service`. The environment is cleared, the command has a 60 second timeout, and at most 64 KiB of its output is read. `show` output is parsed as `KEY=VALUE` lines.
 - **Recovery dependency.** While an attempt is in its cutover, the migrator adds `Requires=` links from the Edge units to `tilecast-edge-migrate-recover.service` through systemd (`AddDependencyUnitFiles`), not by writing unit files. Disabling the recovery unit removes them.
 - **Task units.** The self-test, the DRM probe, the compatibility check and the import are static unit files that are part of the signed release, not transient units. Their command lines are fixed. Each runs as `tilecast`, with no capabilities, and all but the import have no network. Their output goes to fixed files in `/run/tilecast-edge-migrate`, which root reads with a 256 KiB bound. The probe, the self-test host and the self-test renderer also write standard error to a fixed `.err` file there. Root opens it without following a link, reads at most its last 16 KiB, and keeps one printable line of at most 240 characters in the attempt record. These units handle no credential. The reasons that result are listed in [`tilecast-edge-sandbox-review.md`](tilecast-edge-sandbox-review.md) §6.
@@ -75,6 +112,33 @@ After `install` has verified and copied the release, it also does the following 
 - If the account's user manager already runs, it runs `/usr/bin/systemctl --user --machine=tilecast@.host daemon-reload` and `start tilecast-session-bridge.path`.
 
 The udev, module and user-manager steps are best effort. A failure prints a warning and takes effect at the next boot; display control and audio are optional hardware and never block playback. The udev rule gives only CEC adapters and I2C buses whose parent is a PCI display adapter (class `0x03*`) to the group, never the SMBus or other I2C devices.
+
+### 3.4.2 Desktop session preflight
+
+The [desktop profile](tilecast-edge-desktop.md) starts with a local root
+choice under the migration lock. The installed release must verify before
+the migrator writes the profile or installs its system units. The migrator
+resolves the chosen account from the bounded local password file and keeps
+it separate from the Tilecast service accounts. Both socket drop-ins take
+the same numeric UID from that choice. The root-owned global user-unit
+autostart link is restricted by a fixed UID condition and the signed
+connector requires an enabled playback listener or a live probe socket.
+No filesystem writes enter the desktop account’s home, and no additional
+privileged IPC is exposed.
+
+The preflight system service inherits only its fixed display handoff. It
+has a short timeout and cannot start the production renderer, daemon, or
+remote website renderer. Before the probe, the migrator can start the
+fixed connector unit in the selected user's existing systemd manager. It
+uses the validated local account name and runs `systemctl` with no shell
+or inherited environment. The connector stays unprivileged and cannot
+select a root operation. The probe leaves the display manager and the
+Legacy user service running throughout. Desktop migration refuses a Legacy
+account without existing root-owned lingering state, so rollback can
+address the previous manager regardless of the graphical session. During
+rollback the playback listener is disabled and stopped before stopping
+the renderer; failure to confirm it inactive prevents restarting Legacy.
+The recovery guard orders the desktop listener after recovery at boot.
 
 ### 3.5 Status from the daemon
 

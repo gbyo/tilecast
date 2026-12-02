@@ -65,6 +65,51 @@ func TestContainerInstallationKeepsItsBehavior(t *testing.T) {
 	})
 }
 
+func TestOnboardingSettingsPreserveOrganizationOverrides(t *testing.T) {
+	withRBACEnvironment(t, func(env *rbacEnvironment) {
+		const path = "/api/v1/settings"
+		current := env.must("settings", env.owner.get(path), http.StatusOK).data()
+		patch := func(revision any, values map[string]any) rbacResponse {
+			return env.owner.patch(path, map[string]any{"revision": revision, "values": values})
+		}
+		current = env.must("existing settings", patch(current["revision"], map[string]any{
+			"organization.locale":               "fr-FR",
+			"player.playback.default_volume":    0.5,
+			"onboarding.state":                  "pending",
+			"takeover.default_duration_minutes": 40,
+			"takeover.maximum_duration_minutes": 60,
+		}), http.StatusOK).data()
+		stale := current["revision"]
+		current = env.must("setup timezone", patch(stale, map[string]any{
+			"organization.timezone": "America/New_York",
+		}), http.StatusOK).data()
+		env.must("stale completion", patch(stale, map[string]any{"onboarding.state": "completed"}), http.StatusConflict)
+		env.must("invalid partial update", patch(current["revision"], map[string]any{
+			"takeover.maximum_duration_minutes": 20,
+		}), http.StatusUnprocessableEntity)
+
+		for _, state := range []string{"completed", "dismissed"} {
+			current = env.must("save onboarding "+state, patch(current["revision"], map[string]any{
+				"onboarding.state": state,
+			}), http.StatusOK).data()
+			values := current["values"].(map[string]any)
+			if values["onboarding.state"] != state || values["organization.timezone"] != "America/New_York" ||
+				values["organization.locale"] != "fr-FR" || values["player.playback.default_volume"] != 0.5 {
+				t.Fatalf("settings after %s = %v", state, values)
+			}
+		}
+		var timezone string
+		if err := env.pool.QueryRow(context.Background(), `SELECT default_timezone FROM organization_settings WHERE singleton`).Scan(&timezone); err != nil || timezone != "America/New_York" {
+			t.Fatalf("schedule timezone = %q, error = %v", timezone, err)
+		}
+		// The patch must not materialize inherited registry defaults.
+		var defaultStored bool
+		if err := env.pool.QueryRow(context.Background(), `SELECT settings ? 'media.upload.max_bytes' FROM organization_runtime_settings`).Scan(&defaultStored); err != nil || defaultStored {
+			t.Fatalf("untouched default stored = %v, error = %v", defaultStored, err)
+		}
+	})
+}
+
 func TestManagedInstallationStatus(t *testing.T) {
 	managedEnvironment(t, func(env *rbacEnvironment, fake *managedtest.Supervisor) {
 		status := env.must("installation", env.owner.get("/api/v1/system/installation"), http.StatusOK).data()

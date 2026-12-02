@@ -161,7 +161,7 @@ Every response carries `Tilecast-Supervisor-Protocol: 1`.
 | `GET /v1/network`                           | —                                                   | Network settings, addresses, discovery, certificate, and a pending change.         |
 | `GET /v1/network/interfaces`                | —                                                   | Host interfaces and the recommended local address.                                 |
 | `POST /v1/network/cancel`                   | `{}`                                                | Restores the settings of a change that waits for confirmation.                     |
-| `POST /v1/network/reset`                    | `{"address", "port"}`, both optional                | `202` and a job that turns off remote access and keeps or sets one local address.  |
+| `POST /v1/network/reset`                    | `{"address", "port", "loopbackOnly"}`, all optional  | `202` and a job that turns off remote access. With `loopbackOnly`, omit the address and port. |
 
 The Supervisor refuses unknown fields, a body larger than 16 KiB, a media
 type other than `application/json`, and more than 16 concurrent requests.
@@ -387,6 +387,13 @@ While a record exists, repair, restart, mail relay changes, and other
 network changes are refused with `network_change_pending`. A local
 `tilecast-admin network reset` cancels a pending change and waits for its
 rollback before resetting the restored configuration.
+Use `tilecast-admin network reset --loopback-only` when the local
+address or hostname no longer works. This command keeps the recovery
+port, disables local and remote access, and removes the tunnel token.
+It checks the installation identity through loopback before it commits.
+Access Studio through an SSH tunnel to the recovery port.
+For a schema 1 installation with a compatible private IPv4 binding,
+the default reset removes an inherited hostname that Players cannot use.
 
 ### Route verification
 
@@ -397,7 +404,8 @@ the Server reports through loopback.
 
 | Route           | Check                                                                                                     | Gate                     |
 | --------------- | --------------------------------------------------------------------------------------------------------- | ------------------------ |
-| Local           | The local origin, connected to the local address; if a hostname is configured, also through DNS.          | Yes                      |
+| Local           | The local origin, connected to the local address; if a hostname is configured, also through the host name service (including mDNS). | Yes |
+| Host only       | The recovery origin through loopback when no other routes are configured.                                  | Yes                      |
 | Managed proxy   | The Studio origin, connected to the first proxy address, with a certificate trusted by the system roots.  | Yes, for up to 3 minutes |
 | Managed, public | The Studio origin through DNS. Many routers do not loop a public address back, so a failure is a warning. | No                       |
 | Tunnel          | The Studio origin through DNS and the Cloudflare edge.                                                    | Yes, for up to 3 minutes |
@@ -548,14 +556,22 @@ A fresh installation does not let the first visitor become its Owner.
    hash in constant time before it hashes the password. Ten wrong codes in
    15 minutes close setup for the rest of the window. The login rate limit
    also applies. The setup transaction (advisory lock, then the user count)
-   makes the code single use.
+   makes the code single use. After setup is complete, the Server returns
+   `409 setup_complete` even if the submitted code is missing or invalid.
 5. `GET /api/v1/auth/status` reports `setupCodeRequired: true` while setup
    is required. Studio then asks for the code first and never shows it on
    the review step.
 6. `tilecast-admin setup-code` replaces the code in a maintenance job and
    recreates the Server through the `org.tilecast.setup-code-issued`
    label, because Compose does not compare secret content. It refuses when
-   the Server reports that setup is complete.
+   the Server reports that setup is complete. If the rotation job fails,
+   the command still prints the issued code and reports whether Docker
+   started the Server with it or activation is unconfirmed.
+
+When an earlier Managed deployment has no `setup_code` file, the
+Supervisor creates a hash document without printing the code. The existing
+secrets stay the same. If setup is still open, run
+`sudo tilecast-admin setup-code` to get a usable code.
 
 The plaintext code is never written to the state file, a job, the journal,
 or a URL. Tilecast Container does not set the file and keeps the open
@@ -604,8 +620,8 @@ writes the version and the SHA-256 of each package into it. It:
    `tilecast_postgres_data` exists without Managed state (Tilecast
    Container). Adoption is Phase 6.
 5. Publishes Tilecast on `127.0.0.1` and on the private IPv4 address of
-   the default route (RFC 1918 or 100.64.0.0/10). A public address is never
-   chosen; the installer prints an SSH tunnel command instead. It stops
+   the default route (RFC 1918 only). On a shared or public address, the
+   installer uses loopback and prints an SSH tunnel command instead. It stops
    when a chosen port is in use. The first non-loopback binding supplies
    the public URL, unless `--public-url` specifies it. When every binding
    is loopback, the first binding supplies the default URL.
@@ -633,7 +649,10 @@ maintainer changes the default installer.
 the two sockets. `tilecast-supervisor.service` is `Type=notify` with
 `WatchdogSec=60s`. Docker is a wanted dependency, not a required dependency.
 The management API remains available for diagnostics when Docker fails to
-start or its socket does not exist. The Supervisor sends `READY=1` after the
+start or its socket does not exist. If systemd supplies only the management
+socket, the Supervisor serves that socket without the restricted Server
+socket. Restore the Server socket unit and restart the Supervisor to restore
+the Studio connection. The Supervisor sends `READY=1` after the
 API accepts requests and withholds the watchdog ping when the state file is
 unusable. systemd stops restarting the service after five failures in
 ten minutes. Logs go to the journal with `TC_` fields, for example
@@ -657,7 +676,7 @@ stdout and progress to stderr. `--json` renders data as JSON.
 | `network [status]`                       | Studio address, Player addresses, remote access, discovery, certificate, and a pending change.                          |
 | `network interfaces`                     | Host interfaces and the recommended local address.                                                                      |
 | `network cancel`                         | Undo a network change that waits for confirmation.                                                                      |
-| `network reset [--address A] [--port P]` | Turn off remote access, remove the tunnel token, and keep or set one local address. Asks for confirmation.              |
+| `network reset [--address A] [--port P]` or `network reset --loopback-only` | Turn off remote access, remove the tunnel token, and keep or set one local address, or keep only the recovery binding. Asks for confirmation. |
 | `adopt discover`                         | List Container installations on the host and what blocks their adoption. Changes nothing.                               |
 | `adopt plan [project]`                   | Show the adoption plan, its acknowledgements, and its fingerprint. Changes nothing.                                     |
 | `adopt apply [project] --fingerprint F`  | Adopt with the reviewed plan. `--acknowledge ID` for each required acknowledgement.                                     |
