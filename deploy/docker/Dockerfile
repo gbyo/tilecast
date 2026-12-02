@@ -13,6 +13,7 @@ COPY packages/manifest-schema/package.json packages/manifest-schema/package.json
 COPY packages/settings-schema/package.json packages/settings-schema/package.json
 COPY packages/layout-schema/package.json packages/layout-schema/package.json
 COPY packages/plugin-sdk/package.json packages/plugin-sdk/package.json
+COPY packages/config-schema/package.json packages/config-schema/package.json
 COPY packages/package-sdk/package.json packages/package-sdk/package.json
 COPY packages/widget-kit/package.json packages/widget-kit/package.json
 COPY packages/widget-sdk/package.json packages/widget-sdk/package.json
@@ -33,6 +34,7 @@ COPY packages/manifest-schema/data-document-value-fixtures.json packages/manifes
 COPY packages/api-schema/generated packages/api-schema/generated
 # Studio discovers each bundled plugin's Studio code and manifest at build time.
 COPY packages/plugin-sdk packages/plugin-sdk
+COPY packages/config-schema packages/config-schema
 # Studio builds the Widgets V2 runtimes and their manifests from these
 # workspace sources (PR3 Studio V2 authoring shell and later migrations).
 COPY packages/widget-kit packages/widget-kit
@@ -55,6 +57,7 @@ COPY packages/player-runtime packages/player-runtime
 COPY packages/manifest-schema/data-document-value-fixtures.json packages/manifest-schema/data-document-value-fixtures.json
 COPY packages/api-schema/generated packages/api-schema/generated
 COPY packages/plugin-sdk packages/plugin-sdk
+COPY packages/config-schema packages/config-schema
 COPY packages/widget-kit packages/widget-kit
 COPY packages/widget-sdk packages/widget-sdk
 COPY packages/presentation-model packages/presentation-model
