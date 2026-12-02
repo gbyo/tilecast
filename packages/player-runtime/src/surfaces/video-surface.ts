@@ -66,10 +66,15 @@ export const VIDEO_FIRST_FRAME_TIMEOUT_MS = 1_500;
 export interface HtmlVideoOptions {
   /**
    * Hold `prepare()` until a decoded frame has been presented. For a surface
-   * the stage dissolves in: the outgoing layer must stay up until this one
-   * has pixels. Layout zones run their own swap and leave it off.
+   * the stage or a Layout zone swaps in: the outgoing item must stay up until
+   * this one has pixels.
    */
   presentFirstFrame?: boolean;
+  /**
+   * A Layout zone can reject evidence until the incoming item is accepted.
+   * Do not consume the progress reporting interval during that preroll.
+   */
+  canReportProgress?: () => boolean;
 }
 
 export class HtmlVideoSurface implements RestartableSurface {
@@ -471,7 +476,10 @@ export class HtmlVideoSurface implements RestartableSurface {
       if (this.disposed) return;
       // A frame presented before the seek to the new occurrence completed is
       // the previous occurrence's last frame, not progress for this one.
-      if (!this.awaitingOccurrenceSeek) {
+      if (
+        !this.awaitingOccurrenceSeek &&
+        (this.options.canReportProgress?.() ?? true)
+      ) {
         this.framesSeen = true;
         this.framesSinceReport += 1;
         if (metadata) {
@@ -501,7 +509,7 @@ export class HtmlVideoSurface implements RestartableSurface {
     const due =
       this.lastReportedAt === null ||
       now - this.lastReportedAt >= VIDEO_PROGRESS_INTERVAL_MS;
-    if (due) {
+    if (due && (this.options.canReportProgress?.() ?? true)) {
       // With frame callbacks, progress means frames were presented since the
       // last report; without them, that the media time moved.
       const advancing = this.framesSeen

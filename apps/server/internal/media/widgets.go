@@ -230,6 +230,13 @@ func (s *Service) widgetProvider(name string) (configNormalizer, error) {
 }
 
 func (s *Service) CreateWidget(ctx context.Context, user uuid.UUID, input WidgetInput) (Asset, error) {
+	return s.CreateWidgetForUser(ctx, user, true, input)
+}
+
+// CreateWidgetForUser creates a Widget directly in the authorized destination.
+// The policy is checked inside the transaction that inserts the asset.
+// Internal callers of CreateWidget use the trusted, unrestricted path.
+func (s *Service) CreateWidgetForUser(ctx context.Context, user uuid.UUID, unrestricted bool, input WidgetInput) (Asset, error) {
 	input.Provider = strings.ToLower(strings.TrimSpace(input.Provider))
 	input.Name = strings.TrimSpace(input.Name)
 	input.Description = strings.TrimSpace(input.Description)
@@ -240,7 +247,7 @@ func (s *Service) CreateWidget(ctx context.Context, user uuid.UUID, input Widget
 		return Asset{}, err
 	}
 	if definition, ok := s.definitions.Widget(input.Provider); ok && definition.Recipe != nil {
-		return s.createAppRecipeWidget(ctx, user, input, definition)
+		return s.createAppRecipeWidget(ctx, user, unrestricted, input, definition)
 	}
 	provider, err := s.widgetProvider(input.Provider)
 	if err != nil {
@@ -252,7 +259,7 @@ func (s *Service) CreateWidget(ctx context.Context, user uuid.UUID, input Widget
 	}
 	if input.Provider == "website" {
 		config := configuration.(WebsiteConfig)
-		return s.CreateWebsite(ctx, user, WebsiteInput{Name: input.Name, Description: input.Description, WebsiteConfig: config, javascriptSet: true, domStorageSet: true})
+		return s.createWebsite(ctx, user, WebsiteInput{Name: input.Name, Description: input.Description, WebsiteConfig: config, javascriptSet: true, domStorageSet: true}, unrestricted, input.FolderID)
 	}
 	encoded, _ := json.Marshal(configuration)
 	tx, err := s.db.Begin(ctx)
@@ -272,10 +279,13 @@ func (s *Service) CreateWidget(ctx context.Context, user uuid.UUID, input Widget
 		return Asset{}, err
 	}
 	id := ids.New(ctx)
-	if _, err = tx.Exec(ctx, `INSERT INTO assets(id,organization_id,name,description,type,original_filename,detected_mime_type,sha256,original_size,processing_status,created_by) VALUES($1,$2,$3,$4,'widget','','application/vnd.tilecast.widget+json',''::bytea,0,'ready',$5)`, id, organizationID, input.Name, input.Description, user); err != nil {
+	if err = insertWidgetAsset(ctx, tx, id, organizationID, user, input.Name, input.Description, input.FolderID, unrestricted); err != nil {
 		return Asset{}, err
 	}
 	if _, err = tx.Exec(ctx, `INSERT INTO widgets(asset_id,provider,preset_id,config_version,configuration) VALUES($1,$2,$3,$4,$5::jsonb)`, id, input.Provider, input.PresetID, s.widgetConfigVersion(input.Provider), string(encoded)); err != nil {
+		return Asset{}, err
+	}
+	if err = s.recordWidgetFontsInTx(ctx, tx, id, input.Provider, configuration); err != nil {
 		return Asset{}, err
 	}
 	if _, err = tx.Exec(ctx, `INSERT INTO audit_logs(id,user_id,action,resource_type,resource_id,metadata) VALUES($1,$2,'widget.created','widget',$3,jsonb_build_object('provider',$4::text))`, uuid.New(), user, id.String(), input.Provider); err != nil {
@@ -285,6 +295,25 @@ func (s *Service) CreateWidget(ctx context.Context, user uuid.UUID, input Widget
 		return Asset{}, err
 	}
 	return s.GetAsset(ctx, id)
+}
+
+// insertWidgetAsset is the common registration path for Widgets, Websites,
+// and recipe Apps. A restricted creator never creates a root asset or an
+// asset in a folder that they cannot reach.
+func insertWidgetAsset(ctx context.Context, tx pgx.Tx, id, organizationID, user uuid.UUID, name, description string, folder *uuid.UUID, unrestricted bool) error {
+	access := FullAccess(user)
+	if !unrestricted {
+		var err error
+		access, err = LockAccessForUpdate(ctx, tx, user)
+		if err != nil {
+			return err
+		}
+	}
+	if err := folderWritable(ctx, tx, access, folder); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, `INSERT INTO assets(id,organization_id,name,description,type,original_filename,detected_mime_type,sha256,original_size,processing_status,created_by,folder_id) VALUES($1,$2,$3,$4,'widget','','application/vnd.tilecast.widget+json',''::bytea,0,'ready',$5,$6)`, id, organizationID, name, description, user, folder)
+	return err
 }
 
 // A stored snapshot depicts a Widget's configuration, so it survives edits that cannot change what
@@ -355,6 +384,9 @@ func (s *Service) UpdateWidget(ctx context.Context, id, user uuid.UUID, input Wi
 		return Asset{}, ErrNotFound
 	}
 	if _, err = tx.Exec(ctx, updateWidgetStatement, id, string(encoded), s.widgetConfigVersion(input.Provider), input.PresetID); err != nil {
+		return Asset{}, err
+	}
+	if err = s.recordWidgetFontsInTx(ctx, tx, id, input.Provider, configuration); err != nil {
 		return Asset{}, err
 	}
 	if _, err = tx.Exec(ctx, `INSERT INTO audit_logs(id,user_id,action,resource_type,resource_id) VALUES($1,$2,'widget.updated','widget',$3)`, uuid.New(), user, id.String()); err != nil {

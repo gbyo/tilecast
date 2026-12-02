@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
@@ -73,6 +73,7 @@ import {
   SheetTitle,
 } from "../components/ui/sheet";
 import { useDesktopLayout } from "../hooks/use-desktop-layout";
+import { usePhoneLayout } from "../hooks/use-phone-layout";
 import {
   Collapsible,
   CollapsibleChevron,
@@ -176,10 +177,13 @@ export function ProofTab({
     };
   }, [screenSummary.data]);
 
-  useEffect(() => {
+  // A new filter set drops the open record; adjusted while rendering.
+  const [recordParamsKey, setRecordParamsKey] = useState(paramsKey);
+  if (paramsKey !== recordParamsKey) {
+    setRecordParamsKey(paramsKey);
     setSelectedRecord(null);
     setDetailsOpen(false);
-  }, [paramsKey]);
+  }
   // The shared drawer owns Escape handling; no local listener needed.
 
   if (query.isLoading) return <Loading />;
@@ -596,7 +600,7 @@ function ProofDetailsDrawer({
   onClose: () => void;
 }) {
   const { t } = useTranslation("activity");
-  const desktop = useDesktopLayout();
+  const phone = usePhoneLayout();
   const technicalDetails = {
     recordId: record.id,
     manifestVersion: record.manifestVersion,
@@ -617,7 +621,7 @@ function ProofDetailsDrawer({
     return typeof value !== "boolean" || value;
   });
 
-  const header = desktop ? (
+  const header = !phone ? (
     <SheetHeader>
       <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
         {t("proof.drawer.eyebrow")}
@@ -641,7 +645,7 @@ function ProofDetailsDrawer({
   const content = (
     <div
       className={
-        desktop
+        !phone
           ? "grid gap-6 px-4 pb-6"
           : "min-h-0 flex-1 overflow-y-auto px-4 pb-6 grid gap-6"
       }
@@ -762,7 +766,7 @@ function ProofDetailsDrawer({
     if (!nextOpen) onClose();
   };
 
-  return desktop ? (
+  return !phone ? (
     <Sheet
       open={open}
       onOpenChange={handleOpenChange}

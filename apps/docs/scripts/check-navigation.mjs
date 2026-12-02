@@ -44,7 +44,7 @@ for (const file of htmlFiles(dist)) {
 const reachable = new Set(["/"]);
 const sidebarPage = pages.get("/getting-started/");
 const sidebar =
-  /<nav class="sidebar[^>]*aria-label="Main">[\s\S]*?<\/nav>/.exec(
+  /<nav\b(?=[^>]*\bclass="[^"]*\bsidebar\b[^"]*")(?=[^>]*\baria-label="Main")[^>]*>[\s\S]*?<\/nav>/.exec(
     sidebarPage ?? "",
   )?.[0];
 if (!sidebar) {

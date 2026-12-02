@@ -14,6 +14,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"github.com/tilecast/tilecast/apps/server/internal/auth"
 	"github.com/tilecast/tilecast/apps/server/internal/media"
 )
 
@@ -364,6 +365,7 @@ func (s *server) createWidget(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
 		return
 	}
+	body.Provider = strings.ToLower(strings.TrimSpace(body.Provider))
 	if body.Provider == "website" && !s.widgetPrivateHTTPAllowed(r, body.Configuration) {
 		writeError(w, 422, "setting_exceeds_hard_limit", "Private HTTP websites are disabled by runtime settings.")
 		return
@@ -373,13 +375,34 @@ func (s *server) createWidget(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "authentication_required", "Authentication is required.")
 		return
 	}
-	if !s.requireWholeLibrary(w, r) {
+	if body.Provider == "website" && websiteUsesDataSource(body.Configuration) && !principal.Can(auth.CapDataSourceRead) {
+		writeError(w, http.StatusForbidden, "forbidden", "Reading Data Sources is required to attach one to a Website.")
 		return
 	}
 	user := principal.User
-	asset, err := s.media.CreateWidget(r.Context(), user.ID, body)
+	access, err := s.contentAccess(r)
 	if err != nil {
-		s.writeMediaError(w, r, err)
+		s.internalError(w, r, err)
+		return
+	}
+	writeCreateError := func(err error) {
+		if !errors.Is(err, media.ErrOutOfScope) {
+			s.writeMediaError(w, r, err)
+			return
+		}
+		if body.FolderID == nil {
+			writeError(w, http.StatusUnprocessableEntity, "widget_folder_required", "Choose a folder to save the Widget in. Your account can save new Widgets only in its assigned folders.")
+		} else {
+			writeError(w, http.StatusNotFound, "content_folder_not_found", "The destination folder was not found.")
+		}
+	}
+	if err = s.media.FolderWritable(r.Context(), access, body.FolderID); err != nil {
+		writeCreateError(err)
+		return
+	}
+	asset, err := s.media.CreateWidgetForUser(r.Context(), user.ID, principal.IsOwner(), body)
+	if err != nil {
+		writeCreateError(err)
 		return
 	}
 	writeJSON(w, http.StatusCreated, map[string]any{"data": asset})
@@ -398,6 +421,10 @@ func (s *server) updateWidget(w http.ResponseWriter, r *http.Request) {
 	if _, ok := s.authorizeAsset(w, r, id, assetEdit, false); !ok {
 		return
 	}
+	if body.FolderID != nil {
+		writeError(w, http.StatusBadRequest, "invalid_request", "Use the organize action to move a saved Widget.")
+		return
+	}
 	if body.Provider == "" {
 		if existing, err := s.media.GetAsset(r.Context(), id); err == nil && existing.Widget != nil {
 			body.Provider = existing.Widget.Provider
@@ -412,6 +439,10 @@ func (s *server) updateWidget(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "authentication_required", "Authentication is required.")
 		return
 	}
+	if body.Provider == "website" && websiteUsesDataSource(body.Configuration) && !principal.Can(auth.CapDataSourceRead) {
+		writeError(w, http.StatusForbidden, "forbidden", "Reading Data Sources is required to attach one to a Website.")
+		return
+	}
 	user := principal.User
 	asset, err := s.media.UpdateWidget(r.Context(), id, user.ID, body)
 	if err != nil {
@@ -419,6 +450,15 @@ func (s *server) updateWidget(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"data": asset})
+}
+
+// websiteUsesDataSource checks the complete submitted Website configuration for
+// a source attachment. This is checked on every edit, including URL-only edits.
+func websiteUsesDataSource(configuration json.RawMessage) bool {
+	var selected struct {
+		DataSourceID string `json:"dataSourceId"`
+	}
+	return json.Unmarshal(configuration, &selected) == nil && strings.TrimSpace(selected.DataSourceID) != ""
 }
 
 // orgPrivateHTTP reports website.private_http_enabled for the organization,

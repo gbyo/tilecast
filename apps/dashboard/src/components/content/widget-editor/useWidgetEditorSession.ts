@@ -8,7 +8,7 @@
  * Preview state (frame, zoom, time) lives in the preview pane and never
  * touches the draft.
  */
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   useCallback,
   useMemo,
@@ -18,11 +18,16 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
-import { api } from "@/api/client";
+import { api, ApiError } from "@/api/client";
 import type { Asset, WidgetDefinition } from "@/api/types";
 import { toast } from "@/components/ui/toast";
 import { recommendedFrameOf } from "@/content/widgetGeometry";
-import { contentKeys } from "@/data/content";
+import { contentKeys, contentQueries } from "@/data/content";
+import {
+  uploadDestination,
+  uploadFolders,
+  useMyAccess,
+} from "@/content/mediaPermissions";
 import { apiErrorMessage } from "@/i18n";
 import { withParam } from "@/navigation/returnPaths";
 import { useNavigationWarning } from "@/settings/useNavigationWarning";
@@ -91,6 +96,29 @@ export function useWidgetEditorSession({
     asset && carried ? carried : start,
   );
   const isNew = !asset;
+  const needsDestination = isNew && !readOnly;
+  const access = useMyAccess(needsDestination);
+  const restricted = access.data?.content.libraryMode === "restricted";
+  const folders = useQuery({
+    ...contentQueries.folders(),
+    enabled: needsDestination && restricted,
+  });
+  const [chosenFolder, setChosenFolder] = useState<string>();
+  const permissions = {
+    libraryAll: access.data?.content.libraryMode === "all",
+    writableFolderIds: new Set(access.data?.content.writableFolderIds ?? []),
+  };
+  const destinationFolders = uploadFolders(permissions, folders.data ?? []);
+  const destination = uploadDestination(permissions, {
+    chosen: chosenFolder,
+    folders: folders.data ?? [],
+  });
+  const destinationError = access.isError || (restricted && folders.isError);
+  const destinationLoading =
+    access.isPending || (restricted && folders.isPending);
+  const destinationReady =
+    !needsDestination ||
+    (!destinationError && !destinationLoading && destination !== null);
   // Edits since the Widget opened or was last saved.
   const changed = !sameDraft(baseline, draft);
   // A new Widget needs saving even before it is edited.
@@ -155,7 +183,23 @@ export function useWidgetEditorSession({
       const input = widgetSaveInput(definition, sent);
       return asset
         ? api.updateWidget(asset.id, input, csrf)
-        : api.createWidget(input, csrf);
+        : api.createWidget(
+            { ...input, ...(destination ? { folderId: destination } : {}) },
+            csrf,
+          );
+    },
+    onError: (error) => {
+      if (
+        isNew &&
+        error instanceof ApiError &&
+        (error.code === "widget_folder_required" ||
+          error.code === "content_folder_not_found")
+      ) {
+        // A grant can change while the editor is open. Preserve the draft
+        // and refresh the available destinations rather than retrying blindly.
+        void access.refetch();
+        void folders.refetch();
+      }
     },
     onSuccess: (saved, sent) => {
       queryClient.setQueryData(contentKeys.asset(saved.id), saved);
@@ -203,10 +247,14 @@ export function useWidgetEditorSession({
   });
 
   const canSave =
-    !readOnly && dirty && !save.isPending && !(revealed && !validation.valid);
+    !readOnly &&
+    dirty &&
+    destinationReady &&
+    !save.isPending &&
+    !(revealed && !validation.valid);
 
   const requestSave = useCallback(() => {
-    if (readOnly || save.isPending || !dirty) return;
+    if (readOnly || save.isPending || !dirty || !destinationReady) return;
     if (!validation.valid) {
       setRevealed(true);
       const request = firstProblemFocus(validation);
@@ -215,7 +263,7 @@ export function useWidgetEditorSession({
       return;
     }
     save.mutate(draft);
-  }, [readOnly, save, dirty, validation, draft]);
+  }, [readOnly, save, dirty, validation, draft, destinationReady]);
 
   useSaveShortcut(requestSave, readOnly);
 
@@ -266,6 +314,20 @@ export function useWidgetEditorSession({
     saveState,
     saveError: save.error ? apiErrorMessage(save.error) : null,
     canSave,
+    destination: needsDestination
+      ? {
+          restricted,
+          folders: destinationFolders,
+          selected: destination,
+          choose: setChosenFolder,
+          loading: destinationLoading,
+          error: destinationError,
+          retry: () => {
+            void access.refetch();
+            if (restricted) void folders.refetch();
+          },
+        }
+      : null,
     returnTo,
     closeTarget,
     updateConfiguration,

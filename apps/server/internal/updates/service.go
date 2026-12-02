@@ -18,6 +18,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/avast/apkparser"
@@ -157,11 +158,12 @@ type Manifest struct {
 	// Envelope fields. PlayerFamily is "edge" or "windows"; Arch names the
 	// release architecture. The remaining three bind an Edge archive to the
 	// signed release manifest inside it; a Windows envelope leaves them empty.
-	PlayerFamily          string `json:"playerFamily,omitempty"`
-	Arch                  string `json:"arch,omitempty"`
-	ReleaseManifestSHA256 string `json:"releaseManifestSha256,omitempty"`
-	SBOMSHA256            string `json:"sbomSha256,omitempty"`
-	StateSchemaVersion    int    `json:"stateSchemaVersion,omitempty"`
+	PlayerFamily          string  `json:"playerFamily,omitempty"`
+	Arch                  string  `json:"arch,omitempty"`
+	ReleaseManifestSHA256 string  `json:"releaseManifestSha256,omitempty"`
+	SBOMSHA256            string  `json:"sbomSha256,omitempty"`
+	StateSchemaVersion    int     `json:"stateSchemaVersion,omitempty"`
+	MinimumUpdaterVersion *string `json:"minimumUpdaterVersion,omitempty"`
 }
 
 // NormalizedFamily returns the release family: the signed playerFamily, or
@@ -238,6 +240,11 @@ func artifactSuffix(family string) string {
 	}
 }
 
+// ArtifactFileName is the generated on-disk name for a release artifact.
+func ArtifactFileName(id uuid.UUID, family string) string {
+	return id.String() + artifactSuffix(family)
+}
+
 // baselineVersionCode is the highest version code considered "already shipped"
 // for a family; a valid release must be strictly newer than it.
 func baselineVersionCode(family string) int64 {
@@ -287,6 +294,8 @@ type Service struct {
 	key      ed25519.PublicKey
 	maxAPK   int64
 	github   *githubAuthorization
+	// Serialize artifact replacement with Purge's post-commit file removal.
+	uploadMu sync.Mutex
 }
 
 type ImportedRelease struct {
@@ -343,6 +352,9 @@ func ParseAndVerifyManifest(raw, signature []byte, key ed25519.PublicKey) (Manif
 	}
 	if manifest.Channel != "stable" && manifest.Channel != "beta" {
 		return Manifest{}, errors.New("update channel is invalid")
+	}
+	if manifest.MinimumUpdaterVersion != nil && manifest.NormalizedFamily() != FamilyEdge {
+		return Manifest{}, errors.New("minimum updater version is only supported for Edge releases")
 	}
 	switch manifest.NormalizedFamily() {
 	case FamilyEdge:
@@ -425,6 +437,12 @@ func validateEdgeManifest(m Manifest) error {
 	}
 	if m.StateSchemaVersion <= 0 {
 		return errors.New("edge update envelope state schema version is invalid")
+	}
+	if m.MinimumUpdaterVersion != nil {
+		minimum, ok := EdgeVersionCode(*m.MinimumUpdaterVersion)
+		if !ok || minimum <= 0 || minimum >= code {
+			return errors.New("edge update envelope minimum updater version must be an older Edge version")
+		}
 	}
 	return nil
 }
@@ -517,18 +535,50 @@ func (s *Service) ImportUpload(ctx context.Context, artifactPath, artifactName s
 		}
 	}
 
+	defer os.Remove(part) //nolint:errcheck
+	s.uploadMu.Lock()
+	defer s.uploadMu.Unlock()
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return ImportedRelease{}, err
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
 	var existingID uuid.UUID
 	var existingHash, existingCert, existingVerification, existingCache, existingSource string
-	err = s.db.QueryRow(ctx, `SELECT id,apk_sha256,signing_certificate_sha256,verification_status,cache_status,source FROM player_releases WHERE player_family=$1 AND architecture=$2 AND version_code=$3`, family, architecture, manifest.VersionCode).Scan(&existingID, &existingHash, &existingCert, &existingVerification, &existingCache, &existingSource)
+	var existingRaw []byte
+	var existingSignature string
+	err = tx.QueryRow(ctx, `SELECT id,apk_sha256,signing_certificate_sha256,verification_status,cache_status,source,manifest_bytes,manifest_signature FROM player_releases WHERE player_family=$1 AND architecture=$2 AND version_code=$3 FOR UPDATE`, family, architecture, manifest.VersionCode).Scan(&existingID, &existingHash, &existingCert, &existingVerification, &existingCache, &existingSource, &existingRaw, &existingSignature)
 	if err == nil {
-		_ = os.Remove(part)
 		if existingHash == artifactHash && existingCert == strings.ToLower(manifest.SigningCertificateSHA256) && existingVerification == "verified" && existingCache == "cached" {
 			return ImportedRelease{ID: existingID, Manifest: manifest, Source: existingSource, CacheStatus: existingCache, VerificationStatus: existingVerification, Duplicate: true}, nil
+		}
+		// A restored direct upload has no provider URL. Recover only the
+		// original signed release and keep its ID for existing deployments.
+		// Pre-release-family Android and Linux rows stored only JSONB and
+		// the original detached signature. A freshly verified signature
+		// matching that signature proves the original bytes in that case.
+		legacyManifest := existingRaw == nil && (family == FamilyAndroid || family == FamilyElectronLinux)
+		if existingSource == "upload" && existingCache == "missing" && existingVerification == "verified_manifest" &&
+			existingHash == artifactHash && existingCert == strings.ToLower(manifest.SigningCertificateSHA256) &&
+			(legacyManifest || bytes.Equal(existingRaw, raw)) && existingSignature == strings.TrimSpace(string(signature)) {
+			if _, err := tx.Exec(ctx, `UPDATE player_releases SET cache_status='cached',cache_downloaded_bytes=$2,verification_status='verified',verification_error=NULL,manifest_bytes=$3,updated_at=now() WHERE id=$1`, existingID, written, raw); err != nil {
+				return ImportedRelease{}, err
+			}
+			if err := os.Rename(part, filepath.Join(s.root, ArtifactFileName(existingID, family))); err != nil {
+				return ImportedRelease{}, err
+			}
+			if err := tx.Commit(ctx); err != nil {
+				return ImportedRelease{}, err
+			}
+			return ImportedRelease{ID: existingID, Manifest: manifest, Source: existingSource, CacheStatus: "cached", VerificationStatus: "verified"}, nil
 		}
 		return ImportedRelease{}, errors.New("this version code already exists with different or invalid release data")
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
 		_ = os.Remove(part)
+		return ImportedRelease{}, err
+	}
+	if err := tx.Rollback(ctx); err != nil {
 		return ImportedRelease{}, err
 	}
 	var latestVersion int64
@@ -783,7 +833,7 @@ func (s *Service) ArtifactPath(ctx context.Context, releaseID uuid.UUID) (string
 	if err := s.db.QueryRow(ctx, `SELECT player_family,apk_size,apk_sha256,verification_status FROM player_releases WHERE id=$1`, releaseID).Scan(&family, &size, &hash, &status); err != nil || status != "verified" {
 		return "", 0, "", "", errors.New("verified cached release was not found")
 	}
-	return filepath.Join(s.root, releaseID.String()+artifactSuffix(family)), size, hash, family, nil
+	return filepath.Join(s.root, ArtifactFileName(releaseID, family)), size, hash, family, nil
 }
 
 // Purge frees a release's cached artifacts from disk. The release record itself
@@ -792,6 +842,8 @@ func (s *Service) ArtifactPath(ctx context.Context, releaseID uuid.UUID) (string
 // uncached state that a later download can restore. The returned flag reports
 // whether the record was removed.
 func (s *Service) Purge(ctx context.Context, releaseID uuid.UUID) (bool, error) {
+	s.uploadMu.Lock()
+	defer s.uploadMu.Unlock()
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return false, err

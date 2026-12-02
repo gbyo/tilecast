@@ -63,7 +63,7 @@ func TestDemoPreviewAcknowledgementUsesAuthenticatedUpload(t *testing.T) {
 		if response.StatusCode != http.StatusUnauthorized {
 			t.Fatalf("unauthenticated session = %d", response.StatusCode)
 		}
-		simulator := demo.StartSimulator(ctx, api.URL, []demo.Player{{ScreenID: env.screenID, ScreenName: "Demo TV", Credential: "tc_device_" + publicID + "." + secret, Device: demo.Device{PlayerVersion: "0.25.0"}}}, slog.New(slog.DiscardHandler))
+		simulator := demo.StartSimulator(ctx, api.URL, []demo.Player{{ScreenID: env.screenID, ScreenName: "Demo TV", Credential: "tc_device_" + publicID + "." + secret, Device: demo.Device{PlayerVersion: "0.25.0"}}}, slog.New(slog.DiscardHandler), nil)
 		defer simulator.Stop()
 		for {
 			metadata, err := service.GetMetadata(ctx, env.screenID)

@@ -22,7 +22,7 @@ Use this table as a starting point, then check the actual screen in Studio befor
 | Android Power Assist                       | Device/firmware dependent                             | Not applicable                          | Not applicable                            | Not applicable                            |
 | Accessibility Control Assist               | Android platform feature; Fire OS support differs     | Not applicable                          | Not applicable                            | Not applicable                            |
 | Display Control                            | Not provided by Tilecast Player                       | HDMI-CEC and DDC/CI where reported      | Implemented; hardware dependent           | Not provided by the Windows Player        |
-| AirPlay receiver                           | Not supported                                         | Supported when provisioned              | Not available yet                         | Not supported                             |
+| AirPlay receiver                           | Not supported                                         | Supported when provisioned              | Single-screen opt-in Beta                 | Not supported                             |
 | Presentation Network                       | Not supported                                         | Supported when provisioned              | Implemented; hardware dependent           | Not supported                             |
 
 ## Fire TV uses the Android Player
@@ -33,7 +33,7 @@ Device-owner kiosk setup, accessibility settings, unattended app updates, and bo
 
 ## Edge depends on your hardware
 
-The Edge column shows what Edge does. Video decoding, rotation, CEC, DDC/CI, and Wi-Fi depend on the computer and display, so run one pilot screen on your hardware before you roll Edge out.
+Edge is the recommended Player for compatible dedicated Linux screens and is production-qualified on the Debian 13, Intel i915 DRM/KMS, HDMI reference profile. Video decoding, rotation, CEC, DDC/CI, and Wi-Fi depend on the computer and display, so run one pilot screen on your hardware before you roll Edge out.
 
 See the [Edge capability matrix](../../edge/capabilities/) for the details and limits of each feature.
 

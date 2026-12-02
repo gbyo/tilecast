@@ -39,6 +39,8 @@ export type PlaylistPickerProps = {
   title?: string;
   description?: string;
   confirmLabel?: string;
+  confirming?: boolean;
+  confirmError?: string;
   /**
    * Also offer published Layouts. Schedules can target either, while a playlist zone
    * inside a Layout can only hold a playlist.
@@ -62,6 +64,8 @@ export function PlaylistPicker({
   title,
   description,
   confirmLabel,
+  confirming = false,
+  confirmError,
   includeLayouts = false,
   allowedKinds,
   selectedId = "",
@@ -159,6 +163,10 @@ export function PlaylistPicker({
     (canChoosePlaylists && playlists.isError) ||
     (canChooseLayouts && layouts.isError);
 
+  const hasMore =
+    (canChoosePlaylists && playlists.hasNextPage) ||
+    (canChooseLayouts && layouts.hasNextPage);
+
   return (
     <Dialog
       open={open}
@@ -171,6 +179,7 @@ export function PlaylistPicker({
     >
       <DialogContent
         initialFocus={searchRef}
+        showCloseButton={!confirming}
         className="flex max-h-[min(90dvh,45rem)] max-w-xl flex-col gap-3 overflow-hidden"
       >
         <DialogHeader>
@@ -209,9 +218,11 @@ export function PlaylistPicker({
               </AlertDescription>
             </Alert>
           ) : !choices.length ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">
-              {search ? noMatchCopy : noneCopy}
-            </p>
+            hasMore ? null : (
+              <p className="py-6 text-center text-sm text-muted-foreground">
+                {search ? noMatchCopy : noneCopy}
+              </p>
+            )
           ) : (
             <ItemGroup className="gap-2">
               {choices.map((choice) => {
@@ -229,10 +240,13 @@ export function PlaylistPicker({
                         type="button"
                         className="w-full text-left hover:bg-muted"
                         aria-pressed={id === chosen}
+                        disabled={confirming}
                       />
                     }
                     onClick={() => setChosen(id)}
-                    onDoubleClick={() => onConfirm(choice)}
+                    onDoubleClick={() => {
+                      if (!confirming) onConfirm(choice);
+                    }}
                   >
                     <ItemMedia
                       variant="image"
@@ -295,7 +309,7 @@ export function PlaylistPicker({
               })}
             </ItemGroup>
           )}
-          {(playlists.hasNextPage || layouts.hasNextPage) && (
+          {hasMore && (
             <Button
               type="button"
               variant="outline"
@@ -313,16 +327,22 @@ export function PlaylistPicker({
             </Button>
           )}
         </div>
+        {confirmError && (
+          <Alert variant="destructive">
+            <AlertDescription>{confirmError}</AlertDescription>
+          </Alert>
+        )}
         <DialogFooter className="border-t border-border pt-3">
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" disabled={confirming} onClick={onClose}>
             {t("common:actions.cancel")}
           </Button>
           <Button
             variant="default"
-            disabled={!selected}
+            disabled={!selected || confirming}
+            aria-busy={confirming || undefined}
             onClick={() => selected && onConfirm(selected)}
           >
-            {resolvedConfirmLabel}
+            {confirming ? t("common:status.loading") : resolvedConfirmLabel}
           </Button>
         </DialogFooter>
       </DialogContent>
