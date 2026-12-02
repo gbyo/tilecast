@@ -180,7 +180,13 @@ paths:
               schema: { type: string }
             application/zstd:
               schema: { type: string, format: binary }
-        "206": { description: Requested byte range }
+        "206":
+          description: Requested byte range
+          content:
+            application/zstd:
+              schema: { type: string, format: binary }
+            multipart/byteranges:
+              schema: { type: string, format: binary }
         "404": { description: The selected release ID or asset is unavailable }
         "416": { description: Byte range is not satisfiable }
         "429": { description: Installation rate limit exceeded }

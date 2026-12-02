@@ -87,6 +87,11 @@ func (s *server) installableEdgeAsset(w http.ResponseWriter, r *http.Request) {
 		s.edgeInstallReleaseError(w, r, err)
 		return
 	}
+	// Only archives are resumable; the signed metadata must be returned intact.
+	if asset != "archive" {
+		r = r.Clone(r.Context())
+		r.Header.Del("Range")
+	}
 	switch asset {
 	case "envelope":
 		w.Header().Set("Content-Type", "application/json")
