@@ -49,7 +49,7 @@ describe("AuthProvider context", () => {
     rerender(view("second"));
 
     expect(seen).toHaveBeenCalledTimes(count);
-    await act(async () => {
+    act(() => {
       client.setQueryData<AuthStatus>(["auth", "status"], {
         ...signedOut,
         authenticated: true,
@@ -57,14 +57,10 @@ describe("AuthProvider context", () => {
       });
     });
     await waitFor(() =>
-      expect(seen).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          status: expect.objectContaining({
-            authenticated: true,
-            csrfToken: "new-csrf",
-          }),
-        }),
-      ),
+      expect(seen.mock.lastCall?.[0].status).toMatchObject({
+        authenticated: true,
+        csrfToken: "new-csrf",
+      }),
     );
     expect(seen.mock.lastCall![0]).not.toBe(initial);
   });

@@ -1,3 +1,4 @@
+import { newUuid } from "../lib/uuid";
 import { contentQueries } from "../data/content";
 import { isAppleControlClick } from "../lib/pointer";
 import { cn } from "cn";
@@ -231,6 +232,9 @@ import { hasCapability } from "../auth/capabilities";
 // (12px inset + 46px wide) and the zoom bar at the bottom (12px inset + 32px
 // tall), each plus a 16px gap. Also the stage padding, so fit and layout agree.
 const STAGE_PADDING = { top: 48, right: 48, bottom: 60, left: 74 };
+// Reserve the floating desktop inspector (280px + 12px inset) and 28px
+// for the resize target and focus ring, even before a layer is selected.
+const DESKTOP_STAGE_PADDING_RIGHT = 320;
 const MAX_ZOOM = 4;
 const MIN_ZOOM = 0.1;
 /** At least this much of the canvas stays inside the viewport while panning. */
@@ -346,7 +350,7 @@ export function createContentPlacement(
           a.kind === "playback" ? -1 : b.kind === "playback" ? 1 : 0,
         )[0]?.id;
   return {
-    id: crypto.randomUUID(),
+    id: newUuid(),
     type: isApp ? "widget" : "asset",
     name: asset.name,
     ...placementBox(
@@ -379,7 +383,7 @@ export function createPlaylistZonePlacement(
   position?: { x: number; y: number },
 ): LayoutPlacement {
   return {
-    id: crypto.randomUUID(),
+    id: newUuid(),
     type: "playlistZone",
     name: playlist.name,
     ...placementBox(canvas, position),
@@ -603,7 +607,7 @@ export function createPrimitivePlacement(
   const isLine = kind === "line";
   const isGroup = kind === "group";
   return {
-    id: crypto.randomUUID(),
+    id: newUuid(),
     type: "primitive",
     name: kind === "text" ? "Text" : kind[0]!.toUpperCase() + kind.slice(1),
     x: canvas.width * 0.25,
@@ -941,9 +945,9 @@ export function LayoutEditorPage() {
       if (!viewport || !canvas?.width || !canvas.height) return;
       const { width, height } = canvas;
       if (!viewport.clientWidth || !viewport.clientHeight) return;
-      // The floating desktop inspector opens when a placement is selected.
-      // Reserve its space when fitting so it cannot cover corner handles.
-      const rightPadding = desktop ? 316 : STAGE_PADDING.right;
+      const rightPadding = desktop
+        ? DESKTOP_STAGE_PADDING_RIGHT
+        : STAGE_PADDING.right;
       const availW = Math.max(
         1,
         viewport.clientWidth - STAGE_PADDING.left - rightPadding,
@@ -964,7 +968,7 @@ export function LayoutEditorPage() {
       if (animate) animateViewport(next);
       else setViewport(next);
     },
-    [document?.canvas, desktop, animateViewport, setViewport, getViewport],
+    [document?.canvas, animateViewport, setViewport, getViewport, desktop],
   );
   // Fit on load, when the pane or window resizes, and when the canvas
   // orientation or size changes.
@@ -1730,9 +1734,7 @@ export function LayoutEditorPage() {
     if (!current) return;
     const source = selectedPlacements(current, selection);
     if (!source.length) return;
-    const mapping = new Map(
-      source.map((item) => [item.id, crypto.randomUUID()]),
-    );
+    const mapping = new Map(source.map((item) => [item.id, newUuid()]));
     const copies = source.map((item) => ({
       ...clone(item),
       id: mapping.get(item.id)!,
@@ -1805,7 +1807,7 @@ export function LayoutEditorPage() {
     if (!current || !clipboard.current.length) return;
     const pasted = clipboard.current.map((item) => ({
       ...clone(item),
-      id: crypto.randomUUID(),
+      id: newUuid(),
       x: Math.max(0, Math.min(item.x + 20, current.canvas.width - item.width)),
       y: Math.max(
         0,

@@ -12,7 +12,7 @@ import {
 import { Link, createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../api/client";
-import type { Playlist } from "../../api/types";
+import type { LayoutSummary, Playlist } from "../../api/types";
 import * as authModule from "../../auth/AuthProvider";
 import { toast } from "../ui/toast";
 import { PlaylistEditorPage } from "./PlaylistEditor";
@@ -387,6 +387,93 @@ describe("PlaylistEditor panes", () => {
     expect(
       within(dialog).getByRole("button", { name: "Add published Layout" }),
     ).toBeDisabled();
+  });
+
+  async function openPublishedLayout() {
+    mockDesktop();
+    mockServer();
+    vi.spyOn(api, "layoutPage").mockResolvedValue({
+      items: [
+        {
+          id: "layout-1",
+          name: "Hero wall",
+          publishedRevision: 2,
+          draftRevision: 2,
+          orientation: "landscape",
+        } as LayoutSummary,
+      ],
+      total: 1,
+      page: 1,
+      pageSize: 100,
+    });
+    renderEditor();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "More ways to add" }),
+    );
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: "Published Layout" }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "Add published Layout",
+    });
+    const layout = await within(dialog).findByRole("button", {
+      name: /Hero wall/,
+    });
+    fireEvent.click(layout);
+    return { dialog, layout };
+  }
+
+  it("submits a selected layout once while the request is pending", async () => {
+    const { dialog, layout } = await openPublishedLayout();
+    let finish!: (result: Playlist) => void;
+    const pending = new Promise<Playlist>((resolve) => {
+      finish = resolve;
+    });
+    const add = vi.spyOn(api, "addPlaylistItem").mockReturnValue(pending);
+    const confirm = within(dialog).getByRole("button", {
+      name: "Add published Layout",
+    });
+    expect(add).not.toHaveBeenCalled();
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+    fireEvent.doubleClick(layout);
+    expect(add).toHaveBeenCalledExactlyOnceWith(
+      "p1",
+      expect.objectContaining({ layoutId: "layout-1", durationMs: 30000 }),
+      "token",
+    );
+    expect(confirm).toBeDisabled();
+    finish(playlist());
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Add published Layout" }),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
+  it("keeps a failed layout confirmation open and allows retry", async () => {
+    const { dialog } = await openPublishedLayout();
+    const add = vi
+      .spyOn(api, "addPlaylistItem")
+      .mockRejectedValueOnce(new Error("Layout could not be added"))
+      .mockResolvedValueOnce(playlist());
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Add published Layout" }),
+    );
+    expect(
+      await within(dialog).findByText("Layout could not be added"),
+    ).toBeInTheDocument();
+    const retry = within(dialog).getByRole("button", {
+      name: "Add published Layout",
+    });
+    expect(retry).toBeEnabled();
+    fireEvent.click(retry);
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Add published Layout" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(add).toHaveBeenCalledTimes(2);
   });
 
   it("confirms before removing an item from the row menu", async () => {

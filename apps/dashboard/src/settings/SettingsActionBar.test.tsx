@@ -8,7 +8,7 @@ import { SettingsActionBar } from "./SettingsActionBar";
 afterEach(cleanup);
 
 describe("SettingsActionBar", () => {
-  it("keeps unsaved actions sticky within their settings pane", () => {
+  it("keeps unsaved actions sticky at the bottom of the settings content", () => {
     render(
       <SettingsActionBar
         dirty
@@ -22,7 +22,10 @@ describe("SettingsActionBar", () => {
       .getByText("Unsaved changes")
       .closest('[aria-live="polite"]');
     expect(status).not.toBeNull();
-    expect(status).toHaveClass("sticky", "z-30", "w-full");
+    expect(status).toHaveClass("sticky", "z-30");
+    expect(status).toHaveClass(
+      "bottom-[max(0.5rem,env(safe-area-inset-bottom))]",
+    );
     expect(status).not.toHaveClass("fixed");
     expect(
       screen.getByRole("button", { name: "Save changes" }),
