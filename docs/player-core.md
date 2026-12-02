@@ -156,7 +156,7 @@ Each host draws the session state and supplies the relay address.
 The shared macOS and Linux gates and all selected Edge jobs passed.
 Core now owns binding-scoped offline manifest reads, stale pending retirement,
 active-hours and disabled gates, pending grace and trial deadlines (a future persisted pending timestamp
-   after a backward clock correction expires the grace), evidence
+after a backward clock correction expires the grace), evidence
 requirements for promotion, and verified pin lifetime. Core tests check that
 acceptance alone cannot promote a manifest, a changed target cannot become
 active, and a changed binding resets trial state. Core drives offline activation
