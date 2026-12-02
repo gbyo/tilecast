@@ -573,6 +573,92 @@ func TestStartupRestoresAnExpiredConfirmation(t *testing.T) {
 	}
 }
 
+func TestMixedNetworkChangeRejectsBrokenLocalHostname(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		result supervisor.IdentityResult
+		err error
+	}{
+		{name: "missing DNS", err: errors.New("lookup broken.lan: no such host")},
+		{name: "wrong installation", result: supervisor.IdentityResult{Status: 200, Product: "tilecast", InstallationID: "another-installation"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fixture := supervisortest.New(t)
+			running(t, fixture)
+			network := tunnelNetwork()
+			token := connectorToken(t, tunnelID)
+			job, err := fixture.Supervisor.ChangeNetwork(supervisor.Local("test"), supervisor.NetworkChange{
+				Revision: revision(t, fixture), Network: network, TokenAction: supervisor.TokenReplace, Token: token,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			pending := waitPhase(t, fixture, supervisor.PhaseAwaitingConfirmation)
+			if err := fixture.Supervisor.ConfirmNetwork(pending.ID, pending.CandidateOrigin); err != nil {
+				t.Fatal(err)
+			}
+			if finished := fixture.WaitJob(t, job.ID); finished.Status != state.JobSucceeded {
+				t.Fatalf("initial change = %+v", finished.Error)
+			}
+			fixture.Prober.Set("192.168.1.10:8080", supervisor.IdentityResult{Status: 200, Product: "tilecast", InstallationID: supervisortest.InstallationID}, nil)
+			fixture.Prober.Set("http://broken.lan:8080", tc.result, tc.err)
+			network.Local.Hostname = "broken.lan"
+			job, err = fixture.Supervisor.ChangeNetwork(supervisor.Local("test"), supervisor.NetworkChange{
+				Revision: revision(t, fixture), Network: network, TokenAction: supervisor.TokenKeep,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if finished := fixture.WaitJob(t, job.ID); finished.Status != state.JobFailed {
+				t.Fatalf("broken hostname committed: %+v", finished)
+			}
+			current, err := fixture.Store.Desired()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if current.Desired.Network.Local.Hostname != "" {
+				t.Fatal("the broken hostname survived rollback")
+			}
+		})
+	}
+}
+
+func TestResetNetworkCancelsPendingChange(t *testing.T) {
+	fixture := supervisortest.New(t)
+	running(t, fixture)
+	before, err := fixture.Store.Desired()
+	if err != nil {
+		t.Fatal(err)
+	}
+	job, err := fixture.Supervisor.ChangeNetwork(supervisor.Local("test"), supervisor.NetworkChange{
+		Revision: before.Number, Network: localNetwork(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	waitPhase(t, fixture, supervisor.PhaseAwaitingConfirmation)
+	reset, err := fixture.Supervisor.ResetNetwork(supervisor.Local("local uid 0"), "", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if finished := fixture.WaitJob(t, job.ID); finished.Status != state.JobFailed || finished.Error == nil || finished.Error.Code != "cancelled" {
+		t.Fatalf("pending change = %+v", finished)
+	}
+	if finished := fixture.WaitJob(t, reset.ID); finished.Status != state.JobSucceeded {
+		t.Fatalf("reset = %+v", finished.Error)
+	}
+	current, err := fixture.Store.Desired()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if current.Desired.PublicURL != before.Desired.PublicURL || current.Desired.Network.Local.Enabled {
+		t.Fatalf("reset retained the unconfirmed address: %+v", current.Desired.Network)
+	}
+	if fixture.Secrets.Exists(secrets.NetworkTransaction) {
+		t.Fatal("pending transaction survived reset")
+	}
+}
+
 func TestResetNetworkIsTheLocalEscapeHatch(t *testing.T) {
 	fixture := supervisortest.New(t)
 	running(t, fixture)
