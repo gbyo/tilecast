@@ -68,7 +68,7 @@ edge-ipc = { path = "apps/edge/crates/edge-ipc" }
 edge-release = { path = "apps/edge/crates/edge-release" }
 
 anyhow = "1"
-jiff = "0.2"
+jiff = "1.0"
 ring = "0.17"
 async-trait = "0.1"
 base64 = "0.22"
