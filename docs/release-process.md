@@ -356,6 +356,14 @@ Only `stable`, `latest`, and `beta` can move, and only a Stable release can move
 
 A Stable release can replace the legacy `latest` image with version annotation
 `main`. This image came from before coordinated releases.
+An alias naming a Development build with no comparable release version can
+move to a published release. The image being promoted must itself carry a
+coordinated release version, never a Development build version.
+
+If alias promotion failed after publication, run **Promote Server image aliases**
+from `main` with the published release version (without the leading `v`). It
+resolves the recorded digest and only the aliases still due; it does not rebuild
+or republish the release.
 
 ## Player update discovery
 
@@ -582,6 +590,16 @@ Dispatch the next version, for example `0.26.1`, from the commit with the fix.
 Read the plan in the `prepare` job: it lists, for every component, whether it is
 built or inherited, and why. Turn `reuse_unchanged` off to build everything. See
 [Carrying components forward](#carrying-components-forward).
+
+### Promote the aliases of a published release
+
+If the `promote` job of a published release failed, a resume of `release.yml`
+must start from the tagged commit. That commit has the promotion script as it
+was at release time, so it cannot use a fix that main has since received. Run
+`promote-server-aliases.yml` from main instead, with the release version. It
+reads the published release, decides the due aliases with `release_plan.py`,
+and runs the same promotion script from main. It builds nothing and publishes
+nothing. An alias never moves backwards. A second run moves nothing.
 
 ### Resume or recover
 

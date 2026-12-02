@@ -59,16 +59,18 @@ async function prepare(page: Page, path: string) {
 
 const posters = resolve(__dirname, "../../apps/docs/src/assets/product-tour");
 
-// Starts the chapter and keeps its first frame as the homepage poster: the
-// still shown before the replay runs and without JavaScript.
+// Keeps the chapter's first frame as the homepage poster (the still shown
+// before the replay runs and without JavaScript), then starts the chapter.
 async function begin(page: Page, name: string, theme: string) {
-  await startRecording(page);
+  // The poster is taken first: the page is still, so it is the recording's
+  // first frame, and the replay does not open on the screenshot's pause.
   await mkdir(posters, { recursive: true });
   await page.screenshot({
     path: `${posters}/${name}-${theme}.png`,
     animations: "disabled",
     caret: "hide",
   });
+  await startRecording(page);
 }
 
 async function finish(page: Page, name: string, theme: string) {
@@ -85,75 +87,68 @@ async function finish(page: Page, name: string, theme: string) {
   );
 }
 
-// Where an instant falls along the Fleet health chart, which spans the first
-// bucket's start to the report's end.
+// One Fleet health report: the chart spans the first bucket's start to the
+// report's end, and the worst bucket is where the tour shows the tooltip.
 type UptimeReport = {
   range: { to: string };
+  bucketSeconds: number;
   buckets: { start: string; downPercent: number; impairedPercent: number }[];
 };
 
-async function uptime(page: Page): Promise<UptimeReport> {
-  const response = await page.request.get("/api/v1/activity/uptime?window=24h");
+async function uptime(page: Page, window: "24h" | "7d" | "30d") {
+  const response = await page.request.get(
+    `/api/v1/activity/uptime?window=${window}`,
+  );
   expect(response.ok()).toBe(true);
-  return (await response.json()).data;
+  const report: UptimeReport = (await response.json()).data;
+  const first = Date.parse(report.buckets[0].start);
+  const last = Date.parse(report.range.to);
+  const worst = report.buckets.reduce((a, b) =>
+    b.downPercent + b.impairedPercent > a.downPercent + a.impairedPercent
+      ? b
+      : a,
+  );
+  expect(
+    worst.downPercent + worst.impairedPercent,
+    `the showcase ${window} has visible downtime`,
+  ).toBeGreaterThan(0);
+  const at = Date.parse(worst.start) + (report.bucketSeconds * 1000) / 2;
+  return { first, last, worst: at };
 }
 
 test("overview", async ({ page }, info) => {
   await prepare(page, "/");
   await expect(page.getByText(/All 9 screens are online/)).toBeVisible();
-  const report = await uptime(page);
-  const first = Date.parse(report.buckets[0].start);
-  const last = Date.parse(report.range.to);
-  const hour = 3_600_000;
-  // The hour with the most downtime, and the most recent hour with any.
-  const faults = report.buckets
-    .map((bucket) => ({
-      at: Date.parse(bucket.start) + hour / 2,
-      lost: bucket.downPercent + bucket.impairedPercent,
-    }))
-    .filter((bucket) => bucket.lost > 0);
-  expect(
-    faults.length,
-    "the showcase day has visible downtime",
-  ).toBeGreaterThan(1);
-  const worst = faults.reduce((a, b) => (b.lost > a.lost ? b : a));
-  const latest = faults.at(-1)!;
+  const day = await uptime(page, "24h");
+  const week = await uptime(page, "7d");
+  const month = await uptime(page, "30d");
 
   const health = page.getByRole("region", { name: "Fleet health" });
-  const lastDay = page.getByRole("region", { name: "Last 24 hours" });
-  const director = new Director(page);
-  await director.start({ x: 1100, y: 160 });
-  await begin(page, "overview", info.project.name);
-  await director.pause(1300);
-  // The day's measured playback.
-  await director.moveTo(lastDay.getByText(/^\d+(\.\d)?%$/), { duration: 900 });
-  await director.pause(1300);
-  // Along the uptime chart: its tooltip follows the pointer to the worst
-  // hour of the day, then to the most recent fault.
   await expect(health.locator(".recharts-area").first()).toBeVisible();
   const plot = await health.locator(".recharts-cartesian-grid").boundingBox();
   if (!plot) throw new Error("The uptime chart is not visible.");
-  const along = (at: number) => ({
-    x: plot.x + (plot.width * (at - first)) / (last - first),
+  // A point along the chart: the tooltip follows the pointer across it.
+  const along = (range: typeof day, at: number) => ({
+    x: plot.x + (plot.width * (at - range.first)) / (range.last - range.first),
     y: plot.y + plot.height * 0.55,
   });
-  await director.moveTo(along(first + hour), { duration: 800 });
-  await director.moveTo(along(worst.at), { duration: 1400 });
-  await director.pause(1500);
-  await director.moveTo(along(latest.at), { duration: 1100 });
-  await director.pause(1500);
-  // The week, then which screens the downtime belonged to.
-  await director.click(health.getByRole("button", { name: "7 days" }));
-  await director.pause(1500);
-  await director.click(health.getByRole("button", { name: /^Per screen/ }));
+
+  const director = new Director(page);
+  await director.start({ x: 1000, y: 330 });
+  await begin(page, "overview", info.project.name);
   await director.pause(500);
-  await director.scroll(320);
-  await director.pause(400);
-  await director.moveTo(
-    health.getByText("Wildcat Stadium — Concessions", { exact: true }),
-    { duration: 800 },
-  );
-  await director.pause(1800);
+  await director.moveTo(along(day, day.first + 3_600_000), { duration: 800 });
+  await director.moveTo(along(day, day.worst), { duration: 1200 });
+  await director.pause(1050);
+  for (const [name, range] of [
+    ["7 days", week],
+    ["30 days", month],
+  ] as const) {
+    await director.click(health.getByRole("button", { name }));
+    await director.pause(500);
+    await director.moveTo(along(range, range.worst), { duration: 900 });
+    await director.pause(1050);
+  }
   await finish(page, "overview", info.project.name);
 });
 

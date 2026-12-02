@@ -9,7 +9,9 @@ import { AppSidebar } from "./AppSidebar";
  * The browser sidebar over Studio's real route tree, for navigation tests.
  * Render it inside a router and a QueryClientProvider.
  */
-export function SidebarNavigation() {
+export function SidebarNavigation({
+  children,
+}: { children?: React.ReactNode } = {}) {
   const user: User = {
     id: "navigation-test-user",
     name: "Tilecast User",
@@ -23,6 +25,7 @@ export function SidebarNavigation() {
       <StudioNavigationProvider>
         <SidebarProvider>
           <AppSidebar user={user} onSignOut={() => undefined} />
+          {children}
         </SidebarProvider>
       </StudioNavigationProvider>
     </StudioRoutesProvider>

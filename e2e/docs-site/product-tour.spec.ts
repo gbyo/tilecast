@@ -3,6 +3,10 @@ import { expect, test } from "@playwright/test";
 // The homepage tour replays packaged rrweb recordings. These checks run
 // against the built docs site alone: no Tilecast Server is involved.
 test.beforeEach(async ({ page }) => {
+  // These tests cover product behavior after the visitor chooses no analytics.
+  await page.addInitScript(() =>
+    localStorage.setItem("tilecast-website-analytics", "denied"),
+  );
   await page.route("https://www.clarity.ms/**", (route) => route.abort());
 });
 

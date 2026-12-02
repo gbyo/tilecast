@@ -87,13 +87,14 @@ func Render(ctx context.Context, desired DesiredState, secrets Secrets, policy P
 }
 
 // RenderLifecycle renders the same restricted project without loading secret
-// values. Only operations on existing containers may use this model.
+// values. Only stop and restart operations may use this model; Compose Start
+// injects secrets again even when the containers already exist.
 func RenderLifecycle(ctx context.Context, desired DesiredState, policy Policy, workingDir string) (*types.Project, error) {
 	return render(ctx, desired, nil, policy, workingDir)
 }
 
 func render(ctx context.Context, desired DesiredState, secrets *Secrets, policy Policy, workingDir string) (*types.Project, error) {
-	if err := desired.Validate(); err != nil {
+	if err := policy.ValidateDesired(desired); err != nil {
 		return nil, err
 	}
 	var setupCode setupcode.Document
@@ -233,6 +234,16 @@ func render(ctx context.Context, desired DesiredState, secrets *Secrets, policy 
 
 	if err := checkProject(project, desired, policy, secrets != nil); err != nil {
 		return nil, err
+	}
+	if secrets == nil {
+		// Compose 5.8 injects environment-sourced secrets even on Start.
+		// Existing containers retain the files copied during Apply. Do not
+		// ask Compose to inject them again on a lifecycle-only operation.
+		for name, service := range project.Services {
+			service.Secrets = nil
+			project.Services[name] = service
+		}
+		project.Secrets = nil
 	}
 	return project, nil
 }

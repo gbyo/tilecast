@@ -1202,7 +1202,7 @@
     "loading": "Carregando backups…",
     "loadError": "Não foi possível carregar os backups.",
     "title": "Backups de instalação",
-    "description": "Os backups completos incluem banco de dados, arquivos de mídia, miniaturas, variantes e atualizações do player em cache.",
+    "description": "Os backups regulares incluem o banco de dados, arquivos de mídia, miniaturas e variantes, mas não os arquivos de atualização do Player. As versões do provedor podem ser baixadas novamente. Antes de restaurar, guarde o arquivo original do Player, o manifesto e a assinatura das versões enviadas diretamente; será necessário enviá-los novamente se estiverem ausentes. Os backups anteriores à restauração também preservam os envios diretos verificados.",
     "queuing": "Na fila…",
     "create": "Criar backup",
     "lastSuccessful": "Último backup bem-sucedido:",

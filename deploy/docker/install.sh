@@ -20,8 +20,10 @@ Usage: bash tilecast-install.sh [options]
   --version TAG     stable (default) or a published X.Y.Z version.
   --help            Show this help.
 
-Requires Docker Engine, Docker Compose v2, and OpenSSL. No sudo, Docker
-installation, firewall changes, or automatic upgrades are performed.
+Requires a local Docker daemon, Docker Compose v2 with --wait and
+--wait-timeout, and OpenSSL. Loopback installs require Docker Engine 28.0.0
+or later. No sudo, Docker installation, firewall changes, or automatic
+upgrades are performed.
 HELP
 }
 
@@ -44,6 +46,71 @@ private_ipv4() {
     [[ $octet =~ ^(0|[1-9][0-9]{0,2})$ ]] && (( 10#$octet <= 255 )) || return 1
   done
   (( a == 10 || (a == 172 && b >= 16 && b <= 31) || (a == 192 && b == 168) ))
+}
+
+# Resolve the effective endpoint using Docker's environment precedence, then
+# pin it so a concurrent `docker context use` cannot redirect the installation.
+select_local_daemon() {
+  local context endpoint
+  if [[ -n ${DOCKER_CONTEXT:-} || -z ${DOCKER_HOST:-} ]]; then
+    context=$(docker context show) || fail 'Could not determine the Docker context.'
+    endpoint=$(docker context inspect "$context" --format '{{.Endpoints.docker.Host}}') ||
+      fail 'Could not inspect the Docker context.'
+  else
+    endpoint=$DOCKER_HOST
+  fi
+  case "$endpoint" in
+    unix:///*|npipe:////./pipe/*) ;;
+    *) fail 'The installer requires a local Docker socket. Run it on the server itself, not through a remote Docker context or DOCKER_HOST.' ;;
+  esac
+  unset DOCKER_CONTEXT
+  export DOCKER_HOST="$endpoint"
+}
+
+require_loopback_isolation() {
+  local engine_version
+  engine_version=$(docker version --format '{{.Server.Version}}') ||
+    fail 'Could not determine the Docker Engine version.'
+  # Older engines can expose localhost-published ports to peers on the LAN.
+  # Reject unknown and prerelease versions rather than assume isolation.
+  [[ $engine_version =~ ^([0-9]+)\.[0-9]+\.[0-9]+(\+[^[:space:]]+)?$ ]] &&
+    (( 10#${BASH_REMATCH[1]} >= 28 )) ||
+    fail 'Loopback installs require Docker Engine 28.0.0 or later to restrict setup to this host. Upgrade Docker before installing.'
+}
+
+check_existing_project() {
+  local containers project_volumes volumes
+  containers=$(docker ps -a --filter label=com.docker.compose.project=tilecast --quiet) ||
+    fail 'Could not inspect existing Docker containers.'
+  project_volumes=$(docker volume ls --filter label=com.docker.compose.project=tilecast --quiet) ||
+    fail 'Could not inspect existing Docker volumes.'
+  volumes=$(docker volume ls --quiet) || fail 'Could not inspect existing Docker volumes.'
+  if [[ -n $containers || -n $project_volumes ]] ||
+    grep -qxE 'tilecast_(postgres_data|tilecast_data)' <<< "$volumes"; then
+    fail 'An existing Tilecast Docker project or data volume was found. Nothing was changed in that project. Use the update instructions at https://tilecast.org/administration/server-updates/'
+  fi
+}
+
+installer_lock_id=''
+release_installer_lock() {
+  if [[ -n $installer_lock_id ]]; then
+    docker rm -v "$installer_lock_id" >/dev/null ||
+      printf 'Tilecast: Could not remove the installer lock. See the installation guide before retrying.\n' >&2
+  fi
+}
+
+acquire_installer_lock() {
+  # Docker reserves container names atomically on the daemon, even across
+  # installer processes using different directories or Unix accounts. This
+  # container is never started and must not use the Compose project label.
+  installer_lock_id=$(docker create --name tilecast-install-lock \
+    --label org.tilecast.installer-lock=true --network none --tmpfs /data \
+    --entrypoint /bin/true "ghcr.io/gbyo/tilecast-server:$1") ||
+    fail 'Could not acquire the Tilecast installer lock. Another installer may be running. See https://tilecast.org/installation/ before retrying.'
+  [[ $installer_lock_id =~ ^[a-f0-9]{64}$ ]] || fail 'Docker returned an invalid installer lock ID.'
+  trap release_installer_lock EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
 }
 
 main() {
@@ -74,11 +141,17 @@ main() {
     fail "Installation directory already exists: $directory. Existing installations must be updated manually."
 
   command -v docker >/dev/null || fail 'Install Docker Engine and Docker Compose v2 first: https://docs.docker.com/engine/install/'
-  local compose_version
+  select_local_daemon
+  local compose_version compose_up_help
   compose_version=$(docker compose version --short 2>/dev/null) ||
     fail 'Docker Compose v2 is required: https://docs.docker.com/compose/install/'
   [[ $compose_version =~ ^v?[2-9][0-9]*\. || $compose_version =~ ^v?[1-9][0-9]+\. ]] ||
     fail 'Docker Compose v2 or later is required.'
+  compose_up_help=$(docker compose up --help) || fail 'Could not inspect Docker Compose startup options.'
+  if ! grep -Eq '(^|[[:space:]])--wait([[:space:]]|$)' <<< "$compose_up_help" ||
+    ! grep -Eq '(^|[[:space:]])--wait-timeout([[:space:]]|$)' <<< "$compose_up_help"; then
+    fail 'Docker Compose must support --wait and --wait-timeout. Update Docker Compose before installing.'
+  fi
   docker info >/dev/null 2>&1 ||
     fail 'Cannot reach the Docker daemon. Start Docker and use an account with access to it.'
   command -v openssl >/dev/null || fail 'Install OpenSSL first to generate a database password.'
@@ -93,17 +166,6 @@ main() {
         ;;
     esac
   done < <(compgen -e)
-
-  local containers project_volumes volumes
-  containers=$(docker ps -a --filter label=com.docker.compose.project=tilecast --quiet) ||
-    fail 'Could not inspect existing Docker containers.'
-  project_volumes=$(docker volume ls --filter label=com.docker.compose.project=tilecast --quiet) ||
-    fail 'Could not inspect existing Docker volumes.'
-  volumes=$(docker volume ls --quiet) || fail 'Could not inspect existing Docker volumes.'
-  if [[ -n $containers || -n $project_volumes ]] ||
-    grep -qxE 'tilecast_(postgres_data|tilecast_data)' <<< "$volumes"; then
-    fail 'An existing Tilecast Docker project or data volume was found. Nothing was changed. Use the update instructions at https://tilecast.org/administration/server-updates/'
-  fi
 
   if [[ -z $url ]]; then
     [[ -z $port ]] || port_valid "$port" || fail 'Port must be between 1 and 65535.'
@@ -146,6 +208,9 @@ main() {
     port=${port:-8080}
   fi
   port_valid "$port" || fail 'Port must be between 1 and 65535.'
+  if [[ $bind == 127.0.0.1 ]]; then
+    require_loopback_isolation
+  fi
 
   local compose password
   compose=$(write_compose)
@@ -153,6 +218,12 @@ main() {
     fail 'The installer package is incomplete. Download it from https://tilecast.org/install.sh.'
   password=$(openssl rand -hex 32) || fail 'Could not generate a database password.'
   [[ $password =~ ^[a-f0-9]{64}$ ]] || fail 'Could not generate a valid database password.'
+
+  # Do not hold the lock while waiting for interactive input. Recheck after
+  # acquiring it: another process could finish between inspection and create.
+  check_existing_project
+  acquire_installer_lock "$version"
+  check_existing_project
 
   umask 077
   mkdir -- "$directory" || fail "Could not create $directory. Choose a new directory with an existing parent."
@@ -168,9 +239,17 @@ main() {
   unset password
 
   printf '\nStarting Tilecast Server (%s) in %s\n' "$version" "$directory"
+  local started=false
   local -a dc=(docker compose --project-name tilecast --project-directory "$directory" --env-file "$directory/.env" -f "$directory/compose.yml")
-  if ! "${dc[@]}" config --quiet || ! "${dc[@]}" pull server postgres ||
-    ! "${dc[@]}" up -d --wait --wait-timeout 180 server postgres; then
+  if "${dc[@]}" config --quiet && "${dc[@]}" pull server postgres; then
+    # A manually started deployment does not take the installer lock. Check
+    # again after the potentially long image pull, just before creating services.
+    check_existing_project
+    if "${dc[@]}" up -d --wait --wait-timeout 180 server postgres; then
+      started=true
+    fi
+  fi
+  if [[ $started != true ]]; then
     printf 'Tilecast could not start or did not become ready. Your configuration and any data have been preserved.\n' >&2
     printf 'Inspect the logs: cd %q && docker compose logs\n' "$directory" >&2
     exit 1

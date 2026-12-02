@@ -90,9 +90,21 @@ func TestGroupMembershipAuthorizes(t *testing.T) {
 	if ok, err := authorizer.Allows(Peer{UID: 1000, GID: 1000}); err != nil || !ok {
 		t.Fatalf("member refused: %v %v", ok, err)
 	}
+	peer := Peer{UID: 1000, GID: 4242}
+	if ok, err := authorizer.Allows(peer); err != nil || !ok {
+		t.Fatalf("primary group member refused: %v %v", ok, err)
+	}
 	authorizer.lookupGroups = func(int) ([]int, error) { return []int{20}, nil }
 	if ok, _ := authorizer.Allows(Peer{UID: 1000, GID: 1000}); ok {
 		t.Fatal("non-member allowed")
+	}
+	// The same connection still carries its original effective GID.
+	if ok, err := authorizer.Allows(peer); err != nil || ok {
+		t.Fatalf("revoked primary group member allowed: %v %v", ok, err)
+	}
+	authorizer.lookupGroups = func(int) ([]int, error) { return nil, errors.New("lookup failed") }
+	if ok, err := authorizer.Allows(peer); err == nil || ok {
+		t.Fatalf("failed account lookup authorized stale GID: %v %v", ok, err)
 	}
 	if ok, _ := authorizer.Allows(Peer{UID: 0}); !ok {
 		t.Fatal("root refused")

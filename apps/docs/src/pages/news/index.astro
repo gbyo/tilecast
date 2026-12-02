@@ -10,10 +10,11 @@ const posts = await getNewsPosts();
     <p>{newsDescription}</p>
     <a href="/rss.xml">Subscribe via RSS</a>
   </div>
+  <p>Archive entries were written retrospectively and are ordered by their original release or milestone dates. For individual pre-1.0 releases, see the <a href="https://github.com/gbyo/tilecast/releases">GitHub release archive</a>.</p>
   <ul class="news-list" role="list">
     {posts.map(({ id, data }) => (
       <li>
-        <time datetime={data.publishedAt.toISOString()}>{formatNewsDate(data.publishedAt)}</time>
+        {data.historical && <span class="archive-label">Archive · </span>}<time datetime={data.publishedAt.toISOString()}>{formatNewsDate(data.publishedAt)}</time>
         <h2><a href={newsPath(id)}>{data.title}</a></h2>
         <p>{data.description}</p>
       </li>
@@ -49,6 +50,7 @@ const posts = await getNewsPosts();
   .news-list li:last-child {
     border-block-end: 1px solid var(--sl-color-hairline);
   }
+  .archive-label,
   .news-list time {
     color: var(--sl-color-gray-3);
     font-size: var(--sl-text-sm);
