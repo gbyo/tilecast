@@ -10,7 +10,8 @@ import { useAuth } from "../auth/AuthProvider";
 import { useConfirm } from "../components/ConfirmDialog";
 import { Alert, AlertDescription } from "../components/ui/alert";
 import { Badge } from "../components/ui/badge";
-import { Button, buttonVariants } from "../components/ui/button";
+import { Button } from "../components/ui/button";
+import { NativeDownloadLink } from "../native-host/NativeDownloadLink";
 import {
   Empty,
   EmptyDescription,
@@ -305,13 +306,14 @@ export function BackupPanel({ owner }: { owner: boolean }) {
                       <ShieldCheck size={15} aria-hidden="true" />{" "}
                       {t("backups.verify")}
                     </Button>
-                    <a
-                      className={buttonVariants({ variant: "ghost" })}
+                    <NativeDownloadLink
+                      variant="ghost"
                       href={`/api/v1/system/backups/${archive.id}/download`}
+                      filename={archive.fileName}
                     >
                       <Download size={15} aria-hidden="true" />{" "}
                       {t("backups.download")}
-                    </a>
+                    </NativeDownloadLink>
                     <Button
                       variant="ghost"
                       disabled={busy}

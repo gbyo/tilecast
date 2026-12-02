@@ -17,7 +17,8 @@ import {
   TabsTrigger,
 } from "../components/ui/tabs";
 import { Badge } from "../components/ui/badge";
-import { Button, buttonVariants } from "../components/ui/button";
+import { Button } from "../components/ui/button";
+import { NativeDownloadLink } from "../native-host/NativeDownloadLink";
 import { Field, FieldLabel } from "../components/ui/field";
 import { Input } from "../components/ui/input";
 import {
@@ -408,13 +409,17 @@ export function ActivityPage() {
               onCustomToChange={(value) => setRange("to", value)}
             />
             {exportHref && (
-              <a
-                className={buttonVariants({ variant: "outline" })}
+              <NativeDownloadLink
                 href={exportHref}
+                filename={
+                  exportHref.includes("/proof-of-play/")
+                    ? "tilecast-proof-of-play.csv"
+                    : "tilecast-audit-log.csv"
+                }
                 title={t("page.exportTitle")}
               >
                 <Download aria-hidden="true" /> {t("page.exportCsv")}
-              </a>
+              </NativeDownloadLink>
             )}
           </>
         }

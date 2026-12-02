@@ -446,7 +446,18 @@ function FixturePresentation() {
     {
       header: {
         title: `Fixture ${name}`,
-        actions: [{ id: "refresh", label: "Refresh", icon: "activity" }],
+        actions: [
+          {
+            id: "refresh",
+            label: "Refresh",
+            icon: "activity",
+            ...(count === 1
+              ? { busy: true }
+              : count === 2
+                ? { disabled: true }
+                : {}),
+          },
+        ],
       },
       size: "compact",
     },
@@ -624,6 +635,39 @@ describe("the presentation page", () => {
         actionId: "refresh",
       }),
     ).toBe(true);
+    expect(await screen.findByText("Action refresh")).toBeVisible();
+  });
+
+  it("ignores busy, disabled and unknown native actions", async () => {
+    const { host } = await bootPresentationPage();
+    host.deliver("presentation/show", {
+      presentationId: "p-1",
+      path: "/__native/modal/fixture/a",
+    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Count 0" }),
+    );
+    host.deliver("presentation/action", {
+      presentationId: "p-1",
+      actionId: "refresh",
+    });
+    expect(screen.queryByText("Action refresh")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Count 1" }));
+    host.deliver("presentation/action", {
+      presentationId: "p-1",
+      actionId: "refresh",
+    });
+    expect(screen.queryByText("Action refresh")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Count 2" }));
+    host.deliver("presentation/action", {
+      presentationId: "p-1",
+      actionId: "unknown",
+    });
+    expect(screen.queryByText("Action unknown")).toBeNull();
+    host.deliver("presentation/action", {
+      presentationId: "p-1",
+      actionId: "refresh",
+    });
     expect(await screen.findByText("Action refresh")).toBeVisible();
   });
 
