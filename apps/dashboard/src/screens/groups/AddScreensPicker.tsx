@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { useNativePresentation, usePresentationChrome } from "@/native-presentation/presentationContext";
 import { api } from "../../api/client";
 import type { Screen, ScreenGroup } from "../../api/types";
 import { useAuth } from "../../auth/AuthProvider";
@@ -56,10 +57,12 @@ import {
  * cannot drift.
  */
 export function AddScreensPicker({
+  embedded = false,
   group,
   open,
   onOpenChange,
 }: {
+  embedded?: boolean;
   group: ScreenGroup;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -68,6 +71,20 @@ export function AddScreensPicker({
   const phone = usePhoneLayout();
   const title = t("groups.picker.title");
   const description = t("groups.picker.description", { name: group.name });
+  if (embedded) {
+    return open ? (
+      <PickerBody
+        group={group}
+        embedded
+        onDone={() => onOpenChange(false)}
+        footer={(actions) => (
+          <div className="grid shrink-0 gap-2 border-t p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex sm:justify-end">
+            {actions}
+          </div>
+        )}
+      />
+    ) : null;
+  }
   // The body resets with each opening: its search, selection, and failures
   // belong to one attempt.
   const body = open ? (
@@ -118,10 +135,12 @@ export function AddScreensPicker({
 }
 
 function PickerBody({
+  embedded = false,
   group,
   onDone,
   footer,
 }: {
+  embedded?: boolean;
   group: ScreenGroup;
   onDone: () => void;
   footer: (actions: React.ReactNode) => React.ReactNode;
@@ -181,6 +200,7 @@ function PickerBody({
       toast.add({ title: t("groups.errors.addScreen"), type: "error" }),
   });
 
+  const presentation = useNativePresentation();
   const toggle = (id: string, checked: boolean) =>
     setSelected((current) => {
       const next = new Set(current);
@@ -219,8 +239,20 @@ function PickerBody({
   );
 
   return (
-    <>
+    <div className={embedded ? "flex h-dvh min-h-0 flex-col" : "contents"}>
+      {embedded && (
+        <PickerChrome
+          group={group}
+          busy={add.isPending}
+          onClose={onDone}
+        />
+      )}
       <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto px-4 pb-4">
+        {embedded && (
+          <p className="pt-4 text-sm text-muted-foreground">
+            {t("groups.picker.description", { name: group.name })}
+          </p>
+        )}
         <DashboardSearch
           value={search}
           onValueChange={setSearch}
@@ -294,15 +326,41 @@ function PickerBody({
             </h3>
             <ItemGroup render={<ul />} className="gap-1">
               {elsewhere.map((screen) => (
-                <ElsewhereRow key={screen.id} screen={screen} />
+                <ElsewhereRow
+                  key={screen.id}
+                  screen={screen}
+                  onNavigate={embedded ? (path) => {
+                    if (!add.isPending) presentation?.navigate(path);
+                  } : undefined}
+                />
               ))}
             </ItemGroup>
           </section>
         )}
       </div>
       {footer(actions)}
-    </>
+    </div>
   );
+}
+
+function PickerChrome({ group, busy, onClose }: { group: ScreenGroup; busy: boolean; onClose: () => void }) {
+  const { t } = useTranslation(["screens", "common"]);
+  usePresentationChrome(
+    {
+      header: {
+        title: t("groups.picker.title"),
+        subtitle: group.name,
+        navigation: "back",
+        navigationLabel: t("common:actions.close"),
+      },
+      dismissible: !busy,
+      size: "full",
+    },
+    (action) => {
+      if (action === "back" && !busy) onClose();
+    },
+  );
+  return null;
 }
 
 function AvailableRow({
@@ -348,7 +406,13 @@ function AvailableRow({
   );
 }
 
-function ElsewhereRow({ screen }: { screen: Screen }) {
+function ElsewhereRow({
+  screen,
+  onNavigate,
+}: {
+  screen: Screen;
+  onNavigate?: (path: string) => void;
+}) {
   const { t } = useTranslation("screens");
   return (
     <li>
@@ -370,6 +434,15 @@ function ElsewhereRow({ screen }: { screen: Screen }) {
           <ItemActions>
             <Link
               to={groupPath(screen.syncGroupId)}
+              onClick={
+                onNavigate
+                  ? (event) => {
+                      event.preventDefault();
+                      if (screen.syncGroupId)
+                        onNavigate(groupPath(screen.syncGroupId));
+                    }
+                  : undefined
+              }
               className="text-sm font-medium underline-offset-4 hover:underline"
             >
               {t("groups.picker.viewGroup")}

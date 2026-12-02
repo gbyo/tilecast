@@ -35,6 +35,7 @@ export function DisplayGroupHeader({
   const navigate = useNavigate();
   const csrf = useAuth().status?.csrfToken ?? "";
   const [airplayOpen, setAirplayOpen] = useState(false);
+  const { t: tAirPlay } = useTranslation("alerts");
   const openQuickPresent = useOpenQuickPresent();
   const [quickPresentOpen, setQuickPresentOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -88,7 +89,15 @@ export function DisplayGroupHeader({
           >
             {t("groups.detail.showNow")}
           </Button>
-          <Button type="button" onClick={() => setAirplayOpen(true)}>
+          <Button type="button" onClick={() =>
+                              openNativeWorkflow(
+                                {
+                                  path: presentationPath("airplay", "group", group.id),
+                                  title: tAirPlay("airplay.title", { name: group.name }),
+                                  size: "full",
+                                },
+                                () => setAirplayOpen(true),
+                              )}>
             {t("groups.detail.present")}
           </Button>
           <ActionMenuButton

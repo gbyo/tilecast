@@ -35,6 +35,10 @@ import { UpdateDeploymentPresentation } from "./settings/UpdateDeploymentPresent
 import { MediaAssetPresentation } from "./pages/MediaAssetPresentation";
 import { PlaylistDetailsPresentation } from "./native-presentation/PlaylistDetailsPresentation";
 import {
+  AddScreensPresentation,
+  AirPlayPresentation,
+} from "./native-presentation/ScreenWorkflowPresentations";
+import {
   AddRepositoryPresentation,
   DeployPlayerUpdatePresentation,
   DisplayGroupPresentation,
@@ -138,6 +142,11 @@ const presentationRoutes: RouteObject[] = [
   },
   { path: "display-group-create", element: <DisplayGroupPresentation /> },
   { path: "display-group-edit/:id", element: <DisplayGroupPresentation /> },
+  {
+    path: "display-group-add-screens/:id",
+    element: <AddScreensPresentation />,
+  },
+  { path: "airplay/:targetType/:id", element: <AirPlayPresentation /> },
   { path: "plugin-repository-add", element: <AddRepositoryPresentation /> },
   { path: "font-google", element: <FontPresentation /> },
   { path: "font-upload", element: <FontPresentation upload /> },

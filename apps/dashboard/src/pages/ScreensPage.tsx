@@ -81,6 +81,7 @@ import { screenRunsBrowserPlayer } from "../screens/commandApplicability";
 import { PendingPairings } from "../pairing/PendingPairings";
 import { useNativePairScreen } from "../pairing/useNativePairScreen";
 import { AirPlayPresentDialog } from "../components/AirPlayPresentDialog";
+import { presentationPath, useOpenNativeWorkflow } from "@/native-presentation/openNativePresentation";
 import { ScreenDetailPanel } from "../screens/detail/ScreenDetailPanel";
 import { ScreenPlaybackCard } from "../screens/detail/ScreenPlaybackCard";
 import { ScreenScheduleCard } from "../screens/detail/ScreenScheduleCard";
@@ -2707,6 +2708,8 @@ export function ScreenDetailPage() {
   const [pendingDestination, setPendingDestination] =
     useState<ScreenTabDestination | null>(null);
   const [airplayOpen, setAirplayOpen] = useState(false);
+  const { t: tAirPlay } = useTranslation("alerts");
+  const openNativeWorkflow = useOpenNativeWorkflow();
   const openQuickPresent = useOpenQuickPresent();
   const [quickPresentOpen, setQuickPresentOpen] = useState(
     () => searchParams.get("present") === "1",
@@ -3124,7 +3127,15 @@ export function ScreenDetailPage() {
                             id: "airplay",
                             label: t("detail.airplay"),
                             icon: "airplay",
-                            onSelect: () => setAirplayOpen(true),
+                            onSelect: () =>
+                              openNativeWorkflow(
+                                {
+                                  path: presentationPath("airplay", "screen", screen.id),
+                                  title: tAirPlay("airplay.title", { name: screen.name }),
+                                  size: "full",
+                                },
+                                () => setAirplayOpen(true),
+                              ),
                           },
                         ]
                       : []),
