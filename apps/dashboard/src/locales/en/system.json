@@ -513,7 +513,7 @@
     "validation": {
       "localAddress": "Choose an address of this host.",
       "port": "Enter a port between 1 and 65535.",
-      "hostnameFormat": "Use letters, digits, hyphens, and dots only.",
+      "hostnameFormat": "Enter a .local name with letters, digits, hyphens, and dots, or use a private IPv4 address.",
       "hostname": {
         "required": "Enter the public host name.",
         "format": "Use letters, digits, hyphens, and dots, for example signage.example.org.",
@@ -547,7 +547,7 @@
       "vpnHint": "This is a VPN address. Only devices on the VPN can use it.",
       "port": "Port",
       "localHostname": "Local name (optional)",
-      "localHostnameHint": "A name your local DNS resolves to this address. Leave it empty to use the address.",
+      "localHostnameHint": "Use a .local name that resolves to this address. Leave it empty only for a private IPv4 address.",
       "discovery": "Let screens find Tilecast",
       "discoveryHint": "Screens on this network list Tilecast without typing an address.",
       "remoteLegend": "Remote access",
