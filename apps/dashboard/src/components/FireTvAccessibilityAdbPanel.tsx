@@ -4,7 +4,10 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { copyText } from "../lib/clipboard";
-import { fireTvAccessibilityCommands, isFireTvScreen } from "./fireTvAccessibility";
+import {
+  fireTvAccessibilityCommands,
+  isFireTvScreen,
+} from "./fireTvAccessibility";
 import { Button } from "./ui/button";
 
 export function FireTvAccessibilityAdbPanel({
