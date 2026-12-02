@@ -516,6 +516,7 @@ func TestStartupResumesAChangeThatWaitsForConfirmation(t *testing.T) {
 	}
 	pending := waitPhase(t, fixture, supervisor.PhaseAwaitingConfirmation)
 
+	fixture.Shutdown()
 	restarted := fixture.Restart(t)
 	if err := restarted.Supervisor.RecoverNetwork(); err != nil {
 		t.Fatal(err)
@@ -718,5 +719,45 @@ func TestResetNetworkRejectsAddressNotOnHost(t *testing.T) {
 	}
 	if revision(t, fixture) != before {
 		t.Fatal("reset persisted an unowned address")
+	}
+}
+
+func TestResetNetworkRollsBackAfterApplyFailure(t *testing.T) {
+	fixture := supervisortest.New(t)
+	running(t, fixture)
+	token := connectorToken(t, tunnelID)
+	job, err := fixture.Supervisor.ChangeNetwork(supervisor.Local("test"), supervisor.NetworkChange{
+		Revision: revision(t, fixture), Network: tunnelNetwork(), TokenAction: supervisor.TokenReplace, Token: token,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pending := waitPhase(t, fixture, supervisor.PhaseAwaitingConfirmation)
+	if err := fixture.Supervisor.ConfirmNetwork(pending.ID, pending.CandidateOrigin); err != nil {
+		t.Fatal(err)
+	}
+	if finished := fixture.WaitJob(t, job.ID); finished.Status != state.JobSucceeded {
+		t.Fatalf("initial change = %+v", finished.Error)
+	}
+	fixture.Engine.ApplyHook = func(project *types.Project) error {
+		if _, ok := project.Services[deployment.ServiceTunnel]; !ok {
+			return errors.New("reset failed to apply")
+		}
+		return nil
+	}
+	reset, err := fixture.Supervisor.ResetNetwork(supervisor.Local("test"), "", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if finished := fixture.WaitJob(t, reset.ID); finished.Status != state.JobFailed || !finished.Reached(supervisor.CheckpointNetworkRolledBack) {
+		t.Fatalf("reset = %+v", finished)
+	}
+	current, err := fixture.Store.Desired()
+	if err != nil || current.Desired.Network.Remote.Mode != deployment.RemoteCloudflareTunnel {
+		t.Fatalf("reset lost previous settings: %+v %v", current, err)
+	}
+	saved, err := fixture.Secrets.Read(secrets.TunnelToken)
+	if err != nil || string(saved) != token {
+		t.Fatal("reset lost previous tunnel credential")
 	}
 }
