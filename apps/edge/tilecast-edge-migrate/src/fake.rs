@@ -18,7 +18,7 @@ use edge_protocol::ipc::status::DaemonStatus;
 use serde_json::json;
 
 use crate::host::*;
-use crate::state::{FileDigest, KioskRecord, ReleaseRef};
+use crate::state::{Backend, FileDigest, KioskRecord, ReleaseRef};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Edge {
@@ -37,6 +37,8 @@ pub enum Edge {
     LegacyReturns,
     /// A fresh installation on its setup surface (clean install).
     Unpaired,
+    /// The compositor/session disappears during the settlement window.
+    DesktopUnavailable,
 }
 
 /// How the probe unit ends when it does not report normally.
@@ -93,6 +95,10 @@ pub struct World {
     daemon_started_ms: i64,
     pub has_display_manager: bool,
     pub legacy_installed: bool,
+    pub desktop_selected: bool,
+    pub desktop_probe_passes: bool,
+    pub desktop_connector_active: bool,
+    pub desktop_stop_fails: bool,
 }
 
 pub struct FakeHost {
@@ -137,6 +143,10 @@ impl FakeHost {
                 daemon_started_ms: 0,
                 has_display_manager: true,
                 legacy_installed: true,
+                desktop_selected: false,
+                desktop_probe_passes: true,
+                desktop_connector_active: false,
+                desktop_stop_fails: false,
             }),
         }
     }
@@ -175,6 +185,7 @@ impl FakeHost {
         }
         world.legacy.1 = false;
         world.probation = false;
+        world.desktop_connector_active = false;
     }
 
     pub fn finish_boot(&self) {
@@ -188,17 +199,21 @@ impl FakeHost {
         if world.legacy.0 {
             world.legacy.1 = true;
         }
+        if world.desktop_selected && world.units.get(DESKTOP_SOCKET).is_some_and(|s| s.active) {
+            world.desktop_connector_active = true;
+            world.units.entry(EDGE_RENDERER.to_owned()).or_default().active = true;
+        }
         world.check();
     }
 }
 
 impl World {
     fn edge_enabled(&self) -> bool {
-        EDGE_UNITS.iter().any(|u| self.units.get(*u).is_some_and(|s| s.enabled))
+        EDGE_UNITS.into_iter().chain([DESKTOP_SOCKET]).any(|u| self.units.get(u).is_some_and(|s| s.enabled))
     }
 
     fn edge_active(&self) -> bool {
-        EDGE_UNITS.iter().any(|u| self.units.get(*u).is_some_and(|s| s.active))
+        EDGE_UNITS.into_iter().chain([DESKTOP_SOCKET]).any(|u| self.units.get(u).is_some_and(|s| s.active))
     }
 
     fn check(&mut self) {
@@ -230,6 +245,9 @@ impl World {
         let mut status = crate::settle::tests::status(self.now_ms);
         status.started_at = Timestamp::from_unix_millis(self.daemon_started_ms).unwrap();
         status.renderer.connected = renderer;
+        if self.desktop_selected {
+            status.renderer.platform = ShortToken::new("wayland").ok();
+        }
         match self.edge {
             Edge::Healthy | Edge::LegacyReturns => {}
             Edge::NeverConnects => status.link.state = ShortToken::new("retrying").unwrap(),
@@ -252,6 +270,10 @@ impl World {
                 presentation.source = ShortToken::new("status_surface").unwrap();
                 presentation.manifest_sha256 = None;
                 presentation.target_manifest_sha256 = None;
+            }
+            Edge::DesktopUnavailable => {
+                status.renderer.connected = false;
+                status.presentation.as_mut().unwrap().evidence = false;
             }
         }
         Some(status)
@@ -304,7 +326,7 @@ impl Host for FakeHost {
         Ok(())
     }
 
-    async fn arm_recovery(&self) -> Result<(), HostError> {
+    async fn arm_recovery(&self, _backend: Backend) -> Result<(), HostError> {
         self.enable(&[RECOVER_UNIT]).await
     }
 
@@ -317,7 +339,11 @@ impl Host for FakeHost {
     }
 
     async fn stop(&self, unit: &str) -> Result<(), HostError> {
-        self.world().units.entry(resolve(unit).to_owned()).or_default().active = false;
+        let mut world = self.world();
+        if unit == DESKTOP_SOCKET && world.desktop_stop_fails {
+            return Err(HostError::failed("listener still active"));
+        }
+        world.units.entry(resolve(unit).to_owned()).or_default().active = false;
         Ok(())
     }
 
@@ -486,6 +512,37 @@ impl Host for FakeHost {
 
     fn verify_release(&self) -> Result<ReleaseRef, HostError> {
         Ok(ReleaseRef { version_name: "0.1.0".into(), version_code: 1000, manifest_sha256: "ab".repeat(32) })
+    }
+
+    fn desktop_profile_selected(&self) -> Result<bool, HostError> {
+        Ok(self.world.lock().unwrap().desktop_selected)
+    }
+
+    async fn check_desktop(&self) -> Result<serde_json::Value, HostError> {
+        if self.world().desktop_probe_passes {
+            Ok(json!({"usable": true, "outputs": 1, "presentationFeedback": true}))
+        } else {
+            Err(HostError::failed("desktop_session_locked"))
+        }
+    }
+
+    fn validate_desktop_rollback_account(&self, _kiosk: &KioskRecord) -> Result<(), HostError> {
+        Ok(())
+    }
+
+    async fn start_desktop_connector(&self) -> Result<(), HostError> {
+        let mut world = self.world();
+        world.desktop_connector_active = true;
+        if world.units.get(DESKTOP_SOCKET).is_some_and(|s| s.active) {
+            world.units.entry(EDGE_RENDERER.to_owned()).or_default().active = true;
+        }
+        world.check();
+        Ok(())
+    }
+
+    async fn stop_desktop_connector(&self) -> Result<(), HostError> {
+        self.world().desktop_connector_active = false;
+        Ok(())
     }
 
     async fn edge_status(&self) -> Option<DaemonStatus> {

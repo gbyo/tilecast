@@ -506,6 +506,9 @@ impl Coordinator {
         if !observation.server_connected {
             return Pass::Waiting("server_not_connected");
         }
+        if job.reason_code.as_deref() == Some("desktop_session_unavailable") && !observation.renderer_ready {
+            return Pass::Waiting("desktop_session_unavailable");
+        }
         let status = match helper.call(HelperRequest::Status {}, HELPER_TIMEOUT).await {
             Ok(response) => response.status,
             Err(_) => return self.retry(job, "update_helper_unavailable", now).await,
@@ -577,9 +580,24 @@ impl Coordinator {
                 }
             }
         }
-        match helper.call(HelperRequest::Activate { version_name: version }, HELPER_TIMEOUT).await {
+        match helper.call(HelperRequest::Activate { version_name: version.clone() }, HELPER_TIMEOUT).await {
             Ok(response) if response.ok => Pass::Waiting("activating"),
             Ok(response) => match response.code.as_str() {
+                "desktop_session_unavailable" => {
+                    // This explicit refusal precedes the helper's durable activation
+                    // intent. A fresh checkpoint is needed when the session returns.
+                    // Never discard a checkpoint on an ambiguous/lost response.
+                    if let Some(state_dir) = self.db.path().parent() {
+                        crate::update_checkpoint::discard_unactivated_checkpoint(
+                            state_dir,
+                            &self.own_version,
+                            &version,
+                        );
+                    }
+                    job.activation_requested_at_ms = None;
+                    self.transition(job, JobState::Staged, Some("desktop_session_unavailable"), now).await;
+                    Pass::Waiting("desktop_session_unavailable")
+                }
                 "transaction_open" | "update_busy" => {
                     self.transition(job, JobState::Staged, Some("update_helper_busy"), now).await;
                     Pass::Waiting("update_helper_busy")
@@ -873,6 +891,9 @@ fn safe_code(code: &str) -> &'static str {
         "candidate_renderer_restarting",
         "candidate_daemon_failed",
         "candidate_renderer_failed",
+        "candidate_desktop_listener_failed",
+        "desktop_profile_invalid",
+        "desktop_session_unavailable",
         "candidate_safe_mode",
         "activation_interrupted",
         "operator_requested",

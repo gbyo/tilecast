@@ -52,7 +52,7 @@ import { summarizeUpdates } from "../components/overview/updates";
 import { useNow } from "../components/overview/format";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { Card } from "../components/ui/card";
-import { buttonVariants } from "../components/ui/button";
+import { Button, buttonVariants } from "../components/ui/button";
 import { Separator } from "../components/ui/separator";
 import {
   Empty,
@@ -225,7 +225,7 @@ function useOperationsDashboardData() {
  * working.
  */
 export function OperationsDashboard() {
-  const { t } = useTranslation(["activity", "screens"]);
+  const { t } = useTranslation(["activity", "screens", "common"]);
   const auth = useAuth();
   const {
     screens,
@@ -277,6 +277,9 @@ export function OperationsDashboard() {
             <CircleAlert aria-hidden="true" />
             <AlertTitle>{t("operations.loadFailed")}</AlertTitle>
             <AlertDescription>{t("shared.refreshHint")}</AlertDescription>
+            <Button variant="outline" onClick={() => void screens.refetch()}>
+              {t("common:actions.retry")}
+            </Button>
           </Alert>
         ) : (
           recap && <OverviewRecap recap={recap} />

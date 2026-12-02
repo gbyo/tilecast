@@ -1126,6 +1126,14 @@ describe("Overview load reveal", () => {
     expect(
       screen.queryByRole("status", { name: "Loading fleet status" }),
     ).not.toBeInTheDocument();
+
+    // Retrying a failed initial load must still reveal guided setup when the
+    // successful response confirms an empty installation.
+    vi.spyOn(api, "screens").mockResolvedValue({ items: [], total: 0 });
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(
+      await screen.findByText("Get started with Tilecast"),
+    ).toBeInTheDocument();
   });
 
   it("reveals the empty installation prompt in the fleet slot", async () => {

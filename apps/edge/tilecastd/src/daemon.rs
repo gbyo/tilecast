@@ -333,6 +333,13 @@ impl Daemon {
             clock.clone(),
             now.unix_millis(),
         );
+        // The root-owned selector is private. Require independent display
+        // evidence even if the daemon cannot determine why it is unreadable.
+        if !std::fs::symlink_metadata(edge_platform::paths::DESKTOP_PROFILE_FILE)
+            .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound)
+        {
+            presentation.require_compositor_evidence();
+        }
         presentation.set_activity(activity.clone());
         if let StateMode::Normal(db) = &state {
             match db.run(|conn| edge_state::repo::renderer::get(conn)).await {

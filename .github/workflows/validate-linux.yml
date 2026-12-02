@@ -32,6 +32,12 @@ jobs:
       - run: npm test --workspace @tilecast/player-activity
       - run: npm test --workspace @tilecast/player-active-hours
       - run: npm run player:linux:build
+      - name: The sandboxed preload requires only electron
+        run: |
+          set -euo pipefail
+          required=$(grep -o 'require("[^"]*")' apps/player-linux/dist/preload.js | sort -u)
+          echo "$required"
+          test "$required" = 'require("electron")'
 
   release_contract:
     name: Linux Player release contract
