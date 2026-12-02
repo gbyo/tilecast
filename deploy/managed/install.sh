@@ -264,6 +264,11 @@ install_package() {
   echo "$PACKAGE_SHA256  $DOWNLOAD_DIR/$name" | sha256sum --check --status ||
     fail "The downloaded package does not match this release. Nothing was installed."
   apt_install "$DOWNLOAD_DIR/$name"
+  # Keep the verified package: a later Supervisor update rolls back to it.
+  # The Supervisor downloads and verifies it again from the signed
+  # inventory when it is missing.
+  install -d -m 0700 /var/lib/tilecast/packages
+  install -m 0600 "$DOWNLOAD_DIR/$name" "/var/lib/tilecast/packages/tilecast-supervisor_${TILECAST_VERSION/-beta./~beta.}_${ARCH}.deb"
 }
 
 apt_install() {

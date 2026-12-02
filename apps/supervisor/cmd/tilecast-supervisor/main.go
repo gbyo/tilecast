@@ -18,6 +18,7 @@ import (
 	"github.com/tilecast/tilecast/apps/supervisor/internal/deployment"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/host"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/jobs"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/restic"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/runtime"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/secrets"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/state"
@@ -65,7 +66,7 @@ func rootCommand() *cobra.Command {
 	flags.StringVar(&options.dockerHost, "docker-host", "unix:///var/run/docker.sock", "Docker Engine endpoint")
 	flags.StringVar(&options.adminGroup, "admin-group", "tilecast-admin", "host group allowed to use the management socket")
 	flags.StringVar(&options.logLevel, "log-level", "info", "debug, info, warn, or error")
-	root.AddCommand(runCommand(options), initCommand(options))
+	root.AddCommand(runCommand(options), initCommand(options), selfUpdateCommand(options))
 	return root
 }
 
@@ -82,17 +83,28 @@ func (o *globalOptions) openEngine() (*runtime.Engine, error) {
 }
 
 func runCommand(options *globalOptions) *cobra.Command {
-	return &cobra.Command{
+	trust := &initOptions{}
+	command := &cobra.Command{
 		Use:   "run",
 		Short: "Run the Supervisor service",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			return run(cmd.Context(), options)
+			return run(cmd.Context(), options, trust)
 		},
 	}
+	// A release repository other than the one compiled in, for tests of
+	// unpublished releases. Hidden: not an installation method.
+	flags := command.Flags()
+	flags.StringVar(&trust.trustRoot, "trust-root", "", "TUF root.json of a release repository other than the built-in one")
+	flags.StringVar(&trust.trustMetadataURL, "trust-metadata-url", "", "TUF metadata URL that goes with --trust-root")
+	flags.StringVar(&trust.trustTargetsURL, "trust-targets-url", "", "TUF targets URL that goes with --trust-root")
+	for _, name := range []string{"trust-root", "trust-metadata-url", "trust-targets-url"} {
+		_ = flags.MarkHidden(name)
+	}
+	return command
 }
 
-func run(parent context.Context, options *globalOptions) error {
+func run(parent context.Context, options *globalOptions, trust *initOptions) error {
 	logger := options.logger()
 	ctx, stop := signal.NotifyContext(parent, syscall.SIGTERM, syscall.SIGINT)
 	defer stop()
@@ -120,8 +132,28 @@ func run(parent context.Context, options *globalOptions) error {
 	service := supervisor.New(store, secretStore, engine, manager, logger, supervisor.Paths{
 		StateDir: options.stateDir, SecretsDir: options.secretsDir(), RuntimeDir: filepath.Dir(options.socket),
 	})
+	if repository, err := trustRepository(trust); err == nil {
+		service.SetReleaseSource(supervisor.TUFSource{Repository: repository, Dir: filepath.Join(options.stateDir, "release"), UserAgent: "tilecast-supervisor/" + supervisor.Version})
+	} else {
+		logger.Warn("release verification is not available; updates are off", "error", err)
+	}
+	service.SetRestic(restic.NewRunner(options.stateDir))
+	if platform, err := enginePlatform(ctx, options); err == nil {
+		service.SetHostPlatform(platform)
+	}
+	// The result of a Supervisor package update finishes its job before
+	// unfinished jobs are marked interrupted.
+	if err := service.RecoverSupervisorUpdate(ctx); err != nil {
+		logger.Error("recover the Supervisor package update", "error", err)
+	}
 	if err := service.InterruptUnfinished(); err != nil {
 		return err
+	}
+	// An interrupted Server update is resolved before any other recovery:
+	// startup must never reconcile an old Server against a database that a
+	// new version may have migrated.
+	if err := service.RecoverUpdate(); err != nil {
+		logger.Error("recover the interrupted update", "error", err)
 	}
 	if err := service.RecoverSettings(); err != nil {
 		// Keep the local management socket available for repair.
@@ -173,6 +205,8 @@ func run(parent context.Context, options *globalOptions) error {
 		service.Recover(ctx)
 	}()
 	go service.RunDiscovery(ctx)
+	go service.RunUpdateChecks(ctx)
+	go service.WatchSupervisorUpdate(ctx)
 
 	var apiErr error
 	remaining := len(listeners)

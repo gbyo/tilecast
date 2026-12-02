@@ -32,6 +32,10 @@ recommends:
   # Local network discovery uses the Avahi daemon of the host. Without it,
   # Players connect with an address an administrator types.
   - avahi-daemon
+  # Off-site backups. Restic 0.16 or later from the distribution; the
+  # OpenSSH client for SFTP repositories.
+  - restic
+  - openssh-client
 
 contents:
   - src: ./bin/tilecast-supervisor
@@ -52,6 +56,10 @@ contents:
       mode: 0644
   - src: ./systemd/tilecast-supervisor-server.socket
     dst: /usr/lib/systemd/system/tilecast-supervisor-server.socket
+    file_info:
+      mode: 0644
+  - src: ./systemd/tilecast-supervisor-update.service
+    dst: /usr/lib/systemd/system/tilecast-supervisor-update.service
     file_info:
       mode: 0644
   - src: ./sysusers.d/tilecast.conf

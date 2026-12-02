@@ -223,3 +223,9 @@ func decodeError(response *http.Response) error {
 	}
 	return &APIError{Status: response.StatusCode, Code: envelope.Error.Code, Message: envelope.Error.Message}
 }
+
+// Call sends one request of the management protocol and decodes its data
+// into target. tilecast-admin uses it for the update and backup commands.
+func (c *Client) Call(ctx context.Context, method, path string, body, target any) error {
+	return c.do(ctx, method, path, body, target)
+}

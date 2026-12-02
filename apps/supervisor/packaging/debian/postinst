@@ -14,6 +14,9 @@ configure)
 		systemd-tmpfiles --create /usr/lib/tmpfiles.d/tilecast.conf
 		systemctl daemon-reload
 		systemctl enable tilecast-supervisor.socket tilecast-supervisor-server.socket tilecast-supervisor.service >/dev/null
+		# The update executor is enabled so that a reboot resumes an
+		# interrupted Supervisor update. Without a request it does nothing.
+		systemctl enable tilecast-supervisor-update.service >/dev/null
 		if [ -f /var/lib/tilecast/supervisor.db ]; then
 			systemctl restart tilecast-supervisor.socket tilecast-supervisor-server.socket tilecast-supervisor.service
 		fi

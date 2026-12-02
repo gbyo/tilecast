@@ -101,6 +101,9 @@ type ReleaseError struct {
 	Message string `json:"message"`
 }
 
+// ClassifyRelease maps a release error to its stable code.
+func ClassifyRelease(err error) ReleaseError { return classifyRelease(err) }
+
 // classifyRelease maps release errors to stable codes and explanations
 // that an administrator can act on.
 func classifyRelease(err error) ReleaseError {

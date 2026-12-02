@@ -50,6 +50,10 @@ var LinkOperations = []string{
 	"status", "diagnostics", "jobs", "resources", "logs",
 	"repair", "restart", "email-settings",
 	"network", "network-interfaces", "network-plan", "network-change", "network-confirm", "network-cancel",
+	"updates", "update-check", "update-plan", "update-install", "update-policy", "update-recover", "supervisor-update",
+	"backup-offsite", "backup-offsite-configure", "backup-offsite-host-key", "backup-offsite-copy",
+	"backup-offsite-check", "backup-offsite-snapshots", "backup-offsite-stage", "backup-offsite-prune",
+	"backup-recovery-points",
 }
 
 // cooldowns separate two requests of one kind.
@@ -61,11 +65,29 @@ var cooldowns = map[string]time.Duration{
 	// A plan resolves DNS and reads host listeners, but changes nothing.
 	"network-plan":   2 * time.Second,
 	"network-cancel": 5 * time.Second,
+	// A release check refreshes signed metadata from the Internet.
+	"update-check":   60 * time.Second,
+	"update-plan":    10 * time.Second,
+	"update-install": 60 * time.Second,
+	"update-policy":  5 * time.Second,
+	"update-recover": 60 * time.Second,
+	// A Supervisor update stops this socket; one request is enough.
+	"supervisor-update":        5 * time.Minute,
+	"backup-offsite-configure": 10 * time.Second,
+	"backup-offsite-host-key":  5 * time.Second,
+	"backup-offsite-copy":      60 * time.Second,
+	"backup-offsite-check":     60 * time.Second,
+	"backup-offsite-stage":     60 * time.Second,
+	"backup-offsite-prune":     5 * time.Minute,
 }
 
 // hourly lists the operations that share the hourly limit: the ones that
 // can interrupt the installation.
-var hourly = map[string]bool{"repair": true, "restart": true, "email-settings": true, "network-change": true}
+var hourly = map[string]bool{
+	"repair": true, "restart": true, "email-settings": true, "network-change": true,
+	"update-install": true, "update-recover": true, "supervisor-update": true, "backup-offsite-configure": true,
+	"backup-offsite-stage": true,
+}
 
 // CredentialSource returns the current Server credential. The Supervisor
 // reads the secret file on each request, so a rotated credential takes
@@ -116,6 +138,7 @@ func (s *LinkServer) Handler() http.Handler {
 	mux.HandleFunc("POST /v1/network/changes", s.versioned(s.changeNetwork))
 	mux.HandleFunc("POST /v1/network/transaction/confirm", s.versioned(s.confirmNetwork))
 	mux.HandleFunc("POST /v1/network/transaction/cancel", s.versioned(s.cancelNetwork))
+	s.registerUpdateRoutes(mux)
 	// Everything else, including every management socket operation, does
 	// not exist here.
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {

@@ -122,7 +122,7 @@ To manage content and screens remotely, use the tilecast CLI or Studio.`,
 		serviceCommand(opts, supervisor.JobStop, "Stop the managed services (signage stops updating; Players keep offline playback)", true),
 		serviceCommand(opts, supervisor.JobRestart, "Restart the managed services", true),
 		repairCommand(opts), jobsCommand(opts), setupCodeCommand(opts), rotateCredentialCommand(opts),
-		networkCommand(opts),
+		networkCommand(opts), updateCommand(opts), supervisorUpdateCommand(opts), backupCommand(opts),
 	)
 	return root
 }

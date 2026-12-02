@@ -1031,6 +1031,9 @@ func (s *Supervisor) PruneOffsite(origin Origin) (state.Job, error) {
 	})
 }
 
+// ResticFailure maps a Restic error to a stable code and message.
+func ResticFailure(err error) (string, string) { return resticFailure(err) }
+
 // resticFailure maps a Restic error to a stable code and a message for
 // people. The message never contains output that could hold a credential.
 func resticFailure(err error) (string, string) {
