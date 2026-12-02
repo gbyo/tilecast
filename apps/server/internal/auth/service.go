@@ -92,6 +92,15 @@ func (s *Service) Setup(ctx context.Context, input SetupInput) (Session, error) 
 	// codes cost the Server nothing. The setup transaction below stays the
 	// single-use guarantee: once an Owner exists, setup is complete.
 	if s.setupCode != nil {
+		// A finished installation answers "complete" before the code is
+		// judged, so a stale form gets no code error and burns no attempts.
+		required, err := s.SetupRequired(ctx)
+		if err != nil {
+			return Session{}, err
+		}
+		if !required {
+			return Session{}, ErrSetupComplete
+		}
 		if err := s.setupCode.Check(input.SetupCode, time.Now()); err != nil {
 			return Session{}, err
 		}

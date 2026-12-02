@@ -35,6 +35,10 @@ const MinimumAPIVersion = "1.44"
 // PullTimeout bounds an image download independently of readiness.
 const PullTimeout = 20 * time.Minute
 
+// ErrServiceMissing answers a restart of a service that has no managed
+// container. Repair creates it.
+var ErrServiceMissing = errors.New("service has no managed container; run repair")
+
 // ErrNotManaged answers a request for a resource the Supervisor does not own.
 var ErrNotManaged = errors.New("resource is not part of the managed project")
 
@@ -140,16 +144,52 @@ func (e *Engine) Apply(ctx context.Context, project *types.Project, progress Pro
 	}); err != nil {
 		return fmt.Errorf("pull images: %w", err)
 	}
+	// The pull above can take minutes. Check ownership again on a fresh
+	// snapshot, then remove managed orphans (a disabled proxy) by ID.
+	// Compose never removes orphans itself, so a foreign container that
+	// joined the project is left alone.
+	if err := e.removeManagedOrphans(ctx, project); err != nil {
+		return err
+	}
 	return service.Up(ctx, project, api.UpOptions{
 		Create: api.CreateOptions{
 			Recreate:             api.RecreateDiverged,
 			RecreateDependencies: api.RecreateDiverged,
-			RemoveOrphans:        true,
+			RemoveOrphans:        false,
 			Inherit:              true,
 			QuietPull:            true,
 		},
 		Start: api.StartOptions{Project: project, Wait: true, WaitTimeout: timeout},
 	})
+}
+
+// removeManagedOrphans refuses a project that contains a container the
+// Supervisor does not own, and removes managed containers of services the
+// project no longer declares. Both decisions use one snapshot.
+func (e *Engine) removeManagedOrphans(ctx context.Context, project *types.Project) error {
+	filters := make(client.Filters).Add("label", api.ProjectLabel+"="+project.Name)
+	list, err := e.api.ContainerList(ctx, client.ContainerListOptions{All: true, Filters: filters})
+	if err != nil {
+		return fmt.Errorf("list project containers: %w", err)
+	}
+	return e.removeOrphans(ctx, project, list.Items)
+}
+
+func (e *Engine) removeOrphans(ctx context.Context, project *types.Project, items []container.Summary) error {
+	for _, summary := range items {
+		if summary.Labels[deployment.ManagedLabel] != "true" {
+			return fmt.Errorf("%w: container %s claims project %q", ErrNotManaged, summary.ID, project.Name)
+		}
+	}
+	for _, summary := range items {
+		if _, declared := project.Services[summary.Labels[api.ServiceLabel]]; declared {
+			continue
+		}
+		if _, err := e.api.ContainerRemove(ctx, summary.ID, client.ContainerRemoveOptions{Force: true}); err != nil && !cerrdefs.IsNotFound(err) {
+			return fmt.Errorf("remove orphan %s: %w", summary.Labels[api.ServiceLabel], err)
+		}
+	}
+	return nil
 }
 
 func pullWithDeadline(ctx context.Context, timeout time.Duration, pull func(context.Context) error) error {
@@ -223,11 +263,33 @@ func (e *Engine) Restart(ctx context.Context, project *types.Project, services [
 	if _, err := scope(project, services); err != nil {
 		return err
 	}
+	list, err := e.api.ContainerList(ctx, client.ContainerListOptions{All: true, Filters: managedFilters(project.Name)})
+	if err != nil {
+		return fmt.Errorf("list project containers: %w", err)
+	}
+	if name := missingService(project, services, list.Items); name != "" {
+		return fmt.Errorf("%w: %s", ErrServiceMissing, name)
+	}
 	service, err := e.compose(progress)
 	if err != nil {
 		return err
 	}
 	return service.Restart(ctx, project.Name, api.RestartOptions{Project: project, Services: services})
+}
+
+// missingService returns the first requested service (every project service
+// when none is requested) without a container in items.
+func missingService(project *types.Project, services []string, items []container.Summary) string {
+	want := services
+	if len(want) == 0 {
+		want = project.ServiceNames()
+	}
+	for _, name := range want {
+		if !slices.ContainsFunc(items, func(c container.Summary) bool { return c.Labels[api.ServiceLabel] == name }) {
+			return name
+		}
+	}
+	return ""
 }
 
 // Down removes the containers and networks of the project. It never removes

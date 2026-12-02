@@ -72,7 +72,7 @@ func (s *LinkServer) planNetwork(w http.ResponseWriter, r *http.Request) {
 	}
 	plan, err := s.supervisor.PlanNetwork(r.Context(), body.change())
 	if err != nil {
-		s.limiter.refund("network-plan")
+		s.refund(w, "network-plan")
 		s.writeNetworkError(w, err)
 		return
 	}
@@ -94,7 +94,7 @@ func (s *LinkServer) changeNetwork(w http.ResponseWriter, r *http.Request) {
 	}
 	job, err := s.supervisor.ChangeNetwork(supervisor.Origin{Requester: supervisor.RequesterServer, Actor: actor}, body.change())
 	if err != nil {
-		s.limiter.refund("network-change")
+		s.refund(w, "network-change")
 		s.writeNetworkError(w, err)
 		return
 	}
@@ -136,7 +136,7 @@ func (s *LinkServer) cancelNetwork(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := s.supervisor.CancelNetwork(body.ID); err != nil {
-		s.limiter.refund("network-cancel")
+		s.refund(w, "network-cancel")
 		s.writeNetworkError(w, err)
 		return
 	}

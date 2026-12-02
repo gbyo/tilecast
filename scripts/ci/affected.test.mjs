@@ -169,6 +169,24 @@ test("Server image inputs select Supervisor integration", () => {
     assert.equal(result.supervisor, true, path);
   }
 });
+test("Browser Player production inputs select the Server image lanes", () => {
+  for (const path of [
+    "apps/player-web/src/main.ts",
+    "packages/player-runtime/src/index.ts",
+    "packages/player-activity/src/index.ts",
+    "packages/player-active-hours/src/index.ts",
+    "packages/companion-protocol/src/index.ts",
+  ]) {
+    const result = affected([path]);
+    assert.equal(result.container, true, path);
+    assert.equal(result.supervisor, true, path);
+  }
+  for (const path of [
+    "apps/player-web/src/main.test.ts",
+    "packages/player-runtime/src/foo.test.tsx",
+  ])
+    assert.equal(affected([path]).container, false, path);
+});
 test("installer runs Rust and migration without Studio", () => {
   assert.deepEqual(selected(["apps/edge/packaging/tilecastd.service"]), [
     "edge_migration",
@@ -178,11 +196,14 @@ test("installer runs Rust and migration without Studio", () => {
 test("runtime semantics select both renderers but no migration", () => {
   assert.deepEqual(selected(["packages/player-runtime/src/widgets/host.ts"]), [
     "browser_player",
+    "container",
+    "e2e",
     "edge_conformance",
     "edge_runtime",
     "edge_wpe",
     "linux",
     "runtime",
+    "supervisor",
     "windows",
   ]);
 });
@@ -767,14 +788,20 @@ test("Browser Player has its own lane and follows the Runtime and the server cod
   assert.ok(areas.includes("browser_player"));
   assert.deepEqual(selected(["apps/player-web/src/application.ts"]), [
     "browser_player",
+    "container",
+    "e2e",
+    "supervisor",
   ]);
   // The Companion extension rides the Browser Player lane.
   for (const path of [
     "apps/browser-companion/src/background.ts",
     "packages/companion-protocol/src/protocol.ts",
   ]) {
-    assert.deepEqual(selected([path]), ["browser_player"], path);
+    assert.ok(selected([path]).includes("browser_player"), path);
   }
+  assert.deepEqual(selected(["apps/browser-companion/src/background.ts"]), [
+    "browser_player",
+  ]);
   for (const path of [
     "apps/server/internal/web/player.go",
     "apps/server/internal/httpapi/browser_player.go",

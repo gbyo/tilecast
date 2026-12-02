@@ -490,6 +490,11 @@ The code is printed once. Tilecast does not store it.`,
 				if job.Error != nil {
 					message = job.Error.Message
 				}
+				if job.Reached("setup-code-stored") {
+					// The new hash is on disk. The restart that makes
+					// the Server read it may or may not have happened.
+					return &exitError{code: ExitJobFailed, err: fmt.Errorf("job %s %s: %s. The new code %s was stored and may be active; if Studio rejects it, run setup-code again", job.ID, job.Status, message, issued.Code)}
+				}
 				return &exitError{code: ExitJobFailed, err: fmt.Errorf("job %s %s: %s. The new code is not active", job.ID, job.Status, message)}
 			}
 			return opts.print(cmd, issued, func(w io.Writer) {

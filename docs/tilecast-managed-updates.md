@@ -134,6 +134,17 @@ network traffic than a structure check.
 4. Restore the archive only after you confirm its installation identity and
    contents.
 
+The Supervisor copies a staged archive into the Server backup root with the
+name `ARCHIVE.partial`. The backup catalog ignores that name. When the Server
+image lists the `archive-finalize` maintenance feature, the Server runs
+`backup verify --finalize --register` on the copy. The command renames the
+copy to the archive name only after every checksum passes, and adds the
+archive to the catalog as verified. An interrupted copy thus never replaces
+an archive. The Supervisor uses the same rename for an uploaded recovery
+archive and for the protected copy of an update recovery point, without
+`--register`. A Server image without the feature receives the archive name
+and a separate verification, as in earlier releases.
+
 The off-site repository also contains encrypted recovery material with
 deployment settings and the Presentation Network key. Keep this repository
 and its password private. SMTP passwords and Cloudflare Tunnel tokens must

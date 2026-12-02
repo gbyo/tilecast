@@ -94,6 +94,9 @@ func TestGroupMembershipAuthorizes(t *testing.T) {
 	if ok, _ := authorizer.Allows(Peer{UID: 1000, GID: 1000}); ok {
 		t.Fatal("non-member allowed")
 	}
+	if ok, _ := authorizer.Allows(Peer{UID: 1000, GID: 4242}); ok {
+		t.Fatal("matching GID without live membership allowed")
+	}
 	if ok, _ := authorizer.Allows(Peer{UID: 0}); !ok {
 		t.Fatal("root refused")
 	}

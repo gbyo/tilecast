@@ -380,6 +380,11 @@ const rules = [
   // package test, and the Supervisor reads the release tooling fixture.
   [/^deploy\/managed\//, ["supervisor"]],
   [/^scripts\/release\/(managed_inventory\.py|testdata\/managed\/)/, ["supervisor"]],
+  // The Server image builds the Browser Player from these production inputs.
+  [
+    /^(apps\/player-web\/|packages\/(player-runtime|player-activity|player-active-hours|companion-protocol)\/src\/)(?!.*(\.test\.|\.spec\.|\/__tests__\/|\/test\/))/,
+    ["container", "e2e"],
+  ],
   [/^deploy\/docker\//, ["container", "e2e"]],
   [/^\.dockerignore$/, ["container", "e2e"]],
   [/^\.(prettierignore|prettierrc(?:\.[^/]+)?)$/, ["dashboard", "docs"]],

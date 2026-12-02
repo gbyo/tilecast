@@ -47,13 +47,20 @@ type SocketSpec struct {
 
 // Listeners returns one listener for each spec. A socket that systemd
 // passed is used as it is, and systemd owns its permissions. A socket that
-// systemd did not pass is created here. activated reports whether any
-// socket came from systemd.
+// systemd did not pass is created here, except that under socket activation
+// only the first spec is required: the unit wants the other sockets without
+// requiring them, and creating one needs a capability the service lacks.
+// Such a socket is skipped, so the result can hold fewer listeners than
+// specs. activated reports whether any socket came from systemd.
 func Listeners(specs ...SocketSpec) ([]net.Listener, bool, error) {
 	named, err := activation.ListenersWithNames()
 	if err != nil {
 		return nil, false, fmt.Errorf("read activated sockets: %w", err)
 	}
+	return listenersFrom(named, specs)
+}
+
+func listenersFrom(named map[string][]net.Listener, specs []SocketSpec) ([]net.Listener, bool, error) {
 	activated := len(named) > 0
 	listeners := make([]net.Listener, 0, len(specs))
 	fail := func(err error) ([]net.Listener, bool, error) {
@@ -62,9 +69,13 @@ func Listeners(specs ...SocketSpec) ([]net.Listener, bool, error) {
 		}
 		return nil, false, err
 	}
-	for _, spec := range specs {
+	for i, spec := range specs {
 		if listener := activatedListener(named, spec); listener != nil {
 			listeners = append(listeners, listener)
+			continue
+		}
+		if activated && i > 0 {
+			slog.Warn("systemd did not pass an optional socket; it is not served", "socket", spec.Name)
 			continue
 		}
 		listener, err := createListener(spec)

@@ -2,6 +2,7 @@ package main
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/tilecast/tilecast/apps/supervisor/internal/deployment"
@@ -89,5 +90,23 @@ func TestInitialNetworkPreservesExplicitPublicURL(t *testing.T) {
 		if (err != nil) != tc.reject {
 			t.Errorf("%s: %v", tc.url, err)
 		}
+	}
+}
+
+func TestCheckApprovedRepositories(t *testing.T) {
+	digest := "@sha256:" + strings.Repeat("a", 64)
+	good := deployment.Images{Server: "ghcr.io/gbyo/tilecast-server" + digest, Postgres: "docker.io/library/postgres" + digest}
+	if err := checkApprovedRepositories(good); err != nil {
+		t.Fatal(err)
+	}
+	bad := good
+	bad.Server = "ghcr.io/someone/else" + digest
+	if err := checkApprovedRepositories(bad); err == nil {
+		t.Fatal("unapproved Server repository accepted")
+	}
+	bad = good
+	bad.Tunnel = "docker.io/library/postgres" + digest
+	if err := checkApprovedRepositories(bad); err == nil {
+		t.Fatal("tunnel image from another service's repository accepted")
 	}
 }

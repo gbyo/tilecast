@@ -13,6 +13,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/netip"
+	"os"
 	"slices"
 	"strings"
 	"sync"
@@ -28,6 +29,7 @@ import (
 	"github.com/tilecast/tilecast/apps/supervisor/internal/runtime"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/secrets"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/selfupdate"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/setupcode"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/state"
 )
 
@@ -121,9 +123,10 @@ type Supervisor struct {
 	restic       ResticRunner
 	backupMu     sync.Mutex
 
-	packageClient *http.Client
-	selfHost      selfupdate.Host
-	startExecutor func(context.Context) error
+	packageClient        *http.Client
+	selfHost             selfupdate.Host
+	startExecutor        func(context.Context) error
+	executorPollInterval time.Duration
 }
 
 // New returns a Supervisor.
@@ -175,6 +178,18 @@ func (s *Supervisor) project(ctx context.Context, generation state.Generation) (
 	key, err := s.secrets.Read(secrets.PresentationNetworkKey)
 	if err != nil {
 		return nil, err
+	}
+	// Installations from before the setup code, and a restart that ran
+	// without init, have no document. Create an unused one; the Server
+	// ignores it once an Owner exists. Put never replaces an existing one.
+	if !s.secrets.Exists(secrets.SetupCode) {
+		_, document, err := setupcode.Issue(time.Now())
+		if err != nil {
+			return nil, err
+		}
+		if err := s.secrets.Put(secrets.SetupCode, document); err != nil && !errors.Is(err, os.ErrExist) {
+			return nil, err
+		}
 	}
 	setupCode, err := s.secrets.Read(secrets.SetupCode)
 	if err != nil {
@@ -373,6 +388,9 @@ func (s *Supervisor) ServiceAction(kind string, origin Origin, services []string
 			err = s.engine.Stop(ctx, project, services, progress)
 		case JobRestart:
 			err = s.engine.Restart(ctx, project, services, progress)
+		}
+		if errors.Is(err, runtime.ErrServiceMissing) {
+			return &jobs.CodedError{Code: "service_missing", Message: "A service has no container. Run repair to recreate it", Err: err}
 		}
 		if err != nil {
 			return &jobs.CodedError{Code: kind + "_failed", Message: "The service operation failed", Err: err}

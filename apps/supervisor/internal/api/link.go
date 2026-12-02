@@ -212,7 +212,7 @@ func (s *LinkServer) versioned(next http.HandlerFunc) http.HandlerFunc {
 			writeError(w, http.StatusBadRequest, "protocol_mismatch", fmt.Sprintf("Send %s: %d. Negotiate the protocol with a handshake first.", ProtocolHeader, state.ProtocolVersion))
 			return
 		}
-		next(w, r)
+		next(&reservedWriter{ResponseWriter: w, tokens: map[string]uint64{}}, r)
 	}
 }
 
@@ -338,9 +338,16 @@ func (a *ActorRequest) actor() (*state.Actor, error) {
 	if _, err := uuid.Parse(a.ID); err != nil {
 		return nil, errors.New("actor.id must be a UUID")
 	}
-	name := strings.TrimSpace(a.Name)
-	if len(name) > 120 || strings.IndexFunc(name, func(r rune) bool { return !unicode.IsPrint(r) }) >= 0 {
-		return nil, errors.New("actor.name must be at most 120 printable characters")
+	// The Server sends the account name as typed. Normalize it for
+	// attribution instead of refusing a name with a no-break space.
+	name := strings.Join(strings.Fields(strings.Map(func(r rune) rune {
+		if unicode.IsSpace(r) || !unicode.IsPrint(r) {
+			return ' '
+		}
+		return r
+	}, a.Name)), " ")
+	if runes := []rune(name); len(runes) > 120 {
+		name = strings.TrimSpace(string(runes[:120]))
 	}
 	return &state.Actor{Kind: "studio-user", ID: a.ID, Name: name, AssertedBy: supervisor.RequesterServer}, nil
 }
@@ -544,12 +551,26 @@ func RedactLog(raw []byte) []byte {
 }
 
 func (s *LinkServer) allow(w http.ResponseWriter, operation string) bool {
-	if wait := s.limiter.take(operation); wait > 0 {
+	wait, token := s.limiter.take(operation)
+	if rw, ok := w.(*reservedWriter); ok && wait <= 0 {
+		rw.tokens[operation] = token
+	}
+	if wait > 0 {
 		w.Header().Set("Retry-After", strconv.Itoa(int(wait.Round(time.Second).Seconds())))
 		writeError(w, http.StatusTooManyRequests, "rate_limited", fmt.Sprintf("This operation ran recently. Try again in %s.", wait.Round(time.Second)))
 		return false
 	}
 	return true
+}
+
+// refund returns the reservation that this request took for operation.
+func (s *LinkServer) refund(w http.ResponseWriter, operation string) {
+	if rw, ok := w.(*reservedWriter); ok {
+		if token, ok := rw.tokens[operation]; ok {
+			delete(rw.tokens, operation)
+			s.limiter.refund(operation, token)
+		}
+	}
 }
 
 func (s *LinkServer) writeJob(w http.ResponseWriter, operation string, job state.Job, err error) {
@@ -569,7 +590,7 @@ func (s *LinkServer) writeJob(w http.ResponseWriter, operation string, job state
 		s.internalError(w, err)
 	}
 	// A refused request did not run, so it does not use the cooldown.
-	s.limiter.refund(operation)
+	s.refund(w, operation)
 }
 
 func (s *LinkServer) internalError(w http.ResponseWriter, err error) {
@@ -583,48 +604,71 @@ func (s *LinkServer) internalError(w http.ResponseWriter, err error) {
 type limiter struct {
 	mu     sync.Mutex
 	now    func() time.Time
-	last   map[string]time.Time
-	recent []time.Time
+	next   uint64
+	last   map[string]reservation
+	recent []reservation
+}
+
+// reservation is one use of an operation. Its id lets a refund remove
+// exactly the use that a request took.
+type reservation struct {
+	id uint64
+	at time.Time
 }
 
 func newLimiter(now func() time.Time) *limiter {
-	return &limiter{now: now, last: map[string]time.Time{}}
+	return &limiter{now: now, last: map[string]reservation{}}
 }
 
-// take reserves one use of operation, or returns how long to wait.
-func (l *limiter) take(operation string) time.Duration {
+// take reserves one use of operation, or returns how long to wait. A
+// reservation returns a token for refund.
+func (l *limiter) take(operation string) (wait time.Duration, token uint64) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	now := l.now()
 	if last, ok := l.last[operation]; ok {
-		if wait := cooldowns[operation] - now.Sub(last); wait > 0 {
-			return wait
+		if wait := cooldowns[operation] - now.Sub(last.at); wait > 0 {
+			return wait, 0
 		}
 	}
 	cutoff := now.Add(-time.Hour)
 	kept := l.recent[:0]
-	for _, at := range l.recent {
-		if at.After(cutoff) {
-			kept = append(kept, at)
+	for _, use := range l.recent {
+		if use.at.After(cutoff) {
+			kept = append(kept, use)
 		}
 	}
 	l.recent = kept
 	if hourly[operation] && len(l.recent) >= linkHourlyLimit {
-		return l.recent[0].Add(time.Hour).Sub(now)
+		return l.recent[0].at.Add(time.Hour).Sub(now), 0
 	}
-	l.last[operation] = now
+	l.next++
+	use := reservation{id: l.next, at: now}
+	l.last[operation] = use
 	if hourly[operation] {
-		l.recent = append(l.recent, now)
+		l.recent = append(l.recent, use)
 	}
-	return 0
+	return 0, use.id
 }
 
-// refund returns the last use of operation.
-func (l *limiter) refund(operation string) {
+// refund returns the use that token reserved. A use that a later request
+// replaced keeps the later cooldown.
+func (l *limiter) refund(operation string, token uint64) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	delete(l.last, operation)
-	if hourly[operation] && len(l.recent) > 0 {
-		l.recent = l.recent[:len(l.recent)-1]
+	if l.last[operation].id == token {
+		delete(l.last, operation)
 	}
+	l.recent = slices.DeleteFunc(l.recent, func(use reservation) bool { return use.id == token })
 }
+
+// reservedWriter carries the reservations that one request took, so a
+// refused request refunds exactly its own use.
+type reservedWriter struct {
+	http.ResponseWriter
+	tokens map[string]uint64
+}
+
+func (w *reservedWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
+
+func (w *reservedWriter) Flush() { _ = http.NewResponseController(w.ResponseWriter).Flush() }

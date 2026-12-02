@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"net"
@@ -159,6 +160,17 @@ func TestSetupCodeCommand(t *testing.T) {
 	code, _, stderr = run("setup-code", "--yes", "--socket", socket)
 	if code != ExitFailure || !strings.Contains(stderr, "already complete") {
 		t.Fatalf("after setup: code = %d, stderr = %q", code, stderr)
+	}
+}
+
+// A job that fails after the new hash was stored must not claim the old
+// code still works: the Server may already have restarted with the new one.
+func TestSetupCodeFailureAfterTheCodeWasStoredSaysItMayBeActive(t *testing.T) {
+	fixture, socket := serve(t)
+	fixture.Engine.ApplyErr = errors.New("compose failed")
+	code, stdout, stderr := run("setup-code", "--yes", "--socket", socket)
+	if code != ExitJobFailed || strings.Contains(stderr, "is not active") || !strings.Contains(stderr, "may be active") {
+		t.Fatalf("code = %d, stdout = %q, stderr = %q", code, stdout, stderr)
 	}
 }
 

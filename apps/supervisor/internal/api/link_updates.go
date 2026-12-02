@@ -247,7 +247,7 @@ func (s *LinkServer) writeOperation(w http.ResponseWriter, operation string, job
 		return
 	}
 	if writeOperationError(w, err) {
-		s.limiter.refund(operation)
+		s.refund(w, operation)
 		return
 	}
 	// writeJob refunds the cooldown itself.
@@ -259,7 +259,7 @@ func (s *LinkServer) writeResult(w http.ResponseWriter, operation string, value 
 		writeData(w, http.StatusOK, value)
 		return
 	}
-	s.limiter.refund(operation)
+	s.refund(w, operation)
 	if writeOperationError(w, err) {
 		return
 	}

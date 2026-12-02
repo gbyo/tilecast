@@ -341,8 +341,10 @@ type readCloser struct {
 
 // CopyArchiveTo writes one archive into the backup root of the Server
 // container, owned by the Server account. The container may be stopped.
+// archive may be the partial name of an archive, which the catalog ignores
+// until the Server verifies and finalizes it.
 func (e *Engine) CopyArchiveTo(ctx context.Context, projectName, archive string, size int64, content io.Reader) error {
-	if !deployment.ValidArchiveName(archive) {
+	if !deployment.ValidArchiveName(archive) && !deployment.ValidPartialName(archive) {
 		return fmt.Errorf("%w: archive name %q", deployment.ErrInvalid, archive)
 	}
 	id, err := e.serviceContainer(ctx, projectName, deployment.ServiceServer)

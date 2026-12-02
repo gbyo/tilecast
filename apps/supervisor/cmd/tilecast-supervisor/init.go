@@ -148,6 +148,9 @@ func initialize(cmd *cobra.Command, global *globalOptions, options *initOptions)
 		}
 		desired.ServerVersion = options.version
 		desired.Images = deployment.Images{Server: options.serverImage, Postgres: options.postgresImage, Proxy: options.proxyImage, Tunnel: options.tunnelImage}
+		if err := checkApprovedRepositories(desired.Images); err != nil {
+			return err
+		}
 		fmt.Fprintln(cmd.ErrOrStderr(), "warning: these images are not verified against the signed release metadata. Use this only for development.")
 	} else {
 		if options.serverImage != "" || options.postgresImage != "" || options.proxyImage != "" || options.tunnelImage != "" {
@@ -392,4 +395,22 @@ func defaultPublicURL(explicit string, bindings []deployment.Binding) string {
 		}
 	}
 	return "http://" + netip.AddrPortFrom(netip.MustParseAddr(binding.Address), uint16(binding.Port)).String()
+}
+
+// checkApprovedRepositories refuses an unverified image from a repository
+// the deployment policy would reject at every later repair.
+func checkApprovedRepositories(images deployment.Images) error {
+	approved := deployment.DefaultPolicy().Repositories
+	for service, image := range map[string]string{
+		deployment.ServiceServer: images.Server, deployment.ServicePostgres: images.Postgres,
+		deployment.ServiceProxy: images.Proxy, deployment.ServiceTunnel: images.Tunnel,
+	} {
+		if image == "" {
+			continue
+		}
+		if repository := deployment.Repository(image); repository != approved[service] {
+			return fmt.Errorf("the %s image repository %q is not approved; the only approved repository is %q", service, repository, approved[service])
+		}
+	}
+	return nil
 }

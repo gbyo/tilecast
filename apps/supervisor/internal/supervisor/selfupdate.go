@@ -150,14 +150,50 @@ func (s *Supervisor) StartSupervisorUpdate(origin Origin, version string) (state
 		// The executor stops this process. The next Supervisor records the
 		// outcome on this job. Waiting here keeps the maintenance lock, so
 		// nothing else changes the host meanwhile.
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-time.After(10 * time.Minute):
-			return &jobs.CodedError{Code: "handoff_timeout", Message: "The update executor did not stop the Supervisor. Check tilecast-supervisor-update.service"}
+		// An executor that refuses the request early writes its result
+		// while this process still runs, and no later boot imports it.
+		// Poll for it, so the job ends with the executor's real outcome.
+		deadline := time.NewTimer(10 * time.Minute)
+		defer deadline.Stop()
+		ticker := time.NewTicker(s.executorPoll())
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-deadline.C:
+				return &jobs.CodedError{Code: "handoff_timeout", Message: "The update executor did not stop the Supervisor. Check tilecast-supervisor-update.service"}
+			case <-ticker.C:
+				result, err := dir.ReadResult()
+				if err != nil || result == nil || result.ID != request.ID {
+					continue
+				}
+				if err := s.store.PutRecord(state.RecordSupervisorUpdate, *result); err != nil {
+					s.logger.Error("store the Supervisor update result", "error", err)
+				}
+				if err := dir.RemoveResult(); err != nil {
+					s.logger.Warn("remove the Supervisor update result", "error", err)
+				}
+				if result.Result == selfupdate.ResultSucceeded {
+					return nil
+				}
+				return &jobs.CodedError{Code: result.Code, Message: result.Message}
+			}
 		}
 	})
 }
+
+// executorPoll is how often the job looks for the executor's result.
+func (s *Supervisor) executorPoll() time.Duration {
+	if s.executorPollInterval > 0 {
+		return s.executorPollInterval
+	}
+	return 2 * time.Second
+}
+
+// SetExecutorPollInterval changes how often the update job looks for the
+// executor's result. Tests use it.
+func (s *Supervisor) SetExecutorPollInterval(d time.Duration) { s.executorPollInterval = d }
 
 func packageOf(inventory release.Inventory, platform string) (selfupdate.Package, string, error) {
 	pkg := inventory.Package(platform)

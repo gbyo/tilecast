@@ -474,7 +474,7 @@ func (s *Supervisor) runInstallationRestore(ctx context.Context, report *jobs.Re
 		if err != nil {
 			return err
 		}
-		if err := s.stageArchive(ctx, report, repo, entry.view.ArchiveSnapshot, entry.view.Archive, entry.view.SizeBytes, generation.Desired.ProjectName); err != nil {
+		if _, err := s.stageArchive(ctx, report, repo, entry.view.ArchiveSnapshot, entry.view.Archive, entry.view.SizeBytes, generation.Desired, project, false); err != nil {
 			return err
 		}
 		record.Archive = entry.view.Archive
@@ -726,14 +726,14 @@ func (s *Supervisor) ImportArchive(ctx context.Context, origin Origin, name stri
 		}
 		defer staged.Close()
 		report.Phase("staging", 20)
-		if err := s.maint.CopyArchiveTo(ctx, generation.Desired.ProjectName, name, size, staged); err != nil {
-			return &jobs.CodedError{Code: "stage_failed", Message: "The archive could not be placed in the Server backup root", Err: err}
-		}
-		report.Phase("verifying", 60)
 		project, err := s.project(ctx, generation)
 		if err != nil {
 			return err
 		}
+		if _, err := s.placeArchive(ctx, generation.Desired, project, name, size, staged, false); err != nil {
+			return err
+		}
+		report.Phase("verifying", 60)
 		if _, err := s.restorePlan(ctx, generation, project, name); err != nil {
 			return err
 		}

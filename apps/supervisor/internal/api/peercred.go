@@ -64,9 +64,8 @@ func (a Authorizer) Allows(peer Peer) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	if peer.GID == gid {
-		return true, nil
-	}
+	// Membership is checked live on every request; the primary GID the
+	// kernel reported at connection time does not outlive a revocation.
 	lookupGroups := a.lookupGroups
 	if lookupGroups == nil {
 		lookupGroups = userGroups

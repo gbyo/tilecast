@@ -31,6 +31,11 @@ var ErrUnexpectedIdentity = fmt.Errorf("archive is not of the expected installat
 // identity of an installation that has accounts.
 var ErrNotFresh = fmt.Errorf("only an installation without accounts can take the identity of an archive")
 
+// ErrRollbackFailed is returned when a restore failed and the rollback to the
+// previous state also failed or was not attempted. The database and files may
+// be in an unknown state: the caller must not start the Server before repair.
+var ErrRollbackFailed = fmt.Errorf("the previous state could not be restored")
+
 // RestorePlan summarizes what a restore would do, for operator confirmation.
 type RestorePlan struct {
 	ArchivePath           string
@@ -146,7 +151,7 @@ func Apply(ctx context.Context, opts ApplyOptions) (ApplyResult, error) {
 
 	recovered, err := RecoverInterrupted(ctx, opts.DatabaseURL, opts.MediaRoot, opts.UpdatesRoot, opts.Logger)
 	if err != nil {
-		return ApplyResult{}, fmt.Errorf("recover from a previously interrupted restore: %w", err)
+		return ApplyResult{}, fmt.Errorf("recover from a previously interrupted restore: %w: %w", ErrRollbackFailed, err)
 	}
 	if recovered {
 		opts.Logger.Warn("recovered a previously interrupted restore before starting")
@@ -209,7 +214,7 @@ func Apply(ctx context.Context, opts ApplyOptions) (ApplyResult, error) {
 		rollbackErr := rollbackDatabase(ctx, opts.DatabaseURL)
 		cleanupStaging(opts.MediaRoot, opts.UpdatesRoot)
 		if rollbackErr != nil {
-			return ApplyResult{}, fmt.Errorf("discarding interrupted uploads failed (%v) and database rollback also failed: %w", err, rollbackErr)
+			return ApplyResult{}, fmt.Errorf("discarding interrupted uploads failed (%v) and database rollback also failed: %w: %w", err, ErrRollbackFailed, rollbackErr)
 		}
 		return ApplyResult{}, fmt.Errorf("discarding interrupted uploads failed; the previous state was restored: %w", err)
 	}
@@ -219,7 +224,7 @@ func Apply(ctx context.Context, opts ApplyOptions) (ApplyResult, error) {
 		rollbackErr := rollbackDatabase(ctx, opts.DatabaseURL)
 		cleanupStaging(opts.MediaRoot, opts.UpdatesRoot)
 		if rollbackErr != nil {
-			return ApplyResult{}, fmt.Errorf("file activation failed (%v) and database rollback also failed: %w", err, rollbackErr)
+			return ApplyResult{}, fmt.Errorf("file activation failed (%v) and database rollback also failed: %w: %w", err, ErrRollbackFailed, rollbackErr)
 		}
 		return ApplyResult{}, fmt.Errorf("file activation failed; the previous state was restored: %w", err)
 	}
@@ -230,7 +235,7 @@ func Apply(ctx context.Context, opts ApplyOptions) (ApplyResult, error) {
 		dbErr := rollbackDatabase(ctx, opts.DatabaseURL)
 		cleanupStaging(opts.MediaRoot, opts.UpdatesRoot)
 		if fileErr != nil || dbErr != nil {
-			return ApplyResult{}, fmt.Errorf("post-restore validation failed (%v) and rollback also reported errors (files: %v, database: %v)", err, fileErr, dbErr)
+			return ApplyResult{}, fmt.Errorf("post-restore validation failed (%v) and rollback also reported errors (files: %v, database: %v): %w", err, fileErr, dbErr, ErrRollbackFailed)
 		}
 		return ApplyResult{}, fmt.Errorf("post-restore validation failed; the previous state was restored: %w", err)
 	}
@@ -287,13 +292,15 @@ func restoreDatabase(ctx context.Context, opts ApplyOptions, manifest Manifest) 
 		return fmt.Errorf("set aside current database contents: %w", err)
 	}
 	if _, err := conn.Exec(ctx, `CREATE SCHEMA public`); err != nil {
-		_ = rollbackDatabase(ctx, opts.DatabaseURL)
+		if rollbackErr := rollbackDatabase(ctx, opts.DatabaseURL); rollbackErr != nil {
+			return fmt.Errorf("create restore schema failed (%v) and rollback also failed: %w: %w", err, ErrRollbackFailed, rollbackErr)
+		}
 		return fmt.Errorf("create restore schema: %w", err)
 	}
 
 	if err := loadDatabaseContents(ctx, opts, manifest); err != nil {
 		if rollbackErr := rollbackDatabase(ctx, opts.DatabaseURL); rollbackErr != nil {
-			return fmt.Errorf("database restore failed (%v) and rollback also failed: %w", err, rollbackErr)
+			return fmt.Errorf("database restore failed (%v) and rollback also failed: %w: %w", err, ErrRollbackFailed, rollbackErr)
 		}
 		return fmt.Errorf("database restore failed; the previous database was restored: %w", err)
 	}

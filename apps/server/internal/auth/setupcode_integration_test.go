@@ -111,6 +111,13 @@ func TestSetupCodeGatesFirstOwner(t *testing.T) {
 	if _, err := service.Setup(ctx, input("late", "K7QM-4RTX-9WZC")); !errors.Is(err, auth.ErrSetupComplete) {
 		t.Fatalf("reuse: %v", err)
 	}
+	// A stale form with a wrong or missing code learns that setup is
+	// complete; it is not a code failure and does not count as an attempt.
+	for _, stale := range []string{"", "K7QM-4RTX-9WZD"} {
+		if _, err := service.Setup(ctx, input("stale", stale)); !errors.Is(err, auth.ErrSetupComplete) {
+			t.Fatalf("stale setup with code %q: %v", stale, err)
+		}
+	}
 	if err := service.VerifySetupCode(ctx, "K7QM-4RTX-9WZC"); !errors.Is(err, auth.ErrSetupComplete) {
 		t.Fatalf("verify after setup: %v", err)
 	}

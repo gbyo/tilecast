@@ -50,7 +50,10 @@ type Maintenance struct {
 	Accounts bool
 	// OnRestore runs after a restore with the restored installation.
 	OnRestore func(installation string)
-	pulls     []string
+	// Registered lists the archives that backup verify --register recorded
+	// in the catalog.
+	Registered []string
+	pulls      []string
 }
 
 // Build is what a fake image reports.
@@ -175,11 +178,29 @@ func (m *Maintenance) RunMaintenance(ctx context.Context, project *types.Project
 		emit(map[string]any{"type": "progress", "phase": "database_snapshot", "percent": 10})
 		emit(map[string]any{"type": "result", "archive": archive(fileName, data, m.Schema)})
 	case "backup verify", "restore verify":
-		fileName := strings.TrimPrefix(args[3], deployment.BackupRootInServer+"/")
+		finalize, register := slices.Contains(args, "--finalize"), slices.Contains(args, "--register")
+		if (finalize || register) && !slices.Contains(build.Features, deployment.FeatureArchiveFinalize) {
+			emit(map[string]any{"type": "error", "code": "usage", "message": "unknown flag"})
+			return runtime.MaintenanceResult{ExitCode: 2}, nil
+		}
+		fileName := strings.TrimPrefix(args[len(args)-1], deployment.BackupRootInServer+"/")
 		data, ok := m.Volume[fileName]
 		if !ok {
 			emit(map[string]any{"type": "error", "code": "verification_failed", "message": "archive missing"})
 			return runtime.MaintenanceResult{ExitCode: 1}, nil
+		}
+		if bytes.HasPrefix(data, []byte("corrupt")) {
+			emit(map[string]any{"type": "error", "code": "verification_failed", "message": "checksum mismatch"})
+			return runtime.MaintenanceResult{ExitCode: 1}, nil
+		}
+		if finalize {
+			final := strings.TrimSuffix(fileName, deployment.PartialSuffix)
+			delete(m.Volume, fileName)
+			m.Volume[final] = data
+			fileName = final
+		}
+		if register {
+			m.Registered = append(m.Registered, fileName)
 		}
 		emit(map[string]any{"type": "result", "archive": archive(fileName, data, schemaOf(data))})
 	case "restore apply":
