@@ -7,11 +7,11 @@ Hotel guests often read a screen while carrying luggage or looking for a meeting
 
 ## Assign a purpose to each display
 
-| Location | Content |
-| --- | --- |
-| Lobby | Check-in information, breakfast hours, directions |
-| Conference floor | Public event names, room numbers and times |
-| Elevator area | Facility hours and temporary closures |
+| Location         | Content                                           |
+| ---------------- | ------------------------------------------------- |
+| Lobby            | Check-in information, breakfast hours, directions |
+| Conference floor | Public event names, room numbers and times        |
+| Elevator area    | Facility hours and temporary closures             |
 
 Build a lobby [Layout](../../layouts/) with fixed service hours and a Playlist zone for announcements. Use a separate presentation for conference information so a room change can be published without editing the lobby board.
 

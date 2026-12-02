@@ -7,10 +7,10 @@ Both Ethernet and Wi-Fi can carry content to a signage Player if the device can 
 
 ## Compare the options
 
-| Connection | What to consider |
-| --- | --- |
-| Ethernet | Cable routes, switch ports, physical access and network assignment |
-| Wi-Fi | Signal at the mounted display, shared capacity, credentials and interference |
+| Connection | What to consider                                                             |
+| ---------- | ---------------------------------------------------------------------------- |
+| Ethernet   | Cable routes, switch ports, physical access and network assignment           |
+| Wi-Fi      | Signal at the mounted display, shared capacity, credentials and interference |
 
 Use wired Ethernet where it is available and appropriate, especially for devices behind TVs where wireless reception may be poor. A wireless installation can be suitable when cabling is impractical, provided the Player reconnects on its own after a restart.
 

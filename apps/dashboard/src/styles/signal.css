@@ -97,12 +97,13 @@ p {
 }
 
 .layout-playlist-zone {
-  border: 1px solid var(--tc-border-strong);
+  border: 1px solid var(--tc-neutral-300);
   background: #18232d;
 }
 
 .layout-playlist-zone span {
-  color: var(--tc-text-secondary);
+  /* This artwork surface stays dark in both Studio themes. */
+  color: var(--tc-neutral-200);
   font-size: 0.72em;
 }
 
@@ -110,11 +111,11 @@ p {
    of previewing the playable subset. Text keeps its own contrast; the border
    and icon carry the status so it is never color alone. */
 .layout-playlist-zone--invalid {
-  border-color: var(--tc-status-danger);
+  border-color: var(--tc-red-400);
 }
 
 .layout-playlist-zone--invalid svg {
-  color: var(--tc-status-danger);
+  color: var(--tc-red-400);
 }
 
 .layout-app-placement__provider {
@@ -154,6 +155,7 @@ p {
 .layout-canvas,
 .layout-preview-frame {
   position: relative;
+  isolation: isolate;
   flex: none;
   max-width: none;
   container-type: inline-size;
@@ -207,33 +209,33 @@ p {
   cursor: default;
 }
 
-.layout-placement.is-selected::after {
+.layout-selection-outline {
   position: absolute;
-  inset: -2px;
-  z-index: 20;
   pointer-events: none;
-  content: "";
-  border: calc(2px / var(--tc-zoom, 1)) solid #2d9cff;
+  outline: calc(2px / var(--tc-zoom, 1)) solid #2d9cff;
 }
 
-.layout-placement.is-locked::after {
-  border-style: dashed;
+.layout-selection-outline[data-locked] {
+  outline-style: dashed;
 }
 
-.layout-resize-handle {
+.layout-selection-outline > .layout-resize-handle {
   position: absolute;
-  z-index: 22;
   right: calc(-14px / var(--tc-zoom, 1));
   bottom: calc(-14px / var(--tc-zoom, 1));
   display: grid;
   width: calc(28px / var(--tc-zoom, 1));
   height: calc(28px / var(--tc-zoom, 1));
+  min-width: calc(28px / var(--tc-zoom, 1));
+  min-height: calc(28px / var(--tc-zoom, 1));
   padding: 0;
   background: transparent;
   border: 0;
   box-shadow: none;
   place-items: center;
   cursor: nwse-resize;
+  pointer-events: auto;
+  touch-action: none;
 }
 
 .layout-resize-handle::after {
@@ -246,7 +248,7 @@ p {
 }
 
 @media (any-pointer: coarse) {
-  .layout-resize-handle {
+  .layout-selection-outline > .layout-resize-handle {
     right: calc(-22px / var(--tc-zoom, 1));
     bottom: calc(-22px / var(--tc-zoom, 1));
     width: calc(44px / var(--tc-zoom, 1));
@@ -289,60 +291,6 @@ p {
   height: 100%;
   color: rgb(255 255 255 / 70%);
   border: 2px dashed rgb(255 255 255 / 45%);
-}
-
-.layout-preview-page {
-  position: fixed;
-  z-index: 1200;
-  top: 0;
-  left: 0;
-  translate: none;
-  width: 100%;
-  max-width: none;
-  height: 100dvh;
-  transform: none;
-  display: grid;
-  grid-template-rows: 56px minmax(0, 1fr);
-  gap: 0;
-  padding: 0;
-  border-radius: 0;
-  background: #101418;
-  color: #fff;
-  box-shadow: none;
-  outline: none;
-}
-
-.layout-preview-toolbar {
-  display: flex;
-  gap: var(--tc-space-4);
-  align-items: center;
-  padding: 0 var(--tc-space-4);
-  color: #fff;
-  background: #181f25;
-}
-
-.layout-preview-toolbar .button {
-  margin-left: auto;
-}
-
-.layout-preview-toolbar #layout-preview-date {
-  color: var(--foreground);
-}
-
-.layout-preview-status {
-  color: var(--tc-text-secondary);
-  font: var(--tc-text-supporting);
-}
-
-.layout-preview-status--warning {
-  color: var(--tc-status-warning);
-}
-
-.layout-preview-frame {
-  align-self: center;
-  justify-self: center;
-  width: min(90vw, 1280px);
-  max-height: calc(100vh - 96px);
 }
 
 .layout-preview-background {

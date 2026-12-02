@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
+  // These tests cover product behavior after the visitor chooses no analytics.
+  await page.addInitScript(() =>
+    localStorage.setItem("tilecast-website-analytics", "denied"),
+  );
   await page.route("https://www.clarity.ms/**", (route) => route.abort());
 });
 
@@ -68,7 +72,8 @@ test("navigation fits narrow screens and closes when switching to desktop", asyn
     expect(
       await page.evaluate(
         () =>
-          document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1,
+          document.documentElement.scrollWidth <=
+          document.documentElement.clientWidth + 1,
       ),
       `viewport ${width}px`,
     ).toBe(true);
@@ -87,7 +92,9 @@ test("navigation fits narrow screens and closes when switching to desktop", asyn
   await expect(desktop.getByRole("link", { name: "Guides" })).toBeFocused();
 });
 
-test("reduced motion preserves button geometry while pressed", async ({ page }) => {
+test("reduced motion preserves button geometry while pressed", async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const action = page.locator(".home-hero-cta.primary");

@@ -7,13 +7,13 @@ A signage server needs more storage than the media files you originally upload. 
 
 ## Count the server's storage consumers
 
-| Consumer | What to allow for |
-| --- | --- |
-| Originals | The media files you upload |
-| Prepared media | Remuxed or transcoded files for playback, including required wall panels |
-| Database and thumbnails | Configuration, activity and media metadata |
-| Backups and updates | Retained archives and cached release artifacts |
-| Working space | Files created during uploads, processing and backup generation |
+| Consumer                | What to allow for                                                        |
+| ----------------------- | ------------------------------------------------------------------------ |
+| Originals               | The media files you upload                                               |
+| Prepared media          | Remuxed or transcoded files for playback, including required wall panels |
+| Database and thumbnails | Configuration, activity and media metadata                               |
+| Backups and updates     | Retained archives and cached release artifacts                           |
+| Working space           | Files created during uploads, processing and backup generation           |
 
 Do not assume every original is duplicated at the same size. A compatible video may keep its original bytes; another file may require a new playback variant. Video wall preparation can add panel files.
 

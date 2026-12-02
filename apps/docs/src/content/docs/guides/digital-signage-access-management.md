@@ -7,12 +7,12 @@ When several people create signage, decide who can supply artwork, who reviews i
 
 ## Map roles to tasks
 
-| Task | Example role choice |
-| --- | --- |
-| Supply or edit draft content | Contributor, with appropriate folder access |
-| Publish approved presentations | Editor, where review policy permits |
+| Task                                    | Example role choice                                                  |
+| --------------------------------------- | -------------------------------------------------------------------- |
+| Supply or edit draft content            | Contributor, with appropriate folder access                          |
+| Publish approved presentations          | Editor, where review policy permits                                  |
 | Create schedules and administer screens | Administrator or Owner, according to the documented task permissions |
-| Observe without editing | Viewer |
+| Observe without editing                 | Viewer                                                               |
 
 The built-in roles and their capabilities are documented in [Manage users and roles](../../administration/users-and-roles/). Custom roles can be used when a built-in role allows more than the job requires. Review the exact capability before granting it.
 

@@ -10641,15 +10641,15 @@ export interface components {
       daysOfWeek?: number[];
       targets: {
         /** @enum {string} */
-        type: "screen" | "group";
+        type: "screen" | "group" | "location";
         /** Format: uuid */
         id: string;
         name?: string;
       }[];
     };
+    /** @description A screen, a Display Group, or a location. A location reaches every active screen at it and every member of a Display Group that holds one of those screens. Display Control schedules cannot target a location. */
     ScheduleTarget: {
-      /** @enum {string} */
-      type: "screen" | "group";
+      type: string;
       /** Format: uuid */
       id: string;
       name?: string;
@@ -27988,7 +27988,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Unknown category */
+      /** @description Unknown category, or a dependent category without installation statistics */
       422: {
         headers: {
           [name: string]: unknown;
@@ -28042,7 +28042,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Preferences changed since they were read */
+      /** @description Preferences changed since they were read, or Mosaic is disabled by deployment policy */
       409: {
         headers: {
           [name: string]: unknown;
@@ -28180,7 +28180,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Nothing was submitted */
+      /** @description Nothing was submitted, or an earlier deletion is still pending */
       409: {
         headers: {
           [name: string]: unknown;

@@ -31,3 +31,6 @@ apps/mosaic/dist/
 apps/mosaic/dist-staging/
 apps/mosaic/dist-production/
 apps/mosaic/worker-configuration.d.ts
+# rrweb recordings are generated, compact JSON; keep the shipped replay small.
+apps/docs/public/product-tour/*.light.json
+apps/docs/public/product-tour/*.dark.json

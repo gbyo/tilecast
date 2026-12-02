@@ -7,11 +7,11 @@ An automated signage workflow should update the presentation or source that owns
 
 ## Choose the interface
 
-| Task | Interface |
-| --- | --- |
-| Replace rows in a small menu or timetable | [Manual Table integration](../../integrations/manual-table/) |
-| Run supported Studio management tasks from a terminal | [Tilecast CLI](../../integrations/cli/) |
-| Connect a custom application | [HTTP API reference](../../reference/api/) |
+| Task                                                  | Interface                                                    |
+| ----------------------------------------------------- | ------------------------------------------------------------ |
+| Replace rows in a small menu or timetable             | [Manual Table integration](../../integrations/manual-table/) |
+| Run supported Studio management tasks from a terminal | [Tilecast CLI](../../integrations/cli/)                      |
+| Connect a custom application                          | [HTTP API reference](../../reference/api/)                   |
 
 Use the documented token type and permissions for the selected interface. Do not assume that one integration token grants access to every API endpoint.
 

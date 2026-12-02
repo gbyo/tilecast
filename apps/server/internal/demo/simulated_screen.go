@@ -72,6 +72,11 @@ type screenState struct {
 	changedAt time.Time
 
 	historyStarted bool
+	// historyDone holds live playback back until the replayed day is
+	// uploaded. A Player flushes its buffered events in order, so its live
+	// sessions always follow its history; the reverse order would let a
+	// replayed start replace the live session.
+	historyDone bool
 }
 
 func (s *Simulator) state(player Player) *screenState {
@@ -166,10 +171,18 @@ func (s *Simulator) present(ctx context.Context, player Player, wake <-chan stru
 			}
 			state.mu.Unlock()
 			if ready {
-				go s.reportHistory(ctx, player, state, startedAt)
+				go func() {
+					s.reportHistory(ctx, player, state, startedAt)
+					state.mu.Lock()
+					state.historyDone = true
+					state.mu.Unlock()
+				}()
 			}
 		}
-		playing := s.advance(ctx, player, state, now)
+		state.mu.Lock()
+		replaying := player.History && !state.historyDone
+		state.mu.Unlock()
+		playing := !replaying && s.advance(ctx, player, state, now)
 		if playing && time.Since(lastStatus) > 5*time.Second {
 			// Report the new item promptly, as a Player does when its
 			// selection changes, without flooding the socket.
@@ -253,16 +266,7 @@ func (s *Simulator) advance(ctx context.Context, player Player, state *screenSta
 func (s *Simulator) transitionEvents(state *screenState, playing nowPlaying, manifestVersion int64, now time.Time) []map[string]any {
 	events := []map[string]any{}
 	event := func(eventType string, fields map[string]any) {
-		state.sequence++
-		fields["id"] = uuid.New().String()
-		fields["sequence"] = state.sequence
-		fields["eventType"] = eventType
-		fields["occurredAt"] = now.UTC().Format(time.RFC3339Nano)
-		fields["playerTimezone"] = showcaseTimezone
-		if manifestVersion > 0 {
-			fields["manifestVersion"] = manifestVersion
-		}
-		events = append(events, fields)
+		events = append(events, activityEvent(state, eventType, fields, manifestVersion, now))
 	}
 	presentationKey := ""
 	presentationType, presentationID := "", ""
@@ -287,7 +291,7 @@ func (s *Simulator) transitionEvents(state *screenState, playing nowPlaying, man
 	if state.presentationSession != uuid.Nil && presentationKey != state.presentationKey {
 		event("presentation.stopped", map[string]any{
 			"activitySessionId": state.presentationSession.String(), "sessionType": "presentation", "terminalReason": "schedule_transition",
-			"durationMs": now.Sub(state.presentationStart).Milliseconds(),
+			"durationMs": now.Sub(state.presentationStart).Milliseconds(), "result": "partial",
 		})
 		state.presentationSession = uuid.Nil
 	}
@@ -327,6 +331,48 @@ func (s *Simulator) transitionEvents(state *screenState, playing nowPlaying, man
 		}
 		event("content.started", fields)
 	}
+	return events
+}
+
+// activityEvent numbers one Activity event in the screen's sequence.
+// The caller holds state.mu or owns state.
+func activityEvent(state *screenState, eventType string, fields map[string]any, manifestVersion int64, now time.Time) map[string]any {
+	state.sequence++
+	fields["id"] = uuid.New().String()
+	fields["sequence"] = state.sequence
+	fields["eventType"] = eventType
+	fields["occurredAt"] = now.UTC().Format(time.RFC3339Nano)
+	fields["playerTimezone"] = showcaseTimezone
+	if manifestVersion > 0 {
+		fields["manifestVersion"] = manifestVersion
+	}
+	return fields
+}
+
+// faultEvents ends the open sessions where a recorded fault began, as a
+// Player reports them afterwards: an outage ends playback with a restart, and
+// an impaired spell fails the item on screen with a renderer failure.
+func faultEvents(state *screenState, fault historyInterval, manifestVersion int64, now time.Time) []map[string]any {
+	reason, contentType, contentResult := "player_restart", "content.completed", "partial"
+	if fault.State == "degraded" {
+		reason, contentType, contentResult = "renderer_failure", "content.failed", "failed"
+	}
+	events := []map[string]any{}
+	if state.contentSession != uuid.Nil && state.playing.Item != nil {
+		events = append(events, activityEvent(state, contentType, map[string]any{
+			"activitySessionId": state.contentSession.String(), "sessionType": "playlist_item", "terminalReason": reason,
+			"durationMs": now.Sub(state.contentStart).Milliseconds(), "result": contentResult,
+			"contentType": state.playing.Item.AssetType, "contentId": state.playing.Item.ID.String(), "playlistItemId": state.playing.Item.ID.String(),
+		}, manifestVersion, now))
+	}
+	if state.presentationSession != uuid.Nil {
+		events = append(events, activityEvent(state, "presentation.stopped", map[string]any{
+			"activitySessionId": state.presentationSession.String(), "sessionType": "presentation", "terminalReason": reason,
+			"durationMs": now.Sub(state.presentationStart).Milliseconds(), "result": "partial",
+		}, manifestVersion, now))
+	}
+	state.contentSession, state.presentationSession = uuid.Nil, uuid.Nil
+	state.presentationKey, state.playing = "", nowPlaying{}
 	return events
 }
 
@@ -466,7 +512,18 @@ func (s *Simulator) reportHistory(ctx context.Context, player Player, live *scre
 	}
 	events := []map[string]any{}
 	choice := selection{}
+	faults := player.Faults
 	for at := from; at.Before(until); {
+		if len(faults) > 0 && !at.Before(faults[0].Start) {
+			// Nothing played while the screen was down or impaired.
+			fault := faults[0]
+			faults = faults[1:]
+			if fault.End.After(at) {
+				events = append(events, faultEvents(replay, fault, manifestVersion, at)...)
+				at, choice = *fault.End, selection{}
+			}
+			continue
+		}
 		if !at.Before(choice.ValidUntil) {
 			choice = selectAt(ctx, s.planner, player.ScreenID, manifest, at, time.Hour)
 		}
@@ -481,6 +538,9 @@ func (s *Simulator) reportHistory(ctx context.Context, player Player, live *scre
 		}
 		if choice.ValidUntil.After(at) && choice.ValidUntil.Before(next) {
 			next = choice.ValidUntil
+		}
+		if len(faults) > 0 && faults[0].Start.Before(next) {
+			next = faults[0].Start
 		}
 		at = next
 	}
