@@ -85061,9 +85061,6 @@ func ParseInstallableEdgeAssetResponse(rsp *http.Response) (*InstallableEdgeAsse
 		}
 		response.JSON200 = &dest
 
-	case rsp.StatusCode == 206:
-		break // No content-type
-
 	case rsp.StatusCode == 404:
 		break // No content-type
 
