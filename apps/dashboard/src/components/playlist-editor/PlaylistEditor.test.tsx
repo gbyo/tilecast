@@ -416,7 +416,9 @@ describe("PlaylistEditor panes", () => {
     const dialog = await screen.findByRole("dialog", {
       name: "Add published Layout",
     });
-    const layout = await within(dialog).findByRole("button", { name: /Hero wall/ });
+    const layout = await within(dialog).findByRole("button", {
+      name: /Hero wall/,
+    });
     fireEvent.click(layout);
     return { dialog, layout };
   }
@@ -424,11 +426,10 @@ describe("PlaylistEditor panes", () => {
   it("submits a selected layout once while the request is pending", async () => {
     const { dialog, layout } = await openPublishedLayout();
     let finish!: (result: Playlist) => void;
-    const add = vi.spyOn(api, "addPlaylistItem").mockReturnValue(
-      new Promise<Playlist>((resolve) => {
-        finish = resolve;
-      }),
-    );
+    const pending = new Promise<Playlist>((resolve) => {
+      finish = resolve;
+    });
+    const add = vi.spyOn(api, "addPlaylistItem").mockReturnValue(pending);
     const confirm = within(dialog).getByRole("button", {
       name: "Add published Layout",
     });
