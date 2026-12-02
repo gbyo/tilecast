@@ -120,9 +120,10 @@ ensure_prerequisites() {
   [[ -s /etc/ssl/certs/ca-certificates.crt ]] || packages+=(ca-certificates)
   if ((${#packages[@]})); then
     say "Installing required host tools: ${packages[*]}"
-    apt-get update -qq &&
-      DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "${packages[@]}" >/dev/null ||
-      fail "Could not install the required host tools. Check apt and run the installer again."
+    if ! apt-get update -qq ||
+      ! DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "${packages[@]}" >/dev/null; then
+      fail "Could not install the required host tools (${packages[*]}). Check apt with: sudo apt-get update; then run the installer again."
+    fi
   fi
 }
 

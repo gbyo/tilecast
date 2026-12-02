@@ -14,7 +14,9 @@ class ServerAttestation(unittest.TestCase):
             ("digest", "digest", "yes", "error", "sign=false"),
             ("digest", "digest", "no", "empty", None),
             ("digest", "", "yes", "error", "sign=false"),
-            ("digest", "", "no", "empty", "sign=true"),
+            # A tag this run did not build is never signed, even when GitHub
+            # holds no attestation for it.
+            ("digest", "", "no", "empty", None),
             ("digest", "", "no", "present", None),
             ("digest", "", "no", "error", None),
         ):

@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import shutil
@@ -15,7 +16,14 @@ FIXTURE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "testdata", "
 def release(version="0.28.0", channel="stable", **server):
     component = {"id": "server", "status": "available", "image": "ghcr.io/gbyo/tilecast-server", "digest": DIGEST}
     component.update(server)
-    return {"version": version, "channel": channel, "commit": COMMIT, "repository": "gbyo/tilecast", "components": [component]}
+    managed = []
+    for arch in ("amd64", "arm64"):
+        name = f"tilecast-supervisor_{version}_{arch}.deb"
+        managed.append({"id": f"managed-{arch}", "group": "managed", "status": "available", "origin": "built",
+                        "assets": [{"name": name, "role": "package",
+                                    "sha256": hashlib.sha256(f"package {version} {arch}".encode()).hexdigest()}]})
+    return {"version": version, "channel": channel, "commit": COMMIT, "repository": "gbyo/tilecast",
+            "components": [component] + managed}
 
 
 class ManagedInventory(unittest.TestCase):
@@ -31,6 +39,12 @@ class ManagedInventory(unittest.TestCase):
         for arch in arches:
             with open(os.path.join(directory, f"tilecast-supervisor_{version}_{arch}.deb"), "wb") as handle:
                 handle.write(f"package {version} {arch}".encode())
+        return directory
+
+    def tampered(self):
+        directory = self.packages()
+        with open(os.path.join(directory, "tilecast-supervisor_0.28.0_amd64.deb"), "ab") as handle:
+            handle.write(b"tampered")
         return directory
 
     def test_matches_the_cross_language_fixture(self):
@@ -56,6 +70,9 @@ class ManagedInventory(unittest.TestCase):
             "development version": lambda: mi.build(release("0.25.0"), self.managed, self.packages("0.25.0"), ["linux/amd64"], []),
             "unapproved proxy repository": lambda: mi.build(release(), {**self.managed, "services": {**self.managed["services"], "proxy": {"image": "docker.io/example/caddy:2@sha256:" + "a" * 64, "platforms": ["linux/amd64"]}}}, self.packages(), ["linux/amd64"], []),
             "mutable tunnel tag": lambda: mi.build(release(), {**self.managed, "services": {**self.managed["services"], "tunnel": {"image": "docker.io/cloudflare/cloudflared:latest", "platforms": ["linux/amd64"]}}}, self.packages(), ["linux/amd64"], []),
+            "package the release did not publish": lambda: mi.build(release(), self.managed, self.tampered(), ["linux/amd64"], []),
+            "release without managed packages": lambda: mi.build({**release(), "components": release()["components"][:1]}, self.managed, self.packages(), ["linux/amd64"], []),
+            "architecture the image lacks": lambda: mi.build(release(platforms=["linux/amd64"]), self.managed, self.packages(), ["linux/amd64", "linux/arm64"], []),
             "unknown service": lambda: mi.build(release(), {**self.managed, "services": {**self.managed["services"], "redis": {"image": "docker.io/library/redis:7@sha256:" + "a" * 64, "platforms": ["linux/amd64"]}}}, self.packages(), ["linux/amd64"], []),
         }
         for name, call in cases.items():
@@ -71,11 +88,11 @@ class ManagedInventory(unittest.TestCase):
     def test_inherited_server_uses_originating_build_commit(self):
         original = "b" * 40
         coordinated = release()
-        coordinated["components"] = [inherited_entry({"id": "server"}, {
+        coordinated["components"][0] = inherited_entry({"id": "server"}, {
             "versionName": "0.27.0", "versionCode": 270000, "channel": "stable",
             "source": {"commit": original}, "reason": "unchanged inputs", "inputs": "fingerprint",
             "image": "ghcr.io/gbyo/tilecast-server", "tag": "0.27.0", "digest": DIGEST,
-        })]
+        })
         inventory = mi.build(coordinated, self.managed, self.packages(), ["linux/amd64"], ["stable"])["releases/0.28.0.json"]
         self.assertEqual(inventory["commit"], COMMIT)
         self.assertEqual(inventory["serverCommit"], original)

@@ -140,7 +140,7 @@ class Build(Fixture):
     def test_a_complete_stable_publishes_everything(self):
         self.version, self.channel = "0.26.0", "stable"
         _, _, inventory = self.build(ALL)
-        self.assertEqual([c["status"] for c in inventory["components"]], ["available"] * 6)
+        self.assertEqual([c["status"] for c in inventory["components"] if c["group"] != "managed"], ["available"] * 6)
         self.assertEqual(len(inventory["assets"]), 12 + 6 + 3, "Edge x2 (6 files), Windows x2 (3), Android (3)")
 
     def test_a_missing_required_asset_fails_the_release(self):
@@ -331,14 +331,14 @@ class Resume(Fixture):
         report = self.report(["edge-x86_64", "windows-x86_64"], problems=[("windows", "x86_64", "artifact does not match")])
         result = ra.resume(self.contract, self.version, self.channel, draft, report, self.path("reuse"))
         self.assertEqual(result["verified"], ["edge-x86_64"])
-        self.assertEqual(sorted(result["pending"]), ["android", "edge-aarch64", "windows-aarch64", "windows-x86_64"])
+        self.assertEqual(sorted(c for c in result["pending"] if not c.startswith("managed-")), ["android", "edge-aarch64", "windows-aarch64", "windows-x86_64"])
         self.assertEqual(sorted(os.listdir(self.path("reuse"))), sorted(self.names("edge-x86_64")))
 
     def test_an_empty_draft_rebuilds_everything(self):
         os.makedirs(self.path("draft"))
         result = ra.resume(self.contract, self.version, self.channel, self.path("draft"), self.report([]), self.path("reuse"))
         self.assertEqual(result["verified"], [])
-        self.assertEqual(len(result["pending"]), 5)
+        self.assertEqual(len([c for c in result["pending"] if not c.startswith("managed-")]), 5)
 
     def test_a_verified_component_with_a_missing_file_is_rebuilt(self):
         draft = self.path("draft")

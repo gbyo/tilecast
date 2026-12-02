@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# A release resume may verify and reuse a signature, but never re-sign a
-# recorded digest. A tag-only resume can issue its first attestation.
+# A release resume may verify and reuse a signature, but never signs an image
+# it did not build: neither a recorded digest nor an adopted tag.
 set -euo pipefail
 
 verify() {
@@ -22,16 +22,13 @@ case "${1:-}" in
       echo "Cannot verify the recorded image's attestation. Investigate before resuming; it will not be re-signed." >&2
       exit 1
     else
-      # The build may have stopped after publishing but before signing.
-      # Require a successful, empty GitHub attestation lookup. If a
-      # signature exists but OCI verification failed, stop instead.
-      remaining=$(gh api "repos/$GITHUB_REPOSITORY/attestations/${IMAGE##*@}?predicate_type=provenance&per_page=1" |
-        jq -er '.attestations | arrays | length')
-      if [[ $remaining != 0 ]]; then
-        echo "An attestation exists but could not be verified from the registry. Refusing to re-sign." >&2
-        exit 1
-      fi
-      echo 'sign=true' >> "$GITHUB_OUTPUT"
+      # A tag that this run did not build is adopted only when its existing
+      # attestation verifies. Its annotations are not proof of origin: anyone
+      # who can push to the package could have set them. Signing it here would
+      # attest an image this workflow cannot show it built.
+      echo "The published tag has no verifiable attestation, and this run did not build it. Refusing to sign it." >&2
+      echo "Delete the package version $IMAGE and dispatch the release again to rebuild it." >&2
+      exit 1
     fi
     ;;
   *) echo 'Usage: server-attestation.sh check|verify' >&2; exit 2 ;;

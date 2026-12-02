@@ -3,8 +3,10 @@ name: Tilecast Server Image Release
 # The Server container image of a coordinated release. It never creates a
 # GitHub release and is not triggered by a tag: release.yml calls it twice.
 #
-#   stage: build    build the container once, publish only the immutable
-#                   version tag (X.Y.Z or X.Y.Z-beta.N) and report its digest D.
+#   stage: build    build the container once for linux/amd64 and linux/arm64,
+#                   each on a native runner, publish one OCI index under only
+#                   the immutable version tag (X.Y.Z or X.Y.Z-beta.N), and
+#                   report its digest D and the platforms it provides.
 #   stage: promote  point the moving aliases at D, after the GitHub release
 #                   that records D has been published.
 #
@@ -54,8 +56,11 @@ on:
         type: string
     outputs:
       digest:
-        description: The verified digest of the published version tag
-        value: ${{ jobs.build.outputs.digest }}
+        description: The verified digest of the published version tag (an OCI index)
+        value: ${{ jobs.publish.outputs.digest }}
+      platforms:
+        description: JSON list of the platforms the verified index provides
+        value: ${{ jobs.publish.outputs.platforms }}
 
 permissions:
   contents: read
@@ -66,21 +71,15 @@ env:
   IMAGE_NAME: gbyo/tilecast-server
 
 jobs:
-  build:
+  # A version tag is immutable. A run resumes from the digest an earlier run
+  # recorded; failing that, from a tag an interrupted run published for this
+  # very commit. A tag from any other commit is never reused.
+  resolve:
     if: inputs.stage == 'build'
     runs-on: ubuntu-latest
-    # Sigstore build provenance for the image. Tilecast Managed installs a
-    # Server image only when this attestation verifies.
-    permissions:
-      contents: read
-      packages: write
-      id-token: write
-      attestations: write
     outputs:
-      digest: ${{ steps.verify.outputs.digest }}
+      digest: ${{ steps.existing.outputs.digest }}
     steps:
-      - uses: actions/checkout@v7
-
       - uses: docker/setup-buildx-action@v4
 
       - name: Log in to GitHub Container Registry
@@ -90,9 +89,6 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # A version tag is immutable. A run resumes from the digest an earlier
-      # run recorded; failing that, from a tag an interrupted run published
-      # for this very commit. A tag from any other commit is never reused.
       - name: Resolve an image that is already published
         id: existing
         env:
@@ -123,9 +119,38 @@ jobs:
           fi
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
 
+  # Each platform builds on a native runner and is pushed by digest only, with
+  # no tag. Emulated builds are not used: the arm64 image is built and its
+  # build stages run on arm64 hardware.
+  build:
+    needs: resolve
+    if: inputs.stage == 'build' && needs.resolve.outputs.digest == ''
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - platform: linux/amd64
+            runner: ubuntu-latest
+          - platform: linux/arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Extract image metadata
         id: meta
-        if: steps.existing.outputs.digest == ''
         uses: docker/metadata-action@v6
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
@@ -144,36 +169,110 @@ jobs:
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.version=${{ inputs.version }}
         env:
-          DOCKER_METADATA_ANNOTATIONS_LEVELS: manifest,index
+          DOCKER_METADATA_ANNOTATIONS_LEVELS: manifest
 
-      # Stage 1: publish only the immutable versioned tag. No alias moves.
-      - name: Build and publish the versioned image once
-        if: steps.existing.outputs.digest == ''
+      # Stage 1a: one platform image, by digest. No tag and no alias moves.
+      - name: Build and push the platform image by digest
+        id: build
         uses: docker/build-push-action@v7
         with:
           context: .
           file: deploy/docker/Dockerfile
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
+          platforms: ${{ matrix.platform }}
           labels: ${{ steps.meta.outputs.labels }}
           annotations: ${{ steps.meta.outputs.annotations }}
+          outputs: type=image,name=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }},push-by-digest=true,name-canonical=true,push=true
           build-args: |
             VERSION_NUMBER=${{ inputs.version }}
             VERSION_CHANNEL=${{ inputs.channel }}
             VERSION_COMMIT=${{ github.sha }}
             VERSION_DATE=${{ fromJSON(steps.meta.outputs.json).labels['org.opencontainers.image.created'] }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=server-${{ matrix.platform }}
+          cache-to: type=gha,mode=max,scope=server-${{ matrix.platform }}
           provenance: mode=max
           sbom: true
 
+      - name: Record the platform digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          set -euo pipefail
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          mkdir -p "$RUNNER_TEMP/digests"
+          printf '%s\n' "$DIGEST" > "$RUNNER_TEMP/digests/${PLATFORM//\//-}"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: server-digest-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  # Stage 1b: one OCI index for every platform, under the immutable version
+  # tag. Stage 2 resolves and verifies that index, and its attestation names
+  # the index digest that the release records.
+  publish:
+    needs: [resolve, build]
+    if: ${{ !cancelled() && inputs.stage == 'build' && needs.resolve.result == 'success' && (needs.build.result == 'success' || needs.resolve.outputs.digest != '') }}
+    runs-on: ubuntu-latest
+    # Sigstore build provenance for the image. Tilecast Managed installs a
+    # Server image only when this attestation verifies.
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    outputs:
+      digest: ${{ steps.verify.outputs.digest }}
+      platforms: ${{ steps.verify.outputs.platforms }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/download-artifact@v8
+        if: needs.resolve.outputs.digest == ''
+        with:
+          pattern: server-digest-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/digests
+
+      - name: Publish the versioned index once
+        if: needs.resolve.outputs.digest == ''
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          image="$REGISTRY/$IMAGE_NAME"
+          sources=()
+          for platform in linux-amd64 linux-arm64; do
+            digest="$(cat "$RUNNER_TEMP/digests/$platform")"
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+            sources+=("$image@$digest")
+          done
+          docker buildx imagetools create --tag "$image:$RELEASE_VERSION" \
+            --annotation "index:org.opencontainers.image.title=Tilecast Server" \
+            --annotation "index:org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --annotation "index:org.opencontainers.image.revision=$GITHUB_SHA" \
+            --annotation "index:org.opencontainers.image.version=$RELEASE_VERSION" \
+            "${sources[@]}"
+
       # Stage 2: resolve and verify the published digest. The digest becomes a
-      # step output so promotion consumes exactly what was verified.
+      # step output so promotion consumes exactly what was verified. The index
+      # must hold exactly the release platforms, each built from this commit.
       - name: Verify the published versioned image
         id: verify
         env:
           RELEASE_VERSION: ${{ inputs.version }}
-          EXISTING_DIGEST: ${{ steps.existing.outputs.digest }}
+          EXISTING_DIGEST: ${{ needs.resolve.outputs.digest }}
         run: |
           set -euo pipefail
           image="$REGISTRY/$IMAGE_NAME"
@@ -188,7 +287,32 @@ jobs:
             echo "The version tag names $digest, not the recorded $EXISTING_DIGEST." >&2
             exit 1
           fi
-          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          raw="$(docker buildx imagetools inspect --raw "$image@$digest")"
+          platforms="$(printf '%s' "$raw" | jq -c '[.manifests[]? | select(.platform.os == "linux" and .platform.architecture != "unknown") | "\(.platform.os)/\(.platform.architecture)"] | unique')"
+          echo "Platforms: $platforms"
+          for required in linux/amd64 linux/arm64; do
+            if ! jq -e --arg p "$required" 'index($p) != null' <<<"$platforms" >/dev/null; then
+              if [ -n "$EXISTING_DIGEST" ] && [ "$required" = linux/arm64 ]; then
+                # An image recorded before the arm64 build existed stays a
+                # single-platform release image; it is never rebuilt.
+                echo "The recorded image has no $required manifest." >&2
+                continue
+              fi
+              echo "The index has no $required image." >&2
+              exit 1
+            fi
+          done
+          for entry in $(printf '%s' "$raw" | jq -r '.manifests[]? | select(.platform.architecture != "unknown") | .digest'); do
+            revision="$(docker buildx imagetools inspect --raw "$image@$entry" | jq -r '.annotations["org.opencontainers.image.revision"] // ""')"
+            if [ -n "$revision" ] && [ "$revision" != "$GITHUB_SHA" ] && [ -z "$EXISTING_DIGEST" ]; then
+              echo "$entry was built from $revision, not $GITHUB_SHA." >&2
+              exit 1
+            fi
+          done
+          {
+            echo "digest=$digest"
+            echo "platforms=$platforms"
+          } >> "$GITHUB_OUTPUT"
           echo "Versioned image verified at $digest."
 
       # Tilecast Managed verifies this attestation (sigstore-go, through the
@@ -203,7 +327,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ steps.verify.outputs.digest }}
           RECORDED_DIGEST: ${{ inputs.existing_digest }}
-          EXISTING_DIGEST: ${{ steps.existing.outputs.digest }}
+          EXISTING_DIGEST: ${{ needs.resolve.outputs.digest }}
         run: bash scripts/release/server-attestation.sh check
 
       - name: Attest the published image

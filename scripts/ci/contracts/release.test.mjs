@@ -450,7 +450,23 @@ test("the Server image publishes one immutable tag, and aliases move only after 
     /VERSION_CHANNEL=\$\{\{ inputs\.channel \}\}/,
   );
   // An image that already exists is resumed, never rebuilt over.
-  assert.match(String(builds[0].if), /existing\.outputs\.digest == ''/);
+  assert.match(String(image.jobs.build.if), /resolve\.outputs\.digest == ''/);
+  // Each platform builds natively and is pushed by digest; one index under
+  // the version tag holds both, and the attestation names the index digest.
+  assert.deepEqual(
+    image.jobs.build.strategy.matrix.include.map((m) => m.platform),
+    ["linux/amd64", "linux/arm64"],
+  );
+  assert.equal(
+    image.jobs.build.strategy.matrix.include.find(
+      (m) => m.platform === "linux/arm64",
+    ).runner,
+    "ubuntu-24.04-arm",
+  );
+  assert.match(builds[0].with.outputs, /push-by-digest=true/);
+  assert.doesNotMatch(raw, /setup-qemu-action/);
+  assert.match(raw, /imagetools create --tag "\$image:\$RELEASE_VERSION"/);
+  assert.match(raw, /The index has no \$required image/);
   assert.match(raw, /already exists from another build/);
 
   // Order: the image builds, the draft is assembled and published, and only

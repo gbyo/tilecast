@@ -43,6 +43,7 @@ import os
 import shutil
 import sys
 
+import managed_readiness as mr
 import release_version as rv
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -71,8 +72,21 @@ def sha256_file(path):
     return digest.hexdigest()
 
 
-def is_required(component, channel):
+def load_readiness():
+    return mr.load()
+
+
+def is_required(component, channel, readiness=None):
+    """Whether a release of this channel needs the component. A Tilecast
+    Managed component is required only once the readiness model says Managed
+    is released (deploy/managed/readiness.json); before that it is optional."""
+    if component.get("readiness") == "managed" and not mr.required(readiness or load_readiness()):
+        return False
     return channel in component.get("required", [])
+
+
+def empty_managed_report(version):
+    return {"version": version, "components": [], "problems": []}
 
 
 def contract_assets(contract, version):
@@ -173,13 +187,15 @@ def inherited_entry(entry, item):
     return entry
 
 
-def component_status(contract, component, version, channel, assets_dir, report, results, server_digest, plan=None):
+def component_status(contract, component, version, channel, assets_dir, report, results, server_digest, plan=None,
+                     managed=None, readiness=None, server_platforms=None):
     """Returns the inventory entry for one contract component."""
+    readiness = readiness or load_readiness()
     entry = {
         "id": component["id"],
         "group": component["group"],
         "label": component["label"],
-        "required": is_required(component, channel),
+        "required": is_required(component, channel, readiness),
     }
     item = plan_item(plan, component["id"])
     inherited = item is not None and item["action"] == "inherit"
@@ -195,6 +211,8 @@ def component_status(contract, component, version, channel, assets_dir, report, 
                 status="available", origin="built", image=contract["serverImage"], tag=version, digest=server_digest,
                 versionName=version, versionCode=rv.parse_tag("v" + version).code, channel=channel,
             )
+            if server_platforms:
+                entry.update(platforms=sorted(server_platforms))
             if fingerprint:
                 entry.update(inputs=fingerprint, reason=why)
         else:
@@ -203,6 +221,11 @@ def component_status(contract, component, version, channel, assets_dir, report, 
     entry.update(family=component["family"], architecture=component["architecture"])
     names = [expand(asset["name"], version) for asset in component["assets"]]
     present = [name for name in names if os.path.isfile(os.path.join(assets_dir, name))]
+    if component["kind"] == "host-package":
+        if inherited:
+            raise ReleaseError(f"{component['id']} carries the release version and is never carried forward")
+        return host_package_status(component, entry, version, channel, assets_dir, names, present, results,
+                                   managed or empty_managed_report(version), readiness, fingerprint, why)
     if inherited:
         if present:
             raise ReleaseError(f"{component['id']} is both carried forward and built: {', '.join(present)}")
@@ -247,6 +270,52 @@ def component_status(contract, component, version, channel, assets_dir, report, 
     return entry
 
 
+def host_package_status(component, entry, version, channel, assets_dir, names, present, results, managed, readiness,
+                        fingerprint, why):
+    """The inventory entry of a Tilecast Managed package or installer.
+
+    These files are verified by managed_release.py: package metadata, SBOM,
+    the installer's stamped digests, and a Sigstore provenance bundle for each
+    file. Before the qualification stage a release does not build them."""
+    if not mr.builds(readiness):
+        entry.update(status="unavailable", reason=f"Tilecast Managed is in the {readiness['stage']} stage; releases do not build it")
+        return entry
+    if managed.get("version") != version:
+        raise ReleaseError("the Managed verification report is for another version")
+    problems = [p["message"] for p in managed.get("problems", []) if p["id"] in (component["id"], "managed")]
+    if component["id"] in managed.get("components", []) and len(present) == len(names) and not problems:
+        entry.update(
+            status="available",
+            origin="built",
+            versionName=version,
+            versionCode=rv.parse_tag("v" + version).code,
+            channel=channel,
+            stage=readiness["stage"],
+            assets=[
+                {
+                    "name": name,
+                    "role": asset["role"],
+                    "sizeBytes": os.path.getsize(os.path.join(assets_dir, name)),
+                    "sha256": sha256_file(os.path.join(assets_dir, name)),
+                }
+                for asset, name in zip(component["assets"], names)
+            ],
+        )
+        if fingerprint:
+            entry.update(inputs=fingerprint, reason=why)
+        return entry
+    if problems:
+        reason = "verification failed: " + "; ".join(sorted(set(problems)))
+    elif present and len(present) < len(names):
+        reason = "incomplete build; missing " + ", ".join(sorted(set(names) - set(present)))
+    elif present:
+        reason = "verification failed: the files did not verify"
+    else:
+        reason = reason_for(component, results, "no build artifact was produced")
+    entry.update(status="unavailable", reason=reason)
+    return entry
+
+
 def reason_for(component, results, default):
     result = (results or {}).get(component["id"])
     if result in ("failure", "cancelled", "skipped"):
@@ -254,7 +323,8 @@ def reason_for(component, results, default):
     return default
 
 
-def build(contract, version, channel, commit, assets_dir, report, results, server_digest, plan=None):
+def build(contract, version, channel, commit, assets_dir, report, results, server_digest, plan=None, managed=None,
+          readiness=None, server_platforms=None):
     parsed = rv.parse_tag("v" + version)
     if parsed.channel != channel:
         raise ReleaseError(f"{version} is a {parsed.channel} version, not {channel}")
@@ -264,8 +334,10 @@ def build(contract, version, channel, commit, assets_dir, report, results, serve
     for name in sorted(os.listdir(assets_dir)):
         if name not in allowed:
             raise ReleaseError(f"{name} is not an asset of the release contract")
+    readiness = readiness or load_readiness()
     components = [
-        component_status(contract, c, version, channel, assets_dir, report, results, server_digest, plan)
+        component_status(contract, c, version, channel, assets_dir, report, results, server_digest, plan, managed, readiness,
+                         server_platforms)
         for c in contract["components"]
     ]
     missing = [c for c in components if c["required"] and c["status"] != "available"]
@@ -339,7 +411,7 @@ def write_checksums(assets_dir):
 
 # ---- resume -----------------------------------------------------------------
 
-def resume(contract, version, channel, draft_dir, report, out):
+def resume(contract, version, channel, draft_dir, report, out, managed=None, readiness=None):
     """Splits the components into those a draft already holds, verified, and
     those still to build, and copies the verified components' assets to `out`.
 
@@ -353,6 +425,20 @@ def resume(contract, version, channel, draft_dir, report, out):
     verified_keys = {(item["family"], item["architecture"]) for item in report["components"]}
     broken = {(item["family"], item["architecture"]) for item in report["problems"]}
     done, pending = [], []
+    # The Managed packages and the installer that names them are one unit: a
+    # draft's copies are reused only when all of them still verify together.
+    hosts = [c for c in contract["components"] if c["kind"] == "host-package"]
+    if not mr.builds(readiness or load_readiness()):
+        hosts = []
+    verified_hosts = set((managed or {}).get("components", [])) if (managed or {}).get("version") == version else set()
+    if hosts and all(c["id"] in verified_hosts for c in hosts):
+        for component in hosts:
+            for asset in component["assets"]:
+                name = expand(asset["name"], version)
+                shutil.copyfile(os.path.join(draft_dir, name), os.path.join(out, name))
+            done.append(component["id"])
+    else:
+        pending.extend(c["id"] for c in hosts)
     for component in contract["components"]:
         if component["kind"] != "player":
             continue
@@ -372,7 +458,7 @@ def resume(contract, version, channel, draft_dir, report, out):
 
 # ---- verify -----------------------------------------------------------------
 
-def verify(contract, version, channel, assets_dir, report):
+def verify(contract, version, channel, assets_dir, report, managed=None, readiness=None):
     """Re-checks a directory of release assets against the inventory it holds.
 
     Used on a draft downloaded back from GitHub, so what is published is what
@@ -409,23 +495,32 @@ def verify(contract, version, channel, assets_dir, report):
                 problems.append(f"{name} does not match {CHECKSUMS}")
         for name in sorted(set(recorded) - expected_files):
             problems.append(f"{CHECKSUMS} lists {name}, which is not a release asset")
+    readiness = readiness or load_readiness()
     verified = {(item["family"], item["architecture"]) for item in report["components"]}
+    managed_ok = set((managed or {}).get("components", [])) if (managed or {}).get("version") == version else set()
+    kinds = {c["id"]: c["kind"] for c in contract["components"]}
     for component in inventory.get("components", []):
         if component["status"] != "available":
             continue
-        if component.get("origin") == "inherited":
+        if kinds.get(component["id"]) == "host-package":
+            if component.get("origin") != "built":
+                problems.append(f"{component['id']} must be built by this release")
+            elif component["id"] not in managed_ok:
+                problems.append(f"{component['id']} does not verify")
+        elif component.get("origin") == "inherited":
             problems.extend(inherited_problems(component, inventory))
         elif component.get("family") and (component["family"], component["architecture"]) not in verified:
             problems.append(f"{component['id']} does not verify")
     for component in contract["components"]:
-        if is_required(component, channel):
+        if is_required(component, channel, readiness):
             entry = next((c for c in inventory.get("components", []) if c["id"] == component["id"]), None)
             if entry is None or entry["status"] != "available":
                 problems.append(f"required component {component['id']} is not available")
     # A rejected build is only acceptable when the inventory already says the
     # component is unavailable, so its assets are not in the release.
     available = {(c["family"], c["architecture"]) for c in inventory.get("components", [])
-                 if c["status"] == "available" and c.get("origin") != "inherited" and "family" in c}
+                 if c["status"] == "available" and c.get("origin") != "inherited" and "family" in c
+                 and kinds.get(c["id"]) != "host-package"}
     for item in report["problems"]:
         if not item["family"] or (item["family"], item["architecture"]) in available:
             problems.append(f"{item['family']} {item['architecture']}: {item['message']}".strip().replace("  ", " "))
@@ -556,6 +651,32 @@ def notes(contract, inventory, changes=""):
             lines += ["Each architecture ships a signed update envelope, its signature and a software bill of materials.", ""]
         else:
             lines += ["Studio imports the signed update envelope from the release that holds it, for screens it manages.", ""]
+    managed = by_group.get("managed", [])
+    if any(c["status"] == "available" for c in managed):
+        section("managed")
+        stage = next(c.get("stage") for c in managed if c["status"] == "available")
+        if stage in ("development", "qualification"):
+            lines += [
+                "Qualification build. These packages are for release qualification only. No signed Tilecast Managed "
+                "release metadata lists them, so the Supervisor does not install them as a verified release. "
+                "Install Tilecast with Tilecast Container.",
+                "",
+            ]
+        for component in managed:
+            if component["status"] != "available":
+                lines.append(f"- **{component['label']}**: not included in this release ({component['reason']}).")
+                continue
+            main = next(a for a in component["assets"] if a["role"] in ("package", "installer"))
+            lines.append(
+                f"- **{component['label']}**: [`{main['name']}`]({release_url}/{main['name']}) "
+                f"({human_size(main['sizeBytes'])}, SHA-256 `{main['sha256']}`)"
+            )
+        lines += [
+            "",
+            "Each file has a Sigstore build provenance bundle (`.sigstore.json`). Verify one with "
+            f"`gh attestation verify FILE --bundle FILE.sigstore.json --repo {repository}`.",
+            "",
+        ]
     for item in inventory["external"]:
         if item["group"] == "browser":
             continue
@@ -572,7 +693,9 @@ def notes(contract, inventory, changes=""):
             "Studio keeps offering these screens the version they already have; an unchanged platform is not a new update.",
             "",
         ]
-    unavailable = [c for c in inventory["components"] if c["status"] != "available" and not c["required"]]
+    # The Managed section above lists its own components.
+    unavailable = [c for c in inventory["components"] if c["status"] != "available" and not c["required"]
+                   and c["group"] != "managed"]
     if unavailable:
         lines += ["## Not included in this release", ""]
         lines += [f"- {c['label']}: {c['reason']}" for c in unavailable]
@@ -594,6 +717,15 @@ def notes(contract, inventory, changes=""):
 
 # ---- command line -----------------------------------------------------------
 
+def server_platforms(raw):
+    if not raw:
+        return None
+    value = json.loads(raw)
+    if not isinstance(value, list) or not value or not all(p in ("linux/amd64", "linux/arm64") for p in value):
+        raise ReleaseError(f"the Server image platforms {raw!r} are not a list of supported platforms")
+    return value
+
+
 def read_json(path):
     with open(path) as handle:
         return json.load(handle)
@@ -614,7 +746,10 @@ def main(argv=None):
     parser.add_argument("--reuse-plan")
     parser.add_argument("--changes")
     parser.add_argument("--notes-out")
+    parser.add_argument("--managed-report", help="managed_release.py verify output")
+    parser.add_argument("--server-platforms", default="", help="JSON list of the platforms of the Server image")
     args = parser.parse_args(argv)
+    managed = read_json(args.managed_report) if args.managed_report else None
     contract = load_contract()
     try:
         if args.command == "collect":
@@ -623,7 +758,7 @@ def main(argv=None):
         elif args.command == "resume":
             if not (args.assets and args.report and args.out):
                 parser.error("resume needs --assets, --report and --out")
-            result = resume(contract, args.version, args.channel, args.assets, read_json(args.report), args.out)
+            result = resume(contract, args.version, args.channel, args.assets, read_json(args.report), args.out, managed)
             print(json.dumps(result, sort_keys=True))
         elif args.command == "build":
             if not (args.assets and args.commit and args.report and args.notes_out):
@@ -634,7 +769,8 @@ def main(argv=None):
             inventory = build(
                 contract, args.version, args.channel, args.commit, args.assets, read_json(args.report),
                 read_json(args.results) if args.results else {}, digest,
-                read_json(args.reuse_plan) if args.reuse_plan else None,
+                read_json(args.reuse_plan) if args.reuse_plan else None, managed,
+                server_platforms=server_platforms(args.server_platforms),
             )
             changes = open(args.changes).read() if args.changes and os.path.isfile(args.changes) else ""
             with open(args.notes_out, "w") as handle:
@@ -646,7 +782,7 @@ def main(argv=None):
         else:
             if not (args.assets and args.report):
                 parser.error("verify needs --assets and --report")
-            inventory = verify(contract, args.version, args.channel, args.assets, read_json(args.report))
+            inventory = verify(contract, args.version, args.channel, args.assets, read_json(args.report), managed)
             print(f"verify: {len(inventory['assets'])} assets match the inventory")
     except ReleaseError as error:
         sys.exit(f"release_assemble: {error}")
