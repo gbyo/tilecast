@@ -17,6 +17,7 @@ import {
   canonicalizeLocale,
   isTimezoneIdentifier,
   localeSuggestions,
+  timezoneCandidate,
   timezoneLabel,
   timezoneOptions,
 } from "./settingValues";
@@ -269,16 +270,16 @@ export function TimezonePicker({
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
   const zones = useMemo(() => timezoneOptions(value), [value]);
-  const candidate = normalizeTimezone(search);
+  const candidate = timezoneCandidate(search, zones);
   const options = useMemo(
     () =>
-      isTimezoneIdentifier(candidate) && !zones.includes(candidate)
-        ? [...zones, candidate]
-        : zones,
+      candidate && !zones.includes(candidate) ? [...zones, candidate] : zones,
     [candidate, zones],
   );
-  const filtered = options.filter((zone) =>
-    timezoneLabel(zone).toLowerCase().includes(search.toLowerCase()),
+  const filtered = options.filter(
+    (zone) =>
+      zone === candidate ||
+      timezoneLabel(zone).toLowerCase().includes(search.toLowerCase()),
   );
   return (
     <Combobox
