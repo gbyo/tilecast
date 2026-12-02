@@ -241,6 +241,127 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/setup/recovery/session": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Public and rate-limited. On a fresh Tilecast Managed installation, checks the one-time setup code without consuming it and opens a first-run recovery session, which lets Studio restore an existing installation instead of creating the first Owner. The Supervisor issues the session token and stores only its hash; it expires after two hours, ends when the restore commits, and works only while the installation is fresh. Send it in the X-Tilecast-Recovery header of the other recovery requests and keep it in memory only. */
+    post: operations["openRecoverySession"];
+    /** @description Ends the recovery session, for example when the administrator chooses normal setup instead. */
+    delete: operations["endRecoverySession"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/setup/recovery/archives": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description The archives in the Server backup root of this host, for example one that tilecast-admin recovery import placed there. Studio never uploads an archive. */
+    get: operations["listRecoveryArchives"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/setup/recovery/offsite": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description The connected off-site repository, if any. Never returns a credential. */
+    get: operations["getRecoveryOffsite"];
+    /** @description Rate-limited. Connects an existing Restic repository with its password. A recovery never creates or prunes a repository. A local destination must use a directory that a local administrator approved with tilecast-admin; an SFTP destination must carry the host key that the administrator confirmed. */
+    put: operations["connectRecoveryRepository"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/setup/recovery/offsite/host-key": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Rate-limited. Reads the host key that an SFTP server presents, for the administrator to compare. */
+    post: operations["scanRecoveryHostKey"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/setup/recovery/installations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description The installations that the connected repository can restore, from their recovery documents. Never returns a key or credential. */
+    get: operations["listRecoverableInstallations"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/setup/recovery/restore": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Rate-limited. Replaces this fresh installation with a restored one: its identity, accounts, Players, content, and history. Name a local archive by its catalog ID, or an installation of the connected repository. The Server restarts during the restore. When the restore commits, the recovery session ends and Studio signs in with a restored account. Until then, a failure leaves the fresh installation as it was. */
+    post: operations["restoreInstallation"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/setup/recovery/jobs/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description A restore or repository connection job of this recovery. */
+    get: operations["getRecoveryJob"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/auth/login": {
     parameters: {
       query?: never;
@@ -8991,6 +9112,87 @@ export interface components {
       /** Format: password */
       currentPassword: string;
     };
+    RecoverySession: {
+      /** @description Keep in memory only. */
+      token: string;
+      /** Format: date-time */
+      expiresAt: string;
+    };
+    RecoveryArchive: {
+      /** Format: uuid */
+      id: string;
+      fileName: string;
+      kind: string;
+      status: string;
+      /** Format: int64 */
+      sizeBytes: number;
+      archiveSha256: string;
+      tilecastVersion: string;
+      /** Format: int64 */
+      schemaVersion: number;
+      installationId: string;
+      verification: string;
+      /** Format: date-time */
+      verifiedAt?: string;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    RecoverableInstallation: {
+      /**
+       * Format: uuid
+       * @description The Supervisor identity of the installation.
+       */
+      installationId: string;
+      /**
+       * Format: uuid
+       * @description The identity that Players and Studio see.
+       */
+      serverInstallationId: string;
+      host: string;
+      /** Format: date-time */
+      recordedAt: string;
+      serverVersion: string;
+      publicUrl: string;
+      archive: string;
+      archiveSnapshot: string;
+      /** Format: date-time */
+      archiveTime: string;
+      /** Format: int64 */
+      sizeBytes?: number;
+      /** @description Credentials that the restore cannot carry, which an Owner enters again afterwards. */
+      reenterCredentials: string[];
+    };
+    RecoveryRepositoryRequest: {
+      destination: components["schemas"]["ManagedBackupDestination"];
+      /** Format: password */
+      password: string;
+      s3Key?: {
+        accessKeyId?: string;
+        /** Format: password */
+        secretAccessKey?: string;
+      };
+    };
+    RecoveryRestoreRequest: {
+      /** @enum {string} */
+      source: "local" | "offsite";
+      /**
+       * Format: uuid
+       * @description The local archive, for source local.
+       */
+      archiveId?: string;
+      /**
+       * Format: uuid
+       * @description The installation of the repository, for source offsite.
+       */
+      installationId?: string;
+      /**
+       * Format: password
+       * @description For source local only: the TILECAST_PRESENTATION_NETWORK_KEY of the archived installation. Without it, stored Wi-Fi credentials must be entered again.
+       */
+      presentationNetworkKey?: string;
+      /** @enum {string} */
+      confirm: "RESTORE";
+    };
     ManagedHostKey: {
       authorizedKey: string;
       fingerprint: string;
@@ -13826,6 +14028,8 @@ export interface components {
       setupRequired: boolean;
       /** @description Present and true while setup is required on an installation that gates first-run setup with a one-time setup code. */
       setupCodeRequired?: boolean;
+      /** @description Present and true while a fresh Tilecast Managed installation can restore an existing installation instead of first-run setup. */
+      restoreAvailable?: boolean;
       authenticated: boolean;
       passkeysAvailable: boolean;
       passkeysUnavailableReason?: string;
@@ -14497,6 +14701,400 @@ export interface operations {
       };
       /** @description Too many incorrect setup codes (setup_code_locked) */
       429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  openRecoverySession: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          setupCode: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Recovery session opened */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["RecoverySession"];
+          };
+        };
+      };
+      /** @description Code missing, incorrect, or expired (setup_code_required, setup_code_invalid, setup_code_expired) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description This installation cannot restore another installation (restore_unavailable) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Setup was already completed (setup_complete), or the installation is not fresh (restore_unavailable) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Too many incorrect setup codes (setup_code_locked) */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  endRecoverySession: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tilecast-Recovery": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Session ended */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The recovery session is missing, expired, or not valid (recovery_unauthorized) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listRecoveryArchives: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tilecast-Recovery": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Local archives */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["RecoveryArchive"][];
+          };
+        };
+      };
+      /** @description The recovery session is missing, expired, or not valid (recovery_unauthorized) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getRecoveryOffsite: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tilecast-Recovery": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Off-site destination */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedOffsite"];
+          };
+        };
+      };
+      /** @description The recovery session is missing, expired, or not valid (recovery_unauthorized) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  connectRecoveryRepository: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tilecast-Recovery": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RecoveryRepositoryRequest"];
+      };
+    };
+    responses: {
+      /** @description Connection job accepted */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedJob"];
+          };
+        };
+      };
+      /** @description The recovery session is missing, expired, or not valid (recovery_unauthorized) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The destination is not valid (invalid_destination, invalid_setting) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or Restic unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  scanRecoveryHostKey: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tilecast-Recovery": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          host: string;
+          port: number;
+        };
+      };
+    };
+    responses: {
+      /** @description Host key */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedHostKey"];
+          };
+        };
+      };
+      /** @description The recovery session is missing, expired, or not valid (recovery_unauthorized) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Host or port not valid (invalid_setting) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listRecoverableInstallations: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tilecast-Recovery": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Recoverable installations */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["RecoverableInstallation"][];
+          };
+        };
+      };
+      /** @description The recovery session is missing, expired, or not valid (recovery_unauthorized) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No repository is connected (no_destination) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The repository could not be read (wrong_password, repository_unreachable, host_key_mismatch) */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  restoreInstallation: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tilecast-Recovery": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RecoveryRestoreRequest"];
+      };
+    };
+    responses: {
+      /** @description Restore job accepted */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedJob"];
+          };
+        };
+      };
+      /** @description The recovery session is missing, expired, or not valid (recovery_unauthorized) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The archive does not exist (archive_not_found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The installation is no longer fresh (restore_unavailable), or another host operation is unfinished (transaction_pending) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Confirmation missing (confirmation_required) or request not valid (invalid_setting) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getRecoveryJob: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tilecast-Recovery": string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Job */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedJob"];
+          };
+        };
+      };
+      /** @description The recovery session is missing, expired, or not valid (recovery_unauthorized) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The job does not exist (job_not_found) */
+      404: {
         headers: {
           [name: string]: unknown;
         };
