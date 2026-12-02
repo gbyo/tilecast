@@ -115,6 +115,56 @@ func (r *Repository) Publish() error {
 	return r.publish(r.Keys[metadata.TARGETS], r.Keys[metadata.SNAPSHOT], r.Keys[metadata.TIMESTAMP])
 }
 
+// PublishDelegated publishes the targets under a releases delegation with
+// its own expiry, as in the production repository layout. The top-level
+// metadata keeps the regular expiry.
+func (r *Repository) PublishDelegated(expires time.Time) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if err := r.publish(r.Keys[metadata.TARGETS], r.Keys[metadata.SNAPSHOT], r.Keys[metadata.TIMESTAMP]); err != nil {
+		return err
+	}
+	_, private, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		return err
+	}
+	key, err := metadata.KeyFromPublicKey(private.Public())
+	if err != nil {
+		return err
+	}
+	id, err := key.ID()
+	if err != nil {
+		return err
+	}
+	delegated := metadata.Targets(expires)
+	delegated.Signed.Targets = r.targets.Signed.Targets
+	if err := sign(delegated, private); err != nil {
+		return err
+	}
+	if err := r.writeMetadata("1.releases.json", delegated); err != nil {
+		return err
+	}
+	top := metadata.Targets(r.Expires)
+	top.Signed.Version = r.targets.Signed.Version
+	top.Signed.Delegations = &metadata.Delegations{
+		Keys: map[string]*metadata.Key{id: key},
+		Roles: []metadata.DelegatedRole{
+			{Name: "releases", KeyIDs: []string{id}, Threshold: 1, Paths: []string{"channels/*", "releases/*"}},
+		},
+	}
+	if err := sign(top, r.Keys[metadata.TARGETS]); err != nil {
+		return err
+	}
+	if err := r.writeMetadata(fmt.Sprintf("%d.targets.json", top.Signed.Version), top); err != nil {
+		return err
+	}
+	r.snapshot.Signed.Meta["releases.json"] = metadata.MetaFile(1)
+	if err := sign(r.snapshot, r.Keys[metadata.SNAPSHOT]); err != nil {
+		return err
+	}
+	return r.writeMetadata(fmt.Sprintf("%d.snapshot.json", r.snapshot.Signed.Version), r.snapshot)
+}
+
 // PublishSignedBy publishes like Publish, but signs targets with key. It
 // simulates a compromised or wrong targets key.
 func (r *Repository) PublishSignedBy(targetsKey ed25519.PrivateKey) error {

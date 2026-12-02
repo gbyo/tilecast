@@ -270,7 +270,7 @@ function useApplyPendingTimezone() {
       const settings = await api.settings();
       await api.updateSettings(
         settings.revision,
-        { "organization.timezone": timezone },
+        { ...settings.values, "organization.timezone": timezone },
         auth.status?.csrfToken ?? "",
       );
       clearPendingOrganizationTimezone(timezone);

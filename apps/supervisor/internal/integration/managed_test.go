@@ -1,3 +1,5 @@
+//go:build linux
+
 // Package integration runs the Supervisor against a real Docker Engine.
 //
 // The test is opt-in because it pulls and runs real images:

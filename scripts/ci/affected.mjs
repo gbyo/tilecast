@@ -98,6 +98,8 @@ const edgeAreas = areas.filter((area) => area.startsWith("edge_"));
 // Rules compose: a protocol file inside the server selects both rules.
 const rules = [
   [/^apps\/dashboard\//, ["dashboard"]],
+  // The Studio accessibility suite runs in the Dashboard workflow.
+  [/^e2e\/accessibility\//, ["dashboard"]],
   [/^apps\/server\//, ["server"]],
   [/^(apps\/cli|packages\/api-client)\//, ["cli"]],
   [/^apps\/supervisor\//, ["supervisor"]],
@@ -385,6 +387,10 @@ const rules = [
     ["supervisor"],
   ],
   [/^deploy\/docker\//, ["container", "e2e"]],
+  // The app-platform definitions are checked against the Container Compose
+  // file by the CI contract tests.
+  [/^deploy\/catalog\//, ["ci"]],
+  [/^deploy\/docker\/compose\.yml$/, ["ci"]],
   [/^\.dockerignore$/, ["container", "e2e"]],
   [/^\.(prettierignore|prettierrc(?:\.[^/]+)?)$/, ["dashboard", "docs"]],
   [/^(e2e\/|scripts\/demo-reset\.sh$)/, ["e2e"]],
@@ -472,7 +478,10 @@ export function affected(
       selected.add("docs");
       continue;
     }
-    if (browserImageInput(path)) selected.add("container");
+    if (browserImageInput(path)) {
+      selected.add("container");
+      selected.add("e2e");
+    }
     const crate = path.match(/^(crates\/player-[^/]+)\//)?.[1];
     let matched = playerCrates.has(crate);
     if (matched) selected.add("player_core");

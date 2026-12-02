@@ -274,6 +274,11 @@ func (s *Supervisor) RestoreLocalArchive(origin Origin, archive string) (state.J
 			return err
 		}
 		expected := s.loopbackIdentity(ctx, generation.Desired)
+		// Record before stopping so a crash at any subsequent step cannot
+		// cause startup reconciliation to bypass offline restore recovery.
+		if err := s.store.PutRecord(state.RecordLocalRestore, localRestoreRecord{Generation: generation.Number, InstallationID: expected}); err != nil {
+			return err
+		}
 		report.Phase("stopping-server", 5)
 		start, err := s.stopServerFor(ctx, report, generation)
 		if err != nil {
@@ -289,6 +294,9 @@ func (s *Supervisor) RestoreLocalArchive(origin Origin, archive string) (state.J
 			// database would serve it and let it write.
 			return &jobs.CodedError{Code: "restore_state_unknown", Message: "The restore failed and the previous database and media may not be intact. The Server stays stopped. Run repair", Err: restoreErr}
 		}
+		if err := s.store.DeleteRecord(state.RecordLocalRestore); err != nil {
+			return err
+		}
 		report.Phase("starting-server", 85)
 		if err := start(); err != nil {
 			return &jobs.CodedError{Code: "start_failed", Message: "The Server did not start after the restore. Run repair", Err: errors.Join(restoreErr, err)}
@@ -303,6 +311,59 @@ func (s *Supervisor) RestoreLocalArchive(origin Origin, archive string) (state.J
 		}
 		return report.Checkpoint("archive-restored")
 	})
+}
+
+type localRestoreRecord struct {
+	Generation     uint64 `json:"generation"`
+	InstallationID string `json:"installationId"`
+}
+
+// recoverLocalRestore settles the Server's durable restore state in a
+// maintenance container before repair or startup can start the Server.
+func (s *Supervisor) recoverLocalRestore(ctx context.Context, report *jobs.Reporter, generation state.Generation) error {
+	var record localRestoreRecord
+	if err := s.store.Record(state.RecordLocalRestore, &record); errors.Is(err, state.ErrNotFound) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+	unresolved := func(err error) error {
+		return &jobs.CodedError{Code: "restore_state_unknown", Message: "The offline restore outcome could not be determined. The Server stays stopped. Run repair", Err: err}
+	}
+	if record.Generation != generation.Number {
+		return unresolved(errors.New("the desired generation changed during restore"))
+	}
+	if s.maint == nil {
+		return unresolved(errors.New("the container runtime cannot run maintenance commands"))
+	}
+	project, err := s.project(ctx, generation)
+	if err != nil {
+		return unresolved(err)
+	}
+	if err := s.checkOwnership(ctx, project.Name); err != nil {
+		return unresolved(err)
+	}
+	// The earlier process may have stopped before issuing the restore.
+	// Stop again to acquire the exclusive Server database lock safely.
+	if _, err := s.stopServerFor(ctx, report, generation); err != nil {
+		return unresolved(err)
+	}
+	var status struct {
+		InstallationID *string `json:"currentInstallationId"`
+	}
+	if err := s.runServerCommandInto(ctx, generation.Desired, project, deployment.RecoverRestore(), &status); err != nil {
+		var coded *jobs.CodedError
+		if errors.As(err, &coded) && coded.Code == "database_busy" {
+			// A maintenance container can outlive the Supervisor that started
+			// it. Keep the record and the Server stopped while startup retries.
+			return &jobs.CodedError{Code: "database_busy", Message: "The interrupted restore still holds the database lock. The Server stays stopped until recovery can finish", Err: err}
+		}
+		return unresolved(err)
+	}
+	if status.InstallationID == nil || (record.InstallationID != "" && *status.InstallationID != record.InstallationID) {
+		return unresolved(errors.New("the recovered installation identity does not match"))
+	}
+	return s.store.DeleteRecord(state.RecordLocalRestore)
 }
 
 // restoreStateUnknown reports whether a failed restore may have left the

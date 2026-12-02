@@ -71,15 +71,33 @@ def build(release, managed, packages_dir, server_platforms, channels):
     for platform in server_platforms:
         if platform not in PLATFORMS:
             raise InventoryError(f"{platform} is not a Managed platform")
+    # The release records which platforms its Server image provides. An
+    # architecture is never offered because a Supervisor package exists for it.
+    recorded = server.get("platforms")
+    if recorded is not None and not set(server_platforms) <= set(recorded):
+        raise InventoryError(f"the Server image provides {', '.join(recorded)}, not {', '.join(server_platforms)}")
     if managed.get("schemaVersion") != 1:
         raise InventoryError("deploy/managed/release.json has an unknown schemaVersion")
 
+    # The packages are the release's own: each one must be an asset of an
+    # available Managed component that this release built and verified
+    # (release_assemble.py, managed_release.py), with the same digest.
+    released = {}
+    for component in release.get("components", []):
+        if component.get("group") == "managed" or str(component.get("id", "")).startswith("managed-"):
+            if component.get("status") == "available" and component.get("origin") == "built":
+                for asset in component.get("assets", []):
+                    released[asset.get("name")] = asset.get("sha256")
+    if not released:
+        raise InventoryError("the release does not carry verified Tilecast Managed packages")
     packages = []
     for platform, arch in PLATFORMS.items():
         name = f"tilecast-supervisor_{version}_{arch}.deb"
         path = os.path.join(packages_dir, name)
         if not os.path.isfile(path):
             continue
+        if released.get(name) != sha256_file(path):
+            raise InventoryError(f"{name} is not the package that the release verified and published")
         packages.append({
             "platform": platform,
             "format": "deb",

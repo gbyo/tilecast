@@ -238,7 +238,7 @@ func (s *Supervisor) reconcileJob(origin Origin, afterJob string) (state.Job, er
 		if err := s.RecoverSettings(); err != nil {
 			return err
 		}
-		if err := s.pendingTransaction(); err != nil {
+		if err := s.pendingTransaction(txnLocalRestore); err != nil {
 			return err
 		}
 		// The recovery may have restored a different desired generation.
@@ -247,6 +247,9 @@ func (s *Supervisor) reconcileJob(origin Origin, afterJob string) (state.Job, er
 			return err
 		}
 		if err := report.Generation(current.Number); err != nil {
+			return err
+		}
+		if err := s.recoverLocalRestore(ctx, report, current); err != nil {
 			return err
 		}
 		return s.reconcile(ctx, report, current)
@@ -260,6 +263,11 @@ func (s *Supervisor) reconcile(ctx context.Context, report *jobs.Reporter, gener
 // reconcileWith applies a generation and verifies readiness. A network
 // candidate is not marked known-good until its change commits.
 func (s *Supervisor) reconcileWith(ctx context.Context, report *jobs.Reporter, generation state.Generation, knownGood bool) error {
+	// Other transaction recovery paths also call reconcileWith directly.
+	// None may start the Server while an offline restore is unresolved.
+	if err := s.recordCheck(state.RecordLocalRestore, "restore_state_unknown", "An offline restore needs recovery. Run tilecast-admin repair")(); err != nil {
+		return err
+	}
 	report.Phase("render", 5)
 	project, err := s.project(ctx, generation)
 	if err != nil {
@@ -396,6 +404,9 @@ func (s *Supervisor) ServiceAction(kind string, origin Origin, services []string
 		case JobRestart:
 			err = s.engine.Restart(ctx, project, services, progress)
 		}
+		if errors.Is(err, runtime.ErrServiceMissing) {
+			return &jobs.CodedError{Code: "service_missing", Message: "A service has no container. Run tilecast-admin repair to recreate it", Err: err}
+		}
 		if err != nil {
 			if errors.Is(err, runtime.ErrNotManaged) {
 				return &jobs.CodedError{Code: "project_conflict", Message: "A foreign container claims the managed project; adopt the installation or remove that container first", Err: err}
@@ -527,9 +538,10 @@ func (s *Supervisor) Recover(ctx context.Context) {
 			return
 		}
 		// Render and ownership errors require an operator, not repeated
-		// attempts. Image pulls, Docker access and readiness can recover.
+		// attempts. Image pulls, Docker access, readiness, and a database lock
+		// held by a surviving restore container can recover.
 		if job.Status != state.JobFailed || job.Error == nil || !slices.Contains(
-			[]string{"docker_unavailable", "apply_failed", "verify_failed"}, job.Error.Code) {
+			[]string{"docker_unavailable", "apply_failed", "verify_failed", "database_busy"}, job.Error.Code) {
 			return
 		}
 		previousJob = job.ID

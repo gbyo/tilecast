@@ -12,14 +12,15 @@ import (
 // Transaction kinds that the guard knows. An operation that resolves its
 // own transaction names its kind in pendingTransaction.
 const (
-	txnSettings  = "settings"
-	txnNetwork   = "network"
-	txnOffsite   = "offsite"
-	txnUpdate    = "update"
-	txnAdoption  = "adoption"
-	txnDetach    = "detach"
-	txnRecovery  = "recovery"
-	txnInstalled = "installation"
+	txnSettings     = "settings"
+	txnNetwork      = "network"
+	txnOffsite      = "offsite"
+	txnUpdate       = "update"
+	txnAdoption     = "adoption"
+	txnDetach       = "detach"
+	txnRecovery     = "recovery"
+	txnLocalRestore = "local-restore"
+	txnInstalled    = "installation"
 )
 
 // ErrTransactionPending answers a host change while an adoption, a
@@ -39,6 +40,8 @@ func (s *Supervisor) guard() txn.Guard {
 			"A return to Tilecast Container is in progress or needs recovery. Run tilecast-admin detach recover")},
 		{Name: txnRecovery, Pending: s.recordCheck(state.RecordRecoveryTransaction, "recovery_pending",
 			"An installation restore is in progress or needs recovery. Run tilecast-admin recovery recover")},
+		{Name: txnLocalRestore, Pending: s.recordCheck(state.RecordLocalRestore, "restore_state_unknown",
+			"An offline restore needs recovery. Run tilecast-admin repair")},
 		{Name: txnUpdate, Pending: s.pendingUpdate},
 		{Name: txnNetwork, Pending: s.pendingNetworkChange},
 		{Name: txnSettings, Pending: s.pendingSettings},

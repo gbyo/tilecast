@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -137,6 +138,7 @@ func (w *Worker) startup(ctx context.Context) {
 		w.logger.Error("failing interrupted backup jobs failed", "error", err)
 	}
 	clearOrphanedTemp(filepath.Join(w.svc.root, "tmp"), time.Now())
+	clearOrphanedPartialArchives(w.svc.root, time.Now())
 	if err := w.svc.ReconcileDisk(ctx); err != nil {
 		w.logger.Error("backup catalog reconciliation failed", "error", err)
 	}
@@ -202,6 +204,27 @@ func clearOrphanedTemp(tmpDir string, now time.Time) {
 			continue
 		}
 		os.RemoveAll(filepath.Join(tmpDir, entry.Name()))
+	}
+}
+
+var partialArchiveName = regexp.MustCompile(`^tilecast-backup-[0-9]{8}T[0-9]{6}Z(-pre-restore|-pre-update)?\.tar\.partial$`)
+
+// The Supervisor copies archives directly into the backup root under
+// their partial names. Reclaim only abandoned regular staging files,
+// not complete archives, directories, or a copy still being written.
+func clearOrphanedPartialArchives(root string, now time.Time) {
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		return
+	}
+	for _, entry := range entries {
+		if !entry.Type().IsRegular() || !partialArchiveName.MatchString(entry.Name()) {
+			continue
+		}
+		info, err := entry.Info()
+		if err == nil && !info.ModTime().After(now.Add(-backupLease)) {
+			os.Remove(filepath.Join(root, entry.Name()))
+		}
 	}
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
@@ -189,16 +189,18 @@ function NetworkEditAction({
   available,
   isOwner,
   onEdit,
+  buttonRef,
 }: {
   available: boolean;
   isOwner: boolean;
   onEdit: () => void;
+  buttonRef: Ref<HTMLButtonElement>;
 }) {
   const { t } = useTranslation("system");
   if (!available) return null;
   if (!isOwner) return <OwnerOnly />;
   return (
-    <Button variant="outline" size="sm" onClick={onEdit}>
+    <Button variant="outline" size="sm" onClick={onEdit} ref={buttonRef}>
       <Settings2 aria-hidden="true" />
       {t("network.change")}
     </Button>
@@ -246,6 +248,15 @@ function ManagedNetwork() {
   const view = network.data;
   const transaction = view?.transaction;
   const lastResult = view?.lastResult;
+  // Cancelling the wizard brings back the control that opened it. Focus
+  // returns there instead of to the start of the page.
+  const returnFocus = useRef(false);
+  const editButton = (node: HTMLButtonElement | null) => {
+    if (node && returnFocus.current) {
+      returnFocus.current = false;
+      node.focus();
+    }
+  };
 
   return (
     <div className="grid gap-8 pt-2">
@@ -259,6 +270,7 @@ function ManagedNetwork() {
             available={Boolean(view && !editing && !transaction)}
             isOwner={isOwner}
             onEdit={() => setEditing(true)}
+            buttonRef={editButton}
           />
         }
       >
@@ -268,6 +280,7 @@ function ManagedNetwork() {
         <NetworkWizard
           view={view}
           onClose={() => {
+            returnFocus.current = true;
             setEditing(false);
             setProposed(undefined);
           }}

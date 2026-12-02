@@ -83,6 +83,9 @@ plan. A restore replaces the current database and media with the archive.
 Changes made after that archive can be lost. To apply the restore, run
 `sudo tilecast-admin backup restore ARCHIVE` and confirm the operation.
 The Supervisor does not force a restore from another installation.
+If the restore outcome is unknown, the Server stays stopped. The Supervisor
+keeps the recovery record across restarts. Run `sudo tilecast-admin repair`.
+Repair starts the Server only after the offline recovery command succeeds.
 
 ## Off-site copies
 
@@ -146,8 +149,9 @@ image lists the `archive-finalize` maintenance feature, the Server runs
 copy to the archive name only after every checksum passes, and adds the
 archive to the catalog as verified. An interrupted copy thus never replaces
 an archive. The Supervisor uses the same rename for the protected copy of
-an update recovery point, without `--register`. A Server image without the feature receives the archive name
-and a separate verification, as in earlier releases.
+an update recovery point, without `--register`. A Server image without the
+feature receives the archive name and a separate verification, as in
+earlier releases.
 
 The off-site repository also contains encrypted recovery material with
 deployment settings and the Presentation Network key. Keep this repository

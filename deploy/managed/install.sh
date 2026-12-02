@@ -59,8 +59,11 @@ Usage: sudo bash install.sh [options]
                       missing Docker Engine stops the installation.
   --help              Show this help.
 
-Supported: Debian 12 and 13, Ubuntu 22.04 and 24.04, on amd64 or arm64.
-Download and inspect the installer of a published Tilecast release first.
+Built for Debian 12 and 13 and Ubuntu 22.04 and 24.04, amd64 and arm64.
+A release is qualified only on the platforms that its release notes and
+https://tilecast.org/administration/managed/ list; the tilecast.org
+bootstrap installs on no other. Download and inspect the installer of a
+published Tilecast release first.
 The installer never replaces a working Docker installation, never adds an
 account to the docker group, never changes firewall rules, and never
 modifies other Docker projects. It changes a Tilecast Container
@@ -421,8 +424,18 @@ adopt() {
 
 ensure_setup_code() {
   [[ -n $SETUP_CODE ]] && return
-  local output status=0
-  output=$(tilecast-admin --quiet setup-code --yes 2>&1) || status=$?
+  local output status deadline=$((SECONDS + 300))
+  # A resumed installation can find the Supervisor still busy with the job
+  # that the interrupted run started. Wait for it (exit 4 is busy, 3 is
+  # starting) instead of finishing without a code.
+  while :; do
+    status=0
+    output=$(tilecast-admin --quiet setup-code --yes 2>&1) || status=$?
+    if ((status != 3 && status != 4)) || ((SECONDS >= deadline)); then
+      break
+    fi
+    sleep 5
+  done
   SETUP_CODE=$(sed -n 's/^Setup code: //p' <<<"$output")
   if ((status == 0)); then
     return

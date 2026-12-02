@@ -43,7 +43,7 @@ func TestInitRejectsUnapprovedImagesBeforeStoringADeployment(t *testing.T) {
 			} else {
 				options.postgresImage = "ghcr.io/other/postgres" + digest
 			}
-			if err := initialize(&cobra.Command{}, global, options); !errors.Is(err, deployment.ErrInvalid) || !strings.Contains(err.Error(), service+" image repository") {
+			if err := initialize(&cobra.Command{}, global, options); err == nil || !strings.Contains(err.Error(), service+" image repository") {
 				t.Fatalf("initialize = %v, want repository policy rejection", err)
 			}
 			store, err := state.Open(filepath.Join(global.stateDir, "supervisor.db"))

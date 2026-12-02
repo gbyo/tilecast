@@ -322,19 +322,55 @@ that the version tag points to that digest before it signs. If a run stops
 after it pushes the image and before the attestation becomes available, a
 resume stops at verification. Investigate the unpublished tag and its
 provenance before dispatching another run. If the tag cannot be verified,
-choose a new version. Development images from `server-image.yml` are not
-attested.
+choose a new version. The Server workflow exports the image digest and
+platforms only after successful provenance verification. Assembly requires
+that successful job whenever the Server is selected for build or draft
+resume; a digest recorded by a draft is not evidence of verification.
+An intentionally inherited Server instead follows the re-verified reuse
+plan. Development images from `server-image.yml` are not attested.
 
 ## Tilecast Managed packages
 
-`supervisor-release.yml` builds the `tilecast-supervisor` Debian packages,
-their SBOMs, and the stamped bootstrap installer, and attests each file. It
-is a building block that uploads Actions artifacts only. `release.yml` does
-not call it yet, and the contract does not list these files, because Tilecast
-Managed is not a released installation method. After a release,
-`scripts/release/managed_inventory.py` writes the TUF targets that the
-maintainers sign. See
+`supervisor-release.yml` builds the `tilecast-supervisor` Debian packages for
+amd64 and arm64, their SBOMs, and the stamped bootstrap installer, and attests
+each file. `release.yml` calls it as the `managed` job when
+`deploy/managed/readiness.json` says that releases build Tilecast Managed.
+`scripts/release/managed_readiness.py` is the only reader of that file.
+
+| Stage           | Effect on a coordinated release                                                                                                    |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `development`   | The release does not build Managed.                                                                                                |
+| `qualification` | The release builds, attests, and verifies the packages and the installer. They are optional assets. Nothing lists or offers them.  |
+| `release`       | The files are required in every Stable and Beta release. The package build stops when the production trust anchor is not embedded. |
+| `enabled`       | One qualified release, the launch record, is the public Tilecast Managed installation. The website offers its bootstrap installer. |
+
+The current stage is `qualification`. `scripts/release/contract.json` lists
+the files as the `managed-amd64`, `managed-arm64`, and `managed-installer`
+components. `release_assemble.py` makes them required only from the `release`
+stage. `managed_release.py` verifies the package metadata, the SBOMs, and the
+attestations before publication, on the draft, and on the published release. A
+resumed release reuses the Managed files of the draft only when all of them
+verify. The attestations must identify the coordinated release commit on
+`main`.
+
+After a release, `scripts/release/managed_inventory.py` writes the TUF targets
+that the maintainers sign. See
 [`tilecast-managed-release-trust.md`](tilecast-managed-release-trust.md).
+
+### Launch gates
+
+`managed_readiness.py check` evaluates twelve gates for one published release.
+It reads only evidence files: the release inventory, the Managed verification
+report, the trust anchor, the Server provenance report, the CI report, the Lima
+qualification results, the security review, and the maintainer approval. Each
+gate needs positive evidence for the release commit and the artifact digests. A
+missing file, a skipped or blocked scenario, or evidence for another commit
+fails the gate. The `docs-accessibility` gate needs passing `Documentation`,
+`Studio browser validation`, and `Studio accessibility` checks.
+
+Only a maintainer moves the stage. A move to `enabled` also adds the launch
+record. The current evidence is in
+[`tilecast-managed-phase7-qualification.md`](tilecast-managed-phase7-qualification.md).
 
 ## Server image aliases
 

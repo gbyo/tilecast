@@ -1,0 +1,70 @@
+name: Tilecast Managed TUF Monitor
+
+# Verifies the published Tilecast Managed TUF repository with the
+# Supervisor's own client and the trust anchor compiled into main, which is
+# exactly what an installed Supervisor accepts. A scheduled run fails when
+# the metadata does not verify or a role expires within a day, so a stopped
+# online-signing workflow is noticed before installations refuse updates.
+# A dispatch with a version is the publication check of a release: its
+# report is the tuf.json evidence of scripts/release/managed_readiness.py.
+#
+# Until the root key ceremony embeds a production anchor, every run reports
+# that and passes. It never signs or publishes anything.
+on:
+  schedule:
+    - cron: "41 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: Release that must be listed, without the leading v (optional)
+        required: false
+        type: string
+      channel:
+        description: Channel that must offer the release
+        required: false
+        type: choice
+        options: ["", stable, beta]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - id: anchor
+        name: Check for a production trust anchor
+        run: |
+          if python3 scripts/release/managed_readiness.py trust; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No production trust anchor is embedded yet; there is no repository to check."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.anchor.outputs.configured == 'true'
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: apps/supervisor/go.mod
+          cache-dependency-path: apps/supervisor/go.sum
+      - if: steps.anchor.outputs.configured == 'true'
+        name: Verify the published repository
+        working-directory: apps/supervisor
+        env:
+          RELEASE_VERSION: ${{ inputs.release_version }}
+          CHANNEL: ${{ inputs.channel }}
+        run: |
+          set -euo pipefail
+          args=(--warn 24h --out "$RUNNER_TEMP/tuf.json")
+          if [[ -n $RELEASE_VERSION ]]; then
+            python3 ../../scripts/release/release_version.py tag "v$RELEASE_VERSION"
+            args+=(--version "$RELEASE_VERSION")
+          fi
+          [[ -z $CHANNEL ]] || args+=(--channel "$CHANNEL")
+          go run ./cmd/tilecast-tuf-check "${args[@]}"
+      - if: always() && steps.anchor.outputs.configured == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: tuf
+          path: ${{ runner.temp }}/tuf.json
+          if-no-files-found: ignore

@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -18,11 +19,36 @@ import (
 	"github.com/tilecast/tilecast/apps/supervisor/internal/deployment"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/release"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/restic"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/secrets"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/selfupdate"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/setupcode"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/state"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/supervisor"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/supervisor/supervisortest"
 )
+
+// An installation from before the setup code, or a restart that ran without
+// init, has no setup code document. Rendering creates one instead of failing.
+func TestReconcileCreatesAMissingSetupCode(t *testing.T) {
+	fixture := supervisortest.New(t)
+	if err := os.Remove(filepath.Join(filepath.Dir(fixture.StateDir), "secrets", secrets.SetupCode)); err != nil {
+		t.Fatal(err)
+	}
+	job, err := fixture.Supervisor.Reconcile(supervisor.Local("test"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if job = fixture.WaitJob(t, job.ID); job.Status != state.JobSucceeded {
+		t.Fatalf("reconcile = %+v", job.Error)
+	}
+	document, err := fixture.Secrets.Read(secrets.SetupCode)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := setupcode.Parse(document); err != nil {
+		t.Fatal(err)
+	}
+}
 
 type roundTripFunc func(*http.Request) (*http.Response, error)
 
@@ -140,6 +166,42 @@ func TestFailedRestoreStartsTheServerOnlyWhenThePreviousStateIsIntact(t *testing
 			if started := applies() > before; started != tc.starts {
 				t.Fatalf("Server started = %v, want %v", started, tc.starts)
 			}
+			_, recordErr := h.Store.RawRecord(state.RecordLocalRestore)
+			if tc.starts {
+				if !errors.Is(recordErr, state.ErrNotFound) {
+					t.Fatalf("completed rollback left a restore record: %v", recordErr)
+				}
+				return
+			}
+			if recordErr != nil {
+				t.Fatalf("unknown outcome not recorded: %v", recordErr)
+			}
+			h.Fixture = h.Fixture.Restart(t)
+			h.wire()
+			h.maint.SetFailure("maintenance recover-restore", "restore_recovery_failed")
+			// Startup uses the same reconcile job as repair.
+			before = applies()
+			h.Supervisor.Recover(context.Background())
+			if applies() != before {
+				t.Fatal("startup started Server without successful recovery")
+			}
+			if _, err := h.Store.RawRecord(state.RecordLocalRestore); err != nil {
+				t.Fatalf("failed recovery lost its record: %v", err)
+			}
+			h.maint.SetFailure("maintenance recover-restore", "")
+			job, err = h.Supervisor.Reconcile(supervisor.Local("test"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if job = h.WaitJob(t, job.ID); job.Status != state.JobSucceeded {
+				t.Fatalf("repair failed: %+v", job.Error)
+			}
+			if applies() == before {
+				t.Fatal("repair did not start the recovered Server")
+			}
+			if _, err = h.Store.RawRecord(state.RecordLocalRestore); !errors.Is(err, state.ErrNotFound) {
+				t.Fatalf("successful recovery left a record: %v", err)
+			}
 		})
 	}
 }
@@ -234,5 +296,86 @@ func TestStagedSnapshotIsFinalizedAndRegisteredOnlyAfterVerification(t *testing.
 		if strings.HasSuffix(name, deployment.PartialSuffix) {
 			t.Fatalf("a partial archive was left in the volume: %s", name)
 		}
+	}
+}
+
+// Docker may still be running the restore when the Supervisor restarts.
+// Startup must retry the busy lock without losing the record or starting
+// the live Server, and must finish recovery once the lock clears.
+func TestStartupRetriesAnInterruptedRestoreWithBusyDatabase(t *testing.T) {
+	const archive = "tilecast-backup-20261201T000000Z.tar"
+	h := newUpdateHarness(t)
+	h.maint.Volume[archive] = []byte("archive schema=100")
+	h.maint.SetFailure("restore apply", "maintenance_failed")
+	job, err := h.Supervisor.RestoreLocalArchive(supervisor.Local("test"), archive)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if job = h.WaitJob(t, job.ID); job.Status != state.JobFailed || job.Error == nil || job.Error.Code != "restore_state_unknown" {
+		t.Fatalf("restore job = %+v", job)
+	}
+	h.Fixture = h.Fixture.Restart(t)
+	h.wire()
+	h.maint.SetFailure("maintenance recover-restore", "database_busy")
+	applies := func() (n int) {
+		for _, call := range h.Engine.CallList() {
+			if call == "apply" {
+				n++
+			}
+		}
+		return
+	}
+	before := applies()
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		h.Supervisor.Recover(ctx)
+	}()
+	defer func() { cancel(); <-done }()
+	ticker := time.NewTicker(20 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		list, err := h.Store.Jobs(1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(list) == 1 && list[0].Kind == supervisor.JobReconcile && list[0].Status == state.JobFailed {
+			if list[0].Error == nil || list[0].Error.Code != "database_busy" {
+				t.Fatalf("startup recovery = %+v", list[0])
+			}
+			break
+		}
+		select {
+		case <-ticker.C:
+		case <-done:
+			t.Fatal("startup recovery stopped retrying")
+		case <-ctx.Done():
+			t.Fatal("startup did not try restore recovery")
+		}
+	}
+	if applies() != before {
+		t.Fatal("startup started Server while the database lock was held")
+	}
+	if _, err := h.Store.RawRecord(state.RecordLocalRestore); err != nil {
+		t.Fatalf("busy recovery lost its record: %v", err)
+	}
+
+	h.maint.SetFailure("maintenance recover-restore", "")
+	select {
+	case <-done:
+	case <-ctx.Done():
+		t.Fatal("startup did not retry after the lock cleared")
+	}
+	list, err := h.Store.Jobs(1)
+	if err != nil || len(list) != 1 || list[0].Status != state.JobSucceeded {
+		t.Fatalf("recovery jobs = %+v, %v", list, err)
+	}
+	if applies() == before {
+		t.Fatal("startup did not start the recovered Server")
+	}
+	if _, err := h.Store.RawRecord(state.RecordLocalRestore); !errors.Is(err, state.ErrNotFound) {
+		t.Fatalf("completed recovery left its record: %v", err)
 	}
 }

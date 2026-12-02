@@ -212,6 +212,30 @@ func (c *Client) trustedRoot(metadataDir string) ([]byte, error) {
 	return cached, nil
 }
 
+// Expiry returns the expiry and version of each verified role, including
+// the delegated targets roles that this session loaded. Monitoring uses it
+// to warn before a role expires.
+func (s *Session) Expiry() map[string]RoleState {
+	trusted := s.updater.GetTrustedMetadataSet()
+	roles := map[string]RoleState{
+		metadata.ROOT:      {Version: trusted.Root.Signed.Version, Expires: trusted.Root.Signed.Expires},
+		metadata.TIMESTAMP: {Version: trusted.Timestamp.Signed.Version, Expires: trusted.Timestamp.Signed.Expires},
+		metadata.SNAPSHOT:  {Version: trusted.Snapshot.Signed.Version, Expires: trusted.Snapshot.Signed.Expires},
+	}
+	for name, targets := range trusted.Targets {
+		if targets != nil {
+			roles[name] = RoleState{Version: targets.Signed.Version, Expires: targets.Signed.Expires}
+		}
+	}
+	return roles
+}
+
+// RoleState is the version and expiry of one verified role.
+type RoleState struct {
+	Version int64     `json:"version"`
+	Expires time.Time `json:"expires"`
+}
+
 // Channel returns the verified channel document.
 func (s *Session) Channel(channel string) (Channel, error) {
 	if channel != deployment.ChannelStable && channel != deployment.ChannelBeta {

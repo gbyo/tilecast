@@ -27,6 +27,19 @@ container when it exits. It checks for an existing project after address input,
 after lock acquisition, and again before service startup. Run subsequent
 Compose commands from the installation directory.
 
+`https://tilecast.org/install-container.sh` serves the same installer at a
+permanent address. `https://tilecast.org/install-managed.sh` is the Tilecast
+Managed bootstrap. It installs nothing until `deploy/managed/readiness.json`
+is `enabled`. See [Tilecast Managed packages](release-process.md#tilecast-managed-packages).
+
+The definitions for self-hosted app platforms (CasaOS, Runtipi, and Umbrel)
+are Container installations in `deploy/catalog`. They pin the Server and
+PostgreSQL images of one Stable release and keep the settings of
+`deploy/docker/compose.yml` except for a container-local HTTP listener while
+the pinned Server lacks protected setup. These draft definitions are blocked
+from normal use until a compatible release is qualified. See
+[`deploy/catalog/README.md`](../deploy/catalog/README.md).
+
 `TILECAST_BIND_ADDRESS` limits the published HTTP port to a host IP address.
 An empty value preserves the normal Compose behavior. The installer sets
 loopback for local-only or HTTPS proxy deployments, and the selected private

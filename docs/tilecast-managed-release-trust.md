@@ -107,17 +107,19 @@ The Supervisor compiles in two files:
 
 Both are empty now. A build with an empty anchor reports
 `release verification is not configured in this build` and changes
-nothing. The release workflow must refuse to package an empty anchor
-(Phase 7 gate).
+nothing. From the `release` readiness stage, `supervisor-release.yml` sets
+`TILECAST_REQUIRE_TRUST_ANCHOR`, and the package build stops when the anchor
+is empty. The `trust` launch gate also refuses an anchor that does not have
+the topology in `deploy/managed/tuf/roles.json`.
 
 ### Release procedure
 
 1. `release.yml` publishes the coordinated release. Its Server image job
    attests the image digest (see below).
-2. `supervisor-release.yml` builds the packages, their SBOMs, and the
-   stamped installer, and attests each file. (Phase 7 adds these files to
-   the release contract. Until then the workflow is dispatched by hand and
-   publishes nothing.)
+2. `release.yml` calls `supervisor-release.yml`, which builds the packages,
+   their SBOMs, and the stamped installer, and attests each file. The
+   readiness stage decides whether the files are optional or required. See
+   [Tilecast Managed packages](release-process.md#tilecast-managed-packages).
 3. After publication, a maintainer runs `managed_inventory.py` with the
    published `tilecast-release.json`, the packages, the Server image
    platforms, and the channels that `release_plan.py` moves.
@@ -224,8 +226,9 @@ method.
 
 ## Open items
 
-- The root key ceremony, the TUF repository, and its host name.
-- Release contract integration of the packages and the installer (Phase 7).
+- The root key ceremony, the TUF repository, and its host name. The
+  configuration is prepared in `deploy/managed/tuf`. Nothing there is
+  applied; the maintainers do these steps.
 - The first coordinated release that carries the image attestation. Until
   then no published Server image verifies.
 - Supervisor self-update through a TUF-listed package (Phase 5).

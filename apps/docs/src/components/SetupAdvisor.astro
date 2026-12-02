@@ -3,6 +3,10 @@
 // markup is plain HTML; the script below only shows one at a time and builds
 // the recommendation. All decisions come from ../setup-advisor/model.ts.
 import { QUESTIONS, STAGES, STEPS, TOPOLOGIES } from "../setup-advisor/model";
+import readiness from "../../../../deploy/managed/readiness.json";
+import { managedStatus } from "../managed/status.mjs";
+
+const managed = managedStatus(readiness).enabled;
 
 const base = import.meta.env.BASE_URL;
 const guides = Object.values(STEPS);
@@ -11,7 +15,12 @@ const topologies = Object.values(TOPOLOGIES).filter(
 );
 ---
 
-<div class="advisor" data-advisor data-base={base}>
+<div
+  class="advisor"
+  data-advisor
+  data-base={base}
+  data-managed={managed ? "true" : "false"}
+>
   <noscript>
     <p>
       The Setup Advisor asks a few questions in your browser and shows the
@@ -124,6 +133,7 @@ const topologies = Object.values(TOPOLOGIES).filter(
   const app = root?.querySelector<HTMLElement>("[data-app]");
   if (root && app) {
     const base = root.dataset.base ?? "/";
+    const advisorOptions = { managedAvailable: root.dataset.managed === "true" };
     const form = app.querySelector<HTMLFormElement>("[data-form]")!;
     const result = app.querySelector<HTMLElement>("[data-result]")!;
     const errorBox = app.querySelector<HTMLElement>("[data-error]")!;
@@ -348,7 +358,7 @@ const topologies = Object.values(TOPOLOGIES).filter(
 
     function showResult() {
       current = "result";
-      const plan = recommend(answers);
+      const plan = recommend(answers, advisorOptions);
       form.hidden = true;
       result.hidden = false;
       result.replaceChildren();
@@ -406,7 +416,7 @@ const topologies = Object.values(TOPOLOGIES).filter(
       fallback.hidden = true;
       fallback.setAttribute("aria-label", "Setup summary to copy");
       copy.addEventListener("click", async () => {
-        const summary = buildSummary(answers, location.href);
+        const summary = buildSummary(answers, location.href, advisorOptions);
         try {
           await navigator.clipboard.writeText(summary);
           fallback.hidden = true;

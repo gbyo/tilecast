@@ -637,9 +637,11 @@ Running it again resumes: it keeps the deployment and the secrets, and
 issues a new setup code only while setup is incomplete. It changes no
 firewall rule, network interface, proxy, or other Docker project.
 
-The installer is not yet served at `https://tilecast.org/install.sh`, which
-is the Tilecast Container installer. That change belongs to release
-readiness (Phase 7).
+`https://tilecast.org/install.sh` and `https://tilecast.org/install-container.sh`
+serve the Tilecast Container installer. `https://tilecast.org/install-managed.sh`
+serves the Managed bootstrap. It refuses to install until
+`deploy/managed/readiness.json` is `enabled` with a launch record. Only a
+maintainer changes the default installer.
 
 ## systemd
 
@@ -675,16 +677,16 @@ stdout and progress to stderr. `--json` renders data as JSON.
 | `network interfaces`                                                        | Host interfaces and the recommended local address.                                                                                            |
 | `network cancel`                                                            | Undo a network change that waits for confirmation.                                                                                            |
 | `network reset [--address A] [--port P]` or `network reset --loopback-only` | Turn off remote access, remove the tunnel token, and keep or set one local address, or keep only the recovery binding. Asks for confirmation. |
-| `adopt discover`                         | List Container installations on the host and what blocks their adoption. Changes nothing.                               |
-| `adopt plan [project]`                   | Show the adoption plan, its acknowledgements, and its fingerprint. Changes nothing.                                     |
-| `adopt apply [project] --fingerprint F`  | Adopt with the reviewed plan. `--acknowledge ID` for each required acknowledgement.                                     |
-| `adopt status`, `adopt recover`          | Show or resolve an interrupted adoption, detach, or restore. Also under `recovery`.                                     |
-| `detach plan`, `detach apply`            | Return to Tilecast Container. Writes a root-only Compose project to `/etc/tilecast/container`.                          |
-| `detach recover`                         | Resolve an interrupted detach.                                                                                          |
-| `attach`                                 | Return a detached installation to the Supervisor without change.                                                        |
-| `recovery installations`                 | List installations that the off-site repository can restore.                                                            |
-| `recovery import <file>`                 | Verify and import a host archive into the Server backup root without replacing an existing archive.                     |
-| `recovery restore`                       | Replace a fresh installation with a restored one. `recovery recover` resolves an interrupted restore.                   |
+| `adopt discover`                                                            | List Container installations on the host and what blocks their adoption. Changes nothing.                                                     |
+| `adopt plan [project]`                                                      | Show the adoption plan, its acknowledgements, and its fingerprint. Changes nothing.                                                           |
+| `adopt apply [project] --fingerprint F`                                     | Adopt with the reviewed plan. `--acknowledge ID` for each required acknowledgement.                                                           |
+| `adopt status`, `adopt recover`                                             | Show or resolve an interrupted adoption, detach, or restore. Also under `recovery`.                                                           |
+| `detach plan`, `detach apply`                                               | Return to Tilecast Container. Writes a root-only Compose project to `/etc/tilecast/container`.                                                |
+| `detach recover`                                                            | Resolve an interrupted detach.                                                                                                                |
+| `attach`                                                                    | Return a detached installation to the Supervisor without change.                                                                              |
+| `recovery installations`                                                    | List installations that the off-site repository can restore.                                                                                  |
+| `recovery import <file>`                                                    | Verify and import a host archive into the Server backup root without replacing an existing archive.                                           |
+| `recovery restore`                                                          | Replace a fresh installation with a restored one. `recovery recover` resolves an interrupted restore.                                         |
 
 Exit codes: `0` success, `1` failure, `2` usage or missing confirmation, `3`
 Supervisor unreachable, `4` another operation in progress, `5` job failed,
@@ -749,5 +751,7 @@ The package test covers a fresh host, host layout and permissions, secrets absen
 container environments and the journal, setup with and without the code,
 a rerun of the installer, a container restart, removal and purge without
 data loss, reinstallation, and refusal of an unsupported host. It is
-not VM qualification: a real kernel boot, real network interfaces, cloud
-images, and Ubuntu are still Phase 7.
+not VM qualification. The Lima harness in `scripts/qualification/managed`
+runs a real kernel boot, real network interfaces, and cloud images of Debian
+and Ubuntu. See the
+[Phase 7 qualification](tilecast-managed-phase7-qualification.md).

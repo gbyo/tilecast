@@ -166,6 +166,34 @@ test("Server image inputs select Supervisor integration", () => {
     assert.equal(result.supervisor, true, path);
   }
 });
+test("Browser Player production inputs select the Server image lanes", () => {
+  for (const path of [
+    "apps/player-web/src/main.ts",
+    "packages/player-runtime/src/index.ts",
+    "packages/player-activity/src/index.ts",
+    "packages/player-active-hours/src/index.ts",
+    "packages/companion-protocol/src/index.ts",
+  ]) {
+    const result = affected([path]);
+    assert.equal(result.container, true, path);
+    assert.equal(result.supervisor, true, path);
+  }
+  for (const path of [
+    "apps/player-web/src/main.test.ts",
+    "packages/player-runtime/src/foo.test.tsx",
+  ])
+    assert.equal(affected([path]).container, false, path);
+});
+test("the Studio accessibility suite selects the Dashboard checks", () => {
+  assert.ok(
+    selected(["e2e/accessibility/managed.spec.ts"]).includes("dashboard"),
+  );
+});
+
+test("app-platform definitions select the CI contract tests", () => {
+  assert.deepEqual(selected(["deploy/catalog/release.json"]), ["ci"]);
+  assert.ok(selected(["deploy/docker/compose.yml"]).includes("ci"));
+});
 test("installer runs Rust and migration without Studio", () => {
   assert.deepEqual(selected(["apps/edge/packaging/tilecastd.service"]), [
     "edge_migration",
@@ -176,6 +204,7 @@ test("runtime selects native renderers and Legacy validation, not migration", ()
   assert.deepEqual(selected(["packages/player-runtime/src/widgets/host.ts"]), [
     "browser_player",
     "container",
+    "e2e",
     "edge_conformance",
     "edge_runtime",
     "edge_wpe",
@@ -778,6 +807,7 @@ test("Browser Player has its own lane and follows the Runtime and the server cod
   assert.deepEqual(selected(["apps/player-web/src/application.ts"]), [
     "browser_player",
     "container",
+    "e2e",
     "supervisor",
   ]);
   // The Companion extension rides the Browser Player lane but is not
@@ -788,6 +818,7 @@ test("Browser Player has its own lane and follows the Runtime and the server cod
   assert.deepEqual(selected(["packages/companion-protocol/src/protocol.ts"]), [
     "browser_player",
     "container",
+    "e2e",
     "supervisor",
   ]);
   for (const path of [

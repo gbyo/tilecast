@@ -17,6 +17,7 @@ import (
 	"github.com/sigstore/sigstore-go/pkg/tuf"
 	"github.com/sigstore/sigstore-go/pkg/verify"
 	"oras.land/oras-go/v2/content"
+	"oras.land/oras-go/v2/errdef"
 	"oras.land/oras-go/v2/registry/remote"
 	"oras.land/oras-go/v2/registry/remote/auth"
 
@@ -259,6 +260,11 @@ func (o OCIBundles) Bundles(ctx context.Context, repository, digest string) ([][
 	}
 	repo.Client = &auth.Client{Client: client, Cache: auth.NewCache()}
 	subject, err := repo.Resolve(ctx, digest)
+	if errors.Is(err, errdef.ErrNotFound) {
+		// The release names an image that the registry does not have, so
+		// it has no attestation either.
+		return nil, fmt.Errorf("%w: %s@%s is not in the registry", ErrProvenanceMissing, repository, digest)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("resolve %s@%s: %w", repository, digest, err)
 	}

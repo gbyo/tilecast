@@ -1,3 +1,5 @@
+//go:build linux
+
 package integration
 
 // The package test installs the real tilecast-supervisor Debian package

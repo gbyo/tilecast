@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -180,6 +181,8 @@ func (s *server) recoveryHostKey(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, "invalid_setting", "Enter a host name and a port.")
 		return
 	}
+	// The Supervisor call can run past the normal HTTP deadline.
+	_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(7 * time.Minute))
 	value, err := s.managedLink.RecoveryHostKey(r.Context(), token, strings.ToLower(body.Host), body.Port)
 	if err != nil {
 		s.writeRecoveryError(w, r, err)

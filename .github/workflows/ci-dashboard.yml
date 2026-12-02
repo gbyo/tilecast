@@ -203,3 +203,47 @@ jobs:
           cache: npm
       - run: npm ci --workspace @tilecast/dashboard --include-workspace-root
       - run: npm run build
+
+  accessibility:
+    name: Studio accessibility (Tilecast Managed journeys)
+    runs-on: ubuntu-latest
+    # The suite sets up a real Server on this database. The role creates and
+    # drops one database for the run.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: tilecast_test
+          POSTGRES_USER: tilecast
+          POSTGRES_PASSWORD: tilecast_test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tilecast -d tilecast_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: apps/server/go.mod
+          cache-dependency-path: apps/server/go.sum
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --workspace @tilecast/dashboard --include-workspace-root
+      - run: npm run build --workspace @tilecast/dashboard
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test -c e2e/accessibility/playwright.config.ts
+        env:
+          TILECAST_A11Y_DATABASE_URL: postgres://tilecast:tilecast_test_password@localhost:5432/tilecast_test?sslmode=disable
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: studio-accessibility-report
+          path: |
+            e2e/accessibility/playwright-report
+            e2e/accessibility/test-results
+          retention-days: 7

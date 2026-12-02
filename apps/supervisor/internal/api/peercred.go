@@ -64,8 +64,8 @@ func (a Authorizer) Allows(peer Peer) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	// The peer's effective GID is captured by the kernel at connect time.
-	// Only live account membership can authorize a non-root group member.
+	// Membership is checked live on every request; the primary GID the
+	// kernel reported at connection time does not outlive a revocation.
 	lookupGroups := a.lookupGroups
 	if lookupGroups == nil {
 		lookupGroups = userGroups

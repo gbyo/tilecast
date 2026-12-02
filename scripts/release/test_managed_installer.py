@@ -101,6 +101,28 @@ summary
                 if tunnel:
                     self.assertIn(tunnel, result.stdout)
 
+    def test_setup_code_waits_for_a_busy_supervisor(self):
+        result = run("""
+SETUP_CODE= SETUP_DONE=
+COUNTER=$(mktemp)
+sleep() { :; }
+# Each call runs in a command substitution, so the count is kept in a file.
+tilecast-admin() {
+    echo x >>"$COUNTER"
+    if (($(wc -l <"$COUNTER") < 3)); then
+        echo "error: Another maintenance operation is running. Wait for it to finish." >&2
+        return 4
+    fi
+    echo "Setup code: ABCD-EFGH-IJKL"
+}
+ensure_setup_code
+echo "code=$SETUP_CODE calls=$(wc -l <"$COUNTER" | tr -d ' ')"
+rm -f "$COUNTER"
+""")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("code=ABCD-EFGH-IJKL calls=3", result.stdout)
+        self.assertNotIn("Could not issue", result.stderr)
+
     def test_docker_key_requires_one_pinned_primary(self):
         result = run("""
 gpg() { printf '%s\n' "$KEYS"; }

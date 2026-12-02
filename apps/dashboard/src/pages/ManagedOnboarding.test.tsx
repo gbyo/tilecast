@@ -32,6 +32,9 @@ let method: "managed" | "container";
 let state: "pending" | "completed" | "dismissed";
 let failSave: boolean;
 let disconnected: boolean;
+// An unrelated setting that the full-document PATCH must carry through.
+const UNRELATED_KEY = "organization.name";
+const UNRELATED_VALUE = "Lincoln School";
 const save = vi.fn();
 function setup(path = "/welcome") {
   const client = new QueryClient({
@@ -70,7 +73,7 @@ beforeEach(() => {
       schemaVersion: 1,
       definitions: [],
       updatedAt: now,
-      values: { "onboarding.state": state },
+      values: { "onboarding.state": state, [UNRELATED_KEY]: UNRELATED_VALUE },
     }),
   );
   vi.spyOn(api, "updateSettings").mockImplementation(
@@ -194,7 +197,7 @@ describe("Managed onboarding", () => {
     ).toBeInTheDocument();
     expect(save).toHaveBeenCalledWith(
       3,
-      { "onboarding.state": "completed" },
+      { "onboarding.state": "completed", [UNRELATED_KEY]: UNRELATED_VALUE },
       "csrf",
     );
     expect(sessionStorage.getItem("tilecast.onboarding.step")).toBeNull();
@@ -242,7 +245,7 @@ describe("Managed onboarding", () => {
     await waitFor(() =>
       expect(save).toHaveBeenCalledWith(
         3,
-        { "onboarding.state": "dismissed" },
+        { "onboarding.state": "dismissed", [UNRELATED_KEY]: UNRELATED_VALUE },
         "csrf",
       ),
     );
@@ -257,7 +260,11 @@ describe("Managed onboarding", () => {
     await waitFor(() =>
       expect(save).toHaveBeenCalledWith(
         3,
-        { "organization.timezone": "America/New_York" },
+        {
+          "onboarding.state": "pending",
+          "organization.timezone": "America/New_York",
+          [UNRELATED_KEY]: UNRELATED_VALUE,
+        },
         "csrf",
       ),
     );

@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "status": "prepared",
+  "repository": {
+    "name": "gbyo/tilecast-tuf",
+    "template": "theupdateframework/tuf-on-ci-template",
+    "tufOnCI": {
+      "version": "v0.21.0",
+      "commit": "662382a8295b89a9d538390ce8b9bb85b207a93d"
+    },
+    "hostName": "tuf.tilecast.org",
+    "metadataUrl": "https://tuf.tilecast.org/metadata/",
+    "targetsUrl": "https://tuf.tilecast.org/targets/"
+  },
+  "onlineSigning": {
+    "method": "gcpkms",
+    "algorithm": "EC_SIGN_P256_SHA256",
+    "protectionLevel": "HSM",
+    "repositoryVariables": ["GCP_WORKLOAD_IDENTITY_PROVIDER", "GCP_SERVICE_ACCOUNT"],
+    "serviceAccountRoles": ["roles/cloudkms.signerVerifier", "roles/cloudkms.publicKeyViewer"]
+  },
+  "roles": {
+    "root": {
+      "keys": "hardware",
+      "signers": 3,
+      "threshold": 2,
+      "expiryDays": 365,
+      "signingPeriodDays": 60
+    },
+    "targets": {
+      "keys": "hardware",
+      "signers": 2,
+      "threshold": 1,
+      "expiryDays": 90,
+      "signingPeriodDays": 30,
+      "delegations": ["releases"]
+    },
+    "releases": {
+      "delegatedBy": "targets",
+      "paths": ["channels/*", "releases/*"],
+      "keys": "hardware",
+      "signers": 2,
+      "threshold": 1,
+      "expiryDays": 90,
+      "signingPeriodDays": 30
+    },
+    "snapshot": {
+      "keys": "online",
+      "signers": 1,
+      "threshold": 1,
+      "expiryDays": 7,
+      "signingPeriodDays": 4
+    },
+    "timestamp": {
+      "keys": "online",
+      "signers": 1,
+      "threshold": 1,
+      "expiryDays": 2,
+      "signingPeriodDays": 1
+    }
+  }
+}

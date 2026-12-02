@@ -40,7 +40,7 @@ export function useOnboardingState(enabled = true) {
         try {
           const updated = await api.updateSettings(
             current.revision,
-            { [ONBOARDING_KEY]: state },
+            { ...current.values, [ONBOARDING_KEY]: state },
             auth.status?.csrfToken ?? "",
           );
           client.setQueryData(settingsKeys.organization, updated);

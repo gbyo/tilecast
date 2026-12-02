@@ -13,7 +13,7 @@
 # release needs no package tool from the runner image.
 set -euo pipefail
 
-NFPM_VERSION=v2.49.0
+NFPM_VERSION=v2.48.0
 CYCLONEDX_GOMOD_VERSION=v1.12.0
 
 version="${1:?version}"
@@ -31,6 +31,12 @@ fi
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 module="$(cd "$here/.." && pwd)"
+# A released package must embed the production TUF trust anchor. An empty
+# or test anchor refuses every verified installation, so the release build
+# stops (deploy/managed/readiness.json, stage release and later).
+if [[ ${TILECAST_REQUIRE_TRUST_ANCHOR:-0} == 1 ]]; then
+	python3 "$module/../../scripts/release/managed_readiness.py" trust --trust "$module/internal/release/trust"
+fi
 mkdir -p "$out"
 out="$(cd "$out" && pwd)"
 work="$(mktemp -d)"

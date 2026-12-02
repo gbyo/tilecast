@@ -98,6 +98,9 @@ func TestGroupMembershipAuthorizes(t *testing.T) {
 	if ok, _ := authorizer.Allows(Peer{UID: 1000, GID: 1000}); ok {
 		t.Fatal("non-member allowed")
 	}
+	if ok, _ := authorizer.Allows(Peer{UID: 1000, GID: 4242}); ok {
+		t.Fatal("matching GID without live membership allowed")
+	}
 	// The same connection still carries its original effective GID.
 	if ok, err := authorizer.Allows(peer); err != nil || ok {
 		t.Fatalf("revoked primary group member allowed: %v %v", ok, err)
