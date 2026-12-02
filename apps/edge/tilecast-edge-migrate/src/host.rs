@@ -48,6 +48,8 @@ pub const DRM_PROBE_OUTPUT: &str = "drm-probe.json";
 pub const SELFTEST_OUTPUT: &str = "selftest.json";
 /// Standard error files of the units whose failure the migrator explains.
 pub const DRM_PROBE_STDERR: &str = "drm-probe.err";
+pub const WAYLAND_PROBE_OUTPUT: &str = "wayland-probe.json";
+pub const WAYLAND_PROBE_STDERR: &str = "wayland-probe.err";
 pub const SELFTEST_STDERR: &str = "selftest.err";
 pub const SELFTEST_RENDERER_STDERR: &str = "selftest-renderer.err";
 pub const COMPAT_OUTPUT: &str = "compat.json";
@@ -226,6 +228,7 @@ pub trait Host: Send + Sync {
     // Edge.
     fn set_probation(&self, on: bool) -> Result<(), HostError>;
     fn verify_release(&self) -> Result<ReleaseRef, HostError>;
+    fn desktop_profile_selected(&self) -> Result<bool, HostError>;
     /// The daemon's status over its socket, or `None` if it is unreachable.
     async fn edge_status(&self) -> Option<DaemonStatus>;
 

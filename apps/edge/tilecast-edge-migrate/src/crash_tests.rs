@@ -148,6 +148,7 @@ async fn failed_settlement_rolls_back_with_its_reason() {
 async fn failures_before_the_cutover_refuse_and_touch_nothing() {
     type Change = Box<dyn Fn(&mut crate::fake::World)>;
     let cases: Vec<(Change, &str)> = vec![
+        (Box::new(|w| w.desktop_selected = true), "desktop_profile_requires_wayland_cutover"),
         (Box::new(|w| w.probe_usable = false), "drm_output_unavailable"),
         (Box::new(|w| w.self_test_passes = false), "self_test_failed: evidence_timeout"),
         (Box::new(|w| w.compat_exit = 3), "legacy_presentation_incompatible"),

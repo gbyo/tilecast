@@ -62,6 +62,16 @@ enum Command {
         #[arg(long, default_value_t = tilecast_edge_migrate::migrate::DEFAULT_SETTLE_SECONDS)]
         settle_seconds: u64,
     },
+    /// Prepare the signed Wayland units without enabling the player.
+    PrepareDesktop {
+        /// The local graphical session account, separate from Tilecast's service accounts.
+        #[arg(long, value_name = "USER")]
+        user: String,
+        #[arg(long, default_value = "seat0")]
+        seat: String,
+    },
+    /// Check a prepared Wayland profile without taking over the display.
+    CheckDesktop,
     /// The service entry point: runs the requested attempt.
     Run,
     /// Finish or undo an interrupted attempt (boot, and after the service).
@@ -155,6 +165,23 @@ mod linux_main {
 
     pub async fn run(cli: Cli) -> ExitCode {
         let store = StateStore::new(STATE_DIR);
+        let _provisioning_lock = if matches!(
+            &cli.command,
+            Command::Install { .. }
+                | Command::InstallArchive { .. }
+                | Command::PrepareDesktop { .. }
+                | Command::CheckDesktop
+        ) {
+            match MigrationLock::acquire(Path::new(RUN_DIR)) {
+                Ok(lock) => Some(lock),
+                Err(error) => {
+                    eprintln!("tilecast-edge-migrate: {error}");
+                    return ExitCode::FAILURE;
+                }
+            }
+        } else {
+            None
+        };
         match cli.command {
             Command::Status => match store.load() {
                 Ok(Some(attempt)) => {
@@ -173,6 +200,46 @@ mod linux_main {
             Command::Install { from } => finish_install(install(&from, &Layout::system())).await,
             Command::InstallArchive { archive, envelope, signature } => {
                 finish_install(install_archive(&archive, &envelope, &signature, &Layout::system())).await
+            }
+            Command::PrepareDesktop { user, seat } => {
+                let result = async {
+                    if store
+                        .load()?
+                        .is_some_and(|attempt| !attempt.phase.is_terminal() || attempt.phase == Phase::Accepted)
+                    {
+                        anyhow::bail!("an active or accepted Edge attempt already exists");
+                    }
+                    let host = LinuxHost::connect(Layout::system()).await?;
+                    host.prepare_desktop(&user, seat).await.map_err(anyhow::Error::from)
+                }
+                .await;
+                match result {
+                    Ok(()) => {
+                        println!("prepared the signed Wayland profile for {user}");
+                        ExitCode::SUCCESS
+                    }
+                    Err(error) => {
+                        eprintln!("tilecast-edge-migrate: {error}");
+                        ExitCode::FAILURE
+                    }
+                }
+            }
+            Command::CheckDesktop => {
+                let result = async {
+                    let host = LinuxHost::connect(Layout::system()).await?;
+                    host.check_desktop().await
+                }
+                .await;
+                match result {
+                    Ok(report) => {
+                        println!("{report}");
+                        ExitCode::SUCCESS
+                    }
+                    Err(error) => {
+                        eprintln!("tilecast-edge-migrate: {error}");
+                        ExitCode::FAILURE
+                    }
+                }
             }
             Command::Migrate { kiosk, backend: arg, settle_seconds } => {
                 let request =

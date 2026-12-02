@@ -19,6 +19,7 @@ from wayland_handoff_probe import identity
 
 
 ADDRESS = Path("/run/tilecast-edge-desktop/wayland.sock")
+PROBE_ADDRESS = ADDRESS.with_name("probe.sock")
 OFFER = Path(__file__).resolve().parents[4] / "packages/edge-protocol/fixtures/wayland/offer-v1.hex"
 
 
@@ -57,12 +58,12 @@ def until(predicate, seconds=10):
 
 
 def launch_renderer():
-    saved, *argv = sys.argv[2:]
+    saved, purpose, *argv = sys.argv[2:]
     fd = int(saved)
     os.dup2(fd, 3, inheritable=True)
     if fd != 3:
         os.close(fd)
-    os.environ.update(LISTEN_PID=str(os.getpid()), LISTEN_FDS="1", LISTEN_FDNAMES="wayland-session")
+    os.environ.update(LISTEN_PID=str(os.getpid()), LISTEN_FDS="1", LISTEN_FDNAMES=purpose)
     os.execv(argv[0], argv)
 
 
@@ -79,7 +80,7 @@ def offer_probe_descriptor():
     # Keep the same lease as the real connector and identify the offered
     # open file description so the test can check WebKit's inherited FDs.
     with socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET) as channel:
-        channel.connect(str(ADDRESS))
+        channel.connect(sys.argv[3])
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as display:
             display.connect(sys.argv[2])
             rights = array.array("i", [display.fileno()])
@@ -157,11 +158,16 @@ def main():
         os.chown(runtime, desktop.pw_uid, desktop.pw_gid)
         ADDRESS.parent.mkdir(mode=0o755)
         stack.callback(ADDRESS.parent.rmdir)
-        listener = stack.enter_context(socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET))
-        listener.bind(str(ADDRESS))
-        stack.callback(ADDRESS.unlink)
-        ADDRESS.chmod(0o666)
-        listener.listen(4)
+        def listen(address):
+            endpoint = stack.enter_context(socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET))
+            endpoint.bind(str(address))
+            stack.callback(address.unlink)
+            address.chmod(0o666)
+            endpoint.listen(4)
+            return endpoint
+
+        listener = listen(ADDRESS)
+        probe_listener = listen(PROBE_ADDRESS)
         media = stack.enter_context(socket.socket(socket.AF_UNIX))
         media.bind(str(root / "media.sock"))
         media.listen()
@@ -189,7 +195,7 @@ def main():
         until(lambda: (runtime / "wayland-test").exists() or compositor.poll() is not None)
         assert compositor.poll() is None, (root / "weston.log").read_text()
 
-        def launch(label, *renderer_options):
+        def launch(label, *renderer_options, endpoint=None):
             home = root / "renderer"
             if not home.exists():
                 home.mkdir(mode=0o700)
@@ -198,15 +204,19 @@ def main():
             temp.mkdir(mode=0o700, exist_ok=True)
             os.chown(temp, renderer.pw_uid, renderer.pw_gid)
             trace = root / f"{label}.log"
+            probe = "--probe-wayland" in renderer_options
+            if endpoint is None:
+                endpoint = probe_listener if probe else listener
+            descriptor_name = "wayland-probe" if probe else "wayland-session"
             with trace.open("w") as stream:
                 process = start(
-                    stack, [sys.executable, __file__, "--launch", str(listener.fileno()), args.renderer,
+                    stack, [sys.executable, __file__, "--launch", str(endpoint.fileno()), descriptor_name, args.renderer,
                             "--platform=wayland", f"--desktop-uid={desktop.pw_uid}",
                             f"--socket={root / 'no-daemon.sock'}", f"--media-socket={root / 'media.sock'}",
                             f"--runtime-dir={args.runtime}", f"--gst-plugin-dir={args.gst}", "--exit-after=15",
                             *renderer_options],
                     env=dict(env, HOME=str(home), XDG_RUNTIME_DIR=str(home), TMPDIR=str(temp), WAYLAND_DEBUG="client"),
-                    pass_fds=(listener.fileno(),), stdout=stream, stderr=stream, **identity(renderer),
+                    pass_fds=(endpoint.fileno(),), stdout=stream, stderr=stream, **identity(renderer),
                 )
             return process, trace
 
@@ -218,8 +228,8 @@ def main():
             until(lambda: "set_fullscreen(" in trace.read_text() or process.poll() is not None)
             assert process.poll() is None, trace.read_text()
 
-        def offer_probe():
-            return start(stack, [sys.executable, __file__, "--probe-rights", str(runtime / "wayland-test")],
+        def offer_probe(address=ADDRESS):
+            return start(stack, [sys.executable, __file__, "--probe-rights", str(runtime / "wayland-test"), str(address)],
                          stdout=subprocess.PIPE, text=True, **identity(desktop))
 
         state.mkdir()
@@ -238,8 +248,10 @@ def main():
                            **identity(desktop))
             rejected(receiver, trace, "desktop_handoff_unavailable")
 
+        rejected(*launch("wrong-probe-socket", "--probe-wayland", endpoint=listener), "desktop_listener_unavailable")
+        rejected(*launch("wrong-playback-socket", endpoint=probe_listener), "desktop_listener_unavailable")
         receiver, trace = launch("display-probe", "--probe-wayland")
-        probe = offer_probe()
+        probe = offer_probe(PROBE_ADDRESS)
         assert receiver.wait(timeout=8) == 0, trace.read_text()
         assert probe.wait(timeout=5) == 0
         trace_content = trace.read_text()
@@ -255,7 +267,7 @@ def main():
         if read_line(stalled) != "ready":
             raise RuntimeError("stalled display fixture failed")
         receiver, trace = launch("display-probe-frozen", "--probe-wayland")
-        probe = start(stack, [sys.executable, __file__, "--probe-rights", str(frozen)],
+        probe = start(stack, [sys.executable, __file__, "--probe-rights", str(frozen), str(PROBE_ADDRESS)],
                       stdout=subprocess.PIPE, text=True, **identity(desktop))
         rejected(receiver, trace, "desktop_probe_timeout")
         assert probe.wait(timeout=5) == 0
@@ -263,7 +275,7 @@ def main():
         frozen.unlink()
         state.touch()
         receiver, trace = launch("display-probe-locked", "--probe-wayland")
-        probe = offer_probe()
+        probe = offer_probe(PROBE_ADDRESS)
         rejected(receiver, trace, "desktop_session_locked")
         assert probe.wait(timeout=5) == 0
         state.unlink()

@@ -13,7 +13,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use base64::Engine as _;
-use edge_release::desktop::{CONFIG_NAME, SOCKET_OWNER_DROP_IN, SOCKET_UNIT as DESKTOP_SOCKET};
+use edge_release::desktop::{CONFIG_NAME, SOCKET_OWNER_DROP_INS, SOCKET_UNIT as DESKTOP_SOCKET};
 use edge_release::install::{
     Layout, StageOutcome, current_version, install_with_key, installed_versions, verify_installed, write_atomic,
 };
@@ -66,16 +66,18 @@ impl World {
         if desktop {
             write_atomic(&directory, CONFIG_NAME, b"TILECAST_DESKTOP_UID=1001\nTILECAST_DESKTOP_SEAT=seat0\n", 0o600)
                 .unwrap();
-            let socket_drop_in = layout.unit_dir.join(SOCKET_OWNER_DROP_IN);
-            let drop_in_dir = socket_drop_in.parent().unwrap();
-            std::fs::create_dir_all(drop_in_dir).unwrap();
-            write_atomic(
-                drop_in_dir,
-                socket_drop_in.file_name().unwrap().to_str().unwrap(),
-                b"[Socket]\nSocketUser=1001\n",
-                0o644,
-            )
-            .unwrap();
+            for path in SOCKET_OWNER_DROP_INS {
+                let socket_drop_in = layout.unit_dir.join(path);
+                let drop_in_dir = socket_drop_in.parent().unwrap();
+                std::fs::create_dir_all(drop_in_dir).unwrap();
+                write_atomic(
+                    drop_in_dir,
+                    socket_drop_in.file_name().unwrap().to_str().unwrap(),
+                    b"[Socket]\nSocketUser=1001\n",
+                    0o644,
+                )
+                .unwrap();
+            }
             write_desktop_units(&first, "0.1.0");
             signer.sign(&first, &serde_json::to_vec(&rehash(&first)).unwrap());
         }

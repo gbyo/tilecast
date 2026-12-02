@@ -113,6 +113,24 @@ After `install` has verified and copied the release, it also does the following 
 
 The udev, module and user-manager steps are best effort. A failure prints a warning and takes effect at the next boot; display control and audio are optional hardware and never block playback. The udev rule gives only CEC adapters and I2C buses whose parent is a PCI display adapter (class `0x03*`) to the group, never the SMBus or other I2C devices.
 
+### 3.4.2 Desktop session preflight
+
+The [desktop profile](tilecast-edge-desktop.md) starts with a local root
+choice under the migration lock. The installed release must verify before
+the migrator writes the profile or installs its system units. The migrator
+resolves the chosen account from the bounded local password file and keeps
+it separate from the Tilecast service accounts. Both socket drop-ins take
+the same numeric UID from that choice.
+
+The preflight system service inherits only its fixed display handoff. It
+has a short timeout and cannot start the production renderer, daemon, or
+remote website renderer. Before the probe, the migrator can start the
+fixed connector unit in the selected user's existing systemd manager. It
+uses the validated local account name and runs `systemctl` with no shell
+or inherited environment. The connector stays unprivileged and cannot
+select a root operation. The probe leaves the display manager and the
+Legacy user service running throughout.
+
 ### 3.5 Status from the daemon
 
 Settlement reads `status.get` over the Edge socket. A compromised `tilecast` account can fake a good status. The only effect it can reach is the accept or rollback decision for its own stack, which that account already controls; it cannot make root run anything. The status is parsed with the bounded IPC types.

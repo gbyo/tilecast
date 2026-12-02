@@ -9,6 +9,8 @@ A clean install puts Edge on a Linux computer that doesn't run a Tilecast Player
 
 If the computer already runs the AppImage Player, [migrate it](../migrate/) instead. Don't install Edge over it.
 
+Keep the AppImage Player on computers that need their desktop session. Edge's Wayland preflight is available in development builds for testing an unlocked session without opening a window. Follow its [engineering guide](https://github.com/gbyo/tilecast/blob/main/docs/tilecast-edge-desktop.md#signed-unit-files).
+
 ## Before you start
 
 - Check the [requirements](../requirements/). The installer takes over the display from the desktop session.
@@ -112,7 +114,7 @@ Server's release cache.
 
 ## What the installer sets up
 
-Edge runs as system services under a dedicated `tilecast` account, not in a desktop session:
+The direct-display installation runs Edge as system services under a dedicated `tilecast` account:
 
 - `tilecast-edge.service` runs `tilecastd`, the Player service. It doesn't run as root.
 - `tilecast-renderer.service` runs the WPE WebKit renderer in a more restricted sandbox. It can't read the Player's data directory and gets media only through `tilecastd`.
