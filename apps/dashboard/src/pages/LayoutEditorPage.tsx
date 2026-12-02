@@ -231,6 +231,9 @@ import { hasCapability } from "../auth/capabilities";
 // (12px inset + 46px wide) and the zoom bar at the bottom (12px inset + 32px
 // tall), each plus a 16px gap. Also the stage padding, so fit and layout agree.
 const STAGE_PADDING = { top: 48, right: 48, bottom: 60, left: 74 };
+// Reserve the floating desktop inspector (280px + 12px inset) and 28px
+// for the resize target and focus ring, even before a layer is selected.
+const DESKTOP_STAGE_PADDING_RIGHT = 320;
 const MAX_ZOOM = 4;
 const MIN_ZOOM = 0.1;
 /** At least this much of the canvas stays inside the viewport while panning. */
@@ -941,9 +944,12 @@ export function LayoutEditorPage() {
       if (!viewport || !canvas?.width || !canvas.height) return;
       const { width, height } = canvas;
       if (!viewport.clientWidth || !viewport.clientHeight) return;
+      const rightPadding = desktop
+        ? DESKTOP_STAGE_PADDING_RIGHT
+        : STAGE_PADDING.right;
       const availW = Math.max(
         1,
-        viewport.clientWidth - STAGE_PADDING.left - STAGE_PADDING.right,
+        viewport.clientWidth - STAGE_PADDING.left - rightPadding,
       );
       const availH = Math.max(
         1,
@@ -961,7 +967,7 @@ export function LayoutEditorPage() {
       if (animate) animateViewport(next);
       else setViewport(next);
     },
-    [document?.canvas, animateViewport, setViewport, getViewport],
+    [document?.canvas, animateViewport, setViewport, getViewport, desktop],
   );
   // Fit on load, when the pane or window resizes, and when the canvas
   // orientation or size changes.
