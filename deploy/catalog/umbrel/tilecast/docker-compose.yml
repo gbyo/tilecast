@@ -15,7 +15,7 @@ services:
     restart: on-failure
     environment:
       TILECAST_ENV: production
-      TILECAST_HTTP_ADDR: :8080
+      TILECAST_HTTP_ADDR: 127.0.0.1:8080
       TILECAST_DATABASE_URL: postgres://tilecast:${APP_TILECAST_DB_PASSWORD}@tilecast_postgres_1:5432/tilecast?sslmode=disable
       TILECAST_PUBLIC_URL: http://${DEVICE_DOMAIN_NAME}:${APP_PROXY_PORT}
       TILECAST_COOKIE_SECURE: "false"

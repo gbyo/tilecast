@@ -298,3 +298,84 @@ func TestStagedSnapshotIsFinalizedAndRegisteredOnlyAfterVerification(t *testing.
 		}
 	}
 }
+
+// Docker may still be running the restore when the Supervisor restarts.
+// Startup must retry the busy lock without losing the record or starting
+// the live Server, and must finish recovery once the lock clears.
+func TestStartupRetriesAnInterruptedRestoreWithBusyDatabase(t *testing.T) {
+	const archive = "tilecast-backup-20261201T000000Z.tar"
+	h := newUpdateHarness(t)
+	h.maint.Volume[archive] = []byte("archive schema=100")
+	h.maint.SetFailure("restore apply", "maintenance_failed")
+	job, err := h.Supervisor.RestoreLocalArchive(supervisor.Local("test"), archive)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if job = h.WaitJob(t, job.ID); job.Status != state.JobFailed || job.Error == nil || job.Error.Code != "restore_state_unknown" {
+		t.Fatalf("restore job = %+v", job)
+	}
+	h.Fixture = h.Fixture.Restart(t)
+	h.wire()
+	h.maint.SetFailure("maintenance recover-restore", "database_busy")
+	applies := func() (n int) {
+		for _, call := range h.Engine.CallList() {
+			if call == "apply" {
+				n++
+			}
+		}
+		return
+	}
+	before := applies()
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		h.Supervisor.Recover(ctx)
+	}()
+	defer func() { cancel(); <-done }()
+	ticker := time.NewTicker(20 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		list, err := h.Store.Jobs(1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(list) == 1 && list[0].Kind == supervisor.JobReconcile && list[0].Status == state.JobFailed {
+			if list[0].Error == nil || list[0].Error.Code != "database_busy" {
+				t.Fatalf("startup recovery = %+v", list[0])
+			}
+			break
+		}
+		select {
+		case <-ticker.C:
+		case <-done:
+			t.Fatal("startup recovery stopped retrying")
+		case <-ctx.Done():
+			t.Fatal("startup did not try restore recovery")
+		}
+	}
+	if applies() != before {
+		t.Fatal("startup started Server while the database lock was held")
+	}
+	if _, err := h.Store.RawRecord(state.RecordLocalRestore); err != nil {
+		t.Fatalf("busy recovery lost its record: %v", err)
+	}
+
+	h.maint.SetFailure("maintenance recover-restore", "")
+	select {
+	case <-done:
+	case <-ctx.Done():
+		t.Fatal("startup did not retry after the lock cleared")
+	}
+	list, err := h.Store.Jobs(1)
+	if err != nil || len(list) != 1 || list[0].Status != state.JobSucceeded {
+		t.Fatalf("recovery jobs = %+v, %v", list, err)
+	}
+	if applies() == before {
+		t.Fatal("startup did not start the recovered Server")
+	}
+	if _, err := h.Store.RawRecord(state.RecordLocalRestore); !errors.Is(err, state.ErrNotFound) {
+		t.Fatalf("completed recovery left its record: %v", err)
+	}
+}

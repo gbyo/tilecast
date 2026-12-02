@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import {
   existsSync,
   mkdtempSync,
@@ -420,6 +420,68 @@ test("a release gates on the complete server shipping bundle", () => {
   assert.match(gate.run, /test\("_ci\$"\)/);
   assert.match(gate.run, /result != "success"/);
   assert.match(release.jobs.assemble.if, /!cancelled\(\)/);
+});
+
+test("release assembly refuses a selected Server without verified provenance", () => {
+  const image = workflow("server-release.yml");
+  const steps = image.jobs.publish.steps;
+  const verify = steps.findIndex((step) =>
+    step.run?.includes("server-attestation.sh verify"),
+  );
+  const exported = steps.findIndex((step) => step.id === "verified_provenance");
+  assert.ok(verify >= 0 && exported > verify);
+  assert.equal(
+    steps[exported].if,
+    undefined,
+    "export only on successful prior steps",
+  );
+  assert.equal(
+    image.jobs.publish.outputs.digest,
+    "${{ steps.verified_provenance.outputs.digest }}",
+  );
+  assert.equal(
+    image.jobs.publish.outputs.platforms,
+    "${{ steps.verified_provenance.outputs.platforms }}",
+  );
+
+  const assemble = workflow("release.yml").jobs.assemble.steps;
+  const gate = assemble.find((step) =>
+    step.name?.startsWith("Require verified Server provenance"),
+  );
+  const inventory = assemble.find((step) =>
+    step.name?.startsWith("Apply the release contract"),
+  );
+  assert.ok(assemble.indexOf(gate) < assemble.indexOf(inventory));
+  assert.equal(
+    inventory.env.SERVER_DIGEST,
+    "${{ needs.server_image.outputs.digest }}",
+  );
+  for (const [build, result, digest, platforms, expected] of [
+    ["true", "success", "sha256:verified", '["linux/amd64"]', 0],
+    ["true", "failure", "sha256:unattested", '["linux/amd64"]', 1],
+    ["true", "cancelled", "", "", 1],
+    ["true", "skipped", "", "", 1],
+    ["true", "success", "", '["linux/amd64"]', 1],
+    ["true", "success", "sha256:verified", "", 1],
+    ["false", "skipped", "", "", 0],
+    ["false", "failure", "", "", 1],
+  ]) {
+    const run = spawnSync("bash", ["-c", gate.run], {
+      env: {
+        ...process.env,
+        BUILD_SERVER: build,
+        SERVER_RESULT: result,
+        SERVER_DIGEST: digest,
+        SERVER_PLATFORMS: platforms,
+      },
+      encoding: "utf8",
+    });
+    assert.equal(
+      run.status,
+      expected,
+      `${build}/${result}/${digest}: ${run.stderr}`,
+    );
+  }
 });
 
 test("the Server image publishes one immutable tag, and aliases move only after publication", () => {

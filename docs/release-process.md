@@ -322,8 +322,12 @@ that the version tag points to that digest before it signs. If a run stops
 after it pushes the image and before the attestation becomes available, a
 resume stops at verification. Investigate the unpublished tag and its
 provenance before dispatching another run. If the tag cannot be verified,
-choose a new version. Development images from `server-image.yml` are not
-attested.
+choose a new version. The Server workflow exports the image digest and
+platforms only after successful provenance verification. Assembly requires
+that successful job whenever the Server is selected for build or draft
+resume; a digest recorded by a draft is not evidence of verification.
+An intentionally inherited Server instead follows the re-verified reuse
+plan. Development images from `server-image.yml` are not attested.
 
 ## Tilecast Managed packages
 

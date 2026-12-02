@@ -35,7 +35,10 @@ is `enabled`. See [Tilecast Managed packages](release-process.md#tilecast-manage
 The definitions for self-hosted app platforms (CasaOS, Runtipi, and Umbrel)
 are Container installations in `deploy/catalog`. They pin the Server and
 PostgreSQL images of one Stable release and keep the settings of
-`deploy/docker/compose.yml`. See [`deploy/catalog/README.md`](../deploy/catalog/README.md).
+`deploy/docker/compose.yml` except for a container-local HTTP listener while
+the pinned Server lacks protected setup. These draft definitions are blocked
+from normal use until a compatible release is qualified. See
+[`deploy/catalog/README.md`](../deploy/catalog/README.md).
 
 `TILECAST_BIND_ADDRESS` limits the published HTTP port to a host IP address.
 An empty value preserves the normal Compose behavior. The installer sets

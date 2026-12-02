@@ -34,7 +34,7 @@ services:
         exec /usr/local/bin/tilecast-server
     environment:
       TILECAST_ENV: production
-      TILECAST_HTTP_ADDR: :8080
+      TILECAST_HTTP_ADDR: 127.0.0.1:8080
       TILECAST_PUBLIC_URL: http://localhost:8080
       TILECAST_COOKIE_SECURE: "false"
       TILECAST_MDNS_ENABLED: "false"
@@ -42,8 +42,6 @@ services:
       TILECAST_UPDATE_ROOT: /data/updates
       TILECAST_FFMPEG_PATH: /usr/bin/ffmpeg
       TILECAST_FFPROBE_PATH: /usr/bin/ffprobe
-    ports:
-      - "8080:8080"
     volumes:
       - /DATA/AppData/tilecast/data:/data
       - /DATA/AppData/tilecast/secrets:/secrets:ro
@@ -108,12 +106,9 @@ x-casaos:
   tips:
     before_install:
       en_US: |
-        Open Tilecast after installation and create the Owner account. Do this
-        right away: until an Owner exists, anyone who can reach port 8080 can
-        complete the first-run setup.
-
-        Set TILECAST_PUBLIC_URL to the address that people and Players use,
-        for example http://192.168.1.20:8080.
+        Qualification only: do not install this definition. The pinned
+        Server does not support protected first-run setup. Its HTTP listener
+        is container-local until a release with setup-code support is qualified.
 
         Tilecast keeps its data in /DATA/AppData/tilecast. Before an update
         or an uninstall, create a backup in Studio under Settings > Backup and
