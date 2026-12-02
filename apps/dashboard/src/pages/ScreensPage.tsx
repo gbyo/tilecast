@@ -132,6 +132,7 @@ import {
   livePreviewState,
   previewAge,
   previewRailState,
+  rendererStartupFailure,
 } from "../components/livePreviewState";
 import { PreviewFreshnessRail } from "../components/PreviewFreshnessRail";
 import { useScreenPreviewSession } from "../components/useScreenPreviewSession";
@@ -2598,6 +2599,10 @@ export function ScreenGridCard({
       ? "error"
       : previewRailState(previewState, preview.data?.capturedAt, now);
   const captureFailed = preview.data?.status === "capture_error";
+  const startupFailure =
+    previewState === "capture-error"
+      ? rendererStartupFailure(preview.data?.captureFailureStatus)
+      : undefined;
   const portrait = screen.screenHeight > screen.screenWidth;
   const actions = selectionActive
     ? []
@@ -2669,11 +2674,13 @@ export function ScreenGridCard({
             ) : (
               <span className="grid min-h-32 place-items-center gap-1 text-center text-xs text-slate-300">
                 <Monitor className="size-6" aria-hidden="true" />
-                {captureFailed
-                  ? t("livePreview.states.captureError.label")
-                  : screen.status === "offline"
-                    ? t("grid.offline")
-                    : t("grid.unavailable")}
+                {startupFailure
+                  ? t(`playerHealth.causes.${startupFailure}`)
+                  : captureFailed
+                    ? t("livePreview.states.captureError.label")
+                    : screen.status === "offline"
+                      ? t("grid.offline")
+                      : t("grid.unavailable")}
               </span>
             )}
           </AspectRatio>
@@ -3490,6 +3497,7 @@ export function ScreenDetailPage() {
                 ) : (
                   <LivePreviewPanel
                     screenId={id}
+                    health={reliability.data?.playerHealth}
                     onOpenHistory={() => setDetailPanel("snapshots", true)}
                   />
                 )}

@@ -6,6 +6,7 @@ import {
   previewAge,
   previewRailPhase,
   previewRailState,
+  rendererStartupFailure,
 } from "./livePreviewState";
 
 const screen = { status: "online" } as Screen;
@@ -55,6 +56,19 @@ describe("livePreviewState", () => {
         imageAvailable: false,
       }),
     ).toBe("capture-error");
+  });
+});
+
+describe("rendererStartupFailure", () => {
+  it("recognizes startup errors without reflecting unknown player text", () => {
+    expect(rendererStartupFailure("drm_display_unavailable")).toBe(
+      "drm_display_unavailable",
+    );
+    expect(rendererStartupFailure("renderer_startup_failed")).toBe(
+      "renderer_startup_failed",
+    );
+    expect(rendererStartupFailure("sensitive_admin")).toBeUndefined();
+    expect(rendererStartupFailure("unexpected error")).toBeUndefined();
   });
 });
 

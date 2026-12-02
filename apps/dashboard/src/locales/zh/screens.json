@@ -1483,6 +1483,10 @@
     }
   },
   "livePreview": {
+    "startupFailure": {
+      "drm_display_unavailable": "Edge 无法打开图形设备。在专用标牌播放器上，请检查桌面显示管理器是否正在运行。",
+      "renderer_startup_failed": "请查看播放器上的渲染器服务日志。"
+    },
     "title": "实时预览",
     "onDemand": "按需",
     "watchLive": "观看直播",
@@ -1591,6 +1595,8 @@
       "unknown": "未知"
     },
     "causes": {
+      "drm_display_unavailable": "DRM 显示不可用",
+      "renderer_startup_failed": "渲染器启动失败",
       "screen_disabled": "屏幕禁用",
       "credential_revoked": "凭证被吊销",
       "awaiting_player": "等待玩家",

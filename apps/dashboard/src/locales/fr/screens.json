@@ -1557,6 +1557,10 @@
     "queued_many": "Commandes {{count}} mises en file d'attente{{failed}}."
   },
   "livePreview": {
+    "startupFailure": {
+      "drm_display_unavailable": "Edge n’a pas pu ouvrir le périphérique graphique. Sur un lecteur dédié, vérifiez si un gestionnaire d’affichage du bureau est en cours d’exécution.",
+      "renderer_startup_failed": "Consultez les journaux du service de rendu sur le lecteur."
+    },
     "title": "Aperçu en direct",
     "onDemand": "Sur demande",
     "watchLive": "Regarder en direct",
@@ -1665,6 +1669,8 @@
       "unknown": "Inconnu"
     },
     "causes": {
+      "drm_display_unavailable": "Affichage DRM indisponible",
+      "renderer_startup_failed": "Le moteur de rendu n’a pas démarré",
       "screen_disabled": "Écran désactivé",
       "credential_revoked": "Identifiant révoqué",
       "awaiting_player": "Joueur en attente",

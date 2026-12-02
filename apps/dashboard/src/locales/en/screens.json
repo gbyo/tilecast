@@ -1520,6 +1520,10 @@
     }
   },
   "livePreview": {
+    "startupFailure": {
+      "drm_display_unavailable": "Edge could not open the graphics device. On a dedicated signage player, check whether a desktop display manager is running.",
+      "renderer_startup_failed": "Check the renderer service logs on the player."
+    },
     "title": "Live preview",
     "onDemand": "On demand",
     "watchLive": "Watch live",
@@ -1628,6 +1632,8 @@
       "unknown": "Unknown"
     },
     "causes": {
+      "drm_display_unavailable": "DRM display unavailable",
+      "renderer_startup_failed": "Renderer failed to start",
       "screen_disabled": "Screen disabled",
       "credential_revoked": "Credential revoked",
       "awaiting_player": "Awaiting player",

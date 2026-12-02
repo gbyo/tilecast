@@ -1282,6 +1282,10 @@
     }
   },
   "livePreview": {
+    "startupFailure": {
+      "drm_display_unavailable": "Edge গ্রাফিক্স ডিভাইস খুলতে পারেনি। নির্দিষ্ট সাইনেজ প্লেয়ারে ডেস্কটপ ডিসপ্লে ম্যানেজার চলছে কি না পরীক্ষা করুন।",
+      "renderer_startup_failed": "প্লেয়ারে রেন্ডারার পরিষেবার লগ দেখুন।"
+    },
     "title": "লাইভ পূর্বরূপ",
     "onDemand": "অনুরোধে",
     "watchLive": "লাইভ দেখুন",
@@ -1390,6 +1394,8 @@
       "unknown": "অজানা"
     },
     "causes": {
+      "drm_display_unavailable": "DRM ডিসপ্লে অনুপলব্ধ",
+      "renderer_startup_failed": "রেন্ডারার চালু হতে পারেনি",
       "screen_disabled": "স্ক্রিন নিষ্ক্রিয়",
       "credential_revoked": "ক্রেডেনশিয়াল বাতিল",
       "awaiting_player": "প্লেয়ারের অপেক্ষায়",
