@@ -51,7 +51,7 @@
       "disable": "Désactiver la programmation",
       "enabled": "Programmation activée.",
       "disabled": "Programmation désactivée.",
-      "toggleFailed": "Le statut de la programmation n’a pas pu être modifié."
+      "toggleFailed": "Impossible de modifier l’état de la programmation."
     },
     "count_many": "Horaires {{count}}"
   },

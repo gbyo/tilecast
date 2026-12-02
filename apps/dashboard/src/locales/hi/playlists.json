@@ -62,7 +62,7 @@
       "open": "प्लेलिस्ट खोलें",
       "duplicate": "प्रतिलिपि बनाएँ"
     },
-    "actionsFor": "{{name}} की कार्रवाइयाँ"
+    "actionsFor": "{{name}} के लिए क्रियाएँ"
   },
   "preview": {
     "preparingWidget": "Widget तैयार किया जा रहा है...",
@@ -375,7 +375,7 @@
     "actions": {
       "inspect": "निरीक्षण करें",
       "remove": "प्लेलिस्ट से हटाएँ",
-      "move": "स्थान बदलें"
+      "move": "स्थानांतरित करें"
     }
   },
   "history": {

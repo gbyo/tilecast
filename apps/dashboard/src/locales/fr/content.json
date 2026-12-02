@@ -1308,13 +1308,13 @@
       "typeForColumn": "Type pour {{label}}",
       "entryMode": "Mode de saisie",
       "simpleList": "Liste simple",
-      "simpleListUnavailable": "La liste simple est disponible pour un tableau comportant une seule colonne de texte et aucune cellule multiligne.",
+      "simpleListUnavailable": "La liste simple est réservée aux tableaux avec exactement une colonne de texte et aucune cellule multiligne.",
       "tableMode": "Tableau",
       "textListCount": "Entrées : {{count}}/200",
-      "textListHint": "Saisissez ou collez une entrée par ligne. Le système ignore les lignes vides et conserve l’ordre.",
+      "textListHint": "Saisissez ou collez une entrée par ligne. Les lignes vides sont ignorées ; l’ordre est conservé.",
       "textListLabel": "Entrées de texte",
-      "textListTooLong": "Chaque entrée peut contenir jusqu’à 500 caractères.",
-      "textListTooMany": "Une liste peut contenir jusqu’à 200 lignes non vides."
+      "textListTooLong": "Chaque entrée de liste doit comporter au plus 500 caractères.",
+      "textListTooMany": "Une liste peut contenir au plus 200 lignes non vides."
     },
     "options": {
       "agenda": "Ordre du jour",

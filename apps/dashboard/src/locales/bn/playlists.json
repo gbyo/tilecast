@@ -60,9 +60,9 @@
     "actions": {
       "edit": "প্লেলিস্ট সম্পাদনা করুন",
       "open": "প্লেলিস্ট খুলুন",
-      "duplicate": "অনুলিপি তৈরি করুন"
+      "duplicate": "অনুলিপি করুন"
     },
-    "actionsFor": "{{name}}-এর জন্য অ্যাকশন"
+    "actionsFor": "{{name}}-এর কাজ"
   },
   "preview": {
     "preparingWidget": "Widget প্রস্তুত হচ্ছে…",

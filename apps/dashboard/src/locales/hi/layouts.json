@@ -286,10 +286,10 @@
     "safeAreaOn": "सुरक्षित क्षेत्र: चालू",
     "safeAreaOff": "सुरक्षित क्षेत्र: बंद",
     "zoomPresets": "ज़ूम प्रीसेट",
-    "toastPublishFailed": "लेआउट प्रकाशित नहीं हो सका।",
-    "toastSubmitFailed": "लेआउट समीक्षा के लिए नहीं भेजा जा सका।",
-    "toastRenameFailed": "लेआउट का नाम नहीं बदला जा सका।",
-    "toastRestoreFailed": "लेआउट का संशोधन बहाल नहीं हो सका।",
+    "toastPublishFailed": "लेआउट प्रकाशित नहीं हुआ।",
+    "toastSubmitFailed": "लेआउट समीक्षा के लिए नहीं भेजा गया।",
+    "toastRenameFailed": "लेआउट का नाम नहीं बदला गया।",
+    "toastRestoreFailed": "लेआउट का संशोधन पुनर्स्थापित नहीं हुआ।",
     "menuDistribute": "वितरित करें"
   },
   "spanWall": {

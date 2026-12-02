@@ -1,0 +1,49 @@
+---
+title: Set up digital signage without Internet access
+description: Run Tilecast on a local network without relying on an Internet connection for playback. Learn what cached content can play during outages and how to test offline recovery.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+You can run Tilecast Server and its Players on your own local network. If the Internet goes down but the devices can still reach the server, staff on the local network can continue managing screens through an accessible local Studio address. If a Player loses its connection to Tilecast Server too, it can continue playing prepared downloaded content from its cache.
+
+## Choose a local setup
+
+Follow [Set up Tilecast on a local network](../../setup/local-network/) to install the server and connect Players to a stable private address.
+
+Some initial setup and update tasks need an Internet connection, for example downloading Docker images or signed Player installers. Obtain the required software before disconnecting a network that has no Internet access.
+
+If staff also need remote access, see [Local Players with remote Studio](../../setup/local-players-remote-studio/) for a setup where Players keep using the local address.
+
+## Choose content that can play offline
+
+| Content or action                       | During a Player's server connection outage                                                    |
+| --------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Prepared images and downloaded video    | Can continue to play from the Player's cache.                                                 |
+| New assignments or newly uploaded media | Cannot arrive until the Player reconnects.                                                    |
+| Live Websites, YouTube, or remote data  | Depend on their own network connections. Do not assume that a web page or its data is cached. |
+| Remote commands and live monitoring     | Need a connection to the server.                                                              |
+
+A newly paired Player without prepared content cannot play an assignment it has never downloaded. Use **Download** or **Automatic** delivery on [Playlist](../../playlists/) items that need to survive an outage, not stream-only delivery. Check that the complete presentation is ready before testing an outage.
+
+See [Edge offline resilience](../../edge/offline-resilience/) for the Linux Player's cache and restart behavior, and the [Player capability matrix](../../players/capabilities/) for other platforms.
+
+## Test an outage
+
+<Steps>
+
+1. Assign a Playlist of uploaded images and videos to a test screen. Let the Player finish downloading and check that the whole Playlist plays.
+2. Disconnect Internet access for the test network without interrupting its local connection to Tilecast Server. Check whether playback and local publishing continue.
+3. Restore Internet access if needed. Then disconnect only the test Player from Tilecast Server. Check playback of the already prepared content.
+4. Restart the test Player while the server is still unreachable. Check whether the device starts the Player and resumes prepared playback without intervention.
+5. Restore the connection and check the screen in **Screens** > **Fleet**. Publish a new assignment and confirm that the Player receives it.
+
+</Steps>
+
+Conduct these tests on a pilot screen or during a maintenance window, not on displays that must remain in service.
+
+## Next steps
+
+- [Choose where to run Tilecast Server](../../setup/choose-a-server/).
+- [Back up Tilecast](../../administration/backups/).
+- [Troubleshoot pairing and connectivity](../../troubleshooting/pairing-connectivity/).

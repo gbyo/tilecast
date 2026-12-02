@@ -1,0 +1,43 @@
+---
+title: Start digital signage automatically
+description: Prepare Tilecast Players and their displays to resume digital signage after a reboot or power cut. Check startup on Android TV, Windows, and Linux.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+For an unattended sign, test what happens when the power returns. The computer or TV must start, the Player must launch, and the display must show the presentation. These are separate steps, and configuring one doesn't necessarily configure the others.
+
+## Check startup on your platform
+
+| Player                            | What to arrange                                                                                                                                                                                                   |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Android TV, Google TV, or Fire TV | Test whether the device returns to playback after boot. Startup and return-to-playback behavior depend on the device, operating system, and permissions. Managed Kiosk requires device-owner and lock-task setup. |
+| Windows                           | Check that Tilecast Player is enabled in **Task Manager** > **Startup apps**. The Player starts at user sign-in, not before it.                                                                                   |
+| Tilecast Edge                     | The Linux system service starts without a desktop login. Use a compatible computer and follow the Edge install guide.                                                                                             |
+| Linux AppImage                    | Arrange a graphical login for the kiosk user so the Player's user service starts. The installer does not configure automatic login.                                                                               |
+
+Check [Reliability and kiosk](../../players/reliability-kiosk/) for supported recovery features. If you configure automatic sign-in through the operating system, follow your organization's security policy and keep the signage account's privileges limited.
+
+## Test recovery
+
+<Steps>
+
+1. Assign content and confirm playback. If you use an external device, check that the TV or monitor is on the correct input.
+2. Restart the Player host normally. Without using the remote, keyboard, or mouse, check whether it launches Tilecast and returns to playback.
+3. Restart the display too. Check its input, power-on behavior, and sleep settings.
+4. If the equipment supports it, test a controlled loss and restoration of power on a pilot screen. Check whether the computer or TV starts when power returns. The host firmware or device settings control this behavior.
+5. Disconnect the test Player from the server, then restart it again. Check whether prepared content resumes. Restore connectivity and check that the screen reports its status in Studio.
+
+</Steps>
+
+If a step needs manual input, find out which device is waiting for it. For example, a PC at the Windows sign-in screen needs a different setup from a TV that is off or on the wrong HDMI input.
+
+## Schedule operating hours
+
+Leaving a Player running is not the same as keeping the display on. For installations that need the display to sleep outside business hours, see [Active hours and power](../../players/active-hours-power/) and [Display Control](../../screens/display-control/). Test the supported behavior with your actual display hardware.
+
+## Next steps
+
+- [Set up offline playback](../offline-signage/).
+- [Verify before you leave the screens unattended](../../setup/production-readiness/).
+- [Troubleshoot playback](../../troubleshooting/playback/).

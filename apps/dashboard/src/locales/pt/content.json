@@ -952,7 +952,7 @@
         "removeEntry": "Remover {{label}} {{index}}",
         "addEntry": "Adicionar entrada",
         "noEntries": "Nenhum",
-        "tilecastFont": "Fonte do Tilecast"
+        "tilecastFont": "Fonte Tilecast"
       },
       "data": {
         "none": "Nenhum dado conectado",
@@ -1306,15 +1306,15 @@
       "titleCreate": "Criar fonte de dados de tabela manual",
       "titleEdit": "Editar fonte de dados de tabela manual",
       "typeForColumn": "Digite para {{label}}",
-      "entryMode": "Modo de preenchimento",
+      "entryMode": "Modo de entrada",
       "simpleList": "Lista simples",
-      "simpleListUnavailable": "A lista simples funciona em tabelas com uma única coluna de texto e sem células com várias linhas.",
+      "simpleListUnavailable": "A lista simples só está disponível para tabelas com exatamente uma coluna de texto e sem células com várias linhas.",
       "tableMode": "Tabela",
       "textListCount": "Entradas: {{count}}/200",
-      "textListHint": "Digite ou cole uma entrada por linha. As linhas vazias são ignoradas e a ordem é preservada.",
+      "textListHint": "Digite ou cole uma entrada por linha. Linhas vazias são ignoradas; a ordem é preservada.",
       "textListLabel": "Entradas de texto",
-      "textListTooLong": "Cada entrada da lista pode ter até 500 caracteres.",
-      "textListTooMany": "A lista pode conter até 200 linhas não vazias."
+      "textListTooLong": "Cada entrada da lista deve ter no máximo 500 caracteres.",
+      "textListTooMany": "Uma lista pode conter no máximo 200 linhas não vazias."
     },
     "options": {
       "agenda": "Agenda",

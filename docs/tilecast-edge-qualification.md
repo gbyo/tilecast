@@ -1,9 +1,52 @@
 # Tilecast Edge: hardware qualification procedure
 
 CI cannot operate HDMI displays, TVs, Wi-Fi adapters, or CEC/DDC
-hardware. This procedure covers what software tests cannot. Nothing in
-this file has passed yet. Do not mark an item available because its
-software adapter exists.
+hardware. This ledger records the production qualification decision and
+the procedure for expanding its scope. Do not mark an individual test
+passed because its software adapter exists.
+
+## Production qualification (2026-11-30)
+
+**Decision:** Tilecast Edge is a supported production Linux Player for
+dedicated, direct-display deployments on the field-proven reference
+profile: Debian 13, Intel i915 DRM/KMS graphics, and HDMI output. Edge is
+the recommended Player for new dedicated Linux screens on compatible
+hardware. Existing AppImage installations remain supported.
+
+Evidence:
+
+- The [October field record](tilecast-edge-sandbox-review.md#8-qualification-record)
+  documents Edge 0.2.0 on a real school screen (Debian 13, systemd 257,
+  Intel i915, HDMI at 1920×1080 and 60 Hz). Legacy import, a healthy DRM
+  renderer, server reconnection, playback evidence, and reboot recovery
+  were observed. That early release needed a field workaround.
+- On 2026-11-30 the project maintainer confirmed sustained use of Edge on
+  school production screens over the preceding months. This is field
+  deployment evidence for ordinary signage operation, not a claim of
+  uninterrupted uptime or a controlled test of every scenario below.
+
+The decision accepts this field experience as the production-readiness
+basis for the reference profile. It does not retroactively qualify each
+historical release or assert that every individual acceptance test ran.
+Use a signed Stable release and test the intended content and restart
+behavior on a pilot screen before expanding a deployment.
+
+| Area                       | Recorded evidence                                                                         | Remaining qualification                                                                               |
+| -------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Direct display             | Field-proven Intel i915 DRM/KMS, HDMI, 1080p60                                            | Other graphics, outputs, resolutions and rotation                                                     |
+| Ordinary signage           | Maintainer-confirmed sustained school production use; playback evidence in October record | Controlled mixed-content, codec, audio and resource-use measurements                                  |
+| Migration and boot         | Successful legacy import and recovery after reboot in the October record                  | Stock signed-artifact migration and induced settlement rollback on each reference class               |
+| Updates and recovery       | Automated systemd and rollback tests                                                      | Physical signed-update, power-loss and rollback variants                                              |
+| Optional hardware features | Software and automated evidence where documented                                          | CEC, DDC/CI, Wi-Fi, synchronized/rotated walls, remote-web audio and hardware-specific capture/encode |
+| Extended qualification     | Not implied by the production decision                                                    | ARM64 boards, other distributions, desktop Wayland deployment and instrumented 24–72 h soak           |
+| AirPlay                    | Single-screen opt-in Beta; automated tests                                                | Physical sender qualification; group AirPlay is not supported                                         |
+
+The remaining rows are an ongoing hardware and feature qualification
+backlog, not a blanket preview designation for Edge. See the
+[readiness checklist](tilecast-edge-readiness-checklist.md) for the
+default-install and Legacy retirement policies.
+
+## Qualification procedure
 
 Reference hardware (minimum set):
 

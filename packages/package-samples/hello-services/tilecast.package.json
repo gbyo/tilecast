@@ -9,7 +9,7 @@
     "name": "Example"
   },
   "repository": "https://github.com/gbyo/tilecast",
-  "license": "AGPL-3.0-only",
+  "license": "Apache-2.0",
   "tilecast": {
     "version": ">=1.0.0 <2.0.0"
   },

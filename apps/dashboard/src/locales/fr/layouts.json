@@ -296,8 +296,8 @@
     "toastPublishFailed": "La mise en page n’a pas été publiée.",
     "toastSubmitFailed": "La mise en page n’a pas été envoyée pour révision.",
     "toastRenameFailed": "La mise en page n’a pas été renommée.",
-    "toastRestoreFailed": "La version de la mise en page n’a pas été restaurée.",
-    "menuDistribute": "Distribuer"
+    "toastRestoreFailed": "La révision de la mise en page n’a pas été restaurée.",
+    "menuDistribute": "Répartir"
   },
   "spanWall": {
     "canvasWidth": "Largeur de la toile",

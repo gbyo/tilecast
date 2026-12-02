@@ -9,6 +9,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "../auth/AuthProvider";
 import { EnrollmentWizard, LoadingButton } from "./EnrollmentWizard";
 
+// input-otp probes a password-manager overlay using this browser API.
+if (!document.elementFromPoint) {
+  document.elementFromPoint = () => null;
+}
+
 const authStatus = {
   setupRequired: false,
   authenticated: true,

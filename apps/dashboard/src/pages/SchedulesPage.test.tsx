@@ -932,7 +932,8 @@ describe("Schedules library", () => {
       await screen.findByText("Morning Broadcast");
 
       const create = screen.getByRole("link", { name: "Create schedule" });
-      expect(create).toHaveTextContent(/^Create$/);
+      expect(create).toHaveTextContent("Create");
+      expect(create).not.toHaveTextContent("Create schedule");
     });
 
     it("puts Sort beside Filters", async () => {
