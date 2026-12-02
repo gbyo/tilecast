@@ -2,7 +2,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { useNativePresentation, usePresentationChrome } from "@/native-presentation/presentationContext";
+import {
+  useNativePresentation,
+  usePresentationChrome,
+} from "@/native-presentation/presentationContext";
 import { api } from "../../api/client";
 import type { Screen, ScreenGroup } from "../../api/types";
 import { useAuth } from "../../auth/AuthProvider";
@@ -239,7 +242,9 @@ function PickerBody({
   );
 
   return (
-    <div className={embedded ? "flex h-dvh min-h-0 flex-col" : "contents"}>
+    <div
+      className={embedded ? "flex h-dvh min-h-0 flex-col" : "contents"}
+    >
       {embedded && (
         <PickerChrome
           group={group}
@@ -329,9 +334,13 @@ function PickerBody({
                 <ElsewhereRow
                   key={screen.id}
                   screen={screen}
-                  onNavigate={embedded ? (path) => {
-                    if (!add.isPending) presentation?.navigate(path);
-                  } : undefined}
+                  onNavigate={
+                    embedded
+                      ? (path) => {
+                          if (!add.isPending) presentation?.navigate(path);
+                        }
+                      : undefined
+                  }
                 />
               ))}
             </ItemGroup>
@@ -343,7 +352,15 @@ function PickerBody({
   );
 }
 
-function PickerChrome({ group, busy, onClose }: { group: ScreenGroup; busy: boolean; onClose: () => void }) {
+function PickerChrome({
+  group,
+  busy,
+  onClose,
+}: {
+  group: ScreenGroup;
+  busy: boolean;
+  onClose: () => void;
+}) {
   const { t } = useTranslation(["screens", "common"]);
   usePresentationChrome(
     {

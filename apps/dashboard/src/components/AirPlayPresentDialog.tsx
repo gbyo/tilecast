@@ -366,7 +366,11 @@ export function AirPlayPresentDialog({
               </AlertDescription>
             </Alert>
             <WorkflowFooter>
-              <Button variant="outline" disabled={create.isPending || stop.isPending} onClick={onClose}>
+              <Button
+                variant="outline"
+                disabled={create.isPending || stop.isPending}
+                onClick={onClose}
+              >
                 {t("common:actions.close")}
               </Button>
             </WorkflowFooter>
@@ -505,7 +509,11 @@ export function AirPlayPresentDialog({
               </Alert>
             )}
             <WorkflowFooter className="border-t border-border pt-4">
-              <Button variant="outline" disabled={create.isPending || stop.isPending} onClick={onClose}>
+              <Button
+                variant="outline"
+                disabled={create.isPending || stop.isPending}
+                onClick={onClose}
+              >
                 {t("common:actions.cancel")}
               </Button>
               <Button
@@ -614,12 +622,19 @@ export function AirPlayPresentDialog({
               </Alert>
             )}
             <WorkflowFooter className="border-t border-border pt-4">
-              <Button variant="outline" disabled={create.isPending || stop.isPending} onClick={onClose}>
+              <Button
+                variant="outline"
+                disabled={create.isPending || stop.isPending}
+                onClick={onClose}
+              >
                 {t("common:actions.close")}
               </Button>
               <Button
                 variant="destructive"
-                disabled={stop.isPending || ["ended", "expired", "failed"].includes(live.status)}
+                disabled={
+                  stop.isPending ||
+                  ["ended", "expired", "failed"].includes(live.status)
+                }
                 onClick={() => stop.mutate(targetKey)}
               >
                 {stop.isPending ? t("airplay.stopping") : t("airplay.stop")}

@@ -62,7 +62,7 @@ export function PlaylistItemPresentation() {
     refetchOnMount: "always",
   });
   if (!allowed || !id || !itemId) return <Unavailable />;
-  if (playlist.error && !playlist.data) {
+  if (playlist.error && (!playlist.data || !playlist.isFetchedAfterMount)) {
     return (
       <div className="p-4">
         <Alert variant="destructive">
@@ -103,9 +103,10 @@ function PlaylistItemBody({
   const { t } = useTranslation(["playlists", "common"]);
   const presentation = useNativePresentation();
   const client = useQueryClient();
-  const item = playlist.items.find((entry) => entry.id === itemId);
+  const items = playlist.items ?? [];
+  const item = items.find((entry) => entry.id === itemId);
   const queue = useRef<Promise<void>>(Promise.resolve());
-  const latest = useRef<PlaylistItemInput>();
+  const latest = useRef<PlaylistItemInput | undefined>(undefined);
   const [queued, setQueued] = useState(false);
   const cache = (saved: Playlist) =>
     client.setQueryData(playlistQueries.detail(playlist.id).queryKey, saved);
@@ -143,7 +144,7 @@ function PlaylistItemBody({
   if (!item) return <Unavailable />;
   const editable = canManage && playlist.sourceType !== "tag";
   const change = (edited: PlaylistItemInput) => {
-    if (!editable || remove.isPending) return;
+    if (!editable || item.dynamic || remove.isPending) return;
     const input = mergeItemEdit(itemInput(item), edited, latest.current);
     latest.current = input;
     setQueued(true);
@@ -165,9 +166,9 @@ function PlaylistItemBody({
     <div className="grid gap-5 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
       <PlaylistItemInspectorBody
         item={item}
-        index={playlist.items.indexOf(item)}
+        index={items.indexOf(item)}
         canManage={editable && !remove.isPending}
-        playlistTransition={playlistTransition(playlist.items)}
+        playlistTransition={playlistTransition(items)}
         saving={busy}
         error={update.error?.message || remove.error?.message}
         onClose={close}

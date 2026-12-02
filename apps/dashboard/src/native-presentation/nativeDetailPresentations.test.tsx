@@ -19,7 +19,14 @@ import {
 } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "@/api/client";
-import type { Playlist, Screen, UpdateDeploymentDetail } from "@/api/types";
+import type {
+  AirplaySession,
+  Playlist,
+  PlaylistItem,
+  Screen,
+  ScreenGroup,
+  UpdateDeploymentDetail,
+} from "@/api/types";
 import { NativeHostProvider } from "@/native-host/NativeHostProvider";
 import { ActivityIncidentPresentation } from "@/pages/ActivityIncidentPresentation";
 import { IncidentsTab } from "@/pages/ActivityIncidentsTab";
@@ -27,6 +34,14 @@ import { UpdateDeploymentPresentation } from "@/settings/UpdateDeploymentPresent
 import { NativePresentationHost } from "./NativePresentationHost";
 import { PlaylistCreatePresentation } from "./WorkflowPresentations";
 import { PlaylistDetailsPresentation } from "./PlaylistDetailsPresentation";
+import {
+  PlaylistHistoryPresentation,
+  PlaylistItemPresentation,
+} from "./PlaylistItemPresentation";
+import {
+  AddScreensPresentation,
+  AirPlayPresentation,
+} from "./ScreenWorkflowPresentations";
 import { PlaylistCreateDialog } from "@/components/playlist-editor/PlaylistCreateDialog";
 import { builtinCapabilities } from "../test/capabilities";
 
@@ -536,5 +551,227 @@ describe("playlist details as a native presentation", () => {
         { presentationId: "p-1", path: "/layouts/l1" },
       ]),
     );
+  });
+});
+
+describe("screen workflows as native presentations", () => {
+  const group: ScreenGroup = {
+    id: "g1",
+    name: "North Wing",
+    description: "",
+    displayMode: "mirror",
+    playbackEpoch: "e",
+    membershipCount: 0,
+    screens: [],
+    createdAt: "2026-01-01T00:00:00Z",
+    updatedAt: "2026-01-01T00:00:00Z",
+  };
+
+  it("adds screens using the shared picker and protects the pending batch", async () => {
+    vi.spyOn(api, "screenGroup").mockResolvedValue(group);
+    vi.spyOn(api, "screens").mockResolvedValue({
+      items: [
+        {
+          id: "s1",
+          name: "Lobby",
+          location: "Hall",
+          status: "online",
+          enabled: true,
+        } as Screen,
+      ],
+      total: 1,
+    });
+    let finish!: (value: ScreenGroup) => void;
+    const add = vi.spyOn(api, "addScreenToGroup").mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const host = installNativeHost("presentation");
+    renderPresentationRoutes([
+      {
+        path: "display-group-add-screens/:id",
+        element: <AddScreensPresentation />,
+      },
+    ]);
+    await show(host, "/__native/modal/display-group-add-screens/g1");
+    await userEvent.click(
+      await screen.findByRole("checkbox", { name: "Select Lobby" }),
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Add 1 screen" }));
+    await waitFor(() => expect(add).toHaveBeenCalledWith("g1", "s1", "csrf"));
+    await waitFor(() =>
+      expect(host.ofType("presentation/update").at(-1)).toEqual(
+        expect.objectContaining({ dismissible: false }),
+      ),
+    );
+    host.deliver("presentation/action", {
+      presentationId: "p-1",
+      actionId: "back",
+    });
+    expect(host.ofType("presentation/close")).toHaveLength(0);
+    await act(async () => finish(group));
+    await waitFor(() =>
+      expect(host.ofType("presentation/close")).toEqual([
+        { presentationId: "p-1" },
+      ]),
+    );
+  });
+
+  it("rehydrates an existing AirPlay session in the sheet", async () => {
+    vi.spyOn(api, "screen").mockResolvedValue({
+      id: "s1",
+      name: "Lobby",
+      platform: "linux",
+    } as Screen);
+    vi.spyOn(api, "screenReliability").mockResolvedValue({
+      airplaySupported: true,
+      airplayMaxProfile: "1080p30",
+      externalPresentationSessionId: "session-a",
+    });
+    const session = {
+      id: "session-a",
+      status: "active",
+      failedCount: 0,
+      connectedCount: 1,
+      readyCount: 1,
+      screenCount: 1,
+      receiverName: "Tilecast Lobby",
+      pin: "1234",
+      videoProfile: "1080p30",
+      transport: "unicast",
+      audioMode: "gateway_only",
+      expiresAt: "2099-01-01T00:00:00.000Z",
+      screens: [],
+    } as unknown as AirplaySession;
+    vi.spyOn(api, "airplaySession").mockResolvedValue(session);
+    const host = installNativeHost("presentation");
+    renderPresentationRoutes([
+      { path: "airplay/:targetType/:id", element: <AirPlayPresentation /> },
+    ]);
+    await show(host, "/__native/modal/airplay/screen/s1");
+    expect(await screen.findByText("Tilecast Lobby")).toBeVisible();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("button", { name: "Stop AirPlay" })).toBeEnabled();
+    expect(api.airplaySession).toHaveBeenCalledWith("session-a");
+  });
+});
+
+describe("native playlist item and history", () => {
+  const item: PlaylistItem = {
+    id: "i1",
+    assetId: "a1",
+    position: 0,
+    durationMs: 10000,
+    fitMode: "contain",
+    transition: "none",
+    audioEnabled: false,
+    volume: 1,
+    deliveryPolicy: "download",
+    assetName: "Welcome",
+    assetType: "image",
+    assetStatus: "ready",
+    thumbnailUrl: "",
+  };
+  const playlist: Playlist = {
+    id: "p1",
+    name: "Lobby",
+    description: "",
+    revision: 3,
+    createdAt: "2026-01-01T00:00:00Z",
+    updatedAt: "2026-01-01T00:00:00Z",
+    items: [item],
+    itemCount: 1,
+    warnings: [],
+    layoutUsage: [],
+    sourceType: "static",
+  };
+
+  it("edits an item inline and keeps the sheet open during a save", async () => {
+    vi.spyOn(api, "playlist").mockResolvedValue(playlist);
+    let finish!: (value: Playlist) => void;
+    const update = vi.spyOn(api, "updatePlaylistItem").mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const host = installNativeHost("presentation");
+    renderPresentationRoutes([
+      {
+        path: "playlist-item/:id/:itemId",
+        element: <PlaylistItemPresentation />,
+      },
+    ]);
+    await show(host, "/__native/modal/playlist-item/p1/i1");
+    await userEvent.click(
+      await screen.findByRole("switch", { name: "Use Player defaults" }),
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() =>
+      expect(update).toHaveBeenCalledWith(
+        "p1",
+        "i1",
+        expect.objectContaining({ usePlayerDefaults: true }),
+        "csrf",
+      ),
+    );
+    await waitFor(() =>
+      expect(host.ofType("presentation/update").at(-1)).toEqual(
+        expect.objectContaining({ dismissible: false }),
+      ),
+    );
+    host.deliver("presentation/action", {
+      presentationId: "p-1",
+      actionId: "back",
+    });
+    expect(host.ofType("presentation/close")).toHaveLength(0);
+    await act(async () =>
+      finish({ ...playlist, items: [{ ...item, usePlayerDefaults: true }] }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Done" })).toBeEnabled(),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(host.ofType("presentation/close")).toHaveLength(1);
+  });
+
+  it("renders the published revision history with the shared restore action", async () => {
+    vi.spyOn(api, "playlistRevisions").mockResolvedValue({
+      items: [
+        {
+          revision: 2,
+          name: "Lobby",
+          itemCount: 1,
+          sourceType: "static",
+          createdAt: "2026-01-01T00:00:00Z",
+          isCurrent: false,
+          restorable: true,
+          missingReferences: 0,
+        },
+      ],
+      kept: 20,
+    });
+    const restore = vi.spyOn(api, "restorePlaylistRevision").mockResolvedValue({
+      restoredFrom: 2,
+      newRevision: 4,
+      skippedItems: 0,
+    });
+    const host = installNativeHost("presentation");
+    renderPresentationRoutes([
+      { path: "playlist-history/:id", element: <PlaylistHistoryPresentation /> },
+    ]);
+    await show(host, "/__native/modal/playlist-history/p1");
+    expect(await screen.findByText("Revision 2")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Restore" }));
+    await waitFor(() =>
+      expect(restore).toHaveBeenCalledWith("p1", 2, "csrf"),
+    );
+    expect(
+      await screen.findByText("Restored revision 2 as revision 4."),
+    ).toBeVisible();
+    expect(host.ofType("presentation/close")).toHaveLength(0);
   });
 });

@@ -89,15 +89,19 @@ export function DisplayGroupHeader({
           >
             {t("groups.detail.showNow")}
           </Button>
-          <Button type="button" onClick={() =>
-                              openNativeWorkflow(
-                                {
-                                  path: presentationPath("airplay", "group", group.id),
-                                  title: tAirPlay("airplay.title", { name: group.name }),
-                                  size: "full",
-                                },
-                                () => setAirplayOpen(true),
-                              )}>
+          <Button
+            type="button"
+            onClick={() =>
+              openNativeWorkflow(
+                {
+                  path: presentationPath("airplay", "group", group.id),
+                  title: tAirPlay("airplay.title", { name: group.name }),
+                  size: "full",
+                },
+                () => setAirplayOpen(true),
+              )
+            }
+          >
             {t("groups.detail.present")}
           </Button>
           <ActionMenuButton

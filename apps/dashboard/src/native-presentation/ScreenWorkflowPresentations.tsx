@@ -120,7 +120,10 @@ function GroupAirPlayBody({ group }: { group: ScreenGroup }) {
 function ScreenAirPlayPresentation({ id }: { id: string }) {
   const auth = useAuth();
   const presentation = useNativePresentation();
-  const screen = useQuery({ ...screenQueries.detail(id), refetchOnMount: "always" });
+  const screen = useQuery({
+    ...screenQueries.detail(id),
+    refetchOnMount: "always",
+  });
   const reliability = useQuery({
     ...screenQueries.reliability(id),
     refetchInterval: SCREEN_STATUS_REFRESH_MS,

@@ -81,7 +81,10 @@ import { screenRunsBrowserPlayer } from "../screens/commandApplicability";
 import { PendingPairings } from "../pairing/PendingPairings";
 import { useNativePairScreen } from "../pairing/useNativePairScreen";
 import { AirPlayPresentDialog } from "../components/AirPlayPresentDialog";
-import { presentationPath, useOpenNativeWorkflow } from "@/native-presentation/openNativePresentation";
+import {
+  presentationPath,
+  useOpenNativeWorkflow,
+} from "@/native-presentation/openNativePresentation";
 import { ScreenDetailPanel } from "../screens/detail/ScreenDetailPanel";
 import { ScreenPlaybackCard } from "../screens/detail/ScreenPlaybackCard";
 import { ScreenScheduleCard } from "../screens/detail/ScreenScheduleCard";
@@ -3130,8 +3133,14 @@ export function ScreenDetailPage() {
                             onSelect: () =>
                               openNativeWorkflow(
                                 {
-                                  path: presentationPath("airplay", "screen", screen.id),
-                                  title: tAirPlay("airplay.title", { name: screen.name }),
+                                  path: presentationPath(
+                                    "airplay",
+                                    "screen",
+                                    screen.id,
+                                  ),
+                                  title: tAirPlay("airplay.title", {
+                                    name: screen.name,
+                                  }),
                                   size: "full",
                                 },
                                 () => setAirplayOpen(true),
