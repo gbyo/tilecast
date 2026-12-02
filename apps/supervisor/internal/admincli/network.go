@@ -189,7 +189,14 @@ interfaces to list them.`,
 			if err := opts.confirm(cmd, "Remote access to Studio stops. Remote Players lose their connection until remote access is set up again."); err != nil {
 				return err
 			}
-			ctx, cancel := opts.context(cmd.Context())
+			// A pending change may need a full deployment rollback before
+			// the reset can start. Honor an explicit request timeout, but
+			// do not impose the ordinary 30-second default on that wait.
+			ctx, cancel := context.WithCancel(cmd.Context())
+			if cmd.Flags().Changed("timeout") {
+				cancel()
+				ctx, cancel = opts.context(cmd.Context())
+			}
 			job, err := opts.client().ResetNetwork(ctx, address, port)
 			cancel()
 			if err != nil {
