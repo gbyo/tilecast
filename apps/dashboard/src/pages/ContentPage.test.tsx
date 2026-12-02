@@ -171,7 +171,8 @@ describe("content library", () => {
     expect(select).toHaveBeenCalledWith(asset);
     expect(screen.queryByRole("list")).toBeNull();
     rerender(<AssetCollection items={[asset]} view="list" onSelect={select} />);
-    expect(screen.getByRole("list")).toBeInTheDocument();
+    expect(screen.getByRole("group")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Edit Welcome" })).toBeVisible();
   });
 
   it("renders a saved Widget snapshot instead of a live approximation", () => {

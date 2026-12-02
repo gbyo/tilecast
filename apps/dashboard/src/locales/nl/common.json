@@ -31,7 +31,8 @@
     "saving": "Opslaan…",
     "skip": "Overslaan",
     "submit": "Verzenden",
-    "toggleOptions": "Opties in- of uitklappen"
+    "toggleOptions": "Opties in- of uitklappen",
+    "copy": "Kopiëren"
   },
   "status": {
     "loading": "Laden…"

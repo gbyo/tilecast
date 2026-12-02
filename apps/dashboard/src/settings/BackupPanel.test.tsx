@@ -154,8 +154,9 @@ describe("BackupPanel deletion", () => {
       </QueryClientProvider>,
     );
     const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "More" }));
     await user.click(
-      await screen.findByRole("button", {
+      await screen.findByRole("menuitem", {
         name: `Delete ${archive.fileName}`,
       }),
     );

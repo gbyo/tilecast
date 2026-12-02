@@ -20,6 +20,7 @@ import { scheduleQueries } from "../data/schedules";
 import {
   isTimezoneIdentifier,
   normalizeTimezone,
+  timezoneCandidate,
   timezoneLabel,
   timezoneOptions,
 } from "../settings/settingValues";
@@ -46,16 +47,16 @@ export function ScheduleTimezoneField({
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
   const zones = useMemo(() => timezoneOptions(value), [value]);
-  const candidate = normalizeTimezone(search);
+  const candidate = timezoneCandidate(search, zones);
   const options = useMemo(
     () =>
-      isTimezoneIdentifier(candidate) && !zones.includes(candidate)
-        ? [...zones, candidate]
-        : zones,
+      candidate && !zones.includes(candidate) ? [...zones, candidate] : zones,
     [candidate, zones],
   );
-  const filtered = options.filter((zone) =>
-    timezoneLabel(zone).toLowerCase().includes(search.toLowerCase()),
+  const filtered = options.filter(
+    (zone) =>
+      zone === candidate ||
+      timezoneLabel(zone).toLowerCase().includes(search.toLowerCase()),
   );
   const isDefault = Boolean(value) && value === organizationDefault;
   return (
