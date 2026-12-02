@@ -641,6 +641,12 @@ impl<'a, H: UpdateHost> Updater<'a, H> {
     }
 
     async fn restore_previous(&self, transaction: &mut Transaction) -> Result<(), UpdateError> {
+        if let Err(error) = self.layout.desktop_profile() {
+            let _ = self.host.stop(edge_release::desktop::SOCKET_UNIT).await;
+            let _ = self.host.stop(EDGE_RENDERER).await;
+            self.keep_daemon_available().await;
+            return Err(error.into());
+        }
         let _ = self.host.stop(EDGE_WEB).await;
         let _ = self.host.stop(EDGE_RENDERER).await;
         let _ = self.host.stop(EDGE_DAEMON).await;
@@ -660,7 +666,10 @@ impl<'a, H: UpdateHost> Updater<'a, H> {
             return Err(UpdateError::RollbackIncomplete("previous_release_corrupt"));
         };
         let cleanup = self.remove_candidate_units(transaction, &verified).await;
-        install_system_files(&self.layout, &verified)?;
+        if let Err(error) = install_system_files(&self.layout, &verified) {
+            self.keep_daemon_available().await;
+            return Err(error.into());
+        }
         self.crash(CrashPoint::AfterRollbackSystemFiles)?;
         switch_current(&self.layout, &transaction.previous.version_name)?;
         tracing::info!(component = "update", event = "current_switched", version = %transaction.previous.version_name);
@@ -687,6 +696,13 @@ impl<'a, H: UpdateHost> Updater<'a, H> {
             return Err(UpdateError::RollbackIncomplete("rollback_cleanup_pending"));
         }
         Ok(())
+    }
+
+    // An invalid profile must not authorize either renderer profile. Keep
+    // the current daemon and isolated website helper available for recovery.
+    async fn keep_daemon_available(&self) {
+        let _ = self.host.start(EDGE_DAEMON).await;
+        let _ = self.host.start(EDGE_WEB).await;
     }
 
     async fn remove_candidate_units(

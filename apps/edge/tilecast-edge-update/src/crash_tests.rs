@@ -482,6 +482,23 @@ async fn a_previous_release_that_refuses_the_newer_schema_is_reported_and_not_re
 }
 
 #[tokio::test]
+async fn missing_desktop_profile_keeps_daemon_running_until_rollback_can_resume() {
+    let world = World::new();
+    world.staged("0.2.0").await;
+    let updater = world.updater(None);
+    updater.activate("0.2.0").await.unwrap();
+    let socket = world.layout.unit_dir.join(edge_release::desktop::SOCKET_UNIT);
+    std::fs::write(&socket, "[Socket]\n").unwrap();
+    world.host.advance(TIMING.provisional);
+    assert!(updater.guard().await.is_err());
+    assert_eq!(world.store.load().unwrap().unwrap().phase, Phase::RollbackIntent);
+    assert!(world.host.is_active(EDGE_DAEMON) && world.host.is_active(EDGE_WEB));
+    assert!(!world.host.is_active(EDGE_RENDERER));
+    std::fs::remove_file(socket).unwrap();
+    assert_eq!(updater.guard().await.unwrap().unwrap().phase, Phase::RolledBack);
+}
+
+#[tokio::test]
 async fn a_corrupt_previous_release_keeps_the_screen_running_and_the_rollback_open() {
     let world = World::new();
     world.staged("0.2.0").await;
