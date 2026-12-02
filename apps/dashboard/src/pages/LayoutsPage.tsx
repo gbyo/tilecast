@@ -936,7 +936,7 @@ export function LayoutsPage() {
                     type="button"
                     disabled={createFieldsDisabled}
                     variant={preset === index ? "default" : "outline"}
-                    className="h-auto items-center gap-3 p-3 text-left"
+                    className="h-auto min-w-0 items-center justify-start gap-3 p-3 text-start whitespace-normal"
                     aria-pressed={preset === index}
                     key={item.labelKey}
                     onClick={() => setPreset(index)}
@@ -949,7 +949,7 @@ export function LayoutsPage() {
                           : "h-10 w-6 shrink-0 rounded-sm border-2 border-current"
                       }
                     />
-                    <span className="grid gap-0.5">
+                    <span className="grid min-w-0 gap-0.5 wrap-anywhere">
                       <strong className="text-sm">{t(item.labelKey)}</strong>
                       <small className="text-xs font-normal opacity-80">
                         {item.width} × {item.height}
@@ -968,12 +968,12 @@ export function LayoutsPage() {
                   type="button"
                   disabled={createFieldsDisabled}
                   variant={template === "blank" ? "default" : "outline"}
-                  className="h-auto items-center gap-3 p-3 text-left"
+                  className="h-auto min-w-0 items-center justify-start gap-3 p-3 text-start whitespace-normal"
                   aria-pressed={template === "blank"}
                   onClick={() => setTemplate("blank")}
                 >
                   <LayoutTemplate size={20} aria-hidden="true" />
-                  <span className="grid gap-0.5">
+                  <span className="grid min-w-0 gap-0.5 wrap-anywhere">
                     <strong className="text-sm">
                       {t("library.templateBlank")}
                     </strong>
@@ -986,12 +986,12 @@ export function LayoutsPage() {
                   type="button"
                   disabled={createFieldsDisabled}
                   variant={template === "announcement" ? "default" : "outline"}
-                  className="h-auto items-center gap-3 p-3 text-left"
+                  className="h-auto min-w-0 items-center justify-start gap-3 p-3 text-start whitespace-normal"
                   aria-pressed={template === "announcement"}
                   onClick={() => setTemplate("announcement")}
                 >
                   <SquarePen size={20} aria-hidden="true" />
-                  <span className="grid gap-0.5">
+                  <span className="grid min-w-0 gap-0.5 wrap-anywhere">
                     <strong className="text-sm">
                       {t("library.templateAnnouncement")}
                     </strong>
