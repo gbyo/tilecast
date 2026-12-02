@@ -127,6 +127,10 @@ jobs:
         run: |
           docker run --rm --privileged -v "$PWD:/src" -v "$RUNNER_TEMP/edge-target:/target" \
             tilecast-edge-dev /src/apps/edge/renderer-wpe/ci/run-e2e.sh external-plugin-production
+      - name: Wayland desktop connector and renderer
+        run: |
+          docker run --rm --privileged -v "$PWD:/src:ro" -v "$RUNNER_TEMP/edge-target:/target" \
+            tilecast-edge-dev bash /src/apps/edge/renderer-wpe/ci/run-wayland-transport.sh
       - name: Session bridge against PipeWire and WirePlumber
         # Independent of the renderer scenarios: it runs even when they failed.
         if: ${{ !cancelled() }}

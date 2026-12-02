@@ -82,6 +82,47 @@ or microphone access.
 [systemd user targets](https://www.freedesktop.org/software/systemd/man/latest/systemd.special.html#graphical-session.target),
 [libwayland client API](https://wayland.freedesktop.org/docs/html/apb.html)
 
+### Descriptor endpoint
+
+The system manager owns a Unix sequenced-packet listener at
+`/run/tilecast-edge-desktop/wayland.sock` and passes it to the renderer
+as one named socket activation descriptor. The connector runs with the
+configured desktop UID. It connects to that listener and checks the
+listener's root peer credentials before sending anything. The renderer
+accepts a fixed version marker and one descriptor from the configured UID.
+The delivered descriptor must be a connected Unix stream whose peer UID
+matches the desktop UID and whose socket address is a Wayland socket
+under that user's standard runtime directory. No process receives a
+desktop path from the other endpoint.
+
+The renderer checks logind for one local graphical session for the UID
+and verifies that it is an active, unlocked Wayland session on the
+configured seat. If the selected account owns more than one graphical
+session, shared runtime-directory ownership makes the Wayland socket
+ambiguous. Reject that condition. Keep the control connection open only
+for the life of the handoff. Connector exit or a change to the validated
+session ends the renderer generation. The system manager can then
+supervise a fresh connection. The connector retries an unavailable renderer
+or compositor without requesting any system operation.
+
+This fixed binary endpoint is separate from the Edge JSON IPC. Its only
+packet is the five-byte marker `TCEW\x01` with one `SCM_RIGHTS` descriptor.
+There is no reply body. Receipt marks the descriptor close-on-exec before
+validation. Supply it to libwayland in process, clear the environment entry
+after display construction, and retain close-on-exec on the control channel.
+
+The release build includes the connector in the signed file manifest. Run
+the renderer and connector test with
+`apps/edge/renderer-wpe/ci/run-wayland-transport.sh` in the Edge CI
+container. Weston runs as a different UID from the renderer. A fixture
+provides logind session transitions on a private D-Bus. The test exercises
+descriptor and peer rejection, ambiguous sessions, fullscreen requests,
+locking, logout, and recovery through a new handoff. It checks that the
+renderer retains the compositor descriptor and that its WebKit processes
+run under bubblewrap without the descriptor or `WAYLAND_SOCKET`.
+Packaged session activation and physical qualification have separate
+acceptance gates.
+
 ## Readiness, settlement, and Activity
 
 The Linux host reports separate daemon health, session availability, and
