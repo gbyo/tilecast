@@ -423,6 +423,16 @@ describe("Fleet filters", () => {
       await screen.findByRole("option", { name: "Other Players" }),
     );
     expect(rowNames(items)).toEqual(["Cafeteria"]);
+    await user.click(
+      within(dialog).getByRole("combobox", { name: "Platform" }),
+    );
+    await user.click(await screen.findByRole("option", { name: "Linux" }));
+    expect(rowNames(items).sort()).toEqual(
+      ["Cafeteria", "Hall", legacy.name].sort(),
+    );
+    expect(window.localStorage.getItem("tilecast.screens.platform")).toBe(
+      "linux",
+    );
   });
 
   it("filters by Display Group with the Combobox", async () => {
