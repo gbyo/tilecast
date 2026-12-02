@@ -40,7 +40,7 @@ Tilecast has no dedicated feature or automated test for this setup. Try it with 
 | Studio                | Open it at the HTTPS hostname, from inside or outside the site. The sign-in cookie is marked secure, so browsers don't keep it from a plain-HTTP address. Studio itself needs the Internet; only the Players are protected. |
 | LAN discovery         | If you enable mDNS, the server advertises `TILECAST_PUBLIC_URL`, which is the tunnel hostname. A Player that picks it from the list uses that hostname. Keep discovery off and type the local address.                      |
 | Linux installer       | The install script writes `TILECAST_PUBLIC_URL` into the Player, whichever address you download it from. See the next section.                                                                                              |
-| Pairing approval link | The QR code on a Player opens the approval page on `TILECAST_PUBLIC_URL`. A person who scans it needs Internet access. Anyone can instead enter the code in **Screens** > **Fleet** > **Pair screen**.                      |
+| Pairing approval link | The QR code on a Player opens the approval page on `TILECAST_PUBLIC_URL`. A person who scans it needs Internet access. Anyone can instead enter the code in **Screens** > **Fleet** > **Add screen**.                       |
 | Remote Players        | Players at other sites use the HTTPS hostname, as described in the [Cloudflare Tunnel guide](../cloudflare-tunnel/).                                                                                                        |
 
 ## Point a Linux Player at the local address

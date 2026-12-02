@@ -246,6 +246,7 @@ export function ScheduleTargetsSection({
       </Field>
       {selected.length > 0 ? (
         <ItemGroup
+          role="list"
           className="gap-2"
           aria-label={t("targets.selectedLabel", { count: selected.length })}
         >

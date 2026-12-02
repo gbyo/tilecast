@@ -43,6 +43,8 @@ public final class PresentationCoordinator {
     @ObservationIgnored private(set) var pagesBuilt = 0
     @ObservationIgnored private weak var mainBridge: StudioBridge?
     @ObservationIgnored private var isClosed = false
+    @ObservationIgnored var onPageCreated: (@MainActor (StudioBridge) -> Void)?
+    @ObservationIgnored var onPresentationEnded: (@MainActor (_ reportPartial: Bool) -> Void)?
 
     /// Where a presentation page's alerts show.
     @ObservationIgnored public let alerts: NativeAlertCenter
@@ -96,6 +98,7 @@ public final class PresentationCoordinator {
             self.handle(event, from: page)
         }
         self.page = page
+        onPageCreated?(page.bridge)
         page.start()
         return page
     }
@@ -177,8 +180,11 @@ public final class PresentationCoordinator {
 
     /// The user chose a header action. The id is Studio's own.
     public func perform(actionID: String) {
-        guard let presentation, let page, page.phase == .ready, contentState == .ready else { return }
+        guard let presentation, let page, page.phase == .ready, contentState == .ready,
+              presentation.header.permitsAction(actionID) else { return }
         Task {
+            guard self.presentation?.id == presentation.id,
+                  self.presentation?.header.permitsAction(actionID) == true else { return }
             await page.bridge.send(NativeBridgeProtocol.presentationAction(presentationID: presentation.id, actionID: actionID))
         }
     }
@@ -195,6 +201,7 @@ public final class PresentationCoordinator {
         // contentState stays until the next open resets it, so the sheet
         // does not change its content while it animates away.
         presentation = nil
+        onPresentationEnded?(true)
         pendingEvents.removeAll()
         // The presentation had its own query cache, so whatever it saved is
         // stale in the main page until Studio refetches. This is generic: the
@@ -204,6 +211,7 @@ public final class PresentationCoordinator {
         alerts.withdraw(context: .presentation)
         // So does its scan: a result must never reach a newer presentation.
         scanners.withdraw(context: .presentation)
+        page?.bridge.onFileExportInvalidated?()
         guard let page else { return }
         if page.phase == .ready {
             // Transient work in the page, such as a stream lease, ends now.
@@ -248,6 +256,7 @@ public final class PresentationCoordinator {
     }
 
     private func discardPage() {
+        onPresentationEnded?(false)
         page?.close()
         page = nil
     }

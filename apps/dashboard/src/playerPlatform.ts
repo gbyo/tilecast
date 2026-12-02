@@ -27,6 +27,7 @@ export const normalizePlayerFamily = (
     : undefined;
 
 type ScreensT = TFunction<"screens", undefined>;
+type ReportedPlayer = { platform: string; playerFamily?: string };
 
 export function platformLabel(value: string, t: ScreensT): string {
   const normalized = value.toLowerCase();
@@ -45,18 +46,70 @@ export function platformLabel(value: string, t: ScreensT): string {
  * the reported Player family. Linux screens that predate Player-family
  * reporting are legacy Electron by definition.
  */
-export function screenPlayerLabel(
-  screen: { platform: string; playerFamily?: string },
-  t: ScreensT,
-): string {
-  if (screen.playerFamily === "edge") return t("platform.edge");
-  if (screen.playerFamily === "electron-linux")
-    return t("platform.legacyLinux");
-  if (screen.playerFamily === "windows") return t("platform.windows");
+export function screenPlayerLabel(screen: ReportedPlayer, t: ScreensT): string {
+  const bucket = screenFleetPlatform(screen);
+  if (bucket === "other") {
+    return screen.playerFamily || platformLabel(screen.platform, t);
+  }
+  return fleetPlatformLabel(bucket, t);
+}
 
-  const normalized = screen.platform.toLowerCase();
-  if (normalized === "linux") return t("platform.legacyLinux");
-  return platformLabel(screen.platform, t);
+type FleetPlatform =
+  | "edge"
+  | "electron-linux"
+  | "windows"
+  | "browser"
+  | "android-tv"
+  | "fire-tv"
+  | "google-tv"
+  | "other";
+
+export function screenFleetPlatform(screen: ReportedPlayer): FleetPlatform {
+  const platform = screen.platform.toLowerCase();
+  switch (screen.playerFamily) {
+    case "edge":
+    case "electron-linux":
+    case "windows":
+    case "browser":
+      return screen.playerFamily;
+    case undefined:
+    case "":
+      if (platform === "linux") return "electron-linux";
+      if (platform === "windows" || platform === "browser") return platform;
+      if (!/android|fire|google/.test(platform)) return "other";
+      break;
+    case "android":
+      break;
+    default:
+      return "other";
+  }
+  if (platform.includes("fire")) return "fire-tv";
+  if (platform.includes("google")) return "google-tv";
+  return "android-tv";
+}
+
+export function fleetPlatformLabel(value: string, t: ScreensT): string {
+  if (value === "edge") return t("platform.edge");
+  if (value === "electron-linux") return t("platform.legacyLinux");
+  if (value === "other") return t("platform.other");
+  return platformLabel(value, t);
+}
+
+export function screenMatchesFleetPlatform(
+  value: string,
+  screen: ReportedPlayer,
+): boolean {
+  if (!value) return true;
+  const platform = screen.platform.toLowerCase();
+  const bucket = screenFleetPlatform(screen);
+  // Older saved preferences used OS platform, including one Linux option.
+  if (value === "linux") return platform === "linux";
+  if (value === "android")
+    return ["android-tv", "fire-tv", "google-tv"].includes(bucket);
+  return (
+    value === bucket ||
+    (bucket === "other" && !screen.playerFamily && value === platform)
+  );
 }
 
 // Screens report a specific platform string ("fire-tv", "android-tv",
@@ -94,17 +147,14 @@ const tabOfFamily = (family?: string): UpdateFamilyTab | undefined =>
           ? "android"
           : undefined;
 
-export const screenUpdateTab = (screen: {
-  platform: string;
-  playerFamily?: string;
-}): UpdateFamilyTab | undefined => {
+export const screenUpdateTab = (
+  screen: ReportedPlayer,
+): UpdateFamilyTab | undefined => {
   if (screen.platform === "browser" || screen.playerFamily === "browser")
     return undefined;
+  if (screen.playerFamily) return tabOfFamily(screen.playerFamily);
   const family = screenPlatformFamily(screen.platform);
-  return (
-    tabOfFamily(screen.playerFamily) ??
-    (family === "browser" ? undefined : family)
-  );
+  return family === "browser" ? undefined : family;
 };
 
 export const releaseUpdateTab = (release: {

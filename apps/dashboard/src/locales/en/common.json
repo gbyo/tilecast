@@ -31,7 +31,8 @@
     "saving": "Saving…",
     "skip": "Skip",
     "submit": "Submit",
-    "toggleOptions": "Toggle options"
+    "toggleOptions": "Toggle options",
+    "copy": "Copy"
   },
   "status": {
     "loading": "Loading…"

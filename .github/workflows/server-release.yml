@@ -91,8 +91,8 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       # A version tag is immutable. A run resumes from the digest an earlier
-      # run recorded; failing that, from a tag an interrupted run published
-      # for this very commit. A tag from any other commit is never reused.
+      # run recorded; failing that, from a tag whose existing attestation
+      # must verify before the digest can be reused.
       - name: Resolve an image that is already published
         id: existing
         env:
@@ -110,7 +110,13 @@ jobs:
             docker buildx imagetools inspect "$image@$RECORDED_DIGEST" >/dev/null
             digest="$RECORDED_DIGEST"
             echo "Resuming with the recorded image $digest."
-          elif raw="$(docker buildx imagetools inspect --raw "$image:$RELEASE_VERSION" 2>/dev/null)"; then
+          elif manifest="$(docker buildx imagetools inspect "$image:$RELEASE_VERSION" --format '{{json .Manifest}}' 2>/dev/null)"; then
+            digest="$(printf '%s' "$manifest" | jq -er .digest)"
+            if ! [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+              echo "The version tag has an invalid digest." >&2
+              exit 1
+            fi
+            raw="$(docker buildx imagetools inspect --raw "$image@$digest")"
             revision="$(printf '%s' "$raw" | jq -r '.annotations["org.opencontainers.image.revision"] // ""')"
             published="$(printf '%s' "$raw" | jq -r '.annotations["org.opencontainers.image.version"] // ""')"
             if [ "$revision" != "$GITHUB_SHA" ] || [ "$published" != "$RELEASE_VERSION" ]; then
@@ -118,8 +124,7 @@ jobs:
               echo "A version tag is immutable. Delete that package version or choose a new version." >&2
               exit 1
             fi
-            digest="$(docker buildx imagetools inspect "$image:$RELEASE_VERSION" --format '{{json .Manifest}}' | jq -er .digest)"
-            echo "Adopting the image an interrupted run published for this commit: $digest."
+            echo "Found an existing image to verify: $digest."
           fi
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
 
@@ -148,6 +153,7 @@ jobs:
 
       # Stage 1: publish only the immutable versioned tag. No alias moves.
       - name: Build and publish the versioned image once
+        id: build
         if: steps.existing.outputs.digest == ''
         uses: docker/build-push-action@v7
         with:
@@ -167,58 +173,44 @@ jobs:
           provenance: mode=max
           sbom: true
 
-      # Stage 2: resolve and verify the published digest. The digest becomes a
-      # step output so promotion consumes exactly what was verified.
-      - name: Verify the published versioned image
-        id: verify
+      # Stage 2: compare the version tag to the immutable digest reported
+      # by this build or selected for resume.
+      - name: Check the published versioned image digest
+        id: published
         env:
           RELEASE_VERSION: ${{ inputs.version }}
           EXISTING_DIGEST: ${{ steps.existing.outputs.digest }}
+          BUILT_DIGEST: ${{ steps.build.outputs.digest }}
         run: |
           set -euo pipefail
           image="$REGISTRY/$IMAGE_NAME"
           manifest="$(docker buildx imagetools inspect "$image:$RELEASE_VERSION" --format '{{json .Manifest}}')"
           test -n "$manifest"
-          digest="$(printf '%s' "$manifest" | jq -er .digest)"
-          if ! [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
-            echo "Verified digest has an unexpected shape: ${digest:-<empty>}." >&2
-            exit 1
-          fi
-          if [ -n "$EXISTING_DIGEST" ] && [ "$digest" != "$EXISTING_DIGEST" ]; then
-            echo "The version tag names $digest, not the recorded $EXISTING_DIGEST." >&2
-            exit 1
-          fi
-          echo "digest=$digest" >> "$GITHUB_OUTPUT"
-          echo "Versioned image verified at $digest."
+          PUBLISHED_DIGEST="$(printf '%s' "$manifest" | jq -er .digest)" \
+            bash scripts/release/server-attestation.sh check
 
       # Tilecast Managed verifies this attestation (sigstore-go, through the
       # OCI referrers of the digest) before it installs the image: the
       # certificate must name this workflow on main, called by release.yml.
-      # A recorded digest must already have its attestation. A tag from an
-      # interrupted build may need its first attestation, but a verification
-      # or registry failure is not permission to sign it again.
-      - name: Check for existing build provenance
-        id: provenance
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ steps.verify.outputs.digest }}
-          RECORDED_DIGEST: ${{ inputs.existing_digest }}
-          EXISTING_DIGEST: ${{ steps.existing.outputs.digest }}
-        run: bash scripts/release/server-attestation.sh check
-
+      # Sign only the digest produced by the build in this job. A resume
+      # goes straight to verification.
       - name: Attest the published image
-        if: steps.provenance.outputs.sign == 'true'
+        if: steps.build.outcome == 'success'
         uses: actions/attest-build-provenance@v4
         with:
           subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          subject-digest: ${{ steps.verify.outputs.digest }}
+          subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
 
       - name: Verify the published build provenance
+        id: verify
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ steps.verify.outputs.digest }}
-        run: bash scripts/release/server-attestation.sh verify
+          IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ steps.published.outputs.digest }}
+        run: |
+          set -euo pipefail
+          bash scripts/release/server-attestation.sh verify
+          echo "digest=${IMAGE##*@}" >> "$GITHUB_OUTPUT"
 
   promote:
     if: inputs.stage == 'promote'

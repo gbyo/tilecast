@@ -34,9 +34,9 @@ export function normalizeScreen(
     source.nowPlayingType === "presentation"
       ? source.nowPlayingType
       : undefined;
-  // The server stores "" for an unknown player family; Studio models that
-  // as absent, matching how the update tabs fall back to the platform.
-  const family = (source as { playerFamily?: unknown }).playerFamily;
+  // Older players may omit the family. Keep explicit future values so the
+  // UI can distinguish them from a player that predates family reporting.
+  const family = source.playerFamily;
   // The status set is extensible on the wire. Studio shows a status it does
   // not know as offline rather than inventing a state the Server did not name.
   const status = (SCREEN_STATUSES as readonly string[]).includes(source.status)
@@ -46,14 +46,7 @@ export function normalizeScreen(
     ...source,
     status,
     nowPlayingType,
-    playerFamily:
-      family === "android" ||
-      family === "electron-linux" ||
-      family === "edge" ||
-      family === "browser" ||
-      family === "windows"
-        ? family
-        : undefined,
+    playerFamily: typeof family === "string" && family ? family : undefined,
     deviceManufacturer:
       typeof source.deviceManufacturer === "string"
         ? source.deviceManufacturer

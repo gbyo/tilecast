@@ -68,5 +68,10 @@ describe("DrawerIndentShell", () => {
     expect(
       document.body.querySelector('[data-slot="drawer-popup"]'),
     ).not.toHaveAttribute("data-indent");
+    expect(
+      document.body.querySelector('[data-slot="drawer-content"]'),
+    ).toHaveClass(
+      "group-data-[swipe-direction=down]/drawer-popup:pb-[env(safe-area-inset-bottom,0px)]",
+    );
   });
 });

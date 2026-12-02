@@ -286,14 +286,22 @@ A fresh installation does not let the first visitor become its Owner.
    hash in constant time before it hashes the password. Ten wrong codes in
    15 minutes close setup for the rest of the window. The login rate limit
    also applies. The setup transaction (advisory lock, then the user count)
-   makes the code single use.
+   makes the code single use. After setup is complete, the Server returns
+   `409 setup_complete` even if the submitted code is missing or invalid.
 5. `GET /api/v1/auth/status` reports `setupCodeRequired: true` while setup
    is required. Studio then asks for the code first and never shows it on
    the review step.
 6. `tilecast-admin setup-code` replaces the code in a maintenance job and
    recreates the Server through the `org.tilecast.setup-code-issued`
    label, because Compose does not compare secret content. It refuses when
-   the Server reports that setup is complete.
+   the Server reports that setup is complete. If the rotation job fails,
+   the command still prints the issued code and reports whether Docker
+   started the Server with it or activation is unconfirmed.
+
+When an earlier Managed deployment has no `setup_code` file, the
+Supervisor creates a hash document without printing the code. The existing
+secrets stay the same. If setup is still open, run
+`sudo tilecast-admin setup-code` to get a usable code.
 
 The plaintext code is never written to the state file, a job, the journal,
 or a URL. Tilecast Container does not set the file and keeps the open

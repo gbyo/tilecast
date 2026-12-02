@@ -1,8 +1,12 @@
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { X } from "lucide-react";
+import { Button } from "../../components/ui/button";
 import { usePhoneLayout } from "../../hooks/use-phone-layout";
 import {
   Drawer,
   DrawerContent,
+  DrawerClose,
   DrawerDescription,
   DrawerHeader,
   DrawerTitle,
@@ -34,15 +38,28 @@ export function ScreenDetailPanel({
   children: ReactNode;
 }) {
   const phone = usePhoneLayout();
+  const { t } = useTranslation("common");
   const header = !phone ? (
     <SheetHeader className="border-b border-border">
       <SheetTitle>{title}</SheetTitle>
       <SheetDescription>{description}</SheetDescription>
     </SheetHeader>
   ) : (
-    <DrawerHeader className="text-left">
+    <DrawerHeader className="relative pe-16 text-start">
       <DrawerTitle>{title}</DrawerTitle>
       <DrawerDescription>{description}</DrawerDescription>
+      <DrawerClose
+        render={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="absolute end-4 top-4"
+            aria-label={t("actions.close")}
+          />
+        }
+      >
+        <X aria-hidden="true" />
+      </DrawerClose>
     </DrawerHeader>
   );
   const body = (
