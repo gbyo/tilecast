@@ -1,0 +1,16 @@
+---
+name: tilecast-cross-platform
+description: Plan or implement a Tilecast Player feature or shared behavior across Edge, Android, Windows, macOS, Browser Player and legacy Linux without duplicating platform policy.
+---
+
+# Work across Player hosts
+
+Read [Player Core](../../../docs/player-core.md), [Player Core readiness](../../../docs/player-core-readiness.md), [Presentation Model](../../../docs/presentation-model.md), [Player Runtime](../../../docs/player-runtime.md), and [Player contracts](../../../docs/player-contracts.md) for the changed layer.
+
+1. Map the requested behavior to its owner: Server authority, pure Presentation Model, shared Runtime, native Core, supporting shared crates, or host integration. Keep platform I/O and credentials in host adapters. Browser Player has its separate session contract; iOS is a Studio host, not a signage Player.
+2. Trace inputs, outputs, capability negotiation, version gates, generated schemas, and fixtures. For assignment, takeover, presentation, or display-control interactions, read [cross-feature behavior](../../../docs/feature-integration.md). Do not add Edge framing or OS-specific dependencies to shared crates; use the existing traits and narrow platform seams.
+3. Read the affected host contract: [Edge](../../../docs/tilecast-edge.md) and [Edge agent guide](../../../apps/edge/AGENTS.md), [Android](../../../docs/android-development.md), [Windows](../../../docs/tilecast-windows.md), [macOS](../../../docs/tilecast-macos.md), or [Browser Player](../../../docs/browser-player.md). Preserve legacy Linux compatibility and migration where applicable.
+4. Implement once at the natural owner and adapt only the host-specific behavior. Avoid branches on platform names where a negotiated capability or typed service should decide. Keep old Server/new Player and new Server/old Player combinations working as specified.
+5. Update the single fixture corpus and each applicable consumer; regenerate Player contracts with `npm run player-contracts:generate` when source contracts change. Run `npm run player-contracts:check`, `python3 scripts/ci/check-player-architecture.py`, and selected conformance and host tests.
+
+Provide a per-host matrix of implemented, tested, unsupported, and not qualified behavior. A compiling adapter or simulated fixture is not physical-device qualification.
