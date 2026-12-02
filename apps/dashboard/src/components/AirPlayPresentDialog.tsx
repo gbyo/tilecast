@@ -579,7 +579,9 @@ function AirPlaySetupContent({
       </div>
       {createError && (
         <Alert variant="destructive">
-          <AlertDescription>{airplayCreateError(createError, t)}</AlertDescription>
+          <AlertDescription>
+            {airplayCreateError(createError, t)}
+          </AlertDescription>
         </Alert>
       )}
       <DialogFooter className="border-t border-border pt-4">
@@ -695,10 +697,7 @@ function AirPlaySessionContent({
               state: screen.state.replaceAll("_", " "),
               wifi: screen.presentationNetworkState
                 ? t("airplay.screenWifi", {
-                    state: screen.presentationNetworkState.replaceAll(
-                      "_",
-                      " ",
-                    ),
+                    state: screen.presentationNetworkState.replaceAll("_", " "),
                   })
                 : "",
             })}
