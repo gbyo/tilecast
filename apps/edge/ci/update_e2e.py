@@ -300,17 +300,21 @@ def assert_guard_disarmed(context):
     assert timer == "inactive", f"{context}: guard timer {timer}"
 
 
-def helper_request(request, user=None):
-    """Sends one request on the helper socket from a transient unit that is
-    not tilecast-edge.service, as the renderer or another root process would."""
-    code = ("import socket,sys; s=socket.socket(socket.AF_UNIX); s.connect(sys.argv[1]); "
-            "s.sendall(sys.argv[2].encode()+b'\\n'); print(s.makefile().readline().strip())")
+def helper_refusal(user=None):
+    """Read the rejection from a transient unit outside tilecast-edge.service.
+
+    Peer policy runs before request parsing. Writing a request can race the
+    helper closing the rejected connection and lose the refusal.
+    """
+    code = ("import socket,sys; s=socket.socket(socket.AF_UNIX); s.settimeout(10); "
+            "s.connect(sys.argv[1]); print(s.makefile().readline().strip())")
     argv = ["systemd-run", "--wait", "--pipe", "--quiet", "--collect"]
     if user:
         argv += [f"--uid={user}"]
-    result = subprocess.run(argv + ["/usr/bin/python3", "-c", code, SOCKET, json.dumps(request)],
+    result = subprocess.run(argv + ["/usr/bin/python3", "-c", code, SOCKET],
                             capture_output=True, text=True, timeout=60)
-    return json.loads(result.stdout.strip() or "{}")
+    assert result.returncode == 0, f"helper refusal probe failed: {result.stderr}"
+    return json.loads(result.stdout.strip())
 
 
 def assert_helper_boundary(context):
@@ -320,7 +324,7 @@ def assert_helper_boundary(context):
     assert (uid, gid, mode) == (0, os.stat("/var/lib/tilecast-edge").st_gid, "0o660"), (uid, gid, mode)
     assert mode_of(os.path.dirname(SOCKET))[2] == "0o755"
     for user in ("tilecast", None):
-        answer = helper_request({"op": "status"}, user)
+        answer = helper_refusal(user)
         assert answer == {"ok": False, "code": "peer_not_allowed"}, f"{context}: {user or 'root'}: {answer}"
     socket_props = show("tilecast-edge-update.socket", "ActiveState", "UnitFileState")
     assert socket_props == {"ActiveState": "active", "UnitFileState": "enabled"}, socket_props

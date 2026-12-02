@@ -1171,7 +1171,7 @@
     "loading": "Chargement des sauvegardes…",
     "loadError": "Les sauvegardes n'ont pas pu être chargées.",
     "title": "Sauvegardes d'installation",
-    "description": "Les sauvegardes complètes incluent la base de données, les fichiers multimédias, les vignettes, les variantes et les mises à jour du lecteur en cache.",
+    "description": "Les sauvegardes ordinaires incluent la base de données, les fichiers multimédias, les vignettes et les variantes, mais pas les fichiers de mise à jour du lecteur. Les versions du fournisseur peuvent être téléchargées à nouveau. Avant la restauration, conservez le fichier original du lecteur, le manifeste et la signature des versions importées directement : vous devrez les réimporter s’ils manquent. Les sauvegardes avant restauration conservent aussi les imports directs vérifiés.",
     "queuing": "Faire la queue…",
     "create": "Créer une sauvegarde",
     "lastSuccessful": "Dernière sauvegarde réussie :",
@@ -2101,5 +2101,120 @@
       "loadingFont": "Chargement de la police…"
     },
     "files_many": "Fichiers {{count}}"
+  },
+  "mosaic": {
+    "title": "Mosaic",
+    "summary": "Mosaic est le système de rapports d'utilisation et de fiabilité de Tilecast. Lorsqu'il est activé, ce serveur envoie un rapport par jour contenant des statistiques limitées au projet Tilecast.",
+    "loading": "Chargement de l'état de Mosaic…",
+    "loadError": "Impossible de charger l'état de Mosaic. {{error}}",
+    "privacyLink": "Comment Mosaic traite les données",
+    "categories": {
+      "legend": "Informations à partager",
+      "requiresInstallation": "Nécessite les statistiques d'installation.",
+      "installation": {
+        "title": "Statistiques d'installation",
+        "description": "Versions logicielles, nombre d'écrans et plateformes."
+      },
+      "reliability": {
+        "title": "Fiabilité et performances",
+        "description": "Stabilité de la lecture, compatibilité matérielle et résultats des mises à jour."
+      },
+      "features": {
+        "title": "Utilisation des fonctionnalités",
+        "description": "Nombres agrégés de widgets, d'extensions et d'autres fonctionnalités."
+      }
+    },
+    "preview": {
+      "toggle": "Afficher le rapport qui serait envoyé",
+      "nothing": "Aucune catégorie n'est sélectionnée : rien ne serait envoyé.",
+      "error": "Impossible de générer l'aperçu. {{error}}",
+      "loading": "Génération de l'aperçu…",
+      "summary": "{{size}}, envoyé à {{destination}}. Il s'agit du rapport exact, produit par le code qui l'envoie.",
+      "label": "Aperçu du rapport Mosaic"
+    },
+    "dialog": {
+      "title": "Aidez à améliorer Tilecast",
+      "description": "Mosaic partage des statistiques d'installation limitées avec le projet Tilecast pour nous aider à améliorer la fiabilité, la prise en charge du matériel et les prochaines versions.",
+      "privacy": "Votre contenu, vos identifiants, les noms de vos écrans et vos informations personnelles ne sont jamais inclus.",
+      "decline": "Ne pas partager",
+      "continue": "Partager les données sélectionnées",
+      "savedSharing": "Préférences Mosaic enregistrées.",
+      "savedDeclined": "Mosaic est désactivé. Rien ne sera partagé.",
+      "conflict": "Un autre administrateur a déjà enregistré les préférences Mosaic. Son choix est affiché.",
+      "saveFailed": "Les préférences n'ont pas été enregistrées. {{error}}"
+    },
+    "state": {
+      "enabled": "Partage activé",
+      "declined": "Partage désactivé",
+      "pending": "Aucun choix",
+      "disabled": "Désactivé par le déploiement"
+    },
+    "availability": {
+      "disabledTitle": "Désactivé par la politique de déploiement",
+      "disabledBody": "TILECAST_MOSAIC_DISABLED est défini sur ce serveur. Mosaic n'envoie rien et ces réglages ne peuvent pas le modifier.",
+      "developmentTitle": "Cette version n'envoie pas de rapports",
+      "developmentBody": "Les versions de développement ne contactent jamais le collecteur Mosaic. Votre choix est enregistré et s'applique aux versions publiées.",
+      "demoTitle": "Le mode démo n'envoie pas de rapports",
+      "demoBody": "Les installations de démonstration ne contactent jamais le collecteur Mosaic."
+    },
+    "pending": {
+      "title": "Mosaic attend un choix",
+      "body": "Rien n'est partagé tant qu'un administrateur n'a pas choisi. Vous pouvez décider maintenant ou plus tard.",
+      "action": "Examiner et choisir"
+    },
+    "review": {
+      "title": "Mosaic a changé",
+      "body": "Les nouveaux rapports peuvent contenir des informations que vous n'avez pas examinées. Elles ne sont envoyées qu'après votre examen.",
+      "action": "Examiner les changements"
+    },
+    "actions": {
+      "save": "Enregistrer les préférences Mosaic",
+      "discard": "Annuler les modifications",
+      "saved": "Préférences Mosaic enregistrées.",
+      "failed": "La requête n'a pas abouti. {{error}}",
+      "reportSent": "Rapport envoyé.",
+      "sendNow": "Envoyer un rapport maintenant",
+      "sendLater": "Vous pourrez envoyer un autre rapport après {{time}}.",
+      "disable": "Désactiver les rapports",
+      "disableConfirmTitle": "Désactiver Mosaic ?",
+      "disableConfirmBody": "Ce serveur cesse d'envoyer des rapports. Les rapports déjà envoyés sont supprimés du collecteur après 30 jours, ou immédiatement si vous supprimez aussi les données envoyées."
+    },
+    "details": {
+      "frequency": "Fréquence",
+      "daily": "Environ une fois par jour",
+      "everyHours": "Environ toutes les {{hours}} heures",
+      "status": "Dernier résultat",
+      "lastSuccess": "Dernier rapport réussi",
+      "never": "Jamais",
+      "next": "Prochain rapport",
+      "notScheduled": "Non planifié",
+      "destination": "Destination",
+      "deletion": "Suppression des données"
+    },
+    "status": {
+      "idle": "Aucun rapport",
+      "scheduled": "Planifié",
+      "sent": "Envoyé",
+      "collector_unavailable": "Collecteur injoignable, nouvel essai prévu",
+      "rate_limited": "Collecteur occupé, nouvel essai prévu",
+      "paused_by_collector": "Collecteur en pause, nouvel essai prévu",
+      "rejected": "Rapport refusé par le collecteur",
+      "clock_skew": "Horloge du serveur incorrecte, nouvel essai prévu",
+      "identity_reset": "Identité remplacée, nouvel essai prévu",
+      "report_invalid": "Le rapport a échoué à la validation et n'a pas été envoyé",
+      "cancelled": "Annulé après un changement de préférences"
+    },
+    "deletion": {
+      "action": "Supprimer les données envoyées",
+      "completed": "Données envoyées supprimées.",
+      "pending": "Suppression demandée. Elle sera relancée jusqu'à confirmation du collecteur.",
+      "confirmTitle": "Supprimer les données envoyées ?",
+      "confirmBody": "Le collecteur supprime les rapports qu'il conserve pour cette installation et ce serveur reçoit une nouvelle identité Mosaic. Les totaux du projet déjà publiés qui incluent cette installation ne peuvent pas être modifiés.",
+      "state": {
+        "none": "Non demandée",
+        "pending": "En attente",
+        "completed": "Terminée"
+      }
+    }
   }
 }

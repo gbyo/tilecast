@@ -323,7 +323,15 @@
     "kindScreen": "屏幕",
     "none": "尚无目标。",
     "sharedNote": "显示组中的屏幕始终共享同一计划及其备用内容。",
-    "unknown": "所选目标"
+    "unknown": "所选目标",
+    "searchAll": "搜索屏幕、显示组和位置",
+    "loadingAll": "正在加载屏幕、组和位置…",
+    "loadErrorAll": "无法加载屏幕、显示组和位置。",
+    "emptyAll": "没有匹配的屏幕、显示组或位置。",
+    "locations": "位置",
+    "locationDetail_other": "位置 · {{count}} 个屏幕",
+    "kindLocation": "位置",
+    "locationNote": "位置计划适用于该位置的所有屏幕，以及包含其中任一屏幕的显示组中的所有屏幕。"
   },
   "priority": {
     "customValue": "自定义（{{priority}}）",
