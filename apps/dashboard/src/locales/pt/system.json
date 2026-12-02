@@ -298,6 +298,7 @@
       "restart": "Reiniciar",
       "setup-code": "Novo código de configuração",
       "email-settings": "Mudança de configuração de email",
+      "tuning-settings": "Alteração de ajustes do servidor",
       "server-credential": "Rotação da credencial do servidor",
       "other": "Manutenção",
       "network-change": "Alteração de rede",
@@ -1280,5 +1281,29 @@
     "recoveryPointsTitle": "Pontos de recuperação de atualizações",
     "recoveryPointsHint": "Antes de cada atualização, o Tilecast cria um ponto de recuperação e guarda uma cópia verificada fora dos dados do Tilecast, para que a atualização possa ser desfeita mesmo se os dados forem danificados.",
     "recoveryPointsEmpty": "Nenhuma atualização criou um ponto de recuperação ainda."
+  },
+  "tuning": {
+    "apply": "Aplicar e reiniciar",
+    "discard": "Descartar alterações",
+    "restartHint": "O servidor é reiniciado brevemente. Os Players continuam a reproduzir o conteúdo em cache. Se a ativação falhar, a configuração anterior será restaurada.",
+    "invalid": "Introduza um valor entre {{min}} e {{max}} com a precisão suportada.",
+    "fields": {
+      "mediaWorkers": {
+        "label": "Processos de mídia",
+        "hint": "Número de tarefas simultâneas de processamento. Mais tarefas usam mais CPU e memória."
+      },
+      "maxUploadBytes": {
+        "label": "Tamanho máximo de envio (MiB)",
+        "hint": "Limite de envio do servidor. O limite da organização pode ser menor."
+      },
+      "mediaReservedBytes": {
+        "label": "Reserva de disco de mídia (MiB)",
+        "hint": "Espaço livre mínimo a preservar antes de aceitar envios."
+      },
+      "updateRetentionDays": {
+        "label": "Retenção de atualizações em cache (dias)",
+        "hint": "Remove versões do Player elegíveis após este número de dias."
+      }
+    }
   }
 }

@@ -857,13 +857,16 @@ func (e ConfigurationReportMethod) Valid() bool {
 
 // Defines values for ConfigurationReportSettingsEditableThrough.
 const (
-	ConfigurationReportSettingsEditableThroughEmail ConfigurationReportSettingsEditableThrough = "email"
+	ConfigurationReportSettingsEditableThroughEmail  ConfigurationReportSettingsEditableThrough = "email"
+	ConfigurationReportSettingsEditableThroughTuning ConfigurationReportSettingsEditableThrough = "tuning"
 )
 
 // Valid indicates whether the value is a known member of the ConfigurationReportSettingsEditableThrough enum.
 func (e ConfigurationReportSettingsEditableThrough) Valid() bool {
 	switch e {
 	case ConfigurationReportSettingsEditableThroughEmail:
+		return true
+	case ConfigurationReportSettingsEditableThroughTuning:
 		return true
 	default:
 		return false
@@ -2003,13 +2006,14 @@ func (e InstallationStatusMethod) Valid() bool {
 
 // Defines values for InstallationStatusOperations.
 const (
-	InstallationStatusOperationsDiagnostics   InstallationStatusOperations = "diagnostics"
-	InstallationStatusOperationsEmailSettings InstallationStatusOperations = "email-settings"
-	InstallationStatusOperationsJobs          InstallationStatusOperations = "jobs"
-	InstallationStatusOperationsLogs          InstallationStatusOperations = "logs"
-	InstallationStatusOperationsRepair        InstallationStatusOperations = "repair"
-	InstallationStatusOperationsResources     InstallationStatusOperations = "resources"
-	InstallationStatusOperationsRestart       InstallationStatusOperations = "restart"
+	InstallationStatusOperationsDiagnostics    InstallationStatusOperations = "diagnostics"
+	InstallationStatusOperationsEmailSettings  InstallationStatusOperations = "email-settings"
+	InstallationStatusOperationsJobs           InstallationStatusOperations = "jobs"
+	InstallationStatusOperationsLogs           InstallationStatusOperations = "logs"
+	InstallationStatusOperationsRepair         InstallationStatusOperations = "repair"
+	InstallationStatusOperationsResources      InstallationStatusOperations = "resources"
+	InstallationStatusOperationsRestart        InstallationStatusOperations = "restart"
+	InstallationStatusOperationsTuningSettings InstallationStatusOperations = "tuning-settings"
 )
 
 // Valid indicates whether the value is a known member of the InstallationStatusOperations enum.
@@ -2028,6 +2032,8 @@ func (e InstallationStatusOperations) Valid() bool {
 	case InstallationStatusOperationsResources:
 		return true
 	case InstallationStatusOperationsRestart:
+		return true
+	case InstallationStatusOperationsTuningSettings:
 		return true
 	default:
 		return false
@@ -11256,6 +11262,20 @@ type ManagedSupervisorUpdate struct {
 // ManagedSupervisorUpdateLastResult defines model for ManagedSupervisorUpdate.Last.Result.
 type ManagedSupervisorUpdateLastResult string
 
+// ManagedTuningSettings defines model for ManagedTuningSettings.
+type ManagedTuningSettings struct {
+	MaxUploadBytes      int64 `json:"maxUploadBytes"`
+	MediaReservedBytes  int64 `json:"mediaReservedBytes"`
+	MediaWorkers        int   `json:"mediaWorkers"`
+	UpdateRetentionDays int   `json:"updateRetentionDays"`
+}
+
+// ManagedTuningView defines model for ManagedTuningView.
+type ManagedTuningView struct {
+	Revision int                   `json:"revision"`
+	Settings ManagedTuningSettings `json:"settings"`
+}
+
 // ManagedUpdateCheck defines model for ManagedUpdateCheck.
 type ManagedUpdateCheck struct {
 	Available     *ManagedAvailableRelease `json:"available,omitempty"`
@@ -17200,6 +17220,11 @@ type UpdateManagedSupervisorParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
 }
 
+// UpdateManagedTuningParams defines parameters for UpdateManagedTuning.
+type UpdateManagedTuningParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
 // CheckManagedUpdatesJSONBody defines parameters for CheckManagedUpdates.
 type CheckManagedUpdatesJSONBody = map[string]interface{}
 
@@ -17911,6 +17936,9 @@ type RestartManagedServicesJSONRequestBody = ManagedRestartRequest
 
 // UpdateManagedSupervisorJSONRequestBody defines body for UpdateManagedSupervisor for application/json ContentType.
 type UpdateManagedSupervisorJSONRequestBody UpdateManagedSupervisorJSONBody
+
+// UpdateManagedTuningJSONRequestBody defines body for UpdateManagedTuning for application/json ContentType.
+type UpdateManagedTuningJSONRequestBody = ManagedTuningView
 
 // CheckManagedUpdatesJSONRequestBody defines body for CheckManagedUpdates for application/json ContentType.
 type CheckManagedUpdatesJSONRequestBody = CheckManagedUpdatesJSONBody
@@ -22351,6 +22379,23 @@ type ClientInterface interface {
 	//
 	// Owner only, with CSRF and the current password. Installs the Supervisor package of a listed release with dpkg through the update executor unit. The Server and Players keep running.
 	UpdateManagedSupervisor(ctx context.Context, params *UpdateManagedSupervisorParams, body UpdateManagedSupervisorJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetManagedTuning performs a GET /api/v1/system/managed/tuning (the `GetManagedTuning` operationId) request.
+	//
+	// Requires system.manage and a Studio session. Returns the effective Managed tuning settings and their deployment revision.
+	GetManagedTuning(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateManagedTuningWithBody performs a PUT /api/v1/system/managed/tuning (the `UpdateManagedTuning` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Replaces the four bounded tuning values at the given revision. The Supervisor restarts the Server and restores the previous generation if activation fails.
+	UpdateManagedTuningWithBody(ctx context.Context, params *UpdateManagedTuningParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateManagedTuning performs a PUT /api/v1/system/managed/tuning (the `UpdateManagedTuning` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Replaces the four bounded tuning values at the given revision. The Supervisor restarts the Server and restores the previous generation if activation fails.
+	UpdateManagedTuning(ctx context.Context, params *UpdateManagedTuningParams, body UpdateManagedTuningJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetManagedUpdates performs a GET /api/v1/system/managed/updates (the `GetManagedUpdates` operationId) request.
 	//
@@ -32173,6 +32218,53 @@ func (c *Client) UpdateManagedSupervisorWithBody(ctx context.Context, params *Up
 // Owner only, with CSRF and the current password. Installs the Supervisor package of a listed release with dpkg through the update executor unit. The Server and Players keep running.
 func (c *Client) UpdateManagedSupervisor(ctx context.Context, params *UpdateManagedSupervisorParams, body UpdateManagedSupervisorJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateManagedSupervisorRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetManagedTuning performs a GET /api/v1/system/managed/tuning (the `GetManagedTuning` operationId) request.
+//
+// Requires system.manage and a Studio session. Returns the effective Managed tuning settings and their deployment revision.
+func (c *Client) GetManagedTuning(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetManagedTuningRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateManagedTuningWithBody performs a PUT /api/v1/system/managed/tuning (the `UpdateManagedTuning` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Replaces the four bounded tuning values at the given revision. The Supervisor restarts the Server and restores the previous generation if activation fails.
+func (c *Client) UpdateManagedTuningWithBody(ctx context.Context, params *UpdateManagedTuningParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateManagedTuningRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateManagedTuning performs a PUT /api/v1/system/managed/tuning (the `UpdateManagedTuning` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Replaces the four bounded tuning values at the given revision. The Supervisor restarts the Server and restores the previous generation if activation fails.
+func (c *Client) UpdateManagedTuning(ctx context.Context, params *UpdateManagedTuningParams, body UpdateManagedTuningJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateManagedTuningRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -54233,6 +54325,86 @@ func NewUpdateManagedSupervisorRequestWithBody(server string, params *UpdateMana
 	return req, nil
 }
 
+// NewGetManagedTuningRequest constructs an http.Request for the GetManagedTuning method
+func NewGetManagedTuningRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/tuning")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdateManagedTuningRequest calls the generic UpdateManagedTuning builder with application/json body
+func NewUpdateManagedTuningRequest(server string, params *UpdateManagedTuningParams, body UpdateManagedTuningJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateManagedTuningRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewUpdateManagedTuningRequestWithBody constructs an http.Request for the UpdateManagedTuning method, with any body, and a specified content type
+func NewUpdateManagedTuningRequestWithBody(server string, params *UpdateManagedTuningParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/tuning")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
 // NewGetManagedUpdatesRequest constructs an http.Request for the GetManagedUpdates method
 func NewGetManagedUpdatesRequest(server string) (*http.Request, error) {
 	var err error
@@ -60864,6 +61036,27 @@ type ClientWithResponsesInterface interface {
 	//
 	// Owner only, with CSRF and the current password. Installs the Supervisor package of a listed release with dpkg through the update executor unit. The Server and Players keep running.
 	UpdateManagedSupervisorWithResponse(ctx context.Context, params *UpdateManagedSupervisorParams, body UpdateManagedSupervisorJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateManagedSupervisorResponse, error)
+
+	// GetManagedTuningWithResponse performs a GET /api/v1/system/managed/tuning (the `GetManagedTuning` operationId) request.
+	//
+	// Requires system.manage and a Studio session. Returns the effective Managed tuning settings and their deployment revision.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetManagedTuningWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetManagedTuningResponse, error)
+
+	// UpdateManagedTuningWithBodyWithResponse performs a PUT /api/v1/system/managed/tuning (the `UpdateManagedTuning` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Replaces the four bounded tuning values at the given revision. The Supervisor restarts the Server and restores the previous generation if activation fails.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	UpdateManagedTuningWithBodyWithResponse(ctx context.Context, params *UpdateManagedTuningParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateManagedTuningResponse, error)
+
+	// UpdateManagedTuningWithResponse performs a PUT /api/v1/system/managed/tuning (the `UpdateManagedTuning` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Replaces the four bounded tuning values at the given revision. The Supervisor restarts the Server and restores the previous generation if activation fails.
+	UpdateManagedTuningWithResponse(ctx context.Context, params *UpdateManagedTuningParams, body UpdateManagedTuningJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateManagedTuningResponse, error)
 
 	// GetManagedUpdatesWithResponse performs a GET /api/v1/system/managed/updates (the `GetManagedUpdates` operationId) request.
 	//
@@ -80199,6 +80392,96 @@ func (r UpdateManagedSupervisorResponse) ContentType() string {
 	return ""
 }
 
+type GetManagedTuningResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data ManagedTuningView `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetManagedTuningResponse) GetJSON200() *struct {
+	Data ManagedTuningView `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetManagedTuningResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetManagedTuningResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetManagedTuningResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetManagedTuningResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UpdateManagedTuningResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *struct {
+		Data ManagedJob `json:"data"`
+	}
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r UpdateManagedTuningResponse) GetJSON202() *struct {
+	Data ManagedJob `json:"data"`
+} {
+	return r.JSON202
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdateManagedTuningResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateManagedTuningResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateManagedTuningResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdateManagedTuningResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetManagedUpdatesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -90448,6 +90731,45 @@ func (c *ClientWithResponses) UpdateManagedSupervisorWithResponse(ctx context.Co
 		return nil, err
 	}
 	return ParseUpdateManagedSupervisorResponse(rsp)
+}
+
+// GetManagedTuningWithResponse performs a GET /api/v1/system/managed/tuning (the `GetManagedTuning` operationId) request.
+//
+// Requires system.manage and a Studio session. Returns the effective Managed tuning settings and their deployment revision.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetManagedTuningWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetManagedTuningResponse, error) {
+	rsp, err := c.GetManagedTuning(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetManagedTuningResponse(rsp)
+}
+
+// UpdateManagedTuningWithBodyWithResponse performs a PUT /api/v1/system/managed/tuning (the `UpdateManagedTuning` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Replaces the four bounded tuning values at the given revision. The Supervisor restarts the Server and restores the previous generation if activation fails.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) UpdateManagedTuningWithBodyWithResponse(ctx context.Context, params *UpdateManagedTuningParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateManagedTuningResponse, error) {
+	rsp, err := c.UpdateManagedTuningWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateManagedTuningResponse(rsp)
+}
+
+// UpdateManagedTuningWithResponse performs a PUT /api/v1/system/managed/tuning (the `UpdateManagedTuning` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Replaces the four bounded tuning values at the given revision. The Supervisor restarts the Server and restores the previous generation if activation fails.
+func (c *ClientWithResponses) UpdateManagedTuningWithResponse(ctx context.Context, params *UpdateManagedTuningParams, body UpdateManagedTuningJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateManagedTuningResponse, error) {
+	rsp, err := c.UpdateManagedTuning(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateManagedTuningResponse(rsp)
 }
 
 // GetManagedUpdatesWithResponse performs a GET /api/v1/system/managed/updates (the `GetManagedUpdates` operationId) request.
@@ -104588,6 +104910,95 @@ func ParseUpdateManagedSupervisorResponse(rsp *http.Response) (*UpdateManagedSup
 		break // No content-type
 
 	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseGetManagedTuningResponse parses an HTTP response from a GetManagedTuningWithResponse call
+func ParseGetManagedTuningResponse(rsp *http.Response) (*GetManagedTuningResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetManagedTuningResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data ManagedTuningView `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdateManagedTuningResponse parses an HTTP response from a UpdateManagedTuningWithResponse call
+func ParseUpdateManagedTuningResponse(rsp *http.Response) (*UpdateManagedTuningResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateManagedTuningResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest struct {
+			Data ManagedJob `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	case rsp.StatusCode == 429:
 		break // No content-type
 
 	case rsp.StatusCode == 503:

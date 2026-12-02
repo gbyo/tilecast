@@ -298,6 +298,7 @@
       "restart": "Redémarrer",
       "setup-code": "Nouveau code de configuration",
       "email-settings": "Modifier les paramètres de l'email",
+      "tuning-settings": "Modification des réglages du serveur",
       "server-credential": "Rotation des identifiants du serveur",
       "other": "Maintenance",
       "network-change": "Modification du réseau",
@@ -1280,5 +1281,29 @@
     "recoveryPointsTitle": "Points de restauration des mises à jour",
     "recoveryPointsHint": "Avant chaque mise à jour, Tilecast crée un point de restauration et en garde une copie vérifiée hors des données de Tilecast, pour pouvoir annuler la mise à jour même si les données sont endommagées.",
     "recoveryPointsEmpty": "Aucune mise à jour n'a encore créé de point de restauration."
+  },
+  "tuning": {
+    "apply": "Appliquer et redémarrer",
+    "discard": "Annuler les modifications",
+    "restartHint": "Le serveur redémarre brièvement. Les Players continuent à lire le contenu en cache. En cas d’échec, la configuration précédente est restaurée.",
+    "invalid": "Saisissez une valeur de {{min}} à {{max}} avec la précision autorisée.",
+    "fields": {
+      "mediaWorkers": {
+        "label": "Tâches de traitement multimédia",
+        "hint": "Nombre de tâches simultanées. Un nombre élevé utilise plus de CPU et de mémoire."
+      },
+      "maxUploadBytes": {
+        "label": "Taille maximale de téléversement (MiB)",
+        "hint": "Limite du serveur. La limite de l’organisation peut être inférieure."
+      },
+      "mediaReservedBytes": {
+        "label": "Réserve disque multimédia (MiB)",
+        "hint": "Espace libre minimal à conserver avant d’accepter les téléversements."
+      },
+      "updateRetentionDays": {
+        "label": "Conservation des mises à jour en cache (jours)",
+        "hint": "Supprime les versions de Player éligibles après ce nombre de jours."
+      }
+    }
   }
 }

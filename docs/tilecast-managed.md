@@ -200,6 +200,7 @@ five seconds. A failed handshake does not change the installation method.
 | `GET /v1/logs`                                       | Read recent Server or PostgreSQL logs, up to 1,000 lines and 512 KiB, with credentials removed where detected. |
 | `POST /v1/repair`, `/v1/restart`                     | Reconcile or restart existing services.                                                                        |
 | `GET /v1/settings/email`, `PUT /v1/settings/email`   | Read or change the mail relay; never return the password.                                                      |
+| `GET /v1/settings/tuning`, `PUT /v1/settings/tuning` | Read or change the four bounded Server tuning settings.                                                        |
 | `GET /v1/network`, `GET /v1/network/interfaces`      | Read the network configuration and the host interfaces.                                                        |
 | `POST /v1/network/plan`                              | Validate a proposal and run the preflight. Changes nothing.                                                    |
 | `POST /v1/network/changes`                           | Start a network change. A tunnel token is accepted only with the `replace` action and never returned.          |
@@ -247,7 +248,7 @@ features available, but does not offer host operations.
 
 The Server reads deployment settings at start. Studio distinguishes
 Supervisor-owned, externally configured, and default settings. The mail
-relay and the network settings are editable. The network settings set
+relay, network settings, and selected Server tuning settings are editable. The network settings set
 `TILECAST_PUBLIC_URL`, `TILECAST_COOKIE_SECURE`, and
 `TILECAST_LOCAL_PLAYER_URL`, which Studio changes only through a network
 change. The restricted protocol gives the
@@ -275,6 +276,15 @@ The record is removed after readiness and the final commit checkpoint
 succeed, or after the old secret and desired state are restored.
 A test email uses the existing notification test endpoint and sends to
 the signed-in user's address. Readiness does not prove SMTP delivery.
+
+The tuning operation changes media worker count (1 to 32), maximum upload
+size (1 MiB to 1 TiB), media disk reserve (1 byte to 1 TiB), and cached
+Player release retention (1 to 3650 days). It preserves other carried
+settings. A value equal to its default removes the override. The request
+contains these four numeric fields and the generation revision, not arbitrary
+environment variables. The same recovery record stores the previous
+generation without a secret name or value. Recovery does not change any
+credential. The Supervisor restarts the Server and checks readiness.
 
 Studio follows job IDs and reads persistent job history after a refresh
 or Server restart. Interrupted jobs are marked as such before new requests

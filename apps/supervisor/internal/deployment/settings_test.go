@@ -72,6 +72,36 @@ func TestCarriedSettingsAreNotManagedVariables(t *testing.T) {
 	}
 }
 
+func TestTuningVariablesAreOwnedAndBounded(t *testing.T) {
+	for _, setting := range ServerSettings() {
+		if !slices.Contains(ServerOwnedVariables(), setting.Name) {
+			t.Errorf("carried setting %s is not owned by the Supervisor", setting.Name)
+		}
+	}
+	for _, name := range TuningVariables() {
+		if !slices.Contains(ServerEditableVariables(), name) {
+			t.Errorf("tuning setting %s is not advertised", name)
+		}
+	}
+	for _, values := range []TuningSettings{
+		{MediaWorkers: 1, MaxUploadBytes: 1 << 20, MediaReservedBytes: 1, UpdateRetentionDays: 1},
+		{MediaWorkers: 32, MaxUploadBytes: 1 << 40, MediaReservedBytes: 1 << 40, UpdateRetentionDays: 3650},
+	} {
+		if err := values.Validate(); err != nil {
+			t.Fatalf("boundary values rejected: %v", err)
+		}
+	}
+	for _, values := range []TuningSettings{
+		{}, {MediaWorkers: 33, MaxUploadBytes: 1 << 20, MediaReservedBytes: 1, UpdateRetentionDays: 1},
+		{MediaWorkers: 1, MaxUploadBytes: 1 << 20, MediaReservedBytes: 0, UpdateRetentionDays: 1},
+		{MediaWorkers: 1, MaxUploadBytes: 1 << 20, MediaReservedBytes: 1, UpdateRetentionDays: 3651},
+	} {
+		if err := values.Validate(); err == nil {
+			t.Fatalf("invalid tuning accepted: %+v", values)
+		}
+	}
+}
+
 func TestRenderCarriesSettings(t *testing.T) {
 	desired := testDesired()
 	desired.Settings = map[string]string{"TILECAST_MEDIA_WORKERS": "4", "TILECAST_SESSION_TTL": "12h"}

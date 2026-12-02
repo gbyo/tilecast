@@ -9,8 +9,13 @@ defaults. Studio does not write these settings. For Managed installations,
 the Supervisor handshake identifies settings that it owns and those that
 it permits Studio to change. A configured value outside that list is
 external. If the Supervisor is unreachable, Studio offers no host changes.
-Only SMTP settings are editable in Phase 3, by an Owner through the
-restricted Supervisor protocol. See [Tilecast Managed](tilecast-managed.md).
+An Owner can change SMTP and network settings through the restricted
+Supervisor protocol. The Performance and Storage pages also let an Owner
+change media worker count, upload ceiling, media disk reserve, and cached
+Player update retention. The Supervisor checks the deployment revision,
+restarts the Server, and restores the previous generation if activation
+fails. The organization upload limit can be lower than the Server ceiling.
+Other deployment settings remain read-only. See [Tilecast Managed](tilecast-managed.md).
 
 The organization setting `onboarding.state` stores the state of Managed
 guided setup: `pending`, `completed`, or `dismissed`. It does not change

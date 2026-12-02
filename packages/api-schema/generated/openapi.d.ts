@@ -5792,6 +5792,24 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/system/managed/tuning": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Requires system.manage and a Studio session. Returns the effective Managed tuning settings and their deployment revision. */
+    get: operations["getManagedTuning"];
+    /** @description Owner only, with system.manage, a Studio session, and CSRF. Replaces the four bounded tuning values at the given revision. The Supervisor restarts the Server and restores the previous generation if activation fails. */
+    put: operations["updateManagedTuning"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/system/managed/network": {
     parameters: {
       query?: never;
@@ -8751,6 +8769,7 @@ export interface components {
         | "repair"
         | "restart"
         | "email-settings"
+        | "tuning-settings"
         | "resources"
       )[];
       runningJob?: components["schemas"]["ManagedJob"];
@@ -8899,6 +8918,18 @@ export interface components {
       passwordAction: "keep" | "replace" | "clear";
       /** @description Accepted only with passwordAction replace. Never returned. */
       password?: string;
+    };
+    ManagedTuningSettings: {
+      mediaWorkers: number;
+      /** Format: int64 */
+      maxUploadBytes: number;
+      /** Format: int64 */
+      mediaReservedBytes: number;
+      updateRetentionDays: number;
+    };
+    ManagedTuningView: {
+      revision: number;
+      settings: components["schemas"]["ManagedTuningSettings"];
     };
     ManagedNetwork: {
       /** @description Loopback port that is always published for readiness checks and SSH-tunnel recovery. */
@@ -9516,7 +9547,7 @@ export interface components {
         configured: boolean;
         matchesDefault: boolean;
         /** @enum {string} */
-        editableThrough?: "email";
+        editableThrough?: "email" | "tuning";
         restartRequired: boolean;
       }[];
     };
@@ -30981,6 +31012,133 @@ export interface operations {
         content?: never;
       };
       /** @description The operation ran recently (maintenance_rate_limited) */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getManagedTuning: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Server tuning settings */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedTuningView"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description system.manage or a Studio session is required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not Managed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  updateManagedTuning: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ManagedTuningView"];
+      };
+    };
+    responses: {
+      /** @description Change job accepted */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedJob"];
+          };
+        };
+      };
+      /** @description Invalid request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Stale revision, maintenance in progress, or not Managed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Invalid settings */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The operation ran recently */
       429: {
         headers: {
           [name: string]: unknown;

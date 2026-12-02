@@ -15,6 +15,7 @@ import { SystemOverview } from "./SystemOverview";
 import { SystemEmail } from "./SystemEmail";
 import { WatchedJob } from "./MaintenanceJob";
 import { SystemDiagnostics } from "./SystemDiagnostics";
+import { TuningControls } from "./TuningControls";
 import "../../i18n";
 
 const auth = vi.hoisted(() => ({ role: "owner" }));
@@ -50,6 +51,7 @@ const connected: InstallationStatus = {
   connection: { state: "connected", checkedAt: now },
   operations: [
     "email-settings",
+    "tuning-settings",
     "jobs",
     "repair",
     "restart",
@@ -74,6 +76,15 @@ const email = {
     passwordSet: true,
     allowInsecure: false,
     allowPlaintextAuth: false,
+  },
+};
+const tuning = {
+  revision: 7,
+  settings: {
+    mediaWorkers: 2,
+    maxUploadBytes: 10 * 1024 ** 3,
+    mediaReservedBytes: 1024 ** 3,
+    updateRetentionDays: 90,
   },
 };
 const running: ManagedJob = {
@@ -171,6 +182,16 @@ beforeEach(() => {
               restartRequired: true,
               value: "external.example.org",
             },
+            {
+              key: "TILECAST_MEDIA_WORKERS",
+              section: "performance",
+              owner: "external",
+              secret: false,
+              configured: true,
+              matchesDefault: false,
+              restartRequired: true,
+              value: "2",
+            },
           ],
         });
       if (path.endsWith("/notifications/status"))
@@ -186,6 +207,8 @@ beforeEach(() => {
         return emailError
           ? response({ error: { code: "forbidden", message: "Denied" } }, 403)
           : response(method === "PUT" ? job : emailView);
+      if (path.endsWith("/managed/tuning"))
+        return response(method === "PUT" ? job : tuning);
       if (path.endsWith("/managed/jobs")) return response({ items: [] });
       if (path.includes("/managed/jobs/"))
         return jobError
@@ -249,6 +272,94 @@ describe("System installation", () => {
       await screen.findByText("System information is not available"),
     ).toBeInTheDocument();
   });
+});
+
+describe("System tuning", () => {
+  it("validates limits and submits only the new worker count alongside the revisioned settings", async () => {
+    job = { ...running, kind: "tuning-settings" };
+    setup(<TuningControls section="performance" />);
+    const workers = await screen.findByLabelText("Media workers");
+    expect(workers).toHaveValue(2);
+    await userEvent.clear(workers);
+    await userEvent.type(workers, "33");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Apply and restart" }),
+    );
+    expect(
+      await screen.findByText(
+        "Enter a value from 1 to 32 within the supported precision.",
+      ),
+    ).toBeInTheDocument();
+    expect(requests.some((r) => r.method === "PUT")).toBe(false);
+    await userEvent.clear(workers);
+    await userEvent.type(workers, "4");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Apply and restart" }),
+    );
+    await waitFor(() =>
+      expect(requests.find((r) => r.method === "PUT")).toMatchObject({
+        csrf: "csrf",
+        body: {
+          revision: 7,
+          settings: { ...tuning.settings, mediaWorkers: 4 },
+        },
+      }),
+    );
+    expect(await screen.findByText("In progress")).toBeInTheDocument();
+  });
+
+  it("displays storage in MiB, preserves exact byte units and discards a draft", async () => {
+    job = { ...running, kind: "tuning-settings" };
+    setup(<TuningControls section="storage" />);
+    const upload = await screen.findByLabelText("Maximum upload size (MiB)");
+    expect(upload).toHaveValue(10240);
+    await userEvent.clear(upload);
+    await userEvent.type(upload, "5120");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Discard changes" }),
+    );
+    expect(upload).toHaveValue(10240);
+    await userEvent.clear(upload);
+    await userEvent.type(upload, "20480");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Apply and restart" }),
+    );
+    await waitFor(() =>
+      expect(requests.find((r) => r.method === "PUT")?.body).toEqual({
+        revision: 7,
+        settings: { ...tuning.settings, maxUploadBytes: 20 * 1024 ** 3 },
+      }),
+    );
+  });
+
+  it("does not offer changes to a non-owner", async () => {
+    auth.role = "admin";
+    setup(<TuningControls section="performance" />);
+    expect(await screen.findByLabelText("Media workers")).toBeDisabled();
+    expect(
+      screen.queryByRole("button", { name: "Apply and restart" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it.each(["container", "managed"] as const)(
+    "keeps configuration read-only without the operation (%s)",
+    async (method) => {
+      installation = {
+        ...connected,
+        method,
+        operations: [],
+        connection: method === "managed" ? connected.connection : undefined,
+      };
+      setup(<TuningControls section="performance" />);
+      expect(
+        await screen.findByText("Media processing workers"),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
+      expect(requests.some((r) => r.path.endsWith("/managed/tuning"))).toBe(
+        false,
+      );
+    },
+  );
 });
 
 describe("System email", () => {

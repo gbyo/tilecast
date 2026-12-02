@@ -297,6 +297,7 @@
       "restart": "Restart",
       "setup-code": "New setup code",
       "email-settings": "Email settings change",
+      "tuning-settings": "Server tuning change",
       "server-credential": "Server credential rotation",
       "other": "Maintenance",
       "network-change": "Network change",
@@ -1276,5 +1277,29 @@
     "recoveryPointsTitle": "Update recovery points",
     "recoveryPointsHint": "Before each update, Tilecast creates a recovery point and keeps a verified copy outside the Tilecast data, so the update can be undone even if the data is damaged.",
     "recoveryPointsEmpty": "No update has created a recovery point yet."
+  },
+  "tuning": {
+    "apply": "Apply and restart",
+    "discard": "Discard changes",
+    "restartHint": "Tilecast Server restarts briefly to apply these settings. Players continue playing cached content. If activation fails, the previous configuration is restored.",
+    "invalid": "Enter a value from {{min}} to {{max}} within the supported precision.",
+    "fields": {
+      "mediaWorkers": {
+        "label": "Media workers",
+        "hint": "Number of concurrent media processing jobs. More workers use more CPU and memory."
+      },
+      "maxUploadBytes": {
+        "label": "Maximum upload size (MiB)",
+        "hint": "Server upload ceiling. The organization upload limit can be lower."
+      },
+      "mediaReservedBytes": {
+        "label": "Media disk reserve (MiB)",
+        "hint": "Minimum free space to preserve before accepting uploads."
+      },
+      "updateRetentionDays": {
+        "label": "Cached update retention (days)",
+        "hint": "Remove eligible cached Player releases after this many days."
+      }
+    }
   }
 }

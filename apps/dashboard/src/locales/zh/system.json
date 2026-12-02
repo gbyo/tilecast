@@ -296,6 +296,7 @@
       "restart": "重新启动",
       "setup-code": "新设置代码",
       "email-settings": "电子邮件设置变更",
+      "tuning-settings": "服务器调优变更",
       "server-credential": "Server 凭据轮换",
       "other": "维护",
       "network-change": "网络更改",
@@ -1272,5 +1273,29 @@
     "recoveryPointsTitle": "更新恢复点",
     "recoveryPointsHint": "每次更新前，Tilecast 都会创建恢复点，并在 Tilecast 数据之外保留一份已验证的副本，因此即使数据受损也能撤销更新。",
     "recoveryPointsEmpty": "尚无更新创建过恢复点。"
+  },
+  "tuning": {
+    "apply": "应用并重启",
+    "discard": "放弃更改",
+    "restartHint": "服务器将短暂重启以应用设置。播放器继续播放缓存内容。如果激活失败，将恢复之前的配置。",
+    "invalid": "请输入 {{min}} 至 {{max}} 之间符合精度要求的值。",
+    "fields": {
+      "mediaWorkers": {
+        "label": "媒体处理进程",
+        "hint": "并行媒体处理任务的数量。更多进程会消耗更多 CPU 和内存。"
+      },
+      "maxUploadBytes": {
+        "label": "最大上传大小（MiB）",
+        "hint": "服务器上传上限。组织的上传限制可以更低。"
+      },
+      "mediaReservedBytes": {
+        "label": "媒体磁盘预留空间（MiB）",
+        "hint": "接受上传前须保留的最小可用空间。"
+      },
+      "updateRetentionDays": {
+        "label": "缓存更新保留期限（天）",
+        "hint": "在此天数后移除符合清理条件的缓存播放器版本。"
+      }
+    }
   }
 }

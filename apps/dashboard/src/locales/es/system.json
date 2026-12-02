@@ -298,6 +298,7 @@
       "restart": "Reiniciar",
       "setup-code": "Nuevo código de configuración",
       "email-settings": "Cambios en la configuración de correo electrónico",
+      "tuning-settings": "Cambio de ajustes del servidor",
       "server-credential": "Rotación de credenciales del servidor",
       "other": "Mantenimiento",
       "network-change": "Cambio de red",
@@ -1280,5 +1281,29 @@
     "recoveryPointsTitle": "Puntos de recuperación de actualizaciones",
     "recoveryPointsHint": "Antes de cada actualización, Tilecast crea un punto de recuperación y guarda una copia verificada fuera de los datos de Tilecast, para poder deshacer la actualización aunque los datos estén dañados.",
     "recoveryPointsEmpty": "Ninguna actualización ha creado todavía un punto de recuperación."
+  },
+  "tuning": {
+    "apply": "Aplicar y reiniciar",
+    "discard": "Descartar cambios",
+    "restartHint": "El servidor se reinicia brevemente. Los reproductores siguen mostrando el contenido en caché. Si falla la activación, se restaura la configuración anterior.",
+    "invalid": "Introduce un valor de {{min}} a {{max}} con la precisión admitida.",
+    "fields": {
+      "mediaWorkers": {
+        "label": "Procesos de contenido multimedia",
+        "hint": "Número de trabajos simultáneos de procesamiento. Más trabajos utilizan más CPU y memoria."
+      },
+      "maxUploadBytes": {
+        "label": "Tamaño máximo de carga (MiB)",
+        "hint": "Límite de carga del servidor. El límite de la organización puede ser menor."
+      },
+      "mediaReservedBytes": {
+        "label": "Reserva de disco multimedia (MiB)",
+        "hint": "Espacio libre mínimo que se conserva antes de aceptar cargas."
+      },
+      "updateRetentionDays": {
+        "label": "Retención de actualizaciones en caché (días)",
+        "hint": "Elimina las versiones de Player que se puedan borrar después de estos días."
+      }
+    }
   }
 }

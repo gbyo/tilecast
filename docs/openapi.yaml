@@ -9964,6 +9964,60 @@ paths:
         "429":
           { description: The operation ran recently (maintenance_rate_limited) }
         "503": { description: Supervisor unreachable or incompatible }
+  /api/v1/system/managed/tuning:
+    get:
+      operationId: getManagedTuning
+      security: [{ sessionCookie: [] }]
+      description: Requires system.manage and a Studio session. Returns the effective Managed tuning settings and their deployment revision.
+      responses:
+        "200":
+          description: Server tuning settings
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/ManagedTuningView" }
+        "401": { description: Dashboard authentication required }
+        "403": { description: system.manage or a Studio session is required }
+        "409": { description: Not Managed }
+        "503": { description: Supervisor unreachable or incompatible }
+    put:
+      operationId: updateManagedTuning
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema: { type: string }
+      description: >-
+        Owner only, with system.manage, a Studio session, and CSRF. Replaces the four bounded tuning values at the given revision. The Supervisor restarts the Server and restores the previous generation if activation fails.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ManagedTuningView" }
+      responses:
+        "202":
+          description: Change job accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/ManagedJob" }
+        "400": { description: Invalid request }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Owner and CSRF are required }
+        "409":
+          {
+            description: "Stale revision, maintenance in progress, or not Managed",
+          }
+        "422": { description: Invalid settings }
+        "429": { description: The operation ran recently }
+        "503": { description: Supervisor unreachable or incompatible }
   /api/v1/system/managed/network:
     get:
       operationId: getManagedNetwork
@@ -14375,6 +14429,7 @@ components:
                   repair,
                   restart,
                   email-settings,
+                  tuning-settings,
                   resources,
                 ],
             }
@@ -14611,6 +14666,30 @@ components:
           maxLength: 1024
           writeOnly: true
           description: Accepted only with passwordAction replace. Never returned.
+    ManagedTuningSettings:
+      type: object
+      additionalProperties: false
+      required:
+        [mediaWorkers, maxUploadBytes, mediaReservedBytes, updateRetentionDays]
+      properties:
+        mediaWorkers: { type: integer, minimum: 1, maximum: 32 }
+        maxUploadBytes:
+          {
+            type: integer,
+            format: int64,
+            minimum: 1048576,
+            maximum: 1099511627776,
+          }
+        mediaReservedBytes:
+          { type: integer, format: int64, minimum: 1, maximum: 1099511627776 }
+        updateRetentionDays: { type: integer, minimum: 1, maximum: 3650 }
+    ManagedTuningView:
+      type: object
+      additionalProperties: false
+      required: [revision, settings]
+      properties:
+        revision: { type: integer, minimum: 0 }
+        settings: { $ref: "#/components/schemas/ManagedTuningSettings" }
     ManagedNetwork:
       type: object
       additionalProperties: false
@@ -15615,7 +15694,7 @@ components:
               default: { type: string }
               configured: { type: boolean }
               matchesDefault: { type: boolean }
-              editableThrough: { type: string, enum: [email] }
+              editableThrough: { type: string, enum: [email, tuning] }
               restartRequired: { type: boolean }
     SystemStatus:
       type: object

@@ -40,6 +40,19 @@ restarts Tilecast, so Studio may disconnect briefly; it follows the
 operation when the Server returns. The Supervisor restores the previous
 configuration if the Server does not become ready.
 
+### Storage and performance
+
+Owners can change **Media workers** in **System → Performance**. More
+workers can process more uploads at the same time, but use more CPU and memory.
+
+In **System → Storage**, set the Server's maximum upload size, minimum free
+space to reserve for media, and retention period for cached Player releases.
+The organization upload limit can be lower than the Server's ceiling.
+Review the values and select **Apply and restart**. Tilecast applies the
+settings in a maintenance job and restores the previous configuration if
+the Server does not become ready. This does not change the storage paths.
+Container and older Supervisors display these settings without editing controls.
+
 If the Supervisor is disconnected, Studio still identifies the installation
 as Managed. Host actions are unavailable until the connection returns.
 Local administration remains available on the host.

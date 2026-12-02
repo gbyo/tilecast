@@ -297,6 +297,7 @@
       "restart": "Opnieuw opstarten",
       "setup-code": "Nieuwe setup code",
       "email-settings": "E-mail instellingen wijzigen",
+      "tuning-settings": "Serverafstemming wijzigen",
       "server-credential": "Serverreferentie vernieuwen",
       "other": "Onderhoud",
       "network-change": "Netwerkwijziging",
@@ -1276,5 +1277,29 @@
     "recoveryPointsTitle": "Herstelpunten van updates",
     "recoveryPointsHint": "Vóór elke update maakt Tilecast een herstelpunt en bewaart het een gecontroleerde kopie buiten de Tilecast-gegevens, zodat de update ongedaan kan worden gemaakt, zelfs als de gegevens beschadigd zijn.",
     "recoveryPointsEmpty": "Nog geen enkele update heeft een herstelpunt gemaakt."
+  },
+  "tuning": {
+    "apply": "Toepassen en herstarten",
+    "discard": "Wijzigingen verwerpen",
+    "restartHint": "De server herstart kort om deze instellingen toe te passen. Players blijven gecachte inhoud afspelen. Als activering mislukt, wordt de vorige configuratie hersteld.",
+    "invalid": "Voer een waarde tussen {{min}} en {{max}} in met de ondersteunde precisie.",
+    "fields": {
+      "mediaWorkers": {
+        "label": "Mediawerkers",
+        "hint": "Aantal gelijktijdige mediaverwerkingstaken. Meer werkers gebruiken meer CPU en geheugen."
+      },
+      "maxUploadBytes": {
+        "label": "Maximale uploadgrootte (MiB)",
+        "hint": "Uploadlimiet van de server. De organisatielimiet kan lager zijn."
+      },
+      "mediaReservedBytes": {
+        "label": "Mediaschijfreserve (MiB)",
+        "hint": "Minimale vrije ruimte die behouden blijft voordat uploads worden geaccepteerd."
+      },
+      "updateRetentionDays": {
+        "label": "Bewaartermijn voor gecachte updates (dagen)",
+        "hint": "Verwijdert geschikte gecachte Player-releases na dit aantal dagen."
+      }
+    }
   }
 }

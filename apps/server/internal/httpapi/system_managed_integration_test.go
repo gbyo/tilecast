@@ -43,7 +43,7 @@ func TestContainerInstallationKeepsItsBehavior(t *testing.T) {
 		if release["verification"] != "not_applicable" {
 			t.Fatalf("release = %v", release)
 		}
-		for _, path := range []string{"/api/v1/system/managed/jobs", "/api/v1/system/managed/email", "/api/v1/system/managed/diagnostics"} {
+		for _, path := range []string{"/api/v1/system/managed/jobs", "/api/v1/system/managed/email", "/api/v1/system/managed/tuning", "/api/v1/system/managed/diagnostics"} {
 			if response := env.owner.get(path); response.status != http.StatusConflict || response.code() != "not_managed" {
 				t.Fatalf("%s = %d %s", path, response.status, response.raw)
 			}
@@ -236,6 +236,7 @@ func TestManagedOperationsAuthorization(t *testing.T) {
 			{http.MethodPost, "/api/v1/system/managed/repair", map[string]any{"confirm": true}},
 			{http.MethodPost, "/api/v1/system/managed/restart", map[string]any{"service": "server", "confirm": true}},
 			{http.MethodPut, "/api/v1/system/managed/email", map[string]any{"revision": 3, "enabled": false, "passwordAction": "keep"}},
+			{http.MethodPut, "/api/v1/system/managed/tuning", map[string]any{}},
 			{http.MethodGet, "/api/v1/system/managed/logs?service=server", nil},
 		} {
 			if response := administrator.do(probe.method, probe.path, probe.body, nil); response.status != http.StatusForbidden || response.code() != "owner_required" {
@@ -254,6 +255,8 @@ func TestManagedOperationsAuthorization(t *testing.T) {
 			{http.MethodGet, "/api/v1/system/configuration"},
 			{http.MethodPost, "/api/v1/system/managed/repair"},
 			{http.MethodPost, "/api/v1/system/managed/restart"},
+			{http.MethodGet, "/api/v1/system/managed/tuning"},
+			{http.MethodPut, "/api/v1/system/managed/tuning"},
 		} {
 			if response := bearer.do(probe.method, probe.path, map[string]any{"confirm": true, "service": "all"}, nil); response.status != http.StatusForbidden || response.code() != "studio_session_required" {
 				t.Errorf("token %s %s = %d %s", probe.method, probe.path, response.status, response.raw)

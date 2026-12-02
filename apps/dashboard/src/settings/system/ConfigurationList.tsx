@@ -93,7 +93,7 @@ export function ConfigurationList({
 
   const owner = (setting: ConfigurationSetting): string => {
     if (
-      setting.editableThrough === "email" &&
+      setting.editableThrough &&
       isOwner &&
       !status.error &&
       status.data?.connection?.state === "connected"
