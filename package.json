@@ -63,15 +63,16 @@
     "widgets:visual": "npm run widgets:storybook:build && playwright test -c widgets/visual/playwright.config.ts"
   },
   "devDependencies": {
-    "@playwright/test": "^1.63.0",
-    "@redocly/cli": "2.54.3",
+    "@playwright/test": "^1.65.1",
+    "@redocly/cli": "2.84.0",
+    "@rrweb/record": "^2.3.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "openapi-typescript": "7.13.0",
-    "@vitest/coverage-v8": "^5.0.2",
-    "prettier": "^3.9.9",
-    "sharp": "0.35.5",
+    "prettier": "^3.10.1",
+    "sharp": "^0.35.5",
     "yaml": "^2.9.1"
   },
   "allowScripts": {
-    "electron@39.8.10": true
+    "electron@42.11.18": true
   }
 }

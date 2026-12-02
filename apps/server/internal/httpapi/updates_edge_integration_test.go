@@ -12,6 +12,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -308,6 +309,17 @@ func TestEdgeRollbackIsAFailureThatPausesACanary(t *testing.T) {
 	_ = f.pool.QueryRow(f.ctx, `SELECT screen_id FROM screen_update_states WHERE deployment_id=$1 AND is_canary`, created.Data.ID).Scan(&canary)
 	if code := f.report(t, created.Data.ID, canary, `{"state":"failed","installerStatus":"rolled_back","error":"confirmation_timeout"}`); code != http.StatusOK {
 		t.Fatalf("rollback report status=%d", code)
+	}
+	var completed time.Time
+	if err := f.pool.QueryRow(f.ctx, `SELECT completed_at FROM screen_update_states WHERE deployment_id=$1 AND screen_id=$2`, created.Data.ID, canary).Scan(&completed); err != nil || completed.IsZero() {
+		t.Fatalf("failure completion timestamp = %v, err = %v", completed, err)
+	}
+	if code := f.report(t, created.Data.ID, canary, `{"state":"failed","installerStatus":"rolled_back","error":"confirmation_timeout"}`); code != http.StatusOK {
+		t.Fatalf("repeated failure report status=%d", code)
+	}
+	var repeated time.Time
+	if err := f.pool.QueryRow(f.ctx, `SELECT completed_at FROM screen_update_states WHERE deployment_id=$1 AND screen_id=$2`, created.Data.ID, canary).Scan(&repeated); err != nil || !repeated.Equal(completed) {
+		t.Fatalf("repeated failure changed timestamp: %v, err = %v", repeated, err)
 	}
 	var status, phase string
 	_ = f.pool.QueryRow(f.ctx, `SELECT status,rollout_phase FROM update_deployments WHERE id=$1`, created.Data.ID).Scan(&status, &phase)
