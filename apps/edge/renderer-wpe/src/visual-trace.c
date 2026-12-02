@@ -331,6 +331,8 @@ tc_visual_trace_attach (TcVisualTrace *trace, WPEView *view)
   trace->view = view;
   g_object_add_weak_pointer (G_OBJECT (view), (gpointer *) &trace->view);
   write_header (trace, view);
+  /* The field CLI reads the recorder's deadline even before the first clock sample. */
+  tc_trace_writer_flush (writer);
   trace->rendered_handler = g_signal_connect (view, "buffer-rendered", G_CALLBACK (on_buffer_rendered), trace);
   trace->released_handler = g_signal_connect (view, "buffer-released", G_CALLBACK (on_buffer_released), trace);
   trace->buffers_handler = g_signal_connect (view, "buffers-changed", G_CALLBACK (on_buffers_changed), trace);

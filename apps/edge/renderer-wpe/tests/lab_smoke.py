@@ -58,6 +58,9 @@ def main():
             assert summary["pacing"]["frames"] > 10 and summary["import"]["count"] > 0, summary
             assert summary["import"]["failures"] == 0, summary["import"]
             assert summary["inspection"]["framesChecked"] > 0, summary["inspection"]
+            inspection = summary["inspection"]
+            assert inspection["settledFramesChecked"] > 0, inspection
+            assert inspection["settledChecks"] > 0 and inspection["settledChecksCovered"] == inspection["settledChecks"], inspection
             assert summary["variant"] == variant, summary
             assert os.path.getsize(os.path.join(out, "timeline.jsonl")) < 64 * 1024 * 1024
             print(f"lab: {scene} {variant or ''}: {summary['result']}, {summary['pacing']['frames']} frames, "

@@ -111,7 +111,7 @@
         document.body.style.background = "rgb(240, 200, 40)";
         stage.style.visibility = "hidden";
         push.cancel();
-        Lab.marker("settled", { color: "yellow" });
+        await Lab.settled("yellow");
         await Lab.sleep(400);
       });
     </script>

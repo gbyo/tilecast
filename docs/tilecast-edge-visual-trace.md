@@ -53,11 +53,16 @@ really have, and refuses to keep a trace for a profile that they do not match:
 sudo python3 -I tilecast_wpe_debug.py doctor
 sudo python3 -I tilecast_wpe_debug.py runtime-overlay install tilecast-runtime-overlay-<label>-<arch>.tar
 sudo python3 -I tilecast_wpe_debug.py trace enable --seconds 120
-# Reproduce the glitch on the screen.
+# Reproduce the glitch on the screen while the reported window is open.
 sudo python3 -I tilecast_wpe_debug.py trace collect --out ~/trace
 sudo python3 -I tilecast_wpe_debug.py trace disable
 sudo python3 -I tilecast_wpe_debug.py runtime-overlay restore
 ```
+
+The recorder starts before the Runtime loads, so the window includes startup.
+Verification takes time. The tool reads the recorder's monotonic deadline and
+reports the seconds that remain. If the window has ended, collect the startup
+trace or enable a longer window to reproduce a glitch.
 
 To compare compositors in the production renderer, add one allowlisted
 variable, for example `--env WEBKIT_USE_SKIA_FOR_COMPOSITION=0`. The tool

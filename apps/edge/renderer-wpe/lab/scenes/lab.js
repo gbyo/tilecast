@@ -40,6 +40,23 @@ const Lab = (() => {
   const frames = async (n) => {
     for (let i = 0; i < n; i++) await frame();
   };
+  // A static page may present only its cleanup buffer. Force several small
+  // paint updates after the marker, outside the scenes' sample grids, so a
+  // post-grace buffer can be judged. The host still requires actual readback.
+  const settled = async (color) => {
+    marker("settled", { color });
+    const pixel = document.createElement("div");
+    const size = 1 / (window.devicePixelRatio || 1);
+    pixel.style.cssText = "position:fixed;top:0;left:0;z-index:2147483647;pointer-events:none;";
+    pixel.style.width = pixel.style.height = `${size}px`;
+    document.body.appendChild(pixel);
+    for (let i = 0; i < 6; i++) {
+      pixel.style.background = i % 2 ? "#fff" : "#000";
+      await frames(2);
+    }
+    pixel.remove();
+    await frames(2);
+  };
   /* Blocks the main thread: the compositor keeps presenting without it. */
   const busy = (ms) => {
     const end = performance.now() + ms;
@@ -101,6 +118,7 @@ const Lab = (() => {
     sleep,
     frame,
     frames,
+    settled,
     busy,
     stallAtEnd,
     run,

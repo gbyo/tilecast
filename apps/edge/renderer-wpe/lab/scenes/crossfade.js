@@ -106,11 +106,11 @@ function crossfadeScene({ variants }) {
     if (has("outgoing-2f")) await Lab.frames(2);
     outgoing.classList.remove("visible");
     if (!has("keep-outgoing")) outgoing.replaceChildren();
-    Lab.marker("settled", { color: toName });
     if (has("commit-final")) {
       await Lab.frame();
       incoming.style.removeProperty("opacity");
     }
+    await Lab.settled(toName);
     front = 1 - front;
     await Lab.sleep(500);
     if (retain) {
@@ -124,7 +124,7 @@ function crossfadeScene({ variants }) {
     if (iteration === 0) {
       await fill(layers[0], "a");
       layers[0].classList.add("visible");
-      Lab.marker("settled", { color: "a" });
+      await Lab.settled("a");
       await Lab.sleep(300);
     }
     await swap("b", "a");

@@ -227,7 +227,7 @@
         // Covered: become the plain sheet in the same frame.
         root.style.background = "rgb(255, 255, 255)";
         logo.style.visibility = "hidden";
-        Lab.marker("settled", { color: "white" });
+        await Lab.settled("white");
         await Lab.sleep(WHITE_HOLD_MS);
         Lab.marker("arm");
         Lab.marker("transition-start", {
@@ -246,7 +246,7 @@
           for (const animation of animations(element)) animation.cancel();
         }
         root.remove();
-        Lab.marker("settled", { color: "teal" });
+        await Lab.settled("teal");
       }
 
       Lab.run(async () => {

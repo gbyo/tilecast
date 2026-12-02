@@ -149,6 +149,31 @@ test_settled_grace_and_arm (void)
 }
 
 static void
+test_settled_coverage (void)
+{
+  TcLabDetector *detector = crossfade_detector ();
+  TcRgb samples[12];
+  fill (samples, 12, RED);
+  TcLabFrameMetrics metrics;
+  g_assert_true (tc_lab_detector_settled (detector, "b"));
+  /* A static cleanup frame falls inside grace; this interval is unverified. */
+  g_assert_cmpint (tc_lab_detector_frame (detector, samples, &metrics), ==, TC_LAB_OK);
+  g_assert_false (tc_lab_frame_was_checked (&metrics));
+  tc_lab_detector_arm (detector);
+  g_assert_cmpuint (tc_lab_detector_settled_checks (detector), ==, 1);
+  g_assert_cmpuint (tc_lab_detector_covered_settled_checks (detector), ==, 0);
+  g_assert_true (tc_lab_detector_settled (detector, "b"));
+  for (int i = 0; i < TC_LAB_SETTLE_GRACE_FRAMES; i++)
+    g_assert_cmpint (tc_lab_detector_frame (detector, samples, NULL), ==, TC_LAB_OK);
+  g_assert_cmpint (tc_lab_detector_frame (detector, samples, NULL), ==, TC_LAB_UNSETTLED_ANOMALY);
+  g_assert_cmpint (tc_lab_detector_frame (detector, samples, NULL), ==, TC_LAB_UNSETTLED_ANOMALY);
+  tc_lab_detector_reset (detector);
+  g_assert_cmpuint (tc_lab_detector_settled_checks (detector), ==, 2);
+  g_assert_cmpuint (tc_lab_detector_covered_settled_checks (detector), ==, 1);
+  tc_lab_detector_free (detector);
+}
+
+static void
 test_palette_bounds (void)
 {
   TcLabDetector *detector = tc_lab_detector_new (1, 1);
@@ -294,6 +319,7 @@ main (int argc, char **argv)
   g_test_add_func ("/lab-detector/foreign", test_foreign_black_flash);
   g_test_add_func ("/lab-detector/nonuniform", test_nonuniform_frame);
   g_test_add_func ("/lab-detector/settled", test_settled_grace_and_arm);
+  g_test_add_func ("/lab-detector/settled-coverage", test_settled_coverage);
   g_test_add_func ("/lab-detector/palette", test_palette_bounds);
   g_test_add_func ("/lab-detector/sampling", test_sample_grid_and_channel_order);
   g_test_add_func ("/lab-detector/path", test_path_progress);

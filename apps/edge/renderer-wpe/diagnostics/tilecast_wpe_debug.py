@@ -49,6 +49,7 @@ import sys
 import tarfile
 import tempfile
 import time
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -391,23 +392,59 @@ def read_regular_files(directory, names):
         os.close(directory_fd)
 
 
-def write_replacing(directory, name, data):
+def open_output_directory(directory, create=False):
+    """Walk an output path without following directory symlinks."""
+    absolute = Path(os.path.abspath(directory))
+    fd = open_directory(absolute.anchor)
+    try:
+        for part in absolute.parts[1:]:
+            if create:
+                try:
+                    os.mkdir(part, dir_fd=fd)
+                except FileExistsError:
+                    pass
+            child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=fd)
+            os.close(fd)
+            fd = child
+        return fd
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+@contextmanager
+def replacing_output(directory, name):
     """Publishes a root-written file in a directory another account owns.
 
     The content goes to a new file created exclusively (never an existing path)
     and is renamed over the destination, so whatever the directory's owner put
     at that name is replaced, never opened or written through.
     """
-    directory_fd = open_directory(directory)
+    directory_fd = open_output_directory(directory)
+    temporary = None
     try:
-        temporary = f".{name}.{os.getpid()}.{os.urandom(6).hex()}"
-        fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o644,
+        candidate = f".tilecast-output-{os.getpid()}.{os.urandom(6).hex()}"
+        fd = os.open(candidate, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o644,
                      dir_fd=directory_fd)
+        temporary = candidate
         with os.fdopen(fd, "wb") as handle:
-            handle.write(data if isinstance(data, bytes) else data.encode())
+            yield handle
         os.replace(temporary, name, src_dir_fd=directory_fd, dst_dir_fd=directory_fd)
+        temporary = None
     finally:
-        os.close(directory_fd)
+        try:
+            if temporary is not None:
+                try:
+                    os.unlink(temporary, dir_fd=directory_fd)
+                except FileNotFoundError:
+                    pass
+        finally:
+            os.close(directory_fd)
+
+
+def write_replacing(directory, name, data):
+    with replacing_output(directory, name) as handle:
+        handle.write(data if isinstance(data, bytes) else data.encode())
 
 
 # ---- system helpers -------------------------------------------------------
@@ -732,6 +769,9 @@ def session_record(paths, pid, args, requested, unset, result, expected):
 def rollback(paths, unit, name, web=False):
     """Removes a drop-in and restarts, so a refused change leaves nothing behind."""
     remove_dropin(paths, unit, name)
+    if name == RUNTIME_DROPIN and remove_dropin(paths, RENDERER_UNIT, TRACE_DROPIN):
+        print("runtime-overlay: the visual trace was disabled before restoring the release renderer; "
+              "`trace collect` still copies what it recorded.")
     try:
         restart_renderers(paths, web=web)
     except Refused:
@@ -800,6 +840,7 @@ def trace_enable(paths, args):
             systemctl("daemon-reload")
         raise
     path = write_dropin(paths, RENDERER_UNIT, TRACE_DROPIN, text)
+    restart_started = time.monotonic_ns() // 1000
     try:
         pid = restart_renderers(paths)
         result = environment.verify_process_environment(paths.proc, pid, expected_env)
@@ -818,12 +859,19 @@ def trace_enable(paths, args):
     write_session(paths, session_record(paths, pid, args, env, unset, result, expected))
     commit = (f", Tilecast commit {expected['commit'][:12]}{' + local changes' if expected.get('modifiedFiles') else ''}"
               if expected["commit"] else "")
-    print(f"trace: the renderer (pid {pid}) is recording {args.seconds} s{' (deep)' if args.deep else ''}; "
+    print(f"trace: the renderer (pid {pid}) was asked to record {args.seconds} s{' (deep)' if args.deep else ''}; "
           f"verified {describe_expectation(expected)}{commit}.")
     print(f"trace: compositor as the processes see it: {result['compositor']}"
           f"{' (' + ', '.join(f'{k}={v}' for k, v in env.items()) + ')' if env else ''}"
           f"{'; cleared inherited ' + ', '.join(unset) if unset else ''}.")
-    print(f"trace: drop-in {path}; reproduce the glitch now, then run `trace collect`.")
+    remaining = trace_window_remaining(paths, restart_started, args.seconds)
+    if remaining is None:
+        print(f"trace: drop-in {path}; could not confirm an active recording. Run `trace collect` to check the capture.")
+    elif remaining < 1:
+        print(f"trace: drop-in {path}; the capture window ended or is too short for an interactive handoff. "
+              "Run `trace collect` for the startup trace, or enable a longer window to reproduce a glitch.")
+    else:
+        print(f"trace: drop-in {path}; about {remaining} s remain. Reproduce the glitch now, then run `trace collect`.")
 
 
 def trace_disable(paths, _args):
@@ -838,19 +886,59 @@ def trace_disable(paths, _args):
 TRACE_FILES = ("visual-trace.jsonl", "visual-trace.jsonl.prev")
 
 
+def trace_window_remaining(paths, restart_started, seconds):
+    """Whole seconds left from the recorder's monotonic header, not CLI startup.
+
+    A missing, stale or unreadable header cannot prove that recording began.
+    Read only bounded header/tail data from the renderer-owned regular file.
+    """
+    limit = 64 * 1024
+    try:
+        directory_fd = open_directory(paths.trace_dir)
+        try:
+            fd = os.open(TRACE_FILES[0], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC,
+                         dir_fd=directory_fd)
+        finally:
+            os.close(directory_fd)
+        with os.fdopen(fd, "rb") as handle:
+            info = os.fstat(handle.fileno())
+            if not stat.S_ISREG(info.st_mode):
+                return None
+            header = json.loads(handle.readline(limit))
+            if not isinstance(header, dict) or header.get("type") != "header" \
+                    or header.get("source") != "tilecast-renderer-wpe" or header.get("windowSeconds") != seconds:
+                return None
+            start = header.get("startMono")
+            now = time.monotonic_ns() // 1000
+            if type(start) is not int or not restart_started <= start <= now:
+                return None
+            handle.seek(max(0, info.st_size - limit))
+            lines = handle.read(limit).splitlines()
+            if lines:
+                try:
+                    last = json.loads(lines[-1])
+                    if isinstance(last, dict) and last.get("type") == "summary":
+                        return 0
+                except ValueError:
+                    pass  # The writer may still be appending its last line.
+    except (OSError, ValueError, RecursionError):
+        return None
+    return max(0, (start + seconds * 1_000_000 - time.monotonic_ns() // 1000) // 1_000_000)
+
+
 def trace_collect(paths, args):
     out = Path(args.out)
     # The renderer's account owns the trace directory: read without following links.
     traces = read_regular_files(paths.trace_dir, TRACE_FILES)
     if not traces:
         raise Refused(f"no trace in {paths.trace_dir}; was the renderer started with `trace enable`?")
-    out.mkdir(parents=True, exist_ok=True)
+    os.close(open_output_directory(out, create=True))
     copied = []
     for name, data in traces.items():
-        (out / name).write_bytes(data)
+        write_replacing(out, name, data)
         copied.append(name)
     if paths.session.is_file():
-        shutil.copyfile(paths.session, out / "trace-meta.json")
+        write_replacing(out, "trace-meta.json", paths.session.read_bytes())
         copied.append("trace-meta.json")
         if (previous_session(paths) or {}).get("refused"):
             print("trace: the last `trace enable` was refused after the renderer had started, so "
@@ -940,9 +1028,12 @@ def runtime_overlay_restore(paths, _args):
     expected = release_expectation(paths)
     removed = remove_dropin(paths, RENDERER_UNIT, RUNTIME_DROPIN)
     # A trace enabled under the overlay passes --visual-trace, which a release
-    # renderer without the option refuses at startup: restoring disables it too.
-    trace_removed = remove_dropin(paths, RENDERER_UNIT, TRACE_DROPIN) if removed else False
-    if not removed:
+    # renderer without the option refuses at startup: restoring disables it too,
+    # including an interrupted restore that already removed the overlay drop-in.
+    trace_path = paths.run_units / f"{RENDERER_UNIT}.d" / TRACE_DROPIN
+    trace_removed = remove_dropin(paths, RENDERER_UNIT, TRACE_DROPIN) if (
+        removed or (trace_path.exists() and not trace_support(paths)[0])) else False
+    if not removed and not trace_removed:
         # Nothing to remove is only the wanted configuration: an earlier restore
         # may have removed the drop-in and then failed to restart the renderer.
         pid, problems = release_running(paths, expected)
@@ -1635,8 +1726,9 @@ def bundle(paths, args):
                 raise Refused(f"the sanitized renderer log still has {', '.join(sorted(set(left)))}; not included")
             add("logs/renderer.log", cleaned)
         add("bundle.json", json.dumps(index, indent=2) + "\n")
-        with tarfile.open(out, "w:gz") as archive:
-            archive.add(staging, arcname=staging.name)
+        with replacing_output(out.parent, out.name) as handle:
+            with tarfile.open(fileobj=handle, mode="w:gz") as archive:
+                archive.add(staging, arcname=staging.name)
     print(f"bundle: {out} ({len(index['files'])} files)")
 
 

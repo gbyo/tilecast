@@ -17,6 +17,7 @@ import re
 import shutil
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -164,6 +165,18 @@ class FakeScreen:
         (proc / "comm").write_text("tilecast-render\n")
         (proc / "stat").write_text(f"{self.pid} (tilecast-render) S 1 1 1 0\n")
         (proc / "exe").write_bytes(binary.read_bytes() if binary else self.release_binary)
+        # Older releases reject the diagnostic arguments before playback.
+        if self.trace_dropin_exists():
+            if not runtime_overlay.binary_supports_visual_trace((proc / "exe").read_bytes()):
+                self.running = False
+                return
+            dropin = self.paths.run_units / f"{tool.RENDERER_UNIT}.d" / tool.TRACE_DROPIN
+            seconds = int(re.search(r"--visual-trace-seconds=(\d+)", dropin.read_text())[1])
+            self.paths.trace_dir.mkdir(parents=True, exist_ok=True)
+            (self.paths.trace_dir / "visual-trace.jsonl").write_text(json.dumps({
+                "type": "header", "source": "tilecast-renderer-wpe",
+                "startMono": time.monotonic_ns() // 1000, "windowSeconds": seconds,
+            }) + "\n")
         target = proc / "root" / tool.RELEASE_WEB_TARGET.lstrip("/")
         if web:
             shutil.copytree(web, target)
@@ -500,7 +513,7 @@ class RealRuntimeTracing(unittest.TestCase):
             self.assertEqual(tilecast["runtimeManifestSha256"], manifest["runtime"]["manifestSha256"])
             self.assertEqual(tilecast["edgeVersion"], "1.4.0")
             # collect carries the record with the trace
-            (screen.paths.trace_dir).mkdir(parents=True)
+            screen.paths.trace_dir.mkdir(parents=True, exist_ok=True)
             (screen.paths.trace_dir / "visual-trace.jsonl").write_text("{}\n")
             out = Path(work) / "collected"
             with contextlib.redirect_stdout(io.StringIO()):
@@ -759,15 +772,20 @@ class BundleFacts(unittest.TestCase):
             archive, _ = make_overlay(work)
             screen.run(tool.runtime_overlay_install, tar=str(archive))
             screen.run(tool.trace_enable, env=["WEBKIT_USE_SKIA_FOR_COMPOSITION=0"])
-            screen.paths.trace_dir.mkdir(parents=True)
+            screen.paths.trace_dir.mkdir(parents=True, exist_ok=True)
             (screen.paths.trace_dir / "visual-trace.jsonl").write_text("{}\n")
             out = Path(work) / "bundle.tar.gz"
+            protected = Path(work) / "protected"
+            protected.write_text("untouched")
+            out.symlink_to(protected)
             args = type("A", (), {"out": str(out), "trace": True, "results": None, "renderer_log": False})()
             with screen.patched(), contextlib.redirect_stdout(io.StringIO()), \
                     mock.patch.object(tool, "package_versions", lambda _: {}), \
                     mock.patch.object(tool, "run", lambda *a, **k: ""), \
                     mock.patch.object(tool, "RENDERER_BINARY", str(work) + "/missing"):
                 tool.bundle(screen.paths, args)
+            self.assertEqual(protected.read_text(), "untouched")
+            self.assertFalse(out.is_symlink())
             import tarfile
             with tarfile.open(out) as archive_file:
                 names = archive_file.getnames()
@@ -858,6 +876,25 @@ class TraceReplacement(unittest.TestCase):
 
 
 class RuntimeOverlayRestore(unittest.TestCase):
+    def test_a_failed_overlay_replacement_disables_trace_before_release_restart(self):
+        for fail_at_settle in (False, True):
+            with self.subTest(fail_at_settle=fail_at_settle), tempfile.TemporaryDirectory() as work:
+                screen = FakeScreen(work, release_traceable=False)
+                archive, _ = make_overlay(work)
+                screen.run(tool.runtime_overlay_install, tar=str(archive))
+                screen.run(tool.trace_enable)
+                replacement, _ = make_overlay(work, label="diag-b")
+                if fail_at_settle:
+                    failure = mock.patch.object(tool, "settle", side_effect=tool.Refused("did not stay up"))
+                else:
+                    failure = mock.patch.object(tool, "verify_artifacts", return_value=["wrong Runtime"])
+                with failure, self.assertRaises(tool.Refused):
+                    screen.run(tool.runtime_overlay_install, tar=str(replacement))
+                self.assertFalse(screen.trace_dropin_exists())
+                self.assertIsNone(tool.active_runtime_overlay(screen.paths))
+                self.assertTrue(screen.running)
+                self.assertEqual((screen.paths.proc / str(screen.pid) / "exe").read_bytes(), RELEASE_BINARY)
+
     def test_restore_disables_a_trace_the_release_renderer_cannot_parse(self):
         with tempfile.TemporaryDirectory() as work:
             screen = FakeScreen(work, release_traceable=False)
@@ -880,6 +917,64 @@ class RuntimeOverlayRestore(unittest.TestCase):
             self.assertIn("restarting it", output)
             self.assertIn("restored", output)
             self.assertEqual(sha((screen.paths.proc / str(screen.pid) / "exe").read_bytes()), sha(RELEASE_BINARY))
+
+    def test_restore_removes_stranded_trace_on_an_uninstrumented_release(self):
+        with tempfile.TemporaryDirectory() as work:
+            screen = FakeScreen(work, release_traceable=False)
+            archive, _ = make_overlay(work)
+            screen.run(tool.runtime_overlay_install, tar=str(archive))
+            screen.run(tool.trace_enable)
+            (screen.paths.run_units / f"{tool.RENDERER_UNIT}.d" / tool.RUNTIME_DROPIN).unlink()
+            screen.running = False
+            output, _ = screen.run(tool.runtime_overlay_restore)
+            self.assertFalse(screen.trace_dropin_exists())
+            self.assertTrue(screen.running)
+            self.assertIn("was disabled", output)
+
+    def test_restore_preserves_native_release_trace_when_no_overlay_exists(self):
+        with tempfile.TemporaryDirectory() as work:
+            screen = FakeScreen(work, release_traceable=True)
+            screen.run(tool.trace_enable)
+            screen.run(tool.runtime_overlay_restore)
+            self.assertTrue(screen.trace_dropin_exists())
+            self.assertEqual(screen.restart_count(), 1)
+
+
+class TraceHandoff(unittest.TestCase):
+    def test_short_capture_is_not_advertised_as_active_after_verification(self):
+        with tempfile.TemporaryDirectory() as work:
+            screen = FakeScreen(work, release_traceable=True)
+            started = time.monotonic_ns()
+            with mock.patch.object(tool.time, "monotonic_ns",
+                                   side_effect=[started, started, started + 6_000_000_000,
+                                                started + 6_000_000_000]):
+                output, _ = screen.run(tool.trace_enable, seconds=5)
+            self.assertIn("startup trace", output)
+            self.assertNotIn("Reproduce the glitch now", output)
+
+    def test_active_capture_reports_remaining_not_requested_seconds(self):
+        with tempfile.TemporaryDirectory() as work:
+            screen = FakeScreen(work, release_traceable=True)
+            started = time.monotonic_ns()
+            with mock.patch.object(tool.time, "monotonic_ns",
+                                   side_effect=[started, started, started + 6_000_000_000,
+                                                started + 6_000_000_000]):
+                output, _ = screen.run(tool.trace_enable, seconds=60)
+            self.assertIn("about 54 s remain", output)
+            self.assertIn("Reproduce the glitch now", output)
+
+    def test_stale_or_finished_trace_is_not_an_active_window(self):
+        with tempfile.TemporaryDirectory() as work:
+            paths = tool.Paths(root=Path(work))
+            paths.trace_dir.mkdir(parents=True)
+            trace = paths.trace_dir / "visual-trace.jsonl"
+            start = time.monotonic_ns() // 1000
+            trace.write_text(json.dumps({"type": "header", "source": "tilecast-renderer-wpe",
+                                         "startMono": start, "windowSeconds": 60}) + "\n")
+            self.assertIsNone(tool.trace_window_remaining(paths, start + 1, 60))
+            with trace.open("a") as handle:
+                handle.write('{"type":"summary","endedBy":"shutdown"}\n')
+            self.assertEqual(tool.trace_window_remaining(paths, start, 60), 0)
 
 
 class ArchiveBoundaries(unittest.TestCase):
@@ -949,6 +1044,40 @@ class ArchiveBoundaries(unittest.TestCase):
 
 
 class PrivilegedFileAccess(unittest.TestCase):
+    def test_trace_collection_does_not_write_through_output_links(self):
+        with tempfile.TemporaryDirectory() as work:
+            paths = tool.Paths(root=Path(work))
+            paths.trace_dir.mkdir(parents=True)
+            for name in tool.TRACE_FILES:
+                (paths.trace_dir / name).write_text("{}\n")
+            paths.state.mkdir(parents=True)
+            paths.session.write_text('{"current":{}}\n')
+            out = Path(work) / "output"
+            out.mkdir()
+            target = Path(work) / "protected"
+            target.write_text("untouched")
+            (out / tool.TRACE_FILES[0]).symlink_to(target)
+            os.link(target, out / tool.TRACE_FILES[1])
+            (out / "trace-meta.json").symlink_to(target)
+            with contextlib.redirect_stdout(io.StringIO()):
+                tool.trace_collect(paths, type("A", (), {"out": str(out)})())
+            self.assertEqual(target.read_text(), "untouched")
+            self.assertEqual((out / "trace-meta.json").read_bytes(), paths.session.read_bytes())
+            for name in tool.TRACE_FILES:
+                self.assertFalse((out / name).is_symlink())
+                self.assertEqual((out / name).read_text(), "{}\n")
+
+    def test_output_directory_symlinks_are_not_traversed(self):
+        with tempfile.TemporaryDirectory() as work:
+            parent = Path(work)
+            real = parent / "real"
+            real.mkdir()
+            alias = parent / "alias"
+            alias.symlink_to(real, target_is_directory=True)
+            with self.assertRaises(OSError):
+                tool.open_output_directory(alias / "new", create=True)
+            self.assertFalse((real / "new").exists())
+
     def test_a_symbolic_link_in_another_accounts_directory_is_not_followed(self):
         with tempfile.TemporaryDirectory() as work:
             secret = Path(work) / "secret"

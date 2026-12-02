@@ -113,6 +113,10 @@ void tc_lab_detector_arm (TcLabDetector *detector);
 /* Back to idle: no rule applies. */
 void tc_lab_detector_reset (TcLabDetector *detector);
 gboolean tc_lab_detector_checking (TcLabDetector *detector);
+/* Each accepted settled marker requires at least one judged post-grace frame.
+ * Counts are cumulative: covering a later marker cannot cover a missed one. */
+guint64 tc_lab_detector_settled_checks (TcLabDetector *detector);
+guint64 tc_lab_detector_covered_settled_checks (TcLabDetector *detector);
 /* Between "transition-start" and "settled": the frames transition pacing counts. */
 gboolean tc_lab_detector_in_transition (TcLabDetector *detector);
 /* Did the last tc_lab_detector_frame apply a rule? FALSE when it was idle,

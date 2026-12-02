@@ -142,6 +142,7 @@ typedef struct {
   /* Inspected frames a rule judged, and those inside the settle grace that
    * no rule judged (the detector's "settling" state). */
   guint64 frames_checked;
+  guint64 settled_frames_checked;
   guint64 frames_in_grace;
   guint64 markers;
   guint64 transitions;
@@ -392,9 +393,11 @@ inspect (Lab *lab, WPEBuffer *buffer, guint64 seq, gint64 mono)
   TcLabFrameMetrics metrics;
   TcLabVerdict verdict = tc_lab_detector_frame (lab->detector, samples, &metrics);
   gboolean checked = tc_lab_frame_was_checked (&metrics);
-  if (checked)
+  if (checked) {
     lab->frames_checked++;
-  else if (g_strcmp0 (metrics.state, "settling") == 0)
+    if (g_strcmp0 (metrics.state, "settled") == 0)
+      lab->settled_frames_checked++;
+  } else if (g_strcmp0 (metrics.state, "settling") == 0)
     lab->frames_in_grace++;
   g_string_append_printf (lab->line,
                           "{\"type\":\"inspect\",\"seq\":%" G_GUINT64_FORMAT ",\"mono\":%" G_GINT64_FORMAT
@@ -638,7 +641,9 @@ on_lab_message (WebKitUserContentManager *manager, JSCValue *value, gpointer use
       finish (lab, "anomalies", 3);
     else if (lab->inspect == INSPECT_OFF)
       finish (lab, "pacing_only", 0);
-    else if (lab->import_failures > 0 || lab->frames_checked == 0)
+    else if (lab->import_failures > 0 || lab->frames_checked == 0
+             || tc_lab_detector_settled_checks (lab->detector)
+                  != tc_lab_detector_covered_settled_checks (lab->detector))
       finish (lab, "incomplete_inspection", 6);
     else
       finish (lab, "pass", 0);
@@ -805,6 +810,9 @@ write_summary (Lab *lab)
   json_builder_set_member_name (b, "inspection");
   json_builder_begin_object (b);
   add_int (b, "framesChecked", (gint64) lab->frames_checked);
+  add_int (b, "settledFramesChecked", (gint64) lab->settled_frames_checked);
+  add_int (b, "settledChecks", (gint64) tc_lab_detector_settled_checks (lab->detector));
+  add_int (b, "settledChecksCovered", (gint64) tc_lab_detector_covered_settled_checks (lab->detector));
   add_int (b, "framesInSettleGrace", (gint64) lab->frames_in_grace);
   add_int (b, "framesNotRead", (gint64) lab->import_failures);
   json_builder_end_object (b);

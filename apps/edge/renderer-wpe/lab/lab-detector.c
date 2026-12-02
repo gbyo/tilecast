@@ -24,6 +24,7 @@ struct _TcLabDetector {
   TcRgb settled;
   TcLabRules rules;
   guint settle_frames;
+  guint64 settled_checks, covered_settled_checks;
   double max_mix[TC_LAB_MAX_POINTS];
 };
 
@@ -168,6 +169,7 @@ tc_lab_detector_settled (TcLabDetector *detector, const char *color)
   detector->settled = detector->colors[index];
   detector->state = STATE_SETTLING;
   detector->settle_frames = 0;
+  detector->settled_checks++;
   return TRUE;
 }
 
@@ -195,6 +197,18 @@ tc_lab_detector_checking (TcLabDetector *detector)
 {
   return detector->state == STATE_TRANSITION || detector->state == STATE_SETTLING
          || detector->state == STATE_SETTLED;
+}
+
+guint64
+tc_lab_detector_settled_checks (TcLabDetector *detector)
+{
+  return detector->settled_checks;
+}
+
+guint64
+tc_lab_detector_covered_settled_checks (TcLabDetector *detector)
+{
+  return detector->covered_settled_checks;
 }
 
 static double
@@ -270,8 +284,10 @@ tc_lab_detector_frame (TcLabDetector *detector, const TcRgb *samples, TcLabFrame
   }
   m->mean = (TcRgb) { (guint8) lround (sr / n), (guint8) lround (sg / n), (guint8) lround (sb / n) };
   m->hash = fnv1a (samples, n);
-  if (detector->state == STATE_SETTLING && ++detector->settle_frames > TC_LAB_SETTLE_GRACE_FRAMES)
+  if (detector->state == STATE_SETTLING && ++detector->settle_frames > TC_LAB_SETTLE_GRACE_FRAMES) {
     detector->state = STATE_SETTLED;
+    detector->covered_settled_checks++;
+  }
   m->state = STATE_NAMES[detector->state];
 
   if (detector->state == STATE_TRANSITION) {

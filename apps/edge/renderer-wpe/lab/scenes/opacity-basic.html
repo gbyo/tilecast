@@ -70,7 +70,7 @@
         Lab.marker("transition-end");
         box.style.opacity = String(to);
         animation.cancel();
-        Lab.marker("settled", { color: toName });
+        await Lab.settled(toName);
         await Lab.sleep(400);
       }
       Lab.run(async () => {

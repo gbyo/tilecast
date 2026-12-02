@@ -174,16 +174,20 @@ Exit status and `result`:
 | 3    | `anomalies`                                  | at least one impossible frame                                                           |
 | 4    | `scene_error`, `scene_not_found`, and others | setup or scene failure; also when `summary.json` cannot be written                      |
 | 5    | `timeout`                                    | the run did not end in `--timeout` seconds                                              |
-| 6    | `incomplete_inspection`                      | no anomaly, but frames that a rule applied to could not be read, or no frame was judged |
+| 6    | `incomplete_inspection`                      | no anomaly, but a required frame or settled check was not judged |
 
-A clean result needs frames that were read and judged. If the lab cannot read
-back the presented buffers, the result is `incomplete_inspection`, not `pass`.
+A clean result needs frames that were read and judged. Each `settled` marker
+also needs at least one judged frame after the two grace frames. The scenes
+make small corner-pixel updates after cleanup to get new buffers during a
+static hold. If readback fails or a settled check has no judged frame, the
+result is `incomplete_inspection`, not `pass`.
 
 Output:
 
 - `summary.json`: versions, compositor variables, buffer kinds and formats,
   pacing for all frames and during transitions, import cost, `inspection`
-  (frames judged, frames in the settle grace, frames not read), anomaly counts
+  (frames judged, settled frames judged, settled checks required and covered,
+  frames in the settle grace, frames not read), anomaly counts
   and the first anomalies;
 - `timeline.jsonl`: the same `frame` and `clock` lines as the visual trace,
   plus `marker`, `inspect` and `anomaly` lines. An `inspect` line has the
@@ -625,8 +629,8 @@ sudo python3 -I tilecast_wpe_debug.py runtime-overlay restore
    as the process sees it (through `/proc/<pid>/root`) with the manifest, with
    no file added or missing. It waits 6 s and checks that the renderer is
    still the same process.
-6. If one check fails, it removes the drop-in, restarts the renderer and stops
-   with the differences.
+6. If one check fails, it removes the overlay and trace drop-ins, restarts the
+   release renderer and stops with the differences.
 
 `runtime-overlay restore` removes the drop-in, restarts the renderer, and
 compares the running binary and Runtime with the signed release manifest
@@ -634,7 +638,8 @@ compares the running binary and Runtime with the signed release manifest
 `--visual-trace`, which a release renderer without that option refuses at
 startup. So restore also removes the trace drop-in, and says so. `trace
 collect` still copies what the trace recorded. If no overlay drop-in is
-installed, restore checks that the renderer runs the release's files. If it
+installed, restore removes any stranded trace drop-in that the release cannot
+support, and checks that the renderer runs the release's files. If it
 does not (an earlier restart failed), restore restarts it again. If the
 restart fails, run `runtime-overlay restore` again or reboot the screen.
 `runtime-overlay status` prints the commit and whether the running process
@@ -756,6 +761,9 @@ custom argument can hold a path or a host.
 The trace and result directories belong to other accounts. The tool reads each
 file in them without following a link, and only if it is a regular file. The GL
 renderer string is not collected, because no EGL context is created for it.
+For `trace collect` and `bundle`, the tool writes a new file and then replaces
+the output name. It does not write through an existing link. Use an output
+directory path without symbolic links.
 
 `--renderer-log` passes the journal through `sanitize_log.py`. Then it checks
 the result for the same patterns and for the screen's host name, machine ID

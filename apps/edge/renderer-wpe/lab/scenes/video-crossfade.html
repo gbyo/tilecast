@@ -131,7 +131,7 @@
         animation.cancel();
         outgoing.classList.remove("visible");
         release(outgoing);
-        Lab.marker("settled", { color: toName });
+        await Lab.settled(toName);
         front = 1 - front;
         await Lab.sleep(700);
       }
@@ -140,7 +140,7 @@
         if (iteration === 0) {
           await prepare(layers[0], "a");
           layers[0].classList.add("visible");
-          Lab.marker("settled", { color: "a" });
+          await Lab.settled("a");
           await Lab.sleep(300);
         }
         await swap("b", "a");
