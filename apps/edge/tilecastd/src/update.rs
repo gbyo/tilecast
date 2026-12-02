@@ -580,10 +580,20 @@ impl Coordinator {
                 }
             }
         }
-        match helper.call(HelperRequest::Activate { version_name: version }, HELPER_TIMEOUT).await {
+        match helper.call(HelperRequest::Activate { version_name: version.clone() }, HELPER_TIMEOUT).await {
             Ok(response) if response.ok => Pass::Waiting("activating"),
             Ok(response) => match response.code.as_str() {
                 "desktop_session_unavailable" => {
+                    // This explicit refusal precedes the helper's durable activation
+                    // intent. A fresh checkpoint is needed when the session returns.
+                    // Never discard a checkpoint on an ambiguous/lost response.
+                    if let Some(state_dir) = self.db.path().parent() {
+                        crate::update_checkpoint::discard_unactivated_checkpoint(
+                            state_dir,
+                            &self.own_version,
+                            &version,
+                        );
+                    }
                     job.activation_requested_at_ms = None;
                     self.transition(job, JobState::Staged, Some("desktop_session_unavailable"), now).await;
                     Pass::Waiting("desktop_session_unavailable")

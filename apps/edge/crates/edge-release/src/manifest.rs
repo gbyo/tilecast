@@ -84,8 +84,11 @@ pub(crate) const DESKTOP_UNITS: &[&str] = &[
     "share/tilecast/desktop/tilecast-renderer.service",
     "share/tilecast/desktop/tilecast-renderer.socket",
     "share/tilecast/desktop/tilecast-wayland-connector.service",
-    "share/tilecast/desktop/tilecast-renderer-wayland-probe.service",
-    "share/tilecast/desktop/tilecast-renderer-wayland-probe.socket",
+];
+pub(crate) const DESKTOP_PROBE_DIR: &str = "share/tilecast/desktop-probe";
+pub(crate) const DESKTOP_PROBE_UNITS: &[&str] = &[
+    "share/tilecast/desktop-probe/tilecast-renderer-wayland-probe.service",
+    "share/tilecast/desktop-probe/tilecast-renderer-wayland-probe.socket",
 ];
 pub(crate) const DESKTOP_CONNECTOR: &str = "bin/tilecast-wayland-connector";
 
@@ -105,12 +108,17 @@ pub(crate) fn is_packaged_system_file(path: &str) -> bool {
 }
 
 fn is_desktop_unit_path(path: &str) -> bool {
-    path.strip_prefix(DESKTOP_UNITS_DIR).is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+    [DESKTOP_UNITS_DIR, DESKTOP_PROBE_DIR]
+        .iter()
+        .any(|dir| path.strip_prefix(dir).is_some_and(|rest| rest.is_empty() || rest.starts_with('/')))
 }
 
 fn validate_system_file(file: &ReleaseFile) -> Result<(), ReleaseError> {
     if is_desktop_unit_path(&file.path) {
-        if !DESKTOP_UNITS.contains(&file.path.as_str()) || file.size > MAX_SYSTEM_FILE_BYTES || file.mode != "0644" {
+        if !(DESKTOP_UNITS.contains(&file.path.as_str()) || DESKTOP_PROBE_UNITS.contains(&file.path.as_str()))
+            || file.size > MAX_SYSTEM_FILE_BYTES
+            || file.mode != "0644"
+        {
             return Err(ReleaseError::Invalid("invalid packaged desktop unit"));
         }
         return Ok(());
@@ -378,11 +386,15 @@ fn validate(manifest: &ReleaseManifest) -> Result<(), ReleaseError> {
             }
         }
     }
-    if DESKTOP_UNITS.iter().any(|path| paths.contains(path))
+    let has_probe = DESKTOP_PROBE_UNITS.iter().any(|path| paths.contains(path));
+    if (has_probe || DESKTOP_UNITS.iter().any(|path| paths.contains(path)))
         && (!DESKTOP_UNITS.iter().all(|path| paths.contains(path))
             || !manifest.file(DESKTOP_CONNECTOR).is_some_and(|file| file.mode == "0755"))
     {
         return Err(ReleaseError::Invalid("desktop profile files are incomplete"));
+    }
+    if has_probe && !DESKTOP_PROBE_UNITS.iter().all(|path| paths.contains(path)) {
+        return Err(ReleaseError::Invalid("desktop probe files are incomplete"));
     }
     Ok(())
 }
@@ -634,7 +646,7 @@ mod tests {
         for path in
             ["packaging/systemd/tilecast-airplay.service", "packaging/systemd-user/tilecast-session-bridge.path"]
                 .into_iter()
-                .chain(DESKTOP_UNITS.iter().copied())
+                .chain(DESKTOP_UNITS.iter().chain(DESKTOP_PROBE_UNITS).copied())
         {
             assert!(validate_system_file(&file(path, MAX_SYSTEM_FILE_BYTES, "0644")).is_ok());
             assert!(validate_system_file(&file(path, MAX_SYSTEM_FILE_BYTES + 1, "0644")).is_err());
@@ -677,6 +689,11 @@ mod tests {
             Err(ReleaseError::Invalid("desktop profile files are incomplete"))
         ));
         assert!(add(DESKTOP_CONNECTOR, "0755").is_ok());
+        assert!(matches!(
+            add(DESKTOP_PROBE_UNITS[0], "0644"),
+            Err(ReleaseError::Invalid("desktop probe files are incomplete"))
+        ));
+        assert!(add(DESKTOP_PROBE_UNITS[1], "0644").is_ok());
     }
 
     fn shipped_unit(name: &str) -> String {
