@@ -62,7 +62,7 @@ If a reusable primitive is missing, expose it through that boundary instead of i
 
 Studio uses the official shadcn Base Nova components with Base UI, Neutral, Geist, and Lucide. Import primitives through `@tilecast/studio/ui/<component>` so your plugin follows the host's appearance, density, and touch rules.
 
-Define the semantic command set once as `StudioActionGroup[]`. Pass it to both `ActionMenuButton` and `ActionContextMenu` from `@tilecast/studio`. Dropdown and context menus may present that set differently according to the interaction surface. Keep a visible menu for important object actions; the context menu is supplemental.
+Define the semantic command set once as `StudioActionGroup[]`. Pass it to both `ActionMenuButton` and `ActionContextMenu` from `@tilecast/studio`. Dropdown and context menus may present that set differently according to the interaction surface. Keep a visible menu for important object actions; the context menu is supplemental. The visible action button opens a drawer on touch-only devices and on touch-capable phone layouts. Wider devices with a precise hovering pointer use an anchored menu.
 
 Context menus hide disabled and unavailable commands. The visible dropdown can keep meaningful disabled commands for discoverability and show existing keyboard shortcuts through `shortcut`. Context menus never show shortcut labels. Use `surface: "dropdown"` or `surface: "context"` to omit a redundant command from the other surface; permission checks still belong in your action factory.
 

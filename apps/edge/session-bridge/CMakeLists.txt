@@ -26,3 +26,7 @@ add_test(NAME bridge-protocol COMMAND test-bridge-protocol)
 add_executable(tilecast-session-bridge src/main.c src/ipc.c)
 target_link_libraries(tilecast-session-bridge PRIVATE tilecast-bridge-protocol PkgConfig::GIO)
 install(TARGETS tilecast-session-bridge RUNTIME DESTINATION bin)
+
+# The desktop connector has no access to the session_bridge IPC role.
+add_executable(tilecast-wayland-connector ../desktop-session/connector.c ../desktop-session/wayland-handoff.c)
+install(TARGETS tilecast-wayland-connector RUNTIME DESTINATION bin)

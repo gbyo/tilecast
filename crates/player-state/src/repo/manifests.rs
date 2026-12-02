@@ -1,7 +1,8 @@
 //! Server manifests: the target and the prepared stages.
 //!
 //! * The target ([`put_target`]) is the server's latest valid answer from the
-//!   ordinary manifest endpoint. Preparation works only toward it.
+//!   ordinary manifest endpoint. New pending preparation works only toward it;
+//!   committed content may be repaired without changing stages.
 //! * `pending` is written only after every object it needs is verified, and
 //!   only while it is still the target ([`put_pending_for_target`]); a
 //!   preparation that finishes after a newer manifest arrived is discarded.
@@ -200,11 +201,38 @@ pub fn put_target(connection: &mut Connection, target: &Target) -> Result<bool> 
 /// Returns false (and writes nothing) when a newer manifest superseded it
 /// during preparation.
 pub fn put_pending_for_target(connection: &mut Connection, manifest: &StoredManifest) -> Result<bool> {
+    put_pending(connection, manifest, None)
+}
+
+/// Commit the pending stage and its verified content pins atomically.
+pub fn put_pending_for_target_pinned(
+    connection: &mut Connection,
+    manifest: &StoredManifest,
+    holder: &str,
+    digests: &[Sha256Digest],
+) -> Result<bool> {
+    put_pending(connection, manifest, Some((holder, digests)))
+}
+
+fn put_pending(
+    connection: &mut Connection,
+    manifest: &StoredManifest,
+    pins: Option<(&str, &[Sha256Digest])>,
+) -> Result<bool> {
     let tx = connection.transaction()?;
     if target(&tx, &manifest.binding)?.map(|target| target.digest) != Some(manifest.digest) {
         return Ok(false);
     }
     write_stage(&tx, Stage::Pending, manifest)?;
+    if let Some((holder, digests)) = pins {
+        super::cas::replace_pins_in_transaction(
+            &tx,
+            super::cas::PinReason::PendingPresentation,
+            holder,
+            digests,
+            manifest.stored_at,
+        )?;
+    }
     tx.execute("DELETE FROM activation_trial WHERE digest != ?1", params![manifest.digest.to_hex()])?;
     tx.commit()?;
     Ok(true)

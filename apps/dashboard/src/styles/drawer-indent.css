@@ -39,6 +39,9 @@
       --drawer-indent-top: var(--drawer-indent-offset, 0px);
 
       position: relative;
+      /* Fullscreen routes contain only fixed-position content. Keep the
+         clipping surface at least as tall as the visible viewport. */
+      min-height: 100dvh;
       z-index: 1;
       background: var(--background);
       transform-origin: 50% var(--drawer-indent-top);

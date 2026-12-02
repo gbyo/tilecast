@@ -183,9 +183,8 @@ function LoginFormView() {
   useEffect(() => {
     if (!autofillReady) return;
     return watchForPasskeyAutofill();
-    // watchForPasskeyAutofill is recreated on every render; re-arming the
-    // ceremony on each one would abort the pending request the user is about
-    // to answer, so this intentionally depends only on availability.
+    // A change to the callback's session or translation dependencies must
+    // not abort a pending ceremony. Arm it only when availability changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autofillReady]);
   // The passkey button appears only when the installation can actually run a

@@ -5,7 +5,7 @@ import { playlistQueries } from "../data/playlists";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, History, RotateCcw } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { api, ApiError } from "../api/client";
 import type {
   BulkAction,
@@ -15,6 +15,10 @@ import type {
 } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
 import { PageHeader } from "../components/PageHeader";
+import {
+  PlaylistPicker,
+  type PlaylistPickerChoice,
+} from "../components/content-picker";
 import { apiErrorMessage, useFormatLocale } from "../i18n";
 import { Alert, AlertDescription } from "../components/ui/alert";
 import { Badge } from "../components/ui/badge";
@@ -55,6 +59,7 @@ function BulkSelect({
   options,
   placeholder,
   hint,
+  disabled,
 }: {
   id: string;
   label: string;
@@ -63,12 +68,14 @@ function BulkSelect({
   options: readonly { value: string; label: string }[];
   placeholder?: string;
   hint?: string;
+  disabled?: boolean;
 }) {
   return (
     <Field>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Select
         items={options}
+        disabled={disabled}
         value={value}
         onValueChange={(next) => onChange(next ?? "")}
       >
@@ -117,6 +124,19 @@ export function FleetBulkPage() {
   const { t } = useTranslation(["screens", "common"]);
   const auth = useAuth();
   const canManage = hasCapability(auth.status, "screen.manage");
+  const [params] = useSearchParams();
+  const playlistId = params.get("playlist") ?? "";
+  const layoutId = playlistId ? "" : (params.get("layout") ?? "");
+  const playlist = useQuery({
+    ...playlistQueries.detail(playlistId),
+    enabled: canManage && Boolean(playlistId),
+    retry: false,
+  });
+  const layout = useQuery({
+    ...layoutQueries.detail(layoutId),
+    enabled: canManage && Boolean(layoutId),
+    retry: false,
+  });
 
   if (!canManage) {
     return (
@@ -127,29 +147,105 @@ export function FleetBulkPage() {
     );
   }
 
-  return <FleetBulkWorkspace csrf={auth.status?.csrfToken ?? ""} />;
+  const source = playlistId ? playlist : layout;
+  if ((playlistId || layoutId) && !source.data) {
+    return (
+      <div className="grid w-full max-w-[1180px] min-w-0 gap-6">
+        <PageHeader title={t("bulk.title")} description={t("bulk.body")} />
+        {source.isPending ? (
+          <div role="status" aria-label={t("common:status.loading")}>
+            <Skeleton className="h-20 w-full" />
+          </div>
+        ) : (
+          <Alert variant="destructive">
+            <AlertDescription className="flex flex-wrap items-center gap-3">
+              {apiErrorMessage(source.error)}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void source.refetch()}
+              >
+                {t("common:actions.retry")}
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
+      </div>
+    );
+  }
+  if (layoutId && !layout.data?.publishedRevision) {
+    return (
+      <div className="grid w-full max-w-[1180px] min-w-0 gap-6">
+        <PageHeader title={t("bulk.title")} description={t("bulk.body")} />
+        <BulkError>{t("bulk.layoutHint")}</BulkError>
+        <Button
+          className="w-fit"
+          variant="outline"
+          render={<Link to="/screens/bulk" />}
+        >
+          {t("common:actions.back")}
+        </Button>
+      </div>
+    );
+  }
+
+  const initialChoice: PlaylistPickerChoice | undefined =
+    playlistId && playlist.data
+      ? { kind: "playlist", playlist: playlist.data }
+      : layoutId && layout.data
+        ? { kind: "layout", layout: layout.data }
+        : undefined;
+  return (
+    <FleetBulkWorkspace
+      key={playlistId ? `playlist:${playlistId}` : `layout:${layoutId}`}
+      csrf={auth.status?.csrfToken ?? ""}
+      initialChoice={initialChoice}
+    />
+  );
 }
 
-function FleetBulkWorkspace({ csrf }: { csrf: string }) {
+function FleetBulkWorkspace({
+  csrf,
+  initialChoice,
+}: {
+  csrf: string;
+  initialChoice?: PlaylistPickerChoice;
+}) {
   const { t } = useTranslation(["screens", "common"]);
   const formatLocale = useFormatLocale();
   const client = useQueryClient();
 
   const screens = useQuery({ queryKey: ["screens"], queryFn: api.screens });
-  const playlists = useQuery(playlistQueries.list());
-  const layouts = useQuery(layoutQueries.list());
   const operations = useQuery({
     queryKey: ["bulk-operations"],
     queryFn: () => api.bulkOperations(5),
   });
 
   const [selected, setSelected] = useState<string[]>([]);
-  const [action, setAction] = useState<BulkAction>("assign_playlist");
-  const [playlistId, setPlaylistId] = useState("");
-  const [layoutId, setLayoutId] = useState("");
+  const [action, setAction] = useState<BulkAction>(
+    initialChoice?.kind === "layout" ? "assign_layout" : "assign_playlist",
+  );
+  const [playlist, setPlaylist] = useState(
+    initialChoice?.kind === "playlist" ? initialChoice.playlist : undefined,
+  );
+  const [layout, setLayout] = useState(
+    initialChoice?.kind === "layout" ? initialChoice.layout : undefined,
+  );
+  const [picker, setPicker] = useState<"playlist" | "layout">();
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const openPicker = (kind: "playlist" | "layout") => {
+    setPicker(kind);
+    setPickerOpen(true);
+  };
+  const playlistId = playlist?.id ?? "";
+  const layoutId = layout?.id ?? "";
   const [enabled, setEnabled] = useState(true);
   const [commandType, setCommandType] = useState("sync_now");
-  const [preview, setPreview] = useState<BulkPreview>();
+  const [review, setReview] = useState<{
+    request: BulkOperationRequest;
+    preview: BulkPreview;
+  }>();
   const [result, setResult] = useState<BulkOperation>();
   // Kept separately because apply clears the preview before the result renders.
   const [undoWindowMinutes, setUndoWindowMinutes] = useState<number>();
@@ -157,7 +253,7 @@ function FleetBulkWorkspace({ csrf }: { csrf: string }) {
   const items = screens.data?.items ?? [];
 
   function buildRequest(): BulkOperationRequest {
-    const request: BulkOperationRequest = { screenIds: selected, action };
+    const request: BulkOperationRequest = { screenIds: [...selected], action };
     if (action === "assign_playlist") request.playlistId = playlistId;
     if (action === "assign_layout") request.layoutId = layoutId;
     if (action === "set_enabled") request.enabled = enabled;
@@ -165,24 +261,33 @@ function FleetBulkWorkspace({ csrf }: { csrf: string }) {
     return request;
   }
 
+  // A response belongs to the exact request sent for preview, not to the
+  // editable controls as they happen to look when that response arrives.
+  const requestMatches =
+    JSON.stringify(review?.request) === JSON.stringify(buildRequest());
+  const currentReview = requestMatches ? review : undefined;
+
   const build = useMutation({
-    mutationFn: () => api.previewBulkOperation(buildRequest()),
-    onSuccess: (data) => {
-      setPreview(data);
-      setResult(undefined);
-      setUndoWindowMinutes(data.undoWindowMinutes);
+    mutationFn: (request: BulkOperationRequest) =>
+      api.previewBulkOperation(request),
+    onSuccess: (preview, request) => {
+      setReview({ request, preview });
     },
   });
   const apply = useMutation({
-    mutationFn: () =>
+    mutationFn: (review: NonNullable<typeof currentReview>) =>
       api.applyBulkOperation(
-        { ...buildRequest(), expectedChangeCount: preview?.changeCount ?? 0 },
+        {
+          ...review.request,
+          expectedChangeCount: review.preview.changeCount,
+        },
         csrf,
       ),
-    onSuccess: (data) => {
+    onSuccess: (data, appliedReview) => {
       toast.add({ title: t("bulk.applied"), type: "success" });
       setResult(data);
-      setPreview(undefined);
+      setUndoWindowMinutes(appliedReview.preview.undoWindowMinutes);
+      setReview(undefined);
       void client.invalidateQueries({ queryKey: ["screens"] });
       void client.invalidateQueries({ queryKey: ["bulk-operations"] });
     },
@@ -202,7 +307,15 @@ function FleetBulkWorkspace({ csrf }: { csrf: string }) {
     (action !== "assign_playlist" || playlistId !== "") &&
     (action !== "assign_layout" || layoutId !== "");
 
+  const selectedIds = new Set(selected);
   const allSelected = items.length > 0 && selected.length === items.length;
+  const preview = currentReview?.preview;
+  const locked = apply.isPending || undo.isPending;
+  const requestPreview = () => {
+    setReview(undefined);
+    apply.reset();
+    build.mutate(buildRequest());
+  };
 
   return (
     <div className="grid w-full max-w-[1180px] min-w-0 gap-6">
@@ -233,9 +346,9 @@ function FleetBulkWorkspace({ csrf }: { csrf: string }) {
                 variant="ghost"
                 size="sm"
                 type="button"
-                disabled={items.length === 0}
+                disabled={locked || items.length === 0}
                 onClick={() => {
-                  setPreview(undefined);
+                  setReview(undefined);
                   setSelected(allSelected ? [] : items.map((item) => item.id));
                 }}
               >
@@ -296,7 +409,7 @@ function FleetBulkWorkspace({ csrf }: { csrf: string }) {
           ) : (
             <div className="grid max-h-[420px] grid-cols-1 content-start gap-1 overflow-y-auto p-2 sm:grid-cols-2">
               {items.map((item) => {
-                const isSelected = selected.includes(item.id);
+                const isSelected = selectedIds.has(item.id);
                 return (
                   <label
                     className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-transparent px-2 py-1 has-checked:border-primary has-checked:bg-accent hover:bg-accent focus-within:outline-2 focus-within:outline-ring focus-within:outline-offset-1"
@@ -304,9 +417,10 @@ function FleetBulkWorkspace({ csrf }: { csrf: string }) {
                   >
                     <Checkbox
                       checked={isSelected}
+                      disabled={locked}
                       aria-label={t("bulk.selectAria", { name: item.name })}
                       onCheckedChange={(checked) => {
-                        setPreview(undefined);
+                        setReview(undefined);
                         setSelected((ids) =>
                           checked === true
                             ? [...ids, item.id]
@@ -350,9 +464,10 @@ function FleetBulkWorkspace({ csrf }: { csrf: string }) {
               <FieldLegend>{t("bulk.actionLabel")}</FieldLegend>
               <RadioGroup
                 value={action}
+                disabled={locked}
                 onValueChange={(value) => {
                   setAction(value as BulkAction);
-                  setPreview(undefined);
+                  setReview(undefined);
                 }}
                 className="grid gap-2"
               >
@@ -372,48 +487,51 @@ function FleetBulkWorkspace({ csrf }: { csrf: string }) {
             </FieldSet>
 
             {action === "assign_playlist" && (
-              <BulkSelect
-                id="bulk-playlist"
-                label={t("bulk.playlistLabel")}
-                value={playlistId}
-                onChange={(value) => {
-                  setPlaylistId(value);
-                  setPreview(undefined);
-                }}
-                options={(playlists.data?.items ?? []).map((playlist) => ({
-                  value: playlist.id,
-                  label: playlist.name,
-                }))}
-                placeholder={t("bulk.pickPlaylist")}
-              />
+              <Field>
+                <FieldLabel htmlFor="bulk-playlist">
+                  {t("bulk.playlistLabel")}
+                </FieldLabel>
+                <Button
+                  id="bulk-playlist"
+                  type="button"
+                  variant="outline"
+                  className="h-auto min-w-0 justify-start whitespace-normal py-2 text-start [overflow-wrap:anywhere]"
+                  disabled={locked}
+                  onClick={() => openPicker("playlist")}
+                >
+                  {playlist?.name ?? t("bulk.pickPlaylist")}
+                </Button>
+              </Field>
             )}
 
             {action === "assign_layout" && (
-              <BulkSelect
-                id="bulk-layout"
-                label={t("bulk.layoutLabel")}
-                value={layoutId}
-                onChange={(value) => {
-                  setLayoutId(value);
-                  setPreview(undefined);
-                }}
-                options={(layouts.data?.items ?? []).map((layout) => ({
-                  value: layout.id,
-                  label: layout.name,
-                }))}
-                placeholder={t("bulk.pickLayout")}
-                hint={t("bulk.layoutHint")}
-              />
+              <Field>
+                <FieldLabel htmlFor="bulk-layout">
+                  {t("bulk.layoutLabel")}
+                </FieldLabel>
+                <Button
+                  id="bulk-layout"
+                  type="button"
+                  variant="outline"
+                  className="h-auto min-w-0 justify-start whitespace-normal py-2 text-start [overflow-wrap:anywhere]"
+                  disabled={locked}
+                  onClick={() => openPicker("layout")}
+                >
+                  {layout?.name ?? t("bulk.pickLayout")}
+                </Button>
+                <FieldDescription>{t("bulk.layoutHint")}</FieldDescription>
+              </Field>
             )}
 
             {action === "set_enabled" && (
               <BulkSelect
+                disabled={locked}
                 id="bulk-enabled"
                 label={t("bulk.playbackLabel")}
                 value={enabled ? "enabled" : "disabled"}
                 onChange={(value) => {
                   setEnabled(value === "enabled");
-                  setPreview(undefined);
+                  setReview(undefined);
                 }}
                 options={[
                   { value: "enabled", label: t("detail.enablePlayback") },
@@ -424,12 +542,13 @@ function FleetBulkWorkspace({ csrf }: { csrf: string }) {
 
             {action === "send_command" && (
               <BulkSelect
+                disabled={locked}
                 id="bulk-command"
                 label={t("bulk.commandLabel")}
                 value={commandType}
                 onChange={(value) => {
                   setCommandType(value);
-                  setPreview(undefined);
+                  setReview(undefined);
                 }}
                 options={bulkCommands.map((command) => ({
                   value: command.value,
@@ -446,8 +565,8 @@ function FleetBulkWorkspace({ csrf }: { csrf: string }) {
             <div className="ml-auto flex flex-wrap items-center gap-2">
               <Button
                 type="button"
-                disabled={!ready || build.isPending}
-                onClick={() => build.mutate()}
+                disabled={!ready || build.isPending || locked}
+                onClick={requestPreview}
               >
                 {build.isPending ? t("bulk.checking") : t("bulk.preview")}
               </Button>
@@ -456,15 +575,41 @@ function FleetBulkWorkspace({ csrf }: { csrf: string }) {
         </section>
       </div>
 
+      {picker && (
+        <PlaylistPicker
+          open={pickerOpen}
+          allowedKinds={[picker]}
+          title={
+            picker === "playlist"
+              ? t("bulk.pickPlaylist")
+              : t("bulk.pickLayout")
+          }
+          confirmLabel={t("common:actions.confirm")}
+          selectedId={picker === "playlist" ? playlistId : layoutId}
+          onClose={() => setPickerOpen(false)}
+          onCloseComplete={() => {
+            if (!pickerOpen) setPicker(undefined);
+          }}
+          onConfirm={(choice) => {
+            if (choice.kind === "playlist") setPlaylist(choice.playlist);
+            else setLayout(choice.layout);
+            setReview(undefined);
+            setPickerOpen(false);
+          }}
+        />
+      )}
+
       {preview && (
         <PreviewSection
           preview={preview}
           applying={apply.isPending}
           applyError={apply.error}
-          reviewing={build.isPending}
-          onApply={() => apply.mutate()}
-          onCancel={() => setPreview(undefined)}
-          onReview={() => build.mutate()}
+          reviewing={build.isPending || undo.isPending}
+          onApply={() => {
+            if (currentReview) apply.mutate(currentReview);
+          }}
+          onCancel={() => setReview(undefined)}
+          onReview={requestPreview}
         />
       )}
 
@@ -542,7 +687,7 @@ function FleetBulkWorkspace({ csrf }: { csrf: string }) {
                 <Button
                   variant="secondary"
                   type="button"
-                  disabled={undo.isPending}
+                  disabled={locked || build.isPending}
                   onClick={() => undo.mutate(result.id)}
                 >
                   <RotateCcw size={15} aria-hidden="true" />{" "}
@@ -602,7 +747,7 @@ function FleetBulkWorkspace({ csrf }: { csrf: string }) {
                     variant="secondary"
                     size="sm"
                     type="button"
-                    disabled={undo.isPending}
+                    disabled={locked || build.isPending}
                     onClick={() => undo.mutate(operation.id)}
                   >
                     {t("bulk.undo")}
@@ -644,6 +789,7 @@ function PreviewSection({
   const stale =
     applyError instanceof ApiError &&
     applyError.code === "bulk_operation_stale";
+  const cannotApply = applying || reviewing || stale || !preview.changeCount;
   return (
     // The preview is the decision point on this page, so it is the one panel
     // that takes the accent outline. Colour is never the only signal: it also
@@ -752,7 +898,7 @@ function PreviewSection({
                 type="button"
                 variant="outline"
                 size="sm"
-                disabled={reviewing}
+                disabled={reviewing || applying}
                 onClick={onReview}
               >
                 {t("bulk.reviewAction")}
@@ -768,14 +914,15 @@ function PreviewSection({
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-muted/40 px-4 py-3">
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          <Button variant="ghost" type="button" onClick={onCancel}>
+          <Button
+            variant="ghost"
+            type="button"
+            disabled={applying || reviewing}
+            onClick={onCancel}
+          >
             {t("common:actions.cancel")}
           </Button>
-          <Button
-            type="button"
-            disabled={applying || preview.changeCount === 0}
-            onClick={onApply}
-          >
+          <Button type="button" disabled={cannotApply} onClick={onApply}>
             {applying
               ? t("bulk.applying")
               : t("bulk.applyAction", { count: preview.changeCount })}

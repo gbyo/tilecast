@@ -188,6 +188,13 @@ impl PlaybackHealthTracker {
         self.item.as_ref().map(|item| (item.item_id.as_str(), item.expectation))
     }
 
+    /// Liveness can sustain content that has rendered, but cannot prove a new
+    /// occurrence rendered. When Core joined a running item it assumes the
+    /// first render preceded its connection (see record).
+    pub fn has_rendered(&self) -> bool {
+        self.item.as_ref().is_some_and(|item| item.rendered || item.expectation == Expectation::Indefinite)
+    }
+
     /// Whether the item on screen is a Website or Widget that has not rendered
     /// yet and is still inside its first-render budget.
     pub fn awaiting_website_first_render(&self, now_ms: i64, tolerances: &HealthTolerances) -> bool {
@@ -333,14 +340,16 @@ impl PlaybackHealthTracker {
     }
 }
 
-/// Whether a report is a sign of life at all. Declarations describe what the
-/// Layout owes; an empty Widget is explicitly not progress; a changed frame
-/// only counts where motion is expected.
+/// Whether a report can sustain proven playback. Item boundaries describe
+/// attempts, not successful renders. An intentional Widget skip is handled
+/// separately from content evidence; declarations never count as progress.
 pub(crate) fn bears_liveness(kind: ProgressEvidence, expectation: Expectation) -> bool {
     match kind {
-        ProgressEvidence::WidgetEmpty | ProgressEvidence::LayoutZoneDeclared | ProgressEvidence::LayoutZoneRotating => {
-            false
-        }
+        ProgressEvidence::ItemStarted
+        | ProgressEvidence::ItemTransition
+        | ProgressEvidence::WidgetEmpty
+        | ProgressEvidence::LayoutZoneDeclared
+        | ProgressEvidence::LayoutZoneRotating => false,
         ProgressEvidence::FrameChanged => expectation == Expectation::Video,
         _ => true,
     }

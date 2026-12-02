@@ -46,6 +46,17 @@ type Config struct {
 	// (TILECAST_SECRETS_KEY_FILE). It must be outside every directory a
 	// backup, a package, or the media library includes.
 	SecretsKeyFile string
+	Mosaic         MosaicConfig
+}
+
+// MosaicConfig is the deployment policy for Mosaic, the project usage and
+// reliability reporting. Disabled overrides every stored preference and stops
+// all automatic Mosaic network requests. Endpoint is honored on development
+// builds only, so a test collector can be used without a release build ever
+// reporting anywhere but the production collector.
+type MosaicConfig struct {
+	Disabled bool
+	Endpoint string
 }
 
 // NotificationsConfig carries the SMTP relay. These are environment values
@@ -246,6 +257,10 @@ func Load() (Config, error) {
 	}
 	cfg.Sources.AirQualityBaseURL = get("TILECAST_AIR_QUALITY_BASE_URL", "https://air-quality-api.open-meteo.com")
 	cfg.PresentationNetworkKey = strings.TrimSpace(os.Getenv("TILECAST_PRESENTATION_NETWORK_KEY"))
+	if cfg.Mosaic.Disabled, err = strconv.ParseBool(get("TILECAST_MOSAIC_DISABLED", "false")); err != nil {
+		return Config{}, fmt.Errorf("parse TILECAST_MOSAIC_DISABLED: %w", err)
+	}
+	cfg.Mosaic.Endpoint = strings.TrimSpace(os.Getenv("TILECAST_MOSAIC_ENDPOINT"))
 	cfg.Notifications.SMTPHost = strings.TrimSpace(get("TILECAST_SMTP_HOST", ""))
 	cfg.Notifications.SMTPUsername = get("TILECAST_SMTP_USERNAME", "")
 	cfg.Notifications.SMTPPassword = os.Getenv("TILECAST_SMTP_PASSWORD")

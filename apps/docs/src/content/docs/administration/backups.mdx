@@ -7,7 +7,7 @@ import Screenshot from "../../../components/Screenshot.astro";
 import screenshot from "../../../assets/screenshots/backups.png";
 import darkScreenshot from "../../../assets/screenshots/backups-dark.png";
 
-Tilecast backups include the database, media originals and processed files, thumbnails, and cached Player updates. Only the **Owner** can manage backups. Open **Settings** > **Backup and restore**.
+Tilecast backups include the database, media originals and processed files, and thumbnails. Manual and scheduled backups omit Player update files, but keep release and deployment records in the database. Only the **Owner** can manage backups. Open **Settings** > **Backup and restore**.
 
 import { Steps } from "@astrojs/starlight/components";
 
@@ -37,6 +37,8 @@ An archive includes the full database, including each enrolled user's authentica
 
 If you use Presentation Networks, keep `TILECAST_PRESENTATION_NETWORK_KEY` with your deployment secrets. This environment variable is not included in the backup.
 
+Releases you uploaded directly cannot be downloaded from GitHub by Tilecast. Keep the original Player file, manifest, and detached signature together in separate storage. You'll need all three if the release is missing after a restore.
+
 ### Plugin secrets
 
 Some plugins store a secret, such as an API token. Tilecast encrypts these with a key kept on the server, outside your backups. A backup holds the encrypted secrets and never the key.
@@ -58,11 +60,15 @@ Under **Automatic backup schedule**, enable scheduled backups and choose daily o
 <Steps>
 
 1. Select **Verify** for the archive you plan to restore.
-2. Select **Restore** and review the confirmation. Tilecast creates a pre-restore backup, then replaces the current database and media state. Studio is temporarily unavailable during the restore.
+2. Select **Restore** and review the confirmation. Tilecast creates a pre-restore backup, then replaces the current database, media, and Player update files. The pre-restore backup includes verified direct uploads, but not provider downloads. Studio is temporarily unavailable during the restore.
 3. If Studio warns that the archive belongs to a different installation, continue only if that is intentional. Players enrolled with the current installation must be reset and paired again after restoring a backup from another installation.
 4. If Studio lists plugin settings that need a new value, this server doesn't have the key for those secrets. If you have the export, import it with `tilecast-server secrets import-kek` and reopen the restore dialog to check again. You can also continue and enter the affected secrets again after the restore.
 
 </Steps>
+
+After restoring, open **Settings** > **Player updates**. Select **Prepare artifact** for missing provider-backed releases. For a missing direct upload, open **More** > **Upload release** and provide the original Player file, manifest, and signature. Tilecast verifies them and restores the existing release and its deployment references. See [Upload signed files directly](../player-updates/#upload-signed-files-directly).
+
+Older archives with embedded Player update files can still restore those files. New archives use backup format version 2. Restore them with a Tilecast Server that supports this format; older servers reject them before replacing installation state.
 
 Screens paired with this installation follow the restored content on their own. Tilecast Edge, Windows, and Android Players switch to it even though its version numbers are lower than the content they played before the restore.
 

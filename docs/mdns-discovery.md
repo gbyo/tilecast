@@ -13,6 +13,12 @@ Multicast discovery is an optional aid. Network configuration can block it. Exam
 
 If discovery does not operate, enter the local server URL manually. Discovery does not downgrade HTTPS or find Cloudflare Tunnel hostnames.
 
+To test the Server DNS-SD advertisement, use a test network that permits multicast. From `apps/server`, run:
+
+```sh
+TILECAST_TEST_MDNS=1 go test ./internal/discovery -run TestAdvertiseDNSService
+```
+
 Tilecast Edge uses Avahi's `org.freedesktop.Avahi.Server.ServiceBrowserNew` method. It subscribes to browser signals before it creates the browser so it can receive cached results. The Server interface works on Avahi versions before and after 0.8. [Avahi release notes](https://github.com/avahi/avahi/releases/tag/v0.8)
 
 If the signal stream fails or ends before the browse completes, Edge reports that discovery is unavailable. A browse can also complete at its time limit and return the results it collected.
