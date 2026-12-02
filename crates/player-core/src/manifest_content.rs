@@ -531,10 +531,11 @@ mod tests {
     }
 
     /// Counts actual in-flight source opens instead of just inspecting policy.
-    #[derive(Debug, Default)]
+    #[derive(Debug)]
     struct TransferCount {
         active: std::sync::atomic::AtomicUsize,
         peak: std::sync::atomic::AtomicUsize,
+        wave: tokio::sync::Barrier,
     }
 
     #[derive(Debug)]
@@ -562,7 +563,10 @@ mod tests {
             use std::sync::atomic::Ordering;
             let active = self.count.active.fetch_add(1, Ordering::SeqCst) + 1;
             self.count.peak.fetch_max(active, Ordering::SeqCst);
-            tokio::time::sleep(std::time::Duration::from_millis(40)).await;
+            // Hold each wave until every expected transfer has arrived, even on slow filesystems.
+            tokio::time::timeout(std::time::Duration::from_secs(30), self.count.wave.wait())
+                .await
+                .expect("configured concurrent transfers did not reach the source");
             self.count.active.fetch_sub(1, Ordering::SeqCst);
             use futures_util::stream::StreamExt as _;
             let body =
@@ -828,7 +832,11 @@ mod tests {
                 download_path: "/api/v1/player/packages/acme.example/widgets/test".into(),
             });
             files.insert(bundle_digest, bundle_bytes);
-            let count = Arc::new(TransferCount::default());
+            let count = Arc::new(TransferCount {
+                active: std::sync::atomic::AtomicUsize::new(0),
+                peak: std::sync::atomic::AtomicUsize::new(0),
+                wave: tokio::sync::Barrier::new(expected_peak),
+            });
             let plan = CountedPlan { files, count: count.clone() };
             let prepared = manifest.prepare_content(&store, &plan).await.unwrap();
             assert_eq!(prepared.verified.len(), 8);
