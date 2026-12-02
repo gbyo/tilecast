@@ -123,6 +123,56 @@ describe("LiveStreamDialog", () => {
     );
   });
 
+  it("opens on the latest preview capture and fades the stream in over it", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            data: {
+              id: "session-1",
+              screenId: "screen-1",
+              active: true,
+              expiresAt: "2026-07-30T12:00:15Z",
+              frameIntervalMillis: 125,
+              maxWidth: 640,
+              maxHeight: 360,
+              maxFrameBytes: 102400,
+            },
+          }),
+          { status: 201 },
+        ),
+      )
+      .mockResolvedValue(new Response(null, { status: 204 }));
+    const view = render(
+      <LiveStreamDialog
+        open
+        screenId="screen-1"
+        screenName="Lobby"
+        csrfToken="csrf"
+        posterUrl="/api/v1/screens/screen-1/preview/image?v=1"
+        onClose={() => undefined}
+      />,
+    );
+
+    const poster = view.baseElement.querySelector(
+      'img[src="/api/v1/screens/screen-1/preview/image?v=1"]',
+    );
+    expect(poster?.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getByText("Connecting to player…")).toBeTruthy();
+    const image = await screen.findByAltText("Live Tilecast output from Lobby");
+    expect(image.parentElement?.className).toContain("opacity-0");
+
+    fireEvent.load(image);
+    expect(image.parentElement?.className).toContain("opacity-100");
+    expect(screen.getByText("Live")).toBeTruthy();
+    expect(
+      screen
+        .getByText("Connecting to player…")
+        .closest("[aria-live]")
+        ?.getAttribute("aria-hidden"),
+    ).toBe("true");
+  });
+
   it("automatically reconnects after a transport error", async () => {
     vi.spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(
@@ -524,7 +574,7 @@ describe("LiveStreamDialog", () => {
       />,
     );
     const image = await screen.findByAltText("Live Tilecast output from Lobby");
-    const viewport = image.parentElement;
+    const viewport = image.closest<HTMLElement>("[style]");
     expect(viewport?.style.aspectRatio).toBe("1080 / 1920");
     Object.defineProperty(image, "naturalWidth", {
       configurable: true,

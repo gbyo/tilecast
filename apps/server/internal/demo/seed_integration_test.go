@@ -17,8 +17,10 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/contentdefs"
 	"github.com/tilecast/tilecast/apps/server/internal/database"
 	"github.com/tilecast/tilecast/apps/server/internal/devices"
+	"github.com/tilecast/tilecast/apps/server/internal/fonts"
 	"github.com/tilecast/tilecast/apps/server/internal/layouts"
 	"github.com/tilecast/tilecast/apps/server/internal/media"
+	"github.com/tilecast/tilecast/apps/server/internal/playbackplan"
 	"github.com/tilecast/tilecast/apps/server/internal/playlists"
 	"github.com/tilecast/tilecast/apps/server/internal/plugins"
 	"github.com/tilecast/tilecast/apps/server/internal/presentations"
@@ -130,6 +132,8 @@ func newTestServices(t *testing.T, pool *pgxpool.Pool) Services {
 		DB: pool, Auth: auth.NewService(pool, time.Hour), Devices: deviceService, Presence: presence, Media: mediaService,
 		Playlists: playlistService, Layouts: layoutService, Scheduling: schedulingService, Approvals: approvalService,
 		Plugins: pluginService, Campaigns: campaignService, Settings: settingsService,
+		Fonts:   fonts.NewService(pool, storage, fonts.NewCatalog(true)),
+		Planner: playbackplan.NewSnapshotCurrent(pool, playlistService, schedulingService, presentationService),
 	}
 }
 

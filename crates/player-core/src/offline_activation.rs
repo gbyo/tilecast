@@ -9,8 +9,8 @@
 //!   trial as failed after a restart;
 //! * a failed trial holds the manifest back on a bounded backoff, then tries
 //!   it again, instead of retrying at once or never;
-//! * only a refusal of the whole activation, or no content evidence before
-//!   the deadline, fails a trial. An item failure is a diagnostic: the
+//! * a refusal, lack of evidence, or failed promotion at the deadline fails
+//!   a trial. An item failure is a diagnostic: the
 //!   Runtime isolates the item and keeps rotating.
 use crate::{Dependencies, ManifestPreparationError, NativeConfiguration, NativeManifest, manifest_pin_holder};
 use player_cas::ContentStore;
@@ -21,8 +21,20 @@ use player_state::repo::{
     playback,
 };
 use player_types::{Sha256Digest, Timestamp};
+use tokio::time::{Duration, Instant};
 
 pub const ACTIVATION_TRIAL_TIMEOUT_MS: i64 = 30_000;
+
+fn new_trial_deadline() -> Instant {
+    Instant::now() + Duration::from_millis(ACTIVATION_TRIAL_TIMEOUT_MS as u64)
+}
+
+/// Project only the remaining monotonic duration into the driver's local
+/// clock. Round up so a sub-millisecond remainder cannot expire a trial.
+fn local_deadline(deadline: Instant, now_ms: i64) -> i64 {
+    let remaining = deadline.saturating_duration_since(Instant::now());
+    now_ms.saturating_add(remaining.as_nanos().div_ceil(1_000_000) as i64)
+}
 
 /// How long a manifest whose trial failed `failures` times in a row is held
 /// back before it is tried again. Bounded, so a transient failure (a slow
@@ -48,6 +60,8 @@ pub enum TrialFailure {
     NoEvidence,
     /// The host could not issue the activation.
     ActivationRejected,
+    /// Evidence arrived, but the verified durable commit did not succeed.
+    PromotionFailed,
     /// The process ended while the trial was running.
     Interrupted,
 }
@@ -58,6 +72,7 @@ impl TrialFailure {
             Self::Refused => "renderer_refused",
             Self::NoEvidence => "no_content_evidence",
             Self::ActivationRejected => "activation_rejected",
+            Self::PromotionFailed => "promotion_failed",
             Self::Interrupted => "trial_interrupted",
         }
     }
@@ -158,9 +173,9 @@ pub struct OfflineActivationCoordinator {
     store: Option<ContentStore>,
     binding: Option<Binding>,
     invalid_pending: Option<Sha256Digest>,
-    /// The trial this process started, with its local start time. A durable
+    /// The trial this process started, with its monotonic deadline. A durable
     /// running trial that this process did not start was interrupted.
-    trial: Option<(Sha256Digest, i64)>,
+    trial: Option<(Sha256Digest, Instant)>,
     plugin_refresh: Option<(Sha256Digest, Sha256Digest)>,
 }
 
@@ -294,7 +309,7 @@ impl OfflineActivationCoordinator {
         if self.trial.is_some_and(|(digest, _)| state.pending.as_ref().is_none_or(|pending| pending.digest != digest)) {
             self.trial = None;
         }
-        self.sweep_pins(&state.active, &state.pending, on_screen).await;
+        self.sweep_pins(&state.binding, on_screen).await;
     }
 
     pub(crate) fn plugin_refresh_matches(&self, base: Sha256Digest, on_screen: Option<Sha256Digest>) -> bool {
@@ -355,7 +370,7 @@ impl OfflineActivationCoordinator {
             .await
             .unwrap_or(false);
         if started {
-            self.trial = Some((digest, now_ms));
+            self.trial = Some((digest, new_trial_deadline()));
         }
         started
     }
@@ -364,26 +379,50 @@ impl OfflineActivationCoordinator {
         if evidence.manifest != Some(digest) {
             return TrialDecision::NotCurrent;
         }
-        let started = self.trial.get_or_insert((digest, now_ms));
+        let started = self.trial.get_or_insert_with(|| (digest, new_trial_deadline()));
         if started.0 != digest {
-            *started = (digest, now_ms);
+            *started = (digest, new_trial_deadline());
         }
-        let deadline_ms = started.1.saturating_add(ACTIVATION_TRIAL_TIMEOUT_MS);
+        let deadline_ms = local_deadline(started.1, now_ms);
         if evidence.refused {
             TrialDecision::Failed(TrialFailure::Refused)
         } else if evidence.accepted && evidence.meaningful {
             TrialDecision::Promote
-        } else if now_ms >= deadline_ms {
+        } else if Instant::now() >= started.1 {
             TrialDecision::Failed(TrialFailure::NoEvidence)
         } else {
             TrialDecision::AwaitEvidence { deadline_ms }
         }
     }
 
+    pub(crate) fn trial_deadline_ms(&self, digest: Sha256Digest, now_ms: i64) -> Option<i64> {
+        self.trial.filter(|(running, _)| *running == digest).map(|(_, deadline)| local_deadline(deadline, now_ms))
+    }
+
     pub async fn pin(&self, reason: PinReason, candidate: &NativeManifest) -> Result<(), ManifestPreparationError> {
         let store = self.store.as_ref().ok_or(ManifestPreparationError::StoreUnavailable)?;
+        let lease = store
+            .protect(
+                candidate
+                    .required_downloads
+                    .iter()
+                    .map(|asset| asset.digest)
+                    .chain(candidate.required_bundles.iter().map(|bundle| bundle.digest))
+                    .chain(candidate.required_frames.iter().map(|frame| frame.digest))
+                    .collect(),
+            )
+            .await;
         let digests = candidate.verify_content(store).await?;
-        store.replace_pins(reason, &manifest_pin_holder(&candidate.digest), digests).await?;
+        let holder = manifest_pin_holder(&candidate.digest);
+        let now = self.dependencies.clock.now();
+        self.dependencies
+            .state
+            .run(move |c| {
+                let _lease = lease;
+                cas::replace_pins(c, reason, &holder, &digests, now)
+            })
+            .await
+            .map_err(|_| ManifestPreparationError::State)?;
         Ok(())
     }
 
@@ -396,23 +435,33 @@ impl OfflineActivationCoordinator {
         candidate.verify_content(store).await.map(|_| ())
     }
 
-    pub async fn sweep_pins(
-        &self,
-        active: &Option<StoredManifest>,
-        pending: &Option<StoredManifest>,
-        on_screen: Option<Sha256Digest>,
-    ) {
-        let keep: Vec<String> = active
-            .iter()
-            .chain(pending.iter())
-            .map(|stored| stored.digest)
-            .chain(on_screen)
-            .map(|digest| manifest_pin_holder(&digest))
-            .collect();
+    pub async fn sweep_pins(&self, binding: &Binding, on_screen: Option<Sha256Digest>) {
+        let binding = binding.clone();
         let result = self
             .dependencies
             .state
             .run(move |connection| {
+                if let Some(current) = binding::get(connection)?
+                    && (current.installation_id != binding.installation_id
+                        || current.screen_id != Some(binding.screen_id)
+                        || current.server_url != binding.server_url)
+                {
+                    // This activation tick belongs to an earlier relationship.
+                    return Ok(0);
+                }
+                // Read the live stages under the same database lock as the
+                // sweep. A worker can commit Pending after a tick's snapshot.
+                let mut keep: Vec<String> = on_screen.iter().map(manifest_pin_holder).collect();
+                for stage in [Stage::Active, Stage::Pending] {
+                    if let Some(stored) = manifests::get_for(connection, stage, &binding)? {
+                        keep.push(manifest_pin_holder(&stored.digest));
+                    }
+                }
+                // Legacy importers and plugin-refresh paths can pin the
+                // current target before its stage is committed.
+                if let Some(target) = manifests::target(connection, &binding)? {
+                    keep.push(manifest_pin_holder(&target.digest));
+                }
                 let mut released = 0;
                 for reason in [PinReason::ActivePresentation, PinReason::PendingPresentation] {
                     released += cas::retain_holders(connection, reason, crate::MANIFEST_PIN_PREFIX, &keep)?;
@@ -450,11 +499,12 @@ impl OfflineActivationCoordinator {
             return false;
         }
         let binding = binding.clone();
+        let write = binding.clone();
         let digest = candidate.digest;
         let Ok(true) = self
             .dependencies
             .state
-            .run(move |connection| manifests::promote_pending(connection, &binding, &digest))
+            .run(move |connection| manifests::promote_pending(connection, &write, &digest))
             .await
         else {
             return false;
@@ -468,7 +518,7 @@ impl OfflineActivationCoordinator {
             }
         }
         self.trial = None;
-        self.sweep_pins(&Some(pending.clone()), &None, Some(digest)).await;
+        self.sweep_pins(&binding, Some(digest)).await;
         tracing::info!(component = "activation", event = "activated", manifest = %digest.short(), manifest_version = pending.version);
         true
     }
@@ -492,29 +542,7 @@ mod tests {
         }
     }
 
-    #[derive(Debug, Default)]
-    struct TestOpener;
-    impl player_cas::SecureOpener for TestOpener {
-        fn open_regular(&self, path: &std::path::Path, max_bytes: u64) -> std::io::Result<player_cas::RegularOpen> {
-            use player_cas::RegularOpen;
-            let metadata = match std::fs::symlink_metadata(path) {
-                Ok(metadata) => metadata,
-                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                    return Ok(RegularOpen::Missing);
-                }
-                Err(error) => return Err(error),
-            };
-            if metadata.file_type().is_symlink() {
-                return Ok(RegularOpen::Refused);
-            }
-            let file = std::fs::File::open(path)?;
-            let metadata = file.metadata()?;
-            if !metadata.is_file() || metadata.len() > max_bytes {
-                return Ok(RegularOpen::Refused);
-            }
-            Ok(RegularOpen::Opened(file, metadata.len()))
-        }
-    }
+    use player_cas::open::TestOpener;
 
     async fn fixture() -> (tempfile::TempDir, OfflineActivationCoordinator, Binding) {
         let dir = tempfile::tempdir().unwrap();
@@ -703,17 +731,19 @@ mod tests {
         assert!(local.active.is_none() && local.pending.is_none() && local.trial.is_none());
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn policy_suspension_restarts_the_trial_deadline_and_failures_are_held_then_retried() {
         let (_dir, mut core, binding) = fixture().await;
         let (stored, _) = pending(&core, &binding, 1).await;
         let digest = stored.digest;
         let waiting = TrialEvidence { accepted: true, meaningful: false, ..evidence(digest) };
         assert!(core.start_trial(&binding, digest, 1000).await);
+        tokio::time::advance(Duration::from_secs(1)).await;
         assert_eq!(core.trial_decision(digest, 2000, waiting), TrialDecision::AwaitEvidence { deadline_ms: 31000 });
         core.suspend_trial(&binding).await;
         assert_eq!(trial_row(&core, &binding).await.unwrap().state, TrialState::Idle, "suspension is not a failure");
         assert_eq!(core.trial_decision(digest, 90000, waiting), TrialDecision::AwaitEvidence { deadline_ms: 120000 });
+        tokio::time::advance(Duration::from_secs(30)).await;
         assert_eq!(core.trial_decision(digest, 120000, waiting), TrialDecision::Failed(TrialFailure::NoEvidence));
         assert_eq!(core.trial_decision(Sha256Digest::of(b"other"), 120000, waiting), TrialDecision::NotCurrent);
         // Evidence that arrives by the deadline still promotes.
@@ -736,7 +766,7 @@ mod tests {
         assert_eq!(local.pending_held_until(), None, "a wall-clock step back ends the hold");
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn an_item_failure_never_fails_a_trial_but_a_refusal_does() {
         let (_dir, mut core, binding) = fixture().await;
         let (stored, _) = pending(&core, &binding, 1).await;
@@ -745,12 +775,33 @@ mod tests {
         // The tracker never sets `refused` for an isolated item failure, so
         // the trial waits for content evidence from the next item.
         let waiting = TrialEvidence { accepted: true, meaningful: false, ..evidence(digest) };
+        tokio::time::advance(Duration::from_secs(1)).await;
         assert_eq!(core.trial_decision(digest, 1000, waiting), TrialDecision::AwaitEvidence { deadline_ms: 30000 });
         assert_eq!(core.trial_decision(digest, 2000, evidence(digest)), TrialDecision::Promote);
         assert_eq!(
             core.trial_decision(digest, 2000, TrialEvidence { refused: true, ..waiting }),
             TrialDecision::Failed(TrialFailure::Refused)
         );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn wall_clock_steps_neither_expire_a_trial_early_nor_extend_it() {
+        let (_dir, mut core, binding) = fixture().await;
+        let (stored, _) = pending(&core, &binding, 1).await;
+        let digest = stored.digest;
+        let waiting = TrialEvidence { accepted: true, meaningful: false, ..evidence(digest) };
+        let day = 86_400_000;
+        assert!(core.start_trial(&binding, digest, day).await);
+        tokio::time::advance(Duration::from_secs(10)).await;
+        assert_eq!(
+            core.trial_decision(digest, 2 * day, waiting),
+            TrialDecision::AwaitEvidence { deadline_ms: 2 * day + 20_000 }
+        );
+        assert_eq!(core.trial_deadline_ms(digest, 0), Some(20_000));
+        assert_eq!(core.trial_decision(digest, 0, waiting), TrialDecision::AwaitEvidence { deadline_ms: 20_000 });
+        tokio::time::advance(Duration::from_secs(20)).await;
+        assert_eq!(core.trial_decision(digest, 20_000, waiting), TrialDecision::Failed(TrialFailure::NoEvidence));
+        assert_eq!(core.trial_deadline_ms(digest, 20_000), Some(20_000));
     }
 
     #[tokio::test]
