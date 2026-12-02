@@ -29,15 +29,24 @@ const launch = {
   approvedAt: "2027-01-01T00:00:00Z",
 };
 
-test("the committed model keeps Managed unreleased", () => {
+test("the committed model matches its launch state", () => {
   const status = managedStatus(model);
-  assert.equal(status.enabled, false);
-  assert.equal(status.launch, null);
-  assert.ok(status.platforms.every((platform) => !platform.qualified));
+  assert.equal(status.enabled, model.stage === "enabled");
+  assert.deepEqual(
+    status.platforms
+      .filter((platform) => platform.qualified)
+      .map((platform) => platform.id)
+      .sort(),
+    [...(model.launch?.platforms ?? [])].sort(),
+  );
 });
 
 test("the bootstrap installs nothing before launch", () => {
-  const script = renderManagedBootstrap(model);
+  const script = renderManagedBootstrap({
+    ...model,
+    stage: "qualification",
+    launch: null,
+  });
   assert.match(script, /not released yet/);
   assert.match(script, /install-container\.sh/);
   assert.doesNotMatch(script, /releases\/download/);

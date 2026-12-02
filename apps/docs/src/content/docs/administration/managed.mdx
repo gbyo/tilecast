@@ -10,14 +10,14 @@ Tilecast Managed runs Tilecast Server on a dedicated Debian or Ubuntu computer. 
 
 <ManagedStatus platforms />
 
-Until a release announces Tilecast Managed, install with [Tilecast Container](../../installation/). [Choose an installation method](../../setup/installation-methods/) compares the two.
+If Managed isn't released for your host, install with [Tilecast Container](../../installation/). [Choose an installation method](../../setup/installation-methods/) compares the two.
 
 ## Requirements
 
-- Debian 12 or 13, or Ubuntu 22.04 or 24.04, on amd64 or arm64, with systemd.
+- A qualified Debian or Ubuntu host with systemd. Check the table above for the supported versions and architectures.
 - At least 2 GB of memory and 10 GB of free space in `/var/lib`. Media and backups need more.
 - A computer that runs nothing else in Docker under the Compose project name `tilecast`.
-- Outbound HTTPS to `ghcr.io` and `github.com` during installation and updates.
+- Outbound HTTPS to `ghcr.io`, `github.com`, and `tuf.tilecast.org` during installation and updates.
 - Docker Engine 25 or later. The installer can install it from Docker's repository if you agree.
 
 ## Install Tilecast Managed

@@ -19,14 +19,18 @@ const systems = [...new Map(status.platforms.map((p) => [p.name, p])).keys()];
 {
   status.enabled ? (
     <Aside type="note" title="Tilecast Managed is released">
-      Tilecast Managed is available from Tilecast {status.launch!.version} on
-      the platforms marked as qualified below.
+      Tilecast Managed is available from Tilecast {status.launch!.version} and is
+      recommended on qualified, dedicated hosts. {platforms ? (
+        "See the qualified platforms below."
+      ) : (
+        <a href="/setup/installation-methods/">Check the qualified platforms.</a>
+      )}
     </Aside>
   ) : (
     <Aside type="caution" title="Tilecast Managed is not released yet">
       Tilecast Managed is {status.label.toLowerCase()}. Don't use it for a
-      production installation. Use Tilecast Container until a release
-      announces Tilecast Managed.
+      production installation. Use Tilecast Container until Managed is released
+      for your host.
     </Aside>
   )
 }
