@@ -538,3 +538,49 @@ func issueKeys(issues []supervisor.Issue) []string {
 	}
 	return keys
 }
+
+// TestFailureAfterTheCommitDecisionRollsForward covers the interval after
+// the maintenance fence comes off. Administrative changes are accepted
+// there, so a failure must never restore the recovery point.
+func TestFailureAfterTheCommitDecisionRollsForward(t *testing.T) {
+	h := newUpdateHarness(t)
+	failUnfenced := true
+	h.Engine.ApplyHook = func(project *types.Project) error {
+		server := project.Services[deployment.ServiceServer]
+		h.maint.Migrate(server.Image)
+		_, fenced := server.Environment["TILECAST_MAINTENANCE_MODE"]
+		if failUnfenced && server.Image == supervisortest.CandidateServerImage && !fenced {
+			return errors.New("restart failed after the checks")
+		}
+		return nil
+	}
+	job := h.install(t)
+	if job.Error == nil || job.Error.Code != "commit_incomplete" {
+		t.Fatalf("update = %+v", job.Error)
+	}
+	if h.maint.RestoreCount() != 0 {
+		t.Fatalf("a committed update restored its recovery point %d times", h.maint.RestoreCount())
+	}
+	pending, err := h.Supervisor.PendingUpdate()
+	if err != nil || pending == nil || pending.Decision != "commit" {
+		t.Fatalf("pending = %+v, %v; the commit decision must stay recorded", pending, err)
+	}
+	failUnfenced = false
+	recovery, err := h.Supervisor.RecoverUpdateNow(supervisor.Local("test"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if recovery = h.WaitJob(t, recovery.ID); !recovery.Reached(supervisor.CheckpointUpdateCommitted) {
+		t.Fatalf("recovery = %+v %v", recovery.Error, checkpoints(recovery))
+	}
+	if h.maint.RestoreCount() != 0 {
+		t.Fatal("recovery after a commit decision restored the recovery point")
+	}
+	history, _ := h.Supervisor.UpdateHistory()
+	if len(history) == 0 || history[0].Result != supervisor.ResultCommitted {
+		t.Fatalf("history = %+v", history)
+	}
+	if pending, _ := h.Supervisor.PendingUpdate(); pending != nil {
+		t.Fatalf("the transaction remained after the commit: %+v", pending)
+	}
+}

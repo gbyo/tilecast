@@ -221,10 +221,7 @@ func (s *Supervisor) Reconcile(origin Origin) (state.Job, error) {
 		if err := s.RecoverSettings(); err != nil {
 			return err
 		}
-		if err := s.pendingNetworkChange(); err != nil {
-			return err
-		}
-		if err := s.pendingUpdate(); err != nil {
+		if err := s.pendingTransaction(); err != nil {
 			return err
 		}
 		// The recovery may have restored a different desired generation.

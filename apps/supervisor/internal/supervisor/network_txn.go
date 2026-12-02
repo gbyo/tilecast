@@ -568,7 +568,7 @@ func (s *Supervisor) ResetNetworkContext(ctx context.Context, origin Origin, add
 		return state.Job{}, err
 	}
 	return s.jobs.Start(jobs.Request{Kind: JobNetworkRestore, Requester: origin.Requester, Actor: origin.Actor, Generation: current.Number}, func(ctx context.Context, report *jobs.Reporter) error {
-		if err := s.pendingUpdate(); err != nil {
+		if err := s.pendingTransaction(txnNetwork, txnSettings); err != nil {
 			return err
 		}
 		if record, err := s.readTransaction(); err != nil {

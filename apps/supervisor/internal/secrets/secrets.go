@@ -7,6 +7,7 @@ package secrets
 
 import (
 	"crypto/rand"
+	"crypto/subtle"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -51,6 +52,14 @@ const (
 	ResticKnownHosts = "restic_known_hosts"
 	// ResticS3 holds the access key of an S3 repository as JSON.
 	ResticS3 = "restic_s3"
+	// AdoptionVault is the root-only rollback payload of an adoption: the
+	// original container configuration and credentials of the Tilecast
+	// Container installation. It exists until the adoption commits or
+	// rolls back. Never mount it.
+	AdoptionVault = "adoption_vault"
+	// RecoveryVault is the root-only rollback payload of an installation
+	// restore: the Presentation Network key it replaces. Never mount it.
+	RecoveryVault = "recovery_vault"
 )
 
 // maxSecretBytes caps a secret file. Every Managed secret is a short token.
@@ -203,7 +212,67 @@ func (s *Store) Put(name string, value []byte) error {
 var replaceable = map[string]bool{SetupCode: true, ServerCredential: true, SMTPPassword: true, TunnelToken: true, NetworkTransaction: true}
 
 // removable lists the optional secrets that may be deleted.
-var removable = map[string]bool{SMTPPassword: true, SettingsRollback: true, TunnelToken: true, NetworkTransaction: true}
+var removable = map[string]bool{
+	SMTPPassword: true, SettingsRollback: true, TunnelToken: true, NetworkTransaction: true,
+	AdoptionVault: true, RecoveryVault: true,
+}
+
+// IsNotFound reports whether err means a missing secret.
+func (s *Store) IsNotFound(err error) bool { return errors.Is(err, ErrNotFound) }
+
+// IsExist reports whether err means an existing secret.
+func (s *Store) IsExist(err error) bool { return errors.Is(err, fs.ErrExist) }
+
+// ErrChanged answers a guarded change of a secret whose content is not
+// the expected one.
+var ErrChanged = errors.New("secret does not have the expected content")
+
+// Discard removes a deployment secret, which Remove never does, only when
+// its content is exactly expected. An adoption that rolls back uses it to
+// remove the copies of the Container credentials it imported, so the host
+// does not look like a Managed installation that holds this database.
+func (s *Store) Discard(name string, expected []byte) error {
+	if name != PostgresPassword && name != PresentationNetworkKey && name != ServerCredential && name != SetupCode {
+		return fmt.Errorf("secret %s is not discarded", name)
+	}
+	current, err := s.Read(name)
+	if errors.Is(err, ErrNotFound) {
+		return s.syncDir()
+	}
+	if err != nil {
+		return err
+	}
+	if subtle.ConstantTimeCompare(current, expected) != 1 {
+		return fmt.Errorf("%w: %s", ErrChanged, name)
+	}
+	if err := s.root.Remove(name); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("remove secret %s: %w", name, err)
+	}
+	return s.syncDir()
+}
+
+// ReplaceExpected atomically replaces a deployment secret that Replace
+// never changes, only when its content is exactly expected. A restore of
+// an installation onto a fresh host uses it for the Presentation Network
+// key: the fresh key protects no data yet, and the restored database
+// needs the key that encrypted it. The caller keeps expected in a vault
+// until the restore commits.
+func (s *Store) ReplaceExpected(name string, expected, value []byte) error {
+	if name != PresentationNetworkKey {
+		return fmt.Errorf("secret %s is never replaced", name)
+	}
+	current, err := s.Read(name)
+	if err != nil {
+		return err
+	}
+	if subtle.ConstantTimeCompare(current, expected) != 1 {
+		if subtle.ConstantTimeCompare(current, value) == 1 {
+			return nil // A resumed restore already replaced it.
+		}
+		return fmt.Errorf("%w: %s", ErrChanged, name)
+	}
+	return s.replace(name, value)
+}
 
 // Replace atomically replaces a replaceable secret. A crash leaves either
 // the old or the new content, never a partial file.
@@ -214,6 +283,10 @@ func (s *Store) Replace(name string, value []byte) error {
 	if !replaceable[name] {
 		return fmt.Errorf("secret %s is never replaced", name)
 	}
+	return s.replace(name, value)
+}
+
+func (s *Store) replace(name string, value []byte) error {
 	if len(value) == 0 || len(value) > maxSecretBytes {
 		return fmt.Errorf("secret %s: invalid length %d", name, len(value))
 	}

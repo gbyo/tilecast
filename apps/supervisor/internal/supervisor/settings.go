@@ -216,17 +216,7 @@ func (s *Supervisor) beginSettingsChange(name string, generation uint64) (settin
 // transaction needs recovery. Repair is the operation that restores it and
 // applies the recovered generation.
 func (s *Supervisor) requireRecoveredSettings() error {
-	if err := s.pendingNetworkChange(); err != nil {
-		return err
-	}
-	if err := s.pendingUpdate(); err != nil {
-		return err
-	}
-	_, err := s.secrets.Read(secrets.SettingsRollback)
-	if errors.Is(err, secrets.ErrNotFound) {
-		return nil
-	}
-	return &jobs.CodedError{Code: "rollback_failed", Message: "A previous change needs recovery. Run repair before making another change", Err: err}
+	return s.pendingTransaction()
 }
 
 // RecoverSettings restores an uncommitted change before accepting new work.

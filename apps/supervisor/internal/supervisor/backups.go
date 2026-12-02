@@ -420,7 +420,7 @@ func (s *Supervisor) ConfigureOffsite(origin Origin, change OffsiteChange) (stat
 		return state.Job{}, restic.ErrUnavailable
 	}
 	return s.jobs.Start(jobs.Request{Kind: JobBackupDestination, Requester: origin.Requester, Actor: origin.Actor}, func(ctx context.Context, report *jobs.Reporter) error {
-		if err := s.pendingUpdate(); err != nil {
+		if err := s.pendingTransaction(txnNetwork, txnSettings); err != nil {
 			return err
 		}
 		report.Phase("validating", 5)
@@ -629,7 +629,7 @@ func (s *Supervisor) Replicate(origin Origin, archive string) (state.Job, error)
 		return state.Job{}, ErrNoDestination
 	}
 	return s.jobs.Start(jobs.Request{Kind: JobBackupReplicate, Requester: origin.Requester, Actor: origin.Actor}, func(ctx context.Context, report *jobs.Reporter) error {
-		if err := s.pendingUpdate(); err != nil {
+		if err := s.pendingTransaction(txnNetwork, txnSettings); err != nil {
 			return err
 		}
 		err := s.replicate(ctx, report, *config, archive, false)
@@ -897,7 +897,7 @@ func (s *Supervisor) StageSnapshot(origin Origin, snapshotID string) (state.Job,
 		return state.Job{}, ErrNoDestination
 	}
 	return s.jobs.Start(jobs.Request{Kind: JobBackupStage, Requester: origin.Requester, Actor: origin.Actor}, func(ctx context.Context, report *jobs.Reporter) error {
-		if err := s.pendingUpdate(); err != nil {
+		if err := s.pendingTransaction(txnNetwork, txnSettings); err != nil {
 			return err
 		}
 		snapshots, err := s.OffsiteSnapshots(ctx)

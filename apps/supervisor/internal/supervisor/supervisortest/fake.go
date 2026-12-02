@@ -113,9 +113,13 @@ func (e *Engine) Services(context.Context, string) ([]runtime.ServiceStatus, err
 	if !e.Running {
 		return []runtime.ServiceStatus{}, nil
 	}
+	digest := ""
+	if len(e.Projects) > 0 {
+		digest = deployment.Digest(e.Projects[len(e.Projects)-1].Services["server"].Image)
+	}
 	return []runtime.ServiceStatus{
 		{Service: "postgres", State: "running", Health: "healthy", Status: "Up 1 minute (healthy)"},
-		{Service: "server", State: "running", Health: "healthy", Status: "Up 1 minute (healthy)"},
+		{Service: "server", State: "running", Health: "healthy", Status: "Up 1 minute (healthy)", ImageDigest: digest},
 	}, nil
 }
 
