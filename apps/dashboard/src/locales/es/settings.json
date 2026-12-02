@@ -1171,7 +1171,7 @@
     "loading": "Cargando copias…",
     "loadError": "No se pudieron cargar las copias.",
     "title": "Copias de la instalación",
-    "description": "Las copias completas incluyen la base de datos, archivos multimedia, miniaturas, variantes y actualizaciones de reproductor en caché.",
+    "description": "Las copias completas incluyen la base de datos, archivos multimedia, miniaturas y variantes. Los archivos de actualización del reproductor se excluyen. Conserva copias de las versiones subidas directamente.",
     "queuing": "Encolando…",
     "create": "Crear copia",
     "lastSuccessful": "Última copia correcta:",
