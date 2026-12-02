@@ -146,6 +146,15 @@ export function UsersPage() {
   const labels = useRoleLabels(roles.data);
   const [editing, setEditing] = useState<ManagedUser>();
   const [createOpen, setCreateOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const needle = search.trim().toLocaleLowerCase(locale);
+  const visibleUsers = (users.data?.items ?? []).filter((user) => (
+    (!needle || `${user.name} ${user.username}`.toLocaleLowerCase(locale).includes(needle)) &&
+    (roleFilter === "all" || roleFilter === user.role) &&
+    (statusFilter === "all" || (statusFilter === "active") === user.active)
+  ));
 
   if (!canManage) {
     return (
@@ -188,6 +197,27 @@ export function UsersPage() {
         />
       )}
 
+      {users.data && roles.data && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("users.list.search")} aria-label={t("users.list.search")} className="w-full sm:flex-1" />
+          <Select value={roleFilter} onValueChange={(next) => setRoleFilter(next ?? "all")} items={[{ value: "all", label: t("users.list.allRoles") }, ...roles.data.map((role) => ({ value: role.key, label: labels.name(role.key) }))]}>
+            <SelectTrigger aria-label={t("users.addForm.roleLabel")}><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t("users.list.allRoles")}</SelectItem>
+              {roles.data.map((role) => <SelectItem key={role.key} value={role.key}>{labels.name(role.key)}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={statusFilter} onValueChange={(next) => setStatusFilter(next ?? "all")} items={[{ value: "all", label: t("users.list.allStatuses") }, { value: "active", label: t("users.list.status.active") }, { value: "inactive", label: t("users.list.status.inactive") }]}>
+            <SelectTrigger aria-label={t("users.list.allStatuses")}><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t("users.list.allStatuses")}</SelectItem>
+              <SelectItem value="active">{t("users.list.status.active")}</SelectItem>
+              <SelectItem value="inactive">{t("users.list.status.inactive")}</SelectItem>
+            </SelectContent>
+          </Select>
+          {(search || roleFilter !== "all" || statusFilter !== "all") && <Button variant="ghost" onClick={() => { setSearch(""); setRoleFilter("all"); setStatusFilter("all"); }}>{t("common:actions.clearAll")}</Button>}
+        </div>
+      )}
       {users.isLoading || roles.isLoading ? (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
           <Spinner aria-hidden="true" /> {t("users.list.loading")}
@@ -198,12 +228,14 @@ export function UsersPage() {
             {apiErrorMessage(users.error ?? roles.error)}
           </AlertDescription>
         </Alert>
+      ) : visibleUsers.length === 0 ? (
+        <p role="status" className="py-6 text-center text-sm text-muted-foreground">{t("users.list.noMatches")}</p>
       ) : (
-        <ItemGroup className="gap-2">
-          {users.data?.items?.map((user) => {
+        <ItemGroup role="list" className="gap-2">
+          {visibleUsers.map((user) => {
             const canEdit = assignable(user.role);
             return (
-              <Item key={user.id} variant="outline">
+              <Item key={user.id} role="listitem" variant="outline">
                 <ItemMedia variant="icon" className="size-9">
                   <Avatar className="size-9" aria-hidden="true">
                     <AvatarFallback>{nameInitials(user.name)}</AvatarFallback>
