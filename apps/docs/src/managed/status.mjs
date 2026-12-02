@@ -36,6 +36,20 @@ function launchRecord(launch) {
   return launch;
 }
 
+/**
+ * @typedef {object} ManagedPlatform
+ * @property {string} id
+ * @property {string} os
+ * @property {string} version
+ * @property {string} architecture
+ * @property {string} name
+ * @property {boolean} qualified
+ */
+
+/**
+ * @param {any} model deploy/managed/readiness.json
+ * @returns {{stage: string, label: string, enabled: boolean, launch: any, platforms: ManagedPlatform[]}}
+ */
 export function managedStatus(model) {
   if (!model || model.schemaVersion !== 1 || !(model.stage in STAGE_LABELS)) {
     throw new Error("deploy/managed/readiness.json is not a readiness model");
@@ -92,6 +106,11 @@ exit 1
   }
   const { version, installer } = status.launch;
   const url = `${REPOSITORY}/releases/download/v${version}/${INSTALLER}`;
+  const qualified = status.platforms.filter((platform) => platform.qualified);
+  const platformIds = qualified.map((platform) => platform.id).join(" ");
+  const platformNames = qualified
+    .map((platform) => `${platform.name} (${platform.architecture})`)
+    .join(", ");
   return `#!/usr/bin/env bash
 # Tilecast Managed bootstrap for Tilecast ${version}.
 #
@@ -104,6 +123,22 @@ set -euo pipefail
 version=${shellQuote(version)}
 url=${shellQuote(url)}
 sha256=${shellQuote(installer.sha256)}
+# Only the platforms that this release was qualified on.
+qualified=${shellQuote(platformIds)}
+os_id=$( (. /etc/os-release && echo "\${ID:-}-\${VERSION_ID:-}") 2>/dev/null || true)
+arch=$(dpkg --print-architecture 2>/dev/null || uname -m)
+if [[ " $qualified " != *" $os_id-$arch "* ]]; then
+  cat >&2 <<'MESSAGE'
+Tilecast Managed ${version} is qualified on: ${platformNames}.
+This host is not one of them. Nothing was installed.
+
+Install Tilecast Container, which runs on any host with Docker:
+
+  curl -fsSL ${CONTAINER_INSTALLER_URL} -o tilecast-install.sh
+  bash tilecast-install.sh
+MESSAGE
+  exit 1
+fi
 command -v curl >/dev/null || { echo "Install curl first: sudo apt-get install curl" >&2; exit 1; }
 command -v sha256sum >/dev/null || { echo "sha256sum is missing." >&2; exit 1; }
 directory=$(mktemp -d)

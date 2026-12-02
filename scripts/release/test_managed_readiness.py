@@ -127,7 +127,7 @@ class Gates(unittest.TestCase):
         with open(os.path.join(self.trust, "root.json"), "w") as handle:
             json.dump({"signed": {"_type": "root", "consistent_snapshot": True, "roles": roles}, "signatures": [{}]}, handle)
         with open(os.path.join(self.trust, "repository.json"), "w") as handle:
-            json.dump({"metadataUrl": "https://tuf.example/m/", "targetsUrl": "https://tuf.example/t/"}, handle)
+            json.dump({"metadataUrl": "https://tuf.tilecast.org/metadata/", "targetsUrl": "https://tuf.tilecast.org/targets/"}, handle)
         self.model = mr.load()
         self.model["platforms"] = [p for p in self.model["platforms"] if p["id"] == "debian-12-arm64"]
         managed = []

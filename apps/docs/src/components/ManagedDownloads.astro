@@ -17,10 +17,23 @@ interface Props {
 }
 const { release } = Astro.props;
 const status = managedStatus(readiness);
+// A package is listed only for an architecture that the launched release
+// was qualified on, even when the release carries a package for another.
+const architectures = new Set(
+  status.platforms
+    .filter((platform) => platform.qualified)
+    .map((platform) => platform.architecture),
+);
 const files = [
   { label: "Installer", asset: release.assets.managedInstaller },
-  { label: "Package for amd64", asset: release.assets.managedAmd64 },
-  { label: "Package for arm64", asset: release.assets.managedArm64 },
+  {
+    label: "Package for amd64",
+    asset: architectures.has("amd64") ? release.assets.managedAmd64 : undefined,
+  },
+  {
+    label: "Package for arm64",
+    asset: architectures.has("arm64") ? release.assets.managedArm64 : undefined,
+  },
 ].filter((file) => file.asset);
 const listed = status.enabled && release.tag === `v${status.launch?.version}` && files.length > 0;
 const size = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MiB`;

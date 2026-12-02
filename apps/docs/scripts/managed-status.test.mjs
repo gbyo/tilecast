@@ -61,6 +61,32 @@ test("the enabled bootstrap pins the launched installer digest", () => {
   );
 });
 
+test("the enabled bootstrap refuses a host the release was not qualified on", () => {
+  const script = renderManagedBootstrap({ ...model, stage: "enabled", launch });
+  assert.match(script, /qualified on: Debian 12 \(amd64\)\./);
+  const dir = mkdtempSync(join(tmpdir(), "tcq-bootstrap-"));
+  writeFileSync(join(dir, "install-managed.sh"), script);
+  // A curl that records any download. The test host (no Debian 12 amd64
+  // os-release) must be refused before it.
+  writeFileSync(join(dir, "curl"), `#!/bin/sh\ntouch "${dir}/downloaded"\n`, {
+    mode: 0o755,
+  });
+  let output = "";
+  assert.throws(
+    () =>
+      execFileSync("bash", [join(dir, "install-managed.sh")], {
+        stdio: "pipe",
+        env: { ...process.env, PATH: `${dir}:${process.env.PATH}` },
+      }),
+    (error) => {
+      output = String(error.stderr);
+      return error.status === 1;
+    },
+  );
+  assert.match(output, /This host is not one of them/);
+  assert.throws(() => readFileSync(join(dir, "downloaded")));
+});
+
 test("an enabled model needs a complete launch record", () => {
   assert.throws(
     () => managedStatus({ ...model, stage: "enabled", launch: null }),
