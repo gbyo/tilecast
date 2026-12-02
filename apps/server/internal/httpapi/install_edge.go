@@ -30,11 +30,42 @@ func (w edgeArchiveWriter) Write(p []byte) (int, error) {
 	return w.ResponseWriter.Write(p)
 }
 
-type installableEdgeReleaseData struct {
-	ReleaseID    uuid.UUID `json:"releaseId"`
+type edgeInstallRelease struct {
+	ID           uuid.UUID `json:"releaseId"`
 	Architecture string    `json:"architecture"`
 	VersionName  string    `json:"versionName"`
 	VersionCode  int64     `json:"versionCode"`
+}
+
+func edgeInstallReleaseData(release updates.InstallableEdgeRelease) edgeInstallRelease {
+	return edgeInstallRelease{release.ID, release.Architecture, release.VersionName, release.VersionCode}
+}
+
+func (s *server) edgeInstallAvailability(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	base, ok := s.requireInstallBaseURL(w, r)
+	if !ok {
+		return
+	}
+	releases := make([]edgeInstallRelease, 0, len(updates.EnvelopeArchitectures))
+	for _, architecture := range []string{"x86_64", "aarch64"} {
+		release, err := s.updates.LatestInstallableEdge(r.Context(), architecture)
+		if errors.Is(err, updates.ErrEdgeInstallReleaseUnavailable) {
+			continue
+		}
+		if err != nil {
+			s.internalError(w, r, err)
+			return
+		}
+		releases = append(releases, edgeInstallReleaseData(release))
+	}
+	type availabilityData struct {
+		ServerURL string               `json:"serverUrl"`
+		Releases  []edgeInstallRelease `json:"releases"`
+	}
+	writeJSON(w, http.StatusOK, struct {
+		Data availabilityData `json:"data"`
+	}{Data: availabilityData{ServerURL: base, Releases: releases}})
 }
 
 //go:embed install/install-edge.sh
@@ -89,13 +120,8 @@ func (s *server) installableEdgeRelease(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	writeJSON(w, http.StatusOK, struct {
-		Data installableEdgeReleaseData `json:"data"`
-	}{Data: installableEdgeReleaseData{
-		ReleaseID:    release.ID,
-		Architecture: release.Architecture,
-		VersionName:  release.VersionName,
-		VersionCode:  release.VersionCode,
-	}})
+		Data edgeInstallRelease `json:"data"`
+	}{Data: edgeInstallReleaseData(release)})
 }
 
 func (s *server) installableEdgeAsset(w http.ResponseWriter, r *http.Request) {

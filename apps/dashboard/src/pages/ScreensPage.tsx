@@ -82,6 +82,7 @@ import { PendingPairings } from "../pairing/PendingPairings";
 import { useNativePairScreen } from "../pairing/useNativePairScreen";
 import { AirPlayPresentDialog } from "../components/AirPlayPresentDialog";
 import { ScreenDetailPanel } from "../screens/detail/ScreenDetailPanel";
+import { EdgeInstallGuidance } from "../screens/EdgeInstallGuidance";
 import { ScreenPlaybackCard } from "../screens/detail/ScreenPlaybackCard";
 import { ScreenScheduleCard } from "../screens/detail/ScreenScheduleCard";
 import { PlaybackExplanationPanel } from "../screens/detail/PlaybackExplanationPanel";
@@ -119,7 +120,9 @@ import { PlayerPolicyEditor } from "../settings/PlayerPolicyEditor";
 import { formatLocationAddress } from "../settings/LocationsPanel";
 import {
   isAndroidScreen,
-  platformLabel,
+  fleetPlatformLabel,
+  screenFleetPlatform,
+  screenMatchesFleetPlatform,
   screenPlayerLabel,
 } from "../playerPlatform";
 
@@ -1567,10 +1570,19 @@ export function ScreenListContent({
     fleetPreferenceKeys.location,
     "",
   );
-  const [platform, setPlatform] = useFleetPreference<string>(
+  const [savedPlatform, savePlatform] = useFleetPreference<string>(
     fleetPreferenceKeys.platform,
     "",
   );
+  const [fleetParams, setFleetParams] = useSearchParams();
+  const platform = fleetParams.get("platform") ?? savedPlatform;
+  const setPlatform = (value: string) => {
+    savePlatform(value);
+    const next = new URLSearchParams(fleetParams);
+    if (value) next.set("platform", value);
+    else next.delete("platform");
+    setFleetParams(next, { replace: true, preventScrollReset: true });
+  };
   const [playing, setPlaying] = useFleetPreference<string>(
     fleetPreferenceKeys.playing,
     "",
@@ -1650,6 +1662,8 @@ export function ScreenListContent({
         screen.roomName,
         screen.roomNumber,
         screen.platform,
+        screen.playerFamily,
+        screenPlayerLabel(screen, t),
         screen.deviceModel,
         screen.nowPlayingName,
       ]
@@ -1660,7 +1674,7 @@ export function ScreenListContent({
         (!needle || haystack.includes(needle)) &&
         statusMatch &&
         (!location || screen.locationId === location) &&
-        (!platform || screen.platform === platform) &&
+        screenMatchesFleetPlatform(platform, screen) &&
         playingMatch &&
         syncMatch &&
         (!orientation || orientation === orientationValue) &&
@@ -1676,6 +1690,7 @@ export function ScreenListContent({
     search,
     status,
     syncGroup,
+    t,
     update,
   ]);
   const visibleGroups = useMemo(
@@ -1703,10 +1718,20 @@ export function ScreenListContent({
   const filterSources = useMemo<FleetFilterSources>(
     () => ({
       locations: locationItems,
-      platforms: [...new Set(screens.map((item) => item.platform))]
+      platforms: [
+        ...new Set([
+          ...screens.map(screenFleetPlatform),
+          ...(screens.some((item) => screenMatchesFleetPlatform("linux", item))
+            ? ["linux"]
+            : []),
+          platform,
+        ]),
+      ]
         .filter(Boolean)
-        .sort()
-        .map((value) => ({ value, label: platformLabel(value, t) })),
+        .map((value) => ({ value, label: fleetPlatformLabel(value, t) }))
+        .sort((left, right) =>
+          left.label.localeCompare(right.label, formatLocale),
+        ),
       displayGroups: [
         ...new Map(
           screens
@@ -1721,7 +1746,7 @@ export function ScreenListContent({
         ).entries(),
       ].map(([id, name]) => ({ id, name })),
     }),
-    [locationItems, screens, t],
+    [formatLocale, locationItems, platform, screens, t],
   );
   // Every active facet is shown and removable here, so the Filters count is
   // never the only sign that the fleet is narrowed.
@@ -1741,7 +1766,7 @@ export function ScreenListContent({
       case "location":
         return locationItems.find((item) => item.id === value)?.name ?? value;
       case "platform":
-        return platformLabel(value, t);
+        return fleetPlatformLabel(value, t);
       case "playing":
         return value === "presentation"
           ? t("list.playingOptions.presentation")
@@ -4591,6 +4616,9 @@ export function ScreenDetailPage() {
               )}
             {manageSection === "device" && (
               <>
+                {screenFleetPlatform(screen) === "electron-linux" && (
+                  <EdgeInstallGuidance screen={screen} />
+                )}
                 <section className="grid gap-x-8 gap-y-6 border-y border-border py-4 md:grid-cols-2">
                   <section
                     className="space-y-3"

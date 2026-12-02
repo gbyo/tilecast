@@ -832,5 +832,11 @@
     "file": "00140_preview_capture_trigger.sql",
     "owner": "core",
     "sha256": "6bd9ffb1288fcc739c806ca7b7ffc857ef1e4e323f74c6c4526b5713f66ad71c"
+  },
+  {
+    "version": 141,
+    "file": "00141_reported_player_families.sql",
+    "owner": "core",
+    "sha256": "caf85eac2cacb476310a9f6a9b1ec711ef22835571391edc2be5f84ae8dfadfc"
   }
 ]

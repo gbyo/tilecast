@@ -72,6 +72,13 @@ legacy import and reboot recovery; stock-release migration and induced
 settlement rollback remain separate qualification tasks. Legacy binaries,
 instructions, and compatibility code stay.
 
+The signed Server bootstrap reuses the archive verifier and migration
+service. The 2026-11-30 aarch64 real-systemd suite verified signed archive
+installation, rejection of invalid signatures and corrupt archives,
+failed import and rollback, accepted migration, and interrupted updates
+and recovery. It used a release fixture and headless WPE. The stock
+release and physical installation checks remain open.
+
 ## Requirements for Edge as the default Linux target
 
 The maintainer approved Edge as the recommended Linux Player for new
@@ -90,6 +97,10 @@ Legacy-only features, continue to use the AppImage Player.
 
 Production qualification is not the same as ending Legacy support.
 
+The AppImage Player enters maintenance mode. Security, critical reliability,
+and compatibility fixes remain in scope. Existing installations can keep
+using the Player and its Server installer. Do not force a migration.
+
 1. Record migration and settlement rollback with stock signed artifacts
    on the affected kiosk hardware classes.
 2. Provide a supported path for installations that must retain their
@@ -100,6 +111,16 @@ Production qualification is not the same as ending Legacy support.
    Studio; do not present it as production-qualified until hardware evidence
    is recorded ([`tilecast-edge-airplay.md`](tilecast-edge-airplay.md) §12).
    Group sessions stay on the Electron Player.
+4. Record the Server compatibility period for existing AppImage
+   installations and give operators time to plan the change. Set an end
+   date only after the migration and compatibility evidence is available.
+5. Keep past artifacts, historical instructions, and Legacy state import
+   available after active development ends.
+
+Publish the transition announcement in Tilecast News after a Stable
+release contains the bootstrap and a stock signed install and migration
+have been verified. Explain the qualified hardware scope and the cases
+that still need the AppImage Player.
 
 ## Current blockers
 
