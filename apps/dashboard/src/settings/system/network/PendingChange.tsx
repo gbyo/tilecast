@@ -16,21 +16,17 @@ import {
   AlertDescription,
   AlertTitle,
 } from "../../../components/ui/alert";
-import { Button } from "../../../components/ui/button";
+import { Button, buttonVariants } from "../../../components/ui/button";
 import { WatchedJob } from "../MaintenanceJob";
-import { remaining } from "./model";
+import { NETWORK_PATH, remaining } from "./model";
 import { NetworkChecks } from "./NetworkChecks";
 
-/** The Network page path, appended to the new origin in instructions. */
-export const NETWORK_PATH = "/settings/system/network";
-
-function useNow(active: boolean) {
+function useNow() {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    if (!active) return;
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
-  }, [active]);
+  }, []);
   return now;
 }
 
@@ -49,12 +45,8 @@ export function PendingChange({
 }) {
   const { t } = useTranslation("system");
   const auth = useAuth();
-  const { isOwner } = useCapabilities();
   const client = useQueryClient();
   const waiting = transaction.phase === "awaiting-confirmation";
-  const now = useNow(waiting);
-  const left = remaining(transaction.deadline, now);
-  const here = window.location.origin === transaction.candidateOrigin;
   const refresh = () =>
     void client.invalidateQueries({ queryKey: installationKeys.network });
   const confirm = useMutation({
@@ -67,7 +59,6 @@ export function PendingChange({
       api.cancelManagedNetwork(transaction.id, auth.status?.csrfToken ?? ""),
     onSettled: refresh,
   });
-  const newAddress = transaction.candidateOrigin + NETWORK_PATH;
 
   return (
     <div className="grid gap-4">
@@ -80,59 +71,13 @@ export function PendingChange({
         </AlertTitle>
         <AlertDescription className="grid gap-3">
           {waiting ? (
-            <>
-              <p>
-                {here
-                  ? t("network.pending.confirmHere", {
-                      origin: transaction.candidateOrigin,
-                    })
-                  : t("network.pending.confirmThere", {
-                      origin: transaction.candidateOrigin,
-                    })}
-              </p>
-              {left ? (
-                <p className="font-medium tabular-nums">
-                  {t("network.pending.deadline", {
-                    minutes: left.minutes,
-                    seconds: String(left.seconds).padStart(2, "0"),
-                  })}
-                </p>
-              ) : null}
-              {isOwner ? (
-                <div className="flex flex-wrap gap-2">
-                  {here ? (
-                    <Button
-                      disabled={confirm.isPending || cancel.isPending}
-                      onClick={() => confirm.mutate()}
-                    >
-                      <ShieldCheck aria-hidden="true" />
-                      {t("network.pending.confirm")}
-                    </Button>
-                  ) : (
-                    <Button
-                      nativeButton={false}
-                      render={
-                        <a href={newAddress} target="_blank" rel="noopener" />
-                      }
-                    >
-                      <ExternalLink aria-hidden="true" />
-                      {t("network.pending.open")}
-                    </Button>
-                  )}
-                  <Button
-                    variant="outline"
-                    disabled={confirm.isPending || cancel.isPending}
-                    onClick={() => cancel.mutate()}
-                  >
-                    <Undo2 aria-hidden="true" />
-                    {t("network.pending.cancel")}
-                  </Button>
-                </div>
-              ) : null}
-              <p className="text-xs text-muted-foreground">
-                {t("network.pending.recovery", { url: view.recoveryUrl })}
-              </p>
-            </>
+            <ConfirmationDetails
+              view={view}
+              transaction={transaction}
+              busy={confirm.isPending || cancel.isPending}
+              onConfirm={() => confirm.mutate()}
+              onCancel={() => cancel.mutate()}
+            />
           ) : (
             <p>{t("network.pending.applying")}</p>
           )}
@@ -152,6 +97,99 @@ export function PendingChange({
       {transaction.checks.length > 0 ? (
         <NetworkChecks checks={transaction.checks} />
       ) : null}
+    </div>
+  );
+}
+
+function ConfirmationDetails({
+  view,
+  transaction,
+  busy,
+  onConfirm,
+  onCancel,
+}: {
+  view: ManagedNetworkView;
+  transaction: ManagedNetworkTransaction;
+  busy: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const { t } = useTranslation("system");
+  const { isOwner } = useCapabilities();
+  const now = useNow();
+  const left = remaining(transaction.deadline, now);
+  const here = window.location.origin === transaction.candidateOrigin;
+  return (
+    <>
+      <p>
+        {here
+          ? t("network.pending.confirmHere", {
+              origin: transaction.candidateOrigin,
+            })
+          : t("network.pending.confirmThere", {
+              origin: transaction.candidateOrigin,
+            })}
+      </p>
+      {left ? (
+        <p className="font-medium tabular-nums">
+          {t("network.pending.deadline", {
+            minutes: left.minutes,
+            seconds: String(left.seconds).padStart(2, "0"),
+          })}
+        </p>
+      ) : null}
+      {isOwner ? (
+        <ConfirmationActions
+          here={here}
+          origin={transaction.candidateOrigin}
+          busy={busy}
+          onConfirm={onConfirm}
+          onCancel={onCancel}
+        />
+      ) : null}
+      <p className="text-xs text-muted-foreground">
+        {t("network.pending.recovery", { url: view.recoveryUrl })}
+      </p>
+    </>
+  );
+}
+
+function ConfirmationActions({
+  here,
+  origin,
+  busy,
+  onConfirm,
+  onCancel,
+}: {
+  here: boolean;
+  origin: string;
+  busy: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const { t } = useTranslation("system");
+  return (
+    <div className="flex flex-wrap gap-2">
+      {here ? (
+        <Button disabled={busy} onClick={onConfirm}>
+          <ShieldCheck aria-hidden="true" />
+          {t("network.pending.confirm")}
+        </Button>
+      ) : (
+        <a
+          className={buttonVariants()}
+          href={origin + NETWORK_PATH}
+          target="_blank"
+          rel="noopener"
+        >
+          <ExternalLink aria-hidden="true" />
+          {t("network.pending.open")}
+        </a>
+      )}
+      <Button variant="outline" disabled={busy} onClick={onCancel}>
+        <Undo2 aria-hidden="true" />
+        {t("network.pending.cancel")}
+      </Button>
     </div>
   );
 }

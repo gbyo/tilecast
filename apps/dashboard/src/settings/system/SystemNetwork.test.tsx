@@ -427,6 +427,31 @@ describe("SystemNetwork", () => {
     expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled();
   });
 
+  it("keeps distinct network checks with repeated legacy IDs", async () => {
+    network = {
+      ...baseView(),
+      transaction: {
+        id: "tx-checks",
+        phase: "awaiting-confirmation",
+        previousGeneration: 5,
+        candidateGeneration: 6,
+        previousOrigin: "http://192.168.1.10:8080",
+        candidateOrigin: "https://signage.example.org",
+        requiresConfirmation: true,
+        checks: [
+          { id: "port", status: "pass", code: "port_free", value: "192.168.1.10:80" },
+          { id: "port", status: "pass", code: "port_free", value: "192.168.1.10:443" },
+          { id: "port", status: "pass", code: "port_free", value: "192.168.1.10:80" },
+        ],
+        createdAt: now,
+        updatedAt: now,
+      },
+    };
+    setup();
+    expect(await screen.findByText(/192\.168\.1\.10:80\b/)).toBeInTheDocument();
+    expect(screen.getByText(/192\.168\.1\.10:443/)).toBeInTheDocument();
+  });
+
   it("confirms a pending change only from the new address and can cancel it", async () => {
     const user = userEvent.setup();
     const pending = {
@@ -452,7 +477,7 @@ describe("SystemNetwork", () => {
       screen.queryByRole("button", { name: "Keep this address" }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByText("Open the new address").closest("a"),
+      screen.getByRole("link", { name: "Open the new address" }),
     ).toHaveAttribute(
       "href",
       "https://signage.example.org/settings/system/network",

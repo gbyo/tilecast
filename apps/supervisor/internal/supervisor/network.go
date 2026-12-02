@@ -392,7 +392,7 @@ func (s *Supervisor) preflight(ctx context.Context, current, next deployment.Des
 			if parsed := netip.MustParseAddr(address); parsed.Unmap().IsLoopback() {
 				continue
 			}
-			hostAddress("proxy-address", address)
+			hostAddress("proxy-address:"+address, address)
 		}
 	}
 	if network.Remote.Mode == deployment.RemoteExternalProxy && !netip.MustParseAddr(network.Remote.UpstreamAddress).Unmap().IsLoopback() &&
@@ -453,9 +453,9 @@ func (s *Supervisor) preflight(ctx context.Context, current, next deployment.Des
 			continue
 		}
 		if err := s.prober.PortFree(port.address, port.port); err != nil || portTaken(published, netip.MustParseAddr(port.address), port.port) {
-			add("port", "fail", "port_in_use", fmt.Sprintf("Another program uses %s. Tilecast does not stop or replace it. Choose another port or address, or use the existing service as an external proxy.", key), key)
+			add("port:"+key, "fail", "port_in_use", fmt.Sprintf("Another program uses %s. Tilecast does not stop or replace it. Choose another port or address, or use the existing service as an external proxy.", key), key)
 		} else {
-			add("port", "pass", "port_free", "", key)
+			add("port:"+key, "pass", "port_free", "", key)
 		}
 	}
 

@@ -1,43 +1,13 @@
 import { useTranslation } from "react-i18next";
 import type { ManagedNetworkCheck } from "../../../api/domains/installation";
 import { StatusText, type Tone } from "../shared";
+import { KNOWN_CHECK_CODES } from "./model";
 
 const tones: Record<ManagedNetworkCheck["status"], Tone> = {
   pass: "success",
   warn: "warning",
   fail: "danger",
 };
-
-export const KNOWN_CHECK_CODES = [
-  "address_present",
-  "address_missing",
-  "address_dynamic",
-  "interface_down",
-  "interface_internal",
-  "interfaces_unreadable",
-  "discovery_interface",
-  "discovery_interface_missing",
-  "port_free",
-  "port_in_use",
-  "ports_unknown",
-  "dns_resolved",
-  "dns_unresolved",
-  "dns_local",
-  "route_ok",
-  "tls_invalid",
-  "timeout",
-  "unreachable",
-  "unsafe_target",
-  "cloudflare_access",
-  "cloudflare_challenge",
-  "cloudflare_blocked",
-  "tunnel_no_route",
-  "tunnel_bad_origin",
-  "redirected",
-  "http_status",
-  "not_tilecast",
-  "identity_mismatch",
-] as const;
 
 function known(code: string) {
   return KNOWN_CHECK_CODES.find((item) => item === code);
@@ -46,12 +16,28 @@ function known(code: string) {
 /** Host and route checks in product language. Each has a text status. */
 export function NetworkChecks({ checks }: { checks: ManagedNetworkCheck[] }) {
   const { t } = useTranslation("system");
+  // Older transactions may have repeated category IDs. Preserve distinct
+  // legacy checks and collapse only rows that have no distinguishing data.
+  const seen = new Set<string>();
+  const repeated = new Set<string>();
+  for (const check of checks) {
+    if (seen.has(check.id)) repeated.add(check.id);
+    seen.add(check.id);
+  }
+  const rows = new Map(
+    checks.map((check) => [
+      repeated.has(check.id)
+        ? JSON.stringify([check.id, check.code, check.value, check.detail, check.status])
+        : check.id,
+      check,
+    ] as const),
+  );
   return (
     <ul className="grid gap-2 rounded-xl bg-muted/40 p-4 text-sm">
-      {checks.map((check, index) => {
+      {Array.from(rows, ([key, check]) => {
         const code = known(check.code);
         return (
-          <li key={`${check.id}-${index}`} className="grid gap-0.5">
+          <li key={key} className="grid gap-0.5">
             <StatusText tone={tones[check.status]}>
               {code
                 ? t(`network.checks.${code}`, { value: check.value ?? "" })

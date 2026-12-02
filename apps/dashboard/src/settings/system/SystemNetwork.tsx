@@ -21,8 +21,8 @@ import {
 } from "../../components/ui/tabs";
 import { ConfigurationList } from "./ConfigurationList";
 import { CopyBlock, NetworkWizard } from "./network/NetworkWizard";
-import { NETWORK_PATH, PendingChange } from "./network/PendingChange";
-import { linuxInstallCommand } from "./network/model";
+import { PendingChange } from "./network/PendingChange";
+import { NETWORK_PATH, linuxInstallCommand } from "./network/model";
 import {
   ConnectionNotice,
   FactList,
@@ -119,47 +119,21 @@ const certificateTone: Record<
   unreachable: "danger",
 };
 
-function ManagedNetwork() {
-  const { t } = useTranslation("system");
-  const { isOwner } = useCapabilities();
-  const status = useInstallationStatus();
-  const network = useQuery(installationQueries.network());
-  const [params, setParams] = useSearchParams();
-  const [editing, setEditing] = useState(false);
-  const [proposed, setProposed] = useState<{
-    origin: string;
-    lastResultId?: string;
-  }>();
-  const view = network.data;
-  const transaction = view?.transaction;
-  const lastResult = view?.lastResult;
-  useEffect(() => {
-    if (
-      proposed &&
-      lastResult?.candidateOrigin === proposed.origin &&
-      lastResult.id !== proposed.lastResultId
-    ) {
-      setProposed(undefined);
-    }
-  }, [proposed, lastResult]);
-  useEffect(() => {
-    // Onboarding links here with ?setup=1 to open the guided setup.
-    if (params.get("setup") === "1" && isOwner && view && !transaction) {
-      setEditing(true);
-      const next = new URLSearchParams(params);
-      next.delete("setup");
-      setParams(next, { replace: true });
-    }
-  }, [params, setParams, isOwner, view, transaction]);
+type ProposedAddress = {
+  origin: string;
+  lastResultId?: string;
+};
 
+function ProposedAddressNotice({
+  proposed,
+  transaction,
+}: {
+  proposed: ProposedAddress | undefined;
+  transaction: ManagedNetworkTransaction | undefined;
+}) {
+  const { t } = useTranslation("system");
   return (
-    <div className="grid gap-8 pt-2">
-      <ConnectionNotice status={status.data} error={status.error} />
-      {network.error && !view ? (
-        <Alert variant="destructive">
-          <AlertDescription>{apiErrorMessage(network.error)}</AlertDescription>
-        </Alert>
-      ) : null}
+    <>
       {proposed &&
       proposed.origin !== window.location.origin &&
       transaction?.phase !== "awaiting-confirmation" ? (
@@ -179,30 +153,115 @@ function ManagedNetwork() {
           </AlertDescription>
         </Alert>
       ) : null}
+    </>
+  );
+}
+
+function NetworkNotices({
+  view,
+  error,
+  proposed,
+}: {
+  view: ManagedNetworkView | undefined;
+  error: unknown;
+  proposed: ProposedAddress | undefined;
+}) {
+  const transaction = view?.transaction;
+  return (
+    <>
+      {error && !view ? (
+        <Alert variant="destructive">
+          <AlertDescription>{apiErrorMessage(error)}</AlertDescription>
+        </Alert>
+      ) : null}
+      <ProposedAddressNotice proposed={proposed} transaction={transaction} />
       {view && transaction ? (
         <PendingChange view={view} transaction={transaction} />
       ) : null}
       {view && !transaction && view.lastResult ? (
         <LastResult result={view.lastResult} />
       ) : null}
+    </>
+  );
+}
+
+function NetworkEditAction({
+  available,
+  isOwner,
+  onEdit,
+}: {
+  available: boolean;
+  isOwner: boolean;
+  onEdit: () => void;
+}) {
+  const { t } = useTranslation("system");
+  if (!available) return null;
+  if (!isOwner) return <OwnerOnly />;
+  return (
+    <Button variant="outline" size="sm" onClick={onEdit}>
+      <Settings2 aria-hidden="true" />
+      {t("network.change")}
+    </Button>
+  );
+}
+
+function useNetworkEditing(
+  isOwner: boolean,
+  view: ManagedNetworkView | undefined,
+) {
+  const [params, setParams] = useSearchParams();
+  const [editing, setEditing] = useState(false);
+  const transaction = view?.transaction;
+  useEffect(() => {
+    // Onboarding links here with ?setup=1 to open the guided setup.
+    if (params.get("setup") === "1" && isOwner && view && !transaction) {
+      setEditing(true);
+      const next = new URLSearchParams(params);
+      next.delete("setup");
+      setParams(next, { replace: true });
+    }
+  }, [params, setParams, isOwner, view, transaction]);
+  return [editing, setEditing] as const;
+}
+
+function useProposedAddress(lastResult: ManagedNetworkTransaction | undefined) {
+  const [proposed, setProposed] = useState<ProposedAddress>();
+  useEffect(() => {
+    if (
+      proposed &&
+      lastResult?.candidateOrigin === proposed.origin &&
+      lastResult.id !== proposed.lastResultId
+    ) {
+      setProposed(undefined);
+    }
+  }, [proposed, lastResult]);
+  return [proposed, setProposed] as const;
+}
+
+function ManagedNetwork() {
+  const { t } = useTranslation("system");
+  const { isOwner } = useCapabilities();
+  const status = useInstallationStatus();
+  const network = useQuery(installationQueries.network());
+  const [editing, setEditing] = useNetworkEditing(isOwner, network.data);
+  const [proposed, setProposed] = useProposedAddress(network.data?.lastResult);
+  const view = network.data;
+  const transaction = view?.transaction;
+  const lastResult = view?.lastResult;
+
+  return (
+    <div className="grid gap-8 pt-2">
+      <ConnectionNotice status={status.data} error={status.error} />
+      <NetworkNotices view={view} error={network.error} proposed={proposed} />
       <SystemSection
         title={t("network.overviewTitle")}
         description={t("network.overviewHint")}
         action={
-          view && !editing && !transaction ? (
-            isOwner ? (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setEditing(true)}
-              >
-                <Settings2 aria-hidden="true" />
-                {t("network.change")}
-              </Button>
-            ) : (
-              <OwnerOnly />
-            )
-          ) : undefined
+          <NetworkEditAction
+            available={Boolean(view && !editing && !transaction)}
+            isOwner={isOwner}
+            onEdit={() => setEditing(true)}
+          />
         }
       >
         {view ? <Overview view={view} /> : <FactListSkeleton rows={5} />}

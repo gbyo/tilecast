@@ -332,3 +332,37 @@ export function remaining(deadline: string | undefined, now: number) {
     total: seconds,
   };
 }
+
+/** The Network page path, appended to a candidate origin. */
+export const NETWORK_PATH = "/settings/system/network";
+
+export const KNOWN_CHECK_CODES = [
+  "address_present",
+  "address_missing",
+  "address_dynamic",
+  "interface_down",
+  "interface_internal",
+  "interfaces_unreadable",
+  "discovery_interface",
+  "discovery_interface_missing",
+  "port_free",
+  "port_in_use",
+  "ports_unknown",
+  "dns_resolved",
+  "dns_unresolved",
+  "dns_local",
+  "route_ok",
+  "tls_invalid",
+  "timeout",
+  "unreachable",
+  "unsafe_target",
+  "cloudflare_access",
+  "cloudflare_challenge",
+  "cloudflare_blocked",
+  "tunnel_no_route",
+  "tunnel_bad_origin",
+  "redirected",
+  "http_status",
+  "not_tilecast",
+  "identity_mismatch",
+] as const;
