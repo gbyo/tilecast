@@ -142,7 +142,9 @@ function ScreenAirPlayPresentation({ id }: { id: string }) {
       csrfToken={auth.status?.csrfToken ?? ""}
       capability={reliability.data}
       capabilityLoading={reliability.isPending}
-      capabilityError={reliability.error?.message}
+      capabilityError={
+        reliability.error ? apiErrorMessage(reliability.error) : undefined
+      }
       audioDisplayName={screen.data.name}
       onClose={() => presentation?.close()}
     />

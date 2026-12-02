@@ -2,7 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
-import { api } from "@/api/client";
 import type { Playlist } from "@/api/types";
 import { useAuth } from "@/auth/AuthProvider";
 import { hasCapability } from "@/auth/capabilities";
@@ -16,6 +15,7 @@ import { usePlaylistDetailsDraft } from "@/components/playlist-editor/usePlaylis
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
 import { playlistQueries } from "@/data/playlists";
+import { contentQueries } from "@/data/content";
 import { apiErrorMessage } from "@/i18n";
 import {
   useNativePresentation,
@@ -84,10 +84,7 @@ function PlaylistDetailsBody({
   const { confirm, dialog } = useConfirm();
   const confirming = useRef(false);
   const [tab, setTab] = useState(initialTab);
-  const tags = useQuery({
-    queryKey: ["content-tags"],
-    queryFn: api.contentTags,
-  });
+  const tags = useQuery(contentQueries.tags());
   const draft = usePlaylistDetailsDraft({
     id: playlist.id,
     csrf,
@@ -160,8 +157,14 @@ function PlaylistDetailsBody({
         tagRuleDirty={draft.tagRuleDirty}
         metadataSaving={draft.save.isPending}
         tagRuleSaving={draft.saveTagRule.isPending}
-        metadataError={draft.save.error?.message}
-        tagRuleError={draft.saveTagRule.error?.message}
+        metadataError={
+          draft.save.error ? apiErrorMessage(draft.save.error) : undefined
+        }
+        tagRuleError={
+          draft.saveTagRule.error
+            ? apiErrorMessage(draft.saveTagRule.error)
+            : undefined
+        }
         onTabChange={setTab}
         onClose={() => void leave()}
         onNameChange={(value) => {

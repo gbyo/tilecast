@@ -117,7 +117,8 @@ import {
 } from "../screens/fleet/FleetViewControls";
 import { PageHeader } from "../components/PageHeader";
 import { ScreenPresentationNetworkPanel } from "../components/ScreenPresentationNetworkPanel";
-import { QuickPresentDialog, useOpenQuickPresent } from "../components/QuickPresentDialog";
+import { QuickPresentDialog } from "../components/QuickPresentDialog";
+import { useOpenQuickPresent } from "@/native-presentation/useOpenQuickPresent";
 import { FireTvAccessibilityAdbPanel } from "../components/FireTvAccessibilityAdbPanel";
 import { PlayerPolicyEditor } from "../settings/PlayerPolicyEditor";
 import { formatLocationAddress } from "../settings/LocationsPanel";

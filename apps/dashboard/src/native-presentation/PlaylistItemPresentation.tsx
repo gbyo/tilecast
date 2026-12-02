@@ -170,7 +170,13 @@ function PlaylistItemBody({
         canManage={editable && !remove.isPending}
         playlistTransition={playlistTransition(items)}
         saving={busy}
-        error={update.error?.message || remove.error?.message}
+        error={
+          update.error
+            ? apiErrorMessage(update.error)
+            : remove.error
+              ? apiErrorMessage(remove.error)
+              : undefined
+        }
         onClose={close}
         onChange={change}
         onDelete={() => {

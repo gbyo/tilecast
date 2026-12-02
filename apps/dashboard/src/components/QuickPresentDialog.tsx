@@ -21,10 +21,6 @@ import {
   WorkflowTitle,
 } from "@/native-presentation/WorkflowDialog";
 import {
-  presentationPath,
-  useOpenNativeWorkflow,
-} from "@/native-presentation/openNativePresentation";
-import {
   Select,
   SelectContent,
   SelectItem,
@@ -66,20 +62,6 @@ function assetDetail(asset: Asset, t: TFunction<"alerts">) {
   if (asset.widget?.provider === "website")
     return t("quickPresent.assetTypes.website");
   return t("quickPresent.assetTypes.widget");
-}
-
-export function useOpenQuickPresent() {
-  const { t } = useTranslation("alerts");
-  const open = useOpenNativeWorkflow();
-  return (targetType: "screen" | "group", id: string, fallback: () => void) =>
-    open(
-      {
-        path: presentationPath("quick-present", targetType, id),
-        title: t("quickPresent.title"),
-        size: "full",
-      },
-      fallback,
-    );
 }
 
 export function QuickPresentDialog({
