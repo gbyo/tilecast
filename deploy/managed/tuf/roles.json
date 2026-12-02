@@ -16,8 +16,14 @@
     "method": "gcpkms",
     "algorithm": "EC_SIGN_P256_SHA256",
     "protectionLevel": "HSM",
-    "repositoryVariables": ["GCP_WORKLOAD_IDENTITY_PROVIDER", "GCP_SERVICE_ACCOUNT"],
-    "serviceAccountRoles": ["roles/cloudkms.signerVerifier", "roles/cloudkms.publicKeyViewer"]
+    "repositoryVariables": [
+      "GCP_WORKLOAD_IDENTITY_PROVIDER",
+      "GCP_SERVICE_ACCOUNT"
+    ],
+    "serviceAccountRoles": [
+      "roles/cloudkms.signerVerifier",
+      "roles/cloudkms.publicKeyViewer"
+    ]
   },
   "roles": {
     "root": {

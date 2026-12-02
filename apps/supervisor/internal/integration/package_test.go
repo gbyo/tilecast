@@ -200,7 +200,7 @@ func TestPackageInstallOnSystemdHost(t *testing.T) {
 	step := func(name string, run func(t *testing.T)) {
 		if !t.Run(name, run) {
 			host.t = t
-			_, journal := host.exec("tilecast-admin jobs --json | head -c 20000; journalctl -u tilecast-supervisor -u tilecast-supervisor.socket --no-pager -o short-precise | tail -n 150")
+			_, journal := host.exec("tilecast-admin jobs --json | head -c 20000; systemctl --no-pager --failed; systemctl --no-pager status tilecast-supervisor-server.socket docker.service | head -n 40; journalctl -u tilecast-supervisor -u tilecast-supervisor.socket -u tilecast-supervisor-server.socket -u docker --no-pager -o short-precise | tail -n 150")
 			t.Fatalf("stopped after %q\n%s", name, journal)
 		}
 	}
