@@ -79,7 +79,7 @@ pub const REQUIRED_UNITS: &[&str] = &[
 pub const MAX_SYSTEM_FILE_BYTES: u64 = 256 * 1024;
 pub const SYSTEM_UNITS_DIR: &str = "packaging/systemd";
 pub const USER_UNITS_DIR: &str = "packaging/systemd-user";
-const DESKTOP_UNITS_DIR: &str = "share/tilecast/desktop/";
+pub(crate) const DESKTOP_UNITS_DIR: &str = "share/tilecast/desktop";
 pub(crate) const DESKTOP_UNITS: &[&str] = &[
     "share/tilecast/desktop/tilecast-renderer.service",
     "share/tilecast/desktop/tilecast-renderer.socket",
@@ -99,11 +99,15 @@ fn valid_unit_name(name: &str) -> bool {
 
 #[cfg(feature = "install")]
 pub(crate) fn is_packaged_system_file(path: &str) -> bool {
-    path.starts_with("packaging/") || path.starts_with(DESKTOP_UNITS_DIR)
+    path.starts_with("packaging/") || is_desktop_unit_path(path)
+}
+
+fn is_desktop_unit_path(path: &str) -> bool {
+    path.strip_prefix(DESKTOP_UNITS_DIR).is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
 }
 
 fn validate_system_file(file: &ReleaseFile) -> Result<(), ReleaseError> {
-    if file.path.starts_with(DESKTOP_UNITS_DIR) || file.path == DESKTOP_UNITS_DIR.trim_end_matches('/') {
+    if is_desktop_unit_path(&file.path) {
         if !DESKTOP_UNITS.contains(&file.path.as_str()) || file.size > MAX_SYSTEM_FILE_BYTES || file.mode != "0644" {
             return Err(ReleaseError::Invalid("invalid packaged desktop unit"));
         }
@@ -113,6 +117,7 @@ fn validate_system_file(file: &ReleaseFile) -> Result<(), ReleaseError> {
         return if file.path == "packaging" { Err(ReleaseError::Invalid("invalid system file path")) } else { Ok(()) };
     };
     let valid = match path.split_once('/') {
+        Some(("systemd", "tilecast-renderer.socket") | ("systemd-user", "tilecast-wayland-connector.service")) => false,
         Some(("systemd" | "systemd-user", name)) => valid_unit_name(name),
         _ => matches!(
             path,
@@ -142,6 +147,8 @@ pub enum ReleaseError {
     BadKey,
     #[error("the release manifest is invalid: {0}")]
     Invalid(&'static str),
+    #[error("the desktop installation profile is invalid: {0}")]
+    DesktopProfile(&'static str),
     #[error("this release is for {0}, not this machine")]
     WrongArchitecture(String),
     #[error("release file {0} is missing, linked or the wrong size")]
@@ -169,6 +176,7 @@ impl ReleaseError {
             Self::BadSignature => "release_signature_invalid",
             Self::BadKey => "release_key_invalid",
             Self::Invalid(_) => "release_manifest_invalid",
+            Self::DesktopProfile(_) => "desktop_profile_invalid",
             Self::WrongArchitecture(_) => "release_wrong_architecture",
             Self::FileUnavailable(_) => "release_file_unavailable",
             Self::DigestMismatch(_) => "release_digest_mismatch",
@@ -630,6 +638,8 @@ mod tests {
             "packaging/systemd/tilecast-foo.service.d/override.conf",
             "packaging/sysusers.d/override.conf",
             "packaging/systemd/../tilecast-foo.service",
+            "packaging/systemd/tilecast-renderer.socket",
+            "packaging/systemd-user/tilecast-wayland-connector.service",
             "share/tilecast/desktop/tilecast-renderer.service.d/override.conf",
             "share/tilecast/desktop/tilecast-foo.service",
         ] {
