@@ -26,7 +26,6 @@ import {
   ResizablePanel,
   ResizablePanelGroup,
 } from "../ui/resizable";
-import { PlaylistPicker } from "../content-picker/PlaylistPicker";
 import { ScrollArea } from "../ui/scroll-area";
 import {
   Sheet,
@@ -54,7 +53,11 @@ import { api } from "../../api/client";
 import { apiErrorMessage } from "../../i18n";
 import { toast } from "../ui/toast";
 import { useAuth } from "../../auth/AuthProvider";
-import { ContentPicker, type ContentPickerResult } from "../content-picker";
+import {
+  ContentPicker,
+  PlaylistPicker,
+  type ContentPickerResult,
+} from "../content-picker";
 import { UsedByPanel } from "../../content/UsedByPanel";
 import { PlaylistRevisionsPanel } from "../PlaylistRevisionsPanel";
 import { useDesktopLayout } from "../../hooks/use-desktop-layout";
@@ -112,6 +115,7 @@ export function PlaylistEditorPage() {
   const [tagRuleDirty, setTagRuleDirty] = useState(false);
   const [picker, setPicker] = useState(false);
   const [layoutPicker, setLayoutPicker] = useState(false);
+  const [layoutPickerSession, setLayoutPickerSession] = useState(0);
   const [addingLayout, setAddingLayout] = useState(false);
   const addingLayoutRef = useRef(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -616,6 +620,7 @@ export function PlaylistEditorPage() {
   };
   const openLayoutPicker = () => {
     setAddFailure("");
+    setLayoutPickerSession((session) => session + 1);
     setLayoutPicker(true);
   };
   const inspectorProps = selectedItem && {
@@ -643,6 +648,7 @@ export function PlaylistEditorPage() {
       emptyAction={
         editableTimeline ? (
           <PlaylistAddButton
+            disabled={addWrites > 0 || publish.isPending}
             onAddContent={openPicker}
             onAddLayout={openLayoutPicker}
           />
@@ -771,6 +777,7 @@ export function PlaylistEditorPage() {
           transition={commonTransition}
           imageDuration={imageDuration}
           pending={bulkUpdate.isPending}
+          addPending={addWrites > 0 || publish.isPending}
           onTransitionChange={(transition) => bulkUpdate.mutate({ transition })}
           onImageDurationChange={(seconds) =>
             bulkUpdate.mutate({ durationMs: Math.round(seconds * 1000) })
@@ -967,23 +974,22 @@ export function PlaylistEditorPage() {
         }
       />
 
-      {layoutPicker && (
-        <PlaylistPicker
-          open
-          allowedKinds={["layout"]}
-          title={t("editor.addLayoutTitle")}
-          description={t("editor.addLayoutDescription")}
-          confirmLabel={t("editor.addLayoutTitle")}
-          confirming={addingLayout}
-          confirmError={addFailure}
-          onClose={() => {
-            if (!addingLayout) setLayoutPicker(false);
-          }}
-          onConfirm={(choice) => {
-            if (choice.kind === "layout") void addLayout(choice.layout.id);
-          }}
-        />
-      )}
+      <PlaylistPicker
+        key={layoutPickerSession}
+        open={layoutPicker}
+        allowedKinds={["layout"]}
+        title={t("editor.addLayoutTitle")}
+        description={t("editor.addLayoutDescription")}
+        confirmLabel={t("editor.pickerConfirm")}
+        confirming={addingLayout}
+        confirmError={addFailure}
+        onConfirm={(choice) => {
+          if (choice.kind === "layout") void addLayout(choice.layout.id);
+        }}
+        onClose={() => {
+          if (!addingLayoutRef.current) setLayoutPicker(false);
+        }}
+      />
 
       <AlertDialog
         open={removingItem != null}
