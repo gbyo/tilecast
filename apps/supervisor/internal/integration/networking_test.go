@@ -256,6 +256,24 @@ func TestNetworkingOnDockerHost(t *testing.T) {
 		waitRemote(t, remote, remoteOrigin)
 	})
 
+	t.Run("a project-wide stop includes the managed HTTPS proxy", func(t *testing.T) {
+		proxyID := serviceContainer(t, ctx, docker, h.desired.ProjectName, deployment.ServiceProxy)
+		h.run(t, func() (state.Job, error) {
+			return h.supervisor.ServiceAction(supervisor.JobStop, supervisor.Local("integration"), nil)
+		})
+		inspect, err := docker.ContainerInspect(ctx, proxyID, client.ContainerInspectOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if inspect.Container.State == nil || inspect.Container.State.Running {
+			t.Fatal("the managed proxy survived a project-wide stop")
+		}
+		h.run(t, func() (state.Job, error) {
+			return h.supervisor.ServiceAction(supervisor.JobStart, supervisor.Local("integration"), nil)
+		})
+		waitRemote(t, remote, remoteOrigin)
+	})
+
 	t.Run("a certificate that is not trusted rolls back", func(t *testing.T) {
 		before, _ := h.store.Desired()
 		broken := mixed
