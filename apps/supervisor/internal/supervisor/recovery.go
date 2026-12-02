@@ -90,7 +90,7 @@ type bootstrapRecovery struct {
 // recoveryAvailable says whether this installation may be replaced by a
 // restore: a fresh Managed installation, nothing unresolved, and the
 // Server still waiting for first-run setup.
-func (s *Supervisor) recoveryAvailable(ctx context.Context) (state.Installation, state.Generation, error) {
+func (s *Supervisor) recoveryAvailable(ctx context.Context, except ...string) (state.Installation, state.Generation, error) {
 	installation, err := s.store.Installation()
 	if err != nil {
 		return state.Installation{}, state.Generation{}, ErrRecoveryUnavailable
@@ -98,7 +98,7 @@ func (s *Supervisor) recoveryAvailable(ctx context.Context) (state.Installation,
 	if installation.Method != state.MethodManaged {
 		return state.Installation{}, state.Generation{}, ErrRecoveryUnavailable
 	}
-	if err := s.pendingTransaction(); err != nil {
+	if err := s.pendingTransaction(except...); err != nil {
 		return state.Installation{}, state.Generation{}, err
 	}
 	generation, err := s.store.Desired()
@@ -144,10 +144,16 @@ func (s *Supervisor) AuthorizeRecovery(token string) error {
 // first-run setup still being required. Job polling only uses the token
 // check because the Server can be stopped during a restore.
 func (s *Supervisor) AuthorizeRecoveryRequest(ctx context.Context, token string) error {
+	return s.authorizeRecoveryRequest(ctx, token)
+}
+
+// authorizeRecoveryRequest ignores the transaction kinds in except, so an
+// operation can recheck the session while its own transaction is open.
+func (s *Supervisor) authorizeRecoveryRequest(ctx context.Context, token string, except ...string) error {
 	if err := s.AuthorizeRecoveryJob(token); err != nil {
 		return err
 	}
-	if _, _, err := s.recoveryAvailable(ctx); err != nil {
+	if _, _, err := s.recoveryAvailable(ctx, except...); err != nil {
 		return ErrRecoveryUnauthorized
 	}
 	return nil

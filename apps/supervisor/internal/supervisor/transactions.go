@@ -14,6 +14,7 @@ import (
 const (
 	txnSettings  = "settings"
 	txnNetwork   = "network"
+	txnOffsite   = "offsite"
 	txnUpdate    = "update"
 	txnAdoption  = "adoption"
 	txnDetach    = "detach"
@@ -41,6 +42,7 @@ func (s *Supervisor) guard() txn.Guard {
 		{Name: txnUpdate, Pending: s.pendingUpdate},
 		{Name: txnNetwork, Pending: s.pendingNetworkChange},
 		{Name: txnSettings, Pending: s.pendingSettings},
+		{Name: txnOffsite, Pending: s.pendingOffsite},
 	}
 }
 

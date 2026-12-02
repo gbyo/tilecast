@@ -52,6 +52,10 @@ const (
 	ResticKnownHosts = "restic_known_hosts"
 	// ResticS3 holds the access key of an S3 repository as JSON.
 	ResticS3 = "restic_s3"
+	// OffsiteTransaction is the root-only record of a backup destination
+	// change that is not committed: the previous repository credentials.
+	// Never mount it.
+	OffsiteTransaction = "offsite_transaction"
 	// AdoptionVault is the root-only rollback payload of an adoption: the
 	// original container configuration and credentials of the Tilecast
 	// Container installation. It exists until the adoption commits or
@@ -213,14 +217,14 @@ func (s *Store) Put(name string, value []byte) error {
 // repository's encryption password. The network transaction record changes phase.
 var replaceable = map[string]bool{
 	SetupCode: true, ServerCredential: true, SMTPPassword: true, TunnelToken: true, NetworkTransaction: true,
-	ResticPassword: true, ResticKnownHosts: true, ResticS3: true,
+	ResticPassword: true, ResticKnownHosts: true, ResticS3: true, OffsiteTransaction: true,
 }
 
 // removable lists the optional secrets that may be deleted.
 var removable = map[string]bool{
 	SMTPPassword: true, SettingsRollback: true, TunnelToken: true, NetworkTransaction: true,
 	AdoptionVault: true, RecoveryVault: true,
-	ResticPassword: true, ResticKnownHosts: true, ResticS3: true,
+	ResticPassword: true, ResticKnownHosts: true, ResticS3: true, OffsiteTransaction: true,
 }
 
 // IsNotFound reports whether err means a missing secret.
