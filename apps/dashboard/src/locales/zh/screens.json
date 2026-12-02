@@ -1670,6 +1670,7 @@
     "stableRelease": "稳定版 · {{version}}",
     "verifiedCached": "已验证，可从此服务器下载",
     "downloadRelease": "下载",
+    "downloadInBrowser": "要下载此软件包，请在网页浏览器中打开 Studio 并登录此服务器。",
     "noCachedRelease": "此设备没有已缓存的已验证稳定版软件包。安装指南说明如何获取。",
     "installationGuide": "安装指南",
     "installPlayer": "在设备上安装",

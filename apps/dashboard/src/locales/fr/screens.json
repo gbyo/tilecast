@@ -1744,6 +1744,7 @@
     "stableRelease": "Stable · {{version}}",
     "verifiedCached": "Vérifié et disponible sur ce serveur",
     "downloadRelease": "Télécharger",
+    "downloadInBrowser": "Pour télécharger ce package, ouvrez Studio dans un navigateur web et connectez-vous à ce serveur.",
     "noCachedRelease": "Aucun package stable vérifié n’est en cache pour cet appareil. Le guide explique où en obtenir un.",
     "installationGuide": "Guide d’installation",
     "installPlayer": "Installer sur l’appareil",

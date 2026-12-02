@@ -242,7 +242,13 @@ type NavigationT = TFunction<"navigation", undefined>;
 // not displayed text, and the locale files hold strings only.
 // i18n-ignore: command-palette search aliases below
 const actionKeywords = {
-  pairScreen: ["add screen", "new device", "player"],
+  pairScreen: [
+    "add screen",
+    "pair screen",
+    "pair a screen",
+    "new device",
+    "player",
+  ],
   uploadMedia: ["content", "asset", "file"],
   createPlaylist: ["new presentation"],
   createLayout: ["new presentation", "canvas"],

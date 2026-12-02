@@ -1707,6 +1707,7 @@
     "stableRelease": "Stabiel · {{version}}",
     "verifiedCached": "Geverifieerd en beschikbaar op deze server",
     "downloadRelease": "Downloaden",
+    "downloadInBrowser": "Open Studio in een webbrowser en meld je aan bij deze server om dit pakket te downloaden.",
     "noCachedRelease": "Er is geen geverifieerd stabiel pakket in de cache voor dit apparaat. In de handleiding staat waar je het kunt krijgen.",
     "installationGuide": "Installatiehandleiding",
     "installPlayer": "Installeren op het apparaat",

@@ -1707,6 +1707,7 @@
     "stableRelease": "Stable · {{version}}",
     "verifiedCached": "Verified and available from this server",
     "downloadRelease": "Download",
+    "downloadInBrowser": "To download this package, open Studio in a web browser and sign in to this server.",
     "noCachedRelease": "No verified stable package is cached for this device. The installation guide explains where to get one.",
     "installationGuide": "Installation guide",
     "installPlayer": "Install on the device",

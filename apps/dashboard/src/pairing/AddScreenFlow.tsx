@@ -35,6 +35,9 @@ import { RadioGroup, RadioGroupItem } from "../components/ui/radio-group";
 import { Progress } from "../components/ui/progress";
 import { Spinner } from "../components/ui/spinner";
 import { copyText } from "../lib/clipboard";
+import { NativeDownloadLink } from "../native-host/NativeDownloadLink";
+import { useNativeHost } from "../native-host/NativeHostProvider";
+import { useNativePresentation } from "../native-presentation/presentationContext";
 import { EdgeInstallInstructions } from "../screens/EdgeInstallGuidance";
 import { BrowserPlayerSetup } from "../screens/browser/BrowserPlayerControls";
 import { PairScreenFlow } from "./PairScreenFlow";
@@ -93,6 +96,43 @@ function CopyValue({ value, label }: { value: string; label: string }) {
   );
 }
 
+function InstallerDownload({
+  id,
+  device,
+  arch,
+}: {
+  id: string;
+  device: NativeDevice;
+  arch: "x86_64" | "aarch64";
+}) {
+  const { t } = useTranslation("screens");
+  const host = useNativeHost();
+  const presentation = useNativePresentation();
+  const canExport =
+    host.status === "ready" && host.capabilities.systemFileExport;
+  if ((presentation || host.status !== "unavailable") && !canExport) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        {t("setup.downloadInBrowser")}
+      </p>
+    );
+  }
+  return (
+    <NativeDownloadLink
+      key={id}
+      href={`/api/v1/install/native/${id}`}
+      filename={
+        device === "android"
+          ? "tilecast-player.apk"
+          : `tilecast-player-windows-${arch}.msix`
+      }
+      variant="default"
+    >
+      <Download aria-hidden="true" /> {t("setup.downloadRelease")}
+    </NativeDownloadLink>
+  );
+}
+
 function NativeInstall({
   device,
   onBack,
@@ -104,6 +144,8 @@ function NativeInstall({
 }) {
   const { t } = useTranslation(["screens", "common"]);
   const { can } = useCapabilities();
+  const presentation = useNativePresentation();
+  const releaseLibrary = `/settings/player/updates?platform=${device}&view=releases`;
   const options = useQuery({
     queryKey: ["player-setup-options"],
     queryFn: api.playerSetupOptions,
@@ -175,13 +217,7 @@ function NativeInstall({
                   {t("setup.verifiedCached")}
                 </p>
               </div>
-              <a
-                className={buttonVariants()}
-                href={`/api/v1/install/native/${release.id}`}
-                download
-              >
-                <Download aria-hidden="true" /> {t("setup.downloadRelease")}
-              </a>
+              <InstallerDownload id={release.id} device={device} arch={arch} />
             </div>
           ) : (
             <p className="text-sm text-muted-foreground">
@@ -191,10 +227,15 @@ function NativeInstall({
           {!options.isPending && !release && can("player.releases") && (
             <div className="flex flex-wrap items-center gap-2">
               <a
-                href={`/settings/player/updates?platform=${device}&view=releases`}
+                href={releaseLibrary}
                 target="_blank"
                 rel="noreferrer"
                 className={buttonVariants({ variant: "outline" })}
+                onClick={(event) => {
+                  if (!presentation) return;
+                  event.preventDefault();
+                  presentation.navigate(releaseLibrary);
+                }}
               >
                 {t("setup.manageDownloads")} <ExternalLink aria-hidden="true" />
               </a>
