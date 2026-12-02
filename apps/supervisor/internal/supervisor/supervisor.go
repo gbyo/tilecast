@@ -93,19 +93,19 @@ type Supervisor struct {
 	serverContact atomic.Int64
 
 	// Networking.
-	advertiser        *discovery.Advertiser
-	prober            Prober
-	inspectInterfaces func() (netinfo.Report, error)
-	proxyIssuer       proxy.Issuer
-	confirmWindow     time.Duration
-	routeWait         time.Duration
-	routeRetry        time.Duration
-	networkMu         sync.Mutex
-	waiters           map[string]chan decision
-	resume            *transactionRecord
-	certCache         *CertificateStatus
+	advertiser          *discovery.Advertiser
+	prober              Prober
+	inspectInterfaces   func() (netinfo.Report, error)
+	proxyIssuer         proxy.Issuer
+	confirmWindow       time.Duration
+	routeWait           time.Duration
+	routeRetry          time.Duration
+	networkMu           sync.Mutex
+	waiters             map[string]chan decision
+	resume              *transactionRecord
+	certCache           *CertificateStatus
 	certCacheGeneration uint64
-	identityCache     discoveryIdentity
+	identityCache       discoveryIdentity
 }
 
 // New returns a Supervisor.
