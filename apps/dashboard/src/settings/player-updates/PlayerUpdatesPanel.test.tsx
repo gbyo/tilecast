@@ -215,7 +215,7 @@ describe("Player Updates workspace", () => {
       screen.getByRole("button", { name: "Deploy aarch64" }),
     );
     const radio = await screen.findByRole("radio", {
-      name: /0.26.0-beta.6.*Beta.*aarch64/,
+      name: "0.26.0-beta.6 · Tilecast Edge · aarch64 · Beta",
     });
     // A concrete artifact is selected, even though the version is shared.
     expect(

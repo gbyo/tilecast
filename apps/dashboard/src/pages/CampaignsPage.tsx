@@ -1,3 +1,4 @@
+import { newUuid } from "../lib/uuid";
 import { useEffect, useMemo, useState } from "react";
 import {
   useInfiniteQuery,
@@ -87,7 +88,7 @@ function makeBlock(
   const start = new Date(Date.now() + 5 * 60 * 1000);
   start.setSeconds(0, 0);
   return {
-    id: crypto.randomUUID(),
+    id: newUuid(),
     name: t("campaigns.editor.defaultBlockName"),
     contentType: type,
     contentId,
@@ -529,6 +530,17 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
         }),
       ),
     [locale],
+  );
+  // Each block's chosen weekdays, as a Set for the checkbox lookups.
+  const weekdaysByBlock = useMemo(
+    () =>
+      new Map(
+        (draft?.blocks ?? []).map((block) => [
+          block.id,
+          new Set(block.daysOfWeek),
+        ]),
+      ),
+    [draft?.blocks],
   );
   const contentOptions = useMemo(
     () =>
@@ -1063,9 +1075,10 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
                                 className="flex items-center gap-2 text-sm"
                               >
                                 <Checkbox
-                                  checked={(block.daysOfWeek ?? []).includes(
-                                    day,
-                                  )}
+                                  checked={
+                                    weekdaysByBlock.get(block.id)?.has(day) ??
+                                    false
+                                  }
                                   onCheckedChange={(checked) => {
                                     const days = new Set(
                                       block.daysOfWeek ?? [],

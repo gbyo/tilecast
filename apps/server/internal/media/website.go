@@ -28,6 +28,11 @@ type WebsitePolicy struct {
 var colorPattern = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
 var hostPattern = regexp.MustCompile(`^[A-Za-z0-9.-]+$`)
 
+// websitePlaceholder matches the URL variables Players expand when a Website
+// enables them. Keep it aligned with the Player resolvers in
+// packages/player-runtime/src/remote-web/url-template.ts.
+var websitePlaceholder = regexp.MustCompile(`\{(?:screen\.id|date|time|datetime|data\.[A-Za-z_][A-Za-z0-9_-]*(?::[0-9]{1,3})?)\}`)
+
 func (in *WebsiteInput) UnmarshalJSON(data []byte) error {
 	type alias WebsiteInput
 	var decoded alias
@@ -135,6 +140,17 @@ func (s *Service) normalizeWebsite(ctx context.Context, in WebsiteInput) (Websit
 	in.Name = strings.TrimSpace(in.Name)
 	in.Description = strings.TrimSpace(in.Description)
 	in.URL = strings.TrimSpace(in.URL)
+	in.DataSourceID = strings.TrimSpace(in.DataSourceID)
+	if in.DataSourceID != "" {
+		id, parseErr := uuid.Parse(in.DataSourceID)
+		if parseErr != nil || id == uuid.Nil {
+			return in, errors.New("website dataSourceId must be a valid UUID")
+		}
+		in.DataSourceID = id.String()
+	}
+	if !in.URLTemplatesEnabled && websitePlaceholder.MatchString(in.URL) {
+		return in, errors.New("enable URL variables before using Website placeholders")
+	}
 	if len(in.Name) < 1 || len(in.Name) > 180 {
 		return in, errors.New("name must be between 1 and 180 characters")
 	}
@@ -279,6 +295,10 @@ func privateHost(host string) bool {
 }
 
 func (s *Service) CreateWebsite(ctx context.Context, user uuid.UUID, in WebsiteInput) (Asset, error) {
+	return s.createWebsite(ctx, user, in, true, nil)
+}
+
+func (s *Service) createWebsite(ctx context.Context, user uuid.UUID, in WebsiteInput, unrestricted bool, folder *uuid.UUID) (Asset, error) {
 	in, err := s.normalizeWebsite(ctx, in)
 	if err != nil {
 		return Asset{}, err
@@ -300,7 +320,7 @@ func (s *Service) CreateWebsite(ctx context.Context, user uuid.UUID, in WebsiteI
 		return Asset{}, err
 	}
 	id := ids.New(ctx)
-	_, err = tx.Exec(ctx, `INSERT INTO assets(id,organization_id,name,description,type,original_filename,detected_mime_type,sha256,original_size,processing_status,created_by)VALUES($1,$2,$3,$4,'widget','','application/vnd.tilecast.widget+json',''::bytea,0,'ready',$5)`, id, org, in.Name, in.Description, user)
+	err = insertWidgetAsset(ctx, tx, id, org, user, in.Name, in.Description, folder, unrestricted)
 	if err != nil {
 		return Asset{}, err
 	}

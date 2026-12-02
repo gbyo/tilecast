@@ -1,4 +1,5 @@
 #include "host.h"
+#include "motion-setting.h"
 #include "remote-web.h"
 #include "validate.h"
 
@@ -48,7 +49,9 @@ on_health (gpointer user_data)
 {
   TcHost *host = user_data;
   gboolean responsive = webkit_web_view_get_is_web_process_responsive (host->view);
-  if (!responsive)
+  if (!host->runtime_ready)
+    tc_protocol_send_health (host, "degraded", "runtime_not_ready");
+  else if (!responsive)
     tc_protocol_send_health (host, "failing", "web_process_unresponsive");
   else if (tc_present_relay_failed (host->present))
     /* Not "healthy" while the AirPlay relay is down, or tilecastd would read
@@ -239,14 +242,12 @@ main (int argc, char **argv)
     return 4;
   }
   wpe_display_set_primary (host.display);
-  /* WebKit 2.54 (SystemSettingsManagerProxyWPE.cpp) reports
-   * `prefers-reduced-motion: reduce` when this setting is FALSE, which is its
-   * default: reducedMotion() returns !getBool(...). That froze the Player
-   * Runtime's own artwork (the Cast logo's tap and ripple). A signage display
-   * has no viewer preference to honor, so set it TRUE to get no-preference.
-   * Check this when the pinned WPE version changes (release/build-wpe.sh). */
+  /* No viewer preference: see motion-setting.h for why the value depends on
+   * the WebKit release that is loaded. */
+  gboolean reduced_motion = tc_reduced_motion_for_no_preference (
+    webkit_get_major_version (), webkit_get_minor_version (), webkit_get_micro_version ());
   g_autoptr (GError) settings_error = NULL;
-  if (!wpe_settings_set_boolean (wpe_display_get_settings (host.display), WPE_SETTING_REDUCED_MOTION, TRUE,
+  if (!wpe_settings_set_boolean (wpe_display_get_settings (host.display), WPE_SETTING_REDUCED_MOTION, reduced_motion,
                                  WPE_SETTINGS_SOURCE_APPLICATION, &settings_error))
     g_warning ("cannot set the motion preference: %s", settings_error->message);
   if (!tc_view_create (&host, &error)) {
@@ -265,6 +266,7 @@ main (int argc, char **argv)
     g_timeout_add_seconds (host.exit_after_seconds, on_exit_timer, &host);
 
   g_main_loop_run (host.loop);
+  g_clear_handle_id (&host.runtime_ready_source, g_source_remove);
   tc_live_encoder_stop_all (&host);
   tc_remote_web_stop (&host);
   g_clear_pointer (&host.present, tc_present_relay_free);

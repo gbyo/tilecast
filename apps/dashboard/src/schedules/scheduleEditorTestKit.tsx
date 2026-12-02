@@ -9,6 +9,7 @@ import { Link, RouterProvider, createMemoryRouter } from "react-router";
 import { afterEach, vi } from "vitest";
 import { api } from "../api/client";
 import type {
+  Location,
   Schedule,
   SchedulePreflight,
   Screen,
@@ -49,11 +50,12 @@ export function mockAuth(role = "owner") {
 
 export type Viewport = "desktop" | "tablet" | "phone";
 
-/** What the layout hooks read: desktop is min-width 1024, phone is max-width 639. */
+/** What the layout hooks read: desktop starts at 1024; tablet and phone are compact. */
 export function setViewport(viewport: Viewport) {
   window.matchMedia = (query: string) => ({
     matches:
       (query.includes("min-width: 1024px") && viewport === "desktop") ||
+      (query.includes("max-width: 1023px") && viewport !== "desktop") ||
       (query.includes("max-width: 639px") && viewport === "phone"),
     media: query,
     onchange: null,
@@ -99,6 +101,13 @@ export const libraries = {
     { id: "screen-3", name: "Stacks", location: "" },
   ],
 } as unknown as ScreenGroup;
+
+export const library = {
+  id: "loc-1",
+  name: "Main Library",
+  city: "Springfield",
+  screenCount: 3,
+} as unknown as Location;
 
 export const playlistRow = {
   id: "p1",
@@ -161,6 +170,9 @@ export function mockEditorApi() {
       page: 1,
       pageSize: 100,
     }),
+    locations: vi
+      .spyOn(api, "locations")
+      .mockResolvedValue({ items: [library], total: 1 }),
     screen: vi.spyOn(api, "screen"),
     screenGroup: vi.spyOn(api, "screenGroup"),
   };

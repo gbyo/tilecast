@@ -806,6 +806,7 @@ fn projection(
 ) -> Result<(Value, Vec<ActivationContent>), ManifestError> {
     let mut manifest = Map::new();
     for key in [
+        "screenId",
         "assets",
         "playlist",
         "directFallbackPlaylist",
@@ -1021,6 +1022,7 @@ pub(crate) struct SelectionHost {
     config: Arc<AndroidConfigHost>,
     manifest_wake: Arc<Notify>,
     gate: crate::server_link::GateObservation,
+    resume: Arc<std::sync::Mutex<crate::resume::ResumeState>>,
 }
 
 impl SelectionHost {
@@ -1029,8 +1031,9 @@ impl SelectionHost {
         config: Arc<AndroidConfigHost>,
         manifest_wake: Arc<Notify>,
         gate: crate::server_link::GateObservation,
+        resume: Arc<std::sync::Mutex<crate::resume::ResumeState>>,
     ) -> Self {
-        Self { engine, config, manifest_wake, gate }
+        Self { engine, config, manifest_wake, gate, resume }
     }
 
     fn effective(&self) -> Arc<AndroidPlayerConfig> {
@@ -1058,8 +1061,15 @@ impl OfflineActivationHost for SelectionHost {
         configuration: &Self::Configuration,
         time: ActivationTime,
     ) -> Result<OfflineProjection<Self::Projection, Self::Key>, &'static str> {
-        let resolved =
+        let mut resolved =
             presentation_with(candidate, time.presentation_ms(), configuration).map_err(|error| error.reason_code())?;
+        crate::resume::maybe_rotate(
+            &mut self.resume.lock().unwrap_or_else(|error| error.into_inner()),
+            &mut resolved,
+            candidate,
+            configuration.runtime.playback.resume_after_restart,
+            time.presentation_ms(),
+        );
         // Content projects again: any gate the driver showed has lifted.
         *self.gate.lock().unwrap_or_else(|error| error.into_inner()) = None;
         let metadata = crate::renderer::projection_metadata(&resolved.document, resolved.projection.as_ref())
@@ -1512,6 +1522,7 @@ mod tests {
         assert_eq!(items[0]["widget"]["widgetAssetId"], WIDGET);
         let projection = resolved.projection.as_ref().expect("the runtime projects the Widget");
         assert_eq!(projection["schema"], 1);
+        assert_eq!(projection["manifest"]["screenId"], SCREEN);
         assert!(projection["manifest"]["widgets"].is_array());
         assert_eq!(projection["media"][0]["uri"], format!("tcmedia://variant/{ASSET}/{VARIANT}"));
         // The metadata names what the reference needs from the renderer.
@@ -1544,6 +1555,7 @@ mod tests {
         assert_eq!(items[0]["id"], format!("layout-{LAYOUT}"));
         assert_eq!(items[0]["kind"], "layout");
         assert!(resolved.projection.is_some());
+        assert_eq!(resolved.projection.as_ref().expect("projection")["manifest"]["screenId"], SCREEN);
     }
 
     const OTHER_PLAYLIST: &str = "8a3c5d17-2f40-4c7e-9f38-0b1d6a2e9c44";

@@ -821,6 +821,12 @@
       "save": "Save changes",
       "saveNew": "Save Widget",
       "saveShort": "Save",
+      "destination": {
+        "label": "Save to",
+        "loading": "Loading available folders…",
+        "loadError": "Available folders could not be loaded.",
+        "noFolder": "No folder is available to save this Widget in. Ask an administrator to give you access to one."
+      },
       "status": {
         "saved": "Saved",
         "unsaved": "Unsaved changes",
@@ -920,7 +926,8 @@
         "listEntry": "{{label}} {{index}}",
         "removeEntry": "Remove {{label}} {{index}}",
         "addEntry": "Add entry",
-        "noEntries": "None"
+        "noEntries": "None",
+        "tilecastFont": "Tilecast font"
       },
       "data": {
         "none": "No data connected",
@@ -1251,19 +1258,28 @@
       "columnFallback": "column {{index}}",
       "columnKey": "Key",
       "columnLabel": "Label",
-      "columnsLegend": "Columns",
       "columnType": "Type",
+      "columnsLegend": "Columns",
       "currency": "Currency",
       "currencyHint": "Enter a three-letter ISO 4217 code, such as EUR, GBP, or JPY.",
       "dateAware": "Date-aware selection",
       "dateField": "Date field",
       "description": "Maintain a small typed dataset directly in Tilecast Studio.",
+      "entryMode": "Entry mode",
       "removeColumn": "Remove",
       "removeRow": "Remove row {{index}}",
       "rowsLegend": "Rows ({{rows}}/200)",
       "selectByLocalDate": "Select rows from the Player’s local date",
       "selectDateColumn": "Select a date column",
       "selection": "Selection",
+      "simpleList": "Simple list",
+      "simpleListUnavailable": "Simple list is available only for a table with exactly one text column and no multiline cells.",
+      "tableMode": "Table",
+      "textListCount": "Entries: {{count}}/200",
+      "textListHint": "Enter or paste one entry per line. Empty lines are ignored; order is preserved.",
+      "textListLabel": "Text entries",
+      "textListTooLong": "Each list entry must be at most 500 characters.",
+      "textListTooMany": "A list can contain at most 200 non-empty lines.",
       "titleCreate": "Create Manual Table Data Source",
       "titleEdit": "Edit Manual Table Data Source",
       "typeForColumn": "Type for {{label}}"

@@ -1571,7 +1571,7 @@ func (s *Service) assignmentDetails(ctx context.Context, screenID uuid.UUID, a A
 			return Assignment{}, err
 		}
 	}
-	scheduleRows, e := s.db.Query(ctx, `SELECT DISTINCT s.id,s.name,COALESCE(p.name,l.name,''),CASE WHEN s.display_action IS NOT NULL THEN 'display_control' WHEN s.layout_id IS NOT NULL THEN 'layout' ELSE 'playlist' END,s.priority,s.enabled FROM schedules s LEFT JOIN playlists p ON p.id=s.playlist_id LEFT JOIN layouts l ON l.id=s.layout_id JOIN schedule_targets t ON t.schedule_id=s.id LEFT JOIN screen_group_memberships m ON m.screen_group_id=t.screen_group_id AND m.screen_id=$1 WHERE s.deleted_at IS NULL AND (t.screen_id=$1 OR m.screen_id=$1) ORDER BY s.priority DESC,s.id`, screenID)
+	scheduleRows, e := s.db.Query(ctx, `SELECT DISTINCT s.id,s.name,COALESCE(p.name,l.name,''),CASE WHEN s.display_action IS NOT NULL THEN 'display_control' WHEN s.layout_id IS NOT NULL THEN 'layout' ELSE 'playlist' END,s.priority,s.enabled FROM schedules s LEFT JOIN playlists p ON p.id=s.playlist_id LEFT JOIN layouts l ON l.id=s.layout_id JOIN schedule_target_screens t ON t.schedule_id=s.id WHERE s.deleted_at IS NULL AND t.screen_id=$1 ORDER BY s.priority DESC,s.id`, screenID)
 	if e != nil {
 		return Assignment{}, e
 	}
@@ -2382,6 +2382,9 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 			if err = s.projectComponentDataSourceMedia(ctx, &manifest, manifest.Widgets[index], compiled[index], seen); err != nil {
 				return Manifest{}, "", err
 			}
+			if err = s.projectComponentFonts(ctx, &manifest, manifest.Widgets[index], compiled[index]); err != nil {
+				return Manifest{}, "", err
+			}
 		}
 		for index := range manifest.Widgets {
 			manifest.Widgets[index].Presentation = compiled[index]
@@ -2451,6 +2454,10 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 			return Manifest{}, "", err
 		}
 	}
+	// Clock samples must describe response time, not the start of the
+	// potentially expensive database and content projection above. Keep now
+	// as the consistent scheduling snapshot, but sample again for the Player.
+	manifest.ServerTime = time.Now().UTC()
 	encoded, encodeErr := json.Marshal(manifest)
 	if encodeErr != nil {
 		return Manifest{}, "", encodeErr
@@ -2869,6 +2876,39 @@ func mediaTypesImageOnly(types []string) bool {
 		}
 	}
 	return true
+}
+
+// projectComponentFonts adds the library families a bundled component's
+// font fields choose. Like Layout text, a family removed since the Widget
+// was saved is skipped and the component keeps its bundled face.
+func (s *Service) projectComponentFonts(ctx context.Context, manifest *Manifest, widget ManifestWidget, presentation *WidgetPresentation) error {
+	component := presentation.Component
+	if component.Package != nil {
+		return nil
+	}
+	definition, ok := s.definitions.Widget(widget.Provider)
+	if !ok {
+		return nil
+	}
+	var configuration map[string]any
+	if json.Unmarshal(widget.Configuration, &configuration) != nil {
+		return nil
+	}
+	component.Fonts = nil
+	for _, value := range contentdefs.FontFieldValues(definition.ConfigurationSchema.Fields, configuration) {
+		fontID, err := uuid.Parse(value)
+		if err != nil {
+			continue
+		}
+		font, err := s.projectFont(ctx, manifest, fontID)
+		if err != nil {
+			return err
+		}
+		if font != nil {
+			component.Fonts = append(component.Fonts, *font)
+		}
+	}
+	return nil
 }
 
 // projectLayoutFonts adds the library families a Layout's text uses. A

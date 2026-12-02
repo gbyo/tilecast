@@ -40,6 +40,7 @@ jobs:
       player_core: ${{ steps.paths.outputs.player_core }}
       browser_player: ${{ steps.paths.outputs.browser_player }}
       setup_relay: ${{ steps.paths.outputs.setup_relay }}
+      mosaic: ${{ steps.paths.outputs.mosaic }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -49,6 +50,8 @@ jobs:
           node-version: 22
       - name: Validate affected-area graph
         run: node --test scripts/ci/affected.test.mjs
+      - name: Validate repository Agent Skills
+        run: node --test scripts/ci/agent-skills.test.mjs
       - name: Classify changed paths
         id: paths
         env:
@@ -80,6 +83,11 @@ jobs:
     needs: changes
     if: needs.changes.outputs.setup_relay == 'true'
     uses: ./.github/workflows/validate-setup-relay.yml
+
+  mosaic_ci:
+    needs: changes
+    if: needs.changes.outputs.mosaic == 'true'
+    uses: ./.github/workflows/validate-mosaic.yml
 
   android_ci:
     needs: changes
@@ -162,6 +170,7 @@ jobs:
       - player_core_ci
       - browser_player_ci
       - setup_relay_ci
+      - mosaic_ci
       - android_ci
       - linux_player_ci
       - server_ci
@@ -186,6 +195,8 @@ jobs:
           BROWSER_PLAYER_CI_RESULT: ${{ needs.browser_player_ci.result }}
           SETUP_RELAY_CI_SELECTED: ${{ needs.changes.outputs.setup_relay == 'true' }}
           SETUP_RELAY_CI_RESULT: ${{ needs.setup_relay_ci.result }}
+          MOSAIC_CI_SELECTED: ${{ needs.changes.outputs.mosaic == 'true' }}
+          MOSAIC_CI_RESULT: ${{ needs.mosaic_ci.result }}
           ANDROID_CI_SELECTED: ${{ needs.changes.outputs.android == 'true' }}
           ANDROID_CI_RESULT: ${{ needs.android_ci.result }}
           LINUX_PLAYER_CI_SELECTED: ${{ needs.changes.outputs.linux == 'true' }}
@@ -231,6 +242,7 @@ jobs:
           check player_core_ci "$PLAYER_CORE_CI_SELECTED" "$PLAYER_CORE_CI_RESULT"
           check browser_player_ci "$BROWSER_PLAYER_CI_SELECTED" "$BROWSER_PLAYER_CI_RESULT"
           check setup_relay_ci "$SETUP_RELAY_CI_SELECTED" "$SETUP_RELAY_CI_RESULT"
+          check mosaic_ci "$MOSAIC_CI_SELECTED" "$MOSAIC_CI_RESULT"
           check android_ci "$ANDROID_CI_SELECTED" "$ANDROID_CI_RESULT"
           check linux_player_ci "$LINUX_PLAYER_CI_SELECTED" "$LINUX_PLAYER_CI_RESULT"
           check server_ci "$SERVER_CI_SELECTED" "$SERVER_CI_RESULT"

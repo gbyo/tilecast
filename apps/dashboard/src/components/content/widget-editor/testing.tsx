@@ -21,7 +21,8 @@ import type {
   WidgetDefinition,
 } from "@/api/types";
 import { AuthProvider } from "@/auth/AuthProvider";
-import { builtinCapabilities } from "@/test/capabilities";
+import { builtinCapabilities, builtinMyAccess } from "@/test/capabilities";
+import { RethrowRouteError } from "@/test/RethrowRouteError";
 import { WidgetEditorPage } from "@/pages/WidgetEditorPage";
 import { WidgetSnapshotQueue } from "./WidgetSnapshotQueue";
 
@@ -63,9 +64,11 @@ export function useViewport(kind: "desktop" | "tablet" | "phone") {
     matches:
       query === "(min-width: 1024px)"
         ? kind === "desktop"
-        : query === "(max-width: 639px)"
-          ? kind === "phone"
-          : false,
+        : query === "(max-width: 1023px)"
+          ? kind !== "desktop"
+          : query === "(max-width: 639px)"
+            ? kind === "phone"
+            : false,
     media: query,
     addEventListener: () => undefined,
     removeEventListener: () => undefined,
@@ -164,6 +167,7 @@ export function mockEditorApi({
     },
     capabilities: builtinCapabilities(role),
   });
+  vi.spyOn(api, "myAccess").mockResolvedValue(builtinMyAccess(role));
   vi.spyOn(api, "settings").mockResolvedValue({
     values: {
       "organization.locale": "en-US",
@@ -200,6 +204,7 @@ export function renderEditorRoute(url: string) {
     [
       {
         path: "/",
+        errorElement: <RethrowRouteError />,
         element: (
           <>
             <CurrentPath />

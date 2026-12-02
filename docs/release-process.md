@@ -335,6 +335,14 @@ Only `stable`, `latest`, and `beta` can move, and only a Stable release can move
 
 A Stable release can replace the legacy `latest` image with version annotation
 `main`. This image came from before coordinated releases.
+An alias naming a Development build with no comparable release version can
+move to a published release. The image being promoted must itself carry a
+coordinated release version, never a Development build version.
+
+If alias promotion failed after publication, run **Promote Server image aliases**
+from `main` with the published release version (without the leading `v`). It
+resolves the recorded digest and only the aliases still due; it does not rebuild
+or republish the release.
 
 ## Player update discovery
 
@@ -454,6 +462,30 @@ build against the shipped helper. The workflow runs the oracle for x86_64.
 Android screens need no bridge: Android compares only the `versionCode` integer,
 and every unified code is larger.
 
+### Edge system unit bootstrap
+
+The updater that starts a transaction controls activation. A release with the
+fixed-list updater cannot install an unfamiliar unit during that activation.
+
+1. Build and publish a normal coordinated release with
+   `apps/edge/release/updater-compatibility.txt` set to `bootstrap`. Choose a
+   version newer than every published release with a fixed-list updater. This
+   release installs the manifest-driven updater and uses the update format the
+   older helper can read. Confirm it on a canary before rollout.
+2. Record that published Edge version in `updater-compatibility.txt` before
+   the next coordinated release. The build signs it as
+   `minimumUpdaterVersion` in the release manifest and update envelope. The
+   version must be lower than the candidate's version. The legacy version-code
+   bridge keeps its legacy format.
+3. Run the Server from the bootstrap release or later before you import a
+   follow-up Edge release. Deploy it to screens after they confirm the bootstrap.
+   Studio reports the prerequisite in deployment preview and creation. Edge
+   checks it again before download, staging, and activation. It retries briefly
+   if the socket still has the helper that confirmed the bootstrap running.
+
+See the [Edge update threat review](tilecast-edge-update-threat-review.md#45-system-files)
+for the signed system file rules and rollback behavior.
+
 ## WPE WebKit prebuilds
 
 The private WPE WebKit build takes about two hours. `wpe-prebuild.yml` builds
@@ -537,6 +569,16 @@ Dispatch the next version, for example `0.26.1`, from the commit with the fix.
 Read the plan in the `prepare` job: it lists, for every component, whether it is
 built or inherited, and why. Turn `reuse_unchanged` off to build everything. See
 [Carrying components forward](#carrying-components-forward).
+
+### Promote the aliases of a published release
+
+If the `promote` job of a published release failed, a resume of `release.yml`
+must start from the tagged commit. That commit has the promotion script as it
+was at release time, so it cannot use a fix that main has since received. Run
+`promote-server-aliases.yml` from main instead, with the release version. It
+reads the published release, decides the due aliases with `release_plan.py`,
+and runs the same promotion script from main. It builds nothing and publishes
+nothing. An alias never moves backwards. A second run moves nothing.
 
 ### Resume or recover
 

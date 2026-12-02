@@ -871,6 +871,12 @@
       "save": "Сохранить изменения",
       "saveNew": "Сохранить виджет",
       "saveShort": "Сохранить",
+      "destination": {
+        "label": "Сохранить в",
+        "loading": "Загрузка доступных папок…",
+        "loadError": "Не удалось загрузить доступные папки.",
+        "noFolder": "Нет доступной папки для сохранения виджета. Попросите администратора предоставить доступ к папке."
+      },
       "status": {
         "saved": "Сохранено",
         "unsaved": "Несохранённые изменения",
@@ -982,7 +988,8 @@
         "listEntry": "{{label}} {{index}}",
         "removeEntry": "Удалить: {{label}} {{index}}",
         "addEntry": "Добавить запись",
-        "noEntries": "Нет"
+        "noEntries": "Нет",
+        "tilecastFont": "Шрифт Tilecast"
       },
       "data": {
         "none": "Данные не подключены",
@@ -1327,19 +1334,28 @@
       "columnFallback": "столбец {{index}}",
       "columnKey": "Ключ",
       "columnLabel": "Подпись",
-      "columnsLegend": "Столбцы",
       "columnType": "Тип",
+      "columnsLegend": "Столбцы",
       "currency": "Валюта",
       "currencyHint": "Введите трёхбуквенный код ISO 4217, например EUR, GBP или JPY.",
       "dateAware": "Выбор с учётом даты",
       "dateField": "Поле даты",
       "description": "Ведите небольшой типизированный набор данных прямо в Tilecast Studio.",
+      "entryMode": "Режим ввода",
       "removeColumn": "Удалить",
       "removeRow": "Удалить строку {{index}}",
       "rowsLegend": "Строки ({{rows}}/200)",
       "selectByLocalDate": "Выбирать строки по местной дате проигрывателя",
       "selectDateColumn": "Выберите столбец даты",
       "selection": "Выбор",
+      "simpleList": "Простой список",
+      "simpleListUnavailable": "Простой список доступен только для таблицы с одним текстовым столбцом и без многострочных ячеек.",
+      "tableMode": "Таблица",
+      "textListCount": "Элементов: {{count}}/200",
+      "textListHint": "Введите или вставьте по одному элементу на строку. Пустые строки игнорируются, порядок сохраняется.",
+      "textListLabel": "Строки списка",
+      "textListTooLong": "Длина каждого элемента не должна превышать 500 символов.",
+      "textListTooMany": "В списке может быть не более 200 непустых строк.",
       "titleCreate": "Создать источник данных «Ручная таблица»",
       "titleEdit": "Изменить источник данных «Ручная таблица»",
       "typeForColumn": "Тип для {{label}}"
