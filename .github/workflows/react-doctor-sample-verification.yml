@@ -1,0 +1,55 @@
+# Temporary, draft-PR-only validation. Remove before merging this branch.
+name: React Doctor sample verification
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  full-scan:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'fix/dashboard-react-doctor-sample'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        revision: [base, head]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.revision == 'base' && github.event.pull_request.base.sha || github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --workspace @tilecast/dashboard --include-workspace-root
+      - name: Fetch canonical rule recipes
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/react-doctor-rules"
+          for rule in only-export-components jsx-no-constructed-context-values no-high-complexity-react-function; do
+            curl --fail --silent --show-error --location \
+              --header 'Cache-Control: no-cache' --header 'Pragma: no-cache' \
+              "https://www.react.doctor/docs/rules/react-doctor/$rule.md" \
+              --output "$RUNNER_TEMP/react-doctor-rules/$rule.md"
+          done
+      - name: Full React Doctor scan
+        if: ${{ !cancelled() }}
+        working-directory: apps/dashboard
+        env:
+          REACT_DOCTOR_NO_TELEMETRY: "1"
+        run: |
+          npx --yes react-doctor@latest --version
+          npx --yes react-doctor@latest --verbose --scope full --no-telemetry \
+            --output-dir "$RUNNER_TEMP/react-doctor-diagnostics"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: react-doctor-${{ matrix.revision }}
+          path: |
+            ${{ runner.temp }}/react-doctor-diagnostics
+            ${{ runner.temp }}/react-doctor-rules
+          if-no-files-found: error
