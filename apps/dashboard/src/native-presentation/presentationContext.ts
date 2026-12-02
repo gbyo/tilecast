@@ -54,9 +54,9 @@ export function usePresentationChrome(
 ) {
   const presentation = useNativePresentation();
   const json = JSON.stringify(chrome);
-  const handler = useRef(onAction);
+  const current = useRef({ header: chrome.header, onAction });
   useLayoutEffect(() => {
-    handler.current = onAction;
+    current.current = { header: chrome.header, onAction };
   });
 
   useEffect(() => {
@@ -64,7 +64,23 @@ export function usePresentationChrome(
   }, [presentation, json]);
 
   useEffect(
-    () => presentation?.onAction((actionId) => handler.current?.(actionId)),
+    () =>
+      presentation?.onAction((actionId) => {
+        const { header, onAction } = current.current;
+        const action = [
+          ...(header?.actions ?? []),
+          ...(header?.menu ?? []),
+        ].find((item) => item.id === actionId);
+        // Older hosts may not render the optional state, and an action
+        // already in flight can arrive after Studio disabled it.
+        if (actionId === "back" && header?.navigation === "back") {
+          onAction?.(actionId);
+          return;
+        }
+        if (action && !action.disabled && !action.busy) {
+          onAction?.(actionId);
+        }
+      }),
     [presentation],
   );
 }

@@ -141,8 +141,13 @@ public final class PresentationPage {
                 // Readiness comes only from the bridge. Navigation events
                 // arrive asynchronously, so they may trail the page's own
                 // presentation/ready and must not reset it.
-                for try await event in webPage.navigations where event == .finished {
-                    if phase == .booting { armReadyDeadline() }
+                for try await event in webPage.navigations {
+                    switch event {
+                    case .startedProvisionalNavigation: bridge.invalidateDocumentOperations()
+                    case .finished:
+                        if phase == .booting { armReadyDeadline() }
+                    default: break
+                    }
                 }
                 return
             } catch {

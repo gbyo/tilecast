@@ -265,7 +265,7 @@ describe("native media intake", () => {
     expect(host.types()).not.toContain("system/media-intake-status");
   });
 
-  it("is main-page only", async () => {
+  it("negotiates intake in a presentation when the host supports it", async () => {
     const host = installNativeHost({
       context: "presentation",
       capabilities: { nativeMediaIntake: true },
@@ -274,9 +274,8 @@ describe("native media intake", () => {
     const { result } = renderHook(() => useNativeMediaIntake(), {
       wrapper: wrapper(),
     });
-    await waitFor(() => expect(host.types()).toContain("frontend/ready"));
-    expect(result.current.available).toBe(false);
-    expect(host.types()).not.toContain("system/media-intake-status");
+    await waitFor(() => expect(result.current.available).toBe(true));
+    expect(host.types()).toContain("system/media-intake-status");
   });
 
   it("requests intake with an opaque id and no data, and hears how it ended", async () => {

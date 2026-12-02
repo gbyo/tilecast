@@ -10,16 +10,11 @@ export function newMediaIntakeId() {
 }
 
 /**
- * Whether the host negotiated media intake. It is true only for the main
- * page of a host that offers the capability.
+ * Whether the host negotiated media intake for this page.
  */
 export function useNativeMediaIntakeSupported() {
   const host = useNativeHost();
-  return (
-    host.status === "ready" &&
-    host.context === "main" &&
-    host.capabilities.nativeMediaIntake
-  );
+  return host.status === "ready" && host.capabilities.nativeMediaIntake;
 }
 
 /**

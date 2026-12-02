@@ -6,6 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api, ApiError } from "../api/client";
 import type { BackupArchive, BackupList } from "../api/types";
+import { NativeHostProvider } from "../native-host/NativeHostProvider";
 import { BackupPanel } from "./BackupPanel";
 
 vi.mock("../auth/AuthProvider", () => ({
@@ -16,6 +17,7 @@ vi.mock("../auth/AuthProvider", () => ({
 
 afterEach(() => {
   cleanup();
+  window.webkit = undefined;
   vi.restoreAllMocks();
 });
 
@@ -42,6 +44,94 @@ const list = {
   lastSuccessful: archive,
   schedule: { enabled: false },
 } as unknown as BackupList;
+
+describe("BackupPanel downloads", () => {
+  it.each([
+    ["ordinary.tar", "ordinary.tar"],
+    [".snapshot.tar", "tilecast-backup-bk-1.tar"],
+    ["a".repeat(197) + ".tar", "tilecast-backup-bk-1.tar"],
+    ["é".repeat(98) + ".tar", "é".repeat(98) + ".tar"],
+    ["é".repeat(99) + ".tar", "tilecast-backup-bk-1.tar"],
+    ["snapshot\\copy.tar", "tilecast-backup-bk-1.tar"],
+    ["snapshot\u007f.tar", "tilecast-backup-bk-1.tar"],
+  ])("exports %s natively as %s", async (fileName, expectedName) => {
+    vi.spyOn(api, "backups").mockResolvedValue({
+      ...list,
+      backups: [{ ...archive, fileName, kind: "imported" }],
+    });
+    const postMessage = vi.fn(
+      (message: { type: string; payload: Record<string, unknown> }) =>
+        Promise.resolve({
+          version: 1,
+          ok: true,
+          payload:
+            message.type === "config/get"
+              ? {
+                  protocolVersion: 1,
+                  context: "main",
+                  capabilities: { systemFileExport: true },
+                }
+              : {},
+        }),
+    );
+    window.webkit = { messageHandlers: { tilecastNative: { postMessage } } };
+    const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(new Uint8Array([1, 2]), {
+        headers: { "Content-Disposition": "attachment" },
+      }),
+    );
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <NativeHostProvider>
+          <BackupPanel owner />
+        </NativeHostProvider>
+      </QueryClientProvider>,
+    );
+
+    await userEvent
+      .setup()
+      .click(await screen.findByRole("button", { name: "Download" }));
+    const exportCommands = () =>
+      postMessage.mock.calls
+        .map(([message]) => message)
+        .filter((message) => message.type === "system/file-export")
+        .map((message) => message.payload);
+    await waitFor(() =>
+      expect(exportCommands().map((command) => command.operation)).toEqual([
+        "start",
+        "append",
+        "finish",
+      ]),
+    );
+    expect(exportCommands()[0]?.filename).toBe(expectedName);
+    expect(fetch).toHaveBeenCalledWith(
+      new URL(`/api/v1/system/backups/${archive.id}/download`, location.href),
+      expect.objectContaining({ redirect: "error" }),
+    );
+  });
+
+  it("keeps the browser's original attachment link", async () => {
+    vi.spyOn(api, "backups").mockResolvedValue({
+      ...list,
+      backups: [{ ...archive, fileName: ".snapshot.tar", kind: "imported" }],
+    });
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <BackupPanel owner />
+      </QueryClientProvider>,
+    );
+    expect(
+      await screen.findByRole("link", { name: "Download" }),
+    ).toHaveAttribute("href", `/api/v1/system/backups/${archive.id}/download`);
+    expect(screen.getByText(".snapshot.tar")).toBeInTheDocument();
+  });
+});
 
 describe("BackupPanel deletion", () => {
   it("treats declining the last-backup confirmation as a cancellation", async () => {
