@@ -20,24 +20,9 @@ describe("newUuid", () => {
 
   it("builds a v4 UUID using getRandomValues without randomUUID", () => {
     const getRandomValues = vi.fn((bytes: Uint8Array) => {
-      bytes.set([
-        0x00,
-        0x11,
-        0x22,
-        0x33,
-        0x44,
-        0x55,
-        0x66,
-        0x77,
-        0x88,
-        0x99,
-        0xaa,
-        0xbb,
-        0xcc,
-        0xdd,
-        0xee,
-        0xff,
-      ]);
+      for (let index = 0; index < bytes.length; index++) {
+        bytes[index] = index * 0x11;
+      }
       return bytes;
     });
     vi.stubGlobal("crypto", { getRandomValues });
