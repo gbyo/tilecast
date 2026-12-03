@@ -2,15 +2,39 @@
   {
     "name": "defaults, trimming, integers, and weekdays",
     "fields": [
-      { "key": "message", "label": "Message", "control": "text", "required": true, "maxLength": 20 },
-      { "key": "scale", "label": "Scale", "control": "integer", "default": 100, "minimum": 25, "maximum": 500 },
+      {
+        "key": "message",
+        "label": "Message",
+        "control": "text",
+        "required": true,
+        "maxLength": 20
+      },
+      {
+        "key": "scale",
+        "label": "Scale",
+        "control": "integer",
+        "default": 100,
+        "minimum": 25,
+        "maximum": 500
+      },
       { "key": "days", "label": "Days", "control": "weekdays" },
       { "key": "at", "label": "At", "control": "time" },
       { "key": "color", "label": "Color", "control": "color" }
     ],
-    "input": { "message": "  Lunch  ", "days": [5, 1, 3], "at": "12:55", "color": "#AABBCC" },
+    "input": {
+      "message": "  Lunch  ",
+      "days": [5, 1, 3],
+      "at": "12:55",
+      "color": "#AABBCC"
+    },
     "valid": true,
-    "output": { "message": "Lunch", "scale": 100, "days": [1, 3, 5], "at": "12:55", "color": "#aabbcc" }
+    "output": {
+      "message": "Lunch",
+      "scale": 100,
+      "days": [1, 3, 5],
+      "at": "12:55",
+      "color": "#aabbcc"
+    }
   },
   {
     "name": "datetime becomes UTC",
@@ -27,7 +51,9 @@
   },
   {
     "name": "required missing",
-    "fields": [{ "key": "a", "label": "A", "control": "text", "required": true }],
+    "fields": [
+      { "key": "a", "label": "A", "control": "text", "required": true }
+    ],
     "input": {},
     "valid": false
   },
@@ -39,13 +65,28 @@
   },
   {
     "name": "number outside range",
-    "fields": [{ "key": "a", "label": "A", "control": "number", "minimum": 0, "maximum": 1 }],
+    "fields": [
+      {
+        "key": "a",
+        "label": "A",
+        "control": "number",
+        "minimum": 0,
+        "maximum": 1
+      }
+    ],
     "input": { "a": 2 },
     "valid": false
   },
   {
     "name": "select outside options",
-    "fields": [{ "key": "a", "label": "A", "control": "select", "options": [{ "value": "x", "label": "X" }] }],
+    "fields": [
+      {
+        "key": "a",
+        "label": "A",
+        "control": "select",
+        "options": [{ "value": "x", "label": "X" }]
+      }
+    ],
     "input": { "a": "y" },
     "valid": false
   },
@@ -69,7 +110,9 @@
   },
   {
     "name": "required weekdays empty",
-    "fields": [{ "key": "a", "label": "A", "control": "weekdays", "required": true }],
+    "fields": [
+      { "key": "a", "label": "A", "control": "weekdays", "required": true }
+    ],
     "input": { "a": [] },
     "valid": false
   },
@@ -114,7 +157,12 @@
   {
     "name": "secret absent is accepted",
     "fields": [
-      { "key": "token", "label": "Token", "control": "secret", "required": true },
+      {
+        "key": "token",
+        "label": "Token",
+        "control": "secret",
+        "required": true
+      },
       { "key": "a", "label": "A", "control": "boolean", "default": false }
     ],
     "input": {},
@@ -129,7 +177,14 @@
         "label": "Rows",
         "control": "repeating_group",
         "maximumItems": 2,
-        "itemFields": [{ "key": "name", "label": "Name", "control": "text", "required": true }]
+        "itemFields": [
+          {
+            "key": "name",
+            "label": "Name",
+            "control": "text",
+            "required": true
+          }
+        ]
       }
     ],
     "input": { "rows": [{ "name": " A " }, { "name": "B" }] },
@@ -152,26 +207,55 @@
   },
   {
     "name": "connection value is a canonical ID",
-    "fields": [{ "key": "service", "label": "Service", "control": "connection", "connections": ["calendar"] }],
+    "fields": [
+      {
+        "key": "service",
+        "label": "Service",
+        "control": "connection",
+        "connections": ["calendar"]
+      }
+    ],
     "input": { "service": "  0F6C1C8E-5B0A-4A47-9B7C-2E1F7B3A9D10 " },
     "valid": true,
     "output": { "service": "0f6c1c8e-5b0a-4a47-9b7c-2e1f7b3a9d10" }
   },
   {
     "name": "connection value that is not an ID",
-    "fields": [{ "key": "service", "label": "Service", "control": "connection", "connections": ["calendar"] }],
+    "fields": [
+      {
+        "key": "service",
+        "label": "Service",
+        "control": "connection",
+        "connections": ["calendar"]
+      }
+    ],
     "input": { "service": "https://example.com" },
     "valid": false
   },
   {
     "name": "connection value that is an object",
-    "fields": [{ "key": "service", "label": "Service", "control": "connection", "connections": ["calendar"] }],
+    "fields": [
+      {
+        "key": "service",
+        "label": "Service",
+        "control": "connection",
+        "connections": ["calendar"]
+      }
+    ],
     "input": { "service": { "origin": "https://example.com", "token": "x" } },
     "valid": false
   },
   {
     "name": "required connection missing",
-    "fields": [{ "key": "service", "label": "Service", "control": "connection", "connections": ["calendar"], "required": true }],
+    "fields": [
+      {
+        "key": "service",
+        "label": "Service",
+        "control": "connection",
+        "connections": ["calendar"],
+        "required": true
+      }
+    ],
     "input": {},
     "valid": false
   }

@@ -166,7 +166,9 @@ A version 3 plugin describes what it stores, and Tilecast stores it. You write n
   "api": { "basePaths": ["/plugins/room-sign"] },
   "studio": { "route": "/plugins/room-sign" },
   "settings": {
-    "organization": [{ "key": "apiToken", "label": "API token", "control": "secret" }]
+    "organization": [
+      { "key": "apiToken", "label": "API token", "control": "secret" }
+    ]
   },
   "instances": [
     {
@@ -177,7 +179,14 @@ A version 3 plugin describes what it stores, and Tilecast stores it. You write n
       "targeting": "screens",
       "schedule": "none",
       "priority": { "minimum": -10, "maximum": 10, "default": 0 },
-      "fields": [{ "key": "title", "label": "Title", "control": "text", "required": true }]
+      "fields": [
+        {
+          "key": "title",
+          "label": "Title",
+          "control": "text",
+          "required": true
+        }
+      ]
     }
   ]
 }
@@ -199,7 +208,12 @@ A version 3 plugin never opens its own network connection. It declares each serv
 {
   "services": ["http.fetch@1", "secrets.read@1"],
   "connections": [
-    { "id": "calendar", "title": "Calendar API", "type": "http", "origins": ["https://api.example.com"] },
+    {
+      "id": "calendar",
+      "title": "Calendar API",
+      "type": "http",
+      "origins": ["https://api.example.com"]
+    },
     {
       "id": "gateway",
       "title": "Meter gateway",
@@ -211,7 +225,12 @@ A version 3 plugin never opens its own network connection. It declares each serv
   ],
   "settings": {
     "organization": [
-      { "key": "calendar", "label": "Calendar", "control": "connection", "connections": ["calendar"] },
+      {
+        "key": "calendar",
+        "label": "Calendar",
+        "control": "connection",
+        "connections": ["calendar"]
+      },
       { "key": "apiToken", "label": "API token", "control": "secret" }
     ]
   }
@@ -219,7 +238,7 @@ A version 3 plugin never opens its own network connection. It declares each serv
 ```
 
 - `origins` is a list of `https` origins, or `operator` when the operator enters one. An origin is a scheme, host, and port, with no path.
-- `privateNetwork` and `plainHttp` say what a connection *could* do. Each still needs its own permission from the operator. Plain HTTP works only with an operator origin on a private address.
+- `privateNetwork` and `plainHttp` say what a connection _could_ do. Each still needs its own permission from the operator. Plain HTTP works only with an operator origin on a private address.
 - `allowPlaintextSecret` lets a secret travel over plain HTTP after a third permission.
 - `maxResponseBytes` (up to 16 MiB) and `timeoutSeconds` (up to 60) raise the defaults of 1 MiB and 10 seconds. The install review shows a raised limit.
 - A `connection` field stores the ID of a connection record. List the declarations it accepts in `connections`.
@@ -253,4 +272,3 @@ A service that signs people in with OAuth 2.0, such as Google Calendar or Square
 - Handle these failure codes from `http.fetch@1`: `oauth_not_connected`, `oauth_reconnect_required`, and `oauth_refresh_failed`. Show the plugin as needing attention; don't retry in a loop.
 
 See [Use a connection from server code](/developers/plugins/server/#use-a-connection-plugin-manifest-api-3) for the request side, and the [Plugin connections](https://github.com/gbyo/tilecast/blob/main/docs/plugin-connections.md) reference for every rule.
-
