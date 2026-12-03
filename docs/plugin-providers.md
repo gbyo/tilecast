@@ -169,7 +169,7 @@ checked longest ago. An item that is gone does not count against this limit.
 A list never contains an expired asset, because Media treats it as archived.
 
 The plugin checks have their own worker. It sweeps once each minute, and one
-sweep stops before the next item after 2 minutes, so the next sweep goes on.
+sweep stops before the next item after 2 minutes. The next sweep starts with the check after the one that ran last, so a slow check cannot keep the other checks from running.
 The notification worker does not wait for a plugin check, and a slow check
 cannot delay an alert. The built-in sweeps stay in the notification worker.
 
