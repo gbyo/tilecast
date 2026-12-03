@@ -192,6 +192,23 @@ The collector uses trust on first use. The first key that reports an
 identifier registers that identifier. The collector then refuses any other key
 for it with `409 identity_conflict`. The Server then generates a new identity.
 
+The collector also accepts ML-DSA-65 with `Mosaic-Algorithm: ML-DSA-65`.
+The public key and signature are unpadded base64url encodings of the raw
+FIPS 204 values. They have 2603 and 4412 characters, respectively. The
+signed prefix is `mosaic-v2\n<installation identifier>` in place of `mosaic-v1`.
+The other signed fields stay in the same order.
+
+To rotate a retained identity, send `POST /v1/rotate-key` with the
+`installationId` and `publicKey` JSON fields. Sign these exact bytes with the
+registered Ed25519 key in the usual headers for this path. Put the new
+ML-DSA-65 signature of the same request and timestamp in `Mosaic-New-Signature`.
+The collector changes the stored key only if it still matches the old key.
+The snapshot, first-seen date, and reliability windows stay with the same
+identifier. A retry that proves possession of the installed ML-DSA key
+returns success. Report and deletion requests for retained rotated identities
+must verify with that key. An expired record follows the existing retention
+policy. A retired identity cannot rotate or register again while retained.
+
 The collector refuses a timestamp more than 600 seconds from its clock with
 `401 clock_skew`. Because the signature covers the method, the path, and the
 body, a captured request cannot be used against another endpoint or with
