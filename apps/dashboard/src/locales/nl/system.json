@@ -297,6 +297,7 @@
       "restart": "Opnieuw opstarten",
       "setup-code": "Nieuwe setup code",
       "email-settings": "E-mail instellingen wijzigen",
+      "tuning-settings": "Serverafstemming wijzigen",
       "server-credential": "Serverreferentie vernieuwen",
       "other": "Onderhoud",
       "network-change": "Netwerkwijziging",
@@ -1043,6 +1044,9 @@
       "TILECAST_MEDIA_WORKERS": "Mediaverwerkingsprocessen",
       "TILECAST_VIDEO_MAX_WIDTH": "Maximale videobreedte",
       "TILECAST_VIDEO_MAX_HEIGHT": "Maximale videohoogte",
+      "TILECAST_MAX_SCHEDULES": "Maximum aantal planningen",
+      "TILECAST_MAX_SCHEDULE_TARGETS": "Maximum aantal doelen per planning",
+      "TILECAST_SCHEDULE_PREFETCH_DAYS": "Voorlaadlimiet van de installatie (dagen)",
       "TILECAST_VIDEO_MAX_FRAME_RATE": "Maximale videoframesnelheid",
       "TILECAST_ENV": "Omgeving",
       "TILECAST_LOG_LEVEL": "Logboekdetailniveau",
@@ -1276,5 +1280,76 @@
     "recoveryPointsTitle": "Herstelpunten van updates",
     "recoveryPointsHint": "Vóór elke update maakt Tilecast een herstelpunt en bewaart het een gecontroleerde kopie buiten de Tilecast-gegevens, zodat de update ongedaan kan worden gemaakt, zelfs als de gegevens beschadigd zijn.",
     "recoveryPointsEmpty": "Nog geen enkele update heeft een herstelpunt gemaakt."
+  },
+  "tuning": {
+    "conflict": "De installatieconfiguratie is gewijzigd tijdens het bewerken. Behoud je gewijzigde waarden en gebruik de nieuwste configuratie voor de overige instellingen, of verwijder je concept.",
+    "keepDraft": "Mijn wijzigingen behouden",
+    "generalTitle": "Serverinstellingen",
+    "generalHint": "Beheer het gedrag van de hele installatie. Wijzigingen starten de server opnieuw op.",
+    "schedulingTitle": "Planningscapaciteit",
+    "schedulingHint": "Stel limieten in voor planningen en hoe ver vooruit spelers inhoud voorbereiden.",
+    "options": {
+      "debug": "Debug",
+      "info": "Informatie",
+      "warn": "Waarschuwingen",
+      "error": "Fouten",
+      "enabled": "Ingeschakeld",
+      "disabled": "Uitgeschakeld"
+    },
+    "apply": "Toepassen en herstarten",
+    "discard": "Wijzigingen verwerpen",
+    "restartHint": "De server herstart kort om deze instellingen toe te passen. Players blijven gecachte inhoud afspelen. Als activering mislukt, wordt de vorige configuratie hersteld.",
+    "invalid": "Voer een waarde tussen {{min}} en {{max}} in met de ondersteunde precisie.",
+    "fields": {
+      "logLevel": {
+        "label": "Logniveau",
+        "hint": "Debuglogboeken bevatten meer details en kunnen het logvolume vergroten."
+      },
+      "fontCatalog": {
+        "label": "Online lettertypecatalogus",
+        "hint": "Sta bladeren in de Google Fonts-catalogus toe. Geüploade en eerder geïmporteerde lettertypen blijven behouden."
+      },
+      "maxSchedules": {
+        "label": "Maximum aantal planningen",
+        "hint": "Beperk het maken van nieuwe planningen. Bestaande planningen worden niet verwijderd."
+      },
+      "maxScheduleTargets": {
+        "label": "Maximum aantal doelen per planning",
+        "hint": "Beperk het aantal doelen bij het maken of wijzigen van een planning."
+      },
+      "prefetchDays": {
+        "label": "Voorlaadlimiet van de installatie (dagen)",
+        "hint": "De organisatie kan een kortere periode kiezen. Verlaging kan de offline voorbereiding beperken."
+      },
+
+      "mediaWorkers": {
+        "label": "Mediawerkers",
+        "hint": "Aantal gelijktijdige mediaverwerkingstaken. Meer werkers gebruiken meer CPU en geheugen."
+      },
+      "maxUploadBytes": {
+        "label": "Maximale uploadgrootte (MiB)",
+        "hint": "Uploadlimiet van de server. De organisatielimiet kan lager zijn."
+      },
+      "mediaReservedBytes": {
+        "label": "Mediaschijfreserve (MiB)",
+        "hint": "Minimale vrije ruimte die behouden blijft voordat uploads worden geaccepteerd."
+      },
+      "videoMaxWidth": {
+        "label": "Maximale videobreedte (px)",
+        "hint": "Breedtelimiet voor de compatibiliteitsverwerking van nieuwe video's. Bestaande afspeelbestanden veranderen niet."
+      },
+      "videoMaxHeight": {
+        "label": "Maximale videohoogte (px)",
+        "hint": "Hoogtelimiet voor de compatibiliteitsverwerking van nieuwe video's. De oorspronkelijke beeldverhouding blijft behouden."
+      },
+      "videoMaxFrameRate": {
+        "label": "Maximale videoframerate (fps)",
+        "hint": "Frameratelimiet voor de compatibiliteitsverwerking van nieuwe video's. Lagere waarden kunnen afspeelbestanden kleiner maken."
+      },
+      "updateRetentionDays": {
+        "label": "Bewaartermijn voor gecachte updates (dagen)",
+        "hint": "Verwijdert geschikte gecachte Player-releases na dit aantal dagen."
+      }
+    }
   }
 }

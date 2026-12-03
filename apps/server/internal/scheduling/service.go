@@ -16,6 +16,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/displaycontrol"
 	"github.com/tilecast/tilecast/apps/server/internal/ids"
 	"github.com/tilecast/tilecast/apps/server/internal/manifestchanges"
+	"github.com/tilecast/tilecast/apps/server/internal/settings"
 )
 
 var (
@@ -262,6 +263,9 @@ func (s *Service) DeleteGroup(ctx context.Context, id, user uuid.UUID) error {
 		return err
 	}
 	defer tx.Rollback(ctx)
+	if err := settings.LockPolicyWrites(ctx, tx); err != nil {
+		return err
+	}
 	notes, err := bumpGroupScreens(ctx, tx, id, "screen_group.deleted")
 	if err != nil {
 		return err
@@ -321,6 +325,9 @@ func (s *Service) AddScreen(ctx context.Context, group, screen, user uuid.UUID) 
 		return err
 	}
 	defer tx.Rollback(ctx)
+	if err := settings.LockPolicyWrites(ctx, tx); err != nil {
+		return err
+	}
 	notes, configRevision, err := addScreenInTx(ctx, tx, group, screen, user)
 	if err != nil {
 		return err
@@ -352,6 +359,9 @@ func (s *Service) CreateGroupWithScreens(ctx context.Context, user uuid.UUID, na
 		return Group{}, err
 	}
 	defer tx.Rollback(ctx)
+	if err := settings.LockPolicyWrites(ctx, tx); err != nil {
+		return Group{}, err
+	}
 	if err = authorize(ctx, tx); err != nil {
 		return Group{}, err
 	}
@@ -521,6 +531,9 @@ func (s *Service) RemoveScreen(ctx context.Context, group, screen, user uuid.UUI
 		return err
 	}
 	defer tx.Rollback(ctx)
+	if err := settings.LockPolicyWrites(ctx, tx); err != nil {
+		return err
+	}
 	if err = restoreScreenSnapshot(ctx, tx, group, screen, user); err != nil {
 		return err
 	}
@@ -1396,7 +1409,11 @@ func (s *Service) ConfigFor(ctx context.Context) (int, int, int, error) {
 		return 0, 0, 0, err
 	}
 	if value := settingInt(values, "scheduling.prefetch_days", prefetch); value > 0 {
-		prefetch = value
+		// The deployment ceiling applies to inherited defaults and to
+		// overrides saved before a lower ceiling was configured.
+		if prefetch <= 0 || value < prefetch {
+			prefetch = value
+		}
 	}
 	if value := settingInt(values, "scheduling.activation_grace_seconds", grace); value > 0 {
 		grace = value

@@ -2065,6 +2065,8 @@
       "importHint": "Tilecast validates the document and shows a preview before anything changes.",
       "fileLabel": "Settings file",
       "validating": "Validating…",
+      "resetTitle": "Settings that will reset",
+      "resetHint": "These existing overrides are absent from the file and will return to inherited values.",
       "validatePreview": "Validate and preview",
       "validKeys": "{{count}} setting keys are valid.",
       "policiesPresent": "{{group}} group policies and {{screen}} screen policies are present.",

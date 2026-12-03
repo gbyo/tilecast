@@ -298,6 +298,7 @@
       "restart": "Redémarrer",
       "setup-code": "Nouveau code de configuration",
       "email-settings": "Modifier les paramètres de l'email",
+      "tuning-settings": "Modification des réglages du serveur",
       "server-credential": "Rotation des identifiants du serveur",
       "other": "Maintenance",
       "network-change": "Modification du réseau",
@@ -1047,6 +1048,9 @@
       "TILECAST_MEDIA_WORKERS": "Processus de traitement des médias",
       "TILECAST_VIDEO_MAX_WIDTH": "Largeur maximale de vidéo",
       "TILECAST_VIDEO_MAX_HEIGHT": "Hauteur maximale de vidéo",
+      "TILECAST_MAX_SCHEDULES": "Nombre maximal de planifications",
+      "TILECAST_MAX_SCHEDULE_TARGETS": "Nombre maximal de cibles par planification",
+      "TILECAST_SCHEDULE_PREFETCH_DAYS": "Limite de préchargement de l’installation (jours)",
       "TILECAST_VIDEO_MAX_FRAME_RATE": "Fréquence d’images maximale",
       "TILECAST_ENV": "Environnement",
       "TILECAST_LOG_LEVEL": "Niveau de détail des journaux",
@@ -1280,5 +1284,76 @@
     "recoveryPointsTitle": "Points de restauration des mises à jour",
     "recoveryPointsHint": "Avant chaque mise à jour, Tilecast crée un point de restauration et en garde une copie vérifiée hors des données de Tilecast, pour pouvoir annuler la mise à jour même si les données sont endommagées.",
     "recoveryPointsEmpty": "Aucune mise à jour n'a encore créé de point de restauration."
+  },
+  "tuning": {
+    "conflict": "La configuration de l’installation a changé pendant vos modifications. Conservez les valeurs modifiées et utilisez la configuration récente pour les autres paramètres, ou abandonnez le brouillon.",
+    "keepDraft": "Conserver mes modifications",
+    "generalTitle": "Réglages du serveur",
+    "generalHint": "Gérez le comportement de toute l’installation. Les modifications redémarrent le serveur.",
+    "schedulingTitle": "Capacité de planification",
+    "schedulingHint": "Définissez les limites de planification et le délai de préparation du contenu par les lecteurs.",
+    "options": {
+      "debug": "Débogage",
+      "info": "Information",
+      "warn": "Avertissements",
+      "error": "Erreurs",
+      "enabled": "Activé",
+      "disabled": "Désactivé"
+    },
+    "apply": "Appliquer et redémarrer",
+    "discard": "Annuler les modifications",
+    "restartHint": "Le serveur redémarre brièvement. Les Players continuent à lire le contenu en cache. En cas d’échec, la configuration précédente est restaurée.",
+    "invalid": "Saisissez une valeur de {{min}} à {{max}} avec la précision autorisée.",
+    "fields": {
+      "logLevel": {
+        "label": "Niveau de journalisation",
+        "hint": "Le débogage fournit plus de détails et peut augmenter le volume des journaux."
+      },
+      "fontCatalog": {
+        "label": "Catalogue de polices en ligne",
+        "hint": "Autorise la consultation du catalogue Google Fonts. Les polices téléversées ou déjà importées ne sont pas affectées."
+      },
+      "maxSchedules": {
+        "label": "Nombre maximal de planifications",
+        "hint": "Limite la création de nouvelles planifications, sans supprimer les anciennes."
+      },
+      "maxScheduleTargets": {
+        "label": "Nombre maximal de cibles par planification",
+        "hint": "Limite les cibles lors de la création ou modification d’une planification."
+      },
+      "prefetchDays": {
+        "label": "Limite de préchargement de l’installation (jours)",
+        "hint": "L’organisation peut choisir une durée plus courte. Réduire cette limite peut réduire la préparation hors ligne."
+      },
+
+      "mediaWorkers": {
+        "label": "Tâches de traitement multimédia",
+        "hint": "Nombre de tâches simultanées. Un nombre élevé utilise plus de CPU et de mémoire."
+      },
+      "maxUploadBytes": {
+        "label": "Taille maximale de téléversement (MiB)",
+        "hint": "Limite du serveur. La limite de l’organisation peut être inférieure."
+      },
+      "mediaReservedBytes": {
+        "label": "Réserve disque multimédia (MiB)",
+        "hint": "Espace libre minimal à conserver avant d’accepter les téléversements."
+      },
+      "videoMaxWidth": {
+        "label": "Largeur maximale de la vidéo (px)",
+        "hint": "Limite de largeur pour le traitement de compatibilité des nouvelles vidéos. Les fichiers de lecture existants ne sont pas modifiés."
+      },
+      "videoMaxHeight": {
+        "label": "Hauteur maximale de la vidéo (px)",
+        "hint": "Limite de hauteur pour le traitement de compatibilité des nouvelles vidéos. Le rapport d’aspect d’origine est conservé."
+      },
+      "videoMaxFrameRate": {
+        "label": "Fréquence d’images maximale (i/s)",
+        "hint": "Limite de fréquence d’images pour le traitement de compatibilité des nouvelles vidéos. Des valeurs inférieures peuvent réduire la taille des fichiers de lecture."
+      },
+      "updateRetentionDays": {
+        "label": "Conservation des mises à jour en cache (jours)",
+        "hint": "Supprime les versions de Player éligibles après ce nombre de jours."
+      }
+    }
   }
 }

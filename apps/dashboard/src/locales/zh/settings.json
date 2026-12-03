@@ -2048,6 +2048,8 @@
       "importHint": "Tilecast 验证文档并在任何更改之前显示预览。",
       "fileLabel": "设置文件",
       "validating": "正在验证...",
+      "resetTitle": "将重置的设置",
+      "resetHint": "这些现有覆盖值未包含在文件中，将恢复为继承值。",
       "validatePreview": "验证和预览",
       "validKeys": "{{count}}设定键有效。",
       "policiesPresent": "存在 {{group}} 组策略和 {{screen}} 屏幕策略。",

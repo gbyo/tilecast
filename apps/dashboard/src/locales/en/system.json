@@ -297,6 +297,7 @@
       "restart": "Restart",
       "setup-code": "New setup code",
       "email-settings": "Email settings change",
+      "tuning-settings": "Server tuning change",
       "server-credential": "Server credential rotation",
       "other": "Maintenance",
       "network-change": "Network change",
@@ -1043,6 +1044,9 @@
       "TILECAST_MEDIA_WORKERS": "Media processing workers",
       "TILECAST_VIDEO_MAX_WIDTH": "Largest video width",
       "TILECAST_VIDEO_MAX_HEIGHT": "Largest video height",
+      "TILECAST_MAX_SCHEDULES": "Maximum schedules",
+      "TILECAST_MAX_SCHEDULE_TARGETS": "Maximum targets per schedule",
+      "TILECAST_SCHEDULE_PREFETCH_DAYS": "Deployment prefetch ceiling (days)",
       "TILECAST_VIDEO_MAX_FRAME_RATE": "Highest video frame rate",
       "TILECAST_ENV": "Environment",
       "TILECAST_LOG_LEVEL": "Log detail",
@@ -1276,5 +1280,76 @@
     "recoveryPointsTitle": "Update recovery points",
     "recoveryPointsHint": "Before each update, Tilecast creates a recovery point and keeps a verified copy outside the Tilecast data, so the update can be undone even if the data is damaged.",
     "recoveryPointsEmpty": "No update has created a recovery point yet."
+  },
+  "tuning": {
+    "conflict": "The installation configuration changed while you were editing. Keep your edited values and use the latest configuration for the other settings, or discard your draft.",
+    "keepDraft": "Keep my edits",
+    "generalTitle": "Server settings",
+    "generalHint": "Manage installation-wide behavior. Changes restart the Server.",
+    "schedulingTitle": "Scheduling capacity",
+    "schedulingHint": "Set limits for schedules and how far ahead Players prepare content.",
+    "options": {
+      "debug": "Debug",
+      "info": "Information",
+      "warn": "Warnings",
+      "error": "Errors",
+      "enabled": "Enabled",
+      "disabled": "Disabled"
+    },
+    "apply": "Apply and restart",
+    "discard": "Discard changes",
+    "restartHint": "Tilecast Server restarts briefly to apply these settings. Players continue playing cached content. If activation fails, the previous configuration is restored.",
+    "invalid": "Enter a value from {{min}} to {{max}} within the supported precision.",
+    "fields": {
+      "logLevel": {
+        "label": "Log level",
+        "hint": "Debug logging provides more detail and can increase log volume."
+      },
+      "fontCatalog": {
+        "label": "Online font catalog",
+        "hint": "Allow browsing the Google Fonts catalog. Uploaded and previously imported fonts are unaffected."
+      },
+      "maxSchedules": {
+        "label": "Maximum schedules",
+        "hint": "Limit creation of new schedules. Existing schedules are not removed."
+      },
+      "maxScheduleTargets": {
+        "label": "Maximum targets per schedule",
+        "hint": "Limit targets when creating or editing a schedule."
+      },
+      "prefetchDays": {
+        "label": "Deployment prefetch ceiling (days)",
+        "hint": "The organization can choose a shorter window. Reducing this limit may reduce offline preparation."
+      },
+
+      "mediaWorkers": {
+        "label": "Media workers",
+        "hint": "Number of concurrent media processing jobs. More workers use more CPU and memory."
+      },
+      "maxUploadBytes": {
+        "label": "Maximum upload size (MiB)",
+        "hint": "Server upload ceiling. The organization upload limit can be lower."
+      },
+      "mediaReservedBytes": {
+        "label": "Media disk reserve (MiB)",
+        "hint": "Minimum free space to preserve before accepting uploads."
+      },
+      "videoMaxWidth": {
+        "label": "Maximum video width (px)",
+        "hint": "Width limit for new video compatibility processing. Existing playback files are not changed."
+      },
+      "videoMaxHeight": {
+        "label": "Maximum video height (px)",
+        "hint": "Height limit for new video compatibility processing. The original aspect ratio is preserved."
+      },
+      "videoMaxFrameRate": {
+        "label": "Maximum video frame rate (fps)",
+        "hint": "Frame rate limit for new video compatibility processing. Lower values can reduce playback file size."
+      },
+      "updateRetentionDays": {
+        "label": "Cached update retention (days)",
+        "hint": "Remove eligible cached Player releases after this many days."
+      }
+    }
   }
 }

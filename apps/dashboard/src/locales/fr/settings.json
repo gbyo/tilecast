@@ -2082,6 +2082,8 @@
       "importHint": "Tilecast valide le document et affiche un aperçu avant que quoi que ce soit ne change.",
       "fileLabel": "Fichier de paramètres",
       "validating": "Validation…",
+      "resetTitle": "Réglages qui seront réinitialisés",
+      "resetHint": "Ces valeurs personnalisées sont absentes du fichier et retrouveront leurs valeurs héritées.",
       "validatePreview": "Valider et prévisualiser",
       "validKeys": "Les clés de réglage {{count}} sont valides.",
       "policiesPresent": "Les stratégies de groupe {{group}} et les stratégies d’écran {{screen}} sont présentes.",

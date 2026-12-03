@@ -9,7 +9,7 @@ import { formatDateTime } from "../../lib/dateTime";
 import { Alert, AlertDescription, AlertTitle } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
 import { Progress } from "../../components/ui/progress";
-import { ConfigurationList } from "./ConfigurationList";
+import { TuningControls } from "./TuningControls";
 import {
   FactList,
   FactListSkeleton,
@@ -161,7 +161,7 @@ export function SystemStorage() {
         </div>
       </SystemSection>
       <SystemSection title={t("storage.settingsTitle")}>
-        <ConfigurationList section="storage" />
+        <TuningControls section="storage" />
       </SystemSection>
     </div>
   );
