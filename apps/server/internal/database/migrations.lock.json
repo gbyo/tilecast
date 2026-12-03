@@ -892,5 +892,11 @@
     "file": "00150_core_events.sql",
     "owner": "core",
     "sha256": "bcd7051da7f46da0300c6cde94ba5383dcf507802b6e351b97d2bc9163882783"
+  },
+  {
+    "version": 151,
+    "file": "00151_plugin_webhooks.sql",
+    "owner": "core",
+    "sha256": "9fa05b98b387ec5ba0850bfcf0906f50bb80fe17bb66e473a96ca44748f662a4"
   }
 ]
