@@ -187,7 +187,7 @@ func (s *server) exportProofOfPlay(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, "proof_filter_invalid", err.Error())
 		return
 	}
-	sessions, err := activityreport.New(s.db).ListProof(r.Context(), filter, window, nil, proofExportLimit)
+	cursor, err := activityreport.New(s.db).OpenProof(r.Context(), filter, window, nil, proofExportLimit)
 	if errors.Is(err, activityreport.ErrInvalidFilter) {
 		writeError(w, http.StatusUnprocessableEntity, "proof_filter_invalid", err.Error())
 		return
@@ -196,11 +196,16 @@ func (s *server) exportProofOfPlay(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, r, err)
 		return
 	}
+	defer cursor.Close()
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="tilecast-proof-of-play.csv"`)
 	writer := csv.NewWriter(w)
 	_ = writer.Write([]string{"Started at", "Ended at", "Screen", "Group", "Session type", "Presentation", "Presentation type", "Revision", "Content", "Content type", "Playlist item ID", "Layout placement ID", "Actual duration ms", "Expected duration ms", "Result", "Terminal reason", "Trigger", "Schedule ID", "Takeover ID", "Manifest version", "Failure code", "Source ID", "Selected record ID", "Selection date", "Source cached at", "Source revision", "Snapshot hash"})
-	for _, session := range sessions {
+	for cursor.Next() {
+		session, err := cursor.Session()
+		if err != nil {
+			continue
+		}
 		item := proofRecord(session, activityVisibility{sensitive: true})
 		_ = writer.Write([]string{
 			item.StartedAt.UTC().Format(time.RFC3339), optionalTime(item.EndedAt), item.ScreenName, item.GroupName, item.SessionType,
