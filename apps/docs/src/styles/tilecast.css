@@ -483,11 +483,6 @@ site-search dialog {
   background-color: var(--tc-site-subtle);
 }
 
-.starlight-aside {
-  border-radius: 0.5rem;
-  border-inline-start-width: 3px;
-}
-
 .sl-link-card {
   border-color: var(--tc-site-border);
   background: var(--tc-site-surface);
