@@ -106,9 +106,11 @@ func (s *Sweeper) Sweep(ctx context.Context) error {
 	})
 }
 
-// syncIncidents opens the connectivity incident of each screen that is
-// past the threshold and recovers the incident of each screen that reports
-// again. The partial unique index keeps one active incident for each
+// syncIncidents opens the connectivity incident of each screen whose state
+// this sweep holds as offline and recovers the incident of each screen it
+// holds as reachable. It follows the state the sweep wrote, never the live
+// heartbeat: a Player that reports again between the two steps would
+// otherwise leave an offline event without its incident. The partial unique index keeps one active incident for each
 // screen, so a screen offline for a week still has one incident.
 func (s *Sweeper) syncIncidents(ctx context.Context, tx pgx.Tx, now time.Time, threshold time.Duration) error {
 	rows, err := tx.Query(ctx, `
@@ -119,14 +121,15 @@ func (s *Sweeper) syncIncidents(ctx context.Context, tx pgx.Tx, now time.Time, t
 		       'The Player has not reported within the heartbeat grace period.',
 		       -- Opened when reporting stopped, not when the sweep noticed,
 		       -- so time-to-recover measures the outage.
-		       sc.last_heartbeat_at + $4::interval, $3,
+		       LEAST(sc.last_heartbeat_at + $4::interval, $3), $3,
 		       sc.id,sc.location_id,
 		       (SELECT m.screen_group_id FROM screen_group_memberships m WHERE m.screen_id=sc.id ORDER BY m.screen_group_id LIMIT 1),
 		       sc.device_model,sc.player_version,
 		       $1||':screen:'||sc.id::text,'{"source":"offline_sweep"}'::jsonb
 		FROM screens sc
+		JOIN screen_connectivity conn ON conn.screen_id=sc.id AND conn.state='offline'
 		WHERE `+eligible+`
-		  AND sc.last_heartbeat_at IS NOT NULL AND sc.last_heartbeat_at < $3::timestamptz-$4::interval
+		  AND sc.last_heartbeat_at IS NOT NULL
 		ON CONFLICT DO NOTHING
 		RETURNING id`, IncidentType, IncidentTitle, now, threshold)
 	if err != nil {
@@ -141,14 +144,15 @@ func (s *Sweeper) syncIncidents(ctx context.Context, tx pgx.Tx, now time.Time, t
 	}
 	// The heartbeat is the evidence, so this is an automatic recovery.
 	rows, err = tx.Query(ctx, `
-		UPDATE incidents i SET status='recovered',recovered_at=sc.last_heartbeat_at,
+		UPDATE incidents i SET status='recovered',recovered_at=LEAST(sc.last_heartbeat_at,$2),
 			recovery_mode='automatic',
 			resolution_reason=COALESCE(NULLIF(i.resolution_reason,''),'Screen is reporting again.'),
 			updated_at=now()
 		FROM screens sc
+		JOIN screen_connectivity conn ON conn.screen_id=sc.id AND conn.state='reachable'
 		WHERE sc.id=i.primary_screen_id AND i.incident_type=$1 AND i.status IN('open','acknowledged')
-		  AND sc.last_heartbeat_at IS NOT NULL AND sc.last_heartbeat_at >= $2::timestamptz-$3::interval
-		RETURNING i.id`, IncidentType, now, threshold)
+		  AND sc.last_heartbeat_at IS NOT NULL
+		RETURNING i.id`, IncidentType, now)
 	if err != nil {
 		return err
 	}
