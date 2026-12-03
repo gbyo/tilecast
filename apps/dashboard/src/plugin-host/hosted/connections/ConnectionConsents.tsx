@@ -60,10 +60,14 @@ export function ConnectionConsents({
   const { confirm, dialog } = useConfirm();
   const saved = consentDraft(connection);
   const [draft, setDraft] = useState(saved);
-  const [base, setBase] = useState(connection.revision);
-  if (base !== connection.revision) {
-    // A newer record arrived (a save here or elsewhere): start from it.
-    setBase(connection.revision);
+  const [base, setBase] = useState({
+    id: connection.id,
+    revision: connection.revision,
+  });
+  if (base.id !== connection.id || base.revision !== connection.revision) {
+    // Another connection, or a newer record of this one (a save here or
+    // elsewhere): start from it. A draft never follows to another record.
+    setBase({ id: connection.id, revision: connection.revision });
     setDraft(saved);
   }
   const save = useMutation({

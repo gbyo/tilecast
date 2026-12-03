@@ -261,7 +261,9 @@ func isRedirect(status int) bool {
 }
 
 func readResponse(ctx context.Context, response *http.Response, limit int64, origin plugin.Origin, redirects int) (*Response, error) {
-	if response.ContentLength > limit {
+	// A HEAD, 204, or 304 answer has no body, but its Content-Length may
+	// name the size a GET would return. Only a body counts against the limit.
+	if responseCarriesBody(response) && response.ContentLength > limit {
 		return nil, failure(CodeResponseTooLarge, nil)
 	}
 	data, err := io.ReadAll(io.LimitReader(response.Body, limit+1))
@@ -272,6 +274,13 @@ func readResponse(ctx context.Context, response *http.Response, limit int64, ori
 		return nil, failure(CodeResponseTooLarge, nil)
 	}
 	return &Response{Status: response.StatusCode, Header: response.Header, Body: data, Origin: origin, Redirects: redirects}, nil
+}
+
+func responseCarriesBody(response *http.Response) bool {
+	if response.Request != nil && response.Request.Method == http.MethodHead {
+		return false
+	}
+	return response.StatusCode >= http.StatusOK && response.StatusCode != http.StatusNoContent && response.StatusCode != http.StatusNotModified
 }
 
 // transportFailure maps a transport error to a stable code.

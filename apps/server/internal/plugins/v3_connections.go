@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/tilecast/tilecast/apps/server/internal/audit"
+	"github.com/tilecast/tilecast/apps/server/internal/auth"
 	"github.com/tilecast/tilecast/packages/config-schema/go/configschema"
 	"github.com/tilecast/tilecast/packages/plugin-sdk/go/plugin"
 )
@@ -247,19 +248,45 @@ func (s *Service) documentFor(ctx context.Context, q queryer, hosted hostedPlugi
 			document.Status = document.Reasons[0]
 		}
 	}
-	rows, err := q.Query(ctx, `SELECT owner_type,owner_id,field_key,label FROM plugin_connection_references WHERE connection_id=$1 ORDER BY label,field_key`, row.id)
+	rows, err := q.Query(ctx, `SELECT r.owner_type,r.owner_id,r.field_key,r.label,s.screen_id FROM plugin_connection_references r
+		LEFT JOIN plugin_settings s ON s.id=r.settings_id WHERE r.connection_id=$1 ORDER BY r.label,r.field_key`, row.id)
 	if err != nil {
 		return ConnectionDocument{}, err
 	}
-	defer rows.Close()
+	type scopedReference struct {
+		ConnectionReference
+		screenID *uuid.UUID
+	}
+	var references []scopedReference
 	for rows.Next() {
-		var reference ConnectionReference
-		if err := rows.Scan(&reference.OwnerType, &reference.OwnerID, &reference.FieldKey, &reference.Label); err != nil {
+		var reference scopedReference
+		if err := rows.Scan(&reference.OwnerType, &reference.OwnerID, &reference.FieldKey, &reference.Label, &reference.screenID); err != nil {
+			rows.Close()
 			return ConnectionDocument{}, err
 		}
-		document.References = append(document.References, reference)
+		references = append(references, reference)
 	}
-	return document, rows.Err()
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return ConnectionDocument{}, err
+	}
+	// A reference from a screen's settings names that screen. An operator
+	// sees only the screens their screen scope reaches, as on the settings
+	// page itself.
+	for _, reference := range references {
+		if reference.screenID != nil {
+			err := s.authorizeScreenSettings(ctx, q, *reference.screenID, auth.CapScreenRead)
+			var apiErr *plugin.APIError
+			if errors.As(err, &apiErr) && apiErr.Code == "screen_not_found" {
+				continue
+			}
+			if err != nil {
+				return ConnectionDocument{}, err
+			}
+		}
+		document.References = append(document.References, reference.ConnectionReference)
+	}
+	return document, nil
 }
 
 func (s *Service) hostedV3(pluginID string) (hostedPlugin, error) {
@@ -375,6 +402,12 @@ func (s *Service) CreateConnection(ctx context.Context, pluginID string, userID 
 	id := uuid.New()
 	if _, err := s.inTx(ctx, func(tx pgx.Tx) ([]note, error) {
 		if err := s.lockInstallation(ctx, tx, pluginID); err != nil {
+			return nil, err
+		}
+		// The installation lock is shared, so creates of one plugin take a
+		// lock of their own before they count: two creates must not both
+		// see room for one more record.
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('plugin_connections:' || $1, 0))`, pluginID); err != nil {
 			return nil, err
 		}
 		var count int
