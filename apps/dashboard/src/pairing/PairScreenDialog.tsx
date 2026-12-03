@@ -15,6 +15,7 @@ import {
 } from "../components/ui/drawer";
 import { canPairScreens } from "../data/screens";
 import { usePhoneLayout } from "../hooks/use-phone-layout";
+import { AddScreenFlow } from "./AddScreenFlow";
 import { PairScreenFlow } from "./PairScreenFlow";
 
 /**
@@ -22,7 +23,7 @@ import { PairScreenFlow } from "./PairScreenFlow";
  * near-full-height Drawer only on phone-sized content. The flow is identical,
  * and the choice follows available width rather than device detection.
  */
-export function PairScreenDialog() {
+export function PairScreenDialog({ guided = false }: { guided?: boolean }) {
   const { code, requestId } = useParams();
   const { t } = useTranslation("screens");
   const auth = useAuth();
@@ -30,10 +31,10 @@ export function PairScreenDialog() {
   const phone = usePhoneLayout();
   const close = () => void navigate("/screens");
 
+  const Flow = guided ? AddScreenFlow : PairScreenFlow;
   const flow = (
-    <PairScreenFlow
-      initialCode={code}
-      requestId={requestId}
+    <Flow
+      {...(!guided ? { initialCode: code, requestId } : {})}
       canManage={canPairScreens(auth.status)}
       onClose={close}
       onOpenScreen={(screenId) => void navigate(`/screens/${screenId}`)}
@@ -51,9 +52,11 @@ export function PairScreenDialog() {
       >
         <DrawerContent className="max-h-[calc(100dvh-2rem)]">
           <DrawerHeader className="text-left">
-            <DrawerTitle>{t("pair.title")}</DrawerTitle>
+            <DrawerTitle>
+              {t(guided ? "setup.title" : "pair.title")}
+            </DrawerTitle>
           </DrawerHeader>
-          <div className="overflow-y-auto px-4 pb-4">{flow}</div>
+          <div className="min-w-0 overflow-y-auto px-4 pb-4">{flow}</div>
         </DrawerContent>
       </Drawer>
     );
@@ -66,9 +69,15 @@ export function PairScreenDialog() {
         if (!open) close();
       }}
     >
-      <DialogContent className="max-h-[min(90vh,56rem)] overflow-y-auto sm:max-w-3xl">
+      <DialogContent
+        className={
+          guided
+            ? "max-h-[min(90dvh,56rem)] grid-cols-[minmax(0,1fr)] overflow-y-auto sm:max-w-xl"
+            : "max-h-[min(90dvh,56rem)] grid-cols-[minmax(0,1fr)] overflow-y-auto sm:max-w-3xl"
+        }
+      >
         <DialogHeader className="pr-8">
-          <DialogTitle>{t("pair.title")}</DialogTitle>
+          <DialogTitle>{t(guided ? "setup.title" : "pair.title")}</DialogTitle>
         </DialogHeader>
         {flow}
       </DialogContent>

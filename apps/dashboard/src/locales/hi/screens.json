@@ -1520,6 +1520,10 @@
     }
   },
   "livePreview": {
+    "startupFailure": {
+      "drm_display_unavailable": "Edge ग्राफ़िक्स डिवाइस नहीं खोल सका। समर्पित साइनेज प्लेयर पर जाँचें कि डेस्कटॉप डिस्प्ले मैनेजर चल रहा है या नहीं।",
+      "renderer_startup_failed": "प्लेयर पर रेंडरर सेवा के लॉग देखें।"
+    },
     "title": "लाइव पूर्वावलोकन",
     "onDemand": "मांग पर",
     "watchLive": "लाइव देखें",
@@ -1628,6 +1632,8 @@
       "unknown": "अज्ञात"
     },
     "causes": {
+      "drm_display_unavailable": "DRM डिस्प्ले उपलब्ध नहीं है",
+      "renderer_startup_failed": "रेंडरर शुरू नहीं हो सका",
       "screen_disabled": "स्क्रीन अक्षम",
       "credential_revoked": "क्रेडेंशियल निरस्त कर दिया गया",
       "awaiting_player": "प्रतीक्षारत खिलाड़ी",
@@ -1654,5 +1660,80 @@
       "incompatible": "असंगत",
       "waiting_for_progress": "प्रगति की प्रतीक्षा है"
     }
+  },
+  "setup": {
+    "title": "स्क्रीन जोड़ें",
+    "chooseTitle": "प्लेयर डिवाइस चुनें",
+    "chooseDescription": "आपके डिस्प्ले से क्या जुड़ेगा?",
+    "stage": "चरण {{step}} / {{total}}",
+    "deviceStep": "डिवाइस चुनें",
+    "installStep": "इंस्टॉल और कनेक्ट करें",
+    "devices": {
+      "edge": {
+        "name": "Tilecast Edge",
+        "description": "समर्पित साइनेज कंप्यूटरों के लिए Tilecast Edge।"
+      },
+      "android": {
+        "name": "Android TV / Fire TV",
+        "description": "Android TV, Google TV और Fire TV डिवाइस।"
+      },
+      "windows": {
+        "name": "Windows",
+        "description": "Windows 10 या 11 पीसी और मिनी पीसी।"
+      },
+      "browser": {
+        "name": "वेब ब्राउज़र",
+        "description": "निजी लॉन्च लिंक बनाएं। प्लेयर इंस्टॉल नहीं करना होगा।"
+      }
+    },
+    "experimental": "प्रायोगिक",
+    "install": {
+      "edge": {
+        "title": "Tilecast Edge सेट करें",
+        "description": "संगत समर्पित Linux डिस्प्ले पर Edge का उपयोग करें।",
+        "instructions": "Linux कंप्यूटर पर हस्ताक्षरित रिलीज़ सत्यापित करने और व्यवस्थापक की अनुमति से इंस्टॉलर चलाने के लिए गाइड का पालन करें। Edge बूट पर शुरू होता है।"
+      },
+      "android": {
+        "title": "Android TV या Fire TV सेट करें",
+        "description": "टीवी पर हस्ताक्षरित Tilecast Player APK इंस्टॉल करें।",
+        "instructions": "APK टीवी पर भेजें, सामान्य ऐप इंस्टॉलर से खोलें और Tilecast Player चलाएं। Android अनुमति मांगे तो गाइड देखें।"
+      },
+      "windows": {
+        "title": "Windows पर Tilecast Player सेट करें",
+        "description": "अपने पीसी के लिए हस्ताक्षरित MSIX पैकेज चुनें।",
+        "instructions": "जांचें कि WebView2 इंस्टॉल है और पैकेज प्रकाशक विश्वसनीय है। App Installer से MSIX खोलें, इंस्टॉल करें और Start से Tilecast Player चलाएं।"
+      }
+    },
+    "edgeNoticeTitle": "केवल समर्पित डिस्प्ले",
+    "edgeNotice": "DRM/KMS आउटपुट वाला संगत Debian 13 कंप्यूटर उपयोग करें। Edge डिस्प्ले का नियंत्रण लेता है; मौजूदा Legacy इंस्टॉलेशन के लिए माइग्रेशन गाइड देखें।",
+    "download": "प्लेयर डाउनलोड करें",
+    "architecture": "डिवाइस आर्किटेक्चर",
+    "loadingDownloads": "उपलब्ध डाउनलोड जांच रहे हैं…",
+    "loadError": "सेटअप डाउनलोड और सर्वर पता लोड नहीं हो सके।",
+    "stableRelease": "स्थिर · {{version}}",
+    "verifiedCached": "सत्यापित और इस सर्वर पर उपलब्ध",
+    "downloadRelease": "डाउनलोड करें",
+    "downloadInBrowser": "इस पैकेज को डाउनलोड करने के लिए, वेब ब्राउज़र में Studio खोलें और इस सर्वर में साइन इन करें।",
+    "noCachedRelease": "इस डिवाइस के लिए कोई सत्यापित स्थिर पैकेज कैश में नहीं है।",
+    "installationGuide": "इंस्टॉलेशन गाइड",
+    "installPlayer": "डिवाइस पर इंस्टॉल करें",
+    "connect": "इस सर्वर से कनेक्ट करें",
+    "connectDescription": "अगर Tilecast Player को यह सर्वर न मिले, तो नीचे दिया पता दर्ज करें।",
+    "copyServer": "सर्वर पता कॉपी करें",
+    "codeHint": "डिस्प्ले पर पेयरिंग कोड दिखने पर आगे बढ़ें।",
+    "otherLinux": "डेस्कटॉप या Legacy Linux (उन्नत)",
+    "legacyDescription": "Linux Legacy (Electron) का उपयोग केवल तब करें जब आपको डेस्कटॉप सत्र या डिस्प्ले समूह के लिए AirPlay चाहिए। इस सेटअप में Edge का डेस्कटॉप मोड उपलब्ध नहीं है।",
+    "copyLegacy": "Legacy इंस्टॉल कमांड कॉपी करें",
+    "legacyGuide": "Linux Legacy के साथ जारी रखें",
+    "migrateGuide": "मौजूदा प्लेयर माइग्रेट करें",
+    "haveCode": "मेरे पास पेयरिंग कोड है",
+    "continue": "आगे बढ़ें",
+    "back": "वापस",
+    "copy": "कॉपी करें",
+    "copied": "क्लिपबोर्ड पर कॉपी किया गया",
+    "copyFailed": "कॉपी नहीं हो सका। टेक्स्ट चुनकर मैन्युअल रूप से कॉपी करें।",
+    "manageDownloads": "प्लेयर डाउनलोड प्रबंधित करें",
+    "connectNoAddress": "Tilecast Player खोलें और सर्वर खोजें, या ऊपर सर्वर पता फिर लोड करें।",
+    "recommended": "अनुशंसित"
   }
 }

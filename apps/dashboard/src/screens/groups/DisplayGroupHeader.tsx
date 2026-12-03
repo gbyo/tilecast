@@ -1,3 +1,7 @@
+import {
+  presentationPath,
+  useOpenNativeWorkflow,
+} from "@/native-presentation/openNativePresentation";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
@@ -5,6 +9,7 @@ import type { ScreenGroup } from "../../api/types";
 import { useAuth } from "../../auth/AuthProvider";
 import { AirPlayPresentDialog } from "../../components/AirPlayPresentDialog";
 import { QuickPresentDialog } from "../../components/QuickPresentDialog";
+import { useOpenQuickPresent } from "@/native-presentation/useOpenQuickPresent";
 import { ActionMenuButton } from "../../components/studio/ActionMenu";
 import { Button } from "../../components/ui/button";
 import { DisplayGroupDialog } from "./DisplayGroupDialog";
@@ -31,8 +36,21 @@ export function DisplayGroupHeader({
   const navigate = useNavigate();
   const csrf = useAuth().status?.csrfToken ?? "";
   const [airplayOpen, setAirplayOpen] = useState(false);
+  const { t: tAirPlay } = useTranslation("alerts");
+  const openQuickPresent = useOpenQuickPresent();
   const [quickPresentOpen, setQuickPresentOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  const openNativeWorkflow = useOpenNativeWorkflow();
+  const editGroup = () => {
+    openNativeWorkflow(
+      {
+        path: presentationPath("display-group-edit", group.id),
+        title: t("groups.dialog.editTitle"),
+        size: "full",
+      },
+      () => setEditOpen(true),
+    );
+  };
   const deletion = useDeleteDisplayGroup(() => void navigate("/groups"));
   const airplay = useDisplayGroupAirPlayCapabilities(group.screens);
 
@@ -64,11 +82,27 @@ export function DisplayGroupHeader({
           <Button
             type="button"
             variant="secondary"
-            onClick={() => setQuickPresentOpen(true)}
+            onClick={() =>
+              openQuickPresent("group", group.id, () =>
+                setQuickPresentOpen(true),
+              )
+            }
           >
             {t("groups.detail.showNow")}
           </Button>
-          <Button type="button" onClick={() => setAirplayOpen(true)}>
+          <Button
+            type="button"
+            onClick={() =>
+              openNativeWorkflow(
+                {
+                  path: presentationPath("airplay", "group", group.id),
+                  title: tAirPlay("airplay.title", { name: group.name }),
+                  size: "full",
+                },
+                () => setAirplayOpen(true),
+              )
+            }
+          >
             {t("groups.detail.present")}
           </Button>
           <ActionMenuButton
@@ -79,7 +113,7 @@ export function DisplayGroupHeader({
                   {
                     id: "edit",
                     label: t("groups.actions.edit"),
-                    onSelect: () => setEditOpen(true),
+                    onSelect: () => void editGroup(),
                   },
                 ],
               },

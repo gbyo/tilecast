@@ -140,7 +140,8 @@ export function stubStudioApi({
             typeof init.body === "string" ? init.body : "{}",
           ) as Record<string, unknown>,
         );
-        return reply({});
+        // A write answers the saved document, as the Server does.
+        return reply(respond(path) ?? {});
       }
       const answer = respond(path);
       if (answer !== undefined) return reply(answer);

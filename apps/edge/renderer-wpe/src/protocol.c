@@ -255,6 +255,28 @@ on_present_relay (gboolean ok, gpointer data)
   tc_protocol_deliver_activation (host);
 }
 
+static gboolean
+same_activation_body (TcHost *host, JsonObject *data, const char *activation_id, gint64 generation)
+{
+  if (!host->current_activation_json || g_strcmp0 (host->current_activation_id, activation_id) != 0
+      || host->current_generation != generation)
+    return FALSE;
+  g_autoptr (JsonParser) parser = json_parser_new ();
+  if (!json_parser_load_from_data (parser, host->current_activation_json, -1, NULL))
+    return FALSE;
+  JsonObject *previous = json_node_get_object (json_parser_get_root (parser));
+  const char *fields[] = { "presentation", "projection" };
+  for (guint i = 0; i < G_N_ELEMENTS (fields); i++) {
+    JsonNode *old_node = json_object_get_member (previous, fields[i]);
+    JsonNode *new_node = json_object_get_member (data, fields[i]);
+    g_autofree char *old_json = old_node ? node_to_json (old_node) : g_strdup ("null");
+    g_autofree char *new_json = new_node ? node_to_json (new_node) : g_strdup ("null");
+    if (g_strcmp0 (old_json, new_json) != 0)
+      return FALSE;
+  }
+  return TRUE;
+}
+
 static void
 handle_activate (TcHost *host, JsonObject *data, JsonNode *data_node)
 {
@@ -278,11 +300,16 @@ handle_activate (TcHost *host, JsonObject *data, JsonNode *data_node)
     copy->mime_type = g_strdup (source->mime_type);
     g_ptr_array_add (host->frames, copy);
   }
+  g_autofree char *activation_json = node_to_json (data_node);
+  /* An identical replay is acknowledged by the Runtime without repainting.
+   * Keep the compositor sampler alive until the activation actually changes. */
+  if (!same_activation_body (host, data, activation_id, generation))
+    tc_view_reset_wayland_output (host);
   g_free (host->current_activation_id);
   host->current_activation_id = g_strdup (activation_id);
   host->current_generation = generation;
   g_free (host->current_activation_json);
-  host->current_activation_json = node_to_json (data_node);
+  host->current_activation_json = g_steal_pointer (&activation_json);
   JsonNode *presentation = json_object_get_member (data, "presentation");
   const char *source = presentation != NULL && JSON_NODE_HOLDS_OBJECT (presentation)
                          ? tc_present_source_id (json_node_get_object (presentation))
@@ -401,6 +428,8 @@ handle_event (TcHost *host, const char *name, JsonNode *data_node)
   } else if (g_strcmp0 (name, "presentation.clear") == 0 || g_strcmp0 (name, "presentation.identify") == 0
              || g_strcmp0 (name, "renderer.command") == 0 || g_strcmp0 (name, "sync.position") == 0) {
     const char *command = json_object_get_string_member_with_default (data, "command", "");
+    if (g_strcmp0 (name, "presentation.clear") == 0)
+      tc_view_reset_wayland_output (host);
     if (g_strcmp0 (name, "presentation.clear") == 0 && tc_present_relay_active (host->present)) {
       /* The clear ends the external presentation. Stopping the relay makes a
        * grant check that is still waiting drop its answer, so the activation

@@ -1,3 +1,7 @@
+import {
+  presentationPath,
+  useOpenNativeWorkflow,
+} from "@/native-presentation/openNativePresentation";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
@@ -21,6 +25,27 @@ export function DisplayGroupsPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<ScreenGroup | null>(null);
   const deletion = useDeleteDisplayGroup();
+  const openNativeWorkflow = useOpenNativeWorkflow();
+  const createGroup = () => {
+    openNativeWorkflow(
+      {
+        path: presentationPath("display-group-create"),
+        title: t("groups.dialog.createTitle"),
+        size: "full",
+      },
+      () => setCreateOpen(true),
+    );
+  };
+  const editGroup = (group: ScreenGroup) => {
+    openNativeWorkflow(
+      {
+        path: presentationPath("display-group-edit", group.id),
+        title: t("groups.dialog.editTitle"),
+        size: "full",
+      },
+      () => setEditing(group),
+    );
+  };
 
   const summary = !groups.isSuccess
     ? " "
@@ -52,7 +77,7 @@ export function DisplayGroupsPage() {
               {
                 id: "edit",
                 label: t("groups.actions.edit"),
-                onSelect: () => setEditing(group),
+                onSelect: () => void editGroup(group),
               },
             ],
           },
@@ -80,7 +105,7 @@ export function DisplayGroupsPage() {
         search={list.typedSearch.value}
         onSearchChange={list.typedSearch.onChange}
         onSearchBlur={list.typedSearch.onBlur}
-        onCreate={manageable ? () => setCreateOpen(true) : undefined}
+        onCreate={manageable ? () => void createGroup() : undefined}
       />
       <DisplayGroupsResults
         state={{
@@ -98,7 +123,7 @@ export function DisplayGroupsPage() {
         onRetry={() => void groups.refetch()}
         onLoadMore={() => void groups.fetchNextPage()}
         onClearSearch={() => list.setSearch("")}
-        onCreate={() => setCreateOpen(true)}
+        onCreate={() => void createGroup()}
       />
 
       {createOpen && (

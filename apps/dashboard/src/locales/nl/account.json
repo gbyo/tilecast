@@ -53,7 +53,11 @@
         "on": "Tweestapsverificatie ingeschakeld",
         "required": "Tweestapsverificatie vereist, nog niet aangemeld",
         "off": "Geen tweestapsverificatie"
-      }
+      },
+      "search": "Gebruikers zoeken",
+      "allRoles": "Alle rollen",
+      "allStatuses": "Alle statussen",
+      "noMatches": "Geen gebruikers komen overeen met deze filters."
     },
     "editDialog": {
       "title": "Bewerk {{name}}",

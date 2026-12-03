@@ -3,6 +3,7 @@ package backup
 import (
 	"compress/gzip"
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -26,6 +27,19 @@ var ErrIdentityMismatch = fmt.Errorf("archive belongs to a different installatio
 // ErrUnreadableSecrets is returned when the archive's plugin secrets need a
 // KEK this installation does not hold and the caller did not confirm.
 var ErrUnreadableSecrets = fmt.Errorf("the archive's plugin secrets need key encryption keys this installation does not hold; import the exported keys or confirm that those secrets will need new values")
+
+// ErrUnexpectedIdentity is returned when the archive is not of the
+// installation the caller expects.
+var ErrUnexpectedIdentity = fmt.Errorf("archive is not of the expected installation")
+
+// ErrNotFresh is returned when an expected identity would replace the
+// identity of an installation that has accounts.
+var ErrNotFresh = fmt.Errorf("only an installation without accounts can take the identity of an archive")
+
+// ErrRollbackFailed is returned when a restore failed and the rollback to the
+// previous state also failed or was not attempted. The database and files may
+// be in an unknown state: the caller must not start the Server before repair.
+var ErrRollbackFailed = fmt.Errorf("the previous state could not be restored")
 
 // RestorePlan summarizes what a restore would do, for operator confirmation.
 type RestorePlan struct {
@@ -87,8 +101,35 @@ type ApplyOptions struct {
 	// ConfirmUnreadableSecrets allows a restore whose archive needs a KEK
 	// this installation does not hold. Those secrets then need new values.
 	ConfirmUnreadableSecrets bool
-	Progress                 func(phase string, percent int)
-	Logger                   *slog.Logger
+	// ExpectInstallationID restores the archive of exactly this
+	// installation onto a fresh installation that has no accounts, which
+	// then takes the archive's identity. It is how a replacement host
+	// recovers an installation; it never replaces an installation in use.
+	ExpectInstallationID string
+	Progress             func(phase string, percent int)
+	Logger               *slog.Logger
+}
+
+// checkIdentity decides whether a restore may continue. An expected
+// identity is the only way to replace one without the operator's
+// confirmation, and only an installation without accounts may take it.
+func checkIdentity(plan RestorePlan, opts ApplyOptions, fresh bool) error {
+	if opts.ExpectInstallationID != "" {
+		if opts.ConfirmIdentityMismatch {
+			return fmt.Errorf("an expected identity and a confirmed mismatch are exclusive")
+		}
+		if plan.Manifest.InstallationID != opts.ExpectInstallationID {
+			return ErrUnexpectedIdentity
+		}
+		if !fresh {
+			return ErrNotFresh
+		}
+		return nil
+	}
+	if plan.IdentityMismatch && !opts.ConfirmIdentityMismatch {
+		return ErrIdentityMismatch
+	}
+	return nil
 }
 
 // ApplyResult reports a completed restore.
@@ -120,7 +161,7 @@ func Apply(ctx context.Context, opts ApplyOptions) (ApplyResult, error) {
 
 	recovered, err := RecoverInterrupted(ctx, opts.DatabaseURL, opts.MediaRoot, opts.UpdatesRoot, opts.Logger)
 	if err != nil {
-		return ApplyResult{}, fmt.Errorf("recover from a previously interrupted restore: %w", err)
+		return ApplyResult{}, fmt.Errorf("recover from a previously interrupted restore: %w: %w", ErrRollbackFailed, err)
 	}
 	if recovered {
 		opts.Logger.Warn("recovered a previously interrupted restore before starting")
@@ -137,8 +178,16 @@ func Apply(ctx context.Context, opts ApplyOptions) (ApplyResult, error) {
 	if err != nil {
 		return ApplyResult{}, err
 	}
-	if plan.IdentityMismatch && !opts.ConfirmIdentityMismatch {
-		return ApplyResult{}, ErrIdentityMismatch
+	fresh := false
+	if opts.ExpectInstallationID != "" && opts.DB != nil {
+		var users int64
+		if err := opts.DB.QueryRow(ctx, `SELECT count(*) FROM users`).Scan(&users); err != nil {
+			return ApplyResult{}, fmt.Errorf("count accounts: %w", err)
+		}
+		fresh = users == 0
+	}
+	if err := checkIdentity(plan, opts, fresh); err != nil {
+		return ApplyResult{}, err
 	}
 	if check := manifest.CheckSecrets(opts.AvailableKEKIDs); check.NeedsConfirmation() && !opts.ConfirmUnreadableSecrets {
 		return ApplyResult{}, fmt.Errorf("%w: missing %s", ErrUnreadableSecrets, strings.Join(check.MissingKEKIDs, ", "))
@@ -178,17 +227,22 @@ func Apply(ctx context.Context, opts ApplyOptions) (ApplyResult, error) {
 		rollbackErr := rollbackDatabase(ctx, opts.DatabaseURL)
 		cleanupStaging(opts.MediaRoot, opts.UpdatesRoot)
 		if rollbackErr != nil {
-			return ApplyResult{}, fmt.Errorf("discarding interrupted uploads failed (%v) and database rollback also failed: %w", err, rollbackErr)
+			return ApplyResult{}, fmt.Errorf("discarding interrupted uploads failed (%v) and database rollback also failed: %w: %w", err, ErrRollbackFailed, rollbackErr)
 		}
 		return ApplyResult{}, fmt.Errorf("discarding interrupted uploads failed; the previous state was restored: %w", err)
 	}
 
 	opts.Progress("activating_files", 80)
 	if err := activateStagedFiles(opts.MediaRoot, opts.UpdatesRoot); err != nil {
+		// Keep the pre-restore schema as the recovery signal until the
+		// previous files are back. Recovery can retry the file rollback.
+		if errors.Is(err, ErrRollbackFailed) {
+			return ApplyResult{}, err
+		}
 		rollbackErr := rollbackDatabase(ctx, opts.DatabaseURL)
 		cleanupStaging(opts.MediaRoot, opts.UpdatesRoot)
 		if rollbackErr != nil {
-			return ApplyResult{}, fmt.Errorf("file activation failed (%v) and database rollback also failed: %w", err, rollbackErr)
+			return ApplyResult{}, fmt.Errorf("file activation failed (%v) and database rollback also failed: %w: %w", err, ErrRollbackFailed, rollbackErr)
 		}
 		return ApplyResult{}, fmt.Errorf("file activation failed; the previous state was restored: %w", err)
 	}
@@ -196,20 +250,34 @@ func Apply(ctx context.Context, opts ApplyOptions) (ApplyResult, error) {
 	opts.Progress("validating", 90)
 	if err := validateRestoredState(ctx, opts, manifest); err != nil {
 		fileErr := rollbackActivatedFiles(opts.MediaRoot, opts.UpdatesRoot)
-		dbErr := rollbackDatabase(ctx, opts.DatabaseURL)
+		var dbErr error
+		if fileErr == nil {
+			dbErr = rollbackDatabase(ctx, opts.DatabaseURL)
+		}
 		cleanupStaging(opts.MediaRoot, opts.UpdatesRoot)
 		if fileErr != nil || dbErr != nil {
-			return ApplyResult{}, fmt.Errorf("post-restore validation failed (%v) and rollback also reported errors (files: %v, database: %v)", err, fileErr, dbErr)
+			return ApplyResult{}, fmt.Errorf("post-restore validation failed (%v) and rollback also reported errors (files: %v, database: %v): %w", err, fileErr, dbErr, ErrRollbackFailed)
 		}
 		return ApplyResult{}, fmt.Errorf("post-restore validation failed; the previous state was restored: %w", err)
 	}
 
 	opts.Progress("finalizing", 96)
 	if err := finalizeDatabase(ctx, opts.DatabaseURL); err != nil {
-		// The restored state is active and valid; only cleanup failed.
-		opts.Logger.Error("restore succeeded but dropping the pre-restore schema failed", "error", err)
+		// The pre-restore schema is the durable rollback signal. Do not
+		// delete the previous files until the database commit has succeeded.
+		recovered, recoverErr := RecoverInterrupted(context.WithoutCancel(ctx), opts.DatabaseURL, opts.MediaRoot, opts.UpdatesRoot, opts.Logger)
+		if recoverErr != nil {
+			return ApplyResult{}, fmt.Errorf("finalize restore (%v); determine outcome: %w: %w", err, ErrRollbackFailed, recoverErr)
+		}
+		if recovered {
+			return ApplyResult{}, fmt.Errorf("finalize restore; previous state restored: %w", err)
+		}
+		// The DROP committed, but its response was lost. Keep the validated
+		// restored state.
 	}
-	finalizeActivatedFiles(opts.MediaRoot, opts.UpdatesRoot)
+	if err := finalizeActivatedFiles(opts.MediaRoot, opts.UpdatesRoot); err != nil {
+		opts.Logger.Warn("clean up committed restore files", "error", err)
+	}
 	opts.Progress("complete", 100)
 	return result, nil
 }
@@ -253,16 +321,18 @@ func restoreDatabase(ctx context.Context, opts ApplyOptions, manifest Manifest) 
 	}
 
 	if _, err := conn.Exec(ctx, `ALTER SCHEMA public RENAME TO `+quoteIdentifier(preRestoreSchema)); err != nil {
-		return fmt.Errorf("set aside current database contents: %w", err)
+		return fmt.Errorf("set aside current database contents: %w: %w", ErrRollbackFailed, err)
 	}
 	if _, err := conn.Exec(ctx, `CREATE SCHEMA public`); err != nil {
-		_ = rollbackDatabase(ctx, opts.DatabaseURL)
+		if rollbackErr := rollbackDatabase(ctx, opts.DatabaseURL); rollbackErr != nil {
+			return fmt.Errorf("create restore schema failed (%v) and rollback also failed: %w: %w", err, ErrRollbackFailed, rollbackErr)
+		}
 		return fmt.Errorf("create restore schema: %w", err)
 	}
 
 	if err := loadDatabaseContents(ctx, opts, manifest); err != nil {
 		if rollbackErr := rollbackDatabase(ctx, opts.DatabaseURL); rollbackErr != nil {
-			return fmt.Errorf("database restore failed (%v) and rollback also failed: %w", err, rollbackErr)
+			return fmt.Errorf("database restore failed (%v) and rollback also failed: %w: %w", err, ErrRollbackFailed, rollbackErr)
 		}
 		return fmt.Errorf("database restore failed; the previous database was restored: %w", err)
 	}
@@ -316,17 +386,16 @@ func loadDatabaseContents(ctx context.Context, opts ApplyOptions, manifest Manif
 			return fmt.Errorf("disable triggers on %s: %w", name, err)
 		}
 	}
-	// Migrations seed a few rows (for example presentation_catalog_state), and
-	// the archive holds the same rows. A restore replaces all data, so the
-	// rebuilt tables start empty or the load stops on a duplicate key. Foreign
-	// keys are already dropped, so the tables can be emptied together.
+	// Migrations seed rows, such as settings singletons and the built-in
+	// roles. The archive holds the installation's own copy of each of
+	// them, so the rebuilt tables are emptied before the load.
 	if len(schemaTables) > 0 {
 		quoted := make([]string, len(schemaTables))
-		for index, name := range schemaTables {
-			quoted[index] = quoteIdentifier(name)
+		for i, name := range schemaTables {
+			quoted[i] = quoteIdentifier(name)
 		}
 		if _, err := conn.Exec(ctx, `TRUNCATE `+strings.Join(quoted, ", ")); err != nil {
-			return fmt.Errorf("empty the rebuilt tables before loading: %w", err)
+			return fmt.Errorf("clear seeded rows: %w", err)
 		}
 	}
 
@@ -563,11 +632,11 @@ func RecoverInterrupted(ctx context.Context, databaseURL, mediaRoot, updatesRoot
 	}
 	if pending {
 		logger.Warn("found an interrupted restore; rolling back to the previous state")
+		if err := rollbackActivatedFiles(mediaRoot, updatesRoot); err != nil {
+			return false, fmt.Errorf("file rollback failed: %w", err)
+		}
 		if err := rollbackDatabase(ctx, databaseURL); err != nil {
 			return false, err
-		}
-		if err := rollbackActivatedFiles(mediaRoot, updatesRoot); err != nil {
-			return true, fmt.Errorf("database was rolled back but file rollback failed: %w", err)
 		}
 		cleanupStaging(mediaRoot, updatesRoot)
 		return true, nil
@@ -575,8 +644,7 @@ func RecoverInterrupted(ctx context.Context, databaseURL, mediaRoot, updatesRoot
 	// No pending database swap: any leftover directories belong to a restore
 	// that fully committed (or staging that never activated) and are safe to
 	// clear.
-	finalizeActivatedFiles(mediaRoot, updatesRoot)
-	return false, nil
+	return false, finalizeActivatedFiles(mediaRoot, updatesRoot)
 }
 
 func isMissingRelation(err error) bool {

@@ -8,9 +8,20 @@ import { Item, ItemGroup } from "./item";
 afterEach(cleanup);
 
 describe("ItemGroup", () => {
-  it("keeps its list role when it renders a div", () => {
+  it("preserves button semantics in an interactive group", () => {
     render(
-      <ItemGroup aria-label="Plain">
+      <ItemGroup aria-label="Choices">
+        <Item render={<button type="button" />}>Choose</Item>
+      </ItemGroup>,
+    );
+    expect(screen.getByRole("group", { name: "Choices" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Choose" })).toBeInTheDocument();
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
+  });
+
+  it("supports an explicit list role when it renders a div", () => {
+    render(
+      <ItemGroup role="list" aria-label="Plain">
         <div role="listitem">
           <Item>One</Item>
         </div>

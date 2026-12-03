@@ -96,10 +96,10 @@ the manual installation procedure.
 
 ### 3.4 systemd
 
-- **System manager.** Reached over D-Bus. The migrator starts, stops, enables and disables only units from a fixed list in the crate, plus the unit ID that systemd itself reported for `display-manager.service`. Display units are restored only from the state that the migrator recorded before the cutover.
+- **System manager.** Reached over D-Bus. The migrator starts, stops, enables and disables only units from a fixed list in the crate, plus the unit ID that systemd itself reported for `display-manager.service`. Display units are restored only from the state that the migrator recorded before the cutover. Only a loaded, previously unmasked canonical display manager recorded for a DRM attempt can be persistently masked (`MaskUnitFiles`, runtime false, force false). The mask survives recreation of the generic alias by a package. Recovery removes the mask with `UnmaskUnitFiles` before restoring the recorded enable and active state, after Edge stops. The record exists before the first mask operation. This uses the existing system-manager privilege; it neither starts another privileged process nor widens the sandbox. No server argument or renderer data controls the unit name.
 - **User manager.** Reached with `/usr/bin/systemctl --user --machine=<user>@.host`, a verb from a fixed set, and the fixed unit `tilecast-player.service`. The environment is cleared, the command has a 60 second timeout, and at most 64 KiB of its output is read. `show` output is parsed as `KEY=VALUE` lines.
 - **Recovery dependency.** While an attempt is in its cutover, the migrator adds `Requires=` links from the Edge units to `tilecast-edge-migrate-recover.service` through systemd (`AddDependencyUnitFiles`), not by writing unit files. Disabling the recovery unit removes them.
-- **Task units.** The self-test, the DRM probe, the compatibility check and the import are static unit files that are part of the signed release, not transient units. Their command lines are fixed. Each runs as `tilecast`, with no capabilities, and all but the import have no network. Their output goes to fixed files in `/run/tilecast-edge-migrate`, which root reads with a 256 KiB bound. The probe, the self-test host and the self-test renderer also write standard error to a fixed `.err` file there. Root opens it without following a link, reads at most its last 16 KiB, and keeps one printable line of at most 240 characters in the attempt record. These units handle no credential. The reasons that result are listed in [`tilecast-edge-sandbox-review.md`](tilecast-edge-sandbox-review.md) §6.
+- **Task units.** The self-test, the DRM probe, the compatibility check and the import are static unit files that are part of the signed release, not transient units. Their command lines are fixed. Each runs as `tilecast`, with no capabilities, and all but the import have no network. Their output goes to fixed files in `/run/tilecast-edge-migrate`, which root reads with a 256 KiB bound. The probe, the self-test host and the self-test renderer also write standard error to a fixed `.err` file there. Root opens it without following a link, reads at most its last 16 KiB, and keeps one printable line of at most 240 characters in the attempt record. These units handle no credential. The reasons that result are listed in [`records/edge/0.2.1-sandbox-review.md`](records/edge/0.2.1-sandbox-review.md) §6.
 
 ### 3.4.1 Hardware configuration at install (M9)
 
@@ -112,6 +112,33 @@ After `install` has verified and copied the release, it also does the following 
 - If the account's user manager already runs, it runs `/usr/bin/systemctl --user --machine=tilecast@.host daemon-reload` and `start tilecast-session-bridge.path`.
 
 The udev, module and user-manager steps are best effort. A failure prints a warning and takes effect at the next boot; display control and audio are optional hardware and never block playback. The udev rule gives only CEC adapters and I2C buses whose parent is a PCI display adapter (class `0x03*`) to the group, never the SMBus or other I2C devices.
+
+### 3.4.2 Desktop session preflight
+
+The [desktop profile](tilecast-edge-desktop.md) starts with a local root
+choice under the migration lock. The installed release must verify before
+the migrator writes the profile or installs its system units. The migrator
+resolves the chosen account from the bounded local password file and keeps
+it separate from the Tilecast service accounts. Both socket drop-ins take
+the same numeric UID from that choice. The root-owned global user-unit
+autostart link is restricted by a fixed UID condition and the signed
+connector requires an enabled playback listener or a live probe socket.
+No filesystem writes enter the desktop account’s home, and no additional
+privileged IPC is exposed.
+
+The preflight system service inherits only its fixed display handoff. It
+has a short timeout and cannot start the production renderer, daemon, or
+remote website renderer. Before the probe, the migrator can start the
+fixed connector unit in the selected user's existing systemd manager. It
+uses the validated local account name and runs `systemctl` with no shell
+or inherited environment. The connector stays unprivileged and cannot
+select a root operation. The probe leaves the display manager and the
+Legacy user service running throughout. Desktop migration refuses a Legacy
+account without existing root-owned lingering state, so rollback can
+address the previous manager regardless of the graphical session. During
+rollback the playback listener is disabled and stopped before stopping
+the renderer; failure to confirm it inactive prevents restarting Legacy.
+The recovery guard orders the desktop listener after recovery at boot.
 
 ### 3.5 Status from the daemon
 

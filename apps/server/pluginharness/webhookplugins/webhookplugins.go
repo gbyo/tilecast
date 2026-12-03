@@ -76,7 +76,7 @@ const manifest = `{
         "format": "plain", "encoding": "base64", "signedPayload": "url.body" },
       "deliveryId": { "pointer": "/event_id" } },
     { "id": "custom", "title": "Custom", "authentication": "signature",
-      "signature": { "scheme": "verify", "headers": ["X-Custom-Signature"] },
+      "signature": { "scheme": "verify", "headers": ["X-Custom-Signature", "X-Custom-Delivery"] },
       "deliveryId": { "header": "X-Custom-Delivery" } },
     { "id": "graph", "title": "Fetch back", "authentication": "fetch-back",
       "fetchBack": { "eventId": "/value/0/id", "pattern": "^[A-Za-z0-9-]{1,64}$" },

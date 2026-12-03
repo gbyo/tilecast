@@ -3,6 +3,8 @@ title: "Tilecast 1.5.0"
 description: "Countdowns, Studio translations, and dedicated Linux playback."
 publishedAt: 2026-12-01T20:20:50Z
 historical: true
+category: release
+version: "1.5.0"
 ---
 
 _From the release archive. Written retrospectively; the date above is the original GitHub release date (UTC)._

@@ -2,7 +2,13 @@ import { formatBytes } from "../lib/formatBytes";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDateTime } from "../lib/dateTime";
 import { useTranslation } from "react-i18next";
-import { Download, RotateCcw, ShieldCheck, Trash2 } from "lucide-react";
+import {
+  Download,
+  MoreHorizontal,
+  RotateCcw,
+  ShieldCheck,
+  Trash2,
+} from "lucide-react";
 import { api, ApiError } from "../api/client";
 import { apiErrorMessage, translateKnown, useFormatLocale } from "../i18n";
 import type { BackupArchive, BackupJob } from "../api/types";
@@ -13,6 +19,12 @@ import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { NativeDownloadLink } from "../native-host/NativeDownloadLink";
 import { nativeExportFilename } from "../native-host/fileExport";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "../components/ui/dropdown-menu";
 import {
   Empty,
   EmptyDescription,
@@ -30,6 +42,7 @@ import {
   ItemMedia,
   ItemTitle,
 } from "../components/ui/item";
+import { ManagedBackups } from "./system/ManagedBackups";
 
 export function BackupPanel({ owner }: { owner: boolean }) {
   const { t } = useTranslation(["settings", "common"]);
@@ -48,6 +61,8 @@ export function BackupPanel({ owner }: { owner: boolean }) {
         return t("backups.kinds.preRestore");
       case "imported":
         return t("backups.kinds.imported");
+      case "pre_update":
+        return t("backups.kinds.preUpdate");
       default:
         return kind;
     }
@@ -342,36 +357,51 @@ export function BackupPanel({ owner }: { owner: boolean }) {
                       <Download size={15} aria-hidden="true" />{" "}
                       {t("backups.download")}
                     </NativeDownloadLink>
-                    <Button
-                      variant="ghost"
-                      disabled={busy}
-                      onClick={() => {
-                        void toast
-                          .promise(restore.mutateAsync(archive), {
-                            loading: "Restoring backup…",
-                            success: "Backup restored. Tilecast is restarting.",
-                            error: (error) =>
-                              error instanceof CancelledAction
-                                ? "Restore cancelled."
-                                : "Backup could not be restored.",
-                          })
-                          .catch(() => {});
-                      }}
-                    >
-                      <RotateCcw size={15} aria-hidden="true" />{" "}
-                      {t("backups.restore")}
-                    </Button>
-                    <Button
-                      variant="destructive"
-                      disabled={busy}
-                      onClick={() => remove.mutate(archive)}
-                      aria-label={t("backups.deleteArchive", {
-                        fileName: archive.fileName,
-                      })}
-                    >
-                      <Trash2 size={15} aria-hidden="true" />{" "}
-                      {t("common:actions.delete")}
-                    </Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        render={
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={t("common:a11y.more")}
+                          />
+                        }
+                      >
+                        <MoreHorizontal aria-hidden="true" />
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem
+                          disabled={busy}
+                          onClick={() => {
+                            void toast
+                              .promise(restore.mutateAsync(archive), {
+                                loading: "Restoring backup…",
+                                success:
+                                  "Backup restored. Tilecast is restarting.",
+                                error: (error) =>
+                                  error instanceof CancelledAction
+                                    ? "Restore cancelled."
+                                    : "Backup could not be restored.",
+                              })
+                              .catch(() => {});
+                          }}
+                        >
+                          <RotateCcw size={15} aria-hidden="true" />{" "}
+                          {t("backups.restore")}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          variant="destructive"
+                          disabled={busy}
+                          onClick={() => remove.mutate(archive)}
+                          aria-label={t("backups.deleteArchive", {
+                            fileName: archive.fileName,
+                          })}
+                        >
+                          <Trash2 size={15} aria-hidden="true" />{" "}
+                          {t("common:actions.delete")}
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </ItemActions>
                 </Item>
               ))}
@@ -407,6 +437,7 @@ export function BackupPanel({ owner }: { owner: boolean }) {
             </div>
           </section>
         )}
+        <ManagedBackups latestArchiveId={data?.lastSuccessful?.id} />
       </div>
     </>
   );

@@ -5,6 +5,12 @@ description: Set the Tilecast Server address and configure HTTPS, proxies, tunne
 
 `TILECAST_PUBLIC_URL` is the main address Studio and Players use to reach your Tilecast installation. Choose it before pairing a fleet.
 
+:::note[Tilecast Managed]
+Tilecast Managed is in development. On a Managed installation, Studio
+manages these settings under **Settings** > **System** > **Network**. See
+[Network setup on Tilecast Managed](../system/#network-setup-on-tilecast-managed).
+:::
+
 ## LAN-only installation
 
 On a trusted LAN, Tilecast can use a private HTTP address when `TILECAST_COOKIE_SECURE=false` is also set. Limit access to the Tilecast port with the host firewall. See [Set up Tilecast on a local network](../../setup/local-network/) for choosing the address.
@@ -21,6 +27,8 @@ If a reverse proxy, ingress service, or Cloudflare Tunnel provides HTTPS:
 - keep PostgreSQL private.
 
 The repository includes a reverse-proxy Compose example and an optional Cloudflare Tunnel profile. [Set up Tilecast with Cloudflare Tunnel](../../setup/cloudflare-tunnel/) walks through the tunnel, including why you shouldn't put a Cloudflare Access login on the Player hostname.
+
+If plugins receive webhooks through the proxy, also set `TILECAST_TRUSTED_PROXIES` to the proxy's address or network, for example `172.18.0.0/16`. Without it, every sender shares the proxy's address, and Tilecast counts their webhook requests together when it limits requests per address. Tilecast reads the sender's address from `X-Forwarded-For` only when the request comes from a listed proxy, and uses it for nothing but that limit.
 
 A tunnel hostname is not advertised through LAN mDNS, so enter it manually on the Player.
 

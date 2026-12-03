@@ -33,6 +33,9 @@ TimeoutStopSec=10s
 # Own the VT so DRM master is available without a desktop session.
 TTYPath=/dev/tty1
 StandardInput=tty-force
+# Keep startup errors visible over SSH even when stdin owns the VT.
+StandardOutput=journal
+StandardError=journal
 TTYReset=yes
 TTYVHangup=yes
 
@@ -80,7 +83,7 @@ CapabilityBoundingSet=
 # an ordinary account with no capability and NoNewPrivileges=yes, so it cannot
 # write /proc/sys or /sys, read the kernel log, or use a setuid file, and its
 # writable directories are private 0700 trees
-# (docs/tilecast-edge-sandbox-review.md).
+# (docs/records/edge/0.2.1-sandbox-review.md).
 ProtectKernelModules=yes
 ProtectControlGroups=yes
 LockPersonality=yes

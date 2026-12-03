@@ -18,6 +18,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/tilecast/tilecast/apps/server/internal/updates"
 )
@@ -543,4 +544,80 @@ func scriptFetchPaths(script string) []string {
 		paths = append(paths, path)
 	}
 	return paths
+}
+
+// The setup catalog is not an update deployment or a public release mirror.
+// It lists only the exact cached, verified stable native packages; the
+// selected ID stays pinned even when a newer package is subsequently cached.
+func TestPlayerSetupOptionsAndPinnedDownload(t *testing.T) {
+	withActivityDatabase(t, func(env activityTestEnvironment) {
+		root := t.TempDir()
+		env.server.updates = newTestUpdateService(t, env, root)
+		env.server.publicURL = "https://signage.example.org/"
+		body := []byte("signed APK payload")
+		digest := sha256.Sum256(body)
+		hash := hex.EncodeToString(digest[:])
+		insert := func(code int, channel, verification, cache string, present bool) uuid.UUID {
+			t.Helper()
+			id := uuid.New()
+			_, err := env.pool.Exec(context.Background(), `INSERT INTO player_releases
+				(id, github_release_id, github_tag, channel, version_code, version_name, application_id,
+				 minimum_sdk, published_at, apk_name, apk_size, apk_sha256, signing_certificate_sha256,
+				 manifest, manifest_signature, apk_download_url, cache_status, verification_status, platform, player_family)
+				VALUES ($1,$2,$3,$4,$2,'0.50.0','org.tilecast.player',23,now(),'tilecast-player.apk',$5,$6,$6,'{}'::jsonb,'','https://example.invalid/artifact',$7,$8,'android','android')`,
+				id, code, id.String(), channel, len(body), hash, cache, verification)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if present {
+				if err := os.WriteFile(filepath.Join(root, id.String()+".apk"), body, 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			return id
+		}
+		stable := insert(500000, "stable", "verified", "cached", true)
+		beta := insert(500001, "beta", "verified", "cached", true)
+		unverified := insert(500002, "stable", "verified_manifest", "cached", true)
+		uncached := insert(500003, "stable", "verified", "missing", false)
+		cacheLinuxRelease(t, env, root, []byte("legacy"))
+		options := httptest.NewRecorder()
+		env.server.playerSetupOptions(options, httptest.NewRequest(http.MethodGet, "/api/v1/install/options", nil))
+		if options.Code != http.StatusOK {
+			t.Fatalf("setup options status = %d: %s", options.Code, options.Body.String())
+		}
+		var payload struct {
+			Data struct {
+				ServerURL string                 `json:"serverUrl"`
+				Releases  []updates.SetupRelease `json:"releases"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(options.Body.Bytes(), &payload); err != nil {
+			t.Fatal(err)
+		}
+		if payload.Data.ServerURL != "https://signage.example.org" || len(payload.Data.Releases) != 1 || payload.Data.Releases[0].ID != stable {
+			t.Fatalf("unexpected setup options: %s", options.Body.String())
+		}
+		if strings.Contains(options.Body.String(), root) {
+			t.Fatal("filesystem path exposed")
+		}
+		_ = insert(500004, "stable", "verified", "cached", true)
+		download := func(id uuid.UUID) *httptest.ResponseRecorder {
+			r := httptest.NewRequest(http.MethodGet, "/api/v1/install/native/"+id.String(), nil)
+			route := chi.NewRouteContext()
+			route.URLParams.Add("id", id.String())
+			w := httptest.NewRecorder()
+			env.server.playerSetupArtifact(w, r.WithContext(context.WithValue(r.Context(), chi.RouteCtxKey, route)))
+			return w
+		}
+		artifact := download(stable)
+		if artifact.Code != http.StatusOK || artifact.Body.String() != string(body) || !strings.Contains(artifact.Header().Get("Content-Disposition"), ".apk") {
+			t.Fatalf("pinned artifact = %d: %s", artifact.Code, artifact.Body.String())
+		}
+		for _, id := range []uuid.UUID{beta, unverified, uncached, uuid.New()} {
+			if w := download(id); w.Code != http.StatusNotFound {
+				t.Fatalf("%s served status %d", id, w.Code)
+			}
+		}
+	})
 }

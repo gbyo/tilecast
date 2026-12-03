@@ -802,6 +802,16 @@
         "personal_one": "{{field}} is personal data, deleted {{count}} days after it last changes",
         "personal_many": "{{field}} is personal data, deleted {{count}} days after it last changes",
         "personal_other": "{{field}} is personal data, deleted {{count}} days after it last changes"
+      },
+      "pagination": "Pages d’enregistrements du flux",
+      "pageStatus": "{{from}}–{{to}} sur {{total}}",
+      "booleanUnset": "Non défini",
+      "booleanTrue": "Oui",
+      "booleanFalse": "Non",
+      "invalid": {
+        "integer": "Saisissez un nombre entier.",
+        "number": "Saisissez un nombre.",
+        "boolean": "Choisissez oui ou non."
       }
     },
     "status": {
@@ -914,7 +924,7 @@
       "endpoint": "Endpoint address",
       "copy": "Copier {{label}}",
       "copied": "Copié",
-      "copyFailed": "Could not copy. Select the text and copy it.",
+      "copyFailed": "Copie impossible. Sélectionnez le texte et copiez-le.",
       "verification": "Vérification",
       "acknowledgement": "Answer",
       "ackStatus": "HTTP {{status}} after the request is stored",

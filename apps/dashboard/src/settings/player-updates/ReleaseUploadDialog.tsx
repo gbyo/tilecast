@@ -9,13 +9,13 @@ import type { UpdateFamilyTab } from "../../playerPlatform";
 import { Alert, AlertDescription } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "../../components/ui/dialog";
+  WorkflowDialog,
+  WorkflowContent,
+  WorkflowDescription,
+  WorkflowFooter,
+  WorkflowHeader,
+  WorkflowTitle,
+} from "@/native-presentation/WorkflowDialog";
 import { Field, FieldLabel } from "../../components/ui/field";
 import { Input } from "../../components/ui/input";
 import {
@@ -108,10 +108,12 @@ const RELEASE_FILES: Record<UpdateFamilyTab, readonly ReleaseFileSlot[]> = {
 };
 
 export function ReleaseUploadDialog({
+  embedded = false,
   family,
   onClose,
   onImported,
 }: {
+  embedded?: boolean;
   family: UpdateFamilyTab;
   onClose: () => void;
   onImported: () => void;
@@ -170,21 +172,26 @@ export function ReleaseUploadDialog({
   }
   const ready = slots.every((s) => files[s.label]) && !clientError;
   return (
-    <Dialog
+    <WorkflowDialog
+      embedded={embedded}
+      title={t("updates.panel.uploadTitle", {
+        platform: familyLabel(family, t),
+      })}
+      busy={upload.isPending}
       open
       onOpenChange={(open) => !open && !upload.isPending && onClose()}
     >
-      <DialogContent className="max-h-[90dvh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>
+      <WorkflowContent className="max-h-[90dvh] overflow-y-auto">
+        <WorkflowHeader>
+          <WorkflowTitle>
             {t("updates.panel.uploadTitle", {
               platform: familyLabel(family, t),
             })}
-          </DialogTitle>
-          <DialogDescription>
+          </WorkflowTitle>
+          <WorkflowDescription>
             {t("updates.console.uploadHint")}
-          </DialogDescription>
-        </DialogHeader>
+          </WorkflowDescription>
+        </WorkflowHeader>
         <Field
           className="gap-2 rounded-md border border-dashed p-4"
           onDragOver={(e) => e.preventDefault()}
@@ -256,7 +263,7 @@ export function ReleaseUploadDialog({
               </p>
             </div>
           ))}
-        <DialogFooter>
+        <WorkflowFooter>
           <Button
             variant="ghost"
             disabled={upload.isPending}
@@ -275,8 +282,8 @@ export function ReleaseUploadDialog({
             {upload.isPending && <Spinner />}
             {t("updates.panel.uploadVerify")}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </WorkflowFooter>
+      </WorkflowContent>
+    </WorkflowDialog>
   );
 }

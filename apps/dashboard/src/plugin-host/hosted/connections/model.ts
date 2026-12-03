@@ -2,10 +2,15 @@
  * Pure rules of the Studio connection pages: which consents a declaration
  * offers, what a request may change, and how a status reads. No React here.
  */
-import type { ConnectionDeclaration } from "@tilecast/plugin-sdk/manifest";
+import type {
+  ConnectionDeclaration,
+  PluginManifestV3,
+} from "@tilecast/plugin-sdk/manifest";
 import {
   DEFAULT_MAX_RESPONSE_BYTES,
   DEFAULT_TIMEOUT_SECONDS,
+  originText,
+  parseOrigin,
 } from "@tilecast/plugin-sdk/connections";
 import type {
   ConnectionWrite,
@@ -105,14 +110,6 @@ export function declarationLimits(declaration: ConnectionDeclaration): {
   };
 }
 
-/** Bytes as whole mebibytes or kibibytes for review text. */
-export function formatBytes(bytes: number): string {
-  if (bytes >= 1 << 20 && bytes % (1 << 20) === 0)
-    return `${bytes / (1 << 20)} MiB`;
-  if (bytes >= 1 << 10) return `${Math.round(bytes / (1 << 10))} KiB`;
-  return `${bytes} B`;
-}
-
 /** A configuration with one value set, or removed when it is undefined. */
 export function withValue(
   values: Record<string, unknown>,
@@ -185,4 +182,33 @@ export function replacesConnectedClient(
     oauth.status !== "not_connected" &&
     (oauth.clientId ?? "") !== draft.clientId.trim()
   );
+}
+
+/** The Studio route of a plugin's connection pages. */
+export function connectionsRoute(manifest: PluginManifestV3) {
+  return `${manifest.studio!.route}/connections`;
+}
+
+export interface GeneralValues {
+  definition: string;
+  name: string;
+  origin: string;
+}
+
+/** The request body for a save, with the origin written canonically. */
+export function generalWrite(
+  values: GeneralValues,
+  declaration: ConnectionDeclaration | undefined,
+  revision?: number,
+): ConnectionWrite {
+  const body: ConnectionWrite = {
+    definition: values.definition,
+    name: values.name.trim(),
+  };
+  if (declaration?.origins === "operator") {
+    const origin = parseOrigin(values.origin);
+    body.origin = origin ? originText(origin) : values.origin.trim();
+  }
+  if (revision !== undefined) body.expectedRevision = revision;
+  return body;
 }

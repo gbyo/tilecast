@@ -44,8 +44,9 @@ export function DeliverySummary({
           </ItemTitle>
           <ItemDescription>
             {[
+              // pending counts running items too; "waiting" is the rest.
               t("hosted.status.deliveries.pending", {
-                count: deliveries.pending,
+                count: Math.max(0, deliveries.pending - deliveries.running),
               }),
               t("hosted.status.deliveries.running", {
                 count: deliveries.running,

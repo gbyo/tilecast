@@ -786,6 +786,16 @@
         "organization": "Publishes one Data Source ({{provider}}).",
         "images": "Downloads pictures from the provider and keeps them privately for this plugin.",
         "personal_other": "{{field}} is personal data, deleted {{count}} days after it last changes"
+      },
+      "pagination": "源记录分页",
+      "pageStatus": "第 {{from}}–{{to}} 条，共 {{total}} 条",
+      "booleanUnset": "未设置",
+      "booleanTrue": "是",
+      "booleanFalse": "否",
+      "invalid": {
+        "integer": "请输入整数。",
+        "number": "请输入数字。",
+        "boolean": "请选择是或否。"
       }
     },
     "status": {
@@ -884,7 +894,7 @@
       "endpoint": "Endpoint address",
       "copy": "复制{{label}}",
       "copied": "已复制",
-      "copyFailed": "Could not copy. Select the text and copy it.",
+      "copyFailed": "无法复制。请选中文本后手动复制。",
       "verification": "验证",
       "acknowledgement": "Answer",
       "ackStatus": "HTTP {{status}} after the request is stored",

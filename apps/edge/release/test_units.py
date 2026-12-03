@@ -1,7 +1,7 @@
 """Invariants of the packaged systemd units that real hardware broke.
 
 Release 0.2.0 failed on a Debian 13 screen in three ways that these tests keep
-out of every later release (docs/tilecast-edge-sandbox-review.md): the
+out of every later release (docs/records/edge/0.2.1-sandbox-review.md): the
 renderer's home directory was the state directory its own unit hides, WebKit's
 bubblewrap sandbox could not mount /proc under the unit's sandbox, and the
 self-test host's runtime was fixed by moving it out of /run.
@@ -116,6 +116,24 @@ class HomeTests(unittest.TestCase):
 
 
 class DesktopUnitsTests(unittest.TestCase):
+    def test_preflight_has_its_own_bounded_handoff_and_no_playback_dependency(self):
+        service = DESKTOP / "tilecast-renderer-wayland-probe.service"
+        socket = DESKTOP / "tilecast-renderer-wayland-probe.socket"
+        unit = parse(service, "Unit")
+        self.assertEqual(unit["BindsTo"], [socket.name])
+        self.assertNotIn("Wants", unit)
+        self.assertNotIn("Requires", unit)
+        self.assertEqual(parse(service, "Install"), {})
+        self.assertEqual(parse(socket, "Install"), {})
+        self.assertEqual(parse(socket, "Unit")["StopWhenUnneeded"], ["yes"])
+        self.assertEqual(parse(socket, "Socket")["ListenSequentialPacket"], ["/run/tilecast-edge-desktop/probe.sock"])
+        self.assertEqual(parse(socket, "Socket")["FileDescriptorName"], ["wayland-probe"])
+        probe = parse(service)
+        self.assertIn("--probe-wayland", probe["ExecStart"][0])
+        self.assertEqual(probe["TimeoutStartSec"], ["15s"])
+        self.assertEqual(probe["ProtectHome"], ["yes"])
+        self.assertEqual(probe["NoNewPrivileges"], ["yes"])
+
     def test_renderer_waits_for_its_socket_under_the_existing_state_isolation(self):
         unit = parse(DESKTOP_RENDERER, "Unit")
         desktop = parse(DESKTOP_RENDERER)
@@ -130,6 +148,7 @@ class DesktopUnitsTests(unittest.TestCase):
         self.assertIn("--platform=wayland", desktop["ExecStart"][0])
         self.assertIn("--desktop-uid=${TILECAST_DESKTOP_UID}", desktop["ExecStart"][0])
         self.assertEqual(desktop["EnvironmentFile"], ["/etc/tilecast-edge/desktop-session.conf"])
+        self.assertEqual(desktop["SuccessExitStatus"], ["4"])
 
     def test_socket_and_user_connector_follow_their_own_managers(self):
         endpoint = DESKTOP / "tilecast-renderer.socket"

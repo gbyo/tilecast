@@ -69,7 +69,7 @@
     },
     "actions": {
       "pairScreen": {
-        "label": "Подключить экран",
+        "label": "Добавить экран",
         "description": "Подключите новый проигрыватель"
       },
       "uploadMedia": {

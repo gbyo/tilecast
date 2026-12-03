@@ -58,8 +58,8 @@ A manifest declares events in the `events` member:
 | Subscriptions      | At most 32. A name occurs one time.                            |
 | Event name         | 1 to 40 characters: `[a-z][a-z0-9_]*`                          |
 | Version            | 1 to 999. A name and version occur one time.                   |
-| Title              | Required, at most 80 bytes                                     |
-| Description        | At most 200 bytes                                              |
+| Title              | Required, at most 80 Unicode characters                        |
+| Description        | At most 200 Unicode characters                                 |
 | Payload fields     | 1 to 16, from the `event` profile of the configuration schema  |
 | `events.publish@1` | Required when `publishes` is not empty, and refused when it is |
 
@@ -206,8 +206,13 @@ Payload: `scheduleId`, `change`, `enabled`, `targetsChanged`, and `at`.
 
 `feed.stale@1` reports that a plugin feed dataset is stale: no publication
 for twice its expected refresh interval, while a Widget uses it. The Content
-Health sweep opens the incident and emits `incident.opened@1` and
-`feed.stale@1` in one transaction.
+Health sweep opens the incident, emits `incident.opened@1`, marks the
+dataset, and emits `feed.stale@1` in one transaction.
+
+`feed.stale@1` occurs one time for each outage. The outage ends when the
+plugin publishes the feed or when no Widget uses the dataset. If an operator
+closes the incident while the feed stays stale, the next sweep opens a new
+incident and emits `incident.opened@1`, but not `feed.stale@1`.
 
 `feed.stale@1` reaches only the plugin that owns the feed. A subscription of
 a plugin without feeds is inactive.

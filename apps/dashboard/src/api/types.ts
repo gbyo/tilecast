@@ -32,6 +32,10 @@ export type ManagedUser = User & {
 
 export type AuthStatus = {
   setupRequired: boolean;
+  /** First-run setup needs the one-time code a Managed installer printed. */
+  setupCodeRequired?: boolean;
+  /** First-run restore from a Managed backup is offered. */
+  restoreAvailable?: boolean;
   authenticated: boolean;
   user?: User;
   /** Effective capabilities of the account's live role. */
@@ -177,6 +181,7 @@ export type SetupInput = {
   ownerName: string;
   username: string;
   password: string;
+  setupCode?: string;
 };
 
 export type LoginInput = { username: string; password: string };
@@ -1851,7 +1856,10 @@ export type UpdateDeploymentSelection = {
   releaseId: string;
   screenIds: string[];
   groupIds: string[];
+  allowUncached?: boolean;
 };
+export type UpdateRecommendation =
+  import("@tilecast/api-schema/generated/openapi").components["schemas"]["UpdateRecommendation"];
 export type UpdateDeploymentPreview =
   import("@tilecast/api-schema/generated/openapi").components["schemas"]["UpdateDeploymentPreview"];
 
@@ -2403,7 +2411,7 @@ export type DataSourceField = {
   currency?: string;
   /**
    * Optional semantic role from the shared vocabulary
-   * (docs/widgets-v2-authoring-and-first-wave.md §4).
+   * (docs/widget-authoring.md, Semantic field roles).
    */
   role?: string;
 };

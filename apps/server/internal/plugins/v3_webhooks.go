@@ -75,9 +75,10 @@ const (
 	RefusalStandardDeliveryMissing = webhookauth.CodeDeliveryIDMissing
 )
 
-// WebhookRequest is one inbound request as the HTTP handler passes it. The
-// handler passes the connection's own remote address and never a proxy
-// header.
+// WebhookRequest is one inbound request as the HTTP handler passes it.
+// RemoteAddr is the client address the handler counted the request under: the
+// connection's own address, or the address a configured trusted proxy
+// reports. The host reads no proxy header itself.
 type WebhookRequest struct {
 	PluginID      string
 	WebhookID     string

@@ -3,6 +3,7 @@ title: "Introducing Tilecast Player for Linux"
 description: "A Linux Player for existing computers."
 publishedAt: 2026-07-21T04:47:20Z
 historical: true
+category: announcement
 ---
 
 _From the project archive. Written retrospectively; the date above marks the original release or development milestone (UTC)._

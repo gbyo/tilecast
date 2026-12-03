@@ -794,6 +794,16 @@
         "images": "Downloads pictures from the provider and keeps them privately for this plugin.",
         "personal_one": "{{field}} is personal data, deleted {{count}} day after it last changes",
         "personal_other": "{{field}} is personal data, deleted {{count}} days after it last changes"
+      },
+      "pagination": "Feed record pages",
+      "pageStatus": "{{from}}–{{to}} of {{total}}",
+      "booleanUnset": "Not set",
+      "booleanTrue": "Yes",
+      "booleanFalse": "No",
+      "invalid": {
+        "integer": "Enter a whole number.",
+        "number": "Enter a number.",
+        "boolean": "Choose yes or no."
       }
     },
     "status": {

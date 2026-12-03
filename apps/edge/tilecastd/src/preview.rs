@@ -40,7 +40,19 @@ impl player_core::PreviewHost for DaemonContext {
         max_height: u32,
         max_bytes: u32,
     ) -> Result<player_core::CapturedFrame, player_core::CaptureError> {
-        self.capture.capture_frame(self, max_width, max_height, max_bytes).await
+        let result = self.capture.capture_frame(self, max_width, max_height, max_bytes).await;
+        // The capture broker has already checked that the presentation is
+        // not protected. Preserve that check, and diagnose startup failure
+        // independently of IPC when the renderer was not ready.
+        if matches!(result, Err(player_core::CaptureError::RendererNotReady)) {
+            let status = self.presentation.lock().await.status();
+            return match crate::renderer_startup::failure(&status).await {
+                Some("drm_display_unavailable") => Err(player_core::CaptureError::DrmDisplayUnavailable),
+                Some("renderer_startup_failed") => Err(player_core::CaptureError::RendererStartupFailed),
+                _ => result,
+            };
+        }
+        result
     }
     fn preview_health(&self) -> &std::sync::Mutex<player_core::PreviewHealth> {
         &self.preview_health

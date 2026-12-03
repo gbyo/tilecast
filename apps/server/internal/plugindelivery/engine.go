@@ -63,6 +63,9 @@ type Engine struct {
 	clock       Clock
 	logger      *slog.Logger
 	callTimeout time.Duration
+	// running counts every callback this engine started, so Run returns
+	// only after the last one has settled or released its claim.
+	running sync.WaitGroup
 }
 
 // Option configures an Engine.
@@ -125,8 +128,10 @@ func (e *Engine) dispatch(ctx context.Context, wait bool) (int, error) {
 		}
 		for _, item := range claims {
 			wg.Add(1)
+			e.running.Add(1)
 			started++
 			go func(item claimed) {
+				defer e.running.Done()
 				defer wg.Done()
 				e.execute(ctx, target, item)
 			}(item)
@@ -324,10 +329,13 @@ func recordFailure(ctx context.Context, tx pgx.Tx, pluginID, kind, code string, 
 
 // Run delivers until ctx ends: every tick it starts the items that can run.
 // allowed, when not nil, pauses delivery, for example while a restore
-// holds background work.
+// holds background work. It returns only after every callback it started
+// has ended and settled or released its claim, so a shutdown that waits for
+// Run never closes the database under a callback.
 func (e *Engine) Run(ctx context.Context, tick, sweep time.Duration, allowed func() bool) {
 	ticker := time.NewTicker(tick)
 	sweeper := time.NewTicker(sweep)
+	defer e.running.Wait()
 	defer ticker.Stop()
 	defer sweeper.Stop()
 	e.pass(ctx, allowed, true)

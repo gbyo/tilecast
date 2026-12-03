@@ -273,7 +273,10 @@ func writeKeyFile(path string, ring *KeyRing, exclusive bool) error {
 		if err != nil {
 			return err
 		}
-		return finishFile(file, data, path, false)
+		if err := finishFile(file, data, path, false); err != nil {
+			return err
+		}
+		return syncDirectory(filepath.Dir(path))
 	}
 	temporary := path + "." + uuid.NewString() + ".tmp"
 	file, err := os.OpenFile(temporary, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
@@ -303,14 +306,20 @@ func finishFile(file *os.File, data []byte, path string, removeOnFailure bool) e
 	return nil
 }
 
+// syncDirectory flushes the directory entry of a new or renamed key file. A
+// caller must not wrap a DEK with a key until this succeeds: after a crash
+// the directory could still name the previous file.
 func syncDirectory(path string) error {
 	directory, err := os.Open(path)
 	if err != nil {
-		return nil
+		return fmt.Errorf("open the secrets key directory: %w", err)
 	}
-	defer directory.Close()
-	_ = directory.Sync()
-	return nil
+	syncErr := directory.Sync()
+	closeErr := directory.Close()
+	if syncErr != nil {
+		return fmt.Errorf("flush the secrets key directory: %w", syncErr)
+	}
+	return closeErr
 }
 
 // addKEK adds a new current KEK and writes the file. The previous KEKs stay:

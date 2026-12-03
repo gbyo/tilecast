@@ -20,25 +20,42 @@ contract. The decision record is
       "instanceKind": "menu",
       "expectedRefreshSeconds": 900,
       "fields": [
-        { "key": "name", "label": "Name", "control": "text", "maxLength": 120, "override": "local_until_changed" },
+        {
+          "key": "name",
+          "label": "Name",
+          "control": "text",
+          "maxLength": 120,
+          "override": "local_until_changed"
+        },
         { "key": "price", "label": "Price", "control": "number", "minimum": 0 },
-        { "key": "photo", "label": "Photo", "control": "url", "image": { "connection": "images" } },
-        { "key": "contact", "label": "Contact", "control": "text", "maxLength": 80, "personal": { "retentionDays": 30 } }
+        {
+          "key": "photo",
+          "label": "Photo",
+          "control": "url",
+          "image": { "connection": "images" }
+        },
+        {
+          "key": "contact",
+          "label": "Contact",
+          "control": "text",
+          "maxLength": 80,
+          "personal": { "retentionDays": 30 }
+        }
       ]
     }
   ]
 }
 ```
 
-| Member                   | Rule                                                                                       |
-| ------------------------ | ------------------------------------------------------------------------------------------ |
-| `id`                     | `^[a-z][a-z0-9_]{0,39}$`. Unique in the plugin. It never changes.                          |
-| `version`                | 1 or more. A schema change is a new version: `<feed id>@<version>`.                        |
-| `title`, `description`   | Display text. At most 80 and 280 characters.                                              |
-| `dataset`                | `organization` (one dataset) or `instance` (one dataset for each instance).                |
-| `instanceKind`           | Required for `instance`. A declared instance kind.                                         |
-| `expectedRefreshSeconds` | 60 to 604,800. How often the plugin publishes.                                             |
-| `fields`                 | 1 to 16 fields.                                                                            |
+| Member                   | Rule                                                                        |
+| ------------------------ | --------------------------------------------------------------------------- |
+| `id`                     | `^[a-z][a-z0-9_]{0,39}$`. Unique in the plugin. It never changes.           |
+| `version`                | 1 or more. A schema change is a new version: `<feed id>@<version>`.         |
+| `title`, `description`   | Display text. At most 80 and 280 characters.                                |
+| `dataset`                | `organization` (one dataset) or `instance` (one dataset for each instance). |
+| `instanceKind`           | Required for `instance`. A declared instance kind.                          |
+| `expectedRefreshSeconds` | 60 to 604,800. How often the plugin publishes.                              |
+| `fields`                 | 1 to 16 fields.                                                             |
 
 A field is a [configuration schema](config-schema.md) field with the
 `plugin` profile and these limits and additions:
@@ -67,13 +84,13 @@ value.
 
 `feeds.publish@1` is a bundled-only service with two operations.
 
-| Operation                   | Input                                                                      | Answer                                             |
-| --------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------- |
-| `feeds.publish@1/publish`   | `feed`, `instance`, `replaces`, `records`, `validUntil`, `connections`     | `dataset`, `revision`, `records`, `imagesQueued`   |
-| `feeds.publish@1/revision`  | `feed`, `instance`                                                         | `revision`                                         |
+| Operation                  | Input                                                                  | Answer                                           |
+| -------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------ |
+| `feeds.publish@1/publish`  | `feed`, `instance`, `replaces`, `records`, `validUntil`, `connections` | `dataset`, `revision`, `records`, `imagesQueued` |
+| `feeds.publish@1/revision` | `feed`, `instance`                                                     | `revision`                                       |
 
 - A publication replaces the complete record set of one dataset. `records:
-  []` empties it. A missing `records` member is refused.
+[]` empties it. A missing `records` member is refused.
 - `replaces` is the revision that the publication replaces: 0 before the
   first one. A publication against another revision answers
   `revision_conflict` and changes nothing. Two concurrent publications against
@@ -129,10 +146,10 @@ An operator edits a record field on the plugin's feed page in Studio. The
 host stores the upstream values and the overrides in separate rows and never
 rewrites an upstream value.
 
-| Policy                | Rule                                                                                                   |
-| --------------------- | ------------------------------------------------------------------------------------------------------ |
-| `upstream`            | No override. The publication always wins.                                                              |
-| `local`               | The override always wins, through later publications.                                                 |
+| Policy                | Rule                                                                                                                          |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `upstream`            | No override. The publication always wins.                                                                                     |
+| `local`               | The override always wins, through later publications.                                                                         |
 | `local_until_changed` | The override wins while the upstream value stays the same. The host removes it when a publication changes the upstream value. |
 
 - `local_until_changed` compares the old upstream value with the new
@@ -226,15 +243,15 @@ fields come in later phases.
 
 ## Threat model
 
-| Threat                                                   | Control                                                                         |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| A publication overwrites a concurrent one                | The publication names the revision it replaces, under the dataset row lock.     |
-| A publication exceeds Player bounds                      | 16 fields, 2,000 records, 80-character IDs, 512 KiB canonical JSON.             |
-| A plugin writes another plugin's dataset                 | The host binds the plugin; datasets are keyed by plugin, feed, and instance.    |
-| An operator edit is lost or kept wrongly                 | Separate override rows; the policies compare upstream with upstream.            |
-| A remote image reaches a local address or plain HTTP     | The outbound engine with HTTPS forced.                                          |
-| An image bomb exhausts memory                            | A bounded read, a header-only size check, then inspection.                      |
-| A slow import attaches to newer data                     | Revision, record, and URL checks under the dataset lock.                        |
-| A withdrawn image stays available                        | Grants only for current references; discard after 24 hours.                    |
-| Images leak across plugins                               | Deduplication by plugin and SHA-256.                                            |
-| Personal values reach the audit log                      | Audit events name fields, never values.                                         |
+| Threat                                               | Control                                                                      |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------- |
+| A publication overwrites a concurrent one            | The publication names the revision it replaces, under the dataset row lock.  |
+| A publication exceeds Player bounds                  | 16 fields, 2,000 records, 80-character IDs, 512 KiB canonical JSON.          |
+| A plugin writes another plugin's dataset             | The host binds the plugin; datasets are keyed by plugin, feed, and instance. |
+| An operator edit is lost or kept wrongly             | Separate override rows; the policies compare upstream with upstream.         |
+| A remote image reaches a local address or plain HTTP | The outbound engine with HTTPS forced.                                       |
+| An image bomb exhausts memory                        | A bounded read, a header-only size check, then inspection.                   |
+| A slow import attaches to newer data                 | Revision, record, and URL checks under the dataset lock.                     |
+| A withdrawn image stays available                    | Grants only for current references; discard after 24 hours.                  |
+| Images leak across plugins                           | Deduplication by plugin and SHA-256.                                         |
+| Personal values reach the audit log                  | Audit events name fields, never values.                                      |

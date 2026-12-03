@@ -794,6 +794,16 @@
         "images": "Downloads pictures from the provider and keeps them privately for this plugin.",
         "personal_one": "{{field}} is personal data, deleted {{count}} days after it last changes",
         "personal_other": "{{field}} is personal data, deleted {{count}} days after it last changes"
+      },
+      "pagination": "फ़ीड रिकॉर्ड पेज",
+      "pageStatus": "{{total}} में से {{from}}–{{to}}",
+      "booleanUnset": "सेट नहीं",
+      "booleanTrue": "हाँ",
+      "booleanFalse": "नहीं",
+      "invalid": {
+        "integer": "पूर्ण संख्या दर्ज करें।",
+        "number": "संख्या दर्ज करें।",
+        "boolean": "हाँ या नहीं चुनें।"
       }
     },
     "status": {
@@ -899,7 +909,7 @@
       "endpoint": "Endpoint address",
       "copy": "{{label}} कॉपी करें",
       "copied": "नकल की गई",
-      "copyFailed": "Could not copy. Select the text and copy it.",
+      "copyFailed": "कॉपी नहीं हो सका। टेक्स्ट चुनकर उसे कॉपी करें।",
       "verification": "सत्यापन",
       "acknowledgement": "Answer",
       "ackStatus": "HTTP {{status}} after the request is stored",

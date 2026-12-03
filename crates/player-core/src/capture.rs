@@ -18,6 +18,10 @@ pub enum CaptureError {
     ProtectedState,
     #[error("renderer_not_ready")]
     RendererNotReady,
+    #[error("renderer_startup_failed")]
+    RendererStartupFailed,
+    #[error("drm_display_unavailable")]
+    DrmDisplayUnavailable,
     #[error("renderer_timeout")]
     RendererTimeout,
     #[error("renderer_disconnected")]
@@ -36,6 +40,8 @@ impl CaptureError {
             Self::NothingShown => "nothing_shown",
             Self::ProtectedState => "protected_state",
             Self::RendererNotReady => "renderer_not_ready",
+            Self::RendererStartupFailed => "renderer_startup_failed",
+            Self::DrmDisplayUnavailable => "drm_display_unavailable",
             Self::RendererTimeout => "renderer_timeout",
             Self::RendererDisconnected => "renderer_disconnected",
             Self::RendererUnavailable => "renderer_unavailable",
