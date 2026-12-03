@@ -298,7 +298,10 @@ func TestPackageInstallOnSystemdHost(t *testing.T) {
 	step("host repair remains available without the Server socket", func(t *testing.T) {
 		host.t = t
 		host.must("systemctl stop tilecast-supervisor.service")
-		defer host.must("systemctl unmask tilecast-supervisor-server.socket && systemctl start tilecast-supervisor-server.socket && systemctl restart tilecast-supervisor.service")
+		// systemd refuses to start a socket while its activated service is
+		// running. Stop the service and management socket before restoring
+		// both listeners in one activation transaction.
+		defer host.must("systemctl stop tilecast-supervisor.service tilecast-supervisor.socket && systemctl unmask tilecast-supervisor-server.socket && systemctl start tilecast-supervisor.socket tilecast-supervisor-server.socket tilecast-supervisor.service")
 		host.must("systemctl mask --now tilecast-supervisor-server.socket")
 		host.must("systemctl start tilecast-supervisor.socket")
 		host.must("tilecast-admin status --json | jq -e '.deployment != null'")
