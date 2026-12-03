@@ -3,6 +3,7 @@ title: "Tilecast Player on Android"
 description: "The first Android releases, native Layouts, and proof of play."
 publishedAt: 2026-07-16T04:22:51Z
 historical: true
+category: project-update
 ---
 
 _From the project archive. Written retrospectively; the date above marks the original release or development milestone (UTC)._
