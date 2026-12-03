@@ -13,6 +13,7 @@ import (
 	"image/png"
 	"net/http"
 	"net/netip"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -21,9 +22,11 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tilecast/tilecast/apps/server/internal/contenthealth"
 	"github.com/tilecast/tilecast/apps/server/internal/coreevents"
 	"github.com/tilecast/tilecast/apps/server/internal/durable"
+	"github.com/tilecast/tilecast/apps/server/internal/extensions/kvstore"
 	"github.com/tilecast/tilecast/apps/server/internal/media"
 	"github.com/tilecast/tilecast/apps/server/internal/outbound"
 	"github.com/tilecast/tilecast/apps/server/internal/outbound/outboundtest"
@@ -972,6 +975,64 @@ func TestConcurrentFeedImageImportsShareOneAsset(t *testing.T) {
 		_ = e.pool.QueryRow(e.ctx, `SELECT count(*) FROM plugin_feed_blobs WHERE plugin_id=$1`, samplefeeds.ID).Scan(&blobs)
 		if assets != 1 || blobs != 1 {
 			t.Fatalf("concurrent imports stored %d assets and %d blob rows", assets, blobs)
+		}
+	})
+}
+
+// Each import holds one transaction and the plugin's lock. With a pool that
+// is smaller than the number of importers, an import that needs a second
+// connection while it holds the lock can never get one: the others hold
+// every connection and wait for the lock. The pool size follows the CPU
+// count, so a CI runner with four CPUs found what a larger machine does not.
+func TestFeedImageImportsNeedOnlyOneConnectionEach(t *testing.T) {
+	withFeeds(t, func(e feedEnvironment) {
+		config, err := pgxpool.ParseConfig(os.Getenv("TEST_DATABASE_URL"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		config.MaxConns = 3
+		small, err := pgxpool.NewWithConfig(e.ctx, config)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer small.Close()
+		storage, err := media.NewLocalStorage(t.TempDir())
+		if err != nil {
+			t.Fatal(err)
+		}
+		service := NewService(small, nil, WithPlugins(samplefeeds.New()), WithAttachments(media.NewService(small, storage, media.Config{})))
+		ctx, cancel := context.WithTimeout(e.ctx, 30*time.Second)
+		defer cancel()
+		// Hold the plugin's lock while the importers queue, so every
+		// connection of the pool is held by an importer that waits for it.
+		hold, err := small.Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := kvstore.Lock(ctx, hold, feedImageLockName(samplefeeds.ID)); err != nil {
+			t.Fatal(err)
+		}
+		data := pngBytes(t, 22)
+		const workers = 8
+		ids := make([]uuid.UUID, workers)
+		codes := make([]string, workers)
+		var wg sync.WaitGroup
+		for i := range workers {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				ids[i], codes[i], _ = service.storeFeedImage(ctx, samplefeeds.ID, data)
+			}()
+		}
+		time.Sleep(500 * time.Millisecond)
+		if err := hold.Commit(ctx); err != nil {
+			t.Fatal(err)
+		}
+		wg.Wait()
+		for i := range workers {
+			if codes[i] != "" || ids[i] != ids[0] {
+				t.Fatalf("worker %d stored %s %q, want %s", i, ids[i], codes[i], ids[0])
+			}
 		}
 	})
 }

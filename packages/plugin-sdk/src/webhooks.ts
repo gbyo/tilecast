@@ -157,7 +157,7 @@ function scanPatternClass(
   let members = 0;
   let prevLiteral = false;
   for (; i < body.length; i++) {
-    const c = body[i];
+    const c = body.charAt(i);
     if (c === "]") {
       return members === 0
         ? { problem: "has an empty bracket class" }
@@ -184,7 +184,7 @@ function scanPatternClass(
           problem:
             "uses an unescaped - in a bracket class; write \\- for a hyphen",
         };
-      if (body[i - 1] > next)
+      if (body.charAt(i - 1) > next)
         return { problem: "has a reversed range in a bracket class" };
       i++;
       prevLiteral = false;
@@ -227,7 +227,7 @@ function patternSubsetProblem(pattern: string): string | undefined {
   let depth = 0;
   let atom = false;
   for (let i = 0; i < body.length; i++) {
-    const c = body[i];
+    const c = body.charAt(i);
     if (c === "\\") {
       i++;
       if (!patternEscape(body[i], false))

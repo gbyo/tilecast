@@ -47,22 +47,77 @@ type PluginAssetInput struct {
 // bytes, a sniffed image type, generated storage paths, the private origin,
 // the owning plugin, and the normal inspection job.
 func (s *Service) IngestPluginAsset(ctx context.Context, input PluginAssetInput) (Asset, error) {
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return Asset{}, err
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	assetID, finalKey, err := s.ingestPluginAssetRows(ctx, tx, input)
+	if err != nil {
+		return Asset{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		// A commit error is ambiguous: the server may have committed before
+		// the connection failed. Delete the blob only once the asset row is
+		// known to be absent; a committed asset keeps its only original.
+		var committed bool
+		if checkErr := s.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM assets WHERE id=$1)`, assetID).Scan(&committed); checkErr != nil {
+			return Asset{}, err
+		}
+		if !committed {
+			_ = s.storage.Delete(finalKey)
+			return Asset{}, err
+		}
+	}
+	// Internal read: this is the one place that legitimately returns a private plugin asset.
+	return s.getAsset(ctx, assetID, true)
+}
+
+// StoredPluginAsset is a private plugin asset written in the caller's
+// transaction. Discard deletes its blob, and the caller calls it when the
+// transaction does not commit.
+type StoredPluginAsset struct {
+	ID         uuid.UUID
+	StorageKey string
+}
+
+// IngestPluginAssetTx is IngestPluginAsset inside the caller's transaction,
+// so the caller can hold its own locks and rows without a second pooled
+// connection. The caller commits, and deletes the blob with
+// DiscardPluginAssetBlob when the commit does not happen.
+func (s *Service) IngestPluginAssetTx(ctx context.Context, tx pgx.Tx, input PluginAssetInput) (StoredPluginAsset, error) {
+	assetID, finalKey, err := s.ingestPluginAssetRows(ctx, tx, input)
+	if err != nil {
+		return StoredPluginAsset{}, err
+	}
+	return StoredPluginAsset{ID: assetID, StorageKey: finalKey}, nil
+}
+
+// DiscardPluginAssetBlob deletes the blob of an asset whose transaction did
+// not commit.
+func (s *Service) DiscardPluginAssetBlob(stored StoredPluginAsset) {
+	_ = s.storage.Delete(stored.StorageKey)
+}
+
+// ingestPluginAssetRows validates the bytes, writes the blob, and inserts the
+// asset rows in tx. On an error it removes the blob it wrote.
+func (s *Service) ingestPluginAssetRows(ctx context.Context, tx pgx.Tx, input PluginAssetInput) (uuid.UUID, string, error) {
 	pluginID, filename, declaredMIME, data := input.PluginID, input.Filename, input.DeclaredMIME, input.Data
 	if s.storage == nil {
-		return Asset{}, errors.New("media storage is not configured")
+		return uuid.Nil, "", errors.New("media storage is not configured")
 	}
 	if strings.TrimSpace(pluginID) == "" || input.AuditAction == "" {
-		return Asset{}, errors.New("private plugin assets need an owning plugin and an audit action")
+		return uuid.Nil, "", errors.New("private plugin assets need an owning plugin and an audit action")
 	}
 	if len(data) == 0 {
-		return Asset{}, errors.New("attachment is empty")
+		return uuid.Nil, "", errors.New("attachment is empty")
 	}
 	maxBytes := s.cfg.MaxUploadBytes
 	if maxBytes <= 0 {
 		maxBytes = defaultPrivateAssetMaxBytes
 	}
 	if int64(len(data)) > maxBytes {
-		return Asset{}, ErrUploadTooLarge
+		return uuid.Nil, "", ErrUploadTooLarge
 	}
 	header := data
 	if len(header) > 512 {
@@ -70,19 +125,23 @@ func (s *Service) IngestPluginAsset(ctx context.Context, input PluginAssetInput)
 	}
 	detected, err := DetectType(header)
 	if err != nil {
-		return Asset{}, err
+		return uuid.Nil, "", err
 	}
 	if detected.AssetType != "image" {
-		return Asset{}, errors.New("private plugin assets must be images")
+		return uuid.Nil, "", errors.New("private plugin assets must be images")
 	}
 	var organizationID uuid.UUID
-	if err := s.db.QueryRow(ctx, `SELECT id FROM organization_settings WHERE singleton=TRUE`).Scan(&organizationID); err != nil {
-		return Asset{}, err
+	if err := tx.QueryRow(ctx, `SELECT id FROM organization_settings WHERE singleton=TRUE`).Scan(&organizationID); err != nil {
+		return uuid.Nil, "", err
 	}
 	assetID, variantID := uuid.New(), uuid.New()
 	finalKey := OriginalKey(assetID, detected.Extension)
 	if err := s.storage.WriteAtomic(finalKey, func(w io.Writer) error { _, writeErr := w.Write(data); return writeErr }); err != nil {
-		return Asset{}, err
+		return uuid.Nil, "", err
+	}
+	cleanup := func(cause error) (uuid.UUID, string, error) {
+		_ = s.storage.Delete(finalKey)
+		return uuid.Nil, "", cause
 	}
 	sum := sha256.Sum256(data)
 	name := strings.TrimSuffix(filename, filepath.Ext(filename))
@@ -93,16 +152,6 @@ func (s *Service) IngestPluginAsset(ctx context.Context, input PluginAssetInput)
 		name = name[:180]
 	}
 	now := time.Now().UTC()
-	tx, err := s.db.Begin(ctx)
-	if err != nil {
-		_ = s.storage.Delete(finalKey)
-		return Asset{}, err
-	}
-	defer tx.Rollback(ctx) //nolint:errcheck
-	cleanup := func(cause error) (Asset, error) {
-		_ = s.storage.Delete(finalKey)
-		return Asset{}, cause
-	}
 	if _, err := tx.Exec(ctx, `INSERT INTO assets (id,organization_id,name,type,original_filename,declared_mime_type,detected_mime_type,sha256,original_size,processing_status,origin,owning_plugin,created_by,created_at,updated_at)
 		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'queued','form_attachment',$10,$11,$12,$12)`,
 		assetID, organizationID, name, detected.AssetType, filename, declaredMIME, detected.MIMEType, sum[:], int64(len(data)), pluginID, input.UserID, now); err != nil {
@@ -119,20 +168,7 @@ func (s *Service) IngestPluginAsset(ctx context.Context, input PluginAssetInput)
 		VALUES ($1,$2,$5,'asset',$3,jsonb_build_object('filename',$4::text,'pluginId',$6::text))`, uuid.New(), input.UserID, assetID.String(), filename, input.AuditAction, pluginID); err != nil {
 		return cleanup(err)
 	}
-	if err := tx.Commit(ctx); err != nil {
-		// A commit error is ambiguous: the server may have committed before
-		// the connection failed. Delete the blob only once the asset row is
-		// known to be absent; a committed asset keeps its only original.
-		var committed bool
-		if checkErr := s.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM assets WHERE id=$1)`, assetID).Scan(&committed); checkErr != nil {
-			return Asset{}, err
-		}
-		if !committed {
-			return cleanup(err)
-		}
-	}
-	// Internal read: this is the one place that legitimately returns a private plugin asset.
-	return s.getAsset(ctx, assetID, true)
+	return assetID, finalKey, nil
 }
 
 // PrivateAssetDelivery returns a servable file for one owning plugin's
