@@ -166,7 +166,9 @@ A version 3 plugin describes what it stores, and Tilecast stores it. You write n
   "api": { "basePaths": ["/plugins/room-sign"] },
   "studio": { "route": "/plugins/room-sign" },
   "settings": {
-    "organization": [{ "key": "apiToken", "label": "API token", "control": "secret" }]
+    "organization": [
+      { "key": "apiToken", "label": "API token", "control": "secret" }
+    ]
   },
   "instances": [
     {
@@ -177,7 +179,14 @@ A version 3 plugin describes what it stores, and Tilecast stores it. You write n
       "targeting": "screens",
       "schedule": "none",
       "priority": { "minimum": -10, "maximum": 10, "default": 0 },
-      "fields": [{ "key": "title", "label": "Title", "control": "text", "required": true }]
+      "fields": [
+        {
+          "key": "title",
+          "label": "Title",
+          "control": "text",
+          "required": true
+        }
+      ]
     }
   ]
 }

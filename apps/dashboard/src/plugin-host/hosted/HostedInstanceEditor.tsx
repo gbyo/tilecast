@@ -228,13 +228,13 @@ function HostedInstanceForm({
                 type="button"
                 size="sm"
                 className="mt-3"
-                  onClick={() => {
-                    void reload().then((next) => {
-                      if (next) {
-                        resetDraft(next);
-                        save.reset();
-                      }
-                    });
+                onClick={() => {
+                  void reload().then((next) => {
+                    if (next) {
+                      resetDraft(next);
+                      save.reset();
+                    }
+                  });
                 }}
               >
                 {t("hosted.conflictReload")}

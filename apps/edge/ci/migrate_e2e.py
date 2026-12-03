@@ -414,6 +414,7 @@ def setup_server_and_legacy(public, reuse_server=False):
         "TILECAST_MDNS_ENABLED": "false", "TILECAST_MEDIA_ROOT": os.path.join(WORK, "server-media"),
         "TILECAST_UPDATE_ROOT": os.path.join(WORK, "server-updates"),
         "TILECAST_BACKUP_ROOT": os.path.join(WORK, "server-backups"),
+        "TILECAST_SECRETS_KEY_FILE": os.path.join(WORK, "server-secrets", "kek.json"),
         "TILECAST_FFMPEG_PATH": shutil.which("ffmpeg"), "TILECAST_FFPROBE_PATH": shutil.which("ffprobe"),
         # The server trusts the same throwaway key for Player releases
         # (update_e2e.py uploads Edge releases signed with it).

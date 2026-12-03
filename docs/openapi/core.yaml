@@ -13969,7 +13969,14 @@ components:
     PluginSecretStatus:
       type: object
       required:
-        [currentKekId, kekIds, exportAcknowledged, secrets, pendingMigration, unreadable]
+        [
+          currentKekId,
+          kekIds,
+          exportAcknowledged,
+          secrets,
+          pendingMigration,
+          unreadable,
+        ]
       properties:
         currentKekId: { type: string }
         kekIds: { type: array, items: { type: string } }

@@ -51,7 +51,11 @@ function countdown() {
   const plugin = discover(repoRoot).plugins.find(
     (item) => item.manifest.id === "countdown_bar",
   )!;
-  return { plugin, fragment: effectiveFragment(plugin)!, automation: effectiveAutomation(plugin)! };
+  return {
+    plugin,
+    fragment: effectiveFragment(plugin)!,
+    automation: effectiveAutomation(plugin)!,
+  };
 }
 
 function fragmentOperationIds(): Set<string> {

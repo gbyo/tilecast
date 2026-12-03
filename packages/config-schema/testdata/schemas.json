@@ -24,7 +24,12 @@
     "valid": true,
     "fields": [
       { "key": "at", "label": "At", "control": "time", "default": "08:30" },
-      { "key": "days", "label": "Days", "control": "weekdays", "default": [1, 2, 3, 4, 5] }
+      {
+        "key": "days",
+        "label": "Days",
+        "control": "weekdays",
+        "default": [1, 2, 3, 4, 5]
+      }
     ]
   },
   {
@@ -37,14 +42,21 @@
     "name": "widget refuses connection",
     "profile": "widget",
     "valid": false,
-    "fields": [{ "key": "service", "label": "Service", "control": "connection" }]
+    "fields": [
+      { "key": "service", "label": "Service", "control": "connection" }
+    ]
   },
   {
     "name": "widget refuses personal",
     "profile": "widget",
     "valid": false,
     "fields": [
-      { "key": "visitor", "label": "Visitor", "control": "text", "personal": { "retentionDays": 30 } }
+      {
+        "key": "visitor",
+        "label": "Visitor",
+        "control": "text",
+        "personal": { "retentionDays": 30 }
+      }
     ]
   },
   {
@@ -52,9 +64,20 @@
     "profile": "plugin",
     "valid": true,
     "fields": [
-      { "key": "token", "label": "Token", "control": "secret", "required": true, "maxLength": 512 },
+      {
+        "key": "token",
+        "label": "Token",
+        "control": "secret",
+        "required": true,
+        "maxLength": 512
+      },
       { "key": "service", "label": "Service", "control": "connection" },
-      { "key": "visitor", "label": "Visitor", "control": "text", "personal": { "retentionDays": 30 } }
+      {
+        "key": "visitor",
+        "label": "Visitor",
+        "control": "text",
+        "personal": { "retentionDays": 30 }
+      }
     ]
   },
   {
@@ -62,26 +85,52 @@
     "profile": "plugin",
     "valid": false,
     "fields": [
-      { "key": "visitor", "label": "Visitor", "control": "text", "personal": { "retentionDays": 3651 } }
+      {
+        "key": "visitor",
+        "label": "Visitor",
+        "control": "text",
+        "personal": { "retentionDays": 3651 }
+      }
     ]
   },
   {
     "name": "plugin personal retention missing",
     "profile": "plugin",
     "valid": false,
-    "fields": [{ "key": "visitor", "label": "Visitor", "control": "text", "personal": {} }]
+    "fields": [
+      {
+        "key": "visitor",
+        "label": "Visitor",
+        "control": "text",
+        "personal": {}
+      }
+    ]
   },
   {
     "name": "plugin secret default",
     "profile": "plugin",
     "valid": false,
-    "fields": [{ "key": "token", "label": "Token", "control": "secret", "default": "abc" }]
+    "fields": [
+      {
+        "key": "token",
+        "label": "Token",
+        "control": "secret",
+        "default": "abc"
+      }
+    ]
   },
   {
     "name": "plugin secret too large",
     "profile": "plugin",
     "valid": false,
-    "fields": [{ "key": "token", "label": "Token", "control": "secret", "maxLength": 4097 }]
+    "fields": [
+      {
+        "key": "token",
+        "label": "Token",
+        "control": "secret",
+        "maxLength": 4097
+      }
+    ]
   },
   {
     "name": "plugin secret in repeating group",
@@ -93,7 +142,9 @@
         "label": "Rows",
         "control": "repeating_group",
         "maximumItems": 4,
-        "itemFields": [{ "key": "token", "label": "Token", "control": "secret" }]
+        "itemFields": [
+          { "key": "token", "label": "Token", "control": "secret" }
+        ]
       }
     ]
   },
@@ -123,20 +174,42 @@
     "profile": "widget",
     "valid": false,
     "fields": [
-      { "key": "a", "label": "A", "control": "select", "default": "c", "options": [{ "value": "b", "label": "B" }] }
+      {
+        "key": "a",
+        "label": "A",
+        "control": "select",
+        "default": "c",
+        "options": [{ "value": "b", "label": "B" }]
+      }
     ]
   },
   {
     "name": "minimum above maximum",
     "profile": "widget",
     "valid": false,
-    "fields": [{ "key": "a", "label": "A", "control": "integer", "minimum": 10, "maximum": 1 }]
+    "fields": [
+      {
+        "key": "a",
+        "label": "A",
+        "control": "integer",
+        "minimum": 10,
+        "maximum": 1
+      }
+    ]
   },
   {
     "name": "required empty default",
     "profile": "widget",
     "valid": false,
-    "fields": [{ "key": "a", "label": "A", "control": "text", "required": true, "default": " " }]
+    "fields": [
+      {
+        "key": "a",
+        "label": "A",
+        "control": "text",
+        "required": true,
+        "default": " "
+      }
+    ]
   },
   {
     "name": "string list without bound",
@@ -148,7 +221,14 @@
     "name": "repeating group without items",
     "profile": "widget",
     "valid": false,
-    "fields": [{ "key": "a", "label": "A", "control": "repeating_group", "maximumItems": 3 }]
+    "fields": [
+      {
+        "key": "a",
+        "label": "A",
+        "control": "repeating_group",
+        "maximumItems": 3
+      }
+    ]
   },
   {
     "name": "media derived key conflict",
@@ -175,7 +255,9 @@
     "name": "font with default",
     "profile": "widget",
     "valid": false,
-    "fields": [{ "key": "f", "label": "F", "control": "font", "default": "Inter" }]
+    "fields": [
+      { "key": "f", "label": "F", "control": "font", "default": "Inter" }
+    ]
   },
   {
     "name": "font in repeating group",
@@ -195,7 +277,14 @@
     "name": "data source field names unknown source",
     "profile": "widget",
     "valid": false,
-    "fields": [{ "key": "column", "label": "Column", "control": "data_source_field", "dataSourceKey": "source" }]
+    "fields": [
+      {
+        "key": "column",
+        "label": "Column",
+        "control": "data_source_field",
+        "dataSourceKey": "source"
+      }
+    ]
   },
   {
     "name": "nested field names root source",
@@ -209,7 +298,12 @@
         "control": "repeating_group",
         "maximumItems": 5,
         "itemFields": [
-          { "key": "column", "label": "Column", "control": "data_source_field", "dataSourceKey": "source" }
+          {
+            "key": "column",
+            "label": "Column",
+            "control": "data_source_field",
+            "dataSourceKey": "source"
+          }
         ]
       }
     ]
@@ -218,12 +312,21 @@
     "name": "time default malformed",
     "profile": "plugin",
     "valid": false,
-    "fields": [{ "key": "at", "label": "At", "control": "time", "default": "8:30pm" }]
+    "fields": [
+      { "key": "at", "label": "At", "control": "time", "default": "8:30pm" }
+    ]
   },
   {
     "name": "weekdays default repeats a day",
     "profile": "plugin",
     "valid": false,
-    "fields": [{ "key": "days", "label": "Days", "control": "weekdays", "default": [1, 1] }]
+    "fields": [
+      {
+        "key": "days",
+        "label": "Days",
+        "control": "weekdays",
+        "default": [1, 1]
+      }
+    ]
   }
 ]
