@@ -47,7 +47,8 @@ const Lab = (() => {
     marker("settled", { color });
     const pixel = document.createElement("div");
     const size = 1 / (window.devicePixelRatio || 1);
-    pixel.style.cssText = "position:fixed;top:0;left:0;z-index:2147483647;pointer-events:none;";
+    pixel.style.cssText =
+      "position:fixed;top:0;left:0;z-index:2147483647;pointer-events:none;";
     pixel.style.width = pixel.style.height = `${size}px`;
     document.body.appendChild(pixel);
     for (let i = 0; i < 6; i++) {

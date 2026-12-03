@@ -167,14 +167,14 @@ a `blob:` URL, so the lab does not change the GStreamer protocol allowlist.
 
 Exit status and `result`:
 
-| Exit | `result`                                     | Meaning                                                                                 |
-| ---- | -------------------------------------------- | --------------------------------------------------------------------------------------- |
-| 0    | `pass`                                       | inspected frames were judged and no anomaly was found                                   |
-| 0    | `pacing_only`                                | `--inspect=off`: pacing only, no pixel result                                           |
-| 3    | `anomalies`                                  | at least one impossible frame                                                           |
-| 4    | `scene_error`, `scene_not_found`, and others | setup or scene failure; also when `summary.json` cannot be written                      |
-| 5    | `timeout`                                    | the run did not end in `--timeout` seconds                                              |
-| 6    | `incomplete_inspection`                      | no anomaly, but a required frame or settled check was not judged |
+| Exit | `result`                                     | Meaning                                                            |
+| ---- | -------------------------------------------- | ------------------------------------------------------------------ |
+| 0    | `pass`                                       | inspected frames were judged and no anomaly was found              |
+| 0    | `pacing_only`                                | `--inspect=off`: pacing only, no pixel result                      |
+| 3    | `anomalies`                                  | at least one impossible frame                                      |
+| 4    | `scene_error`, `scene_not_found`, and others | setup or scene failure; also when `summary.json` cannot be written |
+| 5    | `timeout`                                    | the run did not end in `--timeout` seconds                         |
+| 6    | `incomplete_inspection`                      | no anomaly, but a required frame or settled check was not judged   |
 
 A clean result needs frames that were read and judged. Each `settled` marker
 also needs at least one judged frame after the two grace frames. The scenes
