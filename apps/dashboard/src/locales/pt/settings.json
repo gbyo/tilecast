@@ -1325,6 +1325,18 @@
   },
   "updates": {
     "overview": {
+      "selectedTitle": "Revisar atualizações selecionadas",
+      "reviewScreen": "Revisar atualização da tela",
+      "selectionChanged": "Algumas atualizações selecionadas não estão mais disponíveis. Revise a seleção restante ou limpe-a.",
+      "statusFilter": "Filtro de estado da atualização",
+      "other": "Indisponível ou desconhecido",
+      "selectVisible": "Selecionar atualizações visíveis",
+      "buildHint": "Revise cada compilação separadamente. Alterar os filtros ou a pesquisa limpa a seleção.",
+      "selectScreen": "Selecionar {{name}}",
+      "installedVersion": "Instalada: {{version}}",
+      "recommendedVersion": "Recomendada: {{version}}",
+      "targetVersion": "Destino: {{version}}",
+      "reviewTitle": "Revisar atualização do Player",
       "title": "Visão geral",
       "allPlayers": "Todos os reprodutores",
       "availableBuilds": "Atualizar várias telas",

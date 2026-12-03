@@ -1323,6 +1323,18 @@
   },
   "updates": {
     "overview": {
+      "selectedTitle": "Geselecteerde updates controleren",
+      "reviewScreen": "Schermupdate controleren",
+      "selectionChanged": "Sommige geselecteerde updates zijn niet meer beschikbaar. Controleer de resterende selectie of wis deze.",
+      "statusFilter": "Filter op updatestatus",
+      "other": "Niet beschikbaar of onbekend",
+      "selectVisible": "Zichtbare updates selecteren",
+      "buildHint": "Controleer elke build afzonderlijk. Bij wijziging van filters of zoekopdracht wordt de selectie gewist.",
+      "selectScreen": "{{name}} selecteren",
+      "installedVersion": "Geïnstalleerd: {{version}}",
+      "recommendedVersion": "Aanbevolen: {{version}}",
+      "targetVersion": "Doel: {{version}}",
+      "reviewTitle": "Player-update controleren",
       "title": "Overzicht",
       "allPlayers": "Alle spelers",
       "availableBuilds": "Meerdere schermen bijwerken",

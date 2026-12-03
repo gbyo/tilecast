@@ -1274,6 +1274,18 @@
   },
   "updates": {
     "overview": {
+      "selectedTitle": "নির্বাচিত আপডেট পর্যালোচনা করুন",
+      "reviewScreen": "স্ক্রিন আপডেট পর্যালোচনা করুন",
+      "selectionChanged": "নির্বাচিত কিছু আপডেট আর উপলব্ধ নেই। অবশিষ্ট নির্বাচন পর্যালোচনা করুন বা মুছে দিন।",
+      "statusFilter": "আপডেটের অবস্থা ফিল্টার",
+      "other": "অনুপলব্ধ বা অজানা",
+      "selectVisible": "দৃশ্যমান আপডেট নির্বাচন করুন",
+      "buildHint": "প্রতিটি বিল্ড আলাদাভাবে পর্যালোচনা করুন। ফিল্টার বা অনুসন্ধান বদলালে নির্বাচন মুছে যায়।",
+      "selectScreen": "{{name}} নির্বাচন করুন",
+      "installedVersion": "ইনস্টল করা: {{version}}",
+      "recommendedVersion": "প্রস্তাবিত: {{version}}",
+      "targetVersion": "লক্ষ্য: {{version}}",
+      "reviewTitle": "Player আপডেট পর্যালোচনা করুন",
       "title": "সারসংক্ষেপ",
       "allPlayers": "সব প্লেয়ার",
       "availableBuilds": "একাধিক স্ক্রিন আপডেট করুন",

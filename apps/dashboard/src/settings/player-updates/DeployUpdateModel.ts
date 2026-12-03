@@ -96,6 +96,7 @@ export function useDeployUpdateModel({
   const quick = !!initialScreenIds?.length;
   const [stage, setStage] = useState(quick ? 3 : 1);
   const [releaseId, setReleaseId] = useState(preselected ?? "");
+  const previousReleaseId = useRef(releaseId);
   const [selected, setSelected] = useState<TargetChoice[]>(() =>
     (initialScreenIds ?? []).map((id) => ({
       value: id,
@@ -291,7 +292,10 @@ export function useDeployUpdateModel({
   }
 
   function goBack() {
-    if (stage === 1 || quick) onClose();
+    if (quick && stage === 1) {
+      setReleaseId(previousReleaseId.current);
+      setStage(3);
+    } else if (stage === 1 || quick) onClose();
     else setStage((current) => current - 1);
   }
 
@@ -299,7 +303,10 @@ export function useDeployUpdateModel({
     stage,
     quick,
     preparing,
-    changeVersion: () => setStage(1),
+    changeVersion: () => {
+      previousReleaseId.current = releaseId;
+      setStage(1);
+    },
     stageKey: stageKey(stage),
     releaseId,
     release,

@@ -304,6 +304,11 @@ architecture does not enable the migration command.
 
 Owners and Administrators can also select **Deploy update** to open the advanced three-stage workflow.
 The screen-first path opens the final review directly; it uses the same preflight and rollout controls.
+The status counts filter the screen list. Select screens individually or select
+all visible screens with a recommended artifact that the caller can deploy or
+prepare. Studio groups the selection by release ID. A change to the status,
+family, or search filter clears the selection. A catalog refresh cannot replace
+the selected release ID with a new recommendation.
 
 1. **Release** selects a verified cached artifact (or an Owner selects a signed, uncached GitHub artifact).
    Edge and Windows choices show the family and architecture.

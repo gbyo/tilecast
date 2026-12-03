@@ -1323,6 +1323,18 @@
   },
   "updates": {
     "overview": {
+      "selectedTitle": "चुने गए अपडेट की समीक्षा करें",
+      "reviewScreen": "स्क्रीन अपडेट की समीक्षा करें",
+      "selectionChanged": "कुछ चुने गए अपडेट अब उपलब्ध नहीं हैं। शेष चयन की समीक्षा करें या उसे हटाएँ।",
+      "statusFilter": "अपडेट स्थिति फ़िल्टर",
+      "other": "अनुपलब्ध या अज्ञात",
+      "selectVisible": "दिख रहे अपडेट चुनें",
+      "buildHint": "हर बिल्ड की अलग से समीक्षा करें। फ़िल्टर या खोज बदलने पर चयन हट जाता है।",
+      "selectScreen": "{{name}} चुनें",
+      "installedVersion": "इंस्टॉल किया गया: {{version}}",
+      "recommendedVersion": "अनुशंसित: {{version}}",
+      "targetVersion": "लक्ष्य: {{version}}",
+      "reviewTitle": "Player अपडेट की समीक्षा करें",
       "title": "अवलोकन",
       "allPlayers": "सभी प्लेयर",
       "availableBuilds": "कई स्क्रीन अपडेट करें",

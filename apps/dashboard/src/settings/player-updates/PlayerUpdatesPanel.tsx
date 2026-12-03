@@ -310,6 +310,7 @@ function PlayerUpdatesWorkspace({
             )}
             {releases.data && recommendations.data && screens.data ? (
               <FleetUpdateOverview
+                key={family}
                 screens={familyScreens}
                 releases={releaseItems}
                 recommendations={recommendations.data.items}

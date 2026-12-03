@@ -242,6 +242,119 @@ describe("Player Updates workspace", () => {
     expect(within(dialog).getByText("Library")).toBeInTheDocument();
     expect(within(dialog).queryByText("ARM Hall")).not.toBeInTheDocument();
   });
+  it("filters status, searches the visible fleet and offers a reset when nothing matches", async () => {
+    vi.mocked(api.updateRecommendations).mockResolvedValue({
+      items: [
+        { screenId: "s1", releaseId: "r1", status: "available" },
+        { screenId: "s2", status: "current" },
+        { screenId: "s3", status: "unavailable" },
+      ],
+    });
+    mount("/settings/player/updates");
+    const available = await screen.findByRole("button", {
+      name: /Updates available/,
+    });
+    expect(available).toHaveTextContent("1");
+    await userEvent.click(available);
+    expect(available).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("1 of 3 screens")).toBeInTheDocument();
+    expect(screen.queryByText("Library")).not.toBeInTheDocument();
+    await userEvent.type(
+      screen.getByRole("textbox", { name: "Search screens" }),
+      "Library",
+    );
+    expect(screen.getByText("No matching screens")).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Clear filters" }),
+    );
+    expect(screen.getByText("3 of 3 screens")).toBeInTheDocument();
+    expect(available).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(
+      screen.getByRole("button", { name: /Unavailable or unknown/ }),
+    );
+    expect(screen.getByText("ARM Hall")).toBeInTheDocument();
+    expect(screen.queryByText("Lobby")).not.toBeInTheDocument();
+  });
+  it("reviews only the selected screens for each exact artifact", async () => {
+    mount("/settings/player/updates");
+    await userEvent.click(
+      await screen.findByRole("checkbox", { name: "Select Lobby" }),
+    );
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: "Select ARM Hall" }),
+    );
+    expect(
+      screen.getByRole("checkbox", { name: "Select visible updates" }),
+    ).toHaveAttribute("aria-checked", "mixed");
+    expect(screen.getByText("2 screens selected")).toBeInTheDocument();
+    const build = screen
+      .getAllByRole("button", { name: "Review screen update" })
+      .find((button) => button.closest("li")?.textContent?.includes("x86_64"));
+    expect(build).toBeDefined();
+    await userEvent.click(build!);
+    const dialog = await screen.findByRole("dialog", {
+      name: "Review Player update",
+    });
+    expect(within(dialog).getByText("Lobby")).toBeInTheDocument();
+    expect(within(dialog).queryByText("Library")).not.toBeInTheDocument();
+    expect(within(dialog).queryByText("ARM Hall")).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(api.previewUpdateDeployment).toHaveBeenCalledWith(
+        { releaseId: "r1", screenIds: ["s1"], groupIds: [] },
+        "csrf",
+      ),
+    );
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Choose another version" }),
+    );
+    expect(
+      within(dialog).getByRole("radio", { name: /x86_64/ }),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole("radio", { name: /aarch64/ }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Back" }));
+    expect(within(dialog).getByText("Lobby")).toBeInTheDocument();
+  });
+  it("selects all visible eligible updates without retaining hidden selections", async () => {
+    mount("/settings/player/updates");
+    await userEvent.click(
+      await screen.findByRole("checkbox", { name: "Select visible updates" }),
+    );
+    expect(
+      screen.getByRole("checkbox", { name: "Select Library" }),
+    ).toBeChecked();
+    expect(
+      screen.getByRole("checkbox", { name: "Select ARM Hall" }),
+    ).toBeChecked();
+    const search = screen.getByRole("textbox", { name: "Search screens" });
+    await userEvent.type(search, "Lobby");
+    expect(
+      screen.getByRole("checkbox", { name: "Select Lobby" }),
+    ).not.toBeChecked();
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: "Select visible updates" }),
+    );
+    expect(
+      screen.getByRole("checkbox", { name: "Select Lobby" }),
+    ).toBeChecked();
+    expect(screen.getByText("1 screen selected")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(
+      screen.getByRole("checkbox", { name: "Select Library" }),
+    ).not.toBeChecked();
+  });
+  it("does not offer fleet selection to read-only users", async () => {
+    mount("/settings/player/updates", false);
+    expect(await screen.findByText("Lobby")).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Update Lobby" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Review .*screen update/ }),
+    ).not.toBeInTheDocument();
+  });
   it("uses a compact table for completed deployment history", async () => {
     vi.mocked(api.updateDeployments).mockResolvedValue({
       items: [

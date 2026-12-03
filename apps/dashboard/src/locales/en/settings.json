@@ -1323,6 +1323,18 @@
   },
   "updates": {
     "overview": {
+      "selectedTitle": "Review selected updates",
+      "reviewScreen": "Review screen update",
+      "selectionChanged": "Some selected updates are no longer available. Review the remaining selection or clear it.",
+      "statusFilter": "Update status filter",
+      "other": "Unavailable or unknown",
+      "selectVisible": "Select visible updates",
+      "buildHint": "Review each build separately. Changing filters or search clears your selection.",
+      "selectScreen": "Select {{name}}",
+      "installedVersion": "Installed: {{version}}",
+      "recommendedVersion": "Recommended: {{version}}",
+      "targetVersion": "Target: {{version}}",
+      "reviewTitle": "Review Player update",
       "title": "Overview",
       "allPlayers": "All Players",
       "availableBuilds": "Update multiple screens",

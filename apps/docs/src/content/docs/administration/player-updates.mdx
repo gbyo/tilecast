@@ -11,11 +11,14 @@ import { Steps, TabItem, Tabs } from "@astrojs/starlight/components";
 
 **Overview** opens by default and shows the installed version, recommended
 compatible Stable release, and update status across Player families.
+Select a status count to filter the fleet. Search by screen name and use the
+Player family filter to narrow the results. Each screen shows its connection
+status and installed version next to the recommended version.
 
 <Steps>
 
-1. Find the screen and select **Update**. The recommended version and screen are already selected. You can also open the screen detail from **Screens**, or review multiple screens with the same recommended build.
-2. Review the selected screens and version. Select an installation mode and optional canary, then select **Deploy update**.
+1. Find the screen and select **Update**. The recommended version and screen are already selected. To update several screens, select their checkboxes or **Select visible updates**. Review the selected screens in each build's group. Changing the status, family, or search filter clears your selection.
+2. Review the target version, release size and preparation status, and the installed versions of the selected screens. Select an installation mode and optional canary, then select **Deploy update**. Use **Choose another version** to review a different version for the same Player family and architecture where applicable.
 
 </Steps>
 
