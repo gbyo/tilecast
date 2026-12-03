@@ -320,7 +320,7 @@ func TestNetworkingOnDockerHost(t *testing.T) {
 		prober.setIdentity("https://tunnel.tilecast-it.example.org", supervisor.IdentityResult{Status: 200, Product: "tilecast", InstallationID: installationID})
 		token := fakeConnectorToken(t)
 		job := startChange(t, h, tunnelNetwork, token)
-		pending := waitPhase(t, h, job.ID, supervisor.PhaseAwaitingConfirmation)
+		pending := waitForConfirmation(t, h, job.ID)
 
 		connector := serviceContainer(t, ctx, docker, h.desired.ProjectName, deployment.ServiceTunnel)
 		inspect, err := docker.ContainerInspect(ctx, connector, client.ContainerInspectOptions{})
@@ -508,7 +508,7 @@ func startChange(t *testing.T, h *harness, network deployment.Network, token str
 func changeAndConfirm(t *testing.T, h *harness, network deployment.Network, token, origin string) {
 	t.Helper()
 	job := startChange(t, h, network, token)
-	pending := waitPhase(t, h, job.ID, supervisor.PhaseAwaitingConfirmation)
+	pending := waitForConfirmation(t, h, job.ID)
 	if err := h.supervisor.ConfirmNetwork(pending.ID, origin); err != nil {
 		t.Fatal(err)
 	}
@@ -517,22 +517,32 @@ func changeAndConfirm(t *testing.T, h *harness, network deployment.Network, toke
 	}
 }
 
-func waitPhase(t *testing.T, h *harness, jobID, phase string) supervisor.NetworkTransaction {
+func waitForConfirmation(t *testing.T, h *harness, jobID string) supervisor.NetworkTransaction {
 	t.Helper()
+	// Network probes and caches certificate status. Wait for this job to
+	// verify its routes before reading Network, so the probe sees the new proxy.
 	deadline := time.Now().Add(6 * time.Minute)
 	for time.Now().Before(deadline) {
-		view, err := h.supervisor.Network(h.ctx)
-		if err == nil {
-			if pending := view.Transaction; pending != nil && pending.JobID == jobID && pending.Phase == phase {
+		job, err := h.store.Job(jobID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if job.Finished() {
+			t.Fatalf("the change ended: %s %+v", job.Status, job.Error)
+		}
+		if job.Phase == supervisor.PhaseAwaitingConfirmation {
+			view, err := h.supervisor.Network(h.ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if pending := view.Transaction; pending != nil && pending.JobID == jobID && pending.Phase == job.Phase {
 				return *pending
 			}
-			if result := view.LastResult; result != nil && result.JobID == jobID {
-				t.Fatalf("the change ended: %+v", result)
-			}
+			t.Fatal("the network job is waiting without its pending transaction")
 		}
 		time.Sleep(time.Second)
 	}
-	t.Fatalf("no transaction reached %s", phase)
+	t.Fatalf("network job %s did not reach confirmation", jobID)
 	return supervisor.NetworkTransaction{}
 }
 
