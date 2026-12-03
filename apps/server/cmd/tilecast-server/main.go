@@ -348,6 +348,7 @@ func serve() {
 		Limits:            backup.Limits{MaxFiles: cfg.Backup.MaxArchiveFiles, MaxExpandedBytes: cfg.Backup.MaxArchiveBytes},
 		Build:             version.CurrentBuild(),
 		SecretKEKIDs:      pluginSecrets.AvailableKEKIDs,
+		AfterRestore:      pluginSecrets.ResetCache,
 	}, logger)
 	backupWorker.Start(ctx)
 	defer backupWorker.Stop()

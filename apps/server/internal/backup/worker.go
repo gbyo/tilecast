@@ -29,6 +29,9 @@ type WorkerConfig struct {
 	Build             version.Build
 	// SecretKEKIDs lists the plugin secret KEKs this installation holds.
 	SecretKEKIDs func() []string
+	// AfterRestore runs after a restore replaced or rolled back the
+	// database, so caches of database state can be dropped.
+	AfterRestore func()
 }
 
 // MemoryJobStatus is the in-memory view of the active job. During a restore
@@ -439,6 +442,7 @@ func (w *Worker) runRestore(ctx context.Context, jobID uuid.UUID, archiveID, req
 		// Apply either changed nothing or rolled back; connections may still
 		// need refreshing if a partial swap happened.
 		w.svc.db.Reset()
+		w.afterRestore()
 		w.finishJob(ctx, jobID, "failed", code, err.Error())
 		action := "restore.failed"
 		if strings.Contains(err.Error(), "previous state was restored") || strings.Contains(err.Error(), "previous database was restored") {
@@ -451,6 +455,7 @@ func (w *Worker) runRestore(ctx context.Context, jobID uuid.UUID, archiveID, req
 	// The database has been replaced: reset pooled connections, then write
 	// completion records into the restored database.
 	w.svc.db.Reset()
+	w.afterRestore()
 	w.setStatus(&MemoryJobStatus{JobID: jobID, Kind: "restore", Status: "succeeded", Phase: "complete", ProgressPercent: 100})
 	if _, err := w.svc.db.Exec(ctx, `INSERT INTO backup_jobs (id, kind, trigger, status, phase, progress_percent, completed_at)
 		VALUES ($1, 'restore', 'manual', 'succeeded', 'complete', 100, now())
@@ -635,6 +640,12 @@ func (w *Worker) applyRetention(ctx context.Context) {
 			continue
 		}
 		w.audit(ctx, nil, "backup.deleted", "success", archive.FileName, map[string]any{"reason": "retention"})
+	}
+}
+
+func (w *Worker) afterRestore() {
+	if w.cfg.AfterRestore != nil {
+		w.cfg.AfterRestore()
 	}
 }
 
