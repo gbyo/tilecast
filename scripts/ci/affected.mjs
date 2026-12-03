@@ -145,6 +145,13 @@ const rules = [
     /^packages\/player-contracts\/fixtures\/release-versions\.json$/,
     ["server", "edge_rust", "windows", "ci"],
   ],
+  // The release-signature corpus and pinned policy are consumed by both
+  // the Go release verifier and the shared native Player release verifier.
+  [
+    /^(packages\/player-contracts\/fixtures\/release-ml-dsa-65\.json|apps\/server\/internal\/releasesignature\/player-release-policy\.txt)$/,
+    ["server", "player_core", "ci"],
+  ],
+  [/^apps\/server\/internal\/releasesignature\//, ["ci"]],
   [/^scripts\/release\/release_version\.py$/, ["ci", "edge_rust"]],
   [/^scripts\/release\//, ["ci"]],
   // Which components a hotfix may carry forward unchanged is decided from each
