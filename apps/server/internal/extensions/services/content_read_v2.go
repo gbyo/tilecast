@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/url"
 	"strings"
 	"time"
 
@@ -313,15 +314,28 @@ func projectWidget(a media.Asset) contentWidget {
 
 func projectWidgetDetail(a media.Asset) contentWidgetDetail {
 	detail := contentWidgetDetail{contentWidget: projectWidget(a), FolderID: a.FolderID}
-	if a.Widget != nil && len(a.Widget.Configuration) > 0 {
-		clean := safeConfiguration(a.Widget.Configuration)
+	if a.Widget != nil {
+		// An App recipe keeps what the author entered apart from the runtime
+		// document, which also carries generated members such as the managed
+		// Data Source ID. The service answers what the author entered.
+		raw := a.Widget.Configuration
+		if len(a.Widget.AuthorConfiguration) > 0 {
+			raw = a.Widget.AuthorConfiguration
+		}
+		detail.addConfiguration(raw)
+	}
+	return detail
+}
+
+func (detail *contentWidgetDetail) addConfiguration(raw json.RawMessage) {
+	if len(raw) > 0 {
+		clean := safeConfiguration(raw)
 		if len(clean) > maxWidgetConfigBytes {
 			detail.ConfigurationOmitted = true
 		} else {
 			detail.Configuration = clean
 		}
 	}
-	return detail
 }
 
 // secretFragments name configuration members that never leave the
@@ -372,9 +386,31 @@ func stripSecrets(value any) any {
 			out = append(out, stripSecrets(item))
 		}
 		return out
+	case string:
+		return withoutURLCredentials(typed)
 	default:
 		return value
 	}
+}
+
+// withoutURLCredentials removes the parts of a web address that carry
+// credentials: the user and password, the query, and the fragment. A Website
+// Widget stores its address, token query included, in an ordinary member, so
+// the member name cannot tell the service which addresses are safe.
+func withoutURLCredentials(value string) string {
+	lower := strings.ToLower(value)
+	if !strings.HasPrefix(lower, "http://") && !strings.HasPrefix(lower, "https://") {
+		return value
+	}
+	if cut := strings.IndexAny(value, "?#"); cut >= 0 {
+		value = value[:cut]
+	}
+	parsed, err := url.Parse(value)
+	if err != nil {
+		return ""
+	}
+	parsed.User = nil
+	return parsed.String()
 }
 
 func projectMedia(a media.Asset) contentMedia {

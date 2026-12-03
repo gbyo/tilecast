@@ -167,7 +167,11 @@ No `content.read@2` answer contains:
 A Widget configuration is authored content. The service returns it without
 every member whose name contains a secret word, such as `token`, `secret`,
 `password`, `credential`, `authorization`, `cookie`, or `apiKey`, at any
-depth. A configuration larger than 32 KiB is omitted, and
+depth. It also removes the user, password, query, and fragment of each web
+address in the configuration, because a Website Widget keeps a token in the
+query of its address. For an App recipe Widget, the configuration is what
+the author entered. It does not include the members that the Server
+generates. A configuration larger than 32 KiB is omitted, and
 `configurationOmitted` is `true`.
 
 Record-level Data Source access is not part of this service. A later design

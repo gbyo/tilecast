@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/tilecast/tilecast/apps/server/internal/auth"
+	"github.com/tilecast/tilecast/apps/server/internal/media"
 	packagemanifest "github.com/tilecast/tilecast/packages/package-sdk/go/package"
 )
 
@@ -412,5 +413,38 @@ func TestWidgetConfigurationDropsSecrets(t *testing.T) {
 	}
 	if string(safeConfiguration(json.RawMessage(`not json`))) != "null" {
 		t.Fatal("invalid configuration was returned")
+	}
+}
+
+// A Website Widget stores its address, with a token in the query, in an
+// ordinary member. The service does not return that part of any address.
+func TestWidgetConfigurationDropsAddressCredentials(t *testing.T) {
+	raw := json.RawMessage(`{"url":"https://user:pw@dash.example/board?token=abc123&view=2#frag","links":["http://x.example/a?key=k9"],"note":"see https://x.example?a=b","plain":"https://docs.example/page"}`)
+	var got map[string]any
+	if err := json.Unmarshal(safeConfiguration(raw), &got); err != nil {
+		t.Fatal(err)
+	}
+	encoded, _ := json.Marshal(got)
+	for _, leaked := range []string{"abc123", "pw", "user", "k9", "frag", "view=2"} {
+		if strings.Contains(string(encoded), leaked) {
+			t.Fatalf("configuration leaked %s: %s", leaked, encoded)
+		}
+	}
+	if got["url"] != "https://dash.example/board" || got["plain"] != "https://docs.example/page" {
+		t.Fatalf("address kept wrongly: %s", encoded)
+	}
+}
+
+// An App recipe Widget answers what the author entered, not the runtime
+// document with its generated members.
+func TestWidgetDetailAnswersTheAuthoredConfigurationOfAnAppRecipe(t *testing.T) {
+	asset := media.Asset{Widget: &media.Widget{
+		Provider:            "app",
+		Configuration:       json.RawMessage(`{"city":"Oslo","managedDataSourceId":"11111111-1111-1111-1111-111111111111","sourceId":"x"}`),
+		AuthorConfiguration: json.RawMessage(`{"city":"Oslo"}`),
+	}}
+	detail := projectWidgetDetail(asset)
+	if string(detail.Configuration) != `{"city":"Oslo"}` {
+		t.Fatalf("configuration = %s", detail.Configuration)
 	}
 }

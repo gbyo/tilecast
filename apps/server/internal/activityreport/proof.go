@@ -177,9 +177,25 @@ func ProofClauses(filter ProofFilter, window Window, overlap bool) ([]string, []
 	return clauses, args, nil
 }
 
-// ListProof returns at most limit sessions that started in the window,
-// newest first with the id as the tie-breaker, after the position.
-func (r *Reports) ListProof(ctx context.Context, filter ProofFilter, window Window, after *keyset.After, limit int) ([]ProofSession, error) {
+// ProofCursor reads proof sessions one at a time, so a large export does not
+// hold every session in memory. Close it when done.
+type ProofCursor struct{ rows pgx.Rows }
+
+// Next advances to the next session. It reports false at the end or on error.
+func (c *ProofCursor) Next() bool { return c.rows.Next() }
+
+// Session returns the current session.
+func (c *ProofCursor) Session() (ProofSession, error) { return ScanProof(c.rows.Scan) }
+
+// Err returns the error that ended the read, if any.
+func (c *ProofCursor) Err() error { return c.rows.Err() }
+
+// Close releases the connection.
+func (c *ProofCursor) Close() { c.rows.Close() }
+
+// OpenProof starts a read of at most limit sessions that started in the
+// window, newest first with the id as the tie-breaker, after the position.
+func (r *Reports) OpenProof(ctx context.Context, filter ProofFilter, window Window, after *keyset.After, limit int) (*ProofCursor, error) {
 	clauses, args, err := ProofClauses(filter, window, false)
 	if err != nil {
 		return nil, err
@@ -190,7 +206,26 @@ func (r *Reports) ListProof(ctx context.Context, filter ProofFilter, window Wind
 	if err != nil {
 		return nil, err
 	}
-	return collectProof(rows, limit)
+	return &ProofCursor{rows: rows}, nil
+}
+
+// ListProof returns at most limit sessions that started in the window,
+// newest first with the id as the tie-breaker, after the position.
+func (r *Reports) ListProof(ctx context.Context, filter ProofFilter, window Window, after *keyset.After, limit int) ([]ProofSession, error) {
+	cursor, err := r.OpenProof(ctx, filter, window, after, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer cursor.Close()
+	items := make([]ProofSession, 0, min(limit, 1000))
+	for cursor.Next() {
+		item, err := cursor.Session()
+		if err != nil {
+			return nil, err
+		}
+		items = append(items, item)
+	}
+	return items, cursor.Err()
 }
 
 // ScreenProof returns a screen's newest sessions, or only its open ones.

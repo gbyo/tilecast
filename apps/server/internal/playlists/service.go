@@ -376,7 +376,7 @@ func (s *Service) Get(ctx context.Context, id uuid.UUID) (Playlist, error) {
 	if p.Usage, err = s.usage(ctx, id); err != nil {
 		return Playlist{}, err
 	}
-	if p.DataSourceIDs, err = s.reachableDataSources(ctx, id); err != nil {
+	if p.DataSourceIDs, err = s.reachableDataSources(ctx, id, "playlist_items"); err != nil {
 		return Playlist{}, err
 	}
 	return p, nil
@@ -455,8 +455,10 @@ func (s *Service) SetTagRule(ctx context.Context, id, userID uuid.UUID, input Ta
 //
 // Embedded Layouts contribute their draft dependencies, matching what Studio shows for a Layout
 // assigned to a screen directly; the two legs would otherwise disagree about the same Layout.
-func (s *Service) reachableDataSources(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error) {
-	widgets, err := s.db.Query(ctx, `SELECT DISTINCT w.provider,w.configuration FROM playlist_items i JOIN widgets w ON w.asset_id=i.asset_id WHERE i.playlist_id=$1`, id)
+// itemsTable is playlist_items for the published playlist and
+// playlist_draft_items for the draft. It is one of those two names, never input.
+func (s *Service) reachableDataSources(ctx context.Context, id uuid.UUID, itemsTable string) ([]uuid.UUID, error) {
+	widgets, err := s.db.Query(ctx, `SELECT DISTINCT w.provider,w.configuration FROM `+itemsTable+` i JOIN widgets w ON w.asset_id=i.asset_id WHERE i.playlist_id=$1`, id)
 	if err != nil {
 		return nil, err
 	}
@@ -477,7 +479,7 @@ func (s *Service) reachableDataSources(ctx context.Context, id uuid.UUID) ([]uui
 	rows, err := s.db.Query(ctx, `
 		SELECT ds.id FROM data_sources ds WHERE ds.id=ANY($2::uuid[]) AND ds.deleted_at IS NULL
 		UNION
-		SELECT ds.id FROM playlist_items i
+		SELECT ds.id FROM `+itemsTable+` i
 		JOIN layout_draft_dependencies d ON d.layout_id=i.layout_id AND d.dependency_type='data_source'
 		JOIN data_sources ds ON ds.id=d.dependency_id AND ds.deleted_at IS NULL
 		WHERE i.playlist_id=$1 ORDER BY id`, id, uniqueUUIDs(sourceIDs))
