@@ -77,21 +77,35 @@ def load_tuf_roles(path=TUF_ROLES):
         if not 0 < role.get("signingPeriodDays", 0) < role.get("expiryDays", 0):
             problems.append(f"{name}: the signing period must be shorter than the expiry")
         online = name in ("snapshot", "timestamp")
-        if role.get("keys") != ("online" if online else "hardware"):
-            problems.append(f"{name}: {'online' if online else 'offline hardware'} keys are required")
+        if role.get("keys") != ("online" if online else "offline"):
+            problems.append(f"{name}: {'online' if online else 'offline'} keys are required")
         if "delegatedBy" in role and name not in roles.get(role["delegatedBy"], {}).get("delegations", []):
             problems.append(f"{name}: {role['delegatedBy']} does not delegate it")
     for name in TOP_LEVEL_ROLES:
         if name not in roles:
             problems.append(f"{name}: missing")
     if roles.get("root", {}).get("threshold", 0) < 2:
-        problems.append("root: a root change needs at least two signers")
-    # tuf-on-ci signs only top-level files in the targets role, so the
-    # channel and release targets must be in a delegated role.
-    paths = [p for role in roles.values() for p in role.get("paths", [])]
-    for target in ("channels/*", "releases/*"):
-        if target not in paths:
-            problems.append(f"no delegated role signs {target}")
+        problems.append("root: a root change needs at least two distinct keys")
+    for name in ("snapshot", "timestamp"):
+        role = roles.get(name, {})
+        if (role.get("signers"), role.get("threshold")) != (1, 1):
+            problems.append(f"{name}: use one dedicated online key")
+    online_signing = config.get("onlineSigning", {})
+    if online_signing != {
+        "method": "file2", "algorithm": "ed25519", "keyUri": "file2:online.pem",
+        "githubEnvironment": "tuf-online", "environmentSecret": "TUF_ONLINE_PRIVATE_KEY"
+    }:
+        problems.append("onlineSigning: use only the dedicated CI signing key")
+    # The pinned TUF-on-CI maps changed artifacts to their directory name.
+    for name in ("channels", "releases"):
+        role = roles.get(name, {})
+        if role.get("paths") != [f"{name}/*"] or role.get("delegatedBy") != "targets":
+            problems.append(f"{name}: require its own delegated role")
+    if roles.get("channels", {}).get("sharedKeysWith") != "releases":
+        problems.append("channels: share the offline release keys")
+    for field in ("signers", "threshold"):
+        if roles.get("channels", {}).get(field) != roles.get("releases", {}).get(field):
+            problems.append(f"channels: {field} must match releases")
     repository = config.get("repository", {})
     for field in ("metadataUrl", "targetsUrl"):
         if not str(repository.get(field, "")).startswith("https://"):
@@ -219,10 +233,18 @@ def trust_problems(trust_dir=TRUST):
     if not signed.get("consistent_snapshot"):
         problems.append("root.json must enable consistent snapshots")
     roles = signed.get("roles", {})
+    role_keys = {}
     for role, (keys, threshold) in TRUST_TOPOLOGY.items():
         entry = roles.get(role) or {}
-        if len(entry.get("keyids", [])) < keys or entry.get("threshold", 0) < threshold:
+        keyids = entry.get("keyids", [])
+        role_keys[role] = set(keyids)
+        if len(role_keys[role]) != len(keyids) or len(role_keys[role]) < keys or entry.get("threshold", 0) < threshold:
             problems.append(f"the {role} role needs {keys} keys and threshold {threshold}")
+    if len(role_keys["snapshot"]) != 1 or role_keys["snapshot"] != role_keys["timestamp"]:
+        problems.append("snapshot and timestamp must share the dedicated online key")
+    if (role_keys["root"] & role_keys["targets"] or
+            (role_keys["root"] | role_keys["targets"]) & (role_keys["snapshot"] | role_keys["timestamp"])):
+        problems.append("root, targets and online keys must be separate")
     published = load_tuf_roles()["repository"]
     for field in ("metadataUrl", "targetsUrl"):
         url = repository.get(field, "") if isinstance(repository, dict) else ""
