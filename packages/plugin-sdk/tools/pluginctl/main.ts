@@ -6,7 +6,8 @@
  *   npm run plugins:generate                  rewrite the generated files
  *   npm run plugins:new -- <id> [options]     scaffold plugins/<id>/ (Plugin API v2)
  *       --api                 dashboard API routes and an OpenAPI fragment
- *       --no-studio           no Studio pages (a Server-only plugin)
+ *       --no-studio           no Studio pages (a Server-only plugin; with
+ *                             --plugin-api 3 it needs --no-instances)
  *       --player              a Shared Runtime Player contribution
  *       --services a@1,b@1    its required services (default player.clock@1)
  *       --optional a@1        its optional services

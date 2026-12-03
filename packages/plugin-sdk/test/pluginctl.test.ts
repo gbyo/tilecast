@@ -839,6 +839,37 @@ operations:
       ).toBe(false);
     });
 
+    it("scaffolds a Server-only Plugin Manifest API 3 plugin without a Studio route or setting", async () => {
+      scaffold(root, {
+        id: "usage_report",
+        category: "Automation",
+        maintainer: "@gbyo",
+        api: false,
+        pluginApi: 3,
+        noInstances: true,
+        studio: false,
+      });
+      const manifest = manifestOf("usage-report");
+      expect(manifest.studio).toBeUndefined();
+      expect(manifest.settings).toBeUndefined();
+      expect(manifest.instances).toEqual([]);
+      await generateInto(root);
+      expect(await problems(root)).toEqual([]);
+    });
+
+    it("refuses --no-studio with instances on Plugin Manifest API 3", () => {
+      expect(() =>
+        scaffold(root, {
+          id: "usage_report",
+          category: "Automation",
+          maintainer: "@gbyo",
+          api: false,
+          pluginApi: 3,
+          studio: false,
+        }),
+      ).toThrow(/--no-instances/);
+    });
+
     it("refuses --no-instances outside Plugin Manifest API 3 or with a Player contribution", () => {
       expect(() =>
         scaffold(root, {

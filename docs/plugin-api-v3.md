@@ -429,6 +429,9 @@ field.
 - `npm run plugins:new -- <id> --plugin-api 3` scaffolds a version 3 plugin.
   `--no-instances` scaffolds one without instance kinds: it declares one
   organization setting, so Studio has a landing page, and no instance hooks.
+  Add `--no-studio` to it for a Server-only plugin: the scaffold then
+  declares no Studio route and no setting. `--no-studio` without
+  `--no-instances` is an error, because instances need their Studio pages.
   A scaffold declares no Server service. An analysis-style plugin adds only
   the read services it needs, `content.read@2` or `activity.read@1`. See
   [Plugin read services](plugin-read-services.md).

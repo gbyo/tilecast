@@ -107,6 +107,13 @@ export function scaffold(root: string, options: ScaffoldOptions): string[] {
   const noInstances = options.noInstances ?? false;
   if (noInstances && pluginApi !== 3)
     throw new Error("--no-instances needs --plugin-api 3");
+  // Instances and settings are Studio pages, so a Plugin Manifest API 3 plugin
+  // without Studio has neither.
+  const serverOnly = pluginApi === 3 && !studio;
+  if (serverOnly && !noInstances)
+    throw new Error(
+      "a Plugin Manifest API 3 plugin with instances needs its Studio pages; add --no-instances for a Server-only plugin",
+    );
   if (noInstances && player)
     throw new Error(
       "a Plugin Manifest API 3 Player contribution projects instances; drop --no-instances or --player",
@@ -148,9 +155,9 @@ export function scaffold(root: string, options: ScaffoldOptions): string[] {
           // The host mounts the generated routes below this path and the
           // generated pages at the Studio route; neither needs a file here.
           api: { basePaths: [`/plugins/${dir}`] },
-          studio: { route: `/plugins/${dir}` },
+          ...(serverOnly ? {} : { studio: { route: `/plugins/${dir}` } }),
           services: [],
-          ...(noInstances
+          ...(noInstances && !serverOnly
             ? {
                 settings: {
                   organization: [
@@ -221,8 +228,11 @@ export function scaffold(root: string, options: ScaffoldOptions): string[] {
     "plugin.go",
     pluginApi === 3 && noInstances
       ? `// Package ${pkg} is the ${name} plugin on Plugin Manifest API 3. It has
-// no instance kinds: the host stores its organization settings and
-// generates their Studio page from the manifest. Add the members the plugin
+// no instance kinds${
+          serverOnly
+            ? " and no Studio pages."
+            : ": the host stores its organization settings and\n// generates their Studio page from the manifest."
+        } Add the members the plugin
 // needs, such as services, connections, feeds, events, webhooks, or
 // providers, and declare only the Server services it calls.
 package ${pkg}
