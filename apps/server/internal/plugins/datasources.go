@@ -75,6 +75,12 @@ type AttachmentBackend interface {
 	// IngestPluginAsset stores a private asset with the owner's audit
 	// action and an optional uploader, for example a feed image.
 	IngestPluginAsset(ctx context.Context, input media.PluginAssetInput) (media.Asset, error)
+	// IngestPluginAssetTx stores the same asset inside the caller's
+	// transaction, so a caller that holds a lock needs no second pooled
+	// connection. The caller commits, and discards the blob with
+	// DiscardPluginAssetBlob when the commit does not happen.
+	IngestPluginAssetTx(ctx context.Context, tx pgx.Tx, input media.PluginAssetInput) (media.StoredPluginAsset, error)
+	DiscardPluginAssetBlob(stored media.StoredPluginAsset)
 	SoftDeletePrivateAsset(ctx context.Context, pluginID string, assetID uuid.UUID) error
 	PrivateAssetDelivery(ctx context.Context, pluginID string, assetID uuid.UUID) (media.Delivery, error)
 }
