@@ -102693,6 +102693,9 @@ func ParseSetPluginConnectionConsentsResponse(rsp *http.Response) (*SetPluginCon
 	case rsp.StatusCode == 409:
 		break // No content-type
 
+	case rsp.StatusCode == 428:
+		break // No content-type
+
 	}
 
 	return response, nil
@@ -102777,9 +102780,6 @@ func ParseDisconnectPluginConnectionOAuthResponse(rsp *http.Response) (*Disconne
 		break // No content-type
 
 	case rsp.StatusCode == 404:
-		break // No content-type
-
-	case rsp.StatusCode == 428:
 		break // No content-type
 
 	case rsp.StatusCode == 503:

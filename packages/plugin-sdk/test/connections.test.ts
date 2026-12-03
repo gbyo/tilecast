@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   MAX_CONNECTIONS,
   MAX_MAX_RESPONSE_BYTES,
+  oauthEndpointProblem,
   originText,
   parseCanonicalOrigin,
   parseOrigin,
@@ -40,5 +41,19 @@ describe("connection origins", () => {
     expect(go).toContain(`MaxConnections       = ${MAX_CONNECTIONS}`);
     expect(MAX_MAX_RESPONSE_BYTES).toBe(16 << 20);
     expect(go).toContain("MaxMaxResponseBytes     = 16 << 20");
+  });
+});
+
+const endpointFixtures = JSON.parse(
+  readFileSync(
+    join(import.meta.dirname, "..", "testdata", "oauth-endpoints.json"),
+    "utf8",
+  ),
+) as { cases: { input: string; valid: boolean }[] };
+
+// The same cases run through the Go SDK (go/plugin/origin_test.go).
+describe("OAuth endpoints", () => {
+  it.each(endpointFixtures.cases)("checks $input", ({ input, valid }) => {
+    expect(oauthEndpointProblem(input) === null).toBe(valid);
   });
 });

@@ -5951,6 +5951,7 @@ paths:
         "403": { description: plugins.manage and CSRF token required }
         "404": { description: plugin_not_found or plugin_connection_not_found }
         "409": { description: plugin_connection_revision_conflict }
+        "428": { description: expected_revision_required }
   /api/v1/plugins/{pluginId}/connections/{connectionId}/oauth/start:
     post:
       operationId: startPluginConnectionOAuth
@@ -6075,7 +6076,6 @@ paths:
         "403": { description: plugins.manage and CSRF token required }
         "404": { description: plugin_not_found or plugin_connection_not_found }
         "503": { description: secrets_unavailable }
-        "428": { description: expected_revision_required }
   /api/v1/plugins/dependency-graph:
     get:
       operationId: getDependencyGraph

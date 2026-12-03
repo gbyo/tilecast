@@ -24551,6 +24551,13 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description expected_revision_required */
+      428: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
   startPluginConnectionOAuth: {
@@ -24775,13 +24782,6 @@ export interface operations {
       };
       /** @description plugin_not_found or plugin_connection_not_found */
       404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description expected_revision_required */
-      428: {
         headers: {
           [name: string]: unknown;
         };

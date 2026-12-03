@@ -242,6 +242,11 @@ export function oauthEndpointProblem(raw: string): string | null {
   if (!match) return "must be an https URL";
   const origin = parseOrigin(`https://${match[1] ?? ""}`);
   if (!origin) return "must be an https URL";
+  // The Go SDK parses the whole URL: a control character or a percent
+  // sign without two hex digits makes it invalid there too.
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001f\u007f]/.test(raw) || /%(?![0-9A-Fa-f]{2})/.test(raw))
+    return "must be an https URL";
   return null;
 }
 
