@@ -112,6 +112,16 @@ type Package struct {
 	SizeBytes int64  `json:"sizeBytes"`
 }
 
+// SupervisorPackageURL is the sole approved distribution location. Package
+// filenames use the release version, not the Debian-normalized version.
+func SupervisorPackageURL(version, platform string) string {
+	if !deployment.ValidVersion(version) || !deployment.ValidPlatform(platform) {
+		return ""
+	}
+	return fmt.Sprintf("https://github.com/gbyo/tilecast/releases/download/v%s/tilecast-supervisor_%s_%s.deb",
+		version, version, strings.TrimPrefix(platform, "linux/"))
+}
+
 // Compatibility states what the release needs from the host and from the
 // installation it replaces.
 type Compatibility struct {
@@ -238,8 +248,8 @@ func (i Inventory) Validate() error {
 		if pkg.Format != "deb" {
 			add("%s: format must be deb", where)
 		}
-		if parsed, err := url.Parse(pkg.URL); err != nil || parsed.Scheme != "https" || parsed.Host == "" || parsed.User != nil {
-			add("%s: url must be an https URL", where)
+		if pkg.URL != SupervisorPackageURL(i.Version, pkg.Platform) {
+			add("%s: url must name the exact Tilecast GitHub release package", where)
 		}
 		if !sha256Pattern.MatchString(pkg.SHA256) {
 			add("%s: sha256 must be 64 lowercase hexadecimal digits", where)

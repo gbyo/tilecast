@@ -14,9 +14,10 @@ import (
 )
 
 type updateSelection struct {
-	ReleaseID uuid.UUID   `json:"releaseId"`
-	ScreenIDs []uuid.UUID `json:"screenIds"`
-	GroupIDs  []uuid.UUID `json:"groupIds"`
+	ReleaseID     uuid.UUID   `json:"releaseId"`
+	ScreenIDs     []uuid.UUID `json:"screenIds"`
+	GroupIDs      []uuid.UUID `json:"groupIds"`
+	AllowUncached bool        `json:"allowUncached,omitempty"`
 }
 
 type deploymentRelease struct {
@@ -55,7 +56,14 @@ type updatePreview struct {
 // retains the existing family filtering, canary, and command behavior.
 func resolveUpdateSelection(ctx context.Context, tx pgx.Tx, input updateSelection, lockRelease bool) (deploymentRelease, []resolvedUpdateTarget, error) {
 	var release deploymentRelease
-	query := `SELECT player_family,architecture,version_code,minimum_sdk,apk_size,apk_sha256,COALESCE(manifest->>'minimumUpdaterVersion','') FROM player_releases WHERE id=$1 AND verification_status='verified' AND cache_status='cached'`
+	query := `SELECT player_family,architecture,version_code,minimum_sdk,apk_size,apk_sha256,COALESCE(manifest->>'minimumUpdaterVersion','') FROM player_releases WHERE id=$1 AND ((verification_status='verified' AND cache_status='cached')`
+	// An advisory plan may use a signed manifest before the artifact is cached.
+	// Creation always requires the fully verified artifact, even if a caller
+	// somehow supplies AllowUncached to this internal resolver.
+	if input.AllowUncached && !lockRelease {
+		query += ` OR (source='github' AND verification_status='verified_manifest' AND cache_status IN ('missing','downloading'))`
+	}
+	query += `)`
 	if lockRelease {
 		// Preserve creation's protection against concurrent artifact removal.
 		query += ` FOR SHARE`

@@ -3,6 +3,7 @@ title: "Introducing Tilecast Edge"
 description: "A native Linux Player for dedicated signage."
 publishedAt: 2026-09-26T07:18:39Z
 historical: true
+category: announcement
 ---
 
 _From the project archive. Written retrospectively; the date above marks the original release or development milestone (UTC)._

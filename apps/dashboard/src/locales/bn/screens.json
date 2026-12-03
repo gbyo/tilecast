@@ -1701,7 +1701,7 @@
       "windows": {
         "title": "Windows-এ Tilecast Player সেট আপ করুন",
         "description": "পিসির জন্য স্বাক্ষরিত MSIX প্যাকেজ বেছে নিন।",
-        "instructions": "WebView2 ইনস্টল আছে এবং প্যাকেজ প্রকাশক বিশ্বস্ত কিনা দেখুন। App Installer দিয়ে MSIX খুলে Install নির্বাচন করুন এবং Start থেকে Tilecast Player চালান।"
+        "instructions": "WebView2 ইনস্টল আছে এবং প্যাকেজ প্রকাশক বিশ্বস্ত কিনা দেখুন। App Installer দিয়ে MSIX খুলে ইনস্টল করুন এবং Start থেকে Tilecast Player চালান।"
       }
     },
     "edgeNoticeTitle": "শুধু ডেডিকেটেড ডিসপ্লে",
@@ -1714,11 +1714,11 @@
     "verifiedCached": "যাচাইকৃত এবং এই সার্ভারে উপলভ্য",
     "downloadRelease": "ডাউনলোড",
     "downloadInBrowser": "এই প্যাকেজটি ডাউনলোড করতে, ওয়েব ব্রাউজারে Studio খুলুন এবং এই সার্ভারে সাইন ইন করুন।",
-    "noCachedRelease": "এই ডিভাইসের জন্য যাচাইকৃত স্থিতিশীল প্যাকেজ ক্যাশে নেই। কোথায় পাবেন তা গাইডে আছে।",
+    "noCachedRelease": "এই ডিভাইসের জন্য যাচাইকৃত স্থিতিশীল প্যাকেজ ক্যাশে নেই।",
     "installationGuide": "ইনস্টলেশন গাইড",
     "installPlayer": "ডিভাইসে ইনস্টল করুন",
     "connect": "এই সার্ভারে সংযোগ করুন",
-    "connectDescription": "Tilecast Player খুলুন। সার্ভার না পেলে নিচের ঠিকানা লিখুন।",
+    "connectDescription": "Tilecast Player এই সার্ভার না পেলে নিচের ঠিকানা লিখুন।",
     "copyServer": "সার্ভার ঠিকানা কপি করুন",
     "codeHint": "ডিসপ্লেতে পেয়ারিং কোড দেখা গেলে এগিয়ে যান।",
     "otherLinux": "ডেস্কটপ বা Legacy Linux (উন্নত)",

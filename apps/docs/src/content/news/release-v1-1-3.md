@@ -3,6 +3,8 @@ title: "Tilecast 1.1.3"
 description: "Live viewing improvements and Player recovery fixes."
 publishedAt: 2026-11-13T14:43:21Z
 historical: true
+category: release
+version: "1.1.3"
 ---
 
 _From the release archive. Written retrospectively; the date above is the original GitHub release date (UTC)._

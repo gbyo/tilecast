@@ -1701,7 +1701,7 @@
       "windows": {
         "title": "Tilecast Player op Windows instellen",
         "description": "Kies het ondertekende MSIX-pakket voor je pc.",
-        "instructions": "Controleer of WebView2 is geïnstalleerd en de uitgever vertrouwd is. Open de MSIX met App Installer, kies Installeren en start Tilecast Player vanuit Start."
+        "instructions": "Controleer of WebView2 is geïnstalleerd en de uitgever vertrouwd is. Open de MSIX met App Installer, installeer het pakket en start Tilecast Player vanuit Start."
       }
     },
     "edgeNoticeTitle": "Alleen voor speciale schermen",
@@ -1714,11 +1714,11 @@
     "verifiedCached": "Geverifieerd en beschikbaar op deze server",
     "downloadRelease": "Downloaden",
     "downloadInBrowser": "Open Studio in een webbrowser en meld je aan bij deze server om dit pakket te downloaden.",
-    "noCachedRelease": "Er is geen geverifieerd stabiel pakket in de cache voor dit apparaat. In de handleiding staat waar je het kunt krijgen.",
+    "noCachedRelease": "Er is geen geverifieerd stabiel pakket in de cache voor dit apparaat.",
     "installationGuide": "Installatiehandleiding",
     "installPlayer": "Installeren op het apparaat",
     "connect": "Verbinden met deze server",
-    "connectDescription": "Open Tilecast Player. Als de server niet wordt gevonden, voer dan het onderstaande adres in.",
+    "connectDescription": "Als Tilecast Player deze server niet vindt, voer dan het onderstaande adres in.",
     "copyServer": "Serveradres kopiëren",
     "codeHint": "Ga door wanneer het scherm een koppelcode toont.",
     "otherLinux": "Desktop-Linux of Legacy (geavanceerd)",

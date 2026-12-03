@@ -70,6 +70,23 @@ it("loads and copies an install command from the Server's public origin when exp
   );
 });
 
+it("keeps a long HTTPS migration command exact when displayed and copied", async () => {
+  const serverUrl = `https://${"a".repeat(63)}.signage.example.org:8443`;
+  vi.spyOn(api, "edgeInstallAvailability").mockResolvedValue({
+    serverUrl,
+    releases: [release],
+  });
+  const user = userEvent.setup();
+  mount({ ...legacyPlayer, playerArchitecture: "x86_64" });
+  await user.click(
+    screen.getByRole("button", { name: "Upgrade to Tilecast Edge" }),
+  );
+  const command = `curl --disable --globoff --proto '=https' -fsS '${serverUrl}/install-edge.sh' | sudo bash -s -- --migrate`;
+  expect(await screen.findByText(command)).toHaveTextContent(command);
+  await user.click(screen.getByRole("button", { name: "Copy command" }));
+  expect(await navigator.clipboard.readText()).toBe(command);
+});
+
 it("offers cache management only to the role with release access", async () => {
   vi.spyOn(api, "edgeInstallAvailability").mockResolvedValue({
     serverUrl: "https://player-network.example",

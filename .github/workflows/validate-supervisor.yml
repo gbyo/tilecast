@@ -29,7 +29,7 @@ jobs:
       - name: Verify systemd units
         run: |
           sudo install -m 0755 "$RUNNER_TEMP/amd64/tilecast-supervisor" /usr/bin/tilecast-supervisor
-          systemd-analyze verify packaging/systemd/tilecast-supervisor.socket packaging/systemd/tilecast-supervisor.service
+          systemd-analyze verify packaging/systemd/tilecast-supervisor.socket packaging/systemd/tilecast-supervisor-server.socket packaging/systemd/tilecast-supervisor.service
       - name: Build the Server image from this commit
         working-directory: .
         run: docker build -f deploy/docker/Dockerfile -t tilecast/server:managed-it .

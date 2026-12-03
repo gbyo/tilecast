@@ -170,9 +170,9 @@ exists. This table gives the state of the evidence that each gate needs.
 
 These steps are outside this repository or need maintainer authorization:
 
-1. Create the `gbyo/tilecast-tuf` repository from the tuf-on-ci template,
-   the KMS key, and the `tuf.tilecast.org` DNS record, as
-   `deploy/managed/tuf/README.md` describes. Hold the root key ceremony.
+1. Configure the protected main-repository signing environments, immutable
+   releases, and the public metadata branch as
+   `deploy/managed/tuf/README.md` describes. Hold the offline root ceremony.
 2. Embed the production trust anchor in the Supervisor.
 3. Publish a coordinated release that attests the Server image. Publish an
    arm64 Server image, or keep arm64 out of the launch.

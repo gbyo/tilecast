@@ -19,7 +19,6 @@ export function ReleaseLibrary({
   catalog,
   owner,
   manageable,
-  syncError,
   onDeploy,
   onConfigure,
 }: {
@@ -27,7 +26,6 @@ export function ReleaseLibrary({
   catalog?: PlayerReleaseList;
   owner: boolean;
   manageable: boolean;
-  syncError?: unknown;
   onDeploy: (id: string) => void;
   onConfigure: () => void;
 }) {
@@ -83,11 +81,7 @@ export function ReleaseLibrary({
         owner={owner}
         onConfigure={onConfigure}
       />
-      <ReleaseLibraryAlerts
-        catalog={catalog}
-        syncError={syncError}
-        cacheError={cache.error}
-      />
+      <ReleaseLibraryAlerts catalog={catalog} cacheError={cache.error} />
       <ReleaseGroupList
         groups={grouped}
         owner={owner}

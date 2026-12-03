@@ -21,6 +21,62 @@ const articleDirs = readdirSync(new URL("news/", dist), { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map((entry) => `/news/${entry.name}/`);
 
+function checkNewsLayout(html, path, current) {
+  assert.doesNotMatch(
+    html,
+    /<html\b[^>]*\bdata-has-(sidebar|toc)\b/,
+    `${path}: unexpected documentation navigation`,
+  );
+  assert.doesNotMatch(
+    html,
+    /<nav\b[^>]*\bclass="[^"\n]*\bsidebar\b/,
+    `${path}: documentation sidebar rendered`,
+  );
+  assert.match(html, /class="home-header\b/, `${path}: missing product header`);
+  assert.match(
+    html,
+    /class="product-footer\b/,
+    `${path}: missing product footer`,
+  );
+  assert.match(
+    html,
+    new RegExp(`href="/news/" aria-current="${current}"`),
+    `${path}: News is not selected in the main navigation`,
+  );
+  assert.equal(
+    [...html.matchAll(/<h1\b/g)].length,
+    1,
+    `${path}: expected one main heading`,
+  );
+  assert.match(
+    html,
+    /<main\b[^>]*data-pagefind-body/,
+    `${path}: page is missing from search`,
+  );
+  assert.match(
+    html,
+    /<title>[^<]+ \| Tilecast<\/title>/,
+    `${path}: incorrect page title`,
+  );
+  assert.match(
+    html,
+    /<link rel="alternate" type="application\/rss\+xml"[^>]*href="\/rss\.xml"/,
+  );
+}
+
+checkNewsLayout(index, "/news/", "page");
+if (paths.length) {
+  assert.equal(
+    [...list.matchAll(/<li\b[^>]*class="[^"\n]*\bnews-featured\b/g)].length,
+    1,
+  );
+  assert.match(
+    list,
+    /^\s*<li\b[^>]*class="[^"\n]*\bnews-featured\b/,
+    "Newest article should lead the index",
+  );
+}
+
 assert.match(feed, /<rss version="2.0"/);
 assert.ok(feed.includes(`<link>${site}/news/</link>`));
 assert.ok(feed.includes(`href="${site}/rss.xml" rel="self"`));
@@ -42,6 +98,11 @@ for (const [i, path] of paths.entries()) {
   latest = date;
   assert.ok(item.includes(`<guid isPermaLink="true">${site}${path}</guid>`));
   const article = read(`${path.slice(1)}index.html`);
+  checkNewsLayout(article, path, "location");
+  assert.match(
+    article,
+    /<article\b[^>]*class="news-article"[^>]*aria-labelledby="_top"/,
+  );
   assert.ok(article.includes(`datetime="${new Date(date).toISOString()}"`));
   assert.ok(article.includes('href="/news/"'));
 }
