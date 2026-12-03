@@ -45,6 +45,8 @@ import (
 	tcexec "github.com/testcontainers/testcontainers-go/exec"
 	"github.com/testcontainers/testcontainers-go/network"
 	"github.com/testcontainers/testcontainers-go/wait"
+
+	"github.com/tilecast/tilecast/apps/supervisor/internal/admincli"
 )
 
 const systemdHostDockerfile = `FROM debian:trixie
@@ -96,6 +98,24 @@ func (h *systemdHost) waitFor(what, command string, timeout time.Duration) strin
 		}
 		if time.Now().After(deadline) {
 			h.t.Fatalf("%s: %s did not succeed in %v\n%s", what, command, timeout, output)
+		}
+		time.Sleep(3 * time.Second)
+	}
+}
+
+// waitForMaintenance retries only requests that the Supervisor rejected
+// before starting an operation. A failed or disconnected accepted request
+// must not be submitted again (in particular, setup-code is not idempotent).
+func (h *systemdHost) waitForMaintenance(command string, timeout time.Duration) string {
+	h.t.Helper()
+	deadline := time.Now().Add(timeout)
+	for {
+		code, output := h.exec(command)
+		if code == 0 {
+			return output
+		}
+		if code != admincli.ExitBusy || time.Now().After(deadline) {
+			h.t.Fatalf("%s: exit %d\n%s", command, code, output)
 		}
 		time.Sleep(3 * time.Second)
 	}
@@ -249,8 +269,11 @@ func TestPackageInstallOnSystemdHost(t *testing.T) {
 
 	step("host layout and service", func(t *testing.T) {
 		host.t = t
-		host.must("systemctl is-active tilecast-supervisor.socket tilecast-supervisor.service docker.service")
-		host.must("systemctl is-enabled tilecast-supervisor.socket tilecast-supervisor.service")
+		host.must("systemctl is-active tilecast-supervisor.socket tilecast-supervisor.service docker.service && systemctl is-active tilecast-supervisor-server.socket")
+		host.must("systemctl is-enabled tilecast-supervisor.socket tilecast-supervisor.service && systemctl is-enabled tilecast-supervisor-server.socket")
+		if got := strings.TrimSpace(host.must("stat -c '%u:%g %a' /run/tilecast/server/server.sock")); got != "0:101 660" {
+			t.Fatalf("Server socket ownership and mode = %q, want 0:101 660", got)
+		}
 		host.must("getent group tilecast-admin")
 		if members := strings.TrimSpace(host.must("getent group docker | cut -d: -f4")); members != "" {
 			t.Fatalf("docker group members = %q", members)
@@ -295,14 +318,15 @@ func TestPackageInstallOnSystemdHost(t *testing.T) {
 	step("host repair remains available without the Server socket", func(t *testing.T) {
 		host.t = t
 		host.must("systemctl stop tilecast-supervisor.service")
-		// systemd refuses to listen on a socket whose service already runs, so
-		// the service stops before the socket starts.
-		defer host.must("systemctl stop tilecast-supervisor.service && systemctl unmask tilecast-supervisor-server.socket && systemctl start tilecast-supervisor-server.socket && systemctl start tilecast-supervisor.service")
+		// systemd refuses to start a socket while its activated service is
+		// running. Stop the service and management socket before restoring
+		// both listeners in one activation transaction.
+		defer host.must("systemctl stop tilecast-supervisor.service tilecast-supervisor.socket && systemctl unmask tilecast-supervisor-server.socket && systemctl start tilecast-supervisor.socket tilecast-supervisor-server.socket tilecast-supervisor.service")
 		host.must("systemctl mask --now tilecast-supervisor-server.socket")
 		host.must("systemctl start tilecast-supervisor.socket")
 		host.must("tilecast-admin status --json | jq -e '.deployment != null'")
 		// Startup reconciliation can already own the maintenance slot.
-		host.waitFor("local repair", "tilecast-admin repair --yes", 2*time.Minute)
+		host.waitForMaintenance("tilecast-admin repair --yes", 2*time.Minute)
 		host.must("systemctl is-active tilecast-supervisor.service")
 	})
 
@@ -328,8 +352,9 @@ func TestPackageInstallOnSystemdHost(t *testing.T) {
 			return strings.TrimSpace(host.must("docker ps -q --filter label=com.docker.compose.project=tilecast --filter label=com.docker.compose.service=server"))
 		}
 		before := serverID()
-		// The Supervisor restart in the step before starts a reconcile job.
-		rotated := host.waitFor("setup code rotation", "tilecast-admin setup-code --yes", 3*time.Minute)
+		// Restoring the sockets restarts the Supervisor, which can start
+		// another reconciliation before the setup-code request arrives.
+		rotated := host.waitForMaintenance("tilecast-admin setup-code --yes", 3*time.Minute)
 		match := regexp.MustCompile(`Setup code: ([0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4})`).FindStringSubmatch(rotated)
 		if match == nil || match[1] == setupCode {
 			t.Fatal("rotation did not issue a new setup code")

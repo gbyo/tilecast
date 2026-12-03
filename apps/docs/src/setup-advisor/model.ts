@@ -367,8 +367,8 @@ export const STEPS = {
     id: "install-server",
     title: "Install Tilecast Server",
     summary:
-      "Copy the environment file, set a database password, and start the containers.",
-    href: "installation/",
+      "Choose the installation method available for your server and follow its instructions.",
+    href: "setup/installation-methods/",
   },
   "local-network": {
     id: "local-network",
@@ -770,7 +770,7 @@ export function installationMethod(
     return {
       id: "managed",
       title: "Tilecast Managed",
-      text: "Use Tilecast Managed on a dedicated Debian 12 or 13 or Ubuntu 22.04 or 24.04 computer: it installs, updates, and backs up Tilecast for you. Use Tilecast Container on any other Docker host.",
+      text: "Use Tilecast Managed on a qualified, dedicated Debian or Ubuntu computer: it installs, updates, and backs up Tilecast for you. Check the qualified platforms in the installation guide. Use Tilecast Container on any other Docker host.",
     };
   }
   return {

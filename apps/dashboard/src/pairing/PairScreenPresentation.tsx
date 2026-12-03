@@ -37,7 +37,11 @@ export function PairScreenPresentation({
 
   const Flow = guided ? AddScreenFlow : PairScreenFlow;
   return (
-    <div className="mx-auto w-full max-w-2xl p-4">
+    <div
+      className={
+        guided ? "mx-auto w-full max-w-xl p-4" : "mx-auto w-full max-w-2xl p-4"
+      }
+    >
       <Flow
         {...(!guided ? { requestId } : {})}
         canManage={canPairScreens(auth.status)}

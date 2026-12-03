@@ -121,6 +121,9 @@ running Server holds.`,
 				return opts.print(cmd, plan, func(w io.Writer) { renderRestorePlan(w, plan) })
 			}
 			renderRestorePlan(cmd.ErrOrStderr(), plan)
+			if len(plan.MissingSecretKeys) > 0 {
+				return &exitError{code: ExitUnhealthy, err: fmt.Errorf("the archive holds plugin secrets protected by keys this Server does not hold (%s); import the exported keys first", strings.Join(plan.MissingSecretKeys, ", "))}
+			}
 			if !plan.Restorable {
 				return &exitError{code: ExitUnhealthy, err: errors.New("this archive belongs to a different installation; Managed does not restore it here")}
 			}

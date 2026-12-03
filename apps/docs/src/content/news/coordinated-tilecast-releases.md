@@ -3,6 +3,7 @@ title: "Tilecast moves to coordinated releases"
 description: "One release version across the Server and Players."
 publishedAt: 2026-10-10T18:41:50Z
 historical: true
+category: project-update
 ---
 
 _From the project archive. Written retrospectively; the date above marks the original release or development milestone (UTC)._

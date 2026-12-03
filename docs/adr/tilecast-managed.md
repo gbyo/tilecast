@@ -196,17 +196,25 @@ is the contract.
 - **TUF (go-tuf v2 updater)** authenticates channel documents and one
   inventory for each release. The inventory pins the Server image digest,
   the PostgreSQL digest, and the digest of each `tilecast-supervisor`
-  package. Root, targets and release keys are encrypted offline keys;
-  snapshot and timestamp share an online Ed25519 key restricted to the
-  signing workflow on protected main. The repository is static and
-  managed with tuf-on-ci. No paid signing service is required. Rejected:
+  package. Root uses three offline keys, threshold two. Targets uses a
+  separate protected main-only Actions environment key, released after
+  approval; snapshot and timestamp share a separate automatic key. The
+  static metadata branch lives in the main repository and is published
+  alongside docs by the existing Pages workflow. Reference python-tuf and
+  securesystemslib sign the metadata. No paid service or GitHub App is
+  required. This consciously trades offline release authorization for
+  simpler operations before the first production root; compromise of
+  an approved signing workflow can authorize metadata, and the root
+  threshold remains offline for recovery. Rejected:
   signing the inventory with Sigstore
   alone (no freshness, rollback, or key rotation guarantees), an unsigned
   `SHA256SUMS` (no publisher authenticity), and a Tilecast release service
   (a control plane the project must not run).
 - **Sigstore (sigstore-go, ORAS Go)** authenticates the Server image: the
   build provenance attestation from `server-release.yml` on `main`, stored
-  as an OCI referrer. The Server's extension verifier
+  as an OCI referrer. The same verifier authenticates both candidate and
+  rollback Supervisor packages using the exact digest, release commit,
+  canonical GitHub asset, coordinated workflow, repository ID, and hosted runner. The Server's extension verifier
   (`apps/server/internal/extensions/trust`) is the pattern, but its policy
   accepts any workflow of a repository and it reads bundles from package
   layouts, so the Supervisor has its own small verifier on the same
