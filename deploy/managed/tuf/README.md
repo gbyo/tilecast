@@ -49,7 +49,7 @@ upload production keys on an Actions runner, in chat, or in the checkout.**
    secrets at rest. Keep an offline encrypted recovery copy or replace
    either key using the root threshold if it is lost.
 
-2. Configure the two **environment** secrets in the main repository, not
+2. Configure the two signing **environment** secrets in the main repository, not
    repository-level secrets. The setup script creates main-only branch
    policies, disables admin bypass, enables immutable releases and checks
    the protections before setting secrets. Its first argument is a
@@ -73,6 +73,20 @@ upload production keys on an Actions runner, in chat, or in the checkout.**
      no administrator bypass; `TUF_RELEASE_PRIVATE_KEY`.
    - `tuf-online`: main only, no reviewer (unattended renewal),
      no administrator bypass; `TUF_ONLINE_PRIVATE_KEY`.
+   - `release-publish`: main only, no reviewer, no administrator bypass;
+     `RELEASE_IMMUTABILITY_READ_TOKEN` for the pre-publication settings check.
+     Create a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new)
+     scoped to **only** `gbyo/tilecast`, repository **Administration: read**
+     and mandatory Metadata: read, with an expiry you can monitor. No write
+     permissions or signing access. Save it interactively:
+
+     ```bash
+     gh secret set RELEASE_IMMUTABILITY_READ_TOKEN --repo gbyo/tilecast --env release-publish
+     ```
+
+     If this token expires or is revoked, the next Managed release stays a
+     verified draft until you replace it. Existing installations and
+     unattended metadata renewal are unaffected. No custom App is needed.
    - `github-pages`: retain the existing main-only production
      deployment, no second Pages deployment.
    - [Rulesets](https://github.com/gbyo/tilecast/settings/rules): require
@@ -82,8 +96,10 @@ upload production keys on an Actions runner, in chat, or in the checkout.**
      `managed-tuf`** unless you provide an appropriate automation rule:
      the native token makes ordinary fast-forward commits there. Do not
      grant the token administration privileges.
-   - Enable immutable releases before building 1.6.0. The workflow
-     independently refuses to sign a mutable release.
+   - Enable immutable releases before building 1.6.0. The workflow checks
+     the effective setting immediately before publishing, checks the actual
+     published release again, and independently refuses to sign a mutable
+     release. Do not change the repository setting during publication.
    - Keep two account recovery methods and an offline GitHub recovery-code
      backup. For meaningful independent approval, add a trusted second
      maintainer. Do not disable self-review protection to get a run unstuck.
@@ -125,8 +141,14 @@ upload production keys on an Actions runner, in chat, or in the checkout.**
 - The protected job signs targets; the separate unattended freshness job
   signs snapshot and timestamp, checks the result with the actual
   Supervisor client, and pushes a fast-forward public state commit.
-  It explicitly dispatches the existing Pages workflow. The monitor
-  verifies the served metadata; a GitHub Release alone is not installable.
+  Both writers use the same max-queue concurrency group so scheduled
+  freshness runs cannot replace a pending publisher. Stale signed
+  candidates still fail safely and need a new signing request.
+  It explicitly dispatches the existing Pages workflow, which exports only
+  authenticated roots, current metadata and referenced targets. Historical
+  snapshot/targets revisions remain in the Git archive for recovery; a
+  client interrupted by a deployment can retry with the new timestamp.
+  The monitor verifies the served metadata; a GitHub Release alone is not installable.
 - Retry a failed signing or Pages run after investigating. Rerunning a
   signing job preserves existing inventory bytes and never moves a channel
   backwards. Never force-push or reset metadata versions.

@@ -52,9 +52,9 @@ class RepositoryTest(unittest.TestCase):
         self.publish()
         repo.verify_tree(self.state, self.anchor)
 
-    def checker(self, version="0.28.0", success=True):
+    def checker(self, version="0.28.0", success=True, directory=None):
         if os.environ.get("TILECAST_TUF_GO_TEST") == "1":
-            result = subprocess.run(["bash", "deploy/managed/tuf/check-local.sh", str(self.state),
+            result = subprocess.run(["bash", "deploy/managed/tuf/check-local.sh", str(directory or self.state),
                                      version, str(self.anchor)], cwd=repo.ROOT_DIR, capture_output=True, text=True)
             self.assertEqual(result.returncode == 0, success, result.stdout + result.stderr)
 
@@ -150,6 +150,11 @@ class RepositoryTest(unittest.TestCase):
         self.assertEqual(root.signed.version, 2)
         self.assertEqual((targets.signed.version, snapshot.signed.version, stamp.signed.version), (2, 2, 2))
         self.assertTrue((self.state / "metadata/1.root.json").is_file())
+        published = self.dir / "pages"
+        repo.export_publication(self.state, self.anchor, published)
+        self.assertTrue((published / "metadata/1.root.json").is_file())
+        self.assertTrue((published / "metadata/2.root.json").is_file())
+        self.checker(directory=published)
         with self.assertRaisesRegex(ValueError, "not authorized"):
             repo.signer(root, "targets", self.release)
         self.checker()
@@ -173,6 +178,42 @@ class RepositoryTest(unittest.TestCase):
         (self.state / "private.pem").write_text("unexpected")
         with self.assertRaisesRegex(ValueError, "unexpected publication"):
             repo.verify_tree(self.state, self.anchor)
+
+    def test_pages_exports_only_authenticated_current_chain(self):
+        self.initial()
+        self.stage()
+        self.publish()
+        # A branch writer can add valid-looking but unreferenced JSON with
+        # no trusted signature. Do not let these files reach the official site.
+        for role in ("snapshot", "targets"):
+            forged = Metadata.from_file(str(self.state / f"metadata/2.{role}.json"))
+            forged.signed.version = 999
+            forged.signatures.clear()
+            forged.to_file(str(self.state / f"metadata/999.{role}.json"))
+        forged_target = self.state / f"targets/releases/{'a' * 64}.99.0.0.json"
+        forged_target.write_text('{"untrusted":true}')
+        published = self.dir / "pages"
+        repo.export_publication(self.state, self.anchor, published)
+        _, targets, snap, _ = repo.read_state(self.state, self.anchor, fresh=True)
+        expected = {"metadata/1.root.json", "metadata/timestamp.json",
+                    f"metadata/{snap.signed.version}.snapshot.json",
+                    f"metadata/{targets.signed.version}.targets.json"}
+        expected.update(f"targets/{target.get_prefixed_paths()[0]}"
+                        for target in targets.signed.targets.values())
+        actual = {p.relative_to(published).as_posix()
+                  for p in published.rglob("*") if p.is_file()}
+        self.assertEqual(actual, expected)
+        self.assertTrue(forged_target.is_file())  # archive is unchanged
+        self.checker(directory=published)
+        with self.assertRaises(FileExistsError):
+            repo.export_publication(self.state, self.anchor, published)
+
+    def test_pages_rejects_tampered_referenced_target(self):
+        self.initial()
+        next((self.state / "targets/releases").iterdir()).write_text("{}")
+        with self.assertRaises(LengthOrHashMismatchError):
+            repo.export_publication(self.state, self.anchor, self.dir / "pages")
+        self.assertFalse((self.dir / "pages").exists())
 
     def test_missing_state_never_bootstraps_silently(self):
         self.initial()

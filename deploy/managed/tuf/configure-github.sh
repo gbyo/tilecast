@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run by a repository administrator with modern gh and jq.
-# This changes only the two Managed environments and immutable release setting.
+# This changes only the signing/publishing environments and immutable release setting.
 # Do not run with production secrets until the reviewed PR is merged.
 set -euo pipefail
 repo=gbyo/tilecast
@@ -11,7 +11,7 @@ keydir="${2:?specify the directory containing release.pem and online.pem}"
 case "$(cd "$keydir" && pwd)" in "$(git rev-parse --show-toplevel)"*) echo 'Keys must be outside the repository' >&2; exit 1;; esac
 id="$(gh api "users/$reviewer" --jq .id)"
 [[ "$id" =~ ^[0-9]+$ ]]
-for env in tuf-release tuf-online; do
+for env in tuf-release tuf-online release-publish; do
   # Refuse to disturb an unrelated existing protection; repeat safely
   # only when the policy matches the intended main-only branch.
   if gh api "repos/$repo/environments/$env" >/dev/null 2>&1; then
@@ -37,7 +37,7 @@ for env in tuf-release tuf-online; do
   fi
 done
 # Check the exact deployed policy before installing secrets.
-for env in tuf-release tuf-online; do
+for env in tuf-release tuf-online release-publish; do
   gh api "repos/$repo/environments/$env" | jq -e --arg env "$env" --argjson id "$id" '
     .can_admins_bypass == false and
     .deployment_branch_policy == {protected_branches:false,custom_branch_policies:true} and
@@ -49,7 +49,11 @@ for env in tuf-release tuf-online; do
     .total_count == 1 and .branch_policies[0].name == "main" and .branch_policies[0].type == "branch"' >/dev/null
 done
 gh api -X PUT "repos/$repo/immutable-releases" --silent
-gh api "repos/$repo/immutable-releases" --silent
+gh api "repos/$repo/immutable-releases" --jq .enabled | grep -qx true
 gh secret set TUF_RELEASE_PRIVATE_KEY --repo "$repo" --env tuf-release < "$keydir/release.pem"
 gh secret set TUF_ONLINE_PRIVATE_KEY --repo "$repo" --env tuf-online < "$keydir/online.pem"
-echo 'Protected signing environments and immutable releases configured. Verify main and managed-tuf rulesets separately.'
+if ! gh secret list --repo "$repo" --env release-publish --json name --jq '.[].name' | grep -qx RELEASE_IMMUTABILITY_READ_TOKEN; then
+  echo 'Before publishing Managed, create a fine-grained token for only this repository (Administration: read, Metadata: read) and set it with:'
+  echo '  gh secret set RELEASE_IMMUTABILITY_READ_TOKEN --repo gbyo/tilecast --env release-publish'
+fi
+echo 'Protected signing/publishing environments and immutable releases configured. Verify main and managed-tuf rulesets separately.'

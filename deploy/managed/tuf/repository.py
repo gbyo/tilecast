@@ -379,14 +379,42 @@ def validate_layout(state):
             raise ValueError("unexpected publication file")
 
 
-def verify_tree(state, anchor):
-    """Verify the public static repository and its authenticated state."""
-    root, targets, _, _ = read_state(state, anchor, fresh=True)
+def verified_publication(state, anchor):
+    """Return only the authenticated, current TUF metadata chain."""
+    root, targets, snap, stamp = read_state(state, anchor, fresh=True)
     if targets is None:
         raise ValueError("no published metadata")
     if not any(name.startswith("channels/") for name in targets.signed.targets):
         raise ValueError("no advertised channel")
-    return root
+    return root, targets, snap, stamp
+
+
+def verify_tree(state, anchor):
+    """Verify the public static repository and its authenticated state."""
+    return verified_publication(state, anchor)[0]
+
+
+def export_publication(state, anchor, out):
+    """Export a fresh allowlist, never copy an untrusted branch to Pages.
+
+    The archive retains historical revisions for recovery. Only roots in the
+    authenticated root chain, the current timestamp, its exact snapshot and
+    targets, and the targets authenticated by that chain are public.
+    """
+    root, targets, snap, _ = verified_publication(state, anchor)
+    first_root = Metadata.from_file(str(anchor)).signed.version
+    files = {f"metadata/{version}.root.json"
+             for version in range(first_root, root.signed.version + 1)}
+    files.update({"metadata/timestamp.json",
+                  f"metadata/{snap.signed.version}.snapshot.json",
+                  f"metadata/{targets.signed.version}.targets.json"})
+    files.update(f"targets/{target.get_prefixed_paths()[0]}"
+                 for target in targets.signed.targets.values())
+    # Never overlay an existing deployment directory.
+    out.mkdir(parents=True, exist_ok=False)
+    for name in sorted(files):
+        write_new(out / name, (state / name).read_bytes())
+    verify_tree(out, anchor)
 
 
 def main():
@@ -404,7 +432,7 @@ def main():
     sign = sub.add_parser("sign-root")
     sign.add_argument("root", type=Path)
     sign.add_argument("key", type=Path)
-    for name in ("stage", "merge", "publish", "verify", "due"):
+    for name in ("stage", "merge", "publish", "verify", "due", "export"):
         cmd = sub.add_parser(name)
         cmd.add_argument("state", type=Path)
         cmd.add_argument("--anchor", type=Path, default=ANCHOR)
@@ -414,6 +442,8 @@ def main():
             cmd.add_argument("candidate", type=Path)
         elif name == "publish":
             cmd.add_argument("--candidate", action="store_true")
+        elif name == "export":
+            cmd.add_argument("out", type=Path)
     args = parser.parse_args()
     if args.cmd == "keygen":
         secret = None
@@ -444,6 +474,8 @@ def main():
     elif args.cmd == "publish":
         publish(args.state, args.anchor, os.environ["TUF_ONLINE_PRIVATE_KEY"], args.candidate)
         verify_tree(args.state, args.anchor)
+    elif args.cmd == "export":
+        export_publication(args.state, args.anchor, args.out)
     else:
         verify_tree(args.state, args.anchor)
 

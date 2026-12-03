@@ -86,9 +86,8 @@ jobs:
             test "$(find "$RUNNER_TEMP/tuf-site" -type f | wc -l)" = 1
             cmp apps/supervisor/internal/release/trust/root.json "$RUNNER_TEMP/tuf-site/metadata/1.root.json"
           else
-            deploy/managed/tuf/.venv/bin/python deploy/managed/tuf/repository.py verify "$RUNNER_TEMP/tuf-site"
-            test ! -e apps/docs/dist/managed-tuf
-            mv "$RUNNER_TEMP/tuf-site" apps/docs/dist/managed-tuf
+            deploy/managed/tuf/.venv/bin/python deploy/managed/tuf/repository.py export \
+              "$RUNNER_TEMP/tuf-site" apps/docs/dist/managed-tuf
           fi
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
