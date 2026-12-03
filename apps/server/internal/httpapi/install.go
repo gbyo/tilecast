@@ -12,6 +12,10 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
+	"github.com/tilecast/tilecast/apps/server/internal/updates"
 )
 
 // Provisioning assets are served by the server rather than fetched from GitHub.
@@ -24,6 +28,7 @@ var installAssets embed.FS
 
 const (
 	installServerURLToken   = "__TILECAST_SERVER_URL__"
+	installNetworkToken     = "__TILECAST_INSTALL_NETWORK__"
 	installUxPlayVersion    = "1.73.6"
 	installUxPlaySHA256     = "3a1a754bc7ed4b0f72b6237aa4d769238b9c20a71b651bc3fe9ac679e2a67f18"
 	installUxPlayArchive    = "install/uxplay-1.73.6.tar.gz"
@@ -74,8 +79,32 @@ func validInstallBaseURL(value string) bool {
 	return err == nil && (parsed.Scheme == "http" || parsed.Scheme == "https") && parsed.Host != "" && parsed.User == nil && parsed.RawQuery == "" && parsed.Fragment == ""
 }
 
+// installTarget selects the address an installer writes. ?network=local
+// selects the configured local Player address of an installation where
+// staff use a public origin and Players stay on the local network. The
+// choice is between two configured values; the request Host never
+// decides it.
+func (s *server) installTarget(w http.ResponseWriter, r *http.Request) (string, bool) {
+	switch r.URL.Query().Get("network") {
+	case "", "public":
+		return s.serverBaseURL(r), true
+	case "local":
+		if s.localPlayerURL == "" || !validInstallBaseURL(s.localPlayerURL) {
+			writeError(w, http.StatusNotFound, "local_player_url_unavailable", "This installation has no local Player address. Use the installer without network=local.")
+			return "", false
+		}
+		return s.localPlayerURL, true
+	default:
+		writeError(w, http.StatusBadRequest, "invalid_request", "network must be local or public.")
+		return "", false
+	}
+}
+
 func (s *server) requireInstallBaseURL(w http.ResponseWriter, r *http.Request) (string, bool) {
-	base := s.serverBaseURL(r)
+	base, ok := s.installTarget(w, r)
+	if !ok {
+		return "", false
+	}
 	if base != "" {
 		return base, true
 	}
@@ -99,7 +128,12 @@ func (s *server) installScript(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/x-shellscript; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
-	_, _ = w.Write([]byte(strings.ReplaceAll(string(raw), installServerURLToken, base)))
+	network := ""
+	if r.URL.Query().Get("network") == "local" {
+		network = "?network=local"
+	}
+	script := strings.NewReplacer(installServerURLToken, base, installNetworkToken, network).Replace(string(raw))
+	_, _ = w.Write([]byte(script))
 }
 
 func (s *server) airplayInstallScript(w http.ResponseWriter, r *http.Request) {
@@ -254,4 +288,55 @@ func (s *server) installableLinuxArtifact(w http.ResponseWriter, r *http.Request
 	w.Header().Set("Accept-Ranges", "bytes")
 	w.Header().Set("Content-Disposition", `attachment; filename="tilecast-player.AppImage"`)
 	http.ServeContent(w, r, "tilecast-player.AppImage", time.Time{}, ioSection{file, release.SizeBytes})
+}
+
+// playerSetupOptions is Studio's read-only setup catalog. It uses the same
+// canonical URL as the installers and exposes only stable, verified cached
+// releases to signed-in users allowed to pair screens.
+func (s *server) playerSetupOptions(w http.ResponseWriter, r *http.Request) {
+	base, ok := s.requireInstallBaseURL(w, r)
+	if !ok {
+		return
+	}
+	releases, err := s.updates.SetupReleases(r.Context())
+	if err != nil {
+		s.internalError(w, r, err)
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, map[string]any{"data": map[string]any{"serverUrl": base, "releases": releases}})
+}
+
+func (s *server) playerSetupArtifact(w http.ResponseWriter, r *http.Request) {
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
+	if err != nil {
+		writeError(w, 404, "player_release_not_cached", "No installable release is available.")
+		return
+	}
+	release, err := s.updates.SetupRelease(r.Context(), id)
+	if err != nil {
+		writeError(w, 404, "player_release_not_cached", "No installable release is available.")
+		return
+	}
+	file, err := os.Open(release.Path)
+	if err != nil {
+		writeError(w, 404, "player_release_not_cached", "The cached player artifact is unavailable.")
+		return
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil || !info.Mode().IsRegular() || info.Size() != release.SizeBytes {
+		writeError(w, 404, "player_release_not_cached", "The cached player artifact is unavailable.")
+		return
+	}
+	name := "tilecast-player.apk"
+	switch release.Family {
+	case updates.FamilyWindows:
+		name = "tilecast-player-windows-" + release.Architecture + ".msix"
+	}
+	w.Header().Set("Content-Type", "application/octet-stream")
+	w.Header().Set("Cache-Control", "private, no-store")
+	w.Header().Set("ETag", `"sha256-`+release.SHA256+`"`)
+	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
+	http.ServeContent(w, r, name, time.Time{}, ioSection{file, release.SizeBytes})
 }

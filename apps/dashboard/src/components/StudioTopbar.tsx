@@ -242,7 +242,13 @@ type NavigationT = TFunction<"navigation", undefined>;
 // not displayed text, and the locale files hold strings only.
 // i18n-ignore: command-palette search aliases below
 const actionKeywords = {
-  pairScreen: ["add screen", "new device", "player"],
+  pairScreen: [
+    "add screen",
+    "pair screen",
+    "pair a screen",
+    "new device",
+    "player",
+  ],
   uploadMedia: ["content", "asset", "file"],
   createPlaylist: ["new presentation"],
   createLayout: ["new presentation", "canvas"],
@@ -257,7 +263,7 @@ function collectActionResults(t: NavigationT, permissions: CommandPermissions) {
       id: "action:pair-screen",
       label: t("palette.actions.pairScreen.label"),
       description: t("palette.actions.pairScreen.description"),
-      to: "/screens/pair",
+      to: "/screens/add",
       category: "quickActions",
       Icon: MonitorCheck,
       keywords: [...actionKeywords.pairScreen],

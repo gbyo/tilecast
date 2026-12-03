@@ -197,7 +197,7 @@ export function FleetUptimePanel({
                       pairLink: (
                         <Link
                           className="underline underline-offset-4"
-                          to="/screens/pair"
+                          to="/screens/add"
                         />
                       ),
                     }}

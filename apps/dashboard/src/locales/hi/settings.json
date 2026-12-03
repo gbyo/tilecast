@@ -646,7 +646,8 @@
       "content": "सामग्री और प्लेबैक",
       "players": "Player प्रबंधन",
       "operations": "संचालन",
-      "tools": "सिस्टम उपकरण"
+      "tools": "सिस्टम उपकरण",
+      "system": "सिस्टम"
     },
     "items": {
       "general": "सामान्य",
@@ -668,14 +669,20 @@
       "retention": "डेटा प्रतिधारण",
       "backups": "बैकअप लें और पुनर्स्थापित करें",
       "notifications": "सूचनाएं",
-      "system": "सिस्टम",
+      "system": "अवलोकन",
       "content-review": "सामग्री समीक्षा",
       "snapshots": "स्नैपशॉट इतिहास",
       "integrations": "एकीकरण टोकन",
       "import-export": "आयात और निर्यात",
       "dependency-graph": "निर्भरता एक्सप्लोरर",
       "preferences": "प्राथमिकताएँ",
-      "roles": "भूमिकाएँ"
+      "roles": "भूमिकाएँ",
+      "system-network": "नेटवर्क",
+      "system-updates": "अद्यतन",
+      "system-storage": "भंडारण",
+      "system-performance": "प्रदर्शन",
+      "system-email": "ईमेल",
+      "system-diagnostics": "निदान और मरम्मत"
     },
     "sections": {
       "general": {
@@ -756,7 +763,7 @@
       },
       "system": {
         "title": "सिस्टम",
-        "description": "सुरक्षित निदान और सुविचारित रखरखाव क्रियाएँ।"
+        "description": "इस इंस्टॉलेशन की स्थिति, संस्करण और रखरखाव।"
       },
       "content-review": {
         "title": "सामग्री समीक्षा",
@@ -785,6 +792,30 @@
       "roles": {
         "title": "भूमिकाएँ",
         "description": "तय करें कि लोग क्या कर सकते हैं. अंतर्निहित भूमिकाओं का उपयोग करें या अपनी स्वयं की भूमिकाएँ बनाएँ, फिर उन्हें उपयोगकर्ता पृष्ठ पर निर्दिष्ट करें।"
+      },
+      "system-network": {
+        "title": "नेटवर्क",
+        "description": "ब्राउज़र और स्क्रीन इस इंस्टॉलेशन से कैसे जुड़ते हैं।"
+      },
+      "system-updates": {
+        "title": "अद्यतन",
+        "description": "इंस्टॉल की गई Tilecast रिलीज़ और उसके सत्यापन की जानकारी।"
+      },
+      "system-storage": {
+        "title": "भंडारण",
+        "description": "खाली जगह और स्टोरेज का उपयोग।"
+      },
+      "system-performance": {
+        "title": "प्रदर्शन",
+        "description": "Tilecast और होस्ट के संसाधनों का उपयोग।"
+      },
+      "system-email": {
+        "title": "ईमेल",
+        "description": "सूचनाएँ भेजने वाला मेल सर्वर।"
+      },
+      "system-diagnostics": {
+        "title": "निदान और मरम्मत",
+        "description": "समस्याएँ, मरम्मत, लॉग और रखरखाव का इतिहास।"
       }
     }
   },
@@ -1130,7 +1161,8 @@
       "manual": "मैनुअल",
       "scheduled": "अनुसूचित",
       "preRestore": "पुनर्स्थापित करने से पहले",
-      "imported": "आयातित"
+      "imported": "आयातित",
+      "preUpdate": "अपडेट से पहले"
     },
     "verification": {
       "unverified": "सत्यापित नहीं",
@@ -1938,7 +1970,8 @@
       "categoriesHint": "प्रत्येक श्रेणी प्राप्त करने के लिए कोई नहीं चुनें।",
       "adding": "जोड़ा जा रहा है...",
       "add": "वेबहुक जोड़ें"
-    }
+    },
+    "smtpSetupManaged": "मेल सर्वर को <link>सिस्टम → ईमेल</link> में कॉन्फ़िगर करें।"
   },
   "operations": {
     "system": {

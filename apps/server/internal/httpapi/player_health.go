@@ -81,6 +81,12 @@ func derivePlayerHealth(now time.Time, input playerHealthInput) playerHealth {
 	if telemetryFresh {
 		rendererState = input.TelemetryRendererState
 	}
+	startupFailure := rendererState == "drm_display_unavailable" || rendererState == "renderer_startup_failed"
+	if startupFailure && input.LastHealthyPlaybackAt != nil && input.LastHealthyPlaybackAt.After(*input.TelemetryObservedAt) {
+		// Fresh playback after this sample takes precedence over the old failure.
+		startupFailure = false
+		rendererState = ""
+	}
 	health.RendererState = rendererState
 	progressAt := latestHealthTime(input.LastHealthyPlaybackAt, input.TelemetryLastProgressAt)
 	if progressAt != nil && now.Sub(*progressAt) <= playerHealthFreshness {
@@ -106,6 +112,14 @@ func derivePlayerHealth(now time.Time, input playerHealthInput) playerHealth {
 		} else {
 			health.Cause = "connection_lost"
 		}
+		return health
+	}
+
+	// A startup failure prevents even the safe-mode surface from being drawn.
+	// Unlike sticky lastRendererFailure, this is a current observation.
+	if startupFailure {
+		health.State, health.Cause = playerHealthRendererDown, rendererState
+		health.setRecovery(input)
 		return health
 	}
 

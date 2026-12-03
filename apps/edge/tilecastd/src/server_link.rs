@@ -321,7 +321,9 @@ pub async fn build_heartbeat(context: &DaemonContext) -> serde_json::Value {
     }
     // Categorized renderer facts. Each is omitted when unknown: the server
     // tells "not reported" apart from a zero or empty value.
-    if let Some(code) = renderer.last_error_code.as_ref() {
+    if let Some(code) = crate::renderer_startup::failure(&renderer).await {
+        heartbeat["lastRendererFailure"] = serde_json::Value::String(code.to_owned());
+    } else if let Some(code) = renderer.last_error_code.as_ref() {
         heartbeat["lastRendererFailure"] = serde_json::Value::String(code.as_str().to_owned());
     }
     if let Some((reason, at)) = recovery.last_restart.as_ref() {

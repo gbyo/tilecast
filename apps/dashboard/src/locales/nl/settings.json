@@ -646,7 +646,8 @@
       "content": "Inhoud en afspelen",
       "players": "Player-beheer",
       "operations": "Operaties",
-      "tools": "Systeemhulpmiddelen"
+      "tools": "Systeemhulpmiddelen",
+      "system": "Systeem"
     },
     "items": {
       "general": "Algemeen",
@@ -668,14 +669,20 @@
       "retention": "Gegevensretentie",
       "backups": "Back-up en herstel",
       "notifications": "Meldingen",
-      "system": "Systeem",
+      "system": "Overzicht",
       "content-review": "Inhoud beoordeling",
       "snapshots": "Geschiedenis van momentopnamen",
       "integrations": "Integratietokens",
       "import-export": "Importeren en exporteren",
       "dependency-graph": "Afhankelijkheidsverkenner",
       "preferences": "Voorkeuren",
-      "roles": "Rollen"
+      "roles": "Rollen",
+      "system-network": "Netwerk",
+      "system-updates": "Updates",
+      "system-storage": "Opslag",
+      "system-performance": "Prestaties",
+      "system-email": "E-mail",
+      "system-diagnostics": "Diagnose en reparatie"
     },
     "sections": {
       "general": {
@@ -756,7 +763,7 @@
       },
       "system": {
         "title": "Systeem",
-        "description": "Veilige diagnose en doordachte onderhoudsacties."
+        "description": "Status, versies en onderhoud van deze installatie."
       },
       "content-review": {
         "title": "Inhoud beoordeling",
@@ -785,6 +792,30 @@
       "roles": {
         "title": "Rollen",
         "description": "Bepaal wat mensen kunnen doen. Gebruik de ingebouwde rollen of maak uw eigen rollen en wijs ze vervolgens toe op de pagina Gebruikers."
+      },
+      "system-network": {
+        "title": "Netwerk",
+        "description": "Hoe browsers en schermen deze installatie bereiken."
+      },
+      "system-updates": {
+        "title": "Updates",
+        "description": "De geïnstalleerde Tilecast-release en hoe deze wordt geverifieerd."
+      },
+      "system-storage": {
+        "title": "Opslag",
+        "description": "Vrije ruimte en opslaggebruik."
+      },
+      "system-performance": {
+        "title": "Prestaties",
+        "description": "Resourcegebruik van Tilecast en de host."
+      },
+      "system-email": {
+        "title": "E-mail",
+        "description": "De mailserver die meldingen verstuurt."
+      },
+      "system-diagnostics": {
+        "title": "Diagnose en reparatie",
+        "description": "Problemen, reparaties, logboeken en onderhoudsgeschiedenis."
       }
     }
   },
@@ -1130,7 +1161,8 @@
       "manual": "Handmatig",
       "scheduled": "Gepland",
       "preRestore": "Vóór herstel",
-      "imported": "Geïmporteerd"
+      "imported": "Geïmporteerd",
+      "preUpdate": "Vóór update"
     },
     "verification": {
       "unverified": "Niet geverifieerd",
@@ -1938,7 +1970,8 @@
       "categoriesHint": "Selecteer geen om elke categorie te ontvangen.",
       "adding": "Toevoegen…",
       "add": "Webhook toevoegen"
-    }
+    },
+    "smtpSetupManaged": "Stel de mailserver in via <link>Systeem → E-mail</link>."
   },
   "operations": {
     "system": {

@@ -51,7 +51,16 @@ func dumpDatabase(ctx context.Context, db *pgxpool.Pool, writer *archiveWriter, 
 	}
 	// Encrypted plugin secrets ride in the snapshot; the manifest names the
 	// KEKs they need so a restore can check for them first.
-	locations, err := pluginsecrets.Locations(ctx, tx)
+	// A database older than the secret store has no secret tables. The CLI
+	// backs up such a database before it restores over it.
+	var hasSecrets bool
+	if err := tx.QueryRow(ctx, `SELECT to_regclass('plugin_secrets') IS NOT NULL AND to_regclass('plugin_secret_deks') IS NOT NULL`).Scan(&hasSecrets); err != nil {
+		return snapshotInfo{}, fmt.Errorf("check for plugin secret tables: %w", err)
+	}
+	var locations []pluginsecrets.SecretLocation
+	if hasSecrets {
+		locations, err = pluginsecrets.Locations(ctx, tx)
+	}
 	if err != nil {
 		return snapshotInfo{}, fmt.Errorf("read plugin secret locations: %w", err)
 	}

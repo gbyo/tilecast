@@ -34,6 +34,17 @@ for (const theme of ["light", "dark"] as const) {
       ).toBe(true);
     }
   });
+
+  test(`documentation callouts retain native Starlight corners (${theme})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await page.goto("/installation/");
+    const caution = page.locator(".starlight-aside--caution").first();
+    await expect(caution).toBeVisible();
+    await expect(caution).toHaveCSS("border-radius", "0px");
+    await expect(caution).toHaveCSS("border-inline-start-width", "4px");
+  });
 }
 
 test("homepage navigation and logo remain aligned", async ({ page }, info) => {
@@ -62,6 +73,26 @@ test("homepage navigation and logo remain aligned", async ({ page }, info) => {
       page.getByRole("navigation", { name: "Mobile navigation" }),
     ).toBeVisible();
   }
+});
+
+test("custom product headings use natural font spacing", async ({ page }) => {
+  await page.goto("/");
+  for (const name of [
+    "How Tilecast works",
+    "Where to start",
+    "Open source. Self-hosted.",
+  ]) {
+    await expect(page.getByRole("heading", { name, exact: true })).toHaveCSS(
+      "letter-spacing",
+      "normal",
+    );
+  }
+
+  await page.goto("/setup/");
+  await expect(page.locator("[data-question]:visible h2")).toHaveCSS(
+    "letter-spacing",
+    "normal",
+  );
 });
 
 test("advisor does not load analytics or send answers in query strings", async ({

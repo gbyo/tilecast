@@ -13,10 +13,10 @@ This record does not cover other secrets:
 
 ## Keys
 
-| Key                  | Size     | Where it is                                        |
-| -------------------- | -------- | -------------------------------------------------- |
-| KEK (key encryption) | 256 bits | The key file `TILECAST_SECRETS_KEY_FILE`           |
-| DEK (data encryption)| 256 bits | PostgreSQL, wrapped with one KEK (`plugin_secret_deks`) |
+| Key                   | Size     | Where it is                                             |
+| --------------------- | -------- | ------------------------------------------------------- |
+| KEK (key encryption)  | 256 bits | The key file `TILECAST_SECRETS_KEY_FILE`                |
+| DEK (data encryption) | 256 bits | PostgreSQL, wrapped with one KEK (`plugin_secret_deks`) |
 
 Each KEK has a stable ID, `kek-<uuid>`. The ID is not secret.
 
@@ -95,14 +95,14 @@ The commands run on the Server host and read the same `TILECAST_*` variables as
 the Server. They print key IDs, never key bytes. The Server keeps running during
 `rotate-kek` and `rotate-dek`.
 
-| Command                                      | Effect                                                                  |
-| -------------------------------------------- | ----------------------------------------------------------------------- |
-| `tilecast-server secrets status`             | Shows the key IDs, the export confirmation, and the secret counts.      |
-| `tilecast-server secrets rotate-kek`         | Adds a new current KEK and wraps each DEK with it again.                |
+| Command                                              | Effect                                                                       |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `tilecast-server secrets status`                     | Shows the key IDs, the export confirmation, and the secret counts.           |
+| `tilecast-server secrets rotate-kek`                 | Adds a new current KEK and wraps each DEK with it again.                     |
 | `tilecast-server secrets rotate-dek [--migrate-now]` | Makes a new current DEK for new writes. Moves old secrets in the background. |
-| `tilecast-server secrets export-kek <file>`  | Writes every KEK to a new file for offline storage.                     |
-| `tilecast-server secrets import-kek <file>`  | Adds the keys of an export that this installation does not hold.        |
-| `tilecast-server secrets prune-keks`         | Removes the KEKs that no DEK uses.                                      |
+| `tilecast-server secrets export-kek <file>`          | Writes every KEK to a new file for offline storage.                          |
+| `tilecast-server secrets import-kek <file>`          | Adds the keys of an export that this installation does not hold.             |
+| `tilecast-server secrets prune-keks`                 | Removes the KEKs that no DEK uses.                                           |
 
 ### KEK rotation
 
@@ -170,6 +170,18 @@ the keys on the restoring Server:
   in the confirmation and sends `confirmUnreadableSecrets`.
 - A restore through the API without that confirmation answers `409` with
   `restore_unreadable_secrets` and changes nothing.
+- With `--json`, `restore verify` adds `pluginSecrets` (the required and missing
+  KEK IDs and the affected settings) to its result, and `restore apply` reports
+  the error code `unreadable_secrets`. The maintenance feature
+  `restore-unreadable-secrets` names this behavior.
+
+Tilecast Managed keeps the key file in the Server data volume, at the default
+path. An in-place restore uses the same keys. A restore onto a replacement host
+does not have them: the Supervisor confirms the restore and records
+`plugin-secrets` as credentials to enter again, as it does for the SMTP
+password. Adoption of a Tilecast Container installation keeps the key file,
+because Managed adopts the same data volume. See
+[`tilecast-managed-adoption.md`](tilecast-managed-adoption.md).
 
 To keep the secrets readable, import the exported keys first:
 
@@ -191,15 +203,15 @@ must say this for a plugin that stores personal data.
 
 ## Threat model
 
-| Threat                                              | Control                                                                                  |
-| --------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Someone reads a database dump or a Tilecast backup  | Secrets are ciphertext. The KEK is not in the database or in a backup.                   |
-| Someone copies a ciphertext to another setting      | The additional authenticated data binds the plugin, the owner, and the key.              |
-| An operator reads a secret through the API          | Studio and the API return only the state. `secrets.read@1` is for plugin code.           |
-| A secret leaks through a log, an audit event, or a URL | No path writes a value there. Tests search the audit data and the database.           |
-| A secret reaches a Player                           | A projection holds only the configuration document, which never holds a secret.           |
-| Nonce reuse                                         | A fresh nonce from the system CSPRNG for every encryption.                               |
-| A lost key                                          | The export, the restore check, and the `needs a new value` state.                        |
+| Threat                                                 | Control                                                                         |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| Someone reads a database dump or a Tilecast backup     | Secrets are ciphertext. The KEK is not in the database or in a backup.          |
+| Someone copies a ciphertext to another setting         | The additional authenticated data binds the plugin, the owner, and the key.     |
+| An operator reads a secret through the API             | Studio and the API return only the state. `secrets.read@1` is for plugin code.  |
+| A secret leaks through a log, an audit event, or a URL | No path writes a value there. Tests search the audit data and the database.     |
+| A secret reaches a Player                              | A projection holds only the configuration document, which never holds a secret. |
+| Nonce reuse                                            | A fresh nonce from the system CSPRNG for every encryption.                      |
+| A lost key                                             | The export, the restore check, and the `needs a new value` state.               |
 
 This design does not protect against a person who has both the key file and the
 database, or against code that runs in the Server process. A bundled plugin is

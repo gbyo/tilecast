@@ -7,6 +7,7 @@ import auth from "../locales/en/auth.json";
 import errors from "../locales/en/errors.json";
 import account from "../locales/en/account.json";
 import settings from "../locales/en/settings.json";
+import system from "../locales/en/system.json";
 import screens from "../locales/en/screens.json";
 import content from "../locales/en/content.json";
 import review from "../locales/en/review.json";
@@ -26,6 +27,7 @@ export const englishResources = {
   errors,
   account,
   settings,
+  system,
   screens,
   content,
   review,

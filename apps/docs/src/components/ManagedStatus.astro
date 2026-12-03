@@ -1,0 +1,59 @@
+---
+// Release status of Tilecast Managed, from deploy/managed/readiness.json.
+// It says "not released" until that model is enabled with a launch record,
+// and lists a platform as qualified only when the launch record names it.
+import { Aside } from "@astrojs/starlight/components";
+import readiness from "../../../../deploy/managed/readiness.json";
+import { managedStatus } from "../managed/status.mjs";
+
+interface Props {
+  platforms?: boolean;
+}
+
+const { platforms = false } = Astro.props;
+const status = managedStatus(readiness);
+const architectures = ["amd64", "arm64"];
+const systems = [...new Map(status.platforms.map((p) => [p.name, p])).keys()];
+---
+
+{
+  status.enabled ? (
+    <Aside type="note" title="Tilecast Managed is released">
+      Tilecast Managed is available from Tilecast {status.launch!.version} on
+      the platforms marked as qualified below.
+    </Aside>
+  ) : (
+    <Aside type="caution" title="Tilecast Managed is not released yet">
+      Tilecast Managed is {status.label.toLowerCase()}. Don't use it for a
+      production installation. Use Tilecast Container until a release
+      announces Tilecast Managed.
+    </Aside>
+  )
+}
+{
+  platforms && (
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Operating system</th>
+          {architectures.map((arch) => (
+            <th scope="col">{arch}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {systems.map((system) => (
+          <tr>
+            <th scope="row">{system}</th>
+            {architectures.map((arch) => {
+              const platform = status.platforms.find(
+                (p) => p.name === system && p.architecture === arch,
+              );
+              return <td>{platform?.qualified ? "Qualified" : "Not qualified yet"}</td>;
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
