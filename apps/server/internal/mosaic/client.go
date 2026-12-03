@@ -3,6 +3,7 @@ package mosaic
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -22,6 +23,7 @@ const ProductionEndpoint = "https://mosaic.tilecast.org"
 const (
 	reportsPath      = "/v1/reports"
 	deletePath       = "/v1/delete"
+	rotatePath       = "/v1/rotate-key"
 	requestTimeout   = 30 * time.Second
 	maxResponseBytes = 64 << 10
 )
@@ -80,18 +82,65 @@ type response struct {
 	Outcome       string
 	RetryAfter    time.Duration
 	IntervalHours int
+	Algorithm     string
 }
 
 func (c *client) post(ctx context.Context, path string, identity Identity, body []byte) (response, error) {
 	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
 	defer cancel()
+	reply, err := c.signedPost(ctx, path, body, identity.signPostQuantum)
+	if err != nil || !(path == reportsPath && reply.Status == http.StatusConflict && reply.Code == "identity_conflict" ||
+		path == deletePath && reply.Status == http.StatusUnauthorized && reply.Code == "invalid_signature") {
+		return reply, err
+	}
+	rotated, err := c.rotate(ctx, identity)
+	if err != nil {
+		return response{}, err
+	}
+	if rotated.Status == http.StatusOK && rotated.Algorithm == pqAlgorithm ||
+		rotated.Status == http.StatusNotFound && rotated.Code == "identity_expired" {
+		return c.signedPost(ctx, path, body, identity.signPostQuantum)
+	}
+	if rotated.Status >= 200 && rotated.Status < 300 || rotated.Status == http.StatusNotFound {
+		return response{}, errors.New("collector did not confirm Mosaic key rotation")
+	}
+	if path == deletePath && rotated.Status == http.StatusConflict {
+		// A rejected rotation does not confirm deletion.
+		return reply, nil
+	}
+	return rotated, nil
+}
+
+func (c *client) rotate(ctx context.Context, identity Identity) (response, error) {
+	key, err := identity.postQuantumKey()
+	if err != nil {
+		return response{}, err
+	}
+	body, err := json.Marshal(map[string]string{
+		"installationId": identity.InstallationID,
+		"publicKey":      base64.RawURLEncoding.EncodeToString(key.PublicKey().Bytes()),
+	})
+	if err != nil {
+		return response{}, err
+	}
+	return c.signedPost(ctx, rotatePath, body, func(request *http.Request, body []byte, now time.Time) error {
+		if err := identity.sign(request, body, now); err != nil {
+			return err
+		}
+		signature, err := identity.postQuantumSignature(request, body, now.Unix(), key)
+		request.Header.Set(headerNewSignature, signature)
+		return err
+	})
+}
+
+func (c *client) signedPost(ctx context.Context, path string, body []byte, sign func(*http.Request, []byte, time.Time) error) (response, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, c.endpoint+path, bytes.NewReader(body))
 	if err != nil {
 		return response{}, err
 	}
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("User-Agent", "Tilecast-Mosaic/1")
-	if err := identity.sign(request, body, c.now()); err != nil {
+	if err := sign(request, body, c.now()); err != nil {
 		return response{}, err
 	}
 	reply, err := c.http.Do(request)
@@ -105,6 +154,7 @@ func (c *client) post(ctx context.Context, path string, identity Identity, body 
 		Data *struct {
 			Status        string `json:"status"`
 			IntervalHours int    `json:"intervalHours"`
+			Algorithm     string `json:"algorithm"`
 		} `json:"data"`
 		Error *struct {
 			Code string `json:"code"`
@@ -114,6 +164,7 @@ func (c *client) post(ctx context.Context, path string, identity Identity, body 
 		if decoded.Data != nil {
 			result.Outcome = decoded.Data.Status
 			result.IntervalHours = decoded.Data.IntervalHours
+			result.Algorithm = decoded.Data.Algorithm
 		}
 		if decoded.Error != nil {
 			result.Code = decoded.Error.Code

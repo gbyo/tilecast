@@ -23,7 +23,7 @@ The project needs a reporting system with these properties:
 1. The Server, not the Player, reports. Players already send telemetry to their own Server. One report for each installation each day keeps the collector load proportional to installations, not screens.
 2. One installation-level consent record with three categories. Installation statistics is the parent of the two other categories. The Server enforces the rules.
 3. One machine-readable metric registry, `apps/mosaic/contract/metrics.json`, is the outbound allowlist and the inbound schema. The Server and the collector run the same validation rules on it. A report can contain only registered metrics.
-4. A Mosaic-only identity: a random identifier and an Ed25519 key from the Go standard library. The collector verifies with Web Crypto Ed25519. The collector uses trust on first use.
+4. A Mosaic-only identity uses a random identifier and a signing key from the Go standard library. The collector uses trust on first use. The [request signature protocol](../mosaic.md#request-signature) specifies ML-DSA-65 and the Ed25519 transition.
 5. A Cloudflare Worker with D1 as the store. Rows are kept per installation, not per metric or event. Reliability data is stored as fixed, non-overlapping windows.
 6. Aggregation runs in bounded cron slices, because a Free plan cron invocation has 10 ms of CPU.
 7. Public statistics are one precomputed, suppressed document. Maintainers get project-level aggregates through Cloudflare Access.
