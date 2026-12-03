@@ -2083,6 +2083,8 @@
       "importHint": "Tilecast valida o documento e mostra uma visualização antes de qualquer alteração.",
       "fileLabel": "Arquivo de configurações",
       "validating": "Validando…",
+      "resetTitle": "Configurações que serão redefinidas",
+      "resetHint": "Esses valores personalizados estão ausentes do arquivo e retornarão aos valores herdados.",
       "validatePreview": "Validar e visualizar",
       "validKeys": "As chaves de configuração {{count}} são válidas.",
       "policiesPresent": "As políticas de grupo {{group}} e as políticas de tela {{screen}} estão presentes.",
