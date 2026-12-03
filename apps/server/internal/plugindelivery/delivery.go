@@ -204,20 +204,43 @@ func CancelSource(ctx context.Context, tx pgx.Tx, now time.Time, pluginID, kind,
 }
 
 // cancelWhere deletes or cancels the items that match a condition of the
-// caller. where is SQL of this package; its parameters start at $2.
+// caller. where is SQL of this package; its parameters start at $2. It
+// locks the matching items first, so a worker cannot claim one between the
+// choice to delete it and the delete: a claim waits for this transaction,
+// and then finds the item deleted or cancelled.
 func cancelWhere(ctx context.Context, tx pgx.Tx, now time.Time, where string, args ...any) (int64, error) {
 	args = append([]any{now}, args...)
-	running, err := tx.Exec(ctx, `UPDATE plugin_deliveries SET state='cancelled'
-		WHERE `+where+` AND state='pending' AND claimed_until>$1`, args...)
+	rows, err := tx.Query(ctx, `SELECT id, claimed_until IS NOT NULL AND claimed_until>$1 FROM plugin_deliveries
+		WHERE `+where+` AND state<>'cancelled' ORDER BY id FOR UPDATE`, args...)
 	if err != nil {
 		return 0, err
 	}
-	removed, err := tx.Exec(ctx, `DELETE FROM plugin_deliveries
-		WHERE `+where+` AND state<>'cancelled' AND (claimed_until IS NULL OR claimed_until<=$1)`, args...)
-	if err != nil {
+	var running, waiting []uuid.UUID
+	var id uuid.UUID
+	var claimed bool
+	if _, err := pgx.ForEachRow(rows, []any{&id, &claimed}, func() error {
+		if claimed {
+			running = append(running, id)
+		} else {
+			waiting = append(waiting, id)
+		}
+		return nil
+	}); err != nil {
 		return 0, err
 	}
-	return running.RowsAffected() + removed.RowsAffected(), nil
+	// A running item keeps its subject until its callback ends; a parked or
+	// waiting item goes.
+	if len(running) > 0 {
+		if _, err := tx.Exec(ctx, `UPDATE plugin_deliveries SET state='cancelled' WHERE id=ANY($1) AND state='pending'`, running); err != nil {
+			return 0, err
+		}
+	}
+	if len(waiting) > 0 {
+		if _, err := tx.Exec(ctx, `DELETE FROM plugin_deliveries WHERE id=ANY($1)`, waiting); err != nil {
+			return 0, err
+		}
+	}
+	return int64(len(running) + len(waiting)), nil
 }
 
 // CountKind counts the live (not cancelled) items of one plugin and kind.

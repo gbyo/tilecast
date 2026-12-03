@@ -92,7 +92,8 @@ describe("status page", () => {
       { path: "/plugins/room-sign/status", role: "owner" },
     );
     expect(await screen.findByText("1 needs attention")).toBeInTheDocument();
-    expect(screen.getByText("3 waiting · 1 running")).toBeInTheDocument();
+    // pending counts the running item: 3 pending with 1 running is 2 waiting.
+    expect(screen.getByText("2 waiting · 1 running")).toBeInTheDocument();
     expect(screen.getByText("2 items expired")).toBeInTheDocument();
     expect(screen.getByText("Timer: sync:room-1")).toBeInTheDocument();
     expect(

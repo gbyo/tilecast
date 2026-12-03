@@ -187,16 +187,23 @@ func scanParked(row pgx.CollectableRow) (Parked, error) {
 var ErrNotParked = errors.New("plugindelivery: no such parked delivery")
 
 // Retry returns a parked item to its subject's queue, behind the items that
-// wait there now. It keeps its ID; its attempts start again.
+// wait there now. It keeps its ID; its attempts start again. It returns the
+// item as it was parked.
 func Retry(ctx context.Context, tx pgx.Tx, pluginID string, id uuid.UUID, now time.Time) (Parked, error) {
-	rows, err := tx.Query(ctx, `UPDATE plugin_deliveries SET state='pending', parked_at=NULL, attempts=0, last_error=NULL,
-			due_at=$3, next_attempt_at=$3, sequence=DEFAULT
-		WHERE plugin_id=$1 AND id=$2 AND state='parked'
-		RETURNING id,kind,source,subject,attempts,'',due_at,$3::timestamptz`, pluginID, id, now)
+	rows, err := tx.Query(ctx, `SELECT `+parkedColumns+` FROM plugin_deliveries WHERE plugin_id=$1 AND id=$2 AND state='parked' FOR UPDATE`, pluginID, id)
 	if err != nil {
 		return Parked{}, err
 	}
-	return oneParked(rows)
+	parked, err := oneParked(rows)
+	if err != nil {
+		return Parked{}, err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE plugin_deliveries SET state='pending', parked_at=NULL, attempts=0, last_error=NULL,
+			due_at=$3, next_attempt_at=$3, sequence=DEFAULT
+		WHERE plugin_id=$1 AND id=$2`, pluginID, id, now); err != nil {
+		return Parked{}, err
+	}
+	return parked, nil
 }
 
 // Discard deletes a parked item.
