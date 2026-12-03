@@ -1,0 +1,149 @@
+name: Tilecast Supervisor Package Release
+
+# The Tilecast Managed host packages of a coordinated release: the
+# tilecast-supervisor Debian package for amd64 and arm64, a CycloneDX SBOM
+# for each, and the bootstrap installer stamped with the release version
+# and the SHA-256 of each package. Every file carries a GitHub build
+# provenance attestation (Sigstore), and the bundle of each attestation is
+# uploaded next to the file as FILE.sigstore.json, so the release can verify
+# it and an administrator can verify a download without the GitHub API.
+#
+# This is a building block. It uploads Actions artifacts and never creates
+# a GitHub release, never publishes TUF metadata, and never moves an alias.
+# release.yml calls it when deploy/managed/readiness.json says releases
+# build Tilecast Managed (scripts/release/managed_readiness.py), and
+# release_assemble.py applies the release contract to its output. A manual
+# dispatch builds the packages of a version for inspection only.
+on:
+  workflow_call:
+    inputs:
+      release_version:
+        description: Release version without the leading v, for example 0.28.0 or 0.28.0-beta.1
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: Release version without the leading v, for example 0.28.0 or 0.28.0-beta.1
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: apps/supervisor/go.mod
+          cache-dependency-path: apps/supervisor/go.sum
+      - name: Validate the version
+        env:
+          RELEASE_VERSION: ${{ inputs.release_version }}
+        run: python3 scripts/release/release_version.py tag "v$RELEASE_VERSION"
+      # Once Managed is released, a package with an empty or test trust
+      # anchor would refuse every installation. The build stops instead.
+      - name: Require the production trust anchor once Managed is released
+        id: trust
+        run: |
+          set -euo pipefail
+          python3 scripts/release/managed_readiness.py validate
+          echo "required=$(python3 scripts/release/managed_readiness.py required)" >> "$GITHUB_OUTPUT"
+      - name: Build the package and its SBOM
+        env:
+          RELEASE_VERSION: ${{ inputs.release_version }}
+          ARCH: ${{ matrix.arch }}
+          TILECAST_REQUIRE_TRUST_ANCHOR: ${{ steps.trust.outputs.required == 'true' && '1' || '0' }}
+        run: apps/supervisor/packaging/build-deb.sh "$RELEASE_VERSION" "$ARCH" "$RUNNER_TEMP/out"
+      - name: Inspect the package
+        env:
+          RELEASE_VERSION: ${{ inputs.release_version }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          deb="$RUNNER_TEMP/out/tilecast-supervisor_${RELEASE_VERSION}_${ARCH}.deb"
+          dpkg-deb --info "$deb"
+          dpkg-deb --contents "$deb"
+          test "$(dpkg-deb --field "$deb" Architecture)" = "$ARCH"
+          test "$(dpkg-deb --field "$deb" Version)" = "${RELEASE_VERSION/-/\~}"
+      - name: Attest the package
+        id: attest_package
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: ${{ runner.temp }}/out/tilecast-supervisor_${{ inputs.release_version }}_${{ matrix.arch }}.deb
+      - name: Attest the SBOM
+        id: attest_sbom
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: ${{ runner.temp }}/out/tilecast-supervisor_${{ inputs.release_version }}_${{ matrix.arch }}.sbom.cdx.json
+      - name: Keep the provenance bundles next to their files
+        env:
+          RELEASE_VERSION: ${{ inputs.release_version }}
+          ARCH: ${{ matrix.arch }}
+          PACKAGE_BUNDLE: ${{ steps.attest_package.outputs.bundle-path }}
+          SBOM_BUNDLE: ${{ steps.attest_sbom.outputs.bundle-path }}
+        run: |
+          set -euo pipefail
+          base="$RUNNER_TEMP/out/tilecast-supervisor_${RELEASE_VERSION}_${ARCH}"
+          cp "$PACKAGE_BUNDLE" "$base.deb.sigstore.json"
+          cp "$SBOM_BUNDLE" "$base.sbom.cdx.json.sigstore.json"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tilecast-managed-${{ matrix.arch }}
+          path: ${{ runner.temp }}/out/tilecast-supervisor_*
+          if-no-files-found: error
+
+  installer:
+    needs: packages
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: tilecast-managed-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/packages
+      # The one stamping rule (scripts/release/managed_release.py): the
+      # installer names exactly the packages this run built, after it checks
+      # their package name, version and architecture.
+      - name: Stamp the installer with the release and its package digests
+        env:
+          RELEASE_VERSION: ${{ inputs.release_version }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/installer"
+          python3 scripts/release/managed_release.py stamp --version "$RELEASE_VERSION" \
+            --packages "$RUNNER_TEMP/packages" --out "$RUNNER_TEMP/installer/tilecast-managed-install.sh"
+          bash -n "$RUNNER_TEMP/installer/tilecast-managed-install.sh"
+          shellcheck "$RUNNER_TEMP/installer/tilecast-managed-install.sh"
+      - name: Attest the installer
+        id: attest
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: ${{ runner.temp }}/installer/tilecast-managed-install.sh
+      - name: Keep the provenance bundle next to the installer
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: cp "$BUNDLE" "$RUNNER_TEMP/installer/tilecast-managed-install.sh.sigstore.json"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tilecast-managed-installer
+          path: ${{ runner.temp }}/installer/tilecast-managed-install.sh*
+          if-no-files-found: error

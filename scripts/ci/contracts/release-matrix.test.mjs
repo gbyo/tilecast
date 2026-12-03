@@ -186,9 +186,11 @@ test("the release contract names the same platforms the build workflows produce"
     assert.ok(c.assets.some((a) => a.name === `${update}.sig`));
   }
   // Stable requires every platform; Beta may omit Windows, but never Edge,
-  // Android or the Server.
+  // Android or the Server. Tilecast Managed components are required only once
+  // deploy/managed/readiness.json reaches the release stage.
   const required = (channel) =>
     contract.components
+      .filter((c) => c.readiness !== "managed")
       .filter((c) => c.required.includes(channel))
       .map((c) => c.id)
       .sort();
@@ -206,6 +208,51 @@ test("the release contract names the same platforms the build workflows produce"
     "edge-x86_64",
     "server",
   ]);
+});
+
+test("Tilecast Managed is a host package, gated by the readiness model", () => {
+  const contract = JSON.parse(
+    readFileSync("scripts/release/contract.json", "utf8"),
+  );
+  const managed = contract.components.filter((c) => c.group === "managed");
+  assert.deepEqual(managed.map((c) => c.id).sort(), [
+    "managed-amd64",
+    "managed-arm64",
+    "managed-installer",
+  ]);
+  for (const c of managed) {
+    // Not a Player: no update envelope, never carried forward.
+    assert.equal(c.kind, "host-package");
+    assert.equal(c.readiness, "managed");
+    assert.equal(c.inputs, "managed");
+    assert.ok(c.assets.every((a) => a.role !== "update"));
+    for (const asset of c.assets.filter((a) => a.role !== "provenance")) {
+      assert.ok(
+        c.assets.some(
+          (a) =>
+            a.role === "provenance" && a.name === `${asset.name}.sigstore.json`,
+        ),
+        `${asset.name} has a provenance bundle`,
+      );
+    }
+  }
+  const release = readFileSync(".github/workflows/release.yml", "utf8");
+  assert.match(release, /managed_readiness\.py validate/);
+  assert.match(
+    release,
+    /uses: \.\/\.github\/workflows\/supervisor-release\.yml/,
+  );
+  assert.match(
+    release,
+    /--managed-report "\$RUNNER_TEMP\/readback-managed\.json"/,
+  );
+  const supervisor = readFileSync(
+    ".github/workflows/supervisor-release.yml",
+    "utf8",
+  );
+  assert.match(supervisor, /managed_release\.py stamp/);
+  assert.match(supervisor, /TILECAST_REQUIRE_TRUST_ANCHOR/);
+  assert.doesNotMatch(supervisor, /sed -e "s\/@TILECAST_VERSION@/);
 });
 
 test("release artifacts stay architecture-addressed end to end", () => {

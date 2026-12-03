@@ -224,7 +224,7 @@
     "windowLabel": "Uptime window",
     "loading": "Loading fleet health",
     "loadFailed": "Uptime could not be loaded",
-    "emptyState": "No screens to measure. <pairLink>Pair a screen</pairLink> to start recording state.",
+    "emptyState": "No screens to measure. <pairLink>Add a screen</pairLink> to start recording state.",
     "noStateTitle": "No player state recorded yet",
     "noStateHint": "Uptime appears once paired players report connection and playback state for this window.",
     "upNow": "Up · {{window}}",
@@ -814,5 +814,35 @@
     "pairTitle": "Screens awaiting approval",
     "pairDetail_one": "{{count}} pairing request pending",
     "pairDetail_other": "{{count}} pairing requests pending"
+  },
+  "firstRun": {
+    "title": "Get started with Tilecast",
+    "description": "Connect your first display and get content playing.",
+    "dismiss": "Hide setup guide",
+    "progress": "{{count}} of {{total}} steps complete",
+    "steps": {
+      "organization": {
+        "title": "Create your organization",
+        "description": "Your Tilecast server is set up."
+      },
+      "screen": {
+        "title": "Add your first screen",
+        "description": "Choose a device, install the player and pair it."
+      },
+      "content": {
+        "title": "Prepare content",
+        "description": "Add an image or video to your media library."
+      },
+      "playback": {
+        "title": "Start playing content",
+        "description": "Assign content to your screen and wait for confirmed playback."
+      }
+    },
+    "complete": "Complete",
+    "upload": "Open media library",
+    "assign": "Open screen",
+    "contentUnavailable": "Content progress could not be checked.",
+    "retry": "Retry",
+    "done": "Done"
   }
 }

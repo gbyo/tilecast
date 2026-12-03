@@ -615,3 +615,27 @@ func TestPublicIPv6(t *testing.T) {
 		t.Fatalf("dials %v", dials)
 	}
 }
+
+// A HEAD answer names the size a GET would return and carries no body.
+func TestHeadAnswerIsNotRefusedForTheAdvertisedSize(t *testing.T) {
+	r := newRig(t)
+	r.answer("example.com", publicA)
+	r.tlsServer(publicA, http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		w.Header().Set("Content-Length", "2048")
+		if req.Method == http.MethodHead {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		_, _ = w.Write(bytes.Repeat([]byte("a"), 2048))
+	}))
+	policy := policyFor(t, "https://example.com")
+	policy.MaxResponseBytes = 1024
+	request := get(t, "https://example.com/large")
+	request.Method = http.MethodHead
+	response, err := r.engine.Do(context.Background(), policy, request)
+	if err != nil || response.Status != http.StatusOK || len(response.Body) != 0 {
+		t.Fatalf("HEAD: %+v %v", response, err)
+	}
+	_, err = r.engine.Do(context.Background(), policy, get(t, "https://example.com/large"))
+	expectCode(t, err, CodeResponseTooLarge)
+}

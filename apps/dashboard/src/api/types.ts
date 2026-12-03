@@ -32,6 +32,10 @@ export type ManagedUser = User & {
 
 export type AuthStatus = {
   setupRequired: boolean;
+  /** First-run setup needs the one-time code a Managed installer printed. */
+  setupCodeRequired?: boolean;
+  /** First-run restore from a Managed backup is offered. */
+  restoreAvailable?: boolean;
   authenticated: boolean;
   user?: User;
   /** Effective capabilities of the account's live role. */
@@ -177,6 +181,7 @@ export type SetupInput = {
   ownerName: string;
   username: string;
   password: string;
+  setupCode?: string;
 };
 
 export type LoginInput = { username: string; password: string };

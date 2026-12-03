@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -166,30 +167,32 @@ func activateStagedFiles(mediaRoot, updatesRoot string) error {
 		{updatesRoot, updatesRoot + stagingSuffix, updatesRoot + preRestoreSuffix},
 	}
 	var completed []swap
-	rollback := func() {
+	rollback := func(cause error) error {
+		var rollbackErr error
 		for i := len(completed) - 1; i >= 0; i-- {
 			s := completed[i]
-			os.Rename(s.live, s.staging)
-			os.Rename(s.previous, s.live)
+			rollbackErr = errors.Join(rollbackErr, rollbackFileRoot(s.live))
 		}
+		if rollbackErr != nil {
+			return fmt.Errorf("%v; file rollback failed: %w: %w", cause, ErrRollbackFailed, rollbackErr)
+		}
+		return cause
 	}
 	for _, s := range swaps {
 		if err := os.RemoveAll(s.previous); err != nil {
-			rollback()
-			return fmt.Errorf("clear stale pre-restore directory: %w", err)
+			return rollback(fmt.Errorf("clear stale pre-restore directory: %w", err))
 		}
-		if _, err := os.Stat(s.live); err == nil {
-			if err := os.Rename(s.live, s.previous); err != nil {
-				rollback()
-				return fmt.Errorf("set aside current files: %w", err)
-			}
+		// Even an empty previous tree must have a durable rollback marker.
+		if err := os.MkdirAll(s.live, 0o750); err != nil {
+			return rollback(fmt.Errorf("prepare current file root: %w", err))
 		}
-		if err := os.Rename(s.staging, s.live); err != nil {
-			os.Rename(s.previous, s.live)
-			rollback()
-			return fmt.Errorf("activate restored files: %w", err)
+		if err := os.Rename(s.live, s.previous); err != nil {
+			return rollback(fmt.Errorf("set aside current files: %w", err))
 		}
 		completed = append(completed, s)
+		if err := os.Rename(s.staging, s.live); err != nil {
+			return rollback(fmt.Errorf("activate restored files: %w", err))
+		}
 	}
 	return nil
 }
@@ -197,29 +200,34 @@ func activateStagedFiles(mediaRoot, updatesRoot string) error {
 // rollbackActivatedFiles restores the .pre-restore trees after a failed
 // activation or validation.
 func rollbackActivatedFiles(mediaRoot, updatesRoot string) error {
-	var firstErr error
+	var rollbackErr error
 	for _, root := range []string{mediaRoot, updatesRoot} {
-		previous := root + preRestoreSuffix
-		if _, err := os.Stat(previous); os.IsNotExist(err) {
-			continue
-		}
-		if err := os.RemoveAll(root); err != nil && firstErr == nil {
-			firstErr = err
-		}
-		if err := os.Rename(previous, root); err != nil && firstErr == nil {
-			firstErr = err
-		}
+		rollbackErr = errors.Join(rollbackErr, rollbackFileRoot(root))
 	}
-	return firstErr
+	return rollbackErr
+}
+
+func rollbackFileRoot(root string) error {
+	previous := root + preRestoreSuffix
+	if _, err := os.Stat(previous); os.IsNotExist(err) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+	if err := os.RemoveAll(root); err != nil {
+		return err
+	}
+	return os.Rename(previous, root)
 }
 
 // finalizeActivatedFiles removes the .pre-restore and staging leftovers once
 // a restore has fully succeeded.
-func finalizeActivatedFiles(mediaRoot, updatesRoot string) {
+func finalizeActivatedFiles(mediaRoot, updatesRoot string) error {
+	var cleanupErr error
 	for _, root := range []string{mediaRoot, updatesRoot} {
-		os.RemoveAll(root + preRestoreSuffix)
-		os.RemoveAll(root + stagingSuffix)
+		cleanupErr = errors.Join(cleanupErr, os.RemoveAll(root+preRestoreSuffix), os.RemoveAll(root+stagingSuffix))
 	}
+	return cleanupErr
 }
 
 // validateRestoredFiles checks that the activated roots are present and
