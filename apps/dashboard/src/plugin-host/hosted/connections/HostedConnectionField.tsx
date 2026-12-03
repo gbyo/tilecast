@@ -60,11 +60,11 @@ export function HostedConnectionField({
   const current = typeof value === "string" ? value : NONE;
   const selected = options.find((option) => option.id === current);
   const missing = current !== NONE && connections.isSuccess && !selected;
+  const none = t("hosted.connections.field.none");
+  const selectedLabel = selected?.name ?? (current === NONE ? none : "");
   const id = `connection-field-${field.key}`;
   const items = [
-    ...(field.required
-      ? []
-      : [{ value: NONE, label: t("hosted.connections.field.none") }]),
+    ...(field.required ? [] : [{ value: NONE, label: none }]),
     ...options.map((option) => ({ value: option.id, label: option.name })),
   ];
   return (
@@ -80,10 +80,7 @@ export function HostedConnectionField({
           id={id}
           aria-invalid={error || missing ? true : undefined}
         >
-          <SelectValue>
-            {selected?.name ??
-              (current === NONE ? t("hosted.connections.field.none") : "")}
-          </SelectValue>
+          <SelectValue>{selectedLabel}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           {items.map((item) => (
@@ -94,7 +91,31 @@ export function HostedConnectionField({
         </SelectContent>
       </Select>
       {description && <FieldDescription>{description}</FieldDescription>}
-      {connections.isSuccess && options.length === 0 && (
+      <ConnectionFieldNotes
+        manifest={manifest}
+        empty={connections.isSuccess && options.length === 0}
+        missing={missing}
+        error={error}
+      />
+    </Field>
+  );
+}
+
+function ConnectionFieldNotes({
+  manifest,
+  empty,
+  missing,
+  error,
+}: {
+  manifest: PluginManifestV3;
+  empty: boolean;
+  missing: boolean;
+  error: string | undefined;
+}) {
+  const { t } = useTranslation("plugins");
+  return (
+    <>
+      {empty && (
         <FieldDescription>
           {t("hosted.connections.field.empty")}
         </FieldDescription>
@@ -109,6 +130,6 @@ export function HostedConnectionField({
         <FieldError>{t("hosted.connections.field.missing")}</FieldError>
       )}
       {error && <FieldError>{error}</FieldError>}
-    </Field>
+    </>
   );
 }
