@@ -15146,6 +15146,16 @@ export interface components {
       name: string;
       /** @description Defaults to true on create and keeps its value on update. */
       enabled?: boolean;
+      /**
+       * Format: uuid
+       * @description Square connection. The ID of a connection of this plugin (square).
+       */
+      connection?: string;
+      /**
+       * Format: uuid
+       * @description Optional. Without it the menu shows no pictures. The ID of a connection of this plugin (square_images).
+       */
+      imagesConnection?: string;
       /** @description Optional. With a location, items that location does not sell are left out and sold-out items show as unavailable. */
       locationId?: string;
       /**
@@ -15158,6 +15168,16 @@ export interface components {
       name: string;
       /** @description Defaults to true on create and keeps its value on update. */
       enabled?: boolean;
+      /**
+       * Format: uuid
+       * @description Square connection. The ID of a connection of this plugin (square).
+       */
+      connection?: string;
+      /**
+       * Format: uuid
+       * @description Optional. Without it the menu shows no pictures. The ID of a connection of this plugin (square_images).
+       */
+      imagesConnection?: string;
       /** @description Optional. With a location, items that location does not sell are left out and sold-out items show as unavailable. */
       locationId?: string;
       /**
@@ -15171,6 +15191,16 @@ export interface components {
     MenuBoard: {
       name: string;
       enabled: boolean;
+      /**
+       * Format: uuid
+       * @description Square connection. The ID of a connection of this plugin (square).
+       */
+      connection?: string;
+      /**
+       * Format: uuid
+       * @description Optional. Without it the menu shows no pictures. The ID of a connection of this plugin (square_images).
+       */
+      imagesConnection?: string;
       /** @description Optional. With a location, items that location does not sell are left out and sold-out items show as unavailable. */
       locationId?: string;
       /**
@@ -15192,6 +15222,11 @@ export interface components {
       name: string;
       /** @description Defaults to true on create and keeps its value on update. */
       enabled?: boolean;
+      /**
+       * Format: uuid
+       * @description The Google account that can read this room's calendar. The ID of a connection of this plugin (google).
+       */
+      connection?: string;
       /** @description The room's calendar address, for example the room resource email. Use primary for the connected account's own calendar. */
       calendarId?: string;
       /**
@@ -15214,6 +15249,11 @@ export interface components {
       name: string;
       /** @description Defaults to true on create and keeps its value on update. */
       enabled?: boolean;
+      /**
+       * Format: uuid
+       * @description The Google account that can read this room's calendar. The ID of a connection of this plugin (google).
+       */
+      connection?: string;
       /** @description The room's calendar address, for example the room resource email. Use primary for the connected account's own calendar. */
       calendarId?: string;
       /**
@@ -15237,6 +15277,11 @@ export interface components {
     RoomSign: {
       name: string;
       enabled: boolean;
+      /**
+       * Format: uuid
+       * @description The Google account that can read this room's calendar. The ID of a connection of this plugin (google).
+       */
+      connection?: string;
       /** @description The room's calendar address, for example the room resource email. Use primary for the connected account's own calendar. */
       calendarId?: string;
       /**

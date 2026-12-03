@@ -6,6 +6,7 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 	"sync"
@@ -29,6 +30,10 @@ const (
 )
 
 func syncKey(room uuid.UUID) string { return "sync:" + room.String() }
+
+// roomsKey holds the IDs of the rooms the last tick saw, so the next tick
+// deletes the stored meetings of a room that was deleted in between.
+const roomsKey = "rooms"
 
 // Config is a room's configuration.
 type Config struct {
@@ -133,8 +138,14 @@ func (p *Plugin) tick(ctx context.Context, services *plugin.Services) error {
 		return err
 	}
 	now := p.Now()
+	current := make([]uuid.UUID, 0, len(rooms))
 	for index, room := range rooms {
+		current = append(current, room.ID)
 		if !room.Enabled {
+			// A room that is off keeps no meetings.
+			if _, err := services.KVDelete(ctx, stateKey(room.ID)); err != nil {
+				return err
+			}
 			continue
 		}
 		// Spread the rooms over the first minute of the interval.
@@ -143,8 +154,40 @@ func (p *Plugin) tick(ctx context.Context, services *plugin.Services) error {
 			return err
 		}
 	}
+	if err := forgetDeletedRooms(ctx, services, current); err != nil {
+		return err
+	}
 	_, err = services.ScheduleTimer(ctx, tickKey, now.Add(tickInterval), nil)
 	return err
+}
+
+// forgetDeletedRooms deletes the stored meetings of rooms the previous tick
+// saw and this one does not, then records this tick's rooms.
+func forgetDeletedRooms(ctx context.Context, services *plugin.Services, current []uuid.UUID) error {
+	raw, err := services.KVGet(ctx, roomsKey)
+	if err != nil && !errors.Is(err, plugin.ErrKVNotFound) {
+		return err
+	}
+	var previous []uuid.UUID
+	_ = json.Unmarshal(raw, &previous)
+	present := make(map[uuid.UUID]bool, len(current))
+	for _, id := range current {
+		present[id] = true
+	}
+	for _, id := range previous {
+		if !present[id] {
+			if _, err := services.KVDelete(ctx, stateKey(id)); err != nil {
+				return err
+			}
+		}
+	}
+	encoded, err := json.Marshal(current)
+	if err != nil || len(encoded) > plugin.MaxKVValueBytes {
+		// More rooms than the timer bound lets a plugin sync; the list
+		// stays as it was.
+		return err
+	}
+	return services.KVSet(ctx, roomsKey, encoded)
 }
 
 // syncRoom publishes one room. A room that no longer exists or is off
@@ -152,19 +195,24 @@ func (p *Plugin) tick(ctx context.Context, services *plugin.Services) error {
 // the next tick tries again, and the feed's staleness is the signal in
 // Content Health and on the sign.
 func (p *Plugin) syncRoom(ctx context.Context, services *plugin.Services, room uuid.UUID) error {
+	key := stateKey(room)
 	instance, err := services.ReadInstance(ctx, Kind, room)
 	if errors.Is(err, plugin.ErrInstanceNotFound) {
-		return nil
+		_, err = services.KVDelete(ctx, key)
+		return err
 	}
 	if err != nil {
 		return err
 	}
-	if !instance.Enabled {
-		return nil
-	}
 	var config Config
 	if err := instance.Decode(&config); err != nil {
 		return nil
+	}
+	if !instance.Enabled || config.Sample {
+		// Only a room that reads Google keeps meetings.
+		if _, err := services.KVDelete(ctx, key); err != nil || !instance.Enabled {
+			return err
+		}
 	}
 	if config.LookAheadDays < 1 {
 		config.LookAheadDays = 2
@@ -173,19 +221,38 @@ func (p *Plugin) syncRoom(ctx context.Context, services *plugin.Services, room u
 	if config.Sample {
 		return p.publish(ctx, services, room, sampleRecords(now), now)
 	}
-	key := stateKey(room)
 	raw, err := services.KVGet(ctx, key)
 	if err != nil && !errors.Is(err, plugin.ErrKVNotFound) {
 		return err
 	}
-	state, _ := decodeState(raw)
+	state, stored := decodeState(raw)
 	if err := syncGoogle(ctx, services, config, &state, now); err != nil {
+		if stored {
+			return expireState(ctx, services, key, raw, now)
+		}
 		return nil
 	}
 	if err := saveState(ctx, services, key, raw, state); err != nil {
 		return err
 	}
 	return p.publish(ctx, services, room, state.records(config, now), now)
+}
+
+// expireState keeps a room's stored meetings within their retention while
+// Google reads fail: ended meetings go, and the whole state goes once the
+// last successful read is older than stateRetention.
+func expireState(ctx context.Context, services *plugin.Services, key string, raw []byte, now time.Time) error {
+	state, _ := decodeState(raw)
+	if state.ReadAt == 0 {
+		// A state from before ReadAt was recorded starts its retention now.
+		state.ReadAt = now.UnixMilli()
+	}
+	if now.Sub(time.UnixMilli(state.ReadAt)) > stateRetention {
+		_, err := services.KVDelete(ctx, key)
+		return err
+	}
+	state.prune(now)
+	return saveState(ctx, services, key, raw, state)
 }
 
 // saveState writes the state only when nobody else wrote it since it was

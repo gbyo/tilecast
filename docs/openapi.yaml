@@ -16784,17 +16784,13 @@ components:
         id: { type: string }
         title: { type: string }
         provider:
-          {
-            type: string,
-            description: "The Data Source provider, <plugin id>.<feed id>.",
-          }
+          type: string
+          description: "The Data Source provider, <plugin id>.<feed id>."
         dataset: { type: string, x-extensible-enum: [organization, instance] }
         fields: { type: integer, minimum: 1, maximum: 16 }
         images:
-          {
-            type: boolean,
-            description: The feed downloads remote images through a connection.,
-          }
+          type: boolean
+          description: The feed downloads remote images through a connection.
         personal:
           type: array
           description: Fields that hold personal data, deleted after their retention.
@@ -24210,6 +24206,14 @@ components:
         enabled:
           type: boolean
           description: Defaults to true on create and keeps its value on update.
+        connection:
+          description: Square connection. The ID of a connection of this plugin (square).
+          type: string
+          format: uuid
+        imagesConnection:
+          description: Optional. Without it the menu shows no pictures. The ID of a connection of this plugin (square_images).
+          type: string
+          format: uuid
         locationId:
           description: Optional. With a location, items that location does not sell are left out and sold-out items show as unavailable.
           type: string
@@ -24232,6 +24236,14 @@ components:
         enabled:
           type: boolean
           description: Defaults to true on create and keeps its value on update.
+        connection:
+          description: Square connection. The ID of a connection of this plugin (square).
+          type: string
+          format: uuid
+        imagesConnection:
+          description: Optional. Without it the menu shows no pictures. The ID of a connection of this plugin (square_images).
+          type: string
+          format: uuid
         locationId:
           description: Optional. With a location, items that location does not sell are left out and sold-out items show as unavailable.
           type: string
@@ -24262,6 +24274,14 @@ components:
           maxLength: 180
         enabled:
           type: boolean
+        connection:
+          description: Square connection. The ID of a connection of this plugin (square).
+          type: string
+          format: uuid
+        imagesConnection:
+          description: Optional. Without it the menu shows no pictures. The ID of a connection of this plugin (square_images).
+          type: string
+          format: uuid
         locationId:
           description: Optional. With a location, items that location does not sell are left out and sold-out items show as unavailable.
           type: string
@@ -24297,6 +24317,10 @@ components:
         enabled:
           type: boolean
           description: Defaults to true on create and keeps its value on update.
+        connection:
+          description: The Google account that can read this room's calendar. The ID of a connection of this plugin (google).
+          type: string
+          format: uuid
         calendarId:
           description: The room's calendar address, for example the room resource email. Use primary for the connected account's own calendar.
           type: string
@@ -24329,6 +24353,10 @@ components:
         enabled:
           type: boolean
           description: Defaults to true on create and keeps its value on update.
+        connection:
+          description: The Google account that can read this room's calendar. The ID of a connection of this plugin (google).
+          type: string
+          format: uuid
         calendarId:
           description: The room's calendar address, for example the room resource email. Use primary for the connected account's own calendar.
           type: string
@@ -24369,6 +24397,10 @@ components:
           maxLength: 180
         enabled:
           type: boolean
+        connection:
+          description: The Google account that can read this room's calendar. The ID of a connection of this plugin (google).
+          type: string
+          format: uuid
         calendarId:
           description: The room's calendar address, for example the room resource email. Use primary for the connected account's own calendar.
           type: string

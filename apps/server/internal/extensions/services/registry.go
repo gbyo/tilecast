@@ -428,7 +428,7 @@ var capabilities = []Capability{
 		Operations: []Operation{
 			{Name: "instances.read@1/get", CapabilityID: "instances.read", CapabilityVersion: 1, Title: "Read instance", Description: "Read one instance of this plugin by kind and ID. A missing instance answers not_found.", Contexts: []string{ContextStudio, ContextBackground, ContextSystem},
 				Limits: TransportLimits{MaxOutputBytes: 160 << 10}},
-			{Name: "instances.read@1/list", CapabilityID: "instances.read", CapabilityVersion: 1, Title: "List instances", Description: "List the IDs, names, and enabled state of this plugin's instances of one kind.", Contexts: []string{ContextStudio, ContextBackground, ContextSystem},
+			{Name: "instances.read@1/list", CapabilityID: "instances.read", CapabilityVersion: 1, Title: "List instances", Description: "List the IDs, names, and enabled state of this plugin's instances of one kind, 500 a page in ID order; after continues from the previous page's next.", Contexts: []string{ContextStudio, ContextBackground, ContextSystem},
 				Limits: TransportLimits{MaxOutputBytes: 160 << 10}},
 		},
 	},

@@ -16490,10 +16490,14 @@ components:
       properties:
         id: { type: string }
         title: { type: string }
-        provider: { type: string, description: "The Data Source provider, <plugin id>.<feed id>." }
+        provider:
+          type: string
+          description: "The Data Source provider, <plugin id>.<feed id>."
         dataset: { type: string, x-extensible-enum: [organization, instance] }
         fields: { type: integer, minimum: 1, maximum: 16 }
-        images: { type: boolean, description: The feed downloads remote images through a connection. }
+        images:
+          type: boolean
+          description: The feed downloads remote images through a connection.
         personal:
           type: array
           description: Fields that hold personal data, deleted after their retention.

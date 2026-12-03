@@ -11828,10 +11828,15 @@ type MediaDiagnostics struct {
 
 // MenuBoard defines model for MenuBoard.
 type MenuBoard struct {
-	CreatedAt time.Time          `json:"createdAt"`
-	Enabled   bool               `json:"enabled"`
-	Id        openapi_types.UUID `json:"id"`
-	Kind      interface{}        `json:"kind"`
+	// Connection Square connection. The ID of a connection of this plugin (square).
+	Connection *openapi_types.UUID `json:"connection,omitempty"`
+	CreatedAt  time.Time           `json:"createdAt"`
+	Enabled    bool                `json:"enabled"`
+	Id         openapi_types.UUID  `json:"id"`
+
+	// ImagesConnection Optional. Without it the menu shows no pictures. The ID of a connection of this plugin (square_images).
+	ImagesConnection *openapi_types.UUID `json:"imagesConnection,omitempty"`
+	Kind             interface{}         `json:"kind"`
 
 	// LocationId Optional. With a location, items that location does not sell are left out and sold-out items show as unavailable.
 	LocationId *string `json:"locationId,omitempty"`
@@ -11845,8 +11850,14 @@ type MenuBoard struct {
 
 // MenuBoardInput defines model for MenuBoardInput.
 type MenuBoardInput struct {
+	// Connection Square connection. The ID of a connection of this plugin (square).
+	Connection *openapi_types.UUID `json:"connection,omitempty"`
+
 	// Enabled Defaults to true on create and keeps its value on update.
 	Enabled *bool `json:"enabled,omitempty"`
+
+	// ImagesConnection Optional. Without it the menu shows no pictures. The ID of a connection of this plugin (square_images).
+	ImagesConnection *openapi_types.UUID `json:"imagesConnection,omitempty"`
 
 	// LocationId Optional. With a location, items that location does not sell are left out and sold-out items show as unavailable.
 	LocationId *string `json:"locationId,omitempty"`
@@ -11858,11 +11869,17 @@ type MenuBoardInput struct {
 
 // MenuBoardUpdate defines model for MenuBoardUpdate.
 type MenuBoardUpdate struct {
+	// Connection Square connection. The ID of a connection of this plugin (square).
+	Connection *openapi_types.UUID `json:"connection,omitempty"`
+
 	// Enabled Defaults to true on create and keeps its value on update.
 	Enabled *bool `json:"enabled,omitempty"`
 
 	// ExpectedRevision The revision this change is based on, from the last read. A stale revision answers 409 and changes nothing; a missing one answers 428.
 	ExpectedRevision int `json:"expectedRevision"`
+
+	// ImagesConnection Optional. Without it the menu shows no pictures. The ID of a connection of this plugin (square_images).
+	ImagesConnection *openapi_types.UUID `json:"imagesConnection,omitempty"`
 
 	// LocationId Optional. With a location, items that location does not sell are left out and sold-out items show as unavailable.
 	LocationId *string `json:"locationId,omitempty"`
@@ -14316,11 +14333,14 @@ type RoleRequest struct {
 // RoomSign defines model for RoomSign.
 type RoomSign struct {
 	// CalendarId The room's calendar address, for example the room resource email. Use primary for the connected account's own calendar.
-	CalendarId *string            `json:"calendarId,omitempty"`
-	CreatedAt  time.Time          `json:"createdAt"`
-	Enabled    bool               `json:"enabled"`
-	Id         openapi_types.UUID `json:"id"`
-	Kind       interface{}        `json:"kind"`
+	CalendarId *string `json:"calendarId,omitempty"`
+
+	// Connection The Google account that can read this room's calendar. The ID of a connection of this plugin (google).
+	Connection *openapi_types.UUID `json:"connection,omitempty"`
+	CreatedAt  time.Time           `json:"createdAt"`
+	Enabled    bool                `json:"enabled"`
+	Id         openapi_types.UUID  `json:"id"`
+	Kind       interface{}         `json:"kind"`
 
 	// LookAheadDays How many days of meetings to publish.
 	LookAheadDays *int   `json:"lookAheadDays,omitempty"`
@@ -14340,6 +14360,9 @@ type RoomSignInput struct {
 	// CalendarId The room's calendar address, for example the room resource email. Use primary for the connected account's own calendar.
 	CalendarId *string `json:"calendarId,omitempty"`
 
+	// Connection The Google account that can read this room's calendar. The ID of a connection of this plugin (google).
+	Connection *openapi_types.UUID `json:"connection,omitempty"`
+
 	// Enabled Defaults to true on create and keeps its value on update.
 	Enabled *bool `json:"enabled,omitempty"`
 
@@ -14358,6 +14381,9 @@ type RoomSignInput struct {
 type RoomSignUpdate struct {
 	// CalendarId The room's calendar address, for example the room resource email. Use primary for the connected account's own calendar.
 	CalendarId *string `json:"calendarId,omitempty"`
+
+	// Connection The Google account that can read this room's calendar. The ID of a connection of this plugin (google).
+	Connection *openapi_types.UUID `json:"connection,omitempty"`
 
 	// Enabled Defaults to true on create and keeps its value on update.
 	Enabled *bool `json:"enabled,omitempty"`
