@@ -794,6 +794,16 @@
         "images": "Downloads pictures from the provider and keeps them privately for this plugin.",
         "personal_one": "{{field}} is personal data, deleted {{count}} days after it last changes",
         "personal_other": "{{field}} is personal data, deleted {{count}} days after it last changes"
+      },
+      "pagination": "ফিড রেকর্ডের পৃষ্ঠা",
+      "pageStatus": "{{total}}-এর মধ্যে {{from}}–{{to}}",
+      "booleanUnset": "সেট করা নেই",
+      "booleanTrue": "হ্যাঁ",
+      "booleanFalse": "না",
+      "invalid": {
+        "integer": "একটি পূর্ণসংখ্যা লিখুন।",
+        "number": "একটি সংখ্যা লিখুন।",
+        "boolean": "হ্যাঁ বা না বেছে নিন।"
       }
     },
     "status": {

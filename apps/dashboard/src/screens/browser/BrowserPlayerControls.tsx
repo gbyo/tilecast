@@ -33,7 +33,13 @@ import { screenKeys } from "../../data/screens";
 import { writeTextToClipboard } from "../../lib/clipboard";
 
 /** Launch credentials remain in this mounted UI's memory and are shown once. */
-function LaunchLink({ launch }: { launch: BrowserLaunch }) {
+function LaunchLink({
+  launch,
+  onOpenScreen,
+}: {
+  launch: BrowserLaunch;
+  onOpenScreen?: (id: string) => void;
+}) {
   const { t } = useTranslation("screens");
   const [qr, setQr] = useState<string>();
   const [showQr, setShowQr] = useState(false);
@@ -105,21 +111,33 @@ function LaunchLink({ launch }: { launch: BrowserLaunch }) {
         {t("browser.startupHelp")}
       </p>
       <p className="text-sm text-muted-foreground">{t("browser.once")}</p>
-      <Link
-        to={`/screens/${launch.screenId}`}
-        className="text-sm underline underline-offset-4"
-      >
-        {t("browser.viewScreen")}
-      </Link>
+      {onOpenScreen ? (
+        <Button onClick={() => onOpenScreen(launch.screenId)}>
+          {t("browser.viewScreen")}
+        </Button>
+      ) : (
+        <Link
+          to={`/screens/${launch.screenId}`}
+          className="text-sm underline underline-offset-4"
+        >
+          {t("browser.viewScreen")}
+        </Link>
+      )}
     </div>
   );
 }
 
-export function AddBrowserPlayer() {
+/** The same form and one-time launch link used in the guided Add screen flow. */
+export function BrowserPlayerSetup({
+  onOpenScreen,
+  onBack,
+}: {
+  onOpenScreen: (id: string) => void;
+  onBack: () => void;
+}) {
   const { t } = useTranslation("screens");
   const auth = useAuth();
   const client = useQueryClient();
-  const [open, setOpen] = useState(false);
   const [launch, setLaunch] = useState<BrowserLaunch>();
   const form = useForm<ApprovalForm>({
     resolver: zodResolver(useMemo(() => makeApprovalSchema(t), [t])),
@@ -128,7 +146,6 @@ export function AddBrowserPlayer() {
   const locations = useQuery({
     queryKey: ["locations"],
     queryFn: api.locations,
-    enabled: open,
   });
   const create = useMutation({
     mutationFn: (values: ApprovalForm) =>
@@ -141,68 +158,50 @@ export function AddBrowserPlayer() {
       void client.invalidateQueries({ queryKey: screenKeys.all });
     },
   });
-  const close = (value: boolean) => {
-    setOpen(value);
-    if (!value) {
-      setLaunch(undefined);
-      create.reset();
-      form.reset();
-    }
-  };
-  return (
-    <>
-      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-        {t("browser.add")}
-      </Button>
-      <Dialog open={open} onOpenChange={close}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
-          <DialogHeader>
-            <DialogTitle>
-              {launch ? t("browser.readyTitle") : t("browser.add")}
-            </DialogTitle>
-            <DialogDescription>{t("browser.createBody")}</DialogDescription>
-          </DialogHeader>
-          {launch ? (
-            <LaunchLink launch={launch} />
-          ) : (
-            <form
-              className="space-y-4"
-              onSubmit={(event) => {
-                void form.handleSubmit((values) => create.mutate(values))(
-                  event,
-                );
-              }}
-            >
-              <PairingDetailsForm
-                form={form}
-                locations={locations.data?.items ?? []}
-              />
-              <p className="text-sm text-muted-foreground">
-                {t("browser.experimentalNote")}
-              </p>
-              {location.protocol !== "https:" && (
-                <Alert>
-                  <AlertDescription>
-                    {t("browser.httpsRequired")}
-                  </AlertDescription>
-                </Alert>
-              )}
-              {create.isError && (
-                <p role="alert" className="text-sm text-destructive">
-                  {t("browser.createFailed")}
-                </p>
-              )}
-              <Button
-                type="submit"
-                disabled={create.isPending || location.protocol !== "https:"}
-              >
-                {create.isPending ? t("browser.creating") : t("browser.create")}
-              </Button>
-            </form>
-          )}
-        </DialogContent>
-      </Dialog>
-    </>
+  return launch ? (
+    <div className="space-y-3">
+      <h2 className="text-lg font-semibold">{t("browser.readyTitle")}</h2>
+      <LaunchLink launch={launch} onOpenScreen={onOpenScreen} />
+    </div>
+  ) : (
+    <form
+      className="space-y-4"
+      onSubmit={(event) => {
+        void form.handleSubmit((values) => create.mutate(values))(event);
+      }}
+    >
+      <p className="text-sm text-muted-foreground">{t("browser.createBody")}</p>
+      <PairingDetailsForm form={form} locations={locations.data?.items ?? []} />
+      <Alert>
+        <AlertDescription>{t("browser.experimentalNote")}</AlertDescription>
+      </Alert>
+      {location.protocol !== "https:" && (
+        <Alert>
+          <AlertDescription>{t("browser.httpsRequired")}</AlertDescription>
+        </Alert>
+      )}
+      {create.isError && (
+        <p role="alert" className="text-sm text-destructive">
+          {t("browser.createFailed")}
+        </p>
+      )}
+      <div className="flex justify-between gap-2">
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={onBack}
+          disabled={create.isPending}
+        >
+          {t("setup.back")}
+        </Button>
+        <Button
+          type="submit"
+          disabled={create.isPending || location.protocol !== "https:"}
+        >
+          {create.isPending ? t("browser.creating") : t("browser.create")}
+        </Button>
+      </div>
+    </form>
   );
 }
 

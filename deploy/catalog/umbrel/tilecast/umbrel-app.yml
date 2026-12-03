@@ -1,0 +1,33 @@
+manifestVersion: 1
+id: tilecast
+storage:
+  dataRoot: data
+category: media
+name: Tilecast
+version: "1.5.0"
+tagline: Signage without strings
+description: >-
+  Tilecast is open-source, self-hosted digital signage. Manage media, playlists,
+  multi-zone layouts and schedules for a fleet of screens from Tilecast Studio in
+  the browser.
+
+
+  Screens run Tilecast Player on Android TV, Google TV, Fire TV, Windows, Linux or
+  a web browser, and connect to this Umbrel over your local network.
+
+
+  Qualification only. Installation is blocked until a pinned Server release
+  supports protected first-run setup and provides an arm64 image.
+releaseNotes: ""
+developer: Tilecast
+website: https://tilecast.org
+dependencies: []
+repo: https://github.com/gbyo/tilecast
+support: https://github.com/gbyo/tilecast/issues
+port: 8618
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: Tilecast
+submission: ""

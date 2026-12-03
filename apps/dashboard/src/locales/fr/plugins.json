@@ -802,6 +802,16 @@
         "personal_one": "{{field}} is personal data, deleted {{count}} days after it last changes",
         "personal_many": "{{field}} is personal data, deleted {{count}} days after it last changes",
         "personal_other": "{{field}} is personal data, deleted {{count}} days after it last changes"
+      },
+      "pagination": "Pages d’enregistrements du flux",
+      "pageStatus": "{{from}}–{{to}} sur {{total}}",
+      "booleanUnset": "Non défini",
+      "booleanTrue": "Oui",
+      "booleanFalse": "Non",
+      "invalid": {
+        "integer": "Saisissez un nombre entier.",
+        "number": "Saisissez un nombre.",
+        "boolean": "Choisissez oui ou non."
       }
     },
     "status": {

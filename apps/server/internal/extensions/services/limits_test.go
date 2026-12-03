@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -44,8 +45,36 @@ func TestHTTPFetchLimitsHoldTheEncodedDomainLimits(t *testing.T) {
 		t.Fatalf("input bound %d is far above what the domain needs", limits.MaxInputBytes)
 	}
 	answer := base64.StdEncoding.EncodedLen(16 << 20)
-	if limits.MaxOutputBytes < answer+16<<10 || limits.MaxOutputBytes > answer+128<<10 {
+	if limits.MaxOutputBytes < answer+16<<10 || limits.MaxOutputBytes > answer+512<<10 {
 		t.Fatalf("output bound %d does not fit a 16 MiB body in base64", limits.MaxOutputBytes)
+	}
+	// Header text that JSON escapes still fits: four headers of 4096 bytes
+	// of '<' (16 KiB) and an 8 KiB URL of the same, with the largest body.
+	escaped := strings.Repeat("<", 4096)
+	headers := []map[string]string{}
+	for i := 0; i < 4; i++ {
+		headers = append(headers, map[string]string{"name": "X-Escaped", "value": escaped})
+	}
+	request, err := json.Marshal(map[string]any{"connection": "api", "method": "POST",
+		"url": "https://example.org/" + strings.Repeat("<", 8<<10-20), "headers": headers,
+		"body": base64.StdEncoding.EncodeToString(make([]byte, 1<<20))})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(request) > limits.MaxInputBytes {
+		t.Fatalf("an escaped request of %d bytes exceeds the input bound %d", len(request), limits.MaxInputBytes)
+	}
+	responseHeaders := []map[string]string{}
+	for i := 0; i < 16; i++ {
+		responseHeaders = append(responseHeaders, map[string]string{"name": "X-Escaped", "value": escaped})
+	}
+	response, err := json.Marshal(map[string]any{"status": 200, "headers": responseHeaders,
+		"body": base64.StdEncoding.EncodeToString(make([]byte, 16<<20))})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(response) > limits.MaxOutputBytes {
+		t.Fatalf("an escaped answer of %d bytes exceeds the output bound %d", len(response), limits.MaxOutputBytes)
 	}
 }
 

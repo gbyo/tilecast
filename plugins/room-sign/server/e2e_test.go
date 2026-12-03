@@ -139,7 +139,8 @@ func TestRoomSignEndToEnd(t *testing.T) {
 		t.Fatalf("create room = %d %v", created.Status, created.Body)
 	}
 	room := created.Data()["id"].(string)
-	// The save asked for an early tick; the tick schedules the room's sync.
+	// The save asked for an early tick; the tick schedules the room's sync,
+	// which the next delivery pass runs.
 	clock.Advance(3 * time.Second)
 	if h.RunTimers() != 1 || h.RunTimers() != 1 {
 		t.Fatal("tick and sync did not run")
@@ -215,5 +216,121 @@ func TestRoomSignSampleMeetingsNeedNoGoogle(t *testing.T) {
 	records := feedRecords(t, h)
 	if records["sample-1"].title != "Weekly planning" || len(records) != 4 {
 		t.Fatalf("sample = %+v", records)
+	}
+}
+
+// More rooms than one instances.read@1 page: every room still syncs.
+func TestRoomSignSyncsEveryRoomPastOnePage(t *testing.T) {
+	clock := pluginharness.NewClock(time.Date(2026, 11, 23, 9, 15, 0, 0, time.UTC))
+	plugin := roomsign.New().(*server.Plugin)
+	plugin.Now = clock.Now
+	h := pluginharness.New(t, plugin, pluginharness.Clock(clock))
+	h.Install()
+	created := h.Serve("owner", http.MethodPost, "/plugins/room-sign/rooms", `{"name":"Room","enabled":true,"calendarId":"","lookAheadDays":2,"showTitles":true,"sample":true}`)
+	if created.Status != http.StatusCreated {
+		t.Fatalf("create = %d %v", created.Status, created.Body)
+	}
+	const rooms = 505
+	if _, err := h.Pool.Exec(h.Ctx, `INSERT INTO plugin_instances(id,organization_id,plugin_id,kind,name,enabled,priority,target_scope,schedule,next_schedule_change_at,configuration,personal_written_at,created_by,updated_by)
+		SELECT gen_random_uuid(),organization_id,plugin_id,kind,name||' '||g,enabled,priority,target_scope,schedule,next_schedule_change_at,configuration,personal_written_at,created_by,updated_by
+		FROM plugin_instances, generate_series(2,$2) g WHERE id=$1`, created.Data()["id"], rooms); err != nil {
+		t.Fatal(err)
+	}
+	clock.Advance(3 * time.Second)
+	for range 4 {
+		for h.RunTimers() > 0 {
+		}
+		clock.Advance(time.Minute)
+	}
+	if got := len(h.FeedDatasets()); got != rooms {
+		t.Fatalf("%d of %d rooms synced", got, rooms)
+	}
+}
+
+// Stored meetings, and their titles, never outlive their use: a room that
+// hides titles stores none, and a room that is off, deleted, or failing to
+// read Google for longer than the retention keeps nothing.
+func TestRoomSignStoredMeetingsExpire(t *testing.T) {
+	google := &mockGoogle{challenges: map[string]string{}, gone: map[string]bool{}, events: map[string]string{
+		"": page("s1", event("offsite", "Leadership offsite", "2026-12-01T09:00:00Z", "2026-12-01T17:00:00Z")),
+	}}
+	network := pluginharness.NewFakeNetwork(t, "accounts.google.com", "oauth2.googleapis.com", "www.googleapis.com")
+	network.Serve("oauth2.googleapis.com", http.HandlerFunc(google.token))
+	network.Serve("www.googleapis.com", http.HandlerFunc(google.calendar))
+	clock := pluginharness.NewClock(time.Date(2026, 11, 23, 9, 0, 0, 0, time.UTC))
+	plugin := roomsign.New().(*server.Plugin)
+	plugin.Now = clock.Now
+	h := pluginharness.New(t, plugin, pluginharness.Network(network), pluginharness.Clock(clock))
+	h.Install()
+	connection := h.CreateConnection("google", "Facilities Google", "room-client.apps.example", "room-secret")
+	if err := h.ConnectOAuth(connection, func(authorization *url.URL) string {
+		google.mu.Lock()
+		defer google.mu.Unlock()
+		google.challenges["code-1"] = authorization.Query().Get("code_challenge")
+		return "code-1"
+	}); err != nil {
+		t.Fatal(err)
+	}
+	room := func(name string, enabled, titles bool, revision string) string {
+		method, path := http.MethodPost, "/plugins/room-sign/rooms"
+		extra := ""
+		if revision != "" {
+			method, path = http.MethodPut, path+"/"+strings.Split(revision, "@")[0]
+			extra = `,"expectedRevision":` + strings.Split(revision, "@")[1]
+		}
+		r := h.Serve("owner", method, path, fmt.Sprintf(`{"name":%q,"enabled":%t,"connection":%q,"calendarId":"board@example.org","lookAheadDays":7,"showTitles":%t,"sample":false%s}`,
+			name, enabled, connection, titles, extra))
+		if r.Status != http.StatusCreated && r.Status != http.StatusOK {
+			t.Fatalf("save room = %d %v", r.Status, r.Body)
+		}
+		return fmt.Sprintf("%s@%v", r.Data()["id"], r.Data()["revision"])
+	}
+	settle := func(by time.Duration) {
+		clock.Advance(by)
+		for range 3 {
+			for h.RunTimers() > 0 {
+			}
+			clock.Advance(time.Minute)
+		}
+	}
+	idOf := func(handle string) string { return strings.Split(handle, "@")[0] }
+	shown := room("Board Room", true, true, "")
+	hidden := room("Quiet Room", true, false, "")
+	spare := room("Spare Room", true, true, "")
+	settle(3 * time.Second)
+	if !strings.Contains(string(h.KV("room:"+idOf(shown))), "Leadership offsite") {
+		t.Fatalf("shown titles = %s", h.KV("room:"+idOf(shown)))
+	}
+	if state := string(h.KV("room:" + idOf(hidden))); !strings.Contains(state, "offsite") || strings.Contains(state, "Leadership") {
+		t.Fatalf("a room that hides titles stored one: %s", state)
+	}
+	// A room that is turned off keeps no meetings.
+	room("Quiet Room", false, false, hidden)
+	settle(5 * time.Minute)
+	if state := h.KV("room:" + idOf(hidden)); state != nil {
+		t.Fatalf("a room that is off kept %s", state)
+	}
+	// A deleted room's meetings go at the next tick.
+	if h.KV("room:"+idOf(spare)) == nil {
+		t.Fatal("the spare room did not sync")
+	}
+	if r := h.Serve("owner", http.MethodDelete, "/plugins/room-sign/rooms/"+idOf(spare), ""); r.Status != http.StatusNoContent {
+		t.Fatalf("delete = %d %v", r.Status, r.Body)
+	}
+	settle(5 * time.Minute)
+	if state := h.KV("room:" + idOf(spare)); state != nil {
+		t.Fatalf("a deleted room kept %s", state)
+	}
+	// Google stops answering: the meetings stay for the retention, then go.
+	google.mu.Lock()
+	google.gone[""], google.gone["s1"] = true, true
+	google.mu.Unlock()
+	settle(6 * 24 * time.Hour)
+	if !strings.Contains(string(h.KV("room:"+idOf(shown))), "Leadership offsite") {
+		t.Fatal("the meetings went before the retention ended")
+	}
+	settle(25 * time.Hour)
+	if state := h.KV("room:" + idOf(shown)); state != nil {
+		t.Fatalf("meetings outlived the retention: %s", state)
 	}
 }

@@ -7,9 +7,7 @@
   "description": "Show a timed bottom bar without interrupting the content already playing.",
   "category": "Display",
   "icon": "clock",
-  "maintainers": [
-    "@gbyo"
-  ],
+  "maintainers": ["@gbyo"],
   "instanceNoun": {
     "singular": "instance",
     "plural": "instances"
@@ -31,9 +29,7 @@
   },
   "migrations": "./migrations",
   "api": {
-    "basePaths": [
-      "/plugins/countdown-bar"
-    ]
+    "basePaths": ["/plugins/countdown-bar"]
   },
   "studio": {
     "route": "/plugins/countdown-bar",
@@ -140,13 +136,7 @@
           "label": "Days of the week",
           "labelKey": "fields.daysOfWeek",
           "control": "weekdays",
-          "default": [
-            1,
-            2,
-            3,
-            4,
-            5
-          ],
+          "default": [1, 2, 3, 4, 5],
           "ui": {
             "section": "behavior",
             "order": 3,
@@ -393,33 +383,22 @@
         "version": 1
       }
     ],
-    "v1ManifestTypes": [
-      "countdown_bar"
-    ],
+    "v1ManifestTypes": ["countdown_bar"],
     "runtime": {
       "entrypoint": "./runtime/index.ts",
       "services": {
-        "required": [
-          "player.clock@1",
-          "player.surface@1"
-        ],
-        "optional": [
-          "player.fonts@1"
-        ]
+        "required": ["player.clock@1", "player.surface@1"],
+        "optional": ["player.fonts@1"]
       },
       "surfaces": [
         {
           "id": "bar",
-          "slots": [
-            "strip.bottom"
-          ],
+          "slots": ["strip.bottom"],
           "tier": "scheduled"
         },
         {
           "id": "confetti",
-          "slots": [
-            "overlay"
-          ],
+          "slots": ["overlay"],
           "tier": "scheduled"
         }
       ]

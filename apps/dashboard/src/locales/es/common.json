@@ -31,7 +31,8 @@
     "saving": "Guardando…",
     "skip": "Omitir",
     "submit": "Enviar",
-    "toggleOptions": "Alternar opciones"
+    "toggleOptions": "Alternar opciones",
+    "copy": "Copiar"
   },
   "status": {
     "loading": "Cargando…"

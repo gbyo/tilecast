@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -295,6 +296,8 @@ func checkV3Declarations(p Plugin, m Manifest) error {
 	for _, webhook := range m.Webhooks {
 		verifyScheme = verifyScheme || (webhook.Signature != nil && webhook.Signature.Scheme == SignatureVerify)
 	}
+	_, handlesTimers := p.(TimerHandler)
+	schedulesTimers := slices.Contains(m.Services, "timers.schedule@1")
 	screens := false
 	for _, kind := range m.Instances {
 		screens = screens || kind.Targeting == TargetingScreens
@@ -330,6 +333,10 @@ func checkV3Declarations(p Plugin, m Manifest) error {
 		return fmt.Errorf("declares a webhook with signature scheme verify but does not implement WebhookVerifier")
 	case verifiesWebhooks && !verifyScheme:
 		return fmt.Errorf("implements WebhookVerifier without a webhook of signature scheme verify")
+	case schedulesTimers && !handlesTimers:
+		return fmt.Errorf("declares timers.schedule@1 but does not implement TimerHandler, so no timer would ever run")
+	case handlesTimers && !schedulesTimers:
+		return fmt.Errorf("implements TimerHandler without declaring timers.schedule@1")
 	}
 	return nil
 }

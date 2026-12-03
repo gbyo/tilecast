@@ -2,6 +2,8 @@
 
 The generated [OpenAPI specification](openapi.yaml) is the canonical endpoint schema, composed from `docs/openapi/core.yaml` and extension fragments. This document explains cross-endpoint and operational behavior, not a second source of schema truth.
 
+`GET /api/v1/update-deployments/recommendations` returns advisory Stable release recommendations for accessible paired screens.
+
 `POST /api/v1/update-deployments/preview` checks a release and its direct or
 Display Group targets without writing deployment, command, audit, or cache data.
 It requires an Owner or Administrator session, CSRF, and write scope.
@@ -72,7 +74,7 @@ Provisioning routes are public because a new player has no credential until it
 pairs. They are rate-limited and expose only embedded installer assets or
 verified artifacts selected by the operator.
 
-- `GET /install.sh` — Tilecast Linux Player installer with this server's public URL embedded.
+- `GET /install.sh` — Tilecast Linux Player installer with this server's public URL embedded by default. Use `?network=local` to embed the configured local Player origin; `?network=public` explicitly selects the default.
 - `GET /install-airplay.sh` — AirPlay support installer with this server's public URL embedded.
 - `GET /install/tilecast-player.service` — managed Linux user-service template.
 - `GET /api/v1/install/linux` — metadata and SHA-256 for the latest stable, verified, cached Linux Player release.
@@ -89,6 +91,13 @@ verified artifacts selected by the operator.
 The AirPlay installer verifies the published checksum against its own pinned
 value before downloading and again against the archive bytes before building.
 It does not direct the signage player to GitHub or any other source-code host.
+
+## Studio player setup
+
+These authenticated, read-only endpoints are rate-limited and require the `screen.pair` capability and read scope.
+
+- `GET /api/v1/install/options` — canonical server URL and the latest available cached, verified Stable Android and Windows releases per family and architecture (requires `screen.pair`).
+- `GET /api/v1/install/native/{id}` — download an exact cached, verified Stable Android or Windows release by ID (requires `screen.pair`; no public access).
 
 ## Presentation Networks
 
@@ -140,8 +149,9 @@ key and recovery implications.
 
 ## Authentication
 
-- `GET /api/v1/auth/status` — returns `setupRequired`, `authenticated`, `passkeysAvailable`, `passkeysUnavailableReason`, and, for a valid session, the user, CSRF token, `authMethod`, and `mfaEnrollmentRequired`.
-- `POST /api/v1/auth/setup` — creates the single organization and first owner. Available exactly once.
+- `GET /api/v1/auth/status` — returns `setupRequired`, `setupCodeRequired` (only while setup is required on an installation with a setup code), `authenticated`, `passkeysAvailable`, `passkeysUnavailableReason`, and, for a valid session, the user, CSRF token, `authMethod`, and `mfaEnrollmentRequired`.
+- `POST /api/v1/auth/setup/code` — checks the setup code without consuming it or creating an account. It shares the setup code and authentication rate limits. Container installations return `setup_code_not_used`.
+- `POST /api/v1/auth/setup` — creates the single organization and first owner. After setup is complete, the endpoint returns `409 setup_complete`. While setup is open and `TILECAST_SETUP_CODE_FILE` is set (Tilecast Managed), the body must carry `setupCode`. A missing, wrong, or expired code returns `403` (`setup_code_required`, `setup_code_invalid`, `setup_code_expired`). Ten wrong codes in 15 minutes return `429 setup_code_locked`.
 - `POST /api/v1/auth/login` — verifies a password. Creates a session, or returns a multi-factor challenge.
 - `POST /api/v1/auth/logout` — revokes the current session. Requires the session cookie and `X-CSRF-Token` header.
 
@@ -331,7 +341,7 @@ Responses include a hash-derived ETag, correct MIME type and length, and `Accept
 
 `GET` and `HEAD /api/v1/player/packages/{packageId}/widgets/{widgetId}/frame` use the same device authentication and serve the deterministic sandbox frame assembled over that verified bundle: the exact bytes, SHA-256, and size the v19 manifest claim names. The response carries the Player frame `sandbox` Content-Security-Policy. Unknown packages, unknown Widgets, missing bundles, and malformed IDs share the same 404 `package_widget_unavailable`.
 
-`GET /api/v1/packages/{packageId}/widgets/{widgetId}/frame` serves the same contribution as a sandboxed frame document for Studio previews: the generated bootstrap with the verified bundle interpolated. Any signed-in account may read it. The response carries a `sandbox` Content-Security-Policy without `allow-same-origin`, so the document runs at an opaque origin even when opened top-level, and `X-Frame-Options: SAMEORIGIN` permits the Studio iframe. Unknown packages, unknown Widgets, missing bundles, and malformed IDs share the same 404 `package_widget_unavailable`. See [Widget sandbox spike](widget-sandbox-spike.md) for the isolation design and measurements.
+`GET /api/v1/packages/{packageId}/widgets/{widgetId}/frame` serves the same contribution as a sandboxed frame document for Studio previews: the generated bootstrap with the verified bundle interpolated. Any signed-in account may read it. The response carries a `sandbox` Content-Security-Policy without `allow-same-origin`, so the document runs at an opaque origin even when opened top-level, and `X-Frame-Options: SAMEORIGIN` permits the Studio iframe. Unknown packages, unknown Widgets, missing bundles, and malformed IDs share the same 404 `package_widget_unavailable`. See [Widget sandbox spike](records/widget-sandbox-spike.md) for the isolation design and measurements.
 
 `GET /api/v1/packages/{packageId}/studio/frame` serves the Studio interface entry page of an installed version 2 package with the same opaque-origin sandbox policy. `POST /api/v1/packages/{packageId}/studio/bridge` relays one Studio interface call into the package guest with the dashboard session and CSRF token the frame cannot hold; Owner or Administrator only. The request carries base64 input, and a successful invocation answers 200 with the guest status code and base64 output. `GET /api/v1/packages/{packageId}/jobs` reports the declared background jobs with the scheduler cursor. See [Extension packages](packages.md) for the runtime contract.
 
@@ -547,3 +557,58 @@ Notification volume is derived from incidents, not from events: each incident no
 `GET /api/v1/provider-catalog` returns the legacy compatibility catalog. `GET /api/v1/content-definitions` returns the authoritative release definitions. `POST /api/v1/widgets/compile-preview` compiles an authorized draft into the same resolved declarative presentation document used by v13 manifests.
 
 Player heartbeats may include `presentationSchemaVersions`, `nativePresentationCapabilities`, `webRuntimeVersion`, and `webBundleLimitBytes`. The server uses these bounded fields for v13 negotiation; they never authorize arbitrary executable features.
+
+## Installation management
+
+These routes are Studio-session only and require `system.manage`. They are
+not integration, plugin, MCP, or Player APIs.
+
+- `GET /api/v1/system/installation` reports Container or Managed, health,
+  local checks, release verification, and supported host operations. A
+  disconnected or incompatible Supervisor is still Managed.
+- `GET /api/v1/system/storage`, `/api/v1/system/resources`, and
+  `/api/v1/system/configuration` report measured storage and resources,
+  and deployment setting ownership. They never return secrets.
+- `GET /api/v1/system/managed/diagnostics`, `/api/v1/system/managed/jobs`,
+  and `/api/v1/system/managed/jobs/{id}` report Supervisor checks and
+  durable job history.
+- `GET /api/v1/system/managed/email` returns the mail relay configuration
+  and revision, with only a password-present flag.
+- `GET /api/v1/system/managed/logs` requires an Owner. The log output is
+  bounded and redacted.
+- `POST /api/v1/system/managed/repair` and
+  `POST /api/v1/system/managed/restart` require an Owner, CSRF, and explicit
+  confirmation. Restart accepts only Server, PostgreSQL, or both.
+- `PUT /api/v1/system/managed/email` requires an Owner and CSRF. It accepts
+  a revision and password action, and returns a job. The password is never
+  returned or recorded in audit rows.
+- `GET /api/v1/system/managed/network` returns the network settings, the
+  Studio origin, the Player origins, discovery, the measured certificate,
+  and a pending change. It never returns a tunnel token.
+- `GET /api/v1/system/managed/network/interfaces` requires an Owner. It
+  returns the host interfaces and the recommended local address.
+- `POST /api/v1/system/managed/network/plan` requires an Owner and CSRF. It
+  validates a proposal and runs the host checks without a change. It also
+  returns the passkey consequences of the new Studio origin.
+- `POST /api/v1/system/managed/network/changes` requires an Owner, CSRF,
+  and `confirm`. It returns a job. It refuses `owner_recovery_required` when
+  the new origin disables the only second factor of the acting Owner, and
+  `passkeys_acknowledgement_required` until passkey users are acknowledged.
+  A tunnel token is accepted only with `tokenAction: "replace"`.
+- `POST /api/v1/system/managed/network/transaction/confirm` requires an
+  Owner and CSRF. The browser `Origin` of the request must be the new Studio
+  origin.
+- `POST /api/v1/system/managed/network/transaction/cancel` requires an
+  Owner and CSRF. It restores the previous network settings.
+
+`GET /install.sh?network=local` writes `TILECAST_LOCAL_PLAYER_URL` into the
+Linux Player installer instead of `TILECAST_PUBLIC_URL`. It returns
+`404 local_player_url_unavailable` when the variable is not set. The request
+Host never selects the address. `GET /install-airplay.sh` accepts the same
+parameter.
+
+Mutation responses use HTTP 202. Host operations on Container return
+`409 not_managed`; a disconnected or incompatible Supervisor returns
+HTTP 503. A busy job or stale revision returns HTTP 409. Rate limits return
+HTTP 429. Use the job status endpoint to recover progress after reload or
+Server restart. The exact payloads are in the [OpenAPI contract](openapi.yaml).

@@ -1,6 +1,7 @@
 package server
 
 import (
+	"encoding/json"
 	"math"
 	"sort"
 	"strings"
@@ -14,6 +15,11 @@ import (
 
 // maxMenuRecords bounds a menu below the feed's 2,000 records.
 const maxMenuRecords = 1000
+
+// recordAllowance is the room each record keeps beyond its own encoding:
+// the host's normalization writes every declared field, so a record may
+// grow by the fields it omits.
+const recordAllowance = 256
 
 // zeroDecimalCurrencies are ISO 4217 currencies with no minor unit among
 // those Square supports. Every other currency has two decimals.
@@ -58,9 +64,12 @@ func clip(value string, maximum int) string {
 }
 
 // assemble turns catalog objects into feed records, in category order and
-// then item and variation order. A missing category, image, or price is
+// then item and variation order. The menu ends at maxMenuRecords or when
+// the next record would pass the feed's size bound, so a publication is
+// never refused for its size. It also reports how many sellable variations
+// it left out. A missing category, image, or price is
 // left empty; an object without the data its type needs is skipped.
-func assemble(objects []catalogObject, location string, withImages bool) []plugin.FeedRecord {
+func assemble(objects []catalogObject, location string, withImages bool) ([]plugin.FeedRecord, int) {
 	categories, images := map[string]string{}, map[string]string{}
 	for _, object := range objects {
 		switch {
@@ -145,15 +154,25 @@ func assemble(objects []catalogObject, location string, withImages bool) []plugi
 			return a.varOrder < b.varOrder
 		}
 	})
-	out := make([]plugin.FeedRecord, 0, len(rows))
+	out := make([]plugin.FeedRecord, 0, min(len(rows), maxMenuRecords))
+	size := 2
 	for index, row := range rows {
 		if index == maxMenuRecords {
 			break
 		}
 		row.record.Values["order"] = index
+		encoded, err := json.Marshal(row.record)
+		if err != nil {
+			continue
+		}
+		// The feed's size bound, not only its record bound, ends the menu.
+		if size+len(encoded)+recordAllowance > plugin.MaxFeedPublicationBytes {
+			break
+		}
+		size += len(encoded) + recordAllowance + 1
 		out = append(out, row.record)
 	}
-	return out
+	return out, len(rows) - len(out)
 }
 
 // sampleMenu is a fixed menu for Demo Mode and for trying a sign before

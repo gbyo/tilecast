@@ -20,7 +20,7 @@ Tilecast never migrates a screen on its own. Updating Tilecast Server doesn't mo
 
 ## Before you start
 
-- Check the [requirements](../requirements/). Edge takes over the display on the first console, so the computer stops using its desktop session for the Player.
+- Check the [requirements](../requirements/). Dedicated Edge takes over the display on the first console, so the computer stops using its desktop session for the Player.
 - Check [content compatibility](../compatibility/) and recent [Activity](../../operations/activity/) for the screen.
 - Make sure Tilecast Server is reachable from the computer. The migration checks the server's identity before it keeps the Player credential.
 - Take a current [server backup](../../administration/backups/).
@@ -86,13 +86,33 @@ before starting migration.
 
 </Steps>
 
+## Advanced: migrate while retaining Wayland (experimental)
+
+Use this only on a pilot computer with a signed release that explicitly lists desktop migration. Dedicated Edge remains the recommended migration path. Leave unqualified desktop and X11 screens on Legacy.
+
+Choose the existing Legacy account and an active, unlocked local Wayland account (they may be the same). The Legacy account must already have lingering enabled so rollback can reach its user manager even if the graphical session disappears. Check with `loginctl show-user KIOSK -p Linger`; for a custom Legacy installation, arrange and test its existing user-service recovery before proceeding.
+
+With a reviewed Server installer:
+
+```sh
+sudo bash ./install-edge.sh --migrate --kiosk KIOSK --desktop SIGNAGE
+```
+
+Or with the verified installed migrator:
+
+```sh
+sudo /opt/tilecast-edge/current/bin/tilecast-edge-migrate migrate --kiosk KIOSK --desktop SIGNAGE
+```
+
+Substitute actual local usernames. The default seat is `seat0`. The explicit desktop profile never takes tty1 or stops the compositor. It checks Wayland presentation support before stopping Legacy. If fresh compositor evidence is lost during settlement, acceptance waits; after the deadline Edge stops and restores Legacy's original unit state. If the session is logged out, Legacy can display again when its session returns. Inspect `tilecast-edge-migrate status` and use the installed migration command with the same desktop account and seat to retry. Leave the Legacy files and credential intact.
+
 ## Automatic rollback
 
 Until the migration is accepted, the migrator puts the AppImage Player and the desktop session back if:
 
 - Edge can't import the Player's credential or reach the server;
 - Edge can't show the presentation, enters safe mode, or doesn't settle within the time limit;
-- the AppImage Player starts again;
+- the AppImage Player or the desktop display manager starts again;
 - the computer crashes or loses power during the switch.
 
 The AppImage Player's files are never changed during a migration. `tilecast-edge-migrate status` shows the last attempt and its reason. You can also roll back by hand before the migration is accepted:
@@ -102,5 +122,15 @@ sudo /opt/tilecast-edge/current/bin/tilecast-edge-migrate rollback
 ```
 
 To try again after a rollback, fix the reason and run `migrate` again. A command that either Player already ran never runs twice.
+
+On dedicated DRM installations, the migrator also masks the original desktop
+display manager so a package update can't start it again and take over the
+graphics device. If migration rolls back, it removes that mask and restores
+the desktop session.
+
+A runtime-only systemd mask disappears at reboot. If a display manager or
+console has one, DRM migration refuses to start with
+`display_unit_runtime_masked`. Resolve the temporary mask before retrying;
+Tilecast does not change an existing administrator mask.
 
 After acceptance, rollback is no longer possible. The AppImage Player stays on the disk, turned off, until you remove it later.

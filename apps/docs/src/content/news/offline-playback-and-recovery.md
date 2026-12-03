@@ -3,6 +3,7 @@ title: "Keeping screens playing when the network goes down"
 description: "How the early Android Player distinguishes a lost connection from failed playback."
 publishedAt: 2026-07-16T20:34:25Z
 historical: true
+category: project-update
 ---
 
 _From the project archive. Written retrospectively; the date above is the date of the development milestone (UTC)._

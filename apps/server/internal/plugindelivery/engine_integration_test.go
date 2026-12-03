@@ -7,6 +7,7 @@ import (
 	"os"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -454,12 +455,20 @@ func TestFailuresBackOffParkAndLetTheSubjectContinue(t *testing.T) {
 	if got := e.target.payloads(); got[len(got)-1] != "next" {
 		t.Fatalf("ran %v", got)
 	}
-	// Retry: the same ID runs again, with its attempts reset.
+	// Retry: the same ID runs again, with its attempts reset. The answer
+	// is the item as it was parked.
+	parkedAt := status.Parked[0].ParkedAt
+	var retried Parked
 	if err := pgx.BeginFunc(e.ctx, e.pool, func(tx pgx.Tx) error {
-		_, err := Retry(e.ctx, tx, testPlugin, id, e.clock.Now())
+		var err error
+		retried, err = Retry(e.ctx, tx, testPlugin, id, e.clock.Now())
 		return err
 	}); err != nil {
 		t.Fatal(err)
+	}
+	if retried.ID != id || retried.Attempts != MaxAttempts || retried.LastError != FailureHandlerError || !retried.ParkedAt.Equal(parkedAt) ||
+		!retried.ExpiresAt.Equal(parkedAt.Add(ParkedRetention)) {
+		t.Fatalf("retry answer = %+v, parked at %v", retried, parkedAt)
 	}
 	e.target.setHandle(nil)
 	e.drain()
@@ -666,5 +675,90 @@ func TestCancellingARunningItemHoldsItsSubjectUntilItEnds(t *testing.T) {
 	e.drain()
 	if got := e.target.payloads(); fmt.Sprint(got) != "[A B]" {
 		t.Fatalf("ran %v", got)
+	}
+}
+
+// A replacement races a claim of the item it replaces. The claim holds the
+// item's row when the cancel looks at it and commits while the cancel
+// waits: the cancel must still see the claimed item and cancel it, so the
+// new generation fits the one-live-generation index.
+func TestCancelSeesAnItemClaimedWhileItWaits(t *testing.T) {
+	e := setup(t)
+	item := func(payload string) Item {
+		return Item{PluginID: testPlugin, DefinitionVersion: 1, Kind: KindTimer, Source: "refresh", Subject: "refresh",
+			Payload: []byte(payload), DueAt: e.clock.Now()}
+	}
+	e.enqueueItem(item("A"))
+	claim, err := e.pool.Begin(e.ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer claim.Rollback(e.ctx) //nolint:errcheck
+	if _, err := claim.Exec(e.ctx, `SELECT 1 FROM plugin_deliveries WHERE payload='A'::bytea FOR UPDATE`); err != nil {
+		t.Fatal(err)
+	}
+	var cancelled int64
+	result := make(chan error, 1)
+	go func() {
+		result <- pgx.BeginFunc(e.ctx, e.pool, func(tx pgx.Tx) error {
+			var err error
+			if cancelled, err = CancelSource(e.ctx, tx, e.clock.Now(), testPlugin, KindTimer, "refresh"); err != nil {
+				return err
+			}
+			queued, err := Enqueue(e.ctx, tx, item("B"))
+			if err == nil && !queued {
+				err = errors.New("the replacement was not queued")
+			}
+			return err
+		})
+	}()
+	waitFor(t, func() bool {
+		var waiting int
+		_ = e.pool.QueryRow(e.ctx, `SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock'`).Scan(&waiting)
+		return waiting > 0
+	})
+	if _, err := claim.Exec(e.ctx, `UPDATE plugin_deliveries SET claim_token=$1, claimed_until=$2, attempts=attempts+1 WHERE payload='A'::bytea`,
+		uuid.New(), e.clock.Now().Add(Lease)); err != nil {
+		t.Fatal(err)
+	}
+	if err := claim.Commit(e.ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-result; err != nil || cancelled != 1 {
+		t.Fatalf("the replacement cancelled %d items and returned %v", cancelled, err)
+	}
+	if e.count("payload='A'::bytea AND state='cancelled'") != 1 || e.count("payload='B'::bytea AND state='pending'") != 1 {
+		t.Fatal("the claimed generation was not cancelled behind its replacement")
+	}
+}
+
+// Run returns only after a callback that the shutdown interrupted has
+// unwound and given its claim back, so the attempt does not count.
+func TestRunWaitsForInterruptedCallbacksToReleaseTheirClaims(t *testing.T) {
+	e := setup(t)
+	started := make(chan struct{})
+	var finished atomic.Bool
+	e.target.setHandle(func(ctx context.Context, _ Delivery) error {
+		close(started)
+		<-ctx.Done()
+		time.Sleep(150 * time.Millisecond)
+		finished.Store(true)
+		return ctx.Err()
+	})
+	e.enqueue("s", "A", 0)
+	ctx, cancel := context.WithCancel(e.ctx)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		e.engine.Run(ctx, 10*time.Millisecond, time.Hour, nil)
+	}()
+	<-started
+	cancel()
+	<-done
+	if !finished.Load() {
+		t.Fatal("Run returned while a callback was still running")
+	}
+	if e.count("claim_token IS NULL AND attempts=0 AND state='pending'") != 1 {
+		t.Fatal("the interrupted callback's claim was not released before Run returned")
 	}
 }

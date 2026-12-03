@@ -53,7 +53,11 @@
         "on": "两步验证已开启",
         "required": "需要两步验证，尚未注册",
         "off": "未启用两步验证"
-      }
+      },
+      "search": "搜索用户",
+      "allRoles": "所有角色",
+      "allStatuses": "所有状态",
+      "noMatches": "没有用户符合这些筛选条件。"
     },
     "editDialog": {
       "title": "编辑 {{name}}",

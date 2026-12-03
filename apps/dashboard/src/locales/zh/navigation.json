@@ -63,7 +63,7 @@
     },
     "actions": {
       "pairScreen": {
-        "label": "配对屏幕",
+        "label": "添加屏幕",
         "description": "连接新的数字标牌播放器"
       },
       "uploadMedia": {

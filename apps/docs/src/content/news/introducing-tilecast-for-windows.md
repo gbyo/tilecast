@@ -3,6 +3,7 @@ title: "Introducing Tilecast Player for Windows"
 description: "A native Windows Player built on the same playback system as Edge."
 publishedAt: 2026-10-05T17:12:20Z
 historical: true
+category: announcement
 ---
 
 _From the project archive. Written retrospectively; the date above is the date of the development milestone (UTC)._

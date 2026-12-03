@@ -57,6 +57,11 @@
               "type": "boolean",
               "description": "Defaults to true on create and keeps its value on update."
             },
+            "connection": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The Google account that can read this room's calendar. The ID of a connection of this plugin (google)."
+            },
             "calendarId": {
               "type": "string",
               "description": "The room's calendar address, for example the room resource email. Use primary for the connected account's own calendar.",
@@ -113,6 +118,11 @@
             "enabled": {
               "type": "boolean",
               "description": "Defaults to true on create and keeps its value on update."
+            },
+            "connection": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The Google account that can read this room's calendar. The ID of a connection of this plugin (google)."
             },
             "calendarId": {
               "type": "string",

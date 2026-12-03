@@ -27,6 +27,19 @@ container when it exits. It checks for an existing project after address input,
 after lock acquisition, and again before service startup. Run subsequent
 Compose commands from the installation directory.
 
+`https://tilecast.org/install-container.sh` serves the same installer at a
+permanent address. `https://tilecast.org/install-managed.sh` is the Tilecast
+Managed bootstrap. It installs nothing until `deploy/managed/readiness.json`
+is `enabled`. See [Tilecast Managed packages](release-process.md#tilecast-managed-packages).
+
+The definitions for self-hosted app platforms (CasaOS, Runtipi, and Umbrel)
+are Container installations in `deploy/catalog`. They pin the Server and
+PostgreSQL images of one Stable release and keep the settings of
+`deploy/docker/compose.yml` except for a container-local HTTP listener while
+the pinned Server lacks protected setup. These draft definitions are blocked
+from normal use until a compatible release is qualified. See
+[`deploy/catalog/README.md`](../deploy/catalog/README.md).
+
 `TILECAST_BIND_ADDRESS` limits the published HTTP port to a host IP address.
 An empty value preserves the normal Compose behavior. The installer sets
 loopback for local-only or HTTPS proxy deployments, and the selected private
@@ -34,9 +47,46 @@ IPv4 address for direct LAN HTTP deployments. Loopback installer deployments
 require Docker Engine 28.0.0 or later. Earlier versions can expose loopback
 ports to other hosts on the same network segment. See [Docker port publishing](https://docs.docker.com/engine/network/port-publishing/).
 
+## Secret files
+
+The Server reads these secrets from a file when the variable with the `_FILE`
+suffix names the file:
+
+- `TILECAST_DATABASE_URL_FILE`
+- `TILECAST_PRESENTATION_NETWORK_KEY_FILE`
+- `TILECAST_SMTP_PASSWORD_FILE`
+- `TILECAST_GITHUB_TOKEN_FILE`
+- `TILECAST_RELEASE_PUBLISH_TOKEN_FILE`
+- `TILECAST_SUPERVISOR_TOKEN_FILE` (Managed only)
+
+Use Compose or Docker secrets to keep these values out of the container
+environment. Set the variable or its `_FILE` form, not both: the Server
+refuses to start when both are set. The Server removes trailing line breaks
+from the file and keeps all other characters. The file must be readable by
+the `tilecast` account in the image, uid 100 and gid 101, and must not be
+larger than 64 KiB. Tilecast Managed uses these files. See
+[Tilecast Managed](tilecast-managed.md).
+
+`TILECAST_SETUP_CODE_FILE` names a setup code document: the SHA-256 hash and
+the expiry of a one-time code, never the code. When it is set, first-run
+setup requires the code, and a missing or malformed file stops the Server.
+Tilecast Managed writes and rotates this file (`tilecast-admin setup-code`).
+Tilecast Container does not set it and keeps the open first-run setup.
+
+Managed also sets `TILECAST_SUPERVISOR_SOCKET` and
+`TILECAST_SUPERVISOR_TOKEN_FILE` together. These are installation-owned.
+The token file is copied into the Server container with mode 0400 and
+uid 100, gid 101. The restricted socket directory is the only host bind
+mount. Do not mount the Docker socket or the local administration socket.
+A disconnected socket does not change the installation to Container.
+The public installer still installs Tilecast Container; Managed remains
+in development. See [Tilecast Managed](tilecast-managed.md).
+
 ## HTTPS reverse proxy
 
 Set `TILECAST_PUBLIC_URL` to the external URL and `TILECAST_COOKIE_SECURE=true`. Forward HTTP to `server:8080` on a private Docker network. Preserve WebSocket upgrade headers for the existing Player and Studio realtime connections.
+
+When Players stay on the local network and staff use the public URL, Players use the local address of the Server. The optional `TILECAST_LOCAL_PLAYER_URL` (an HTTP or HTTPS origin) lets `GET /install.sh?network=local` write that address into a Linux Player. It changes no cookie, CSRF, or passkey behavior. Tilecast Managed sets it from its network settings.
 
 This is also what makes passkeys possible. Browsers refuse WebAuthn outside a secure context and reject an IP address as a relying party identifier, so a plain-HTTP LAN installation can offer authenticator apps and recovery codes but not passkeys. `TILECAST_PUBLIC_URL` must be the address browsers actually use. When the proxy's external hostname differs from what the server sees, set `TILECAST_WEBAUTHN_RP_ID` (a bare hostname) and `TILECAST_WEBAUTHN_ORIGINS` (comma-separated, with scheme) together. The server logs the reason at startup whenever passkeys are disabled. See [multi-factor-authentication.md](multi-factor-authentication.md).
 

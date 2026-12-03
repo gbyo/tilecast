@@ -145,31 +145,72 @@ final class NativeNavigationUITests: XCTestCase {
         XCTAssertFalse(tabBar.buttons["More"].exists, "iPad does not need the app-owned compact More tab")
         XCTAssertFalse(tabBar.buttons["Layouts"].exists, "secondary destinations stay out of the top tab bar")
 
-        let sidebarToggle = app.buttons.matching(
-            NSPredicate(format: "label CONTAINS[c] 'sidebar'")
-        ).firstMatch
-        XCTAssertTrue(
-            sidebarToggle.waitForExistence(timeout: 5),
-            "sidebarAdaptable exposes the system sidebar control"
-        )
         let document = documentLabel
-        sidebarToggle.tap()
+        let fullWidth = app.webViews.firstMatch.frame.width
+        showSidebar()
+        assertSidebarDoesNotCoverStudio()
+        XCTAssertLessThan(app.webViews.firstMatch.frame.width, fullWidth, "opening the sidebar makes room for it in portrait")
 
-        let layouts = app.buttons["Layouts"]
-        XCTAssertTrue(
-            layouts.waitForExistence(timeout: 5),
-            "Studio's secondary destinations appear directly in the system sidebar"
-        )
-        XCTAssertTrue(
-            app.buttons["native.serverMenu"].exists,
-            "server controls live in the adaptable sidebar header"
-        )
-        layouts.tap()
+        app.buttons["Layouts"].tap()
         XCTAssertTrue(studioText("Layouts page").waitForExistence(timeout: 5))
         XCTAssertEqual(
             documentLabel,
             document,
             "sidebar selection keeps the same Studio page"
         )
+    }
+
+    @MainActor
+    func testIPadSidebarRemainsInteractiveAfterRotation() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad-specific layout")
+        XCUIDevice.shared.orientation = .portrait
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+        launchWithFixtureServer()
+        XCTAssertTrue(studioText("Overview page").waitForExistence(timeout: 20))
+        let document = documentLabel
+
+        showSidebar()
+        assertSidebarDoesNotCoverStudio()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        showSidebar()
+        assertSidebarDoesNotCoverStudio()
+        XCUIDevice.shared.orientation = .portrait
+        showSidebar()
+        assertSidebarDoesNotCoverStudio()
+
+        app.buttons["Layouts"].tap()
+        XCTAssertTrue(studioText("Layouts page").waitForExistence(timeout: 5))
+        XCTAssertEqual(documentLabel, document, "rotation and sidebar navigation preserve Studio")
+    }
+
+    @MainActor private func showSidebar() {
+        if app.buttons["Layouts"].exists && app.buttons["Layouts"].isHittable { return }
+        let sidebarToggle = app.buttons.matching(
+            NSPredicate(format: "label CONTAINS[c] 'sidebar'")
+        ).firstMatch
+        XCTAssertTrue(
+            sidebarToggle.wait(for: \.isHittable, toEqual: true, timeout: 5),
+            "sidebarAdaptable exposes the system sidebar control"
+        )
+        sidebarToggle.tap()
+    }
+
+    @MainActor private func assertSidebarDoesNotCoverStudio() {
+        let layouts = app.buttons["Layouts"]
+        let serverMenu = app.buttons["native.serverMenu"]
+        let webView = app.webViews.firstMatch
+        // An accessibility row can exist even while the sibling WebView
+        // covers it. Wait for the animated layout and check actual hit regions.
+        XCTAssertTrue(
+            layouts.wait(for: \.isHittable, toEqual: true, timeout: 10),
+            "Studio's secondary destinations appear directly in the system sidebar"
+        )
+        XCTAssertTrue(
+            serverMenu.wait(for: \.isHittable, toEqual: true, timeout: 5),
+            "Server controls are interactive in the adaptable sidebar header"
+        )
+        XCTAssertTrue(webView.exists)
+        XCTAssertFalse(webView.frame.intersects(layouts.frame), "Studio must not cover sidebar rows")
+        XCTAssertFalse(webView.frame.intersects(serverMenu.frame), "Studio must not cover the sidebar header")
     }
 }
