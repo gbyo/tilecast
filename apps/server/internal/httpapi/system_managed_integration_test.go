@@ -159,6 +159,39 @@ func TestSettingsPatchTakeoverDeploymentLimit(t *testing.T) {
 	})
 }
 
+func TestSettingsExportUnderLowerUploadCeiling(t *testing.T) {
+	withRBACEnvironment(t, func(env *rbacEnvironment) {
+		env.server.settings = settings.NewService(env.pool, nil, settings.HardLimits{MaxUploadBytes: 5 << 30})
+		const exportPath = "/api/v1/system/settings/export"
+		const previewPath = "/api/v1/system/settings/import/preview"
+		const applyPath = "/api/v1/system/settings/import/apply"
+		current := env.must("settings", env.owner.get("/api/v1/settings"), http.StatusOK).data()
+		env.must("set locale", env.owner.patch("/api/v1/settings", map[string]any{
+			"revision": current["revision"], "values": map[string]any{"organization.locale": "fr-FR"},
+		}), http.StatusOK)
+		export := env.must("export", env.owner.get(exportPath), http.StatusOK).data()
+		values := export["organization"].(map[string]any)["values"].(map[string]any)
+		if _, exists := values["media.upload.max_bytes"]; exists || values["organization.locale"] != "fr-FR" {
+			t.Fatalf("export values = %v", values)
+		}
+		env.must("preview inherited upload limit", env.owner.post(previewPath, export), http.StatusOK)
+		env.must("apply inherited upload limit", env.owner.post(applyPath, export), http.StatusOK)
+		var stored bool
+		if err := env.pool.QueryRow(context.Background(), `SELECT settings ? 'media.upload.max_bytes' FROM organization_runtime_settings`).Scan(&stored); err != nil || stored {
+			t.Fatalf("inherited upload limit stored = %v, error = %v", stored, err)
+		}
+		// Even a value equal to the registry default is an explicit override
+		// if it is present in an import.
+		values["media.upload.max_bytes"] = 10 << 30
+		for _, path := range []string{previewPath, applyPath} {
+			response := env.owner.post(path, export)
+			if response.status != http.StatusUnprocessableEntity || response.code() != "setting_exceeds_hard_limit" {
+				t.Fatalf("%s = %d %s", path, response.status, response.raw)
+			}
+		}
+	})
+}
+
 func TestManagedInstallationStatus(t *testing.T) {
 	managedEnvironment(t, func(env *rbacEnvironment, fake *managedtest.Supervisor) {
 		status := env.must("installation", env.owner.get("/api/v1/system/installation"), http.StatusOK).data()

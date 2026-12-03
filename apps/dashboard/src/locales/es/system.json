@@ -1300,6 +1300,18 @@
         "label": "Reserva de disco multimedia (MiB)",
         "hint": "Espacio libre mínimo que se conserva antes de aceptar cargas."
       },
+      "videoMaxWidth": {
+        "label": "Ancho máximo de vídeo (px)",
+        "hint": "Límite de ancho para el procesamiento de compatibilidad de vídeos nuevos. Los archivos de reproducción existentes no cambian."
+      },
+      "videoMaxHeight": {
+        "label": "Altura máxima de vídeo (px)",
+        "hint": "Límite de altura para el procesamiento de compatibilidad de vídeos nuevos. Se conserva la relación de aspecto original."
+      },
+      "videoMaxFrameRate": {
+        "label": "Frecuencia máxima de vídeo (fps)",
+        "hint": "Límite de fotogramas por segundo para el procesamiento de compatibilidad de vídeos nuevos. Los valores más bajos pueden reducir el tamaño de los archivos de reproducción."
+      },
       "updateRetentionDays": {
         "label": "Retención de actualizaciones en caché (días)",
         "hint": "Elimina las versiones de Player que se puedan borrar después de estos días."

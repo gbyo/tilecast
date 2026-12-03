@@ -8419,7 +8419,7 @@ export interface components {
       /** Format: date-time */
       createdAt: string;
     };
-    /** @description Organization document as carried by settings exports. Definitions are stripped on export; the settings read carries them instead. */
+    /** @description Organization document as carried by settings exports. Definitions are stripped on export; the settings read carries them instead. The values contain stored writable overrides and the organization name, not inherited defaults. */
     SettingsExportOrganization: {
       schemaVersion: number;
       /** Format: int64 */
@@ -8762,16 +8762,7 @@ export interface components {
       };
       deployment?: components["schemas"]["ManagedDeployment"];
       /** @description Supervisor operations that the negotiated protocol offers Studio. */
-      operations: (
-        | "diagnostics"
-        | "jobs"
-        | "logs"
-        | "repair"
-        | "restart"
-        | "email-settings"
-        | "tuning-settings"
-        | "resources"
-      )[];
+      operations: string[];
       runningJob?: components["schemas"]["ManagedJob"];
       issues: components["schemas"]["ManagedIssue"][];
       services: components["schemas"]["ManagedService"][];
@@ -8926,6 +8917,9 @@ export interface components {
       /** Format: int64 */
       mediaReservedBytes: number;
       updateRetentionDays: number;
+      videoMaxWidth: number;
+      videoMaxHeight: number;
+      videoMaxFrameRate: number;
     };
     ManagedTuningView: {
       revision: number;
@@ -9546,8 +9540,7 @@ export interface components {
         default?: string;
         configured: boolean;
         matchesDefault: boolean;
-        /** @enum {string} */
-        editableThrough?: "email" | "tuning";
+        editableThrough?: string;
         restartRequired: boolean;
       }[];
     };

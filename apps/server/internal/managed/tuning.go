@@ -13,6 +13,9 @@ type TuningSettings struct {
 	MaxUploadBytes      int64 `json:"maxUploadBytes"`
 	MediaReservedBytes  int64 `json:"mediaReservedBytes"`
 	UpdateRetentionDays int64 `json:"updateRetentionDays"`
+	VideoMaxWidth       int64 `json:"videoMaxWidth"`
+	VideoMaxHeight      int64 `json:"videoMaxHeight"`
+	VideoMaxFrameRate   int64 `json:"videoMaxFrameRate"`
 }
 
 type TuningView struct {
@@ -34,6 +37,9 @@ func (s TuningSettings) Validate() error {
 		{"maxUploadBytes", s.MaxUploadBytes, 1 << 20, 1 << 40},
 		{"mediaReservedBytes", s.MediaReservedBytes, 1, 1 << 40},
 		{"updateRetentionDays", s.UpdateRetentionDays, 1, 3650},
+		{"videoMaxWidth", s.VideoMaxWidth, 16, 16384},
+		{"videoMaxHeight", s.VideoMaxHeight, 16, 16384},
+		{"videoMaxFrameRate", s.VideoMaxFrameRate, 1, 240},
 	} {
 		if field.value < field.min || field.value > field.max {
 			return fmt.Errorf("%s must be between %d and %d", field.name, field.min, field.max)

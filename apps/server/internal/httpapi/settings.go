@@ -390,12 +390,11 @@ type settingsExport struct {
 }
 
 func (s *server) exportSettings(w http.ResponseWriter, r *http.Request) {
-	org, err := s.settings.Organization(r.Context())
+	org, err := s.settings.OrganizationOverrides(r.Context())
 	if err != nil {
 		s.internalError(w, r, err)
 		return
 	}
-	org.Definitions = nil
 	export := settingsExport{1, time.Now().UTC(), version.Display(), org, []map[string]any{}, []map[string]any{}}
 	rows, err := s.db.Query(r.Context(), `SELECT screen_group_id,priority,revision,policy FROM screen_group_player_policies ORDER BY screen_group_id`)
 	if err != nil {
@@ -461,8 +460,8 @@ func (s *server) previewSettingsImport(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 422, "settings_import_version_unsupported", "Settings export version is not supported.")
 		return
 	}
-	if _, err := settings.Validate(body.Organization.Values, settings.ScopeOrganization); err != nil {
-		writeError(w, 422, "settings_import_invalid", err.Error())
+	if err := s.settings.ValidateOrganizationReplacement(r.Context(), body.Organization.Values); err != nil {
+		s.writeSettingsError(w, r, err)
 		return
 	}
 	for _, entry := range append(append([]map[string]any{}, body.GroupPolicies...), body.ScreenPolicies...) {

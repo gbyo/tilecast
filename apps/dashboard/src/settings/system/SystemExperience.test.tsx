@@ -85,6 +85,9 @@ const tuning = {
     maxUploadBytes: 10 * 1024 ** 3,
     mediaReservedBytes: 1024 ** 3,
     updateRetentionDays: 90,
+    videoMaxWidth: 1920,
+    videoMaxHeight: 1080,
+    videoMaxFrameRate: 60,
   },
 };
 const running: ManagedJob = {
@@ -328,6 +331,48 @@ describe("System tuning", () => {
       expect(requests.find((r) => r.method === "PUT")?.body).toEqual({
         revision: 7,
         settings: { ...tuning.settings, maxUploadBytes: 20 * 1024 ** 3 },
+      }),
+    );
+  });
+
+  it("validates and applies the playback compatibility profile", async () => {
+    job = { ...running, kind: "tuning-settings" };
+    setup(<TuningControls section="performance" />);
+    const width = await screen.findByLabelText("Maximum video width (px)");
+    const height = screen.getByLabelText("Maximum video height (px)");
+    const frameRate = screen.getByLabelText("Maximum video frame rate (fps)");
+    expect(width).toHaveValue(1920);
+    expect(height).toHaveValue(1080);
+    expect(frameRate).toHaveValue(60);
+    await userEvent.clear(width);
+    await userEvent.type(width, "15");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Apply and restart" }),
+    );
+    expect(
+      await screen.findByText(
+        "Enter a value from 16 to 16384 within the supported precision.",
+      ),
+    ).toBeInTheDocument();
+    expect(requests.some((r) => r.method === "PUT")).toBe(false);
+    await userEvent.clear(width);
+    await userEvent.type(width, "1280");
+    await userEvent.clear(height);
+    await userEvent.type(height, "720");
+    await userEvent.clear(frameRate);
+    await userEvent.type(frameRate, "30");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Apply and restart" }),
+    );
+    await waitFor(() =>
+      expect(requests.find((r) => r.method === "PUT")?.body).toEqual({
+        revision: 7,
+        settings: {
+          ...tuning.settings,
+          videoMaxWidth: 1280,
+          videoMaxHeight: 720,
+          videoMaxFrameRate: 30,
+        },
       }),
     );
   });

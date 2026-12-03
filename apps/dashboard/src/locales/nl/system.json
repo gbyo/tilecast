@@ -1296,6 +1296,18 @@
         "label": "Mediaschijfreserve (MiB)",
         "hint": "Minimale vrije ruimte die behouden blijft voordat uploads worden geaccepteerd."
       },
+      "videoMaxWidth": {
+        "label": "Maximale videobreedte (px)",
+        "hint": "Breedtelimiet voor de compatibiliteitsverwerking van nieuwe video's. Bestaande afspeelbestanden veranderen niet."
+      },
+      "videoMaxHeight": {
+        "label": "Maximale videohoogte (px)",
+        "hint": "Hoogtelimiet voor de compatibiliteitsverwerking van nieuwe video's. De oorspronkelijke beeldverhouding blijft behouden."
+      },
+      "videoMaxFrameRate": {
+        "label": "Maximale videoframerate (fps)",
+        "hint": "Frameratelimiet voor de compatibiliteitsverwerking van nieuwe video's. Lagere waarden kunnen afspeelbestanden kleiner maken."
+      },
       "updateRetentionDays": {
         "label": "Bewaartermijn voor gecachte updates (dagen)",
         "hint": "Verwijdert geschikte gecachte Player-releases na dit aantal dagen."

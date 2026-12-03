@@ -13,6 +13,9 @@ type TuningSettings struct {
 	MaxUploadBytes      int64 `json:"maxUploadBytes"`
 	MediaReservedBytes  int64 `json:"mediaReservedBytes"`
 	UpdateRetentionDays int64 `json:"updateRetentionDays"`
+	VideoMaxWidth       int64 `json:"videoMaxWidth"`
+	VideoMaxHeight      int64 `json:"videoMaxHeight"`
+	VideoMaxFrameRate   int64 `json:"videoMaxFrameRate"`
 }
 
 func (s TuningSettings) fields() map[string]int64 {
@@ -21,11 +24,15 @@ func (s TuningSettings) fields() map[string]int64 {
 		"TILECAST_MAX_UPLOAD_BYTES":          s.MaxUploadBytes,
 		"TILECAST_MEDIA_RESERVED_FREE_BYTES": s.MediaReservedBytes,
 		"TILECAST_UPDATE_RETENTION_DAYS":     s.UpdateRetentionDays,
+		"TILECAST_VIDEO_MAX_WIDTH":           s.VideoMaxWidth,
+		"TILECAST_VIDEO_MAX_HEIGHT":          s.VideoMaxHeight,
+		"TILECAST_VIDEO_MAX_FRAME_RATE":      s.VideoMaxFrameRate,
 	}
 }
 
 func TuningVariables() []string {
-	return []string{"TILECAST_MEDIA_WORKERS", "TILECAST_MAX_UPLOAD_BYTES", "TILECAST_MEDIA_RESERVED_FREE_BYTES", "TILECAST_UPDATE_RETENTION_DAYS"}
+	return []string{"TILECAST_MEDIA_WORKERS", "TILECAST_MAX_UPLOAD_BYTES", "TILECAST_MEDIA_RESERVED_FREE_BYTES", "TILECAST_UPDATE_RETENTION_DAYS",
+		"TILECAST_VIDEO_MAX_WIDTH", "TILECAST_VIDEO_MAX_HEIGHT", "TILECAST_VIDEO_MAX_FRAME_RATE"}
 }
 
 // Tuning returns effective values, including defaults omitted by adoption.
@@ -44,6 +51,9 @@ func (d DesiredState) Tuning() (TuningSettings, error) {
 		MaxUploadBytes:      read("TILECAST_MAX_UPLOAD_BYTES"),
 		MediaReservedBytes:  read("TILECAST_MEDIA_RESERVED_FREE_BYTES"),
 		UpdateRetentionDays: read("TILECAST_UPDATE_RETENTION_DAYS"),
+		VideoMaxWidth:       read("TILECAST_VIDEO_MAX_WIDTH"),
+		VideoMaxHeight:      read("TILECAST_VIDEO_MAX_HEIGHT"),
+		VideoMaxFrameRate:   read("TILECAST_VIDEO_MAX_FRAME_RATE"),
 	}
 	return values, values.Validate()
 }

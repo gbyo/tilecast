@@ -572,7 +572,7 @@ not integration, plugin, MCP, or Player APIs.
   durable job history.
 - `GET /api/v1/system/managed/email` returns the mail relay configuration
   and revision, with only a password-present flag.
-- `GET /api/v1/system/managed/tuning` returns the four bounded Server tuning
+- `GET /api/v1/system/managed/tuning` returns the seven bounded Server tuning
   values and deployment revision. `PUT` on the same route requires an Owner
   and CSRF, accepts the same document, and returns a restart job. A stale
   revision or invalid setting is refused.

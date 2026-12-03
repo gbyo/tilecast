@@ -7,18 +7,21 @@ import (
 )
 
 func TestTuningBounds(t *testing.T) {
-	min := TuningSettings{MediaWorkers: 1, MaxUploadBytes: 1 << 20, MediaReservedBytes: 1, UpdateRetentionDays: 1}
-	max := TuningSettings{MediaWorkers: 32, MaxUploadBytes: 1 << 40, MediaReservedBytes: 1 << 40, UpdateRetentionDays: 3650}
+	min := TuningSettings{MediaWorkers: 1, MaxUploadBytes: 1 << 20, MediaReservedBytes: 1, UpdateRetentionDays: 1, VideoMaxWidth: 16, VideoMaxHeight: 16, VideoMaxFrameRate: 1}
+	max := TuningSettings{MediaWorkers: 32, MaxUploadBytes: 1 << 40, MediaReservedBytes: 1 << 40, UpdateRetentionDays: 3650, VideoMaxWidth: 16384, VideoMaxHeight: 16384, VideoMaxFrameRate: 240}
 	for _, values := range []TuningSettings{min, max} {
 		if err := values.Validate(); err != nil {
 			t.Fatal(err)
 		}
 	}
 	for _, values := range []TuningSettings{
-		{}, {MediaWorkers: 33, MaxUploadBytes: max.MaxUploadBytes, MediaReservedBytes: 1, UpdateRetentionDays: 1},
-		{MediaWorkers: 1, MaxUploadBytes: 0, MediaReservedBytes: 1, UpdateRetentionDays: 1},
-		{MediaWorkers: 1, MaxUploadBytes: min.MaxUploadBytes, MediaReservedBytes: 0, UpdateRetentionDays: 1},
-		{MediaWorkers: 1, MaxUploadBytes: min.MaxUploadBytes, MediaReservedBytes: 1, UpdateRetentionDays: 3651},
+		{}, {MediaWorkers: 33, MaxUploadBytes: max.MaxUploadBytes, MediaReservedBytes: 1, UpdateRetentionDays: 1, VideoMaxWidth: 1920, VideoMaxHeight: 1080, VideoMaxFrameRate: 60},
+		{MediaWorkers: 1, MaxUploadBytes: 0, MediaReservedBytes: 1, UpdateRetentionDays: 1, VideoMaxWidth: 1920, VideoMaxHeight: 1080, VideoMaxFrameRate: 60},
+		{MediaWorkers: 1, MaxUploadBytes: min.MaxUploadBytes, MediaReservedBytes: 0, UpdateRetentionDays: 1, VideoMaxWidth: 1920, VideoMaxHeight: 1080, VideoMaxFrameRate: 60},
+		{MediaWorkers: 1, MaxUploadBytes: min.MaxUploadBytes, MediaReservedBytes: 1, UpdateRetentionDays: 3651, VideoMaxWidth: 1920, VideoMaxHeight: 1080, VideoMaxFrameRate: 60},
+		{MediaWorkers: 1, MaxUploadBytes: min.MaxUploadBytes, MediaReservedBytes: 1, UpdateRetentionDays: 1, VideoMaxWidth: 15, VideoMaxHeight: 1080, VideoMaxFrameRate: 60},
+		{MediaWorkers: 1, MaxUploadBytes: min.MaxUploadBytes, MediaReservedBytes: 1, UpdateRetentionDays: 1, VideoMaxWidth: 1920, VideoMaxHeight: 16385, VideoMaxFrameRate: 60},
+		{MediaWorkers: 1, MaxUploadBytes: min.MaxUploadBytes, MediaReservedBytes: 1, UpdateRetentionDays: 1, VideoMaxWidth: 1920, VideoMaxHeight: 1080, VideoMaxFrameRate: 241},
 	} {
 		if err := values.Validate(); err == nil {
 			t.Fatalf("accepted invalid tuning %+v", values)

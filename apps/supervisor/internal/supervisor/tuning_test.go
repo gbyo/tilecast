@@ -33,6 +33,9 @@ func TestTuningChangeAndReset(t *testing.T) {
 	values.MaxUploadBytes = 20 << 30
 	values.MediaReservedBytes = 2 << 30
 	values.UpdateRetentionDays = 30
+	values.VideoMaxWidth = 1280
+	values.VideoMaxHeight = 720
+	values.VideoMaxFrameRate = 30
 	job, err := fixture.Supervisor.UpdateTuning(supervisor.Local("test"), view.Revision, values)
 	if err != nil {
 		t.Fatal(err)
@@ -51,6 +54,11 @@ func TestTuningChangeAndReset(t *testing.T) {
 	project := fixture.Engine.Projects[len(fixture.Engine.Projects)-1]
 	if actual := project.Services["server"].Environment["TILECAST_MEDIA_WORKERS"]; actual == nil || *actual != "4" {
 		t.Fatal("new worker count was not rendered")
+	}
+	for name, want := range map[string]string{"TILECAST_VIDEO_MAX_WIDTH": "1280", "TILECAST_VIDEO_MAX_HEIGHT": "720", "TILECAST_VIDEO_MAX_FRAME_RATE": "30"} {
+		if actual := project.Services["server"].Environment[name]; actual == nil || *actual != want {
+			t.Fatalf("%s was not rendered as %s", name, want)
+		}
 	}
 	if _, err := fixture.Supervisor.UpdateTuning(supervisor.Local("test"), view.Revision, values); !errors.Is(err, supervisor.ErrRevisionConflict) {
 		t.Fatalf("stale revision = %v", err)
@@ -90,6 +98,9 @@ func TestTuningChangeRollsBackAndPreservesSecrets(t *testing.T) {
 	}
 	values := before.Settings
 	values.MediaWorkers = 4
+	values.VideoMaxWidth = 1280
+	values.VideoMaxHeight = 720
+	values.VideoMaxFrameRate = 30
 	job, err := fixture.Supervisor.UpdateTuning(supervisor.Local("test"), before.Revision, values)
 	if err != nil {
 		t.Fatal(err)

@@ -99,9 +99,19 @@ func NewService(db *pgxpool.Pool, notifier Notifier, limits HardLimits) *Service
 	return &Service{db: db, notifier: notifier, limits: limits}
 }
 func (s *Service) Organization(ctx context.Context) (Document, error) {
+	return s.organization(ctx, true)
+}
+
+// OrganizationOverrides returns the stored, writable settings, not the
+// default-merged read view. Exports must not turn inherited defaults into
+// explicit writes (in particular, defaults above deployment hard limits).
+func (s *Service) OrganizationOverrides(ctx context.Context) (Document, error) {
+	return s.organization(ctx, false)
+}
+
+func (s *Service) organization(ctx context.Context, effective bool) (Document, error) {
 	var values []byte
 	var d Document
-	d.Definitions = Definitions()
 	err := s.db.QueryRow(ctx, `SELECT schema_version,revision,settings,updated_at FROM organization_runtime_settings`).Scan(&d.SchemaVersion, &d.Revision, &values, &d.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		var org uuid.UUID
@@ -112,7 +122,7 @@ func (s *Service) Organization(ctx context.Context) (Document, error) {
 		if err != nil {
 			return d, err
 		}
-		return s.Organization(ctx)
+		return s.organization(ctx, effective)
 	}
 	if err != nil {
 		return d, err
@@ -120,13 +130,29 @@ func (s *Service) Organization(ctx context.Context) (Document, error) {
 	if err := json.Unmarshal(values, &d.Values); err != nil {
 		return d, err
 	}
-	d.Values = mergeOrganizationDefaults(d.Values)
+	if effective {
+		d.Definitions = Definitions()
+		d.Values = mergeOrganizationDefaults(d.Values)
+	} else {
+		d.Values = organizationOverrides(d.Values)
+	}
 	var name string
 	if err := s.db.QueryRow(ctx, `SELECT organization_name FROM organization_settings`).Scan(&name); err != nil {
 		return d, err
 	}
 	d.Values["organization.name"] = name
 	return d, nil
+}
+
+func organizationOverrides(stored map[string]any) map[string]any {
+	out := make(map[string]any)
+	for key, value := range stored {
+		definition, ok := byKey[key]
+		if ok && WritableAtScope(definition, ScopeOrganization) && key != "edge.airplay.beta_enabled" {
+			out[key] = value
+		}
+	}
+	return out
 }
 
 // OrganizationValues exposes the validated, default-merged organization
@@ -162,10 +188,7 @@ func (s *Service) PatchOrganization(ctx context.Context, user uuid.UUID, revisio
 }
 
 func (s *Service) updateOrganization(ctx context.Context, user uuid.UUID, revision int64, values map[string]any, patch bool) (Document, error) {
-	if _, ok := values["edge.airplay.beta_enabled"]; ok {
-		return Document{}, errors.New("setting_not_allowed_at_scope: edge.airplay.beta_enabled")
-	}
-	validated, err := Validate(values, ScopeOrganization)
+	validated, err := s.validateOrganizationValues(values)
 	if err != nil {
 		return Document{}, err
 	}
@@ -210,13 +233,7 @@ func (s *Service) updateOrganization(ctx context.Context, user uuid.UUID, revisi
 			}
 		}
 	}
-	if err = s.hardLimits(validated); err != nil {
-		return Document{}, err
-	}
-	if err = s.validateTakeoverDurations(constraints); err != nil {
-		return Document{}, err
-	}
-	if err = s.validateBranding(ctx, constraints); err != nil {
+	if err = s.validateOrganizationConstraints(ctx, constraints); err != nil {
 		return Document{}, err
 	}
 	encoded, err := json.Marshal(stored)
@@ -264,6 +281,37 @@ func (s *Service) updateOrganization(ctx context.Context, user uuid.UUID, revisi
 	s.notify(screens)
 	s.notifyManifests(manifestScreens)
 	return s.Organization(ctx)
+}
+
+// ValidateOrganizationReplacement runs the same validation as an import's
+// replacement write, without changing settings or the current revision.
+func (s *Service) ValidateOrganizationReplacement(ctx context.Context, values map[string]any) error {
+	validated, err := s.validateOrganizationValues(values)
+	if err != nil {
+		return err
+	}
+	return s.validateOrganizationConstraints(ctx, validated)
+}
+
+func (s *Service) validateOrganizationValues(values map[string]any) (map[string]any, error) {
+	if _, ok := values["edge.airplay.beta_enabled"]; ok {
+		return nil, errors.New("setting_not_allowed_at_scope: edge.airplay.beta_enabled")
+	}
+	validated, err := Validate(values, ScopeOrganization)
+	if err != nil {
+		return nil, err
+	}
+	if err = s.hardLimits(validated); err != nil {
+		return nil, err
+	}
+	return validated, nil
+}
+
+func (s *Service) validateOrganizationConstraints(ctx context.Context, values map[string]any) error {
+	if err := s.validateTakeoverDurations(values); err != nil {
+		return err
+	}
+	return s.validateBranding(ctx, values)
 }
 func (s *Service) Preferences(ctx context.Context, user uuid.UUID) (Document, error) {
 	var d Document

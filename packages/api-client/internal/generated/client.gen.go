@@ -11208,6 +11208,9 @@ type ManagedTuningSettings struct {
 	MediaReservedBytes  int64 `json:"mediaReservedBytes"`
 	MediaWorkers        int   `json:"mediaWorkers"`
 	UpdateRetentionDays int   `json:"updateRetentionDays"`
+	VideoMaxFrameRate   int   `json:"videoMaxFrameRate"`
+	VideoMaxHeight      int   `json:"videoMaxHeight"`
+	VideoMaxWidth       int   `json:"videoMaxWidth"`
 }
 
 // ManagedTuningView defines model for ManagedTuningView.
@@ -14244,7 +14247,7 @@ type SettingsExport struct {
 	ExportedAt    time.Time                `json:"exportedAt"`
 	GroupPolicies []map[string]interface{} `json:"groupPolicies"`
 
-	// Organization Organization document as carried by settings exports. Definitions are stripped on export; the settings read carries them instead.
+	// Organization Organization document as carried by settings exports. Definitions are stripped on export; the settings read carries them instead. The values contain stored writable overrides and the organization name, not inherited defaults.
 	Organization SettingsExportOrganization `json:"organization"`
 
 	// SchemaVersion Only version 1 is accepted.
@@ -14256,7 +14259,7 @@ type SettingsExport struct {
 // SettingsExportSchemaVersion Only version 1 is accepted.
 type SettingsExportSchemaVersion int
 
-// SettingsExportOrganization Organization document as carried by settings exports. Definitions are stripped on export; the settings read carries them instead.
+// SettingsExportOrganization Organization document as carried by settings exports. Definitions are stripped on export; the settings read carries them instead. The values contain stored writable overrides and the organization name, not inherited defaults.
 type SettingsExportOrganization struct {
 	Revision      int64                  `json:"revision"`
 	SchemaVersion int                    `json:"schemaVersion"`

@@ -44,6 +44,10 @@ configuration if the Server does not become ready.
 
 Owners can change **Media workers** in **System → Performance**. More
 workers can process more uploads at the same time, but use more CPU and memory.
+Set the maximum video width, height and frame rate to control compatibility
+processing for new videos. Lower limits can reduce playback file size and
+Player resource use. The original aspect ratio is preserved. Tilecast does
+not automatically reprocess existing playback files.
 
 In **System → Storage**, set the Server's maximum upload size, minimum free
 space to reserve for media, and retention period for cached Player releases.

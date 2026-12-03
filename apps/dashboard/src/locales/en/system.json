@@ -1296,6 +1296,18 @@
         "label": "Media disk reserve (MiB)",
         "hint": "Minimum free space to preserve before accepting uploads."
       },
+      "videoMaxWidth": {
+        "label": "Maximum video width (px)",
+        "hint": "Width limit for new video compatibility processing. Existing playback files are not changed."
+      },
+      "videoMaxHeight": {
+        "label": "Maximum video height (px)",
+        "hint": "Height limit for new video compatibility processing. The original aspect ratio is preserved."
+      },
+      "videoMaxFrameRate": {
+        "label": "Maximum video frame rate (fps)",
+        "hint": "Frame rate limit for new video compatibility processing. Lower values can reduce playback file size."
+      },
       "updateRetentionDays": {
         "label": "Cached update retention (days)",
         "hint": "Remove eligible cached Player releases after this many days."

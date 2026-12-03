@@ -38,10 +38,18 @@ const fields = {
   maxUploadBytes: { min: MiB, max: 2 ** 40, unit: MiB },
   mediaReservedBytes: { min: 1, max: 2 ** 40, unit: MiB },
   updateRetentionDays: { min: 1, max: 3650, unit: 1 },
+  videoMaxWidth: { min: 16, max: 16384, unit: 1 },
+  videoMaxHeight: { min: 16, max: 16384, unit: 1 },
+  videoMaxFrameRate: { min: 1, max: 240, unit: 1 },
 } satisfies Record<TuningKey, { min: number; max: number; unit: number }>;
 const sectionFields: Record<Section, TuningKey[]> = {
   storage: ["maxUploadBytes", "mediaReservedBytes", "updateRetentionDays"],
-  performance: ["mediaWorkers"],
+  performance: [
+    "mediaWorkers",
+    "videoMaxWidth",
+    "videoMaxHeight",
+    "videoMaxFrameRate",
+  ],
 };
 const remaining: Record<Section, string[]> = {
   storage: [
@@ -52,11 +60,7 @@ const remaining: Record<Section, string[]> = {
     "TILECAST_BACKUP_RESERVED_FREE_BYTES",
     "TILECAST_KEEP_ORIGINALS",
   ],
-  performance: [
-    "TILECAST_VIDEO_MAX_WIDTH",
-    "TILECAST_VIDEO_MAX_HEIGHT",
-    "TILECAST_VIDEO_MAX_FRAME_RATE",
-  ],
+  performance: [],
 };
 
 function displayValues(settings: ManagedTuningSettings): ManagedTuningSettings {
@@ -231,7 +235,9 @@ export function TuningControls({ section }: { section: Section }) {
       ) : (
         <FactListSkeleton rows={sectionFields[section].length} />
       )}
-      <ConfigurationList section={section} only={remaining[section]} />
+      {remaining[section].length ? (
+        <ConfigurationList section={section} only={remaining[section]} />
+      ) : null}
     </div>
   );
 }

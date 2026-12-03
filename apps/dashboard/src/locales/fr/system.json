@@ -1300,6 +1300,18 @@
         "label": "Réserve disque multimédia (MiB)",
         "hint": "Espace libre minimal à conserver avant d’accepter les téléversements."
       },
+      "videoMaxWidth": {
+        "label": "Largeur maximale de la vidéo (px)",
+        "hint": "Limite de largeur pour le traitement de compatibilité des nouvelles vidéos. Les fichiers de lecture existants ne sont pas modifiés."
+      },
+      "videoMaxHeight": {
+        "label": "Hauteur maximale de la vidéo (px)",
+        "hint": "Limite de hauteur pour le traitement de compatibilité des nouvelles vidéos. Le rapport d’aspect d’origine est conservé."
+      },
+      "videoMaxFrameRate": {
+        "label": "Fréquence d’images maximale (i/s)",
+        "hint": "Limite de fréquence d’images pour le traitement de compatibilité des nouvelles vidéos. Des valeurs inférieures peuvent réduire la taille des fichiers de lecture."
+      },
       "updateRetentionDays": {
         "label": "Conservation des mises à jour en cache (jours)",
         "hint": "Supprime les versions de Player éligibles après ce nombre de jours."
