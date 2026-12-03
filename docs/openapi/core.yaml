@@ -11798,6 +11798,32 @@ paths:
                   data: { $ref: "#/components/schemas/UpdateDeploymentCreated" }
         "403": { description: Targets outside the caller's screen scope }
         "422": { description: Invalid or unverified release/targets }
+  /api/v1/update-deployments/recommendations:
+    get:
+      operationId: listUpdateRecommendations
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      summary: Recommend Stable Player updates for screens in scope
+      description: >-
+        Read-only advisory recommendations from the signed local release catalog.
+        Requires an authenticated dashboard user with screen.read and read scope.
+        Creation still checks scope and a fully verified artifact.
+      responses:
+        "200":
+          description: Screen update recommendations
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          { $ref: "#/components/schemas/UpdateRecommendation" }
   /api/v1/update-deployments/preview:
     post:
       operationId: previewUpdateDeployment
@@ -19508,12 +19534,27 @@ components:
       required: [releaseId, screenIds, groupIds]
       properties:
         releaseId: { type: string, format: uuid }
+        allowUncached:
+          type: boolean
+          description: Allow advisory planning with a verified GitHub manifest before artifact verification. Does not permit deployment.
         screenIds:
           type: array
           items: { type: string, format: uuid }
         groupIds:
           type: array
           items: { type: string, format: uuid }
+    UpdateRecommendation:
+      type: object
+      additionalProperties: false
+      required: [screenId, status]
+      properties:
+        screenId: { type: string, format: uuid }
+        releaseId: { type: string, format: uuid }
+        deploymentId: { type: string, format: uuid }
+        status:
+          type: string
+          enum: [available, current, unavailable, unknown, updating]
+        reason: { type: string }
     UpdateDeploymentPreview:
       type: object
       additionalProperties: false

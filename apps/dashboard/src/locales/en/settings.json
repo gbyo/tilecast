@@ -1322,6 +1322,43 @@
     }
   },
   "updates": {
+    "overview": {
+      "selectedTitle": "Review selected updates",
+      "reviewScreen": "Review screen update",
+      "selectionChanged": "Some selected updates are no longer available. Review the remaining selection or clear it.",
+      "statusFilter": "Update status filter",
+      "other": "Unavailable or unknown",
+      "selectVisible": "Select visible updates",
+      "buildHint": "Review each build separately. Changing filters or search clears your selection.",
+      "selectScreen": "Select {{name}}",
+      "installedVersion": "Installed: {{version}}",
+      "recommendedVersion": "Recommended: {{version}}",
+      "targetVersion": "Target: {{version}}",
+      "reviewTitle": "Review Player update",
+      "title": "Overview",
+      "allPlayers": "All Players",
+      "availableBuilds": "Update multiple screens",
+      "reviewScreens": "Review {{count}} screen updates",
+      "search": "Search screens",
+      "noScreens": "No matching screens",
+      "noScreensHint": "Try a different search or Player family.",
+      "updateScreen": "Update {{name}}",
+      "update": "Update",
+      "ownerPrepare": "An Owner must prepare this release first.",
+      "reviewHint": "Review the selected screens and choose when to install.",
+      "changeVersion": "Choose another version",
+      "prepareHint": "Tilecast will download and verify the signed release before deployment. Keep this review open until preparation finishes.",
+      "preparing": "Preparing release…",
+      "prepareFailed": "The release could not be prepared. Check its status in Releases and try again.",
+      "planChanged": "The update plan changed. Review the screens, version and timing again.",
+      "status": {
+        "available": "Updates available",
+        "current": "No newer stable release",
+        "updating": "Updating / needs attention",
+        "unavailable": "No compatible release",
+        "unknown": "Version unknown"
+      }
+    },
     "console": {
       "incompatibleTargets": "Incompatible screens: {{count}}.",
       "playerFamily": "Player family",

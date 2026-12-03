@@ -1324,6 +1324,43 @@
     "screens_many": "Telas {{count}}"
   },
   "updates": {
+    "overview": {
+      "selectedTitle": "Revisar atualizações selecionadas",
+      "reviewScreen": "Revisar atualização da tela",
+      "selectionChanged": "Algumas atualizações selecionadas não estão mais disponíveis. Revise a seleção restante ou limpe-a.",
+      "statusFilter": "Filtro de estado da atualização",
+      "other": "Indisponível ou desconhecido",
+      "selectVisible": "Selecionar atualizações visíveis",
+      "buildHint": "Revise cada compilação separadamente. Alterar os filtros ou a pesquisa limpa a seleção.",
+      "selectScreen": "Selecionar {{name}}",
+      "installedVersion": "Instalada: {{version}}",
+      "recommendedVersion": "Recomendada: {{version}}",
+      "targetVersion": "Destino: {{version}}",
+      "reviewTitle": "Revisar atualização do Player",
+      "title": "Visão geral",
+      "allPlayers": "Todos os reprodutores",
+      "availableBuilds": "Atualizar várias telas",
+      "reviewScreens": "Revisar atualizações de {{count}} telas",
+      "search": "Buscar telas",
+      "noScreens": "Nenhuma tela correspondente",
+      "noScreensHint": "Tente outra busca ou família de reprodutores.",
+      "updateScreen": "Atualizar {{name}}",
+      "update": "Atualizar",
+      "ownerPrepare": "O proprietário precisa preparar esta versão primeiro.",
+      "reviewHint": "Revise as telas selecionadas e escolha quando instalar.",
+      "changeVersion": "Escolher outra versão",
+      "prepareHint": "O Tilecast baixará e verificará a versão assinada antes da implantação. Mantenha esta revisão aberta até o fim da preparação.",
+      "preparing": "Preparando versão…",
+      "prepareFailed": "Não foi possível preparar a versão. Verifique seu estado em Versões e tente novamente.",
+      "planChanged": "O plano de atualização mudou. Revise novamente as telas, a versão e o horário.",
+      "status": {
+        "available": "Atualizações disponíveis",
+        "current": "Sem versão estável mais recente",
+        "updating": "Atualizando / requer atenção",
+        "unavailable": "Sem versão compatível",
+        "unknown": "Versão desconhecida"
+      }
+    },
     "console": {
       "incompatibleTargets": "Telas incompatíveis: {{count}}.",
       "playerFamily": "Família Player",

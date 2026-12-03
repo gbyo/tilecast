@@ -1817,7 +1817,10 @@ export type UpdateDeploymentSelection = {
   releaseId: string;
   screenIds: string[];
   groupIds: string[];
+  allowUncached?: boolean;
 };
+export type UpdateRecommendation =
+  import("@tilecast/api-schema/generated/openapi").components["schemas"]["UpdateRecommendation"];
 export type UpdateDeploymentPreview =
   import("@tilecast/api-schema/generated/openapi").components["schemas"]["UpdateDeploymentPreview"];
 

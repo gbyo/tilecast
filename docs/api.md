@@ -2,6 +2,8 @@
 
 The generated [OpenAPI specification](openapi.yaml) is the canonical endpoint schema, composed from `docs/openapi/core.yaml` and extension fragments. This document explains cross-endpoint and operational behavior, not a second source of schema truth.
 
+`GET /api/v1/update-deployments/recommendations` returns advisory Stable release recommendations for accessible paired screens.
+
 `POST /api/v1/update-deployments/preview` checks a release and its direct or
 Display Group targets without writing deployment, command, audit, or cache data.
 It requires an Owner or Administrator session, CSRF, and write scope.

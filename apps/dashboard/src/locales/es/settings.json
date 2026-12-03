@@ -1324,6 +1324,43 @@
     }
   },
   "updates": {
+    "overview": {
+      "selectedTitle": "Revisar actualizaciones seleccionadas",
+      "reviewScreen": "Revisar actualización de pantalla",
+      "selectionChanged": "Algunas actualizaciones seleccionadas ya no están disponibles. Revisa la selección restante o bórrala.",
+      "statusFilter": "Filtro de estado de actualización",
+      "other": "No disponible o desconocido",
+      "selectVisible": "Seleccionar actualizaciones visibles",
+      "buildHint": "Revisa cada compilación por separado. Cambiar los filtros o la búsqueda borra la selección.",
+      "selectScreen": "Seleccionar {{name}}",
+      "installedVersion": "Instalada: {{version}}",
+      "recommendedVersion": "Recomendada: {{version}}",
+      "targetVersion": "Objetivo: {{version}}",
+      "reviewTitle": "Revisar actualización de Player",
+      "title": "Resumen",
+      "allPlayers": "Todos los reproductores",
+      "availableBuilds": "Actualizar varias pantallas",
+      "reviewScreens": "Revisar actualizaciones de {{count}} pantallas",
+      "search": "Buscar pantallas",
+      "noScreens": "No hay pantallas coincidentes",
+      "noScreensHint": "Prueba otra búsqueda o familia de reproductores.",
+      "updateScreen": "Actualizar {{name}}",
+      "update": "Actualizar",
+      "ownerPrepare": "El propietario debe preparar primero esta versión.",
+      "reviewHint": "Revisa las pantallas seleccionadas y elige cuándo instalar.",
+      "changeVersion": "Elegir otra versión",
+      "prepareHint": "Tilecast descargará y verificará la versión firmada antes de desplegarla. Mantén abierta esta revisión hasta que termine la preparación.",
+      "preparing": "Preparando versión…",
+      "prepareFailed": "No se pudo preparar la versión. Comprueba su estado en Versiones e inténtalo de nuevo.",
+      "planChanged": "El plan de actualización cambió. Revisa las pantallas, la versión y la hora de nuevo.",
+      "status": {
+        "available": "Actualizaciones disponibles",
+        "current": "Sin una versión estable más reciente",
+        "updating": "Actualizando / requiere atención",
+        "unavailable": "Sin versión compatible",
+        "unknown": "Versión desconocida"
+      }
+    },
     "console": {
       "incompatibleTargets": "Pantallas incompatibles: {{count}}.",
       "playerFamily": "Familia de reproductor",
