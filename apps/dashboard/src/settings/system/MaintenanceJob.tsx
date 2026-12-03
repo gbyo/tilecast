@@ -36,6 +36,7 @@ const knownKinds = [
   "restart",
   "setup-code",
   "email-settings",
+  "tuning-settings",
   "server-credential",
   "network-change",
   "network-confirm",
