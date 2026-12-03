@@ -11,7 +11,9 @@ Only an Owner can import or export installation settings.
 
 Open **Settings** > **Import and export** and choose the settings export.
 
-The export includes portable organization settings and Display Group policy information. It does not include passwords, sessions, Player credentials, signing keys, connection secrets, website browser state, media files, or personal user preferences.
+The export includes portable organization settings and policies for active Display Groups and screens. It omits policies for deleted groups and archived screens. It does not include passwords, sessions, Player credentials, signing keys, connection secrets, website browser state, media files, or personal user preferences.
+
+Organization settings include the organization name and explicitly saved overrides, not inherited defaults. An import uses the receiving installation's defaults for settings without an override. Preview checks explicit settings against the receiving Server's deployment limits.
 
 For a full backup that includes PostgreSQL and media, use [Backup and restore](../backups/).
 
@@ -23,11 +25,13 @@ Tilecast shows a preview before it changes anything:
 
 1. Choose the settings file.
 2. Let Tilecast check the file and its values.
-3. Review the settings that would change.
+3. Review the imported settings and existing organization overrides that will reset to inherited values.
 4. Confirm the import only when the preview looks correct.
 
 </Steps>
 
-If another settings change happens between the preview and the import, Tilecast stops instead of overwriting it without warning.
+If another organization settings change happens between preview and import, Tilecast stops instead of overwriting it without warning. Validate the file again to review the latest changes.
+
+Display Group and screen policies must refer to targets that exist on this installation. If any part of the import fails, Tilecast leaves the current settings and policies unchanged.
 
 Successful imports are recorded in the audit log.

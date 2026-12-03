@@ -17,6 +17,7 @@ import {
   type Tone,
 } from "./shared";
 import { WatchedJob } from "./MaintenanceJob";
+import { TuningControls } from "./TuningControls";
 import { issueFamily, sortIssues } from "./issues";
 import { formatUptime } from "./format";
 
@@ -276,6 +277,12 @@ export function SystemOverview() {
           <InstallationFacts data={data} />
           <ServiceFacts data={data} />
           <StorageSummary />
+          <SystemSection
+            title={t("tuning.generalTitle")}
+            description={t("tuning.generalHint")}
+          >
+            <TuningControls section="general" />
+          </SystemSection>
         </>
       ) : status.isPending ? (
         <FactListSkeleton rows={5} />
