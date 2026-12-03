@@ -21,8 +21,11 @@
 //     MaxAttempts failed attempts the item is parked, and the next item of
 //     its subject runs.
 //   - A delivered item is deleted. A parked item expires ParkedRetention
-//     after it was parked. A pending item expires PendingRetention after it
-//     became due. The plugin's status counts expired items.
+//     after it was parked. A pending event or webhook request expires
+//     PendingRetention after it became due. A timer never expires while it is
+//     pending: it belongs to the plugin's own schedule, such as a recurring
+//     tick that schedules its next run only when it runs, so it runs when the
+//     Server is back. The plugin's status counts expired items.
 //   - Nothing is queued for a plugin that is not installed, and removal
 //     deletes the plugin's queue.
 package plugindelivery
@@ -68,8 +71,9 @@ const (
 	RetryMax  = 15 * time.Minute
 	// MaxAttempts is the number of failed attempts that parks an item.
 	MaxAttempts = 8
-	// PendingRetention is how long an undelivered item waits after it
-	// became due before the host expires it.
+	// PendingRetention is how long an undelivered event or webhook request
+	// waits after it became due before the host expires it. A timer does not
+	// expire.
 	PendingRetention = 7 * 24 * time.Hour
 	// ParkedRetention is how long a parked item waits for an Owner.
 	ParkedRetention = 14 * 24 * time.Hour
