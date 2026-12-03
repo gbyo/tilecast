@@ -133,11 +133,16 @@ func (p *Plugin) HandleTimer(ctx context.Context, timer plugin.Timer) error {
 }
 
 func (p *Plugin) tick(ctx context.Context, services *plugin.Services) error {
+	// The next tick is scheduled first: a failure below must not end the
+	// chain, which only a saved room would start again.
+	now := p.Now()
+	if _, err := services.ScheduleTimer(ctx, tickKey, now.Add(tickInterval), nil); err != nil {
+		return err
+	}
 	rooms, err := services.ListInstances(ctx, Kind)
 	if err != nil {
 		return err
 	}
-	now := p.Now()
 	current := make([]uuid.UUID, 0, len(rooms))
 	for index, room := range rooms {
 		current = append(current, room.ID)
@@ -154,11 +159,7 @@ func (p *Plugin) tick(ctx context.Context, services *plugin.Services) error {
 			return err
 		}
 	}
-	if err := forgetDeletedRooms(ctx, services, current); err != nil {
-		return err
-	}
-	_, err = services.ScheduleTimer(ctx, tickKey, now.Add(tickInterval), nil)
-	return err
+	return forgetDeletedRooms(ctx, services, current)
 }
 
 // forgetDeletedRooms deletes the stored meetings of rooms the previous tick
@@ -219,7 +220,7 @@ func (p *Plugin) syncRoom(ctx context.Context, services *plugin.Services, room u
 	}
 	now := p.Now()
 	if config.Sample {
-		return p.publish(ctx, services, room, sampleRecords(now), now)
+		return p.publish(ctx, services, room, sampleRecords(now), now.Add(validFor))
 	}
 	raw, err := services.KVGet(ctx, key)
 	if err != nil && !errors.Is(err, plugin.ErrKVNotFound) {
@@ -227,15 +228,55 @@ func (p *Plugin) syncRoom(ctx context.Context, services *plugin.Services, room u
 	}
 	state, stored := decodeState(raw)
 	if err := syncGoogle(ctx, services, config, &state, now); err != nil {
-		if stored {
-			return expireState(ctx, services, key, raw, now)
+		if !stored {
+			return nil
 		}
-		return nil
+		if state.Titles && !config.ShowTitles {
+			// The owner turned titles off and Google cannot be read: the
+			// stored titles go now, not at the next successful read.
+			return p.hideStoredTitles(ctx, services, room, key, raw, config, now)
+		}
+		return expireState(ctx, services, key, raw, now)
 	}
-	if err := saveState(ctx, services, key, raw, state); err != nil {
+	until := now.Add(validFor)
+	state.PublishedUntil = until.UnixMilli()
+	// A cache that cannot be written, such as a full plugin namespace, never
+	// keeps a successful read off the sign. The next sync reads in full.
+	saveErr := saveState(ctx, services, key, raw, state)
+	if err := p.publish(ctx, services, room, state.records(config, now), until); err != nil {
 		return err
 	}
-	return p.publish(ctx, services, room, state.records(config, now), now)
+	var failure *plugin.ServiceError
+	if errors.As(saveErr, &failure) && failure.Code == plugin.KVQuotaExceeded {
+		return nil
+	}
+	return saveErr
+}
+
+// hideStoredTitles removes the titles of a room's stored meetings and
+// publishes them as Busy, for a room whose owner turned titles off while
+// Google cannot be read. The publication keeps its earlier end of validity,
+// so hiding titles never makes an old schedule look current; with none left
+// it publishes no meetings and ends at once.
+func (p *Plugin) hideStoredTitles(ctx context.Context, services *plugin.Services, room uuid.UUID, key string, raw []byte, config Config, now time.Time) error {
+	state, _ := decodeState(raw)
+	for id, event := range state.Events {
+		event.Title = ""
+		state.Events[id] = event
+	}
+	state.Titles = false
+	state.SyncToken = ""
+	if err := saveState(ctx, services, key, raw, state); err != nil {
+		var failure *plugin.ServiceError
+		if !errors.As(err, &failure) || failure.Code != plugin.KVQuotaExceeded {
+			return err
+		}
+	}
+	until, records := time.UnixMilli(state.PublishedUntil), state.records(config, now)
+	if !until.After(now) {
+		until, records = now.Add(time.Second), []plugin.FeedRecord{}
+	}
+	return p.publish(ctx, services, room, records, until)
 }
 
 // expireState keeps a room's stored meetings within their retention while
@@ -267,8 +308,7 @@ func saveState(ctx context.Context, services *plugin.Services, key string, previ
 	return err
 }
 
-func (p *Plugin) publish(ctx context.Context, services *plugin.Services, room uuid.UUID, records []plugin.FeedRecord, now time.Time) error {
-	until := now.Add(validFor)
+func (p *Plugin) publish(ctx context.Context, services *plugin.Services, room uuid.UUID, records []plugin.FeedRecord, until time.Time) error {
 	for attempt := 0; attempt < 2; attempt++ {
 		revision, err := services.FeedRevision(ctx, Feed, room)
 		if err != nil {

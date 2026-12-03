@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -45,6 +46,10 @@ const (
 	feedAssetGrace = 24 * time.Hour
 )
 
+// maxFeedImageURLCharacters is the longest image address the import queue
+// and the asset table hold (their CHECK constraints count characters).
+const maxFeedImageURLCharacters = 2048
+
 // Stable codes of a failed image import.
 const (
 	ImageHTTPRefused   = "http_refused"
@@ -68,6 +73,17 @@ func (s *Service) queueFeedImages(ctx context.Context, tx pgx.Tx, feed plugin.Fe
 				continue
 			}
 			address, _ := record.Values[field.Key].(string)
+			if utf8.RuneCountInString(address) > maxFeedImageURLCharacters {
+				// The import queue cannot hold the address, and one bad URL
+				// must not block the other records of the publication. The
+				// record shows no image and the feed page says why.
+				if _, err := tx.Exec(ctx, `INSERT INTO plugin_feed_image_failures(dataset_id,record_id,field_key,code,failed_at) VALUES($1,$2,$3,$4,$5)
+					ON CONFLICT (dataset_id,record_id,field_key) DO UPDATE SET code=EXCLUDED.code,failed_at=EXCLUDED.failed_at`,
+					datasetID, record.ID, field.Key, ImageInvalid, now); err != nil {
+					return err
+				}
+				continue
+			}
 			if _, err := tx.Exec(ctx, `INSERT INTO plugin_feed_image_imports(id,dataset_id,revision,record_id,field_key,url,connection_id,due_at)
 				VALUES($1,$2,$3,$4,$5,$6,$7,$8)
 				ON CONFLICT (dataset_id,record_id,field_key) DO UPDATE SET id=EXCLUDED.id,revision=EXCLUDED.revision,url=EXCLUDED.url,
@@ -282,9 +298,9 @@ func checkFeedImage(data []byte) (string, bool) {
 	if config.Width > feedImageMaxSide || config.Height > feedImageMaxSide || config.Width*config.Height > feedImageMaxPixels {
 		return ImageTooLarge, false
 	}
-	if _, err := media.InspectImage(bytes.NewReader(data)); err != nil {
-		return ImageInvalid, false
-	}
+	// The header is all the host reads. media.InspectImage decodes every
+	// frame of a GIF, and a few compressed kilobytes can stand for gigabytes
+	// of frames, so the feed boundary never calls it.
 	return "", false
 }
 

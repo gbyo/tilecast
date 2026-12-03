@@ -639,6 +639,23 @@ func (s *Service) pluginFeed(provider string) (plugin.DataSourceProvider, bool) 
 	return registered, true
 }
 
+// expiredFeedPayload keeps the dataset identity and fields of a feed payload
+// whose validity ended, empties the records, and marks each dataset
+// unavailable.
+func expiredFeedPayload(payload json.RawMessage) (json.RawMessage, error) {
+	var data TypedDatasetPayload
+	if err := json.Unmarshal(payload, &data); err != nil {
+		return nil, err
+	}
+	for index := range data.Datasets {
+		data.Datasets[index].Records = nil
+		data.Datasets[index].Values = nil
+		data.Datasets[index].Points = nil
+		data.Datasets[index].Unavailable = true
+	}
+	return json.Marshal(data)
+}
+
 func (s *Service) PlayerTypedDataSourceConfiguration(ctx context.Context, id uuid.UUID, provider string, raw json.RawMessage) (json.RawMessage, error) {
 	if provider == "manual" {
 		var config ManualSourceConfig
@@ -662,11 +679,18 @@ func (s *Service) PlayerTypedDataSourceConfiguration(ctx context.Context, id uui
 		// unapproved records and their attachments never enter a manifest. A plugin feed
 		// writes its effective records at each publication and override change.
 		var payload json.RawMessage
-		if err := s.db.QueryRow(ctx, `SELECT cached_payload FROM data_source_refresh_states WHERE data_source_id=$1`, id).Scan(&payload); err != nil {
+		var expires *time.Time
+		if err := s.db.QueryRow(ctx, `SELECT cached_payload,cache_expires_at FROM data_source_refresh_states WHERE data_source_id=$1`, id).Scan(&payload, &expires); err != nil {
 			return nil, err
 		}
 		if len(payload) == 0 {
 			return json.RawMessage(`{"datasets":[]}`), nil
+		}
+		if _, feed := s.pluginFeed(provider); feed && expires != nil && !expires.After(time.Now()) {
+			// A feed publication says how long its records stay valid. Past
+			// that time the Player shows the datasets as unavailable and
+			// never the records.
+			return expiredFeedPayload(payload)
 		}
 		return payload, nil
 	}

@@ -762,3 +762,41 @@ func TestRunWaitsForInterruptedCallbacksToReleaseTheirClaims(t *testing.T) {
 		t.Fatal("the interrupted callback's claim was not released before Run returned")
 	}
 }
+
+func TestAnOverdueTimerNeverExpiresAndRunsWhenTheServerIsBack(t *testing.T) {
+	e := setup(t)
+	timer := uuid.New()
+	e.enqueueItem(Item{ID: timer, PluginID: testPlugin, DefinitionVersion: 1, Kind: KindTimer, Source: "tick", Subject: "tick",
+		Payload: []byte("tick"), DueAt: e.clock.Now().Add(time.Minute)})
+	event := e.enqueue("late", "event", time.Minute)
+	// The Server was down for longer than the retention.
+	e.clock.advance(PendingRetention + 30*24*time.Hour)
+	swept, err := e.engine.Sweep(e.ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if swept.Expired != 1 || e.count(fmt.Sprintf("id='%s'", timer)) != 1 || e.count(fmt.Sprintf("id='%s'", event)) != 0 {
+		t.Fatalf("swept %+v", swept)
+	}
+	if ran := e.run(e.engine); ran != 1 || fmt.Sprint(e.target.payloads()) != "[tick]" {
+		t.Fatalf("the overdue timer ran %d times: %v", ran, e.target.payloads())
+	}
+}
+
+func TestAMovedItemWithSpentAttemptsParksWithoutAnotherRun(t *testing.T) {
+	e := setup(t)
+	// The queue migration moves a timer with its attempts and no claim.
+	id := uuid.New()
+	if _, err := e.pool.Exec(e.ctx, `INSERT INTO plugin_deliveries (id, plugin_id, definition_version, installed_at, kind, source, subject, payload,
+			due_at, next_attempt_at, attempts, last_error, created_at)
+		SELECT $1, $2, 1, installed_at, 'timer', 'tick', 'timer:tick', 'x', $3, $3, $4, 'handler_error', $3
+		FROM plugin_installations WHERE plugin_id=$2`, id, testPlugin, e.clock.Now(), MaxAttempts); err != nil {
+		t.Fatal(err)
+	}
+	if ran := e.run(e.engine); ran != 0 || len(e.target.payloads()) != 0 {
+		t.Fatalf("a timer with every attempt spent ran again: %d %v", ran, e.target.payloads())
+	}
+	if e.status().ParkedCount != 1 {
+		t.Fatalf("status = %+v", e.status())
+	}
+}

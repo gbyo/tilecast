@@ -149,6 +149,15 @@ func (s *Service) canonicalRecords(ctx context.Context, feed plugin.Feed, record
 	return out, nil
 }
 
+// applyingJSON encodes the retention entries that still apply to a record.
+func applyingJSON(entries map[string]string) []byte {
+	if len(entries) == 0 {
+		return []byte("{}")
+	}
+	encoded, _ := json.Marshal(entries)
+	return encoded
+}
+
 func sameJSON(a, b any) bool {
 	left, _ := json.Marshal(a)
 	right, _ := json.Marshal(b)
@@ -315,25 +324,40 @@ func (s *Service) lockFeedDataset(ctx context.Context, tx pgx.Tx, hosted hostedP
 func (s *Service) applyPublication(ctx context.Context, tx pgx.Tx, hosted hostedPlugin, feed plugin.Feed, dataset feedDataset, records []FeedRecordInput) (map[string]bool, error) {
 	pluginID := hosted.manifest.ID
 	old := map[string]map[string]any{}
-	rows, err := tx.Query(ctx, `SELECT record_id,upstream FROM plugin_feed_records WHERE dataset_id=$1`, dataset.id)
+	purgedBy := map[string]map[string]string{}
+	rows, err := tx.Query(ctx, `SELECT record_id,upstream,purged FROM plugin_feed_records WHERE dataset_id=$1`, dataset.id)
 	if err != nil {
 		return nil, err
 	}
 	for rows.Next() {
 		var id string
-		var raw []byte
-		if err := rows.Scan(&id, &raw); err != nil {
+		var raw, purgedRaw []byte
+		if err := rows.Scan(&id, &raw, &purgedRaw); err != nil {
 			rows.Close()
 			return nil, err
 		}
 		values := map[string]any{}
 		_ = json.Unmarshal(raw, &values)
 		old[id] = values
+		purged := map[string]string{}
+		_ = json.Unmarshal(purgedRaw, &purged)
+		purgedBy[id] = purged
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
+	// A personal value that retention removed stays removed while the
+	// provider publishes the same value. Everything below sees the records
+	// without it, so an unchanged record is not a change.
+	applying := map[string]map[string]string{}
+	effective := make([]FeedRecordInput, 0, len(records))
+	for _, record := range records {
+		values, kept := withoutPurged(record.Values, purgedBy[record.ID])
+		applying[record.ID] = kept
+		effective = append(effective, FeedRecordInput{ID: record.ID, Values: values})
+	}
+	records = effective
 	overrides, err := feedOverrideKeys(ctx, tx, dataset.id)
 	if err != nil {
 		return nil, err
@@ -395,9 +419,9 @@ func (s *Service) applyPublication(ctx context.Context, tx pgx.Tx, hosted hosted
 			if _, err := tx.Exec(ctx, `UPDATE plugin_feed_records SET position=$3 WHERE dataset_id=$1 AND record_id=$2`, dataset.id, record.ID, position); err != nil {
 				return nil, err
 			}
-		} else if _, err := tx.Exec(ctx, `INSERT INTO plugin_feed_records(dataset_id,record_id,position,upstream,updated_at) VALUES($1,$2,$3,$4,$5)
-			ON CONFLICT (dataset_id,record_id) DO UPDATE SET position=EXCLUDED.position,upstream=EXCLUDED.upstream,updated_at=EXCLUDED.updated_at`,
-			dataset.id, record.ID, position, encoded, s.clock.Now().UTC()); err != nil {
+		} else if _, err := tx.Exec(ctx, `INSERT INTO plugin_feed_records(dataset_id,record_id,position,upstream,updated_at,purged) VALUES($1,$2,$3,$4,$5,$6)
+			ON CONFLICT (dataset_id,record_id) DO UPDATE SET position=EXCLUDED.position,upstream=EXCLUDED.upstream,updated_at=EXCLUDED.updated_at,purged=EXCLUDED.purged`,
+			dataset.id, record.ID, position, encoded, s.clock.Now().UTC(), applyingJSON(applying[record.ID])); err != nil {
 			return nil, err
 		}
 		for _, field := range feed.Fields {

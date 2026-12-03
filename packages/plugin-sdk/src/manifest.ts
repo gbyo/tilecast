@@ -1023,6 +1023,12 @@ export function manifestV3Problems(
       problems.push(`connection "${connection.id}" is declared twice`);
     connections.add(connection.id);
     problems.push(...connectionProblems(connection));
+    // The provider returns the operator to a Studio page, which finishes the
+    // sign-in. Without a Studio route, nothing would complete it.
+    if (connection.type === "oauth2" && !manifest.studio?.route)
+      problems.push(
+        `connection "${connection.id}" is an OAuth connection; the plugin needs a studio route so the operator can finish the sign-in`,
+      );
   }
   const checkConnectionFields = (
     where: string,
