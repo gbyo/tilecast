@@ -45,7 +45,7 @@ Run `bash tilecast-install.sh --help` for options such as `--directory`, `--port
 
 ### Pin a verified Server image
 
-For a digest-pinned installation, get the Server digest and source commit for the intended version from its release inventory. On a trusted computer, use an independently installed GitHub CLI and `jq` to check the attestation for that digest. Set `DIGEST` and `COMMIT` to those values before running this command.
+For a digest-pinned installation, get the Server digest and source commit for the intended version from the `components` entry with `id` `server` and the `commit` field in the release's `tilecast-release.json`. Releases published before the coordinated workflow attested the Server image have no attestation, and the check below fails for them. On a trusted computer, use an independently installed GitHub CLI and `jq` to check the attestation for that digest. Set `DIGEST` and `COMMIT` to those values before running this command.
 
 ```sh
 attestation=$(gh attestation verify "oci://ghcr.io/gbyo/tilecast-server@$DIGEST" --bundle-from-oci \
@@ -56,13 +56,13 @@ attestation=$(gh attestation verify "oci://ghcr.io/gbyo/tilecast-server@$DIGEST"
   jq -e 'any(.[]; .verificationResult.signature.certificate.buildConfigURI == "https://github.com/gbyo/tilecast/.github/workflows/release.yml@refs/heads/main")' <<<"$attestation"
 ```
 
-Run the installer only after verification succeeds. The image pin persists in `.env` as `TILECAST_SERVER_IMAGE`.
+Run the installer only after verification succeeds. Set `VERSION` to the same release, for example `1.6.0`. The pin persists in `.env` as `TILECAST_VERSION=VERSION@DIGEST`, the same form that Tilecast Managed uses when it exports a Container installation. Docker pulls a reference with a digest by its digest.
 
 ```sh
-bash tilecast-install.sh --digest "$DIGEST"
+bash tilecast-install.sh --version "$VERSION" --digest "$DIGEST"
 ```
 
-The digest authenticates the image bytes against the verified attestation. The site download still uses HTTPS to deliver the installer itself. To use Compose from an independently trusted source, use the repository checkout procedure below and set `TILECAST_SERVER_IMAGE` to the full verified reference `ghcr.io/gbyo/tilecast-server@$DIGEST` yourself. Verify each replacement digest before changing the pin during an upgrade.
+The digest authenticates the image bytes against the verified attestation. The site download still uses HTTPS to deliver the installer itself. To use Compose from an independently trusted source, use the repository checkout procedure below and set `TILECAST_VERSION` to `$VERSION@$DIGEST` yourself. Verify each replacement digest before changing the pin during an upgrade, and replace the whole value.
 
 Open the reported address and create your first Owner account. Keep access restricted until you have created that account. Save the private `.env` file with your deployment secrets.
 

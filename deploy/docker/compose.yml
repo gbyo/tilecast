@@ -6,7 +6,7 @@ services:
     # one place that selects the installed server version: keep the stable
     # alias to follow Stable releases, or pin an explicit release such as
     # 0.11.0 for controlled upgrades. See compose.dev.yml for source builds.
-    image: ${TILECAST_SERVER_IMAGE:-ghcr.io/gbyo/tilecast-server:${TILECAST_VERSION:-stable}}
+    image: ghcr.io/gbyo/tilecast-server:${TILECAST_VERSION:-stable}
     restart: unless-stopped
     environment:
       TILECAST_ENV: production

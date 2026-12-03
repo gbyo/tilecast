@@ -18,7 +18,8 @@ Usage: bash tilecast-install.sh [options]
   --port PORT       Host port (default: HTTP URL port, or 8080 for HTTPS).
   --directory PATH  New installation directory (default: $HOME/tilecast).
   --version TAG     stable (default) or a published X.Y.Z version.
-  --digest DIGEST   Pin a verified Server image digest (sha256: followed by 64 hex digits).
+  --digest DIGEST   With --version X.Y.Z, pin that release's verified Server
+                    image digest (sha256: followed by 64 hex digits).
   --help            Show this help.
 
 Requires a local Docker daemon, Docker Compose v2 with --wait and
@@ -106,7 +107,7 @@ acquire_installer_lock() {
   # container is never started and must not use the Compose project label.
   installer_lock_id=$(docker create --name tilecast-install-lock \
     --label org.tilecast.installer-lock=true --network none --tmpfs /data \
-    --entrypoint /bin/true "$1") ||
+    --entrypoint /bin/true "ghcr.io/gbyo/tilecast-server:$1") ||
     fail 'Could not acquire the Tilecast installer lock. Another installer may be running. See https://tilecast.org/installation/ before retrying.'
   [[ $installer_lock_id =~ ^[a-f0-9]{64}$ ]] || fail 'Docker returned an invalid installer lock ID.'
   trap release_installer_lock EXIT
@@ -115,7 +116,7 @@ acquire_installer_lock() {
 }
 
 main() {
-  local url='' port='' directory="${HOME:-}/tilecast" version=stable digest='' version_set=false
+  local url='' port='' directory="${HOME:-}/tilecast" version=stable digest=''
   while (($#)); do
     case "$1" in
       --help|-h) usage; return 0 ;;
@@ -125,7 +126,7 @@ main() {
           --url) url=$2 ;;
           --port) port=$2 ;;
           --directory) directory=$2 ;;
-          --version) version=$2; version_set=true ;;
+          --version) version=$2 ;;
           --digest) digest=$2 ;;
         esac
         shift 2 ;;
@@ -136,11 +137,12 @@ main() {
   [[ -n ${HOME:-} || $directory != /tilecast ]] || fail 'Set HOME or supply --directory.'
   [[ $version == stable || $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
     fail 'Choose stable or a published numeric version (X.Y.Z).'
-  local server_image="ghcr.io/gbyo/tilecast-server:$version"
   if [[ -n $digest ]]; then
-    [[ $version_set == false ]] || fail 'Choose one of --version and --digest.'
+    # Docker pulls a tag@digest reference by digest. The tag keeps the
+    # selected release readable and matches the Supervisor's Container export.
+    [[ $version != stable ]] || fail 'Use --digest with the --version X.Y.Z release that it was verified for.'
     [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]] || fail 'Use sha256: followed by 64 lowercase hex digits.'
-    server_image="ghcr.io/gbyo/tilecast-server@$digest"
+    version="$version@$digest"
   fi
   [[ -n $directory && $directory != *$'\n'* && $directory != *$'\r'* ]] ||
     fail 'Choose a valid installation directory.'
@@ -230,18 +232,14 @@ main() {
   # Do not hold the lock while waiting for interactive input. Recheck after
   # acquiring it: another process could finish between inspection and create.
   check_existing_project
-  acquire_installer_lock "$server_image"
+  acquire_installer_lock "$version"
   check_existing_project
 
   umask 077
   mkdir -- "$directory" || fail "Could not create $directory. Choose a new directory with an existing parent."
   printf '%s\n' "$compose" > "$directory/compose.yml"
   {
-    if [[ -n $digest ]]; then
-      printf 'TILECAST_SERVER_IMAGE=%s\n' "$server_image"
-    else
-      printf 'TILECAST_VERSION=%s\n' "$version"
-    fi
+    printf 'TILECAST_VERSION=%s\n' "$version"
     printf 'POSTGRES_PASSWORD=%s\n' "$password"
     printf 'TILECAST_BIND_ADDRESS=%s\n' "$bind"
     printf 'TILECAST_PORT=%s\n' "$port"
@@ -250,7 +248,7 @@ main() {
   } > "$directory/.env"
   unset password
 
-  printf '\nStarting Tilecast Server (%s) in %s\n' "${digest:-$version}" "$directory"
+  printf '\nStarting Tilecast Server (%s) in %s\n' "$version" "$directory"
   local started=false
   local -a dc=(docker compose --project-name tilecast --project-directory "$directory" --env-file "$directory/.env" -f "$directory/compose.yml")
   if "${dc[@]}" config --quiet && "${dc[@]}" pull server postgres; then
