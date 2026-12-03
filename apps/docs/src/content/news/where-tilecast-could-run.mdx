@@ -13,7 +13,7 @@ import {
 
 Tilecast began as a way to put unused computers and displays at our school back into service. Our goal is to support more of the hardware people already have, without requiring dedicated signage equipment.
 
-Two projects are already underway: a native Player for macOS and a Player that runs in a web browser. Browser Player gives us a starting point for supporting devices that can't run the native Player, including many smart TVs.
+Tilecast already has an experimental Browser Player, and a native Player for macOS is in development. The browser implementation gives us a starting point for supporting devices that can't run the native Player, including many smart TVs.
 
 | Platform                                             | Player status                                   |
 | ---------------------------------------------------- | ----------------------------------------------- |
@@ -116,7 +116,7 @@ Older Chromecast devices present another opportunity, but not necessarily as per
 
 ## Where we'd start
 
-The immediate work is on macOS and Browser Player. ChromeOS is a natural next place to test the browser host. Commercial Samsung and LG displays, newer consumer TVs and BrightSign devices would help us establish how much of that host can be shared with embedded web engines. We'd also like to investigate Vega and a native iPad Player. Apple TV and Roku require a separate decision about rendering.
+The immediate priorities are finishing the native macOS Player and qualifying Browser Player for production use. ChromeOS is a natural next place to test the browser host. Commercial Samsung and LG displays, newer consumer TVs and BrightSign devices would help us establish how much of that host can be shared with embedded web engines. We'd also like to investigate Vega and a native iPad Player. Apple TV and Roku require a separate decision about rendering.
 
 Before we could recommend any of these platforms, we'd need to see a Player recover from a power cut, play downloaded content during a network outage and keep credentials and native controls separate from untrusted content. The existing capability system in Studio can report differences between Players. We don't need to promise features that a device can't provide.
 
