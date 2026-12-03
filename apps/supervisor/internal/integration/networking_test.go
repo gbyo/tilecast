@@ -152,7 +152,7 @@ func TestNetworkingOnDockerHost(t *testing.T) {
 	mixed.Remote = deployment.RemoteAccess{Mode: deployment.RemoteManagedHTTPS, Hostname: hostname, ProxyAddresses: []string{address}}
 	prober.setLookup(hostname, "192.0.2.10")
 	remote := &http.Client{Timeout: 30 * time.Second, Transport: &http.Transport{
-		TLSClientConfig: &tls.Config{RootCAs: nil},
+		TLSClientConfig: &tls.Config{VerifyConnection: requireHybridTLS},
 		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
 			if strings.HasPrefix(addr, hostname+":") {
 				addr = net.JoinHostPort(address, fmt.Sprint(httpsPort))
@@ -169,8 +169,12 @@ func TestNetworkingOnDockerHost(t *testing.T) {
 			t.Fatalf("remote identity = %v", identity)
 		}
 		view, err := h.supervisor.Network(ctx)
-		if err != nil || view.Certificate == nil || view.Certificate.State != "valid" || view.StudioOrigin != remoteOrigin {
+		if err != nil || view.Certificate == nil || view.StudioOrigin != remoteOrigin {
 			t.Fatalf("view = %+v %v", view, err)
+		}
+		// Caddy's local test CA can issue a certificate inside the expiry warning window.
+		if state := view.Certificate.State; state != "valid" && state != "expiring" {
+			t.Fatalf("certificate = %+v", view.Certificate)
 		}
 		if len(view.PlayerOrigins) != 2 || view.PlayerOrigins[0].URL != localOrigin || view.PlayerOrigins[1].URL != remoteOrigin {
 			t.Fatalf("player origins = %+v", view.PlayerOrigins)
@@ -185,8 +189,22 @@ func TestNetworkingOnDockerHost(t *testing.T) {
 				}
 			}
 		}
+		endpoint := net.JoinHostPort(address, fmt.Sprint(httpsPort))
+		dialer := &net.Dialer{Timeout: 5 * time.Second}
+		classical, err := tls.DialWithDialer(dialer, "tcp", endpoint, &tls.Config{
+			ServerName: hostname, RootCAs: roots.pool(), MinVersion: tls.VersionTLS13,
+			CurvePreferences: []tls.CurveID{tls.X25519},
+		})
+		if err != nil {
+			t.Fatalf("classical TLS client: %v", err)
+		}
+		state := classical.ConnectionState()
+		classical.Close()
+		if state.CurveID != tls.X25519 {
+			t.Fatalf("classical TLS negotiated %s", state.CurveID)
+		}
 		// An unknown host name gets no certificate.
-		conn, err := tls.DialWithDialer(&net.Dialer{Timeout: 5 * time.Second}, "tcp", net.JoinHostPort(address, fmt.Sprint(httpsPort)), &tls.Config{ServerName: "attacker.example.net", RootCAs: roots.pool()})
+		conn, err := tls.DialWithDialer(dialer, "tcp", endpoint, &tls.Config{ServerName: "attacker.example.net", RootCAs: roots.pool()})
 		if err == nil {
 			conn.Close()
 			t.Fatal("the proxy completed TLS for an unknown host name")
@@ -302,7 +320,7 @@ func TestNetworkingOnDockerHost(t *testing.T) {
 		prober.setIdentity("https://tunnel.tilecast-it.example.org", supervisor.IdentityResult{Status: 200, Product: "tilecast", InstallationID: installationID})
 		token := fakeConnectorToken(t)
 		job := startChange(t, h, tunnelNetwork, token)
-		pending := waitPhase(t, h, supervisor.PhaseAwaitingConfirmation)
+		pending := waitForConfirmation(t, h, job.ID)
 
 		connector := serviceContainer(t, ctx, docker, h.desired.ProjectName, deployment.ServiceTunnel)
 		inspect, err := docker.ContainerInspect(ctx, connector, client.ContainerInspectOptions{})
@@ -490,7 +508,7 @@ func startChange(t *testing.T, h *harness, network deployment.Network, token str
 func changeAndConfirm(t *testing.T, h *harness, network deployment.Network, token, origin string) {
 	t.Helper()
 	job := startChange(t, h, network, token)
-	pending := waitPhase(t, h, supervisor.PhaseAwaitingConfirmation)
+	pending := waitForConfirmation(t, h, job.ID)
 	if err := h.supervisor.ConfirmNetwork(pending.ID, origin); err != nil {
 		t.Fatal(err)
 	}
@@ -499,20 +517,32 @@ func changeAndConfirm(t *testing.T, h *harness, network deployment.Network, toke
 	}
 }
 
-func waitPhase(t *testing.T, h *harness, phase string) supervisor.NetworkTransaction {
+func waitForConfirmation(t *testing.T, h *harness, jobID string) supervisor.NetworkTransaction {
 	t.Helper()
+	// Network probes and caches certificate status. Wait for this job to
+	// verify its routes before reading Network, so the probe sees the new proxy.
 	deadline := time.Now().Add(6 * time.Minute)
 	for time.Now().Before(deadline) {
-		view, err := h.supervisor.Network(h.ctx)
-		if err == nil && view.Transaction != nil && view.Transaction.Phase == phase {
-			return *view.Transaction
+		job, err := h.store.Job(jobID)
+		if err != nil {
+			t.Fatal(err)
 		}
-		if err == nil && view.Transaction == nil && view.LastResult != nil && view.LastResult.Phase != supervisor.PhaseCommitted && time.Since(view.LastResult.UpdatedAt) < time.Minute {
-			t.Fatalf("the change ended: %+v", view.LastResult)
+		if job.Finished() {
+			t.Fatalf("the change ended: %s %+v", job.Status, job.Error)
+		}
+		if job.Phase == supervisor.PhaseAwaitingConfirmation {
+			view, err := h.supervisor.Network(h.ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if pending := view.Transaction; pending != nil && pending.JobID == jobID && pending.Phase == job.Phase {
+				return *pending
+			}
+			t.Fatal("the network job is waiting without its pending transaction")
 		}
 		time.Sleep(time.Second)
 	}
-	t.Fatalf("no transaction reached %s", phase)
+	t.Fatalf("network job %s did not reach confirmation", jobID)
 	return supervisor.NetworkTransaction{}
 }
 
@@ -693,6 +723,15 @@ func playerGet(t *testing.T, httpClient *http.Client, origin, credential, path s
 	return response.StatusCode
 }
 
+// Both endpoints use their normal group preferences. Check the group the
+// handshake selected, since a successful TLS 1.3 connection can use X25519 alone.
+func requireHybridTLS(state tls.ConnectionState) error {
+	if state.Version != tls.VersionTLS13 || state.CurveID != tls.X25519MLKEM768 {
+		return fmt.Errorf("expected TLS 1.3 with X25519MLKEM768, got %s with %s", tls.VersionName(state.Version), state.CurveID)
+	}
+	return nil
+}
+
 // websocketUpgrade opens the Player socket and expects 101. For the HTTPS
 // origin it connects to the proxy address with the origin's server name.
 func websocketUpgrade(origin, credential, address string, httpsPort int, roots *x509.CertPool) error {
@@ -700,7 +739,9 @@ func websocketUpgrade(origin, credential, address string, httpsPort int, roots *
 	var conn net.Conn
 	var err error
 	if parsed.Scheme == "https" {
-		conn, err = tls.DialWithDialer(&net.Dialer{Timeout: 10 * time.Second}, "tcp", net.JoinHostPort(address, fmt.Sprint(httpsPort)), &tls.Config{ServerName: parsed.Hostname(), RootCAs: roots, NextProtos: []string{"http/1.1"}})
+		conn, err = tls.DialWithDialer(&net.Dialer{Timeout: 10 * time.Second}, "tcp", net.JoinHostPort(address, fmt.Sprint(httpsPort)), &tls.Config{
+			ServerName: parsed.Hostname(), RootCAs: roots, NextProtos: []string{"http/1.1"}, VerifyConnection: requireHybridTLS,
+		})
 	} else {
 		conn, err = net.DialTimeout("tcp", parsed.Host, 10*time.Second)
 	}

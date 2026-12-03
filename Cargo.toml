@@ -83,7 +83,7 @@ jni = "0.22"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-manual-roots-no-provider", "stream", "json", "http2"] }
 rusqlite = { version = "0.43", features = ["bundled"] }
 rustix = { version = "1", features = ["fs"] }
-rustls = { version = "0.23", default-features = false, features = ["ring", "std", "logging", "tls12"] }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "logging", "tls12"] }
 rustls-native-certs = "0.8"
 # Android target only: platform TrustManager decisions for Rust networking.
 rustls-platform-verifier = "0.7"
