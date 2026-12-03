@@ -30,6 +30,9 @@ import { withValue } from "./connections/model";
 import { localizePluginFields } from "./localize";
 import { configDefaults, type HostedPluginProps } from "./model";
 import { SecretKeyNotice } from "./SecretKeyNotice";
+import { HostedPluginLinks } from "./HostedPluginLinks";
+import { hasWebhooksPage } from "./webhooks/model";
+import { webhooksKey } from "./webhooks/api";
 
 /**
  * The generated organization settings page. Values and secrets go to core,
@@ -48,7 +51,15 @@ export function HostedSettingsPage({ pluginId, manifest }: HostedPluginProps) {
     ? manifest.studio!.route
     : "/plugins";
   return (
-    <PluginPage pluginId={pluginId} title={t("hosted.settings")}>
+    <PluginPage
+      pluginId={pluginId}
+      title={t("hosted.settings")}
+      actions={
+        hasWebhooksPage(manifest) && (
+          <HostedPluginLinks manifest={manifest} current="settings" />
+        )
+      }
+    >
       <SecretKeyNotice />
       {saved.isError && (
         <Alert variant="destructive" role="alert">
@@ -156,6 +167,9 @@ function HostedSettingsForm({
     onSuccess: (next) => {
       reset(next);
       queryClient.setQueryData(hostedSettingsKey(pluginId), next);
+      if (hasWebhooksPage(manifest)) {
+        void queryClient.invalidateQueries({ queryKey: webhooksKey(pluginId) });
+      }
       toast.add({ title: t("hosted.settingsSaved"), type: "success" });
     },
     onError: (error) => {

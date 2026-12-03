@@ -1,4 +1,4 @@
-import type { RouteObject } from "react-router";
+import { Navigate, type RouteObject } from "react-router";
 import type { PluginManifestV3 } from "@tilecast/plugin-sdk/manifest";
 import type { DiscoveredStudioPlugin } from "../discovery";
 import { hostedClient, hostedInstanceKey } from "./api";
@@ -94,6 +94,11 @@ export function hostedRouteObjects(
     out.push({ index: true, element: <HostedSettingsPage {...props} /> });
   } else if ((v3.connections ?? []).length > 0) {
     out.push({ index: true, element: <HostedConnectionsPage {...props} /> });
+  } else if (
+    hasWebhooksPage(v3) &&
+    !plugin.definition.routes?.some((route) => route.index || route.path === "")
+  ) {
+    out.push({ index: true, element: <Navigate to="webhooks" replace /> });
   }
   if ((v3.connections ?? []).length > 0) {
     out.push(
@@ -148,7 +153,10 @@ export function hostedRouteObjects(
       handle: crumb("Status", "hosted.breadcrumbs.status"),
     });
   }
-  if (v3.settings?.organization?.length && v3.instances.length > 0) {
+  if (
+    v3.settings?.organization?.length &&
+    (v3.instances.length > 0 || hasWebhooksPage(v3))
+  ) {
     out.push({
       path: "settings",
       element: <HostedSettingsPage {...props} />,

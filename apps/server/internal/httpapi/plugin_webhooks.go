@@ -23,8 +23,8 @@ import (
 // routes: reading needs plugins.use, and creating or revoking a token needs
 // plugins.manage.
 
-// webhookAddressLimit bounds the webhook requests of one directly connected
-// address, whatever the plugin, before any database work. A provider that
+// webhookAddressLimit bounds requests to each declared webhook from one
+// directly connected address before any database work. A provider that
 // sends a burst larger than this retries.
 const (
 	webhookAddressLimit  = 600
@@ -33,13 +33,18 @@ const (
 
 func (s *server) receivePluginWebhook(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
-	if s.webhookLimiter != nil && !s.webhookLimiter.allow(remoteIP(r.RemoteAddr), time.Now()) {
+	pluginID, webhookID := chi.URLParam(r, "pluginId"), chi.URLParam(r, "webhookId")
+	if !s.plugins.HasWebhookEndpoint(pluginID, webhookID) {
+		writeError(w, http.StatusNotFound, "not_found", "The webhook was not found.")
+		return
+	}
+	if s.webhookLimiter != nil && !s.webhookLimiter.allow(pluginID+"/"+webhookID+"/"+remoteIP(r.RemoteAddr), time.Now()) {
 		w.Header().Set("Retry-After", strconv.Itoa(int(webhookAddressWindow/time.Second)))
 		writeError(w, http.StatusTooManyRequests, "rate_limited", "Too many webhook requests. Try again later.")
 		return
 	}
 	response := s.plugins.ReceiveWebhook(r.Context(), plugins.WebhookRequest{
-		PluginID: chi.URLParam(r, "pluginId"), WebhookID: chi.URLParam(r, "webhookId"),
+		PluginID: pluginID, WebhookID: webhookID,
 		Method: r.Method, Header: r.Header, Query: r.URL.Query(),
 		ContentLength: r.ContentLength, Body: r.Body, RemoteAddr: r.RemoteAddr,
 	})

@@ -11,6 +11,8 @@
     "singular": "item",
     "plural": "items"
   },
+  "api": { "basePaths": ["/plugins/provider-hooks"] },
+  "studio": { "route": "/plugins/provider-hooks" },
   "settings": {
     "organization": [
       {

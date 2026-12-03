@@ -131,8 +131,15 @@ function fetchBackPatternProblem(pattern: string): string | undefined {
     !pattern.endsWith("$")
   )
     return `use an anchored pattern of at most ${MAX_FETCH_BACK_PATTERN_LENGTH} bytes`;
+  // The common grammar must also compile in Go's regexp engine.
+  if (
+    !/^\^(?:(?:[A-Za-z0-9_.:-]|\[[A-Za-z0-9_.:\-]+\])(?:[+*?]|\{(?:0|[1-9][0-9]{0,2})(?:,(?:0|[1-9][0-9]{0,2})?)?\})?)+\$$/.test(
+      pattern,
+    )
+  )
+    return "use ASCII literals, positive character classes, and simple repetition";
   try {
-    new RegExp(pattern);
+    new RegExp(pattern, "u");
   } catch {
     return "does not compile";
   }
@@ -261,6 +268,8 @@ function signatureProblems(
 export function webhookProblems(manifest: {
   webhooks?: WebhookDeclaration[];
   settings?: { organization?: { key: string; control: string }[] };
+  studio?: { route: string };
+  api?: { basePaths: string[] };
 }): string[] {
   const problems: string[] = [];
   const secrets = new Set(
@@ -288,6 +297,20 @@ export function webhookProblems(manifest: {
           break;
         }
         problems.push(...signatureProblems(where, webhook.signature, secrets));
+        if (
+          webhook.signature.scheme !== "verify" &&
+          (!manifest.studio?.route || !manifest.api?.basePaths.length)
+        )
+          problems.push(
+            `${where} needs a studio route and api.basePaths to set its signing secret`,
+          );
+        if (
+          webhook.signature.scheme === "hmac-sha256" &&
+          webhook.deliveryId?.header
+        )
+          problems.push(
+            `${where} HMAC deliveryId must be a pointer into the signed body`,
+          );
         if (
           webhook.signature.scheme === "standard-webhooks" &&
           webhook.deliveryId

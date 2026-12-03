@@ -12,8 +12,10 @@ import { hasWebhooksPage } from "./webhooks/model";
  */
 export function HostedPluginLinks({
   manifest,
+  current,
 }: {
   manifest: PluginManifestV3;
+  current?: "settings" | "connections" | "webhooks";
 }) {
   const { t } = useTranslation("plugins");
   const route = manifest.studio!.route;
@@ -43,7 +45,9 @@ export function HostedPluginLinks({
       icon: Activity,
       label: t("hosted.status.open"),
     },
-  ].filter((link) => link !== false);
+  ]
+    .filter((link) => link !== false)
+    .filter((link) => link.to !== `${route}/${current}`);
   return (
     <>
       {links.map(({ to, icon: Icon, label }) => (

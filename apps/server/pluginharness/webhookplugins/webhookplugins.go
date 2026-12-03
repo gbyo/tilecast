@@ -44,6 +44,8 @@ const manifest = `{
   "maintainers": ["@gbyo"],
   "instanceNoun": { "singular": "item", "plural": "items" },
   "server": { "entrypoint": "./plugin.go" },
+  "api": { "basePaths": ["/plugins/harness-hooks"] },
+  "studio": { "route": "/plugins/harness-hooks" },
   "services": ["http.fetch@1"],
   "settings": {
     "organization": [

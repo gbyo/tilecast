@@ -293,6 +293,10 @@ func (m Manifest) validateWebhooks() error {
 		if err := webhook.validate(secrets); err != nil {
 			return err
 		}
+		if webhook.Authentication == WebhookAuthSignature && webhook.Signature.Scheme != SignatureVerify &&
+			(m.Studio == nil || m.APIBasePath() == "") {
+			return fmt.Errorf("webhook %q needs a studio route and api.basePaths to set its signing secret", webhook.ID)
+		}
 		if seen[webhook.ID] {
 			return fmt.Errorf("webhook %q is declared twice", webhook.ID)
 		}
@@ -332,6 +336,8 @@ func (w WebhookDeclaration) validate(secrets map[string]bool) error {
 			return fmt.Errorf("%s uses standard-webhooks, whose delivery ID is the webhook-id header; it declares no deliveryId", where)
 		case w.Signature.Scheme != SignatureStandardWebhooks && w.DeliveryID == nil:
 			return fmt.Errorf("%s needs a deliveryId: the host drops a repeated delivery by it", where)
+		case w.Signature.Scheme == SignatureHMACSHA256 && w.DeliveryID.Header != "":
+			return fmt.Errorf("%s HMAC deliveryId must be a pointer into the signed body", where)
 		}
 	case WebhookAuthFetchBack:
 		if w.FetchBack == nil || w.Signature != nil || w.DeliveryID != nil {
@@ -482,9 +488,17 @@ func (s WebhookSignature) validate(where string, secrets map[string]bool) error 
 	return nil
 }
 
+// Both SDKs accept the same deliberately small regular-expression grammar:
+// ASCII literals, positive character classes, wildcard and repetition.
+// Counts have no leading zero, which the two engines interpret differently.
+var fetchBackPatternSyntax = regexp.MustCompile(`^\^(([A-Za-z0-9_.:-]|\[[A-Za-z0-9_.:\-]+\])([+*?]|\{(0|[1-9][0-9]{0,2})(,(0|[1-9][0-9]{0,2})?)?\})?)+\$$`)
+
 func validFetchBackPattern(pattern string) error {
 	if len(pattern) < 2 || len(pattern) > maxFetchBackPatternLen || !strings.HasPrefix(pattern, "^") || !strings.HasSuffix(pattern, "$") {
 		return fmt.Errorf("use an anchored pattern of at most %d bytes", maxFetchBackPatternLen)
+	}
+	if !fetchBackPatternSyntax.MatchString(pattern) {
+		return fmt.Errorf("use ASCII literals, positive character classes, and simple repetition")
 	}
 	if _, err := regexp.Compile(pattern); err != nil {
 		return fmt.Errorf("does not compile")
