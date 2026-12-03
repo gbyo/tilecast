@@ -125,3 +125,35 @@ func TestAssemblyAtALocation(t *testing.T) {
 		t.Fatal("sample menu")
 	}
 }
+
+func TestLocationPriceOverridesApply(t *testing.T) {
+	var page catalogPage
+	_ = json.Unmarshal([]byte(`{"objects":[
+ {"type":"ITEM","id":"item-soup","item_data":{"name":"Soup","variations":[
+  {"type":"ITEM_VARIATION","id":"var-bowl","item_variation_data":{"name":"Bowl","price_money":{"amount":600,"currency":"USD"},
+   "location_overrides":[{"location_id":"LOC1","price_money":{"amount":750,"currency":"USD"}},{"location_id":"LOC2","price_money":{"amount":900,"currency":"USD"}}]}},
+  {"type":"ITEM_VARIATION","id":"var-cup","item_variation_data":{"name":"Cup","ordinal":1,"pricing_type":"FIXED_PRICING","price_money":{"amount":400,"currency":"USD"},
+   "location_overrides":[{"location_id":"LOC1","pricing_type":"VARIABLE_PRICING"}]}}]}}]}`), &page)
+	at := func(location string) map[string]map[string]any {
+		records, _ := assemble(page.Objects, location, false)
+		out := map[string]map[string]any{}
+		for _, record := range records {
+			out[record.ID] = record.Values
+		}
+		return out
+	}
+	loc1 := at("LOC1")
+	if loc1["var-bowl"]["price"] != 7.5 {
+		t.Fatalf("the price of the selected location = %v", loc1["var-bowl"]["price"])
+	}
+	if _, priced := loc1["var-cup"]["price"]; priced {
+		t.Fatalf("variable pricing at the location still shows a price: %v", loc1["var-cup"])
+	}
+	// Another location, and no location, keep their own or the default price.
+	if at("LOC2")["var-bowl"]["price"] != 9.0 || at("LOC3")["var-bowl"]["price"] != 6.0 || at("")["var-bowl"]["price"] != 6.0 {
+		t.Fatalf("other locations = %v %v %v", at("LOC2")["var-bowl"], at("LOC3")["var-bowl"], at("")["var-bowl"])
+	}
+	if at("LOC3")["var-cup"]["price"] != 4.0 {
+		t.Fatalf("the default price = %v", at("LOC3")["var-cup"])
+	}
+}

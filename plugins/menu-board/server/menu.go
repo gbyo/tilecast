@@ -121,18 +121,29 @@ func assemble(objects []catalogObject, location string, withImages bool) ([]plug
 				name += " (" + strings.TrimSpace(data.Name) + ")"
 			}
 			available := true
+			priceMoney, pricingType := data.PriceMoney, data.PricingType
 			for _, override := range data.LocationOverrides {
-				if location != "" && override.LocationID == location && override.SoldOut {
+				if location == "" || override.LocationID != location {
+					continue
+				}
+				if override.SoldOut {
 					available = false
+				}
+				// The register charges the selected location's own price.
+				if override.PricingType != "" {
+					pricingType = override.PricingType
+				}
+				if override.PriceMoney != nil {
+					priceMoney = override.PriceMoney
 				}
 			}
 			values := map[string]any{
 				"providerId": variation.ID, "name": clip(name, 160), "description": clip(item.DescriptionPlaintext, 500),
 				"category": clip(category, 80), "available": available, "photo": nil,
 			}
-			if price, ok := majorUnits(data.PriceMoney); ok && data.PricingType != "VARIABLE_PRICING" {
+			if price, ok := majorUnits(priceMoney); ok && pricingType != "VARIABLE_PRICING" {
 				values["price"] = price
-				values["currency"] = strings.ToUpper(clip(data.PriceMoney.Currency, 3))
+				values["currency"] = strings.ToUpper(clip(priceMoney.Currency, 3))
 			}
 			if photo != "" {
 				values["photo"] = photo

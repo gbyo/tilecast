@@ -114,8 +114,10 @@ leases, order, retries, parking, and retention. For timers:
 - The timer key is the source and the subject of the item. Each key is its
   own subject, so different keys run in parallel up to the bound of the
   plugin.
-- The pending retention of 7 days counts from the due time. A timer 300 days
-  ahead does not expire before it is due.
+- A pending timer never expires. An overdue timer runs when the Server is
+  back, and `dueAt` of the delivery says when it was due. A recurring timer
+  that schedules its next run only when it runs needs this, and a plugin that
+  is not sure should schedule the next run first.
 - After 8 failed attempts the host parks the timer. The Status page of the
   plugin shows it, and an Owner retries or discards it. Scheduling the key
   again also replaces a parked timer.

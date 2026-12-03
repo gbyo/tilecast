@@ -16,7 +16,13 @@ import {
 } from "@/components/ui/table";
 import { useFormatLocale } from "@/i18n";
 import { PluginPage } from "../../PluginPage";
-import { feedRecordsKey, feedsClient, type PluginFeedRecord } from "./api";
+import {
+  feedRecordsKey,
+  feedsClient,
+  type PluginFeedField,
+  type PluginFeedRecord,
+  type PluginFeedRecords,
+} from "./api";
 import { FeedRecordDialog } from "./FeedRecordDialog";
 import type { HostedFeedsProps } from "./HostedFeedsPage";
 import { cellText, feedRecordsPageSize, hasOverride } from "./model";
@@ -54,76 +60,13 @@ export function HostedFeedRecordsPage({ pluginId }: HostedFeedsProps) {
           <AlertDescription>{t("hosted.feeds.loadError")}</AlertDescription>
         </Alert>
       )}
+      {data && <FeedRecordsSummary data={data} />}
       {data && (
-        <p className="text-sm text-muted-foreground">
-          {[
-            t("hosted.feeds.revision", { revision: data.dataset.revision }),
-            data.dataset.publishedAt
-              ? t("hosted.feeds.publishedAt", {
-                  date: new Date(data.dataset.publishedAt).toLocaleString(
-                    locale,
-                  ),
-                })
-              : t("hosted.feeds.neverPublished"),
-            t("hosted.feeds.records", { count: data.total }),
-          ].join(" · ")}
-        </p>
-      )}
-      {data && data.items.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          {t("hosted.feeds.noRecords")}
-        </p>
-      )}
-      {data && data.items.length > 0 && (
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("hosted.feeds.recordId")}</TableHead>
-                {fields.map((field) => (
-                  <TableHead key={field.key}>{field.label}</TableHead>
-                ))}
-                <TableHead>
-                  <span className="sr-only">{t("hosted.feeds.actions")}</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.items.map((record) => (
-                <TableRow key={record.id}>
-                  <TableCell className="font-mono text-xs">
-                    {record.id}
-                  </TableCell>
-                  {fields.map((field) => (
-                    <TableCell key={field.key}>
-                      <span className="flex items-center gap-1">
-                        {cellText(record, field)}
-                        {hasOverride(record, field.key) && (
-                          <Badge variant="outline">
-                            {t("hosted.feeds.overridden")}
-                          </Badge>
-                        )}
-                      </span>
-                    </TableCell>
-                  ))}
-                  <TableCell>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      aria-label={t("hosted.feeds.openRecord", {
-                        id: record.id,
-                      })}
-                      onClick={() => setOpen(record)}
-                    >
-                      {t("hosted.feeds.view")}
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        <FeedRecordsTable
+          records={data.items}
+          fields={fields}
+          onOpen={setOpen}
+        />
       )}
       {data && data.total > feedRecordsPageSize && (
         <Pagination
@@ -153,5 +96,89 @@ export function HostedFeedRecordsPage({ pluginId }: HostedFeedsProps) {
         />
       )}
     </PluginPage>
+  );
+}
+
+function FeedRecordsSummary({ data }: { data: PluginFeedRecords }) {
+  const { t } = useTranslation("plugins");
+  const locale = useFormatLocale();
+  return (
+    <p className="text-sm text-muted-foreground">
+      {[
+        t("hosted.feeds.revision", { revision: data.dataset.revision }),
+        data.dataset.publishedAt
+          ? t("hosted.feeds.publishedAt", {
+              date: new Date(data.dataset.publishedAt).toLocaleString(locale),
+            })
+          : t("hosted.feeds.neverPublished"),
+        t("hosted.feeds.records", { count: data.total }),
+      ].join(" · ")}
+    </p>
+  );
+}
+
+function FeedRecordsTable({
+  records,
+  fields,
+  onOpen,
+}: {
+  records: PluginFeedRecord[];
+  fields: PluginFeedField[];
+  onOpen: (record: PluginFeedRecord) => void;
+}) {
+  const { t } = useTranslation("plugins");
+  if (records.length === 0) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        {t("hosted.feeds.noRecords")}
+      </p>
+    );
+  }
+  return (
+    <div className="overflow-x-auto">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t("hosted.feeds.recordId")}</TableHead>
+            {fields.map((field) => (
+              <TableHead key={field.key}>{field.label}</TableHead>
+            ))}
+            <TableHead>
+              <span className="sr-only">{t("hosted.feeds.actions")}</span>
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {records.map((record) => (
+            <TableRow key={record.id}>
+              <TableCell className="font-mono text-xs">{record.id}</TableCell>
+              {fields.map((field) => (
+                <TableCell key={field.key}>
+                  <span className="flex items-center gap-1">
+                    {cellText(record, field)}
+                    {hasOverride(record, field.key) && (
+                      <Badge variant="outline">
+                        {t("hosted.feeds.overridden")}
+                      </Badge>
+                    )}
+                  </span>
+                </TableCell>
+              ))}
+              <TableCell>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  aria-label={t("hosted.feeds.openRecord", { id: record.id })}
+                  onClick={() => onOpen(record)}
+                >
+                  {t("hosted.feeds.view")}
+                </Button>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
   );
 }

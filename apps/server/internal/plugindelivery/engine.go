@@ -174,9 +174,10 @@ func (e *Engine) claim(ctx context.Context, pluginID string, target Target, now 
 			pluginID, now, target.DefinitionVersion(), installedAt); err != nil {
 			return err
 		}
-		// An item whose last allowed attempt ended without a result parks.
+		// An item whose last allowed attempt ended without a result parks. So
+		// does a moved item that kept its attempts but has no claim.
 		parked, err := tx.Exec(ctx, `UPDATE plugin_deliveries SET state='parked', parked_at=$2, claim_token=NULL, claimed_until=NULL, last_error=$4
-			WHERE plugin_id=$1 AND state='pending' AND claimed_until<=$2 AND attempts>=$3`, pluginID, now, MaxAttempts, FailureLeaseExpired)
+			WHERE plugin_id=$1 AND state='pending' AND (claimed_until IS NULL OR claimed_until<=$2) AND attempts>=$3`, pluginID, now, MaxAttempts, FailureLeaseExpired)
 		if err != nil {
 			return err
 		}
