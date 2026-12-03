@@ -19,6 +19,10 @@ main:has(.news-page-heading) > .content-panel + .content-panel {
   padding-block-start: 0.75rem;
 }
 
+main:has(.news-article-heading) > .content-panel + .content-panel {
+  padding-block-start: clamp(1.25rem, 3vw, 1.75rem);
+}
+
 .news-page-heading {
   max-width: var(--news-index-width);
   margin-inline: auto;
@@ -185,6 +189,7 @@ main:has(.news-page-heading) > .content-panel + .content-panel {
 }
 
 .news-article {
+  --news-section-gap: clamp(3rem, 5vw, 4rem);
   color: var(--tc-site-ink);
   font-size: 1.125rem;
   overflow-wrap: anywhere;
@@ -205,11 +210,37 @@ main:has(.news-page-heading) > .content-panel + .content-panel {
 }
 
 .news-article-intro {
-  margin-bottom: 2.5rem;
+  margin-bottom: var(--news-section-gap);
+}
+
+.news-article-intro .news-metadata {
+  margin-block-start: 1.5rem;
 }
 
 .news-article-cover {
-  margin: 0 auto 2.5rem;
+  margin: 0 auto var(--news-section-gap);
+}
+
+/* Give long-form articles more room between blocks and especially sections,
+ * without changing Starlight's typography or the internals of MDX components. */
+.news-story > * + * {
+  margin-block-start: 1.5rem;
+}
+
+.news-story > * + :is(h2, .sl-heading-wrapper.level-h2) {
+  margin-block-start: var(--news-section-gap);
+}
+
+.news-story > * + :is(h3, h4, h5, h6, .sl-heading-wrapper:not(.level-h2)) {
+  margin-block-start: clamp(2.5rem, 4vw, 3rem);
+}
+
+.news-story > :is(h2, h3, h4, h5, h6, .sl-heading-wrapper) + * {
+  margin-block-start: 1.25rem;
+}
+
+.news-story > :is(ul, ol) li + li:not(:where(.not-content *)) {
+  margin-block-start: 0.5rem;
 }
 
 /* Text stays at a comfortable measure; standalone visuals can use the
@@ -230,8 +261,8 @@ main:has(.news-page-heading) > .content-panel + .content-panel {
 
 .news-contents {
   border-block: 1px solid var(--tc-site-border);
-  padding-block: 1rem;
-  margin-bottom: 2.5rem;
+  padding-block: 1.5rem;
+  margin-bottom: var(--news-section-gap);
   font-size: var(--sl-text-base);
 }
 
@@ -241,7 +272,7 @@ main:has(.news-page-heading) > .content-panel + .content-panel {
 
 .news-article-end {
   border-top: 1px solid var(--tc-site-border);
-  margin-top: 3rem;
+  margin-top: var(--news-section-gap);
   padding-block-start: 1.25rem;
   display: flex;
   flex-wrap: wrap;
