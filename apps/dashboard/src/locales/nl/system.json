@@ -1051,7 +1051,8 @@
       "TILECAST_MOSAIC_DISABLED": "Gebruiksrapportage uitgeschakeld",
       "TILECAST_DATABASE_URL": "Database verbinding",
       "TILECAST_PRESENTATION_NETWORK_KEY": "Presentation Network-sleutel",
-      "TILECAST_SUPERVISOR_TOKEN": "Supervisor-referentie"
+      "TILECAST_SUPERVISOR_TOKEN": "Supervisor-referentie",
+      "TILECAST_SECRETS_KEY_FILE": "Sleutelbestand voor pluginsecrets"
     }
   },
   "email": {

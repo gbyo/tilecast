@@ -577,7 +577,9 @@ const instanceKind = z.strictObject({
       default: z.int().min(-1000000).max(1000000),
     })
     .optional()
-    .describe("Gives each instance a priority. The host projects the strongest first."),
+    .describe(
+      "Gives each instance a priority. The host projects the strongest first.",
+    ),
   fields: pluginFields,
 });
 
@@ -649,7 +651,9 @@ const v3Members = {
       route: z
         .string()
         .regex(/^\/[a-z0-9][a-z0-9/-]{0,119}$/)
-        .describe("The Studio route that manages the plugin and holds its generated pages."),
+        .describe(
+          "The Studio route that manages the plugin and holds its generated pages.",
+        ),
       entrypoint: z
         .literal(conventionalEntrypoints.studio)
         .optional()
@@ -657,7 +661,9 @@ const v3Members = {
           "Optional Studio module. Omit it when the host's generated pages are all the plugin needs.",
         ),
       additionalRoutes: z
-        .array(z.string().regex(/^\/[a-z0-9][a-z0-9/-]{0,119}$/, "must be /path"))
+        .array(
+          z.string().regex(/^\/[a-z0-9][a-z0-9/-]{0,119}$/, "must be /path"),
+        )
         .optional(),
     })
     .optional(),
@@ -751,7 +757,10 @@ export function pluginFieldProblems(
         problems.push(
           `${where} field "${field.key}" is personal and required; a personal value must be removable when its retention ends`,
         );
-      if (field.control === "data_source" || field.control === "data_source_field")
+      if (
+        field.control === "data_source" ||
+        field.control === "data_source_field"
+      )
         problems.push(
           `${where} field "${field.key}" uses a Data Source control, which plugin settings do not support yet`,
         );
@@ -786,7 +795,8 @@ export function manifestV3Problems(
     if (
       !bundledServerServices.some(
         (service) =>
-          service.id === reference.name && service.version === reference.version,
+          service.id === reference.name &&
+          service.version === reference.version,
       )
     )
       problems.push(
@@ -807,14 +817,22 @@ export function manifestV3Problems(
   const paths = new Set<string>();
   const operations = new Set<string>();
   for (const kind of manifest.instances ?? []) {
-    if (kinds.has(kind.kind)) problems.push(`instance kind "${kind.kind}" is declared twice`);
+    if (kinds.has(kind.kind))
+      problems.push(`instance kind "${kind.kind}" is declared twice`);
     kinds.add(kind.kind);
     if (reservedKindPaths.includes(kind.path))
-      problems.push(`instance kind "${kind.kind}" has a reserved path "${kind.path}"`);
-    if (paths.has(kind.path)) problems.push(`instance path "${kind.path}" is declared twice`);
+      problems.push(
+        `instance kind "${kind.kind}" has a reserved path "${kind.path}"`,
+      );
+    if (paths.has(kind.path))
+      problems.push(`instance path "${kind.path}" is declared twice`);
     paths.add(kind.path);
     const { singular, plural } = kind.operations;
-    if (singular === plural || operations.has(singular) || operations.has(plural))
+    if (
+      singular === plural ||
+      operations.has(singular) ||
+      operations.has(plural)
+    )
       problems.push(`instance kind "${kind.kind}" repeats an operation name`);
     operations.add(singular);
     operations.add(plural);
@@ -825,9 +843,12 @@ export function manifestV3Problems(
     const priority = kind.priority;
     if (
       priority &&
-      (priority.minimum > priority.default || priority.default > priority.maximum)
+      (priority.minimum > priority.default ||
+        priority.default > priority.maximum)
     )
-      problems.push(`instance kind "${kind.kind}" has an invalid priority range`);
+      problems.push(
+        `instance kind "${kind.kind}" has an invalid priority range`,
+      );
     const fields = (kind.fields ?? []) as ConfigField[];
     problems.push(...pluginFieldProblems(`instances.${kind.kind}`, fields));
     for (const field of fields)
@@ -865,7 +886,9 @@ export function manifestV3Problems(
         "instances need api.basePaths: the host mounts their routes below the first base path",
       );
     if (!manifest.studio)
-      problems.push("instances need a studio route: the host mounts their pages there");
+      problems.push(
+        "instances need a studio route: the host mounts their pages there",
+      );
   }
   if (
     manifest.studio &&

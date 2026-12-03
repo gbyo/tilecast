@@ -64,6 +64,11 @@ defaultValue(
   "TILECAST_BACKUP_ROOT",
   path.join(localData, "backups"),
 );
+defaultValue(
+  serverEnvironment,
+  "TILECAST_SECRETS_KEY_FILE",
+  path.join(localData, "secrets", "kek.json"),
+);
 defaultValue(serverEnvironment, "TILECAST_FFMPEG_PATH", "ffmpeg");
 defaultValue(serverEnvironment, "TILECAST_FFPROBE_PATH", "ffprobe");
 
