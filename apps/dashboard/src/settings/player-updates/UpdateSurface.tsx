@@ -1,3 +1,11 @@
+import {
+  WorkflowDialog,
+  WorkflowContent,
+  WorkflowDescription,
+  WorkflowFooter,
+  WorkflowHeader,
+  WorkflowTitle,
+} from "@/native-presentation/WorkflowDialog";
 import type { ReactNode } from "react";
 import { usePhoneLayout } from "../../hooks/use-phone-layout";
 import {
@@ -33,6 +41,8 @@ export function UpdateSurface({
   children,
   footer,
   presentation = "sheet",
+  embeddedTitle,
+  busy = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -41,6 +51,8 @@ export function UpdateSurface({
   children: ReactNode;
   footer?: ReactNode;
   presentation?: "sheet" | "dialog";
+  embeddedTitle?: string;
+  busy?: boolean;
 }) {
   const phone = usePhoneLayout();
   const body = (
@@ -48,6 +60,27 @@ export function UpdateSurface({
       {children}
     </div>
   );
+
+  if (embeddedTitle !== undefined) {
+    return (
+      <WorkflowDialog
+        embedded
+        open={open}
+        title={embeddedTitle}
+        busy={busy}
+        onOpenChange={onOpenChange}
+      >
+        <WorkflowContent>
+          <WorkflowHeader>
+            <WorkflowTitle>{title}</WorkflowTitle>
+            <WorkflowDescription>{description}</WorkflowDescription>
+          </WorkflowHeader>
+          <div className="grid flex-1 content-start gap-5">{children}</div>
+          {footer && <WorkflowFooter>{footer}</WorkflowFooter>}
+        </WorkflowContent>
+      </WorkflowDialog>
+    );
+  }
 
   if (phone) {
     return (

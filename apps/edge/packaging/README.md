@@ -98,7 +98,7 @@ The migration follows the binding sequence. It stops at the first failure:
 | 3    | Self-test: read the DRM outputs as `tilecast`, and run the real daemon and renderer on the built-in fixture until each item is proven.     | refused     |
 | 4    | Check the legacy player's cached presentation against the installed capability profile, offline.                                           | refused     |
 | 5    | Hold the migration lock. Hold Edge's commands (probation). Enable the boot recovery.                                                       | rolled back |
-| 6    | Disable and stop the legacy unit, the display manager and the console on tty1. Confirm that no legacy process runs.                        | rolled back |
+| 6    | Disable and stop the legacy unit, display manager and tty1 console; mask the DRM display manager. Confirm that no legacy process runs.     | rolled back |
 | 7    | Leave the legacy AppImage, data and unit files where they are. Record their digests.                                                       |             |
 | 8    | Copy the legacy state for the `tilecast` account and run `tilecastd import-legacy --refresh`. Remove the copy.                             | rolled back |
 | 9    | Enable and start Edge.                                                                                                                     | rolled back |
@@ -106,6 +106,12 @@ The migration follows the binding sequence. It stops at the first failure:
 | 11   | Accept: release Edge's commands, disable the boot recovery.                                                                                |             |
 
 "Refused" means nothing was changed. "Rolled back" means: Edge is disabled and confirmed stopped, then the display session and the legacy unit are restored exactly as they were, and the legacy files are compared with their digests. The attempt's record, with the reason, is in `tilecast-edge-migrate status`.
+
+On DRM hosts the mask applies to the actual display-manager unit, such as
+`lightdm.service`, not its generic alias. Package configuration can restore
+the alias after a disable. The migrator verifies the mask and inactive state
+during settlement, and rolls back if the display manager returns. Rollback
+removes the migration's mask and restores the original display session.
 
 A refusal or rollback names the layer that failed, and keeps at most 320 characters of what the machine said. Examples: `drm_probe_failed: exit status 127: error while loading shared libraries: ...` (the probe could not start), `self_test_failed: renderer_exited: signal 5: ...` (the renderer ended while the self-test host waited; the migrator stops at once, not after 120 s) and `self_test_failed: fixture_import_failed: ...`. The full list is in [`docs/records/edge/0.2.1-sandbox-review.md`](../../../docs/records/edge/0.2.1-sandbox-review.md) §6. The probe, the self-test host and the self-test renderer write standard error to `.err` files in `/run/tilecast-edge-migrate`, not to the journal. After acceptance, the stopped Electron player unit shows `disabled` and `inactive` (its `failed` state is cleared).
 
@@ -173,10 +179,17 @@ A candidate that migrated the state database to a schema the previous release ca
 
 ## Output
 
-The migrator uses the DRM backend: the renderer owns the display on tty1 without a desktop session. A machine that must keep its desktop compositor cannot migrate with this release.
+The migrator defaults to DRM: the renderer owns the display on tty1 without a desktop session. The experimental Wayland mode is an explicit local choice, only with a signed release containing the full desktop profile:
+
+```sh
+sudo /opt/tilecast-edge/current/bin/tilecast-edge-migrate clean-install --desktop SIGNAGE
+sudo /opt/tilecast-edge/current/bin/tilecast-edge-migrate migrate --kiosk KIOSK --desktop SIGNAGE
+```
+
+These are alternatives, not sequential steps. The existing graphical session must be active and unlocked. Specify `--seat` for a non-default seat. For migration, the Legacy account must already have lingering enabled. A refusal leaves Legacy running; rollback first stops the handoff listener and restores the original Legacy unit state without removing the desktop. Retry using the installed migrator with the same explicit profile. The root-owned autostart link is gated by the selected UID and playback listener enablement; the renderer is socket-activated, not enabled directly. See the [desktop design and qualification gates](../../../docs/tilecast-edge-desktop.md).
 
 ## Removing Edge
 
-1. `systemctl disable --now tilecast-edge.service tilecast-renderer.service`.
+1. If the desktop profile is selected, first disable and stop `tilecast-renderer.socket`, then stop the connector in the selected user manager. Remove the installer-owned connector link and UID drop-in after stopping the services. For either profile, disable and stop the Edge daemon, web renderer, and update socket; stop the renderer (disable it only on direct-display installs).
 2. Delete `/var/lib/tilecast-edge`, `/var/lib/tilecast-edge-migrate`, `/var/lib/tilecast-edge-update` and `/opt/tilecast-edge`, and the unit files listed above. Disable `tilecast-edge-update.socket` first.
 3. Revoke or delete the screen in Studio if the machine will not play again.

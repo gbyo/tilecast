@@ -115,6 +115,10 @@ milestone ledger:
   software implements and which paths still need hardware-class evidence.
 - [Edge adoption plan](tilecast-edge-adoption.md) defines the installation,
   migration, and desktop deployment work and its trust boundaries.
+- [Desktop session profile](tilecast-edge-desktop.md) and its
+  [release gates](tilecast-edge-desktop-release-checklist.md) describe the
+  experimental Wayland installation, migration, and rollback path. Keep
+  direct display as the recommended profile until desktop qualification passes.
 - [Edge engineering records](records/edge/) preserve dated implementation
   reviews, spikes, and field evidence.
 
@@ -136,6 +140,11 @@ Use the ranked actions and blockers in
 [tilecast-edge-readiness.md](tilecast-edge-readiness.md) and
 [tilecast-edge-readiness-checklist.md](tilecast-edge-readiness-checklist.md).
 Do not recreate the old milestone sequence in new PR descriptions.
+
+- **Desktop:** The opt-in Wayland profile has install, migration, signed
+  update, and rollback software paths. Physical compositor and stock release
+  acceptance remain open. Retain Legacy for X11 and unqualified desktops.
+  See the [desktop release gates](tilecast-edge-desktop-release-checklist.md).
 
 - **AirPlay:** Single-screen Edge AirPlay is implemented as an opt-in Beta. It has automated qualification (the Rust suite, relay test, headless `airplay` scenario, and systemd end-to-end and sandbox checks), while physical iPhone/iPad/Mac qualification remains pending. The per-screen Studio switch is off by default (`beta_disabled`); when enabled and dependencies are healthy, Edge reports `airplaySupported` and accepts single-screen sessions. Group AirPlay is unsupported. See [`tilecast-edge-airplay.md`](tilecast-edge-airplay.md) §12.
 
@@ -164,6 +173,17 @@ make docs-check
 Run the narrower release, migration, update, renderer, hardware, and soak jobs
 selected by the files changed. A current passing CI run is software evidence,
 not a substitute for the physical qualification procedure.
+
+- `apps/edge/renderer-wpe/ci/run-conformance.sh`: WPE Runtime fixtures.
+- `apps/edge/ci/run-e2e-server.sh`: real Server and WPE playback.
+- `apps/edge/ci/run-activity-parity.sh --edge-only`: real Server proof of play
+  through normal playback, takeover, and outages. Electron comparison is
+  historical and optional.
+- `apps/edge/ci/run-migrate-e2e.sh`: signed install, migration, update,
+  settlement and rollback under systemd.
+- `apps/edge/ci/run-wayland-preflight-e2e.sh`: desktop preflight checks.
+  The desktop release checklist also records the migration and update tests
+  and the remaining physical compositor checks.
 
 ### Automated playback evidence
 

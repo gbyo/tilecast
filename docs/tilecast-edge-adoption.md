@@ -2,11 +2,19 @@
 
 ## Baseline
 
-The [Edge architecture](tilecast-edge.md) and [current implementation record](tilecast-edge-next.md) define the process boundaries. Edge uses the shared native Player Core and Player Runtime. Linux owns systemd, DRM and Wayland integration, legacy state import, and release activation. Both Edge deployment profiles will use the same `edge` release family, credential, SQLite state, verified content store, and update protocol.
+The [Edge architecture](tilecast-edge.md) and [current implementation record](tilecast-edge-next.md) define the process boundaries. Edge uses the shared native Player Core and Player Runtime. Linux owns systemd, DRM and Wayland integration, legacy state import, and release activation. Both Edge deployment profiles use the same `edge` release family, credential, SQLite state, verified content store, and update protocol.
 
 [PR #2060](https://github.com/gbyo/tilecast/pull/2060) records sustained school production use and recommends Edge for compatible dedicated signage. The field record covers Debian 13, Intel i915 DRM/KMS, and HDMI. Packaging for `x86_64` and `aarch64` does not qualify every device on either architecture. The [qualification procedure](tilecast-edge-qualification.md) records the remaining hardware acceptance work. Existing AppImage installations stay supported for desktop sessions and capabilities that Edge cannot provide.
 
-## Review order
+## Implementation decisions and remaining gates
+
+The verified installer, Studio guidance, fleet filters, and opt-in desktop
+installation and migration paths are implemented. See the
+[desktop release gates](tilecast-edge-desktop-release-checklist.md) and
+[readiness checklist](tilecast-edge-readiness-checklist.md) for the evidence
+still required before broader support or Legacy retirement. The review
+sequence below records the implementation requirements; it is not a list of
+unimplemented features.
 
 1. **Serve verified installation releases.** Extend the existing Server release cache and Linux provisioning routes. Select the newest cached, verified Stable Edge release for the requested architecture, including manually uploaded releases. Return one release ID, then use that ID for the envelope, signature, and archive. Each read must still require a cached, verified Stable `edge` row. If an administrator purges that release, return an error and restart selection at the start of a new installation. Keep the AppImage bootstrap and provisioning routes intact. Reuse the install rate limit and the existing administrator capability for cache writes.
 2. **Add the direct-display bootstrap.** Use the existing Debian runtime dependency list, with preliminary checks for host tools, systemd, kernel, DRM, storage, sandbox prerequisites, and Server reachability. Ask before installing named dependencies or taking the display. Require explicit takeover permission in unattended mode and a separate `--migrate` choice. Inspect only bounded local account and unit metadata. Refuse ambiguous discovery until the operator selects the kiosk account. In check mode, report that the signed self-test, cached presentation check, and settlement run separately.

@@ -5,7 +5,8 @@
       "content": "কনটেন্ট ও প্লেব্যাক",
       "players": "প্লেয়ার পরিচালনা",
       "operations": "পরিচালনা",
-      "tools": "সিস্টেম সরঞ্জাম"
+      "tools": "সিস্টেম সরঞ্জাম",
+      "system": "সিস্টেম"
     },
     "items": {
       "general": "সাধারণ",
@@ -27,14 +28,20 @@
       "retention": "ডেটা সংরক্ষণকাল",
       "backups": "ব্যাকআপ ও পুনরুদ্ধার",
       "notifications": "বিজ্ঞপ্তি",
-      "system": "সিস্টেম",
+      "system": "সারসংক্ষেপ",
       "content-review": "কনটেন্ট পর্যালোচনা",
       "snapshots": "স্ন্যাপশটের ইতিহাস",
       "integrations": "ইন্টিগ্রেশন টোকেন",
       "import-export": "ইমপোর্ট ও এক্সপোর্ট",
       "dependency-graph": "নির্ভরতা এক্সপ্লোরার",
       "preferences": "পছন্দ",
-      "roles": "ভূমিকা"
+      "roles": "ভূমিকা",
+      "system-network": "নেটওয়ার্ড",
+      "system-updates": "আপডেট",
+      "system-storage": "স্টোরেজ",
+      "system-performance": "পারফরম্যান্স",
+      "system-email": "ইমেইল",
+      "system-diagnostics": "গবেষণা ও রেকর্ডিং"
     },
     "sections": {
       "general": {
@@ -115,7 +122,7 @@
       },
       "system": {
         "title": "সিস্টেম",
-        "description": "নিরাপদ ডায়াগনস্টিক ও সচেতন রক্ষণাবেক্ষণের কাজ।"
+        "description": "এই ইনস্টলেশনের অবস্থা, সংস্করণ ও রক্ষণাবেক্ষণ।"
       },
       "content-review": {
         "title": "কনটেন্ট পর্যালোচনা",
@@ -144,6 +151,30 @@
       "roles": {
         "title": "ভূমিকা",
         "description": "কে কী করতে পারবেন নির্ধারণ করুন। অন্তর্নির্মিত ভূমিকা ব্যবহার করুন বা নিজস্ব ভূমিকা তৈরি করে ব্যবহারকারী পাতায় বরাদ্দ করুন।"
+      },
+      "system-network": {
+        "title": "নেটওয়ার্ড",
+        "description": "ব্রাউজার ও স্ক্রিন যেভাবে এই ইনস্টলেশনে সংযোগ করে।"
+      },
+      "system-updates": {
+        "title": "আপডেট",
+        "description": "ইনস্টল করা Tilecast রিলিজ ও তার যাচাই।"
+      },
+      "system-storage": {
+        "title": "স্টোরেজ",
+        "description": "খালি জায়গা ও স্টোরেজের ব্যবহার।"
+      },
+      "system-performance": {
+        "title": "পারফরম্যান্স",
+        "description": "Tilecast ও হোস্টের রিসোর্স ব্যবহার।"
+      },
+      "system-email": {
+        "title": "ইমেইল",
+        "description": "বিজ্ঞপ্তি পাঠানোর মেল সার্ভার।"
+      },
+      "system-diagnostics": {
+        "title": "গবেষণা ও রেকর্ডিং",
+        "description": "সমস্যা, মেরামত, লগ ও রক্ষণাবেক্ষণের ইতিহাস।"
       }
     }
   },
@@ -603,7 +634,8 @@
       "categoriesHint": "সব বিভাগ পেতে কিছু নির্বাচন করবেন না।",
       "adding": "যোগ হচ্ছে…",
       "add": "ওয়েবহুক যোগ করুন"
-    }
+    },
+    "smtpSetupManaged": "<link>সিস্টেম → ইমেল</link>-এ মেল সার্ভার সেট আপ করুন।"
   },
   "networks": {
     "saved": "প্রেজেন্টেশন নেটওয়ার্ক সংরক্ষিত হয়েছে।",
@@ -1933,7 +1965,8 @@
       "manual": "ম্যানুয়াল",
       "scheduled": "নির্ধারিত",
       "preRestore": "পুনরুদ্ধারের আগে",
-      "imported": "ইমপোর্ট করা"
+      "imported": "ইমপোর্ট করা",
+      "preUpdate": "আপডেটের আগে"
     },
     "verification": {
       "unverified": "যাচাই করা হয়নি",

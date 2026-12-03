@@ -456,6 +456,12 @@ export const subsectionOrder: Record<
   "player-updates": [],
   "presentation-networks": [],
   system: [],
+  "system-network": [],
+  "system-updates": [],
+  "system-storage": [],
+  "system-performance": [],
+  "system-email": [],
+  "system-diagnostics": [],
   "import-export": [],
   "dependency-graph": [],
 };

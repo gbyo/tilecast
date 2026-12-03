@@ -33,6 +33,9 @@ TimeoutStopSec=10s
 # Own the VT so DRM master is available without a desktop session.
 TTYPath=/dev/tty1
 StandardInput=tty-force
+# Keep startup errors visible over SSH even when stdin owns the VT.
+StandardOutput=journal
+StandardError=journal
 TTYReset=yes
 TTYVHangup=yes
 

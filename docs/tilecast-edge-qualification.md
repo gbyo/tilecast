@@ -46,6 +46,16 @@ backlog, not a blanket preview designation for Edge. See the
 [readiness checklist](tilecast-edge-readiness-checklist.md) for the
 default-install and Legacy retirement policies.
 
+## Desktop Wayland qualification — pending
+
+The experimental profile does not change the production decision above.
+The test-signed daemon evidence for presentation, lock and unlock is
+software evidence only. The desktop installation/migration path must
+pass the systemd CI lane and the separate [desktop release checklist](tilecast-edge-desktop-release-checklist.md),
+including physical compositor and stock signed-artifact verification,
+before any supported desktop configuration is announced. Continue
+recommending dedicated Edge or Legacy for unqualified desktops.
+
 ## Qualification procedure
 
 Reference hardware (minimum set):

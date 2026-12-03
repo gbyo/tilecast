@@ -32,6 +32,9 @@ function normalize(release) {
     edgeArm64: `tilecast-edge-${v}-aarch64.tar.zst`,
     windowsX64: `tilecast-windows-${v}-x86_64.msix`,
     windowsArm64: `tilecast-windows-${v}-aarch64.msix`,
+    managedInstaller: "tilecast-managed-install.sh",
+    managedAmd64: `tilecast-supervisor_${v}_amd64.deb`,
+    managedArm64: `tilecast-supervisor_${v}_arm64.deb`,
     checksums: "SHA256SUMS",
   };
   const assets = {};
@@ -63,7 +66,7 @@ function normalize(release) {
   };
 }
 
-export function selectDownloads(releases) {
+export function selectDownloads(releases, managedLaunchVersion = null) {
   const published = releases
     .filter(
       (release) =>
@@ -82,5 +85,13 @@ export function selectDownloads(releases) {
   const beta = published.find(
     (release) => release.prerelease && compare(release, stable) > 0,
   );
-  return { stable: normalize(stable), beta: beta ? normalize(beta) : null };
+  const managed = published.find(
+    (release) =>
+      !release.prerelease && release.tag_name === `v${managedLaunchVersion}`,
+  );
+  return {
+    stable: normalize(stable),
+    beta: beta ? normalize(beta) : null,
+    managed: managed ? normalize(managed) : null,
+  };
 }

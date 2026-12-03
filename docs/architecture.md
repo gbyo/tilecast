@@ -7,14 +7,17 @@ Tilecast is a self-hosted modular monolith with one organization per installatio
 ```text
 apps/server/                 Go/Chi Server, PostgreSQL, authentication, API, embedded Studio/Browser assets
 apps/cli/                    Go remote-management CLI
+apps/supervisor/             Tilecast Managed host Supervisor and tilecast-admin (Go, Compose SDK, bbolt, systemd)
 apps/dashboard/              React/TypeScript Tilecast Studio and plugin host
 apps/docs/                   public Astro/Starlight documentation site
 apps/ios/                    SwiftUI iOS/iPadOS Studio host and native bridge
 apps/player-android/         Android TV/Google TV/Fire TV Compose host + native Player Core adapter
 apps/player-web/             experimental Browser Player
+apps/browser-companion/      optional Chromium Browser Player capability extension
 apps/player-windows/         Windows native Player host (Rust + WebView2)
 apps/player-macos/           macOS native Player host in development (Rust + objc2)
 apps/setup-relay/            phone setup relay (Cloudflare Worker, own lockfile)
+apps/mosaic/                 optional usage and reliability reporting collector (Cloudflare Worker)
 apps/edge/                   Linux Edge host (Rust, WPE, systemd, hardware integration)
 apps/player-linux/           legacy Linux Electron Player and helper; maintain compatibility/migration
 crates/player-{types,state,cas,client,core}/  shared native Player crates
@@ -29,12 +32,21 @@ plugins/                     bundled first-party plugin modules
 widgets/                     widget modules and fixtures
 data-sources/                data-source modules
 marketplace/                 curated external package catalog
-deploy/                      Docker and deployment integration
+deploy/                      Container and Managed deployment tools and integration
 docs/                        engineering contracts and architecture decisions
 scripts/                     generation, checks, and development tools
 ```
 
 Use the actual directory and its owning documentation as the source of truth. This map is a navigation aid, not a complete ownership matrix.
+
+## Deployment ownership
+
+Tilecast Container runs the Server with an operator-owned container configuration.
+Tilecast Managed adds the separate Linux host Supervisor. The Supervisor owns
+deployment lifecycle and host maintenance through its restricted management API.
+It does not replace the Server as the authority for application data. Managed
+is in development until its release gates pass. See [Managed](tilecast-managed.md),
+[release trust](tilecast-managed-release-trust.md), and [deployment](deployment.md).
 
 ## Boundaries
 
@@ -92,7 +104,7 @@ Studio text is localized in the browser with react-i18next. English is bundled a
 
 ## Player enrollment and playback
 
-The accepted native Player extraction contract is
+The shared native Player contract is
 [`player-core.md`](player-core.md). It separates shared native behavior from
 host integration. Presentation decisions and execution remain with
 Presentation Model and Player Runtime. Generic native values are implemented in

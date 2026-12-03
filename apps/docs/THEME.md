@@ -18,6 +18,8 @@ framework.
 - Keep Geist typography, the existing wordmark, and real product captures.
 - Use Starlight's native heading sizes, tracking, line heights, and spacing
   rather than compressing the type for Studio-like density.
+- Keep documentation callouts in Starlight's native square-cornered style,
+  including its leading border.
 
 The `--tc-site-*` variables are website-only. Do not modify shared Studio
 tokens to change a public-page color. Keep new custom components compatible

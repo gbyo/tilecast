@@ -31,6 +31,6 @@ contract linked alongside each record.
 - [CI timing record](https://github.com/gbyo/tilecast/blob/e3fa0a39ef5e8449a66d90506bc2543975efbeb7/docs/ci-timings.md): [Testing](../testing.md).
 - [Widgets V2 first-wave plan](https://github.com/gbyo/tilecast/blob/e3fa0a39ef5e8449a66d90506bc2543975efbeb7/docs/widgets-v2-authoring-and-first-wave.md): [Widget authoring](../widget-authoring.md).
 - [Content extension implementation plan](https://github.com/gbyo/tilecast/blob/e3fa0a39ef5e8449a66d90506bc2543975efbeb7/docs/content-extension-model.md): [Extension architecture](../content-extension-model.md).
-- [Full Edge milestone and test ledger](https://github.com/gbyo/tilecast/blob/e3fa0a39ef5e8449a66d90506bc2543975efbeb7/docs/tilecast-edge-next.md): [Current Edge record](../tilecast-edge-next.md).
+- [Full Edge milestone and test ledger](https://github.com/gbyo/tilecast/blob/2415494e044091ab546bd48dc566b0acabde3175/docs/tilecast-edge-next.md): [Current Edge record](../tilecast-edge-next.md).
 - [Native Player Core extraction contract](https://github.com/gbyo/tilecast/blob/e3fa0a39ef5e8449a66d90506bc2543975efbeb7/docs/player-core.md): [Current Player Core contract](../player-core.md).
 - [Widgets V2 original contract](https://github.com/gbyo/tilecast/blob/e3fa0a39ef5e8449a66d90506bc2543975efbeb7/docs/widgets-v2.md): [Current Widgets V2 contract](../widgets-v2.md).

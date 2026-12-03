@@ -1,7 +1,7 @@
 # Tilecast Edge
 
 Tilecast Edge is the Linux player platform that replaces the Electron Linux
-Player. It has four processes:
+Player. Its main processes are:
 
 - `tilecastd` is the unprivileged Linux composition root. It constructs the
   shared Player services and connects credentials, renderer hosting, machine
@@ -22,6 +22,11 @@ Player. It has four processes:
   capabilities are reported. See
   [`docs/tilecast-edge.md`](../../docs/tilecast-edge.md) §4.4 and
   [`session-bridge/`](session-bridge/).
+- `tilecast-wayland-connector` is the separate user-session component for
+  the experimental Wayland desktop profile. It hands off the selected
+  compositor connection without access to the daemon credential socket.
+  See [desktop profile](../../docs/tilecast-edge-desktop.md) and
+  [release gates](../../docs/tilecast-edge-desktop-release-checklist.md).
 
 Two root programs install and change releases. Neither is a long-running
 service, and neither can read the device credential:

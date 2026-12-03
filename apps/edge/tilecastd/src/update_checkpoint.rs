@@ -309,6 +309,16 @@ pub fn consume_checkpoint(state_dir: &Path) {
     let _ = fs::remove_dir(&paths.dir);
 }
 
+/// Discard only the checkpoint for the activation the helper explicitly refused.
+pub fn discard_unactivated_checkpoint(state_dir: &Path, own_version: &str, candidate_version: &str) {
+    if read_manifest(state_dir).is_ok_and(|manifest| {
+        manifest.created_by_version == own_version && manifest.candidate_version == candidate_version
+    }) && !checkpoint_paths(state_dir).intent.exists()
+    {
+        consume_checkpoint(state_dir);
+    }
+}
+
 /// Deletes a checkpoint written by an older release. The daemon calls this
 /// on a healthy boot so a leftover from a confirmed update never lingers.
 /// A checkpoint for the current schema is kept: an activation may be in

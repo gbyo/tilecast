@@ -646,7 +646,8 @@
       "content": "Content and playback",
       "players": "Player management",
       "operations": "Operations",
-      "tools": "System tools"
+      "tools": "System tools",
+      "system": "System"
     },
     "items": {
       "general": "General",
@@ -668,14 +669,20 @@
       "retention": "Data retention",
       "backups": "Backup and restore",
       "notifications": "Notifications",
-      "system": "System",
+      "system": "Overview",
       "content-review": "Content review",
       "snapshots": "Snapshot history",
       "integrations": "Integration tokens",
       "import-export": "Import and export",
       "dependency-graph": "Dependency Explorer",
       "preferences": "Preferences",
-      "roles": "Roles"
+      "roles": "Roles",
+      "system-network": "Network",
+      "system-updates": "Updates",
+      "system-storage": "Storage",
+      "system-performance": "Performance",
+      "system-email": "Email",
+      "system-diagnostics": "Diagnostics and repairs"
     },
     "sections": {
       "general": {
@@ -756,7 +763,7 @@
       },
       "system": {
         "title": "System",
-        "description": "Safe diagnostics and deliberate maintenance actions."
+        "description": "Health, versions, and maintenance of this installation."
       },
       "content-review": {
         "title": "Content review",
@@ -785,6 +792,30 @@
       "roles": {
         "title": "Roles",
         "description": "Decide what people can do. Use the built-in roles or create your own, then assign them on the Users page."
+      },
+      "system-network": {
+        "title": "Network",
+        "description": "How browsers and screens reach this installation."
+      },
+      "system-updates": {
+        "title": "Updates",
+        "description": "The installed Tilecast release and how it is verified."
+      },
+      "system-storage": {
+        "title": "Storage",
+        "description": "Free space and what uses it."
+      },
+      "system-performance": {
+        "title": "Performance",
+        "description": "Resource use of Tilecast and the host."
+      },
+      "system-email": {
+        "title": "Email",
+        "description": "The mail server that sends notifications."
+      },
+      "system-diagnostics": {
+        "title": "Diagnostics and repairs",
+        "description": "Problems, repairs, logs, and maintenance history."
       }
     }
   },
@@ -1130,7 +1161,8 @@
       "manual": "Manual",
       "scheduled": "Scheduled",
       "preRestore": "Before restore",
-      "imported": "Imported"
+      "imported": "Imported",
+      "preUpdate": "Before update"
     },
     "verification": {
       "unverified": "Not verified",
@@ -1937,7 +1969,8 @@
       "categoriesHint": "Select none to receive every category.",
       "adding": "Adding…",
       "add": "Add webhook"
-    }
+    },
+    "smtpSetupManaged": "Set up the mail server in <link>System → Email</link>."
   },
   "operations": {
     "system": {

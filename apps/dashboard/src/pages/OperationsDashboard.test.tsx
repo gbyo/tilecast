@@ -114,6 +114,12 @@ function mockAll({
     items: deployments,
   });
   vi.spyOn(api, "contentHealth").mockResolvedValue(healthyContent);
+  vi.spyOn(api, "assets").mockResolvedValue({
+    items: [],
+    total: 0,
+    page: 1,
+    pageSize: 1,
+  });
   // Fleet health itself is mocked; this is the summary's sparkline data.
   vi.spyOn(api, "fleetUptime").mockRejectedValue(new Error("not under test"));
   vi.mocked(activity.listIncidents).mockResolvedValue({
@@ -154,6 +160,7 @@ function fleetScreens(online: number, total: number) {
 }
 
 beforeEach(() => {
+  localStorage.clear();
   role = "owner";
 });
 
@@ -330,7 +337,7 @@ describe("Overview recap", () => {
   it("shows no recap for an installation with no screens, but keeps the page title", async () => {
     mockAll({ screens: [] });
     renderPage();
-    await screen.findByText("No screens paired yet");
+    await screen.findByText("Get started with Tilecast");
     expect(screen.queryByTestId("overview-recap")).not.toBeInTheDocument();
     expect(
       screen.getByRole("heading", { level: 1, name: "Overview" }),
@@ -826,10 +833,72 @@ describe("Overview installation states", () => {
     mockAll({ screens: [] });
     renderPage();
     expect(
-      await screen.findByRole("link", { name: "Pair screen" }),
-    ).toHaveAttribute("href", "/screens/pair");
+      await screen.findByRole("link", { name: "Add screen" }),
+    ).toHaveAttribute("href", "/screens/add");
     expect(
       screen.queryByRole("region", { name: "On air now" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("tracks actual progress and persists a dismissal without hiding Add screen", async () => {
+    mockAll({ screens: [] });
+    vi.mocked(activity.getActivityOverview).mockResolvedValue(
+      overview({}, null) as never,
+    );
+    renderPage();
+    expect(
+      await screen.findByText("1 of 4 steps complete"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Open media library" }),
+    ).toHaveAttribute("href", "/assets");
+    fireEvent.click(screen.getByRole("button", { name: "Hide setup guide" }));
+    expect(
+      await screen.findByText("No screens paired yet"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Get started with Tilecast"),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Add screen" })).toHaveAttribute(
+      "href",
+      "/screens/add",
+    );
+  });
+
+  it("resumes a started guide after pairing without mistaking connection for playback", async () => {
+    localStorage.setItem("tilecast.first-run.v1.u1", "started");
+    mockAll({ screens: [screenFixture()] });
+    vi.mocked(activity.getActivityOverview).mockResolvedValue(
+      overview({}, null) as never,
+    );
+    vi.spyOn(api, "assets").mockResolvedValue({
+      items: [],
+      total: 1,
+      page: 1,
+      pageSize: 1,
+    });
+    renderPage();
+    expect(
+      await screen.findByText("3 of 4 steps complete"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Open screen" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Done" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("finishes only on server-confirmed playback", async () => {
+    localStorage.setItem("tilecast.first-run.v1.u1", "started");
+    mockAll({ screens: [screenFixture()] });
+    renderPage();
+    expect(
+      await screen.findByText("4 of 4 steps complete"),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(
+      screen.queryByText("Get started with Tilecast"),
     ).not.toBeInTheDocument();
   });
 
@@ -841,7 +910,7 @@ describe("Overview installation states", () => {
       await screen.findByText(/Ask an Owner or Administrator/),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("link", { name: "Pair screen" }),
+      screen.queryByRole("link", { name: "Add screen" }),
     ).not.toBeInTheDocument();
   });
 
@@ -852,7 +921,9 @@ describe("Overview installation states", () => {
     expect(
       await screen.findByRole("status", { name: "Loading fleet status" }),
     ).toBeInTheDocument();
-    expect(screen.queryByText("No screens paired yet")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Get started with Tilecast"),
+    ).not.toBeInTheDocument();
     // Independent queries are not held up by the slow one.
     expect(await region("Content health")).toBeInTheDocument();
   });
@@ -1055,6 +1126,14 @@ describe("Overview load reveal", () => {
     expect(
       screen.queryByRole("status", { name: "Loading fleet status" }),
     ).not.toBeInTheDocument();
+
+    // Retrying a failed initial load must still reveal guided setup when the
+    // successful response confirms an empty installation.
+    vi.spyOn(api, "screens").mockResolvedValue({ items: [], total: 0 });
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(
+      await screen.findByText("Get started with Tilecast"),
+    ).toBeInTheDocument();
   });
 
   it("reveals the empty installation prompt in the fleet slot", async () => {
@@ -1062,7 +1141,7 @@ describe("Overview load reveal", () => {
     runExitAnimations();
     renderPage();
 
-    const title = await screen.findByText("No screens paired yet");
+    const title = await screen.findByText("Get started with Tilecast");
     expect(title.closest("[data-load-reveal]")).toHaveAttribute(
       "data-load-reveal",
       "standard",

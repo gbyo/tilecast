@@ -342,8 +342,8 @@ Stream-backed video has reduced offline guarantees: offline, its reads fail type
 ### 10.1 Baseline
 
 - WPE WebKit 2.54 or later, through WPEPlatform only. No Cog, libwpe or WPEBackend-fdo in Tilecast code. The private WPE WebKit build links `libwpe-1.0.so.1` itself, so the release carries that library ([`records/edge/0.2.1-sandbox-review.md`](records/edge/0.2.1-sandbox-review.md) §2).
-- Platforms: `drm` on dedicated signage (no compositor), `wayland` on development machines and existing kiosk compositors, `headless` in CI.
-- The [desktop-session design](tilecast-edge-desktop.md) specifies the proposed packaged Wayland profile and its qualification gates.
+- Platforms: `drm` on dedicated signage (no compositor), `wayland` in an explicitly selected desktop session, and `headless` in CI.
+- The [desktop-session profile](tilecast-edge-desktop.md) is implemented but experimental. Its [release gates](tilecast-edge-desktop-release-checklist.md) require stock signed release and physical compositor qualification. Direct display remains the recommended profile.
 - A small C11/GLib host. Native coordination stays in Player Core. Presentation execution stays in Player Runtime.
 
 ### 10.2 Trusted runtime
@@ -400,6 +400,18 @@ Website and YouTube playback need an isolation design (network policy, permissio
 ### 11.2 Recovery ladder
 
 The ladder is the Electron player's, adapted to a separate renderer process: re-activate the prepared presentation, reload the renderer's trusted runtime, ask the renderer to exit so systemd restarts it, then safe mode after repeated exhaustion inside a window. Each rung is spaced; sustained healthy evidence clears the ladder. The daemon never restarts itself for a renderer fault.
+
+A renderer can fail before it connects to the daemon. The DRM renderer
+writes its startup error to the system journal and exits with status 20
+when it cannot open the DRM display (status 4 for other startup failures).
+The daemon reads only the fixed renderer unit's exit properties from systemd,
+with a 500 ms timeout. Reporting is best-effort. While the unit is failed
+or in automatic restart and the renderer has no IPC connection, the daemon
+sends a bounded failure code only when `ExecMainCode` is 1 and
+`ExecMainStatus` is 20 or 4. Signal deaths, other exit statuses, and timed-out
+systemd reads produce no code, even if the unit is failed or restarting. It does not
+read or transmit journal text. A connected renderer clears this current
+observation; playback health still requires meaningful evidence.
 
 ### 11.3 Safe mode
 
@@ -458,7 +470,7 @@ The installer:
 
 1. installs the Edge release and units without enabling them;
 2. runs the local WPE self-test on the actual display backend, and checks the cached legacy manifest for presentations that the installed renderer reports as incompatible;
-3. stops and disables the legacy unit; the legacy AppImage and data stay in place;
+3. stops and disables the legacy unit; the legacy AppImage and data stay in place. On DRM, also stop and disable the display manager and tty1 console, and mask the recorded display manager's canonical service;
 4. runs `tilecastd import-legacy`;
 5. enables `tilecast-edge.service`, `tilecast-web-renderer.service` and `tilecast-renderer.service`;
 6. waits for a connected server link and meaningful playback evidence of the current presentation for a bounded settlement window.
@@ -467,7 +479,18 @@ Only one stack is enabled at a time. The legacy player is a systemd user unit, s
 
 ### 14.4 Rollback and acceptance
 
-Until the migration is accepted, rollback is: stop and disable the Edge units, then re-enable the preserved legacy unit. The legacy files were never changed, and the credential is the same, so the legacy player resumes where it stopped. The installer rolls back automatically when step 2 or step 6 of §14.3 fails.
+Until the migration is accepted, rollback is: stop and disable the Edge units,
+remove the migration's display-manager mask, restore the recorded display
+session, then re-enable the preserved legacy unit. The legacy files were never changed, and the credential is the same, so the legacy player resumes where it stopped. The installer rolls back automatically when step 2 or step 6 of §14.3 fails.
+
+The DRM cutover checks the recorded units after stopping them and throughout
+settlement. A display manager that is still running, enabled, or not
+persistently masked causes rollback. The mask prevents a display manager from starting and taking DRM master
+at a later boot, even if a package recreates the display-manager alias.
+The DRM cutover does not change a pre-existing administrator mask, nor does
+it mask an unrelated unit. Preflight refuses a runtime-only mask on a display
+unit with `display_unit_runtime_masked`. The mask expires at boot and can hide
+persistent boot enablement. Headless installations do not change display units.
 
 Acceptance is a local decision that ends the rollback window. After acceptance a later maintenance release may remove the legacy AppImage and data. A revoked credential is revoked for both stacks; re-pair the screen in Studio in that case.
 

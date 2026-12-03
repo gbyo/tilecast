@@ -96,6 +96,7 @@ pub const MAX_REQUEST_ID_CHARS: usize = 64;
 /// that negotiated it, so an older renderer never sees unknown members.
 pub const RENDERER_FEATURE_WIDGET_FRAMES: &str = "widget-frames-v1";
 pub const RENDERER_FEATURE_PLUGIN_FRAMES: &str = "plugin-frames-v1";
+pub const RENDERER_FEATURE_WAYLAND_OUTPUT: &str = "wayland-output-v1";
 /// `renderer.ready` feature: the renderer relays an AirPlay session's
 /// loopback RTP to `tcpresent://cap/<token>` and the Runtime shows it
 /// (docs/tilecast-edge-airplay.md §5). The daemon sends `sourceId` only to a

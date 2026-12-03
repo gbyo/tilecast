@@ -49,19 +49,39 @@ enum Command {
         /// The legacy player's kiosk login account.
         #[arg(long, value_name = "USER")]
         kiosk: String,
-        #[arg(long, value_enum, default_value = "drm")]
+        #[arg(long, value_enum, default_value = "drm", conflicts_with = "desktop")]
         backend: BackendArg,
+        /// Opt in to the signed Wayland desktop profile (never takes tty1).
+        #[arg(long, value_name = "USER")]
+        desktop: Option<String>,
+        #[arg(long, requires = "desktop", default_value = "seat0")]
+        seat: String,
         /// Settlement deadline (120 to 3600).
         #[arg(long, default_value_t = tilecast_edge_migrate::migrate::DEFAULT_SETTLE_SECONDS)]
         settle_seconds: u64,
     },
     /// Start Edge on a machine that has no legacy player.
     CleanInstall {
-        #[arg(long, value_enum, default_value = "drm")]
+        #[arg(long, value_enum, default_value = "drm", conflicts_with = "desktop")]
         backend: BackendArg,
+        /// Opt in to the signed Wayland desktop profile (never takes tty1).
+        #[arg(long, value_name = "USER")]
+        desktop: Option<String>,
+        #[arg(long, requires = "desktop", default_value = "seat0")]
+        seat: String,
         #[arg(long, default_value_t = tilecast_edge_migrate::migrate::DEFAULT_SETTLE_SECONDS)]
         settle_seconds: u64,
     },
+    /// Prepare the signed Wayland units without enabling the player.
+    PrepareDesktop {
+        /// The local graphical session account, separate from Tilecast's service accounts.
+        #[arg(long, value_name = "USER")]
+        user: String,
+        #[arg(long, default_value = "seat0")]
+        seat: String,
+    },
+    /// Check a prepared Wayland profile without taking over the display.
+    CheckDesktop,
     /// The service entry point: runs the requested attempt.
     Run,
     /// Finish or undo an interrupted attempt (boot, and after the service).
@@ -155,6 +175,23 @@ mod linux_main {
 
     pub async fn run(cli: Cli) -> ExitCode {
         let store = StateStore::new(STATE_DIR);
+        let _provisioning_lock = if matches!(
+            &cli.command,
+            Command::Install { .. }
+                | Command::InstallArchive { .. }
+                | Command::PrepareDesktop { .. }
+                | Command::CheckDesktop
+        ) {
+            match MigrationLock::acquire(Path::new(RUN_DIR)) {
+                Ok(lock) => Some(lock),
+                Err(error) => {
+                    eprintln!("tilecast-edge-migrate: {error}");
+                    return ExitCode::FAILURE;
+                }
+            }
+        } else {
+            None
+        };
         match cli.command {
             Command::Status => match store.load() {
                 Ok(Some(attempt)) => {
@@ -174,18 +211,76 @@ mod linux_main {
             Command::InstallArchive { archive, envelope, signature } => {
                 finish_install(install_archive(&archive, &envelope, &signature, &Layout::system())).await
             }
-            Command::Migrate { kiosk, backend: arg, settle_seconds } => {
-                let request =
-                    Request { kind: Kind::Migration, kiosk_user: Some(kiosk), backend: backend(arg), settle_seconds };
-                start_service(&store, &request).await
+            Command::PrepareDesktop { user, seat } => {
+                let result = async {
+                    if store
+                        .load()?
+                        .is_some_and(|attempt| !attempt.phase.is_terminal() || attempt.phase == Phase::Accepted)
+                    {
+                        anyhow::bail!("an active or accepted Edge attempt already exists");
+                    }
+                    let host = LinuxHost::connect(Layout::system()).await?;
+                    host.prepare_desktop(&user, seat).await.map_err(anyhow::Error::from)
+                }
+                .await;
+                match result {
+                    Ok(()) => {
+                        println!("prepared the signed Wayland profile for {user}");
+                        ExitCode::SUCCESS
+                    }
+                    Err(error) => {
+                        eprintln!("tilecast-edge-migrate: {error}");
+                        ExitCode::FAILURE
+                    }
+                }
             }
-            Command::CleanInstall { backend: arg, settle_seconds } => {
-                let request =
-                    Request { kind: Kind::CleanInstall, kiosk_user: None, backend: backend(arg), settle_seconds };
-                start_service(&store, &request).await
+            Command::CheckDesktop => {
+                let result = async {
+                    let host = LinuxHost::connect(Layout::system()).await?;
+                    host.check_desktop().await
+                }
+                .await;
+                match result {
+                    Ok(report) => {
+                        println!("{report}");
+                        ExitCode::SUCCESS
+                    }
+                    Err(error) => {
+                        eprintln!("tilecast-edge-migrate: {error}");
+                        ExitCode::FAILURE
+                    }
+                }
+            }
+            Command::Migrate { kiosk, backend: arg, desktop, seat, settle_seconds } => {
+                let request = Request {
+                    kind: Kind::Migration,
+                    kiosk_user: Some(kiosk),
+                    backend: if desktop.is_some() { Backend::Wayland } else { backend(arg) },
+                    settle_seconds,
+                };
+                start_service(&store, &request, desktop.as_deref(), seat).await
+            }
+            Command::CleanInstall { backend: arg, desktop, seat, settle_seconds } => {
+                let request = Request {
+                    kind: Kind::CleanInstall,
+                    kiosk_user: None,
+                    backend: if desktop.is_some() { Backend::Wayland } else { backend(arg) },
+                    settle_seconds,
+                };
+                start_service(&store, &request, desktop.as_deref(), seat).await
             }
             Command::Run => {
-                let Ok(_lock) = MigrationLock::acquire(Path::new(RUN_DIR)) else {
+                // The local launcher holds the lock until the start job is
+                // queued. Give it a bounded interval to release the lock.
+                let mut lock = MigrationLock::acquire(Path::new(RUN_DIR));
+                for _ in 0..50 {
+                    if !matches!(&lock, Err(tilecast_edge_migrate::state::StateError::Locked)) {
+                        break;
+                    }
+                    tokio::time::sleep(Duration::from_millis(100)).await;
+                    lock = MigrationLock::acquire(Path::new(RUN_DIR));
+                }
+                let Ok(_lock) = lock else {
                     eprintln!("tilecast-edge-migrate: another migration is running");
                     return ExitCode::FAILURE;
                 };
@@ -314,13 +409,27 @@ mod linux_main {
 
     /// Writes the request, starts the migration service and follows the
     /// attempt until it ends. An SSH disconnect stops only this follower.
-    async fn start_service(store: &StateStore, request: &Request) -> ExitCode {
-        if let Ok(Some(attempt)) = store.load()
-            && !attempt.phase.is_terminal()
-        {
-            eprintln!("tilecast-edge-migrate: an unfinished attempt exists; run `tilecast-edge-migrate recover`");
-            return ExitCode::FAILURE;
-        }
+    async fn start_service(store: &StateStore, request: &Request, desktop: Option<&str>, seat: String) -> ExitCode {
+        // Serialize provisioning and request creation with the service and
+        // other local administrator operations. Release only after queuing the unit; Run waits for this lock.
+        let lock = match MigrationLock::acquire(Path::new(RUN_DIR)) {
+            Ok(lock) => lock,
+            Err(error) => {
+                eprintln!("tilecast-edge-migrate: {error}");
+                return ExitCode::FAILURE;
+            }
+        };
+        let previous = match store.load() {
+            Ok(Some(attempt)) if !attempt.phase.is_terminal() || attempt.phase == Phase::Accepted => {
+                eprintln!("tilecast-edge-migrate: an unfinished or accepted attempt exists; check status");
+                return ExitCode::FAILURE;
+            }
+            Ok(previous) => previous.map(|a| a.attempt_id),
+            Err(error) => {
+                eprintln!("tilecast-edge-migrate: {error}");
+                return ExitCode::FAILURE;
+            }
+        };
         let host = match LinuxHost::connect(Layout::system()).await {
             Ok(host) => host,
             Err(error) => {
@@ -328,7 +437,19 @@ mod linux_main {
                 return ExitCode::FAILURE;
             }
         };
-        let previous = store.load().ok().flatten().map(|a| a.attempt_id);
+        match host.unit(MIGRATE_UNIT).await {
+            Ok(unit) if !unit.active => {}
+            _ => {
+                eprintln!("tilecast-edge-migrate: another migration request is pending");
+                return ExitCode::FAILURE;
+            }
+        }
+        if let Some(user) = desktop
+            && let Err(error) = host.prepare_desktop(user, seat).await
+        {
+            eprintln!("tilecast-edge-migrate: {error}");
+            return ExitCode::FAILURE;
+        }
         if let Err(error) = store
             .ensure()
             .map_err(|e| e.to_string())
@@ -342,6 +463,7 @@ mod linux_main {
             eprintln!("tilecast-edge-migrate: {error}");
             return ExitCode::FAILURE;
         }
+        drop(lock);
         let mut last = None;
         let mut waited = 0u32;
         loop {
@@ -368,5 +490,28 @@ mod linux_main {
                 return outcome_code(&attempt);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod cli_tests {
+    use super::*;
+
+    #[test]
+    fn desktop_is_explicit_and_never_the_default() {
+        let cli = Cli::try_parse_from(["migrate", "clean-install"]).unwrap();
+        assert!(matches!(cli.command, Command::CleanInstall { backend: BackendArg::Drm, desktop: None, .. }));
+        let cli = Cli::try_parse_from(["migrate", "clean-install", "--desktop", "signage"]).unwrap();
+        assert!(
+            matches!(cli.command, Command::CleanInstall { desktop: Some(user), seat, .. } if user == "signage" && seat == "seat0")
+        );
+        let cli =
+            Cli::try_parse_from(["migrate", "migrate", "--kiosk", "legacy", "--desktop", "signage", "--seat", "seat1"])
+                .unwrap();
+        assert!(
+            matches!(cli.command, Command::Migrate { kiosk, desktop: Some(user), seat, .. } if user == "signage" && kiosk == "legacy" && seat == "seat1")
+        );
+        assert!(Cli::try_parse_from(["migrate", "clean-install", "--seat", "seat1"]).is_err());
+        assert!(Cli::try_parse_from(["migrate", "clean-install", "--desktop", "signage", "--backend", "drm"]).is_err());
     }
 }
