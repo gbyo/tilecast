@@ -320,7 +320,7 @@ func TestNetworkingOnDockerHost(t *testing.T) {
 		prober.setIdentity("https://tunnel.tilecast-it.example.org", supervisor.IdentityResult{Status: 200, Product: "tilecast", InstallationID: installationID})
 		token := fakeConnectorToken(t)
 		job := startChange(t, h, tunnelNetwork, token)
-		pending := waitPhase(t, h, supervisor.PhaseAwaitingConfirmation)
+		pending := waitPhase(t, h, job.ID, supervisor.PhaseAwaitingConfirmation)
 
 		connector := serviceContainer(t, ctx, docker, h.desired.ProjectName, deployment.ServiceTunnel)
 		inspect, err := docker.ContainerInspect(ctx, connector, client.ContainerInspectOptions{})
@@ -508,7 +508,7 @@ func startChange(t *testing.T, h *harness, network deployment.Network, token str
 func changeAndConfirm(t *testing.T, h *harness, network deployment.Network, token, origin string) {
 	t.Helper()
 	job := startChange(t, h, network, token)
-	pending := waitPhase(t, h, supervisor.PhaseAwaitingConfirmation)
+	pending := waitPhase(t, h, job.ID, supervisor.PhaseAwaitingConfirmation)
 	if err := h.supervisor.ConfirmNetwork(pending.ID, origin); err != nil {
 		t.Fatal(err)
 	}
@@ -517,16 +517,18 @@ func changeAndConfirm(t *testing.T, h *harness, network deployment.Network, toke
 	}
 }
 
-func waitPhase(t *testing.T, h *harness, phase string) supervisor.NetworkTransaction {
+func waitPhase(t *testing.T, h *harness, jobID, phase string) supervisor.NetworkTransaction {
 	t.Helper()
 	deadline := time.Now().Add(6 * time.Minute)
 	for time.Now().Before(deadline) {
 		view, err := h.supervisor.Network(h.ctx)
-		if err == nil && view.Transaction != nil && view.Transaction.Phase == phase {
-			return *view.Transaction
-		}
-		if err == nil && view.Transaction == nil && view.LastResult != nil && view.LastResult.Phase != supervisor.PhaseCommitted && time.Since(view.LastResult.UpdatedAt) < time.Minute {
-			t.Fatalf("the change ended: %+v", view.LastResult)
+		if err == nil {
+			if pending := view.Transaction; pending != nil && pending.JobID == jobID && pending.Phase == phase {
+				return *pending
+			}
+			if result := view.LastResult; result != nil && result.JobID == jobID {
+				t.Fatalf("the change ended: %+v", result)
+			}
 		}
 		time.Sleep(time.Second)
 	}
