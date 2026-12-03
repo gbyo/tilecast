@@ -141,6 +141,34 @@ for (const theme of ["light", "dark"] as const) {
     await expect(caution).toHaveCSS("border-radius", "0px");
     await expect(caution).toHaveCSS("border-inline-start-width", "4px");
   });
+
+  test(`Managed platform tables retain native Starlight styling (${theme})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    for (const path of [
+      "/setup/installation-methods/",
+      "/administration/managed/",
+    ]) {
+      await page.goto(path);
+      const table = page.locator("table").filter({
+        has: page.locator("thead th").filter({ hasText: /^Operating system$/ }),
+      });
+      await expect(table).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      // Starlight's native header padding is zero at the outside edges;
+      // shading those cells makes their text look clipped against the edge.
+      for (const header of await table.locator("th").all()) {
+        await expect(header).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+      }
+      expect(
+        await table.evaluate(
+          (element) => element.scrollWidth <= element.clientWidth + 1,
+        ),
+        path,
+      ).toBe(true);
+    }
+  });
 }
 
 test("homepage navigation and logo remain aligned", async ({ page }, info) => {

@@ -479,10 +479,6 @@ site-search dialog {
   border-radius: 0.25rem;
 }
 
-.sl-markdown-content th {
-  background-color: var(--tc-site-subtle);
-}
-
 .sl-link-card {
   border-color: var(--tc-site-border);
   background: var(--tc-site-surface);
