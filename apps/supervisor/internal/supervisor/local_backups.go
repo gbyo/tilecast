@@ -217,6 +217,10 @@ type RestorePlanView struct {
 	// Restorable is true when this installation can restore the archive
 	// without confirming a different identity, which Managed never does.
 	Restorable bool `json:"restorable"`
+	// MissingSecretKeys names the plugin secret keys the archive needs and
+	// the Server does not hold. Only a restore onto a fresh installation
+	// accepts it; those secrets then need new values.
+	MissingSecretKeys []string `json:"-"`
 }
 
 // PlanLocalRestore verifies an archive and compares it with the database.

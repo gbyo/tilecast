@@ -190,6 +190,10 @@ func (s *Supervisor) EndRecoverySession() error {
 
 var hexKeyPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
+// ReenterPluginSecrets names, in a finished recovery, the plugin secrets
+// whose keys stayed on the old host.
+const ReenterPluginSecrets = "plugin-secrets"
+
 // ParseRecoveryMaterial reads a recovery document from a repository. The
 // document is untrusted until it parses completely: its identities are
 // UUIDs, its key is 32 bytes of hex, its archive name is valid, and its
@@ -526,6 +530,16 @@ func (s *Supervisor) runInstallationRestore(ctx context.Context, report *jobs.Re
 	if expectedServer != "" && plan.InstallationID != expectedServer {
 		return &jobs.CodedError{Code: "archive_identity_mismatch", Message: "The archive is not of the installation its recovery document names"}
 	}
+	// Plugin secret keys never leave the old host, like the database
+	// password. A replacement host restores the secrets as values to enter
+	// again, the way the SMTP password is.
+	acceptUnreadableSecrets := len(plan.MissingSecretKeys) > 0
+	if acceptUnreadableSecrets {
+		if !slices.Contains(build.Features, deployment.FeatureUnreadableSecrets) {
+			return &jobs.CodedError{Code: "server_update_required", Message: "This Server release cannot restore plugin secrets onto another host. Install the current release first"}
+		}
+		record.ReenterCredentials = append(record.ReenterCredentials, ReenterPluginSecrets)
+	}
 
 	previous, err := s.secrets.Read(secrets.PresentationNetworkKey)
 	if err != nil {
@@ -550,7 +564,7 @@ func (s *Supervisor) runInstallationRestore(ctx context.Context, report *jobs.Re
 		return s.rollbackRecovery(ctx, report, record, err)
 	}
 	report.Phase(RecoveryRestoring, 50)
-	command, err := deployment.RestoreOntoFresh(record.Archive, record.ArchiveInstallationID)
+	command, err := deployment.RestoreOntoFresh(record.Archive, record.ArchiveInstallationID, acceptUnreadableSecrets)
 	if err != nil {
 		return s.rollbackRecovery(ctx, report, record, err)
 	}
@@ -581,6 +595,9 @@ func (s *Supervisor) restorePlan(ctx context.Context, generation state.Generatio
 		CurrentInstallationID string         `json:"currentInstallationId"`
 		CurrentSchemaVersion  int64          `json:"currentSchemaVersion"`
 		BinarySchemaVersion   int64          `json:"binarySchemaVersion"`
+		PluginSecrets         struct {
+			MissingKEKIDs []string `json:"missingKekIds"`
+		} `json:"pluginSecrets"`
 	}
 	if err := s.runServerCommandInto(ctx, generation.Desired, project, command, &event); err != nil {
 		return RestorePlanView{}, &jobs.CodedError{Code: "archive_corrupt", Message: "The archive did not pass verification", Err: err}
@@ -593,6 +610,7 @@ func (s *Supervisor) restorePlan(ctx context.Context, generation state.Generatio
 		SchemaVersion: event.Archive.SchemaVersion, InstallationID: event.Archive.InstallationID,
 		CurrentSchemaVersion: event.CurrentSchemaVersion, BinarySchemaVersion: event.BinarySchemaVersion, CreatedAt: event.Archive.CreatedAt,
 		CurrentInstallationID: event.CurrentInstallationID,
+		MissingSecretKeys:     event.PluginSecrets.MissingKEKIDs,
 	}, nil
 }
 

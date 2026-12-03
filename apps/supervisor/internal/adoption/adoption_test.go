@@ -40,7 +40,7 @@ func containerFixture() Snapshot {
 			"TILECAST_DATABASE_URL=postgres://tilecast:"+testPassword+"@postgres:5432/tilecast?sslmode=disable",
 			"TILECAST_PUBLIC_URL=http://192.168.1.20:8080", "TILECAST_COOKIE_SECURE=false",
 			"TILECAST_SESSION_TTL=24h", "TILECAST_PRESENTATION_NETWORK_KEY="+testKeyBase64,
-			"TILECAST_WEBAUTHN_RP_ID=", "TILECAST_LOG_LEVEL=info", "TILECAST_MDNS_ENABLED=false",
+			"TILECAST_SECRETS_KEY_FILE=/data/secrets/kek.json", "TILECAST_WEBAUTHN_RP_ID=", "TILECAST_LOG_LEVEL=info", "TILECAST_MDNS_ENABLED=false",
 			"TILECAST_MEDIA_ROOT=/data/media", "TILECAST_MEDIA_WORKERS=4", "TILECAST_FFMPEG_PATH=/usr/bin/ffmpeg",
 			"TILECAST_FFPROBE_PATH=/usr/bin/ffprobe", "TILECAST_UPDATE_ROOT=/data/updates",
 			"TILECAST_GITHUB_TOKEN=", "TILECAST_RELEASE_PUBLISH_TOKEN=", "TILECAST_SMTP_HOST=",
@@ -215,6 +215,9 @@ func TestPlanBlockers(t *testing.T) {
 		"file secret": {func(s *Snapshot, _ *Inputs) {
 			s.Containers[0].Env = append(s.Containers[0].Env, "TILECAST_SMTP_PASSWORD_FILE=/run/secrets/smtp")
 		}, "file_secret"},
+		"custom secrets key file": {func(s *Snapshot, _ *Inputs) {
+			s.Containers[0].Env = replaceEnv(s.Containers[0].Env, "TILECAST_SECRETS_KEY_FILE", "/srv/kek.json")
+		}, "custom_fixed_setting"},
 		"custom root": {func(s *Snapshot, _ *Inputs) {
 			s.Containers[0].Env = replaceEnv(s.Containers[0].Env, "TILECAST_MEDIA_ROOT", "/media")
 		}, "custom_fixed_setting"},

@@ -466,7 +466,11 @@ func cliRestoreVerify(ctx context.Context, args []string) {
 		out.fail("plan_failed", "restore plan failed", err)
 	}
 	if out.json {
-		out.result(restorePlanEvent(plan))
+		event := restorePlanEvent(plan)
+		// A Supervisor restoring onto a replacement host reads this to
+		// decide whether the archive's plugin secrets stay readable.
+		event["pluginSecrets"] = plan.Manifest.CheckSecrets(cliSecretKEKIDs(cfg))
+		out.result(event)
 		return
 	}
 	fmt.Println("Archive is valid and restorable.")
@@ -578,22 +582,22 @@ func cliRestoreApply(ctx context.Context, logger *slog.Logger, args []string) {
 
 	out.text("Restoring...")
 	result, err := backup.Apply(ctx, backup.ApplyOptions{
-		DB:                      db,
-		DatabaseURL:             cfg.DatabaseURL,
-		MediaRoot:               cfg.Media.Root,
-		UpdatesRoot:             cfg.Updates.Root,
-		BackupRoot:              cfg.Backup.Root,
-		ArchivePath:             path,
-		Build:                   version.CurrentBuild(),
-		ReservedFreeBytes:       cfg.Backup.ReservedFreeBytes,
-		Limits:                  cliLimits(cfg),
-		SkipPreRestoreBackup:    *skipPreRestore,
-		ConfirmIdentityMismatch: *confirmMismatch,
-		ExpectInstallationID:    *expectIdentity,
-		AvailableKEKIDs:         availableKEKs,
+		DB:                       db,
+		DatabaseURL:              cfg.DatabaseURL,
+		MediaRoot:                cfg.Media.Root,
+		UpdatesRoot:              cfg.Updates.Root,
+		BackupRoot:               cfg.Backup.Root,
+		ArchivePath:              path,
+		Build:                    version.CurrentBuild(),
+		ReservedFreeBytes:        cfg.Backup.ReservedFreeBytes,
+		Limits:                   cliLimits(cfg),
+		SkipPreRestoreBackup:     *skipPreRestore,
+		ConfirmIdentityMismatch:  *confirmMismatch,
+		ExpectInstallationID:     *expectIdentity,
+		AvailableKEKIDs:          availableKEKs,
 		ConfirmUnreadableSecrets: *confirmSecrets,
-		Progress:                out.progress,
-		Logger:                  logger,
+		Progress:                 out.progress,
+		Logger:                   logger,
 	})
 	if err != nil {
 		code := "restore_failed"
