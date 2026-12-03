@@ -909,7 +909,7 @@
       "endpoint": "Endpoint address",
       "copy": "{{label}} कॉपी करें",
       "copied": "नकल की गई",
-      "copyFailed": "Could not copy. Select the text and copy it.",
+      "copyFailed": "कॉपी नहीं हो सका। टेक्स्ट चुनकर उसे कॉपी करें।",
       "verification": "सत्यापन",
       "acknowledgement": "Answer",
       "ackStatus": "HTTP {{status}} after the request is stored",

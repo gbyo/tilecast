@@ -302,3 +302,27 @@ func TestSecretFileMustBeReadable(t *testing.T) {
 		t.Fatal("expected a missing secret file to fail")
 	}
 }
+
+func TestParseTrustedProxies(t *testing.T) {
+	got, err := ParseTrustedProxies(" 10.0.0.0/8, 192.168.1.5 ,fd00::/8,, ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"10.0.0.0/8", "192.168.1.5/32", "fd00::/8"}
+	if len(got) != len(want) {
+		t.Fatalf("got %v", got)
+	}
+	for i, prefix := range got {
+		if prefix.String() != want[i] {
+			t.Fatalf("entry %d = %s, want %s", i, prefix, want[i])
+		}
+	}
+	if got, err := ParseTrustedProxies(""); err != nil || len(got) != 0 {
+		t.Fatalf("empty = %v, %v", got, err)
+	}
+	for _, bad := range []string{"proxy.example", "10.0.0.0/33", "0.0.0.0/0", "::/0", "10.0.0.1, nope"} {
+		if _, err := ParseTrustedProxies(bad); err == nil {
+			t.Errorf("%q accepted", bad)
+		}
+	}
+}

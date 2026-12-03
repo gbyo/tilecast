@@ -90,6 +90,8 @@ When Players stay on the local network and staff use the public URL, Players use
 
 This is also what makes passkeys possible. Browsers refuse WebAuthn outside a secure context and reject an IP address as a relying party identifier, so a plain-HTTP LAN installation can offer authenticator apps and recovery codes but not passkeys. `TILECAST_PUBLIC_URL` must be the address browsers actually use. When the proxy's external hostname differs from what the server sees, set `TILECAST_WEBAUTHN_RP_ID` (a bare hostname) and `TILECAST_WEBAUTHN_ORIGINS` (comma-separated, with scheme) together. The server logs the reason at startup whenever passkeys are disabled. See [multi-factor-authentication.md](multi-factor-authentication.md).
 
+Behind a proxy, every sender shares the proxy's address, and the address limits of inbound plugin webhooks would count them together. Set `TILECAST_TRUSTED_PROXIES` to the proxy addresses or CIDR ranges, such as the Docker network of the proxy. The Server then counts a webhook request under the client address that a listed proxy reports in `X-Forwarded-For`. It reads that header from no other peer, and it uses the setting for no other limit. See [plugin-webhooks.md](plugin-webhooks.md).
+
 ## Cloudflare Tunnel
 
 Cloudflare is optional. Follow [`deploy/cloudflare/README.md`](../deploy/cloudflare/README.md) to enable the profile. The Tunnel route should target `http://server:8080`. Do not publish PostgreSQL.

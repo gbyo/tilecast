@@ -894,7 +894,7 @@
       "endpoint": "Endpoint address",
       "copy": "复制{{label}}",
       "copied": "已复制",
-      "copyFailed": "Could not copy. Select the text and copy it.",
+      "copyFailed": "无法复制。请选中文本后手动复制。",
       "verification": "验证",
       "acknowledgement": "Answer",
       "ackStatus": "HTTP {{status}} after the request is stored",

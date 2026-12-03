@@ -113,7 +113,7 @@
       "authentication": "signature",
       "signature": {
         "scheme": "verify",
-        "headers": ["X-Custom-Signature"]
+        "headers": ["X-Custom-Signature", "X-Custom-Delivery"]
       },
       "deliveryId": {
         "header": "X-Custom-Delivery"
@@ -132,5 +132,11 @@
         "parameter": "validationToken"
       }
     }
-  ]
+  ],
+  "studio": {
+    "route": "/plugins/provider-hooks"
+  },
+  "api": {
+    "basePaths": ["/plugins/provider-hooks"]
+  }
 }

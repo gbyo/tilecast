@@ -148,7 +148,7 @@ export function hostedRouteObjects(
       handle: crumb("Status", "hosted.breadcrumbs.status"),
     });
   }
-  if (v3.settings?.organization?.length && v3.instances.length > 0) {
+  if (v3.settings?.organization?.length) {
     out.push({
       path: "settings",
       element: <HostedSettingsPage {...props} />,

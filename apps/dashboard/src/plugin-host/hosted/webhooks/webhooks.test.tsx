@@ -5,6 +5,7 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { PluginManifestV3 } from "@tilecast/plugin-sdk/manifest";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { toast } from "@/components/ui/toast";
 import { renderPluginRoute } from "../../testing";
 import type { PluginWebhookState } from "./api";
 import { HostedWebhooksPage } from "./HostedWebhooksPage";
@@ -188,6 +189,33 @@ describe("webhooks page", () => {
         path: "/api/v1/plugins/planning_center/webhooks/doors/tokens/8d1c1f0e-1c2b-4a5d-9e8f-7a6b5c4d3e2f",
       }),
     );
+  });
+
+  it("selects the endpoint and says so when the clipboard is unavailable", async () => {
+    stub([signature]);
+    const user = userEvent.setup();
+    vi.stubGlobal("navigator", { ...navigator, clipboard: undefined });
+    const add = vi.spyOn(toast, "add");
+    renderPluginRoute(
+      <HostedWebhooksPage pluginId="planning_center" manifest={manifest} />,
+      { path: "/plugins/planning-center/webhooks", role: "viewer" },
+    );
+    const card = await screen.findByRole("region", { name: /Plan changes/ });
+    await user.click(
+      within(card).getByRole("button", { name: /Copy Endpoint address/ }),
+    );
+    expect(add).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: "Could not copy. Select the text and copy it.",
+        type: "error",
+      }),
+    );
+    const field = within(card).getByRole<HTMLInputElement>("textbox", {
+      name: "Endpoint address",
+    });
+    expect(field.selectionStart).toBe(0);
+    expect(field.selectionEnd).toBe(field.value.length);
+    add.mockRestore();
   });
 
   it("does not offer token management to a viewer", async () => {

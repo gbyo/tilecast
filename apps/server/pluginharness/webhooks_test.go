@@ -516,7 +516,7 @@ func TestCustomVerifier(t *testing.T) {
 		return nil
 	})
 	status(t, call("valid", "d1"), 202)
-	if string(seen.Body) != `{"k":1}` || seen.Headers.Get("X-Other") != "" || len(seen.Headers) != 1 ||
+	if string(seen.Body) != `{"k":1}` || seen.Headers.Get("X-Other") != "" || len(seen.Headers) != 2 || seen.Headers.Get("X-Custom-Delivery") != "d1" ||
 		seen.EndpointURL != e.h.WebhookEndpoint(webhookplugins.Custom) || seen.WebhookID != webhookplugins.Custom {
 		t.Fatalf("verify input %+v", seen)
 	}
@@ -749,6 +749,59 @@ func TestPluginRemovalCleansWebhookState(t *testing.T) {
 	status(t, e.h.Webhook(webhookplugins.Changes, pcoCall("before-removal")), 200)
 	if e.queued(t, webhookplugins.Changes) != 1 {
 		t.Fatal("the reinstallation inherited a receipt")
+	}
+}
+
+// A request that arrives while the plugin is being removed must not leave a
+// receipt behind. Removal holds the installation row, so the request waits for
+// it, finds no installation, and commits nothing; the reinstallation then
+// takes the same delivery ID as new.
+func TestWebhookArrivingDuringRemovalLeavesNoReceipt(t *testing.T) {
+	e := newHookEnv(t)
+	ctx := e.h.Ctx
+	removal, err := e.h.Pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer removal.Rollback(ctx) //nolint:errcheck
+	// What Remove does before it commits: lock the installation, delete it,
+	// and delete the plugin's webhook state.
+	for _, statement := range []string{
+		`SELECT plugin_id FROM plugin_installations WHERE plugin_id=$1 FOR UPDATE`,
+		`DELETE FROM plugin_installations WHERE plugin_id=$1`,
+		`DELETE FROM plugin_deliveries WHERE plugin_id=$1`,
+		`DELETE FROM plugin_webhook_receipts WHERE plugin_id=$1`,
+	} {
+		if _, err := removal.Exec(ctx, statement, webhookplugins.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	answer := make(chan plugins.WebhookResponse, 1)
+	go func() { answer <- e.h.Webhook(webhookplugins.Changes, pcoCall("during-removal")) }()
+	select {
+	case got := <-answer:
+		t.Fatalf("the request was answered (%d) while removal held the installation", got.Status)
+	case <-time.After(300 * time.Millisecond):
+	}
+	if err := removal.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case got := <-answer:
+		status(t, got, 404)
+	case <-time.After(5 * time.Second):
+		t.Fatal("the request never finished")
+	}
+	for _, table := range []string{"plugin_webhook_receipts", "plugin_deliveries"} {
+		var count int
+		if err := e.h.Pool.QueryRow(ctx, `SELECT count(*) FROM `+table+` WHERE plugin_id=$1`, webhookplugins.ID).Scan(&count); err != nil || count != 0 {
+			t.Fatalf("%s keeps %d rows of the removed installation", table, count)
+		}
+	}
+	e.h.Install()
+	status(t, e.h.Webhook(webhookplugins.Changes, pcoCall("during-removal")), 200)
+	if e.queued(t, webhookplugins.Changes) != 1 {
+		t.Fatal("the reinstallation did not queue the delivery")
 	}
 }
 

@@ -909,7 +909,7 @@
       "endpoint": "Endpoint address",
       "copy": "Kopieer {{label}}",
       "copied": "Gekopieerd",
-      "copyFailed": "Could not copy. Select the text and copy it.",
+      "copyFailed": "Kopiëren is mislukt. Selecteer de tekst en kopieer hem.",
       "verification": "Verificatie",
       "acknowledgement": "Answer",
       "ackStatus": "HTTP {{status}} after the request is stored",

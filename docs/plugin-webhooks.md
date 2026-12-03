@@ -104,9 +104,20 @@ The host refuses a declared `Content-Length` above 64 KiB before it reads the
 body. Otherwise it reads at most 64 KiB and one byte, and it refuses the
 request at the extra byte. It never allocates more than the limit.
 
-The address limits are in the memory of each Server process. They use the
-address of the direct connection. The host does not read a proxy header for
-them, and it stores no address.
+The address limits are in the memory of each Server process, and the host
+stores no address. A request counts only after it names a webhook that a
+plugin declares: a request for an unknown plugin or webhook gets `404` and
+uses none of the quota.
+
+By default the address is the address of the direct connection. Behind a
+reverse proxy that is the proxy, so every sender shares one quota. Set
+`TILECAST_TRUSTED_PROXIES` to a comma-separated list of proxy addresses or
+CIDR ranges, for example `10.0.0.0/8`. For a connection from one of those
+proxies, the host counts the request under the nearest `X-Forwarded-For`
+address that is not itself a trusted proxy. A connection from any other peer
+is counted under its own address, and the host ignores a malformed header.
+The list is for these limits only. A range that trusts every address is
+refused when the Server starts.
 
 ## Authentication
 
@@ -155,8 +166,17 @@ restore without the key file), the host refuses the request with `503` and
 Studio shows the state of the secret: set, not set, or needs a new value.
 Studio never shows the value.
 
-A signature webhook needs a stable delivery ID. `standard-webhooks` uses the
-`webhook-id` header. The other schemes must declare `deliveryId`.
+A signature webhook needs a stable delivery ID, and the ID must come from
+data that the signature covers. `standard-webhooks` uses the `webhook-id`
+header, which it signs. An `hmac-sha256` signature covers the body, so its
+`deliveryId` is a `pointer` into the body; a header is refused, because a
+sender that captured one valid request could send it again under new IDs. A
+`verify` hook may name a `header` only when `signature.headers` lists it, so
+the hook receives it and checks it.
+
+A signature webhook also needs a `studio` route and `api.basePaths`. The
+host mounts the settings page where an operator enters the signing secret
+only then. A manifest without them is refused.
 
 #### `standard-webhooks`
 
@@ -277,6 +297,23 @@ authenticated connection.
 
 The plugin receives `Webhook.EventID` and no body. An attacker can only make
 the plugin read an event that the provider authenticates.
+
+The Go host runs the pattern with RE2. `pluginctl` and Studio check it with
+JavaScript. These engines read some syntax differently, so a pattern can use
+only the syntax that both read the same way:
+
+- `^` first and `$` last.
+- Letters, digits, and the characters `-_:@=/~%`.
+- The escapes `\d` and `\w`, and a backslash before a punctuation character.
+- Bracket classes of literals, ranges, and those escapes. A `-` that is first
+  or last in a class is a literal.
+- Groups `(...)` and `(?:...)`, and alternation with `|`.
+- The quantifiers `*`, `+`, `?`, `{n}`, `{n,}`, and `{n,m}`. A count is at most 200.
+
+Lookaround, backreferences, inline flags, Unicode classes, `.`, and `\s` are
+not in the subset. A manifest that uses them is not valid.
+`packages/plugin-sdk/testdata/fetch-back-patterns.json` is the corpus that
+both SDKs run.
 
 ## Replay protection
 

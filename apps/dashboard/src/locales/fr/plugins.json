@@ -924,7 +924,7 @@
       "endpoint": "Endpoint address",
       "copy": "Copier {{label}}",
       "copied": "Copié",
-      "copyFailed": "Could not copy. Select the text and copy it.",
+      "copyFailed": "Copie impossible. Sélectionnez le texte et copiez-le.",
       "verification": "Vérification",
       "acknowledgement": "Answer",
       "ackStatus": "HTTP {{status}} after the request is stored",

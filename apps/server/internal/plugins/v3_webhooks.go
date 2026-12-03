@@ -75,9 +75,10 @@ const (
 	RefusalStandardDeliveryMissing = webhookauth.CodeDeliveryIDMissing
 )
 
-// WebhookRequest is one inbound request as the HTTP handler passes it. The
-// handler passes the connection's own remote address and never a proxy
-// header.
+// WebhookRequest is one inbound request as the HTTP handler passes it.
+// RemoteAddr is the client address the handler counted the request under: the
+// connection's own address, or the address a configured trusted proxy
+// reports. The host reads no proxy header itself.
 type WebhookRequest struct {
 	PluginID      string
 	WebhookID     string
@@ -125,6 +126,19 @@ type webhookMetadata struct {
 	ExternalID string            `json:"externalId,omitempty"`
 	EventID    string            `json:"eventId,omitempty"`
 	Headers    map[string]string `json:"headers,omitempty"`
+}
+
+// HasWebhook reports whether a hosted API 3 plugin declares the webhook and
+// can handle it. It reads only the registry, never the database, so a caller
+// can use it before any work that an anonymous request could multiply.
+func (s *Service) HasWebhook(pluginID, webhookID string) bool {
+	hosted, ok := s.hostedPlugin(pluginID)
+	if !ok || hosted.manifest.APIVersion < 3 {
+		return false
+	}
+	_, declared := hosted.manifest.WebhookByID(webhookID)
+	_, handles := hosted.plugin.(plugin.WebhookHandler)
+	return declared && handles
 }
 
 // ReceiveWebhook handles one inbound request.
@@ -437,6 +451,18 @@ func (r webhookReceiver) accept(ctx context.Context, externalID, eventID string,
 		return webhookUnavailable("The webhook is temporarily unavailable.")
 	}
 	err = pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		// Share the installation row first, like every other writer of
+		// plugin state: a removal holds it exclusively, so this request
+		// either commits its receipt before the removal deletes it, or
+		// finds no installation and commits nothing. A receipt of a
+		// removed installation never survives to suppress the same
+		// delivery ID after a reinstall.
+		if err := lockInstallationRow(ctx, tx, pluginID); err != nil {
+			if errors.Is(err, ErrPluginNotInstalled) {
+				return ErrPluginNotFound
+			}
+			return err
+		}
 		// One accepting transaction of a webhook at a time, across every
 		// Server process, so the pending bound holds.
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('plugin-webhook:' || $1 || '/' || $2, 0))`, pluginID, d.ID); err != nil {
