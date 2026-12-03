@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -23,30 +24,48 @@ const (
 	retentionTick = 6 * time.Hour
 )
 
-// RunMaintenance runs the host's API 3 loops until ctx ends.
+// RunMaintenance runs the host's API 3 loops until ctx ends. Timer
+// delivery has a loop of its own: plugin callbacks can take up to
+// timerCallTimeout each and must never hold back schedule boundaries.
 func (s *Service) RunMaintenance(ctx context.Context) {
+	var timers sync.WaitGroup
+	timers.Add(1)
+	go func() {
+		defer timers.Done()
+		s.runTimerLoop(ctx)
+	}()
+	defer timers.Wait()
 	schedule := time.NewTicker(scheduleTick)
 	retention := time.NewTicker(retentionTick)
-	timers := time.NewTicker(timerTick)
 	defer schedule.Stop()
 	defer retention.Stop()
-	defer timers.Stop()
 	s.maintain(ctx, true)
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case <-timers.C:
+		case <-schedule.C:
+			s.maintain(ctx, false)
+		case <-retention.C:
+			s.maintain(ctx, true)
+		}
+	}
+}
+
+func (s *Service) runTimerLoop(ctx context.Context) {
+	ticker := time.NewTicker(timerTick)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
 			if s.backgroundJobs != nil && !s.backgroundJobs.Allowed() {
 				continue
 			}
 			if _, err := s.RunDueTimers(ctx); err != nil && ctx.Err() == nil {
 				s.logger.Warn("plugin timer pass failed", "error", err)
 			}
-		case <-schedule.C:
-			s.maintain(ctx, false)
-		case <-retention.C:
-			s.maintain(ctx, true)
 		}
 	}
 }

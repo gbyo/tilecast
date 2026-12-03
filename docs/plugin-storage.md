@@ -20,12 +20,12 @@ an input with an unknown member.
 
 ### Operations
 
-| Operation                     | Input                         | Answer                          |
-| ----------------------------- | ----------------------------- | ------------------------------- |
-| `storage.kv@1/get`            | `key`                         | `value`, or `not_found`         |
-| `storage.kv@1/set`            | `key`, `value`                | `stored: true`                  |
-| `storage.kv@1/compareAndSet`  | `key`, `expected`, `value`    | `swapped: true` or `false`      |
-| `storage.kv@1/delete`         | `key`                         | `deleted: true` or `false`      |
+| Operation                    | Input                      | Answer                     |
+| ---------------------------- | -------------------------- | -------------------------- |
+| `storage.kv@1/get`           | `key`                      | `value`, or `not_found`    |
+| `storage.kv@1/set`           | `key`, `value`             | `stored: true`             |
+| `storage.kv@1/compareAndSet` | `key`, `expected`, `value` | `swapped: true` or `false` |
+| `storage.kv@1/delete`        | `key`                      | `deleted: true` or `false` |
 
 A value is bytes. JSON carries it in base64. An empty value is a value, and
 it is different from a missing key.
@@ -42,11 +42,11 @@ the provider no longer accepts.
 
 ### Bounds
 
-| Bound                        | Value     |
-| ---------------------------- | --------- |
-| Key                          | 1 to 128 bytes |
-| Value                        | at most 64 KiB |
-| Live values of one plugin    | at most 1 MiB  |
+| Bound                     | Value          |
+| ------------------------- | -------------- |
+| Key                       | 1 to 128 bytes |
+| Value                     | at most 64 KiB |
+| Live values of one plugin | at most 1 MiB  |
 
 These are the bounds of the package KV. One package,
 `apps/server/internal/extensions/kvstore`, holds the bounds, the validation,
@@ -75,17 +75,17 @@ has no purge action for bundled plugin data.
 
 ### Operations
 
-| Operation                    | Input                       | Answer               |
-| ---------------------------- | --------------------------- | -------------------- |
-| `timers.schedule@1/schedule` | `key`, `at`, `payload`      | `id`, `dueAt`        |
-| `timers.cancel@1/cancel`     | `key`                       | `cancelled`          |
+| Operation                    | Input                  | Answer        |
+| ---------------------------- | ---------------------- | ------------- |
+| `timers.schedule@1/schedule` | `key`, `at`, `payload` | `id`, `dueAt` |
+| `timers.cancel@1/cancel`     | `key`                  | `cancelled`   |
 
-| Bound                     | Value                                         |
-| ------------------------- | --------------------------------------------- |
-| Key                       | 1 to 128 bytes of UTF-8, no control characters |
-| Payload                   | at most 4 KiB of bytes                        |
-| Time                      | at most 400 days ahead; a past time is due now |
-| Pending timers of a plugin| at most 1,000                                 |
+| Bound                      | Value                                          |
+| -------------------------- | ---------------------------------------------- |
+| Key                        | 1 to 128 bytes of UTF-8, no control characters |
+| Payload                    | at most 4 KiB of bytes                         |
+| Time                       | at most 400 days ahead; a past time is due now |
+| Pending timers of a plugin | at most 1,000                                  |
 
 4 KiB holds an identifier, a cursor, or a short JSON document. A plugin that
 needs more keeps it in `storage.kv@1` and puts the key in the payload.
@@ -97,7 +97,9 @@ finishes, and its completion changes nothing.
 ### Hook
 
 A plugin that declares `timers.schedule@1` implements
-`HandleTimer(ctx, plugin.Timer) error`. The host calls it in the `system`
+`HandleTimer(ctx, plugin.Timer) error`. `plugin.CheckDeclarations` refuses a
+plugin that declares the service without the hook, or the hook without the
+service, so a timer can never wait for a handler that does not exist. The host calls it in the `system`
 context with no operator, for at most 30 seconds. A `plugin.Timer` has the
 generation ID, the key, the payload, the due time, and the attempt number.
 
@@ -118,9 +120,11 @@ therefore cannot delete or move B.
 `apps/server/internal/durable` is the claim and lease mechanism. Phase 3 can
 use it for other durable work.
 
-1. A worker claims due rows with `FOR UPDATE SKIP LOCKED`. A claim sets a
-   random claim token, a lease of 2 minutes, and adds one to `attempts`. Two
-   workers never claim the same row while a lease holds.
+1. A worker claims one due row with `FOR UPDATE SKIP LOCKED` when it is
+   ready to run its callback. A claim sets a random claim token, a lease of
+   2 minutes, and adds one to `attempts`. The lease is longer than the
+   30-second callback limit, so it holds for the full callback. Two workers
+   never claim the same row while a lease holds.
 2. The worker runs the callback outside the claiming transaction.
 3. Success deletes the row with the same ID and token.
 4. A failure sets the next due time with the same ID and token. The delay is
@@ -133,12 +137,19 @@ use it for other durable work.
 Failure codes on the row are `handler_error`, `handler_timeout`, and
 `handler_panic`. A callback never sees another plugin's timers.
 
-The Server maintenance loop runs due timers every 5 seconds. Tests call
+A loop of its own runs due timers every 5 seconds, apart from the loop of
+schedule boundaries, so slow callbacks cannot delay a screen update. In one
+pass the plugins take turns, one timer each, for at most 20 rounds, so the
+slow callbacks of one plugin cannot hold back the timers of another. A pass
+reports every database failure, a failed completion included. Tests call
 `RunDueTimers` with a stepped clock.
 
 ### Removal and reinstall
 
-- A removed plugin gets no callbacks. Its timers stay and are inert.
+- A removed plugin gets no callbacks. Its timers stay and are inert. Each
+  callback holds a shared lock on the installation row from before its claim
+  until its completion. A removal waits for a callback that runs, and no
+  callback starts after a removal.
 - After a reinstall, the timers fire at their times. A timer that became due
   while the plugin was removed fires once, soon after the reinstall.
 - Each timer records the manifest `definitionVersion` when it is scheduled. A
@@ -149,14 +160,14 @@ The Server maintenance loop runs due timers every 5 seconds. Tests call
 
 ## Threat model
 
-| Threat                                                   | Control                                                                 |
-| -------------------------------------------------------- | ----------------------------------------------------------------------- |
-| A plugin reads or writes another plugin's values         | The host binds the namespace; no input names one.                      |
-| Concurrent writers pass the quota together               | One advisory lock for each namespace before the quota sum.             |
-| A compare-and-set races another write                    | The comparison and the write are one transaction under the same lock.  |
-| A late callback deletes a newer timer                    | Completion names the generation ID and the claim token.                |
-| Two Server processes run one timer at the same time      | `FOR UPDATE SKIP LOCKED` and a lease.                                   |
-| A failing callback spins                                 | Bounded exponential backoff and at most 10 attempts.                   |
-| A removed plugin runs code                               | Timers of a plugin that is not installed are not claimed.              |
-| An old definition fires in a new one                     | Each timer carries its `definitionVersion`.                            |
-| A callback acts as an operator                           | The `system` context, with no actor.                                    |
+| Threat                                              | Control                                                                                                 |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| A plugin reads or writes another plugin's values    | The host binds the namespace; no input names one.                                                       |
+| Concurrent writers pass the quota together          | One advisory lock for each namespace before the quota sum.                                              |
+| A compare-and-set races another write or a delete   | The comparison and the write are one transaction under the same lock, and a delete takes that lock too. |
+| A late callback deletes a newer timer               | Completion names the generation ID and the claim token.                                                 |
+| Two Server processes run one timer at the same time | `FOR UPDATE SKIP LOCKED` and a lease.                                                                   |
+| A failing callback spins                            | Bounded exponential backoff and at most 10 attempts.                                                    |
+| A removed plugin runs code                          | A claim needs the installation row, and removal waits for a running callback.                           |
+| An old definition fires in a new one                | Each timer carries its `definitionVersion`.                                                             |
+| A callback acts as an operator                      | The `system` context, with no actor.                                                                    |

@@ -9,7 +9,7 @@ import "context"
 // API 3 plugin may declare in "services" and call through Services.
 var ServerServices = []ServerService{
 	{ID: "http.fetch", Version: 1, Name: "Outbound HTTP", Description: "Send HTTP requests through this plugin's own host connections.", Contexts: []string{"studio", "background", "system"}, Operations: []ServerOperation{
-		{Name: "http.fetch@1/request", Title: "Send request", Description: "Send one request through a connection of this plugin. The host checks the origin and the addresses, adds secret headers, and bounds the body and the time.", Mutating: true, Contexts: []string{"studio", "background", "system"}, MaxInputBytes: 1463640, MaxOutputBytes: 22435160},
+		{Name: "http.fetch@1/request", Title: "Send request", Description: "Send one request through a connection of this plugin. The host checks the origin and the addresses, adds secret headers, and bounds the body and the time.", Mutating: true, Contexts: []string{"studio", "background", "system"}, MaxInputBytes: 1553752, MaxOutputBytes: 22771032},
 	}},
 	{ID: "instance.read", Version: 1, Name: "Installation details", Description: "Read installation facts such as the public address and release version.", Contexts: []string{"studio", "background"}, Operations: []ServerOperation{
 		{Name: "instance.read@1/get", Title: "Read installation", Description: "Read installation facts such as the public address and release version.", Mutating: false, Contexts: []string{"studio", "background"}, MaxInputBytes: 32768, MaxOutputBytes: 65536},
