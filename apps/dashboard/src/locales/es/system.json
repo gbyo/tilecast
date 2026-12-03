@@ -298,6 +298,7 @@
       "restart": "Reiniciar",
       "setup-code": "Nuevo código de configuración",
       "email-settings": "Cambios en la configuración de correo electrónico",
+      "tuning-settings": "Cambio de ajustes del servidor",
       "server-credential": "Rotación de credenciales del servidor",
       "other": "Mantenimiento",
       "network-change": "Cambio de red",
@@ -1047,6 +1048,9 @@
       "TILECAST_MEDIA_WORKERS": "Procesos de procesamiento multimedia",
       "TILECAST_VIDEO_MAX_WIDTH": "Ancho máximo de vídeo",
       "TILECAST_VIDEO_MAX_HEIGHT": "Alto máximo de vídeo",
+      "TILECAST_MAX_SCHEDULES": "Máximo de programaciones",
+      "TILECAST_MAX_SCHEDULE_TARGETS": "Máximo de destinos por programación",
+      "TILECAST_SCHEDULE_PREFETCH_DAYS": "Límite de precarga de la instalación (días)",
       "TILECAST_VIDEO_MAX_FRAME_RATE": "Frecuencia máxima de fotogramas",
       "TILECAST_ENV": "Entorno",
       "TILECAST_LOG_LEVEL": "Nivel de detalle del registro",
@@ -1281,5 +1285,76 @@
     "recoveryPointsTitle": "Puntos de recuperación de actualizaciones",
     "recoveryPointsHint": "Antes de cada actualización, Tilecast crea un punto de recuperación y guarda una copia verificada fuera de los datos de Tilecast, para poder deshacer la actualización aunque los datos estén dañados.",
     "recoveryPointsEmpty": "Ninguna actualización ha creado todavía un punto de recuperación."
+  },
+  "tuning": {
+    "conflict": "La configuración de la instalación cambió mientras editabas. Conserva los valores editados y usa la configuración más reciente para los demás ajustes, o descarta el borrador.",
+    "keepDraft": "Conservar mis cambios",
+    "generalTitle": "Ajustes del servidor",
+    "generalHint": "Gestiona el comportamiento de toda la instalación. Los cambios reinician el servidor.",
+    "schedulingTitle": "Capacidad de programación",
+    "schedulingHint": "Define los límites de programación y la antelación con que los reproductores preparan el contenido.",
+    "options": {
+      "debug": "Depuración",
+      "info": "Información",
+      "warn": "Advertencias",
+      "error": "Errores",
+      "enabled": "Activado",
+      "disabled": "Desactivado"
+    },
+    "apply": "Aplicar y reiniciar",
+    "discard": "Descartar cambios",
+    "restartHint": "El servidor se reinicia brevemente. Los reproductores siguen mostrando el contenido en caché. Si falla la activación, se restaura la configuración anterior.",
+    "invalid": "Introduce un valor de {{min}} a {{max}} con la precisión admitida.",
+    "fields": {
+      "logLevel": {
+        "label": "Nivel de registro",
+        "hint": "El registro de depuración ofrece más detalles y puede aumentar el volumen de registros."
+      },
+      "fontCatalog": {
+        "label": "Catálogo de fuentes en línea",
+        "hint": "Permite explorar el catálogo de Google Fonts. No afecta a las fuentes cargadas o importadas anteriormente."
+      },
+      "maxSchedules": {
+        "label": "Máximo de programaciones",
+        "hint": "Limita la creación de nuevas programaciones. No elimina las existentes."
+      },
+      "maxScheduleTargets": {
+        "label": "Máximo de destinos por programación",
+        "hint": "Limita los destinos al crear o editar una programación."
+      },
+      "prefetchDays": {
+        "label": "Límite de precarga de la instalación (días)",
+        "hint": "La organización puede elegir un período más corto. Reducir este límite puede reducir la preparación sin conexión."
+      },
+
+      "mediaWorkers": {
+        "label": "Procesos de contenido multimedia",
+        "hint": "Número de trabajos simultáneos de procesamiento. Más trabajos utilizan más CPU y memoria."
+      },
+      "maxUploadBytes": {
+        "label": "Tamaño máximo de carga (MiB)",
+        "hint": "Límite de carga del servidor. El límite de la organización puede ser menor."
+      },
+      "mediaReservedBytes": {
+        "label": "Reserva de disco multimedia (MiB)",
+        "hint": "Espacio libre mínimo que se conserva antes de aceptar cargas."
+      },
+      "videoMaxWidth": {
+        "label": "Ancho máximo de vídeo (px)",
+        "hint": "Límite de ancho para el procesamiento de compatibilidad de vídeos nuevos. Los archivos de reproducción existentes no cambian."
+      },
+      "videoMaxHeight": {
+        "label": "Altura máxima de vídeo (px)",
+        "hint": "Límite de altura para el procesamiento de compatibilidad de vídeos nuevos. Se conserva la relación de aspecto original."
+      },
+      "videoMaxFrameRate": {
+        "label": "Frecuencia máxima de vídeo (fps)",
+        "hint": "Límite de fotogramas por segundo para el procesamiento de compatibilidad de vídeos nuevos. Los valores más bajos pueden reducir el tamaño de los archivos de reproducción."
+      },
+      "updateRetentionDays": {
+        "label": "Retención de actualizaciones en caché (días)",
+        "hint": "Elimina las versiones de Player que se puedan borrar después de estos días."
+      }
+    }
   }
 }

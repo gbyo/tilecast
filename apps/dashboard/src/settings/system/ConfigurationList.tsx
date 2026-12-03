@@ -36,6 +36,9 @@ const keys = [
   "TILECAST_VIDEO_MAX_WIDTH",
   "TILECAST_VIDEO_MAX_HEIGHT",
   "TILECAST_VIDEO_MAX_FRAME_RATE",
+  "TILECAST_MAX_SCHEDULES",
+  "TILECAST_MAX_SCHEDULE_TARGETS",
+  "TILECAST_SCHEDULE_PREFETCH_DAYS",
   "TILECAST_ENV",
   "TILECAST_LOG_LEVEL",
   "TILECAST_SESSION_TTL",
@@ -94,7 +97,7 @@ export function ConfigurationList({
 
   const owner = (setting: ConfigurationSetting): string => {
     if (
-      setting.editableThrough === "email" &&
+      setting.editableThrough &&
       isOwner &&
       !status.error &&
       status.data?.connection?.state === "connected"
