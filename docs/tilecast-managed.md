@@ -200,7 +200,7 @@ five seconds. A failed handshake does not change the installation method.
 | `GET /v1/logs`                                       | Read recent Server or PostgreSQL logs, up to 1,000 lines and 512 KiB, with credentials removed where detected. |
 | `POST /v1/repair`, `/v1/restart`                     | Reconcile or restart existing services.                                                                        |
 | `GET /v1/settings/email`, `PUT /v1/settings/email`   | Read or change the mail relay; never return the password.                                                      |
-| `GET /v1/settings/tuning`, `PUT /v1/settings/tuning` | Read or change the twelve bounded Server tuning settings.                                                        |
+| `GET /v1/settings/tuning`, `PUT /v1/settings/tuning` | Read or change the twelve bounded Server tuning settings.                                                      |
 | `GET /v1/network`, `GET /v1/network/interfaces`      | Read the network configuration and the host interfaces.                                                        |
 | `POST /v1/network/plan`                              | Validate a proposal and run the preflight. Changes nothing.                                                    |
 | `POST /v1/network/changes`                           | Start a network change. A tunnel token is accepted only with the `replace` action and never returned.          |

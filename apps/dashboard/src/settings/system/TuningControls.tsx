@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, type UseFormReturn } from "react-hook-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../../api/client";
 import {
   updateManagedTuning,
+  type InstallationStatus,
   type ManagedTuningSettings,
   type ManagedTuningView,
 } from "../../api/domains/installation";
@@ -113,32 +114,16 @@ function displayValues(settings: ManagedTuningSettings): ManagedTuningSettings {
   };
 }
 
-function TuningForm({
-  view,
-  section,
-  editable,
-  maintenance,
-  available,
-}: {
+type TuningFormProps = {
   view: ManagedTuningView;
   section: Section;
   editable: boolean;
   maintenance: boolean;
   available: boolean;
-}) {
-  const { t } = useTranslation("system");
-  const id = useId();
+};
+
+function useTuningOperation(section: Section) {
   const client = useQueryClient();
-  const form = useForm<ManagedTuningSettings>({
-    defaultValues: displayValues(view.settings),
-  });
-  const [baseline, setBaseline] = useState(view);
-  const submitted = useRef<ManagedTuningSettings | undefined>(undefined);
-  const { isDirty, dirtyFields } = form.formState;
-  const { reset } = form;
-  const sections: Section[] =
-    section === "performance" ? ["performance", "scheduling"] : [section];
-  const changedRevision = baseline.revision !== view.revision;
   const operation = useMaintenanceOperation(
     updateManagedTuning,
     `tuning-${section}`,
@@ -166,6 +151,44 @@ function TuningForm({
     ])
       void client.invalidateQueries({ queryKey });
   }, [client, finished, operation.jobId]);
+  return { operation, job };
+}
+
+function settingsForDraft(
+  baseline: ManagedTuningSettings,
+  draft: ManagedTuningSettings,
+  dirtyFields: Partial<Record<TuningKey, boolean>>,
+  section: Section,
+): ManagedTuningSettings {
+  const sections: Section[] =
+    section === "performance" ? ["performance", "scheduling"] : [section];
+  // Retain untouched values exactly as read, including legacy values.
+  const settings = { ...baseline };
+  for (const key of sections.flatMap((part) => sectionFields[part])) {
+    if (!dirtyFields[key]) continue;
+    if (key === "logLevel") settings.logLevel = draft.logLevel;
+    else if (key === "fontCatalog") settings.fontCatalog = draft.fontCatalog;
+    else settings[key] = draft[key] * fields[key].unit;
+  }
+  return settings;
+}
+
+function useTuningDraft({
+  view,
+  section,
+  editable,
+  maintenance,
+  available,
+}: TuningFormProps) {
+  const form = useForm<ManagedTuningSettings>({
+    defaultValues: displayValues(view.settings),
+  });
+  const [baseline, setBaseline] = useState(view);
+  const submitted = useRef<ManagedTuningSettings | undefined>(undefined);
+  const { isDirty, dirtyFields } = form.formState;
+  const { reset } = form;
+  const changedRevision = baseline.revision !== view.revision;
+  const { operation, job } = useTuningOperation(section);
   const busy =
     !available ||
     maintenance ||
@@ -187,21 +210,48 @@ function TuningForm({
   }, [busy, changedRevision, isDirty, job.data?.status, reset, view]);
   const submit = form.handleSubmit((draft) => {
     if (!editable || busy || changedRevision) return;
-    // The untouched section is sent exactly as read, not rounded or
-    // reinterpreted. A stale generation cannot overwrite another change.
-    const settings = { ...baseline.settings };
-    for (const key of sections.flatMap((part) => sectionFields[part])) {
-      if (!dirtyFields[key]) continue;
-      if (key === "logLevel") settings.logLevel = draft.logLevel;
-      else if (key === "fontCatalog") settings.fontCatalog = draft.fontCatalog;
-      else settings[key] = draft[key] * fields[key].unit;
-    }
+    const settings = settingsForDraft(
+      baseline.settings,
+      draft,
+      dirtyFields,
+      section,
+    );
     submitted.current = settings;
     operation.run({ revision: baseline.revision, settings });
   });
-  const renderFields = (part: Section) => (
+  const resetDraft = (keepDirtyValues: boolean) => {
+    reset(displayValues(view.settings), { keepDirtyValues });
+    setBaseline(view);
+    submitted.current = undefined;
+  };
+  return {
+    form,
+    baseline,
+    isDirty,
+    changedRevision,
+    busy,
+    operation,
+    submit,
+    resetDraft,
+  };
+}
+
+function TuningFields({
+  section,
+  form,
+  baseline,
+  disabled,
+}: {
+  section: Section;
+  form: UseFormReturn<ManagedTuningSettings>;
+  baseline: ManagedTuningSettings;
+  disabled: boolean;
+}) {
+  const { t } = useTranslation("system");
+  const id = useId();
+  return (
     <FieldGroup>
-      {sectionFields[part].map((key) => {
+      {sectionFields[section].map((key) => {
         const fieldError = form.formState.errors[key];
         const inputId = `${id}-${key}`;
         if (key === "logLevel" || key === "fontCatalog") {
@@ -214,7 +264,7 @@ function TuningForm({
               <NativeSelect
                 id={inputId}
                 className="w-full"
-                disabled={!editable || busy}
+                disabled={disabled}
                 aria-invalid={Boolean(fieldError)}
                 aria-describedby={`${inputId}-hint`}
                 {...form.register(key, { required: true })}
@@ -245,7 +295,7 @@ function TuningForm({
               min={min / unit}
               max={max / unit}
               step={unit === 1 ? 1 : "any"}
-              disabled={!editable || busy}
+              disabled={disabled}
               aria-invalid={Boolean(fieldError)}
               aria-describedby={`${inputId}-hint`}
               {...form.register(key, {
@@ -253,8 +303,7 @@ function TuningForm({
                 validate: (value) => {
                   // A carried legacy value can be read and retained even
                   // if it falls outside the new edit bounds.
-                  if (value === displayValues(baseline.settings)[key])
-                    return true;
+                  if (value === displayValues(baseline)[key]) return true;
                   const normalized = value * unit;
                   return (
                     (Number.isSafeInteger(normalized) &&
@@ -274,19 +323,39 @@ function TuningForm({
       })}
     </FieldGroup>
   );
+}
+
+function TuningForm(props: TuningFormProps) {
+  const { t } = useTranslation("system");
+  const { section, editable } = props;
+  const {
+    form,
+    baseline,
+    isDirty,
+    changedRevision,
+    busy,
+    operation,
+    submit,
+    resetDraft,
+  } = useTuningDraft(props);
+  const fieldProps = {
+    form,
+    baseline: baseline.settings,
+    disabled: !editable || busy,
+  };
   return (
     <form
       noValidate
       className="grid max-w-xl gap-4"
       onSubmit={(event) => void submit(event)}
     >
-      {renderFields(section)}
+      <TuningFields section={section} {...fieldProps} />
       {section === "performance" ? (
         <SystemSection
           title={t("tuning.schedulingTitle")}
           description={t("tuning.schedulingHint")}
         >
-          {renderFields("scheduling")}
+          <TuningFields section="scheduling" {...fieldProps} />
         </SystemSection>
       ) : null}
       {changedRevision && isDirty && !busy ? (
@@ -296,11 +365,7 @@ function TuningForm({
             type="button"
             variant="outline"
             disabled={!editable}
-            onClick={() => {
-              reset(displayValues(view.settings), { keepDirtyValues: true });
-              setBaseline(view);
-              submitted.current = undefined;
-            }}
+            onClick={() => resetDraft(true)}
           >
             {t("tuning.keepDraft")}
           </Button>
@@ -329,11 +394,7 @@ function TuningForm({
               type="button"
               variant="outline"
               disabled={busy || !isDirty}
-              onClick={() => {
-                reset(displayValues(view.settings));
-                setBaseline(view);
-                submitted.current = undefined;
-              }}
+              onClick={() => resetDraft(false)}
             >
               {t("tuning.discard")}
             </Button>
@@ -351,27 +412,32 @@ function TuningForm({
   );
 }
 
+function tuningAvailability(
+  status: InstallationStatus | undefined,
+  error: unknown,
+) {
+  if (error || !status) return "unavailable";
+  if (status.method === "container") return "unsupported";
+  if (status.method !== "managed" || status.connection?.state !== "connected")
+    return "unavailable";
+  return status.operations.includes("tuning-settings")
+    ? "supported"
+    : "unsupported";
+}
+
 /** Container and older Supervisors keep their read-only configuration. */
 export function TuningControls({ section }: { section: Section }) {
   const status = useInstallationStatus();
   const { isOwner } = useCapabilities();
-  const supported =
-    !status.error &&
-    status.data?.method === "managed" &&
-    status.data.connection?.state === "connected" &&
-    status.data.operations.includes("tuning-settings");
+  const availability = tuningAvailability(status.data, status.error);
+  const supported = availability === "supported";
   const query = useQuery({
     ...installationQueries.tuning(),
     enabled: Boolean(supported),
   });
   const configurationSection =
     section === "scheduling" ? "performance" : section;
-  const unsupported =
-    !status.error &&
-    (status.data?.method === "container" ||
-      (status.data?.method === "managed" &&
-        status.data.connection?.state === "connected" &&
-        !status.data.operations.includes("tuning-settings")));
+  const unsupported = availability === "unsupported";
   if (unsupported || (!supported && !query.data))
     return (
       <div className="grid gap-5">

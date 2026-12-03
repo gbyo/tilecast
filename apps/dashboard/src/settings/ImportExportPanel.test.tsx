@@ -139,9 +139,7 @@ describe("Settings import", () => {
     await user.click(
       screen.getByRole("button", { name: "Apply imported settings" }),
     );
-    await user.click(
-      await screen.findByRole("button", { name: "Apply" }),
-    );
+    await user.click(await screen.findByRole("button", { name: "Apply" }));
     await waitFor(() =>
       expect(apply).toHaveBeenCalledWith(validDocument, "csrf", 9),
     );

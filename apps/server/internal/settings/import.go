@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/tilecast/tilecast/apps/server/internal/audit"
 )
 
 // ImportPolicy is a policy in a portable settings document. The source
@@ -44,15 +45,7 @@ func (s *Service) ValidateImport(ctx context.Context, values map[string]any, gro
 			if _, err := Validate(policy.Values, ScopePolicy); err != nil {
 				return err
 			}
-			var id uuid.UUID
-			query := `SELECT id FROM screens WHERE id=$1 AND archived_at IS NULL FOR SHARE`
-			if targets.group {
-				query = `SELECT id FROM screen_groups WHERE id=$1 AND deleted_at IS NULL FOR SHARE`
-			}
-			if err := s.db.QueryRow(ctx, query, policy.ID).Scan(&id); err != nil {
-				if errors.Is(err, pgx.ErrNoRows) {
-					return fmt.Errorf("invalid_setting_value: policy target %s not found", policy.ID)
-				}
+			if err := validatePolicyTarget(ctx, s.db, policy.ID, targets.group); err != nil {
 				return err
 			}
 		}
@@ -60,10 +53,25 @@ func (s *Service) ValidateImport(ctx context.Context, values map[string]any, gro
 	return nil
 }
 
+func validatePolicyTarget(ctx context.Context, db interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}, target uuid.UUID, group bool) error {
+	var id uuid.UUID
+	query := `SELECT id FROM screens WHERE id=$1 AND archived_at IS NULL FOR SHARE`
+	if group {
+		query = `SELECT id FROM screen_groups WHERE id=$1 AND deleted_at IS NULL FOR SHARE`
+	}
+	err := db.QueryRow(ctx, query, target).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("invalid_setting_value: policy target %s not found", target)
+	}
+	return err
+}
+
 // Import commits the organization replacement, scheduling defaults, policies,
 // audit records and revision changes together. Publish only committed notices.
 func (s *Service) Import(ctx context.Context, user uuid.UUID, revision int64, values map[string]any, groups, screens []ImportPolicy) (Document, error) {
-	tx, err := s.db.Begin(ctx)
+	tx, err := s.beginPolicyWrite(ctx)
 	if err != nil {
 		return Document{}, err
 	}
@@ -95,7 +103,10 @@ func (s *Service) Import(ctx context.Context, user uuid.UUID, revision int64, va
 			return Document{}, err
 		}
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO audit_logs(id,user_id,action,resource_type,resource_id)VALUES($1,$2,'settings.imported','organization','singleton')`, uuid.New(), user); err != nil {
+	if err := audit.RecordTx(ctx, tx, audit.Event{
+		Action: "settings.imported", ResourceType: "organization",
+		ResourceID: "singleton", Actor: &user,
+	}); err != nil {
 		return Document{}, err
 	}
 	if err := tx.Commit(ctx); err != nil {

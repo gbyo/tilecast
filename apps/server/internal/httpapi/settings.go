@@ -398,7 +398,7 @@ func (s *server) exportSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	export := settingsExport{1, time.Now().UTC(), version.Display(), org, []map[string]any{}, []map[string]any{}}
-	rows, err := s.db.Query(r.Context(), `SELECT screen_group_id,priority,revision,policy FROM screen_group_player_policies ORDER BY screen_group_id`)
+	rows, err := s.db.Query(r.Context(), `SELECT p.screen_group_id,p.priority,p.revision,p.policy FROM screen_group_player_policies p JOIN screen_groups g ON g.id=p.screen_group_id WHERE g.deleted_at IS NULL ORDER BY p.screen_group_id`)
 	if err != nil {
 		s.internalError(w, r, err)
 		return
@@ -425,7 +425,7 @@ func (s *server) exportSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rows.Close()
-	screenRows, err := s.db.Query(r.Context(), `SELECT screen_id,revision,policy FROM screen_player_policies ORDER BY screen_id`)
+	screenRows, err := s.db.Query(r.Context(), `SELECT p.screen_id,p.revision,p.policy FROM screen_player_policies p JOIN screens s ON s.id=p.screen_id WHERE s.archived_at IS NULL ORDER BY p.screen_id`)
 	if err != nil {
 		s.internalError(w, r, err)
 		return

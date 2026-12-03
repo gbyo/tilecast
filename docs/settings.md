@@ -84,7 +84,7 @@ Enforcement is a session flag, not a login refusal. A covered account with no fa
 
 ## Import, export, and maintenance
 
-Owner exports contain schema version, timestamp, Tilecast version, organization settings, and group policy metadata. They exclude passwords, sessions, device credentials, connection strings, signing keys, website state, media files, and user preferences. Import requires validation, preview, confirmation, revision checking, and audit.
+Owner exports contain schema version, timestamp, Tilecast version, organization settings, and active Display Group and screen policies. Exports omit policies for deleted groups and archived screens. They exclude passwords, sessions, device credentials, connection strings, signing keys, website state, media files, and user preferences. Import requires validation, preview, confirmation, revision checking, and audit.
 
 The organization export contains explicit writable overrides and the
 organization name, not the merged defaults. An inherited upload limit does
@@ -94,6 +94,10 @@ overrides that will reset. Studio sends the receiver organization revision
 with the apply request; if it changed after preview, the import is rejected.
 Replacing a timezone override synchronizes the scheduling default timezone,
 including when an omitted timezone returns to its inherited default.
+Import rejects policies for inactive or missing targets. Settings and policy
+writes and changes to target membership or retirement take the same
+transaction lock before row locks. An import commits all settings, policies,
+revision changes, and audit records together.
 
 Retention values are typed and bounded, and cover raw Player events, proof-of-play sessions, screen-state intervals, audit logs, detailed diagnostic metadata, and telemetry rollups. Telemetry rollups are the only telemetry dataset that accumulates — the snapshot is one row per screen updated in place and raw samples are never stored — so they are the only one with a retention bound. See [Activity retention](activity.md#retention) for defaults and hard limits.
 

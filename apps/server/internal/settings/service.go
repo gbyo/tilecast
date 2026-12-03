@@ -252,7 +252,7 @@ func (s *Service) updateOrganization(ctx context.Context, user uuid.UUID, revisi
 	if err != nil {
 		return Document{}, err
 	}
-	tx, err := s.db.Begin(ctx)
+	tx, err := s.beginPolicyWrite(ctx)
 	if err != nil {
 		return Document{}, err
 	}
@@ -397,11 +397,14 @@ func (s *Service) PutGroupPolicy(ctx context.Context, user, id uuid.UUID, revisi
 	if err != nil {
 		return PolicyDocument{}, err
 	}
-	tx, err := s.db.Begin(ctx)
+	tx, err := s.beginPolicyWrite(ctx)
 	if err != nil {
 		return PolicyDocument{}, err
 	}
 	defer tx.Rollback(ctx)
+	if err := validatePolicyTarget(ctx, tx, id, true); err != nil {
+		return PolicyDocument{}, err
+	}
 	var next int64
 	if revision == 0 {
 		err = tx.QueryRow(ctx, `INSERT INTO screen_group_player_policies(screen_group_id,priority,policy,updated_by)VALUES($1,$2,$3::jsonb,$4) ON CONFLICT DO NOTHING RETURNING revision`, id, priority, string(raw), user).Scan(&next)
@@ -426,7 +429,7 @@ func (s *Service) PutGroupPolicy(ctx context.Context, user, id uuid.UUID, revisi
 	return s.GroupPolicy(ctx, id)
 }
 func (s *Service) DeleteGroupPolicy(ctx context.Context, user, id uuid.UUID) error {
-	tx, err := s.db.Begin(ctx)
+	tx, err := s.beginPolicyWrite(ctx)
 	if err != nil {
 		return err
 	}
@@ -466,11 +469,14 @@ func (s *Service) PutScreenPolicy(ctx context.Context, user, id uuid.UUID, revis
 	if err != nil {
 		return PolicyDocument{}, err
 	}
-	tx, err := s.db.Begin(ctx)
+	tx, err := s.beginPolicyWrite(ctx)
 	if err != nil {
 		return PolicyDocument{}, err
 	}
 	defer tx.Rollback(ctx)
+	if err := validatePolicyTarget(ctx, tx, id, false); err != nil {
+		return PolicyDocument{}, err
+	}
 	if revision == 0 {
 		err = tx.QueryRow(ctx, `INSERT INTO screen_player_policies(screen_id,policy,updated_by)VALUES($1,$2::jsonb,$3) ON CONFLICT DO NOTHING RETURNING revision`, id, string(raw), user).Scan(&revision)
 	} else {
@@ -494,7 +500,7 @@ func (s *Service) PutScreenPolicy(ctx context.Context, user, id uuid.UUID, revis
 	return s.ScreenPolicy(ctx, id)
 }
 func (s *Service) DeleteScreenPolicy(ctx context.Context, user, id uuid.UUID) error {
-	tx, err := s.db.Begin(ctx)
+	tx, err := s.beginPolicyWrite(ctx)
 	if err != nil {
 		return err
 	}

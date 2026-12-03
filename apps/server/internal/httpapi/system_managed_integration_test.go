@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/tilecast/tilecast/apps/server/internal/audit"
 	"github.com/tilecast/tilecast/apps/server/internal/managed"
 	"github.com/tilecast/tilecast/apps/server/internal/managed/managedtest"
 	"github.com/tilecast/tilecast/apps/server/internal/oauth"
@@ -193,6 +194,172 @@ func TestSettingsExportUnderLowerUploadCeiling(t *testing.T) {
 			}
 		}
 	})
+}
+
+func TestSettingsExportOmitsInactivePolicies(t *testing.T) {
+	withRBACEnvironment(t, func(env *rbacEnvironment) {
+		ctx := context.Background()
+		keep, err := env.server.scheduling.CreateGroup(ctx, env.ownerID, "Keep", "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		remove, err := env.server.scheduling.CreateGroup(ctx, env.ownerID, "Remove", "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, id := range []uuid.UUID{keep.ID, remove.ID} {
+			env.must("save group policy", env.owner.put("/api/v1/screen-groups/"+id.String()+"/policy", map[string]any{
+				"revision": 0, "priority": 10, "values": map[string]any{"player.playback.default_volume": 0.5},
+			}), http.StatusOK)
+		}
+		env.must("delete group", env.owner.delete("/api/v1/screen-groups/"+remove.ID.String()), http.StatusNoContent)
+		activeScreen, archivedScreen := uuid.New(), uuid.New()
+		for _, id := range []uuid.UUID{activeScreen, archivedScreen} {
+			if _, err := env.pool.Exec(ctx, `INSERT INTO screens(id,organization_id,player_installation_id,name,platform,device_manufacturer,device_model,android_version,player_version,screen_width,screen_height,density,locale,timezone)
+				SELECT $1,id,$2,'Lobby','android-tv','Google','ADT','14','0.8',1920,1080,2,'en-US','UTC' FROM organization_settings`, id, uuid.NewString()); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := env.server.settings.PutScreenPolicy(ctx, env.ownerID, id, 0, map[string]any{}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		// Simulate a retained policy from an older archived screen.
+		if _, err := env.pool.Exec(ctx, `UPDATE screens SET archived_at=now(),enabled=FALSE WHERE id=$1`, archivedScreen); err != nil {
+			t.Fatal(err)
+		}
+		export := env.must("export active policies", env.owner.get("/api/v1/system/settings/export"), http.StatusOK).data()
+		policies := export["groupPolicies"].([]any)
+		if len(policies) != 1 || policies[0].(map[string]any)["screenGroupId"] != keep.ID.String() {
+			t.Fatalf("exported group policies = %v", policies)
+		}
+		screenPolicies := export["screenPolicies"].([]any)
+		if len(screenPolicies) != 1 || screenPolicies[0].(map[string]any)["screenId"] != activeScreen.String() {
+			t.Fatalf("exported screen policies = %v", screenPolicies)
+		}
+		env.must("preview fresh export", env.owner.post("/api/v1/system/settings/import/preview", export), http.StatusOK)
+		env.must("apply fresh export", env.owner.post("/api/v1/system/settings/import/apply", export), http.StatusOK)
+		var actor uuid.UUID
+		var surface string
+		if err := env.pool.QueryRow(ctx, `SELECT user_id,calling_surface FROM audit_logs WHERE action='settings.imported'`).Scan(&actor, &surface); err != nil || actor != env.ownerID || surface != "studio" {
+			t.Fatalf("import audit actor=%v surface=%q err=%v", actor, surface, err)
+		}
+		// Previously exported policies for a now-deleted group remain invalid.
+		export["groupPolicies"] = append(policies, map[string]any{
+			"screenGroupId": remove.ID.String(), "priority": 10, "values": map[string]any{},
+		})
+		env.must("reject deleted target preview", env.owner.post("/api/v1/system/settings/import/preview", export), http.StatusUnprocessableEntity)
+		env.must("reject deleted target apply", env.owner.post("/api/v1/system/settings/import/apply", export), http.StatusUnprocessableEntity)
+	})
+}
+
+// Wait for a real PostgreSQL lock dependency instead of relying on sleeps to
+// schedule concurrent transactions in a particular order.
+func waitForSettingsWriter(t *testing.T, ctx context.Context, env *rbacEnvironment, blocker uint32, advisory bool) uint32 {
+	t.Helper()
+	for ctx.Err() == nil {
+		var pid int32
+		err := env.pool.QueryRow(ctx, `
+			SELECT COALESCE((SELECT l.pid FROM pg_locks l
+			WHERE NOT l.granted AND $1::int = ANY(pg_blocking_pids(l.pid))
+			AND (NOT $2::boolean OR l.locktype='advisory') LIMIT 1), 0)`, int32(blocker), advisory).Scan(&pid)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if pid != 0 {
+			return uint32(pid)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatal("expected settings writer to wait for the preceding transaction")
+	return 0
+}
+
+func TestSettingsImportSerializesPolicyAndGroupWrites(t *testing.T) {
+	for _, kind := range []string{"group policy", "screen policy", "group deletion"} {
+		t.Run(kind, func(t *testing.T) {
+			withRBACEnvironment(t, func(env *rbacEnvironment) {
+				ctx, cancel := context.WithTimeout(audit.WithSurface(context.Background(), audit.SurfaceStudio), 15*time.Second)
+				defer cancel()
+				group, err := env.server.scheduling.CreateGroup(ctx, env.ownerID, "Lobby", "")
+				if err != nil {
+					t.Fatal(err)
+				}
+				screen := uuid.New()
+				if _, err := env.pool.Exec(ctx, `INSERT INTO screens(id,organization_id,player_installation_id,name,platform,device_manufacturer,device_model,android_version,player_version,screen_width,screen_height,density,locale,timezone)
+					SELECT $1,id,$2,'Lobby','android-tv','Google','ADT','14','0.8',1920,1080,2,'en-US','UTC' FROM organization_settings`, screen, uuid.NewString()); err != nil {
+					t.Fatal(err)
+				}
+				if err := env.server.scheduling.AddScreen(ctx, group.ID, screen, env.ownerID); err != nil {
+					t.Fatal(err)
+				}
+				service := env.server.settings
+				current, err := service.Organization(ctx)
+				if err != nil {
+					t.Fatal(err)
+				}
+				values := map[string]any{"player.playback.default_volume": 0.5}
+				if _, err := service.PutGroupPolicy(ctx, env.ownerID, group.ID, 0, 1, values); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := service.PutScreenPolicy(ctx, env.ownerID, screen, 0, values); err != nil {
+					t.Fatal(err)
+				}
+				blocker, err := env.pool.Begin(ctx)
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer blocker.Rollback(context.Background())
+				query := `SELECT screen_id FROM screen_config_state WHERE screen_id=$1 FOR UPDATE`
+				if kind == "group deletion" {
+					query = `SELECT screen_id FROM screen_manifest_state WHERE screen_id=$1 FOR UPDATE`
+				}
+				var locked uuid.UUID
+				if err := blocker.QueryRow(ctx, query, screen).Scan(&locked); err != nil {
+					t.Fatal(err)
+				}
+				writeDone := make(chan error, 1)
+				go func() {
+					switch kind {
+					case "group policy":
+						_, err := service.PutGroupPolicy(ctx, env.ownerID, group.ID, 1, 2, values)
+						writeDone <- err
+					case "screen policy":
+						_, err := service.PutScreenPolicy(ctx, env.ownerID, screen, 1, values)
+						writeDone <- err
+					default:
+						writeDone <- env.server.scheduling.DeleteGroup(ctx, group.ID, env.ownerID)
+					}
+				}()
+				writerPID := waitForSettingsWriter(t, ctx, env, blocker.Conn().PgConn().PID(), false)
+				importDone := make(chan error, 1)
+				go func() {
+					_, err := service.Import(ctx, env.ownerID, current.Revision, map[string]any{"organization.timezone": "America/New_York"},
+						[]settings.ImportPolicy{{ID: group.ID, Priority: 3, Values: values}},
+						[]settings.ImportPolicy{{ID: screen, Values: values}})
+					importDone <- err
+				}()
+				waitForSettingsWriter(t, ctx, env, writerPID, true)
+				if err := blocker.Commit(ctx); err != nil {
+					t.Fatal(err)
+				}
+				if err := <-writeDone; err != nil {
+					t.Fatalf("concurrent %s: %v", kind, err)
+				}
+				importErr := <-importDone
+				after, err := service.Organization(ctx)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if kind == "group deletion" {
+					if importErr == nil || !strings.Contains(importErr.Error(), "not found") || after.Revision != current.Revision {
+						t.Fatalf("import after deletion: err=%v revision=%d", importErr, after.Revision)
+					}
+				} else if importErr != nil || after.Revision != current.Revision+1 {
+					t.Fatalf("serialized import: err=%v revision=%d", importErr, after.Revision)
+				}
+			})
+		})
+	}
 }
 
 func TestSettingsImportPreviewResetsAndTimezone(t *testing.T) {
