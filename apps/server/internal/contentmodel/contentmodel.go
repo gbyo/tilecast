@@ -52,14 +52,17 @@ func NewBuilder(db *pgxpool.Pool, playlistService *playlists.Service, layoutServ
 	return &Builder{db: db, playlists: playlistService, layouts: layoutService, media: mediaService}
 }
 
-// listQueries select the IDs of each kind's library content.
+// listQueries select the IDs of each kind's library content. An asset that
+// has expired is archived content: Media answers it as missing, so it is not
+// listed here. A listed item that Model then reports as gone would be forgotten
+// and listed again on every sweep.
 var listQueries = map[string]string{
 	plugin.ContentKindPlaylist: `SELECT id FROM playlists WHERE deleted_at IS NULL ORDER BY id`,
 	plugin.ContentKindLayout:   `SELECT id FROM layouts WHERE deleted_at IS NULL ORDER BY id`,
 	plugin.ContentKindWidgetInstance: `SELECT id FROM assets WHERE deleted_at IS NULL AND archived_at IS NULL
-		AND origin='library' AND system_managed=FALSE AND type='widget' ORDER BY id`,
+		AND (expires_at IS NULL OR expires_at>now()) AND origin='library' AND system_managed=FALSE AND type='widget' ORDER BY id`,
 	plugin.ContentKindMediaItem: `SELECT id FROM assets WHERE deleted_at IS NULL AND archived_at IS NULL
-		AND origin='library' AND system_managed=FALSE AND type NOT IN ('widget','website') ORDER BY id`,
+		AND (expires_at IS NULL OR expires_at>now()) AND origin='library' AND system_managed=FALSE AND type NOT IN ('widget','website') ORDER BY id`,
 }
 
 // IDs lists the items of a kind.

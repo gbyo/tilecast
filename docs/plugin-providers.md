@@ -87,8 +87,10 @@ func (p *Plugin) NotificationChannelReady(ctx context.Context, channel string) (
 ```
 
 `plugin.Notification` holds only what delivery needs: the channel ID, the
-event key, the category, the severity, the subject, the body, the time, and
-the Studio address when the Server has a public address. The host renders
+event key, the category, the severity, the subject, the body, the time of
+the event, and the Studio address when the Server has a public address. The
+time is when the incident opened or recovered. It is not the time that the
+delivery was queued. The host renders
 the subject and the body. The hook runs in the `system` context with a
 30-second time limit. A channel may use its own declared `http.fetch@1`
 connection.
@@ -163,7 +165,13 @@ item.
 Core runs the check when the item is new, when the fingerprint changed, or
 when the last check of the item failed. Each sweep reads at most 200 items
 of each kind for each check: items never checked first, then the items
-checked longest ago.
+checked longest ago. An item that is gone does not count against this limit.
+A list never contains an expired asset, because Media treats it as archived.
+
+The plugin checks have their own worker. It sweeps once each minute, and one
+sweep stops before the next item after 2 minutes, so the next sweep goes on.
+The notification worker does not wait for a plugin check, and a slow check
+cannot delay an alert. The built-in sweeps stay in the notification worker.
 
 When the check completes, core in one transaction:
 
@@ -189,6 +197,11 @@ When the item disappears, core recovers its conditions and deletes its state.
 | Reason     | 1 to 280 bytes                                                 |
 
 A result that breaks a rule is the failure `invalid_result`.
+
+An open incident keeps its highest severity. When a check reports the same
+condition at a lower severity, core updates the description and keeps the
+severity. The recovery is tested at the severity of the incident, so the
+people who got the opening also get the recovery.
 
 Each condition is an incident of type `content` with the failure code
 `plugin_check`. Its dedupe key is
@@ -226,12 +239,16 @@ The install review lists each channel and each check with the kinds it reads.
 
 ## Storage
 
-Migration `00147_plugin_providers.sql`:
+Migration `00152_plugin_providers.sql`:
 
 - allows the channel `plugin` in `notification_deliveries`;
 - adds `plugin_content_check_state`: the fingerprint, the times of the last
   check, success, and failure, and the failure code of each plugin, check,
   kind, and item.
+
+Migration `00153_notification_occurred_at.sql` adds `occurred_at` to
+`notification_deliveries`, the time of the event. A row that was queued before
+the column existed has no value, and delivery uses the time of queueing for it.
 
 ## Tests
 

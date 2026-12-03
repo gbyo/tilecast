@@ -121,8 +121,12 @@ func (s *Service) Sweep(ctx context.Context) error {
 	if err := s.sweepEmptyPlaylists(ctx); err != nil {
 		return err
 	}
-	// Plugin checks are additional. They never change the built-in sweeps.
-	return s.sweepPluginChecks(ctx)
+	// Plugin checks are not part of this sweep. The notification worker
+	// waits for every sweeper before it sends queued alerts, and a plugin
+	// check can run for as long as its timeouts allow, so a check could
+	// delay an outage alert. PluginCheckWorker runs them (see
+	// SweepPluginChecks).
+	return nil
 }
 
 func (s *Service) sweepDataSources(ctx context.Context, staleAfter time.Duration) error {

@@ -448,6 +448,12 @@ func serve() {
 	notifyWorker.AddSweeper(takeoverService)
 	notifyWorker.AddSweeper(contentHealthService)
 	notifyWorker.SetGate(backupGuard.BackgroundJobsAllowed)
+	// Plugin checks run on their own schedule: the notification worker waits
+	// for its sweepers, and a check must never delay an alert.
+	pluginCheckWorker := contenthealth.NewPluginCheckWorker(contentHealthService, logger)
+	pluginCheckWorker.SetGate(backupGuard.BackgroundJobsAllowed)
+	pluginCheckWorker.Start(ctx)
+	defer pluginCheckWorker.Stop()
 	notifyWorker.Start(ctx)
 	defer notifyWorker.Stop()
 	// Mosaic is the opt-in project usage and reliability reporting. It sends
