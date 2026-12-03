@@ -15,6 +15,7 @@ import (
 // Job kinds of the settings operations.
 const (
 	JobEmailSettings    = "email-settings"
+	JobTuningSettings   = "tuning-settings"
 	JobServerCredential = "server-credential"
 )
 
@@ -197,9 +198,13 @@ type settingsRollback struct {
 }
 
 func (s *Supervisor) beginSettingsChange(name string, generation uint64) (settingsRollback, error) {
-	value, err := s.readOptionalSecret(name)
-	if err != nil {
-		return settingsRollback{}, &jobs.CodedError{Code: "secret_read_failed", Message: "The current secret could not be read", Err: err}
+	var value []byte
+	if name != "" {
+		var err error
+		value, err = s.readOptionalSecret(name)
+		if err != nil {
+			return settingsRollback{}, &jobs.CodedError{Code: "secret_read_failed", Message: "The current secret could not be read", Err: err}
+		}
 	}
 	rollback := settingsRollback{Name: name, Value: value, Generation: generation}
 	raw, err := json.Marshal(rollback)
@@ -237,7 +242,8 @@ func (s *Supervisor) RecoverSettings() error {
 }
 
 func (s *Supervisor) restoreSettings(rollback settingsRollback) error {
-	if rollback.Name != secrets.SMTPPassword && rollback.Name != secrets.ServerCredential {
+	if (rollback.Name != "" && rollback.Name != secrets.SMTPPassword && rollback.Name != secrets.ServerCredential) ||
+		(rollback.Name == "" && len(rollback.Value) != 0) {
 		return errors.New("invalid settings recovery secret")
 	}
 	previous, err := s.store.Generation(rollback.Generation)
@@ -248,13 +254,15 @@ func (s *Supervisor) restoreSettings(rollback settingsRollback) error {
 	if err != nil {
 		return err
 	}
-	if len(rollback.Value) != 0 {
-		err = s.secrets.Replace(rollback.Name, rollback.Value)
-	} else {
-		err = s.secrets.Remove(rollback.Name)
-	}
-	if err != nil {
-		return err
+	if rollback.Name != "" {
+		if len(rollback.Value) != 0 {
+			err = s.secrets.Replace(rollback.Name, rollback.Value)
+		} else {
+			err = s.secrets.Remove(rollback.Name)
+		}
+		if err != nil {
+			return err
+		}
 	}
 	if current.Number != previous.Number {
 		if _, err := s.store.PutDesiredAt(current.Number, previous.Desired, fmt.Sprintf("rollback of generation %d", current.Number)); err != nil {

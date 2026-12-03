@@ -40,6 +40,44 @@ restarts Tilecast, so Studio may disconnect briefly; it follows the
 operation when the Server returns. The Supervisor restores the previous
 configuration if the Server does not become ready.
 
+### Server settings
+
+In **System → Overview**, Owners can set the log level and enable or disable
+the online Google Fonts catalog. Debug logging provides additional detail and
+can increase log volume. Disabling the catalog does not remove previously
+imported or uploaded fonts.
+
+### Storage and performance
+
+Owners can change **Media workers** in **System → Performance**. More
+workers can process more uploads at the same time, but use more CPU and memory.
+Set the maximum video width, height and frame rate to control compatibility
+processing for new videos. Lower limits can reduce playback file size and
+Player resource use. The original aspect ratio is preserved. Tilecast does
+not automatically reprocess existing playback files.
+
+The **Scheduling capacity** section sets limits for new schedules and targets
+per schedule. The deployment prefetch ceiling determines how far ahead
+Players can prepare scheduled content. The organization can choose a shorter
+window. Lowering the ceiling may reduce offline preparation; it does not
+delete existing schedules.
+
+Review both Performance sections and select **Apply and restart** to apply
+all changes together. The Server restarts briefly, and Players continue
+playing cached content.
+
+If another Owner changes the configuration while you're editing, Studio keeps
+your draft. Review the change notice and choose whether to keep your edits
+against the latest configuration or discard them before applying.
+
+In **System → Storage**, set the Server's maximum upload size, minimum free
+space to reserve for media, and retention period for cached Player releases.
+The organization upload limit can be lower than the Server's ceiling.
+Review the values and select **Apply and restart**. Tilecast applies the
+settings in a maintenance job and restores the previous configuration if
+the Server does not become ready. This does not change the storage paths.
+Container and older Supervisors display these settings without editing controls.
+
 If the Supervisor is disconnected, Studio still identifies the installation
 as Managed. Host actions are unavailable until the connection returns.
 Local administration remains available on the host.
