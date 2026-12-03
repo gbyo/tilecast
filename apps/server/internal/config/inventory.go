@@ -75,6 +75,7 @@ var inventoryEntries = []inventoryEntry{
 	{"TILECAST_DATABASE_URL", SectionSecurity, "", true},
 	{"TILECAST_PRESENTATION_NETWORK_KEY", SectionSecurity, "", true},
 	{"TILECAST_SUPERVISOR_TOKEN", SectionSecurity, "", true},
+	{"TILECAST_SECRETS_KEY_FILE", SectionSecurity, "/data/secrets/kek.json", false},
 	{"TILECAST_MAINTENANCE_MODE", SectionGeneral, "", false},
 }
 
@@ -141,6 +142,7 @@ func effectiveInventory(cfg Config) []Variable {
 		"TILECAST_SESSION_TTL":                cfg.SessionTTL,
 		"TILECAST_FONT_CATALOG_ENABLED":       cfg.FontCatalogEnabled,
 		"TILECAST_MOSAIC_DISABLED":            cfg.Mosaic.Disabled,
+		"TILECAST_SECRETS_KEY_FILE":           cfg.SecretsKeyFile,
 	}
 	for i := range variables {
 		v := &variables[i]

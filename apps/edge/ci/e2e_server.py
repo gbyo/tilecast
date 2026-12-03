@@ -613,6 +613,7 @@ def main():
             TILECAST_MEDIA_ROOT=os.path.join(work, "server-media"),
             TILECAST_UPDATE_ROOT=os.path.join(work, "server-updates"),
             TILECAST_BACKUP_ROOT=os.path.join(work, "server-backups"),
+            TILECAST_SECRETS_KEY_FILE=os.path.join(work, "server-secrets", "kek.json"),
             TILECAST_FFMPEG_PATH=tools["ffmpeg"],
             TILECAST_FFPROBE_PATH=tools["ffprobe"],
             # The remote web phase serves a loopback page over plain HTTP.

@@ -14,7 +14,6 @@ import { useState } from "react";
 import {
   acceptedConnections,
   consentEnabled,
-  formatBytes,
   grantedConsents,
   toggleConsent,
   withValue,
@@ -181,11 +180,9 @@ describe("connection consent rules", () => {
     expect(acceptedConnections(list, undefined)).toEqual([]);
   });
 
-  it("sets or removes one value and formats sizes", () => {
+  it("sets or removes one value", () => {
     expect(withValue({ a: 1 }, "b", "x")).toEqual({ a: 1, b: "x" });
     expect(withValue({ a: 1, b: "x" }, "b", undefined)).toEqual({ a: 1 });
-    expect(formatBytes(16 << 20)).toBe("16 MiB");
-    expect(formatBytes(1536)).toBe("2 KiB");
   });
 
   it("separates review security facts from limits", () => {
@@ -204,6 +201,7 @@ describe("connection consent rules", () => {
         timeoutSeconds: 60,
       },
       t,
+      "en",
     );
     expect(lines.security).toEqual([
       "Sends requests to an origin you choose",
@@ -229,6 +227,7 @@ describe("connection consent rules", () => {
         timeoutSeconds: 10,
       },
       t,
+      "en",
     );
     expect(plain).toEqual({
       security: ["Sends requests to https://api.example.com"],

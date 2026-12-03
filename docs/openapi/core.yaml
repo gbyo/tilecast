@@ -5825,10 +5825,18 @@ paths:
                     type: object
                     required: [items, total]
                     properties:
-                      items: { type: array, items: { $ref: "#/components/schemas/PluginConnection" } }
+                      items:
+                        {
+                          type: array,
+                          items:
+                            { $ref: "#/components/schemas/PluginConnection" },
+                        }
                       total: { type: integer, minimum: 0 }
         "401": { description: Dashboard authentication required }
-        "404": { description: "plugin_not_found — the plugin is unknown, is not on Plugin Manifest API 3, or declares no connections" }
+        "404":
+          {
+            description: "plugin_not_found — the plugin is unknown, is not on Plugin Manifest API 3, or declares no connections",
+          }
     post:
       operationId: createPluginConnection
       security: [{ sessionCookie: [] }, { userBearer: [] }]
@@ -5851,10 +5859,16 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/PluginConnection" }
-        "400": { description: "invalid_plugin_connection — unknown declaration, or an origin the declaration does not accept" }
+        "400":
+          {
+            description: "invalid_plugin_connection — unknown declaration, or an origin the declaration does not accept",
+          }
         "403": { description: plugins.manage and CSRF token required }
         "404": { description: plugin_not_found }
-        "409": { description: "plugin_not_installed, or plugin_connection_limit — a plugin has at most 50 records" }
+        "409":
+          {
+            description: "plugin_not_installed, or plugin_connection_limit — a plugin has at most 50 records",
+          }
   /api/v1/plugins/{pluginId}/connections/{connectionId}:
     get:
       operationId: getPluginConnection
@@ -5900,7 +5914,10 @@ paths:
         "400": { description: invalid_plugin_connection }
         "403": { description: plugins.manage and CSRF token required }
         "404": { description: plugin_not_found or plugin_connection_not_found }
-        "409": { description: "plugin_connection_revision_conflict, with error.details.currentRevision" }
+        "409":
+          {
+            description: "plugin_connection_revision_conflict, with error.details.currentRevision",
+          }
         "428": { description: expected_revision_required }
     delete:
       operationId: deletePluginConnection
@@ -5918,7 +5935,8 @@ paths:
           description: plugin_connection_in_use — error.details.references lists the settings and instances that use it; plugin_connection_connected — disconnect the OAuth connection first
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/PluginConnectionInUseError" }
+              schema:
+                { $ref: "#/components/schemas/PluginConnectionInUseError" }
   /api/v1/plugins/{pluginId}/connections/{connectionId}/consents:
     put:
       operationId: setPluginConnectionConsents
@@ -5936,7 +5954,8 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/PluginConnectionConsentsWrite" }
+            schema:
+              { $ref: "#/components/schemas/PluginConnectionConsentsWrite" }
       responses:
         "200":
           description: Consents written
@@ -5981,10 +6000,16 @@ paths:
                     required: [authorizationUrl]
                     properties:
                       authorizationUrl: { type: string, format: uri }
-        "400": { description: "invalid_plugin_connection — the connection does not use OAuth" }
+        "400":
+          {
+            description: "invalid_plugin_connection — the connection does not use OAuth",
+          }
         "403": { description: plugins.manage and CSRF token required }
         "404": { description: plugin_not_found or plugin_connection_not_found }
-        "409": { description: "plugin_connection_oauth_unavailable — error.details.reason is public_url_https_required, client_id_required, or client_secret_required" }
+        "409":
+          {
+            description: "plugin_connection_oauth_unavailable — error.details.reason is public_url_https_required, client_id_required, or client_secret_required",
+          }
         "503": { description: secrets_unavailable }
   /api/v1/plugins/{pluginId}/connections/{connectionId}/callback:
     get:
@@ -5998,9 +6023,24 @@ paths:
         destination. The response has Referrer-Policy no-referrer and Cache-Control no-store.
       parameters:
         - { $ref: "#/components/parameters/PluginID" }
-        - { in: path, name: connectionId, required: true, schema: { type: string } }
-        - { in: query, name: state, required: false, schema: { type: string, maxLength: 256 } }
-        - { in: query, name: code, required: false, schema: { type: string, maxLength: 4096 } }
+        - {
+            in: path,
+            name: connectionId,
+            required: true,
+            schema: { type: string },
+          }
+        - {
+            in: query,
+            name: state,
+            required: false,
+            schema: { type: string, maxLength: 256 },
+          }
+        - {
+            in: query,
+            name: code,
+            required: false,
+            schema: { type: string, maxLength: 4096 },
+          }
         - { in: query, name: error, required: false, schema: { type: string } }
       responses:
         "303":
@@ -6026,7 +6066,8 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/PluginConnectionOAuthCallback" }
+            schema:
+              { $ref: "#/components/schemas/PluginConnectionOAuthCallback" }
       responses:
         "200":
           description: The connection is connected.
@@ -6072,7 +6113,10 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/PluginConnection" }
-        "400": { description: "invalid_plugin_connection — the connection does not use OAuth" }
+        "400":
+          {
+            description: "invalid_plugin_connection — the connection does not use OAuth",
+          }
         "403": { description: plugins.manage and CSRF token required }
         "404": { description: plugin_not_found or plugin_connection_not_found }
         "503": { description: secrets_unavailable }
@@ -14246,7 +14290,14 @@ components:
     PluginSecretStatus:
       type: object
       required:
-        [currentKekId, kekIds, exportAcknowledged, secrets, pendingMigration, unreadable]
+        [
+          currentKekId,
+          kekIds,
+          exportAcknowledged,
+          secrets,
+          pendingMigration,
+          unreadable,
+        ]
       properties:
         currentKekId: { type: string }
         kekIds: { type: array, items: { type: string } }
@@ -16306,29 +16357,72 @@ components:
           items: { $ref: "#/components/schemas/PluginConnectionReview" }
     PluginConnectionReview:
       type: object
-      required: [id, title, type, operatorOrigin, origins, privateNetwork, plainHttp, plaintextSecret, maxResponseBytes, timeoutSeconds]
+      required:
+        [
+          id,
+          title,
+          type,
+          operatorOrigin,
+          origins,
+          privateNetwork,
+          plainHttp,
+          plaintextSecret,
+          maxResponseBytes,
+          timeoutSeconds,
+        ]
       properties:
         id: { type: string }
         title: { type: string }
         description: { type: string }
         type: { type: string, x-extensible-enum: [http, oauth2] }
-        operatorOrigin: { type: boolean, description: An Owner or Administrator enters the one origin. }
-        origins: { type: array, items: { type: string }, description: The fixed https origins. Empty for an operator connection. }
-        privateNetwork: { type: boolean, description: "Private addresses are possible after a separate consent." }
-        plainHttp: { type: boolean, description: "Plain HTTP on the local network is possible after its own consent." }
-        plaintextSecret: { type: boolean, description: "A secret header over plain HTTP is possible after a third consent." }
+        operatorOrigin:
+          {
+            type: boolean,
+            description: An Owner or Administrator enters the one origin.,
+          }
+        origins:
+          {
+            type: array,
+            items: { type: string },
+            description: The fixed https origins. Empty for an operator connection.,
+          }
+        privateNetwork:
+          {
+            type: boolean,
+            description: "Private addresses are possible after a separate consent.",
+          }
+        plainHttp:
+          {
+            type: boolean,
+            description: "Plain HTTP on the local network is possible after its own consent.",
+          }
+        plaintextSecret:
+          {
+            type: boolean,
+            description: "A secret header over plain HTTP is possible after a third consent.",
+          }
         maxResponseBytes: { type: integer, minimum: 1024, maximum: 16777216 }
         timeoutSeconds: { type: integer, minimum: 1, maximum: 60 }
         oauth:
           type: object
           description: The provider side of an oauth2 connection.
-          required: [authorizationEndpoint, tokenEndpoint, scopes, tokenEndpointAuthMethod]
+          required:
+            [
+              authorizationEndpoint,
+              tokenEndpoint,
+              scopes,
+              tokenEndpointAuthMethod,
+            ]
           properties:
             authorizationEndpoint: { type: string, format: uri }
             tokenEndpoint: { type: string, format: uri }
             revocationEndpoint: { type: string, format: uri }
             scopes: { type: array, items: { type: string } }
-            tokenEndpointAuthMethod: { type: string, enum: [client_secret_basic, client_secret_post, none] }
+            tokenEndpointAuthMethod:
+              {
+                type: string,
+                enum: [client_secret_basic, client_secret_post, none],
+              }
     PluginAutomationOperation:
       type: object
       required: [operationId, method, path, risk, cliPath, mcpAction]
@@ -16846,27 +16940,61 @@ components:
       type: object
       required: [available, given]
       properties:
-        available: { type: boolean, description: The declaration makes this consent possible. }
+        available:
+          {
+            type: boolean,
+            description: The declaration makes this consent possible.,
+          }
         given: { type: boolean, description: The consent applies now. }
         givenAt: { type: string, format: date-time }
         givenBy: { type: string, format: uuid }
     PluginConnection:
       type: object
-      required: [id, plugin, definition, name, origins, consents, status, reasons, notices, references, revision, createdAt, updatedAt]
+      required:
+        [
+          id,
+          plugin,
+          definition,
+          name,
+          origins,
+          consents,
+          status,
+          reasons,
+          notices,
+          references,
+          revision,
+          createdAt,
+          updatedAt,
+        ]
       properties:
         id: { type: string, format: uuid }
         plugin: { type: string }
-        definition: { type: string, description: The connection declaration of the plugin manifest. }
+        definition:
+          {
+            type: string,
+            description: The connection declaration of the plugin manifest.,
+          }
         name: { type: string, minLength: 1, maxLength: 120 }
-        origin: { type: string, description: The configured origin of an operator connection. }
-        origins: { type: array, items: { type: string }, description: The approved origins now. }
+        origin:
+          {
+            type: string,
+            description: The configured origin of an operator connection.,
+          }
+        origins:
+          {
+            type: array,
+            items: { type: string },
+            description: The approved origins now.,
+          }
         consents:
           type: object
           required: [privateNetwork, plainHttp, plaintextSecret]
           properties:
-            privateNetwork: { $ref: "#/components/schemas/PluginConnectionConsent" }
+            privateNetwork:
+              { $ref: "#/components/schemas/PluginConnectionConsent" }
             plainHttp: { $ref: "#/components/schemas/PluginConnectionConsent" }
-            plaintextSecret: { $ref: "#/components/schemas/PluginConnectionConsent" }
+            plaintextSecret:
+              { $ref: "#/components/schemas/PluginConnectionConsent" }
         status:
           type: string
           description: ready, or the first reason the connection cannot be used.
@@ -16889,7 +17017,13 @@ components:
           type: array
           items:
             type: string
-            x-extensible-enum: [consents_need_confirmation, private_addresses_need_consent, oauth_refresh_failing, oauth_revocation_failed]
+            x-extensible-enum:
+              [
+                consents_need_confirmation,
+                private_addresses_need_consent,
+                oauth_refresh_failing,
+                oauth_revocation_failed,
+              ]
         references:
           type: array
           items: { $ref: "#/components/schemas/PluginConnectionReference" }
@@ -16900,11 +17034,24 @@ components:
     PluginConnectionOAuth:
       type: object
       description: The OAuth 2.0 state of an oauth2 connection. It never holds a token or the client secret.
-      required: [status, clientSecretRequired, clientSecret, connectAvailable, authorizationEndpoint, scopes]
+      required:
+        [
+          status,
+          clientSecretRequired,
+          clientSecret,
+          connectAvailable,
+          authorizationEndpoint,
+          scopes,
+        ]
       properties:
-        status: { type: string, enum: [not_connected, connected, reconnect_required] }
+        status:
+          { type: string, enum: [not_connected, connected, reconnect_required] }
         clientId: { type: string, maxLength: 256 }
-        clientSecretRequired: { type: boolean, description: The declaration authenticates the client with a secret. }
+        clientSecretRequired:
+          {
+            type: boolean,
+            description: The declaration authenticates the client with a secret.,
+          }
         clientSecret:
           type: string
           enum: [set, not_set, needs_value, not_required]
@@ -16914,7 +17061,16 @@ components:
           format: uri
           description: The exact redirect URI to register with the provider. Absent without an https TILECAST_PUBLIC_URL.
         connectAvailable: { type: boolean }
-        connectUnavailableReason: { type: string, enum: [public_url_https_required, client_id_required, client_secret_required] }
+        connectUnavailableReason:
+          {
+            type: string,
+            enum:
+              [
+                public_url_https_required,
+                client_id_required,
+                client_secret_required,
+              ],
+          }
         authorizationEndpoint: { type: string, format: uri }
         scopes: { type: array, items: { type: string } }
         connectedAt: { type: string, format: date-time }
@@ -16937,7 +17093,12 @@ components:
       properties:
         state: { type: string, maxLength: 256 }
         code: { type: string, maxLength: 4096 }
-        error: { type: string, maxLength: 64, description: The provider's error code. Never the provider's description. }
+        error:
+          {
+            type: string,
+            maxLength: 64,
+            description: The provider's error code. Never the provider's description.,
+          }
     PluginConnectionReference:
       type: object
       required: [ownerType, ownerId, fieldKey, label]
@@ -16953,23 +17114,49 @@ components:
       properties:
         definition: { type: string }
         name: { type: string, minLength: 1, maxLength: 120 }
-        origin: { type: string, maxLength: 300, description: Required for an operator connection; refused otherwise. }
-        clientId: { type: string, maxLength: 256, description: The OAuth client ID of an oauth2 connection. Refused otherwise. }
-        clientSecret: { type: string, maxLength: 4096, writeOnly: true, description: The OAuth client secret. Write-only. }
+        origin:
+          {
+            type: string,
+            maxLength: 300,
+            description: Required for an operator connection; refused otherwise.,
+          }
+        clientId:
+          {
+            type: string,
+            maxLength: 256,
+            description: The OAuth client ID of an oauth2 connection. Refused otherwise.,
+          }
+        clientSecret:
+          {
+            type: string,
+            maxLength: 4096,
+            writeOnly: true,
+            description: The OAuth client secret. Write-only.,
+          }
         clearClientSecret: { type: boolean }
     PluginConnectionUpdate:
       type: object
       additionalProperties: false
       required: [name, expectedRevision]
       properties:
-        definition: { type: string, description: Optional. A record's declaration never changes. }
+        definition:
+          {
+            type: string,
+            description: Optional. A record's declaration never changes.,
+          }
         name: { type: string, minLength: 1, maxLength: 120 }
         origin: { type: string, maxLength: 300 }
         clientId:
           type: string
           maxLength: 256
           description: An oauth2 connection's client ID. An empty string removes it. A new client ID deletes the tokens and an attempt in progress.
-        clientSecret: { type: string, maxLength: 4096, writeOnly: true, description: Replaces the write-only client secret. The tokens stay. }
+        clientSecret:
+          {
+            type: string,
+            maxLength: 4096,
+            writeOnly: true,
+            description: Replaces the write-only client secret. The tokens stay.,
+          }
         clearClientSecret: { type: boolean }
         expectedRevision: { type: integer, minimum: 1 }
     PluginConnectionConsentsWrite:
@@ -16997,7 +17184,8 @@ components:
               properties:
                 references:
                   type: array
-                  items: { $ref: "#/components/schemas/PluginConnectionReference" }
+                  items:
+                    { $ref: "#/components/schemas/PluginConnectionReference" }
     PluginInUseError:
       type: object
       required: [error]

@@ -1,6 +1,6 @@
 import type { useTranslation } from "react-i18next";
 import type { PluginConnectionReview } from "../../api/types";
-import { formatBytes } from "../../plugin-host/hosted/connections/model";
+import { formatBytes } from "../../lib/formatBytes";
 
 const DEFAULT_RESPONSE = 1 << 20;
 const DEFAULT_TIMEOUT = 10;
@@ -9,6 +9,7 @@ const DEFAULT_TIMEOUT = 10;
 export function connectionReviewLines(
   connection: PluginConnectionReview,
   t: ReturnType<typeof useTranslation<"plugins">>["t"],
+  locale: string,
 ): { security: string[]; limits: string[] } {
   const security = [
     connection.operatorOrigin
@@ -47,7 +48,7 @@ export function connectionReviewLines(
   if (connection.maxResponseBytes > DEFAULT_RESPONSE)
     limits.push(
       t("hosted.connections.review.response", {
-        size: formatBytes(connection.maxResponseBytes),
+        size: formatBytes(connection.maxResponseBytes, locale),
       }),
     );
   if (connection.timeoutSeconds > DEFAULT_TIMEOUT)
