@@ -1,0 +1,19 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { formatNewsDate, newsCategories } from "../news";
+
+interface Props {
+  data: CollectionEntry<"news">["data"];
+  article?: boolean;
+}
+
+const { data, article = false } = Astro.props;
+const { category, version, author, historical, publishedAt } = data;
+---
+
+<p class="news-metadata">
+  {category && <span class="news-category">{newsCategories[category]}</span>}
+  {version && !data.title.includes(version) && <span>Version {version}</span>}
+  {author && <span>{author}</span>}
+  <span>{historical && (article ? "Archive date: " : "Archive · ")}<time datetime={publishedAt.toISOString()}>{formatNewsDate(publishedAt)}</time></span>
+</p>
