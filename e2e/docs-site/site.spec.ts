@@ -88,6 +88,49 @@ for (const theme of ["light", "dark"] as const) {
     await expect(page.locator("html")).toHaveAttribute("data-has-sidebar", "");
   });
 
+  test(`News articles have generous vertical reading space (${theme})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await page.goto("/news/where-tilecast-could-run/");
+    const gaps = await page.evaluate(() => {
+      const gapBetween = (before: Element, after: Element) =>
+        after.getBoundingClientRect().top -
+        before.getBoundingClientRect().bottom;
+      const gap = (selector: string) => {
+        const element = document.querySelector(selector)!;
+        return gapBetween(element.previousElementSibling!, element);
+      };
+      const heading = "h2, .sl-heading-wrapper.level-h2";
+      return {
+        title: gapBetween(
+          document.querySelector(".news-article-heading h1")!,
+          document.querySelector(".news-standfirst")!,
+        ),
+        metadata: gap(".news-article-intro .news-metadata"),
+        contents: gap(".news-contents"),
+        story: gap(".news-story"),
+        paragraph: gap(".news-story > p + p"),
+        section: gap(`.news-story > p + :is(${heading})`),
+        afterHeading: gap(`.news-story > :is(${heading}) + p`),
+        aside: gap(".news-story > .starlight-aside"),
+      };
+    });
+    expect(gaps.title).toBeGreaterThanOrEqual(36);
+    expect(gaps.metadata).toBeGreaterThanOrEqual(24);
+    expect(gaps.contents).toBeGreaterThanOrEqual(48);
+    expect(gaps.story).toBeGreaterThanOrEqual(48);
+    expect(gaps.paragraph).toBeGreaterThanOrEqual(24);
+    expect(gaps.section).toBeGreaterThanOrEqual(
+      page.viewportSize()!.width >= 1280 ? 64 : 48,
+    );
+    expect(gaps.afterHeading).toBeGreaterThanOrEqual(20);
+    expect(gaps.aside).toBeGreaterThanOrEqual(24);
+    await expect(
+      page.locator(".news-story > .starlight-aside").first(),
+    ).toHaveCSS("border-radius", "0px");
+  });
+
   test(`documentation callouts retain native Starlight corners (${theme})`, async ({
     page,
   }) => {
