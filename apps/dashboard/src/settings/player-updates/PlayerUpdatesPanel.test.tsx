@@ -301,12 +301,12 @@ describe("Player Updates workspace", () => {
       ...catalog,
       items: [missing],
     });
-    vi.spyOn(api, "cachePlayerRelease").mockImplementation(async () => {
+    vi.spyOn(api, "cachePlayerRelease").mockImplementation(() => {
       vi.mocked(api.playerReleases).mockResolvedValue({
         ...catalog,
         items: [release],
       });
-      return { id: "r1", cacheStatus: "downloading" };
+      return Promise.resolve({ id: "r1", cacheStatus: "downloading" });
     });
     let finishPreview!: () => void;
     const finalPreview = new Promise<ReturnType<typeof preview>>((resolve) => {
