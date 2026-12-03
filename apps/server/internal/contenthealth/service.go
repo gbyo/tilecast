@@ -11,6 +11,7 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -42,6 +43,10 @@ type Service struct {
 	checks PluginChecks
 	models ContentModels
 	logger *slog.Logger
+	// sweepCursor is the (check, kind) pair the next plugin check sweep
+	// starts with.
+	sweepMu     sync.Mutex
+	sweepCursor int
 }
 
 // SetClock replaces the clock that dates the sweep's core events.

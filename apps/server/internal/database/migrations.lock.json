@@ -867,7 +867,7 @@
     "version": 146,
     "file": "00146_plugin_oauth_connections.sql",
     "owner": "core",
-    "sha256": "d0dc6dad91625fba2b1981fd5e7f07101dff4abdb57c9e378a679d766481fe1c"
+    "sha256": "66383a6d0b72fd1394926731e055f563df7aa4d170b9b7d21c9f587b054ec7ca"
   },
   {
     "version": 147,
@@ -879,7 +879,7 @@
     "version": 148,
     "file": "00148_plugin_feeds.sql",
     "owner": "core",
-    "sha256": "10a5c48eb2a1d66b781b5c9fb757df29a0b5c2d30f8708014f6c057b0f26e0ae"
+    "sha256": "0f2ab315fe7d012224ae3ca59dfb3c9c4eab9ef847f2a2be100448cb77fd6dcb"
   },
   {
     "version": 149,

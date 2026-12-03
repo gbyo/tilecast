@@ -63,6 +63,14 @@ const (
 	// host asks the provider again.
 	oauthRefreshBackoff = 30 * time.Second
 	maxClientIDLength   = 256
+	// maxClientSecretLength keeps the Basic authorization header of a token
+	// request inside the outbound header limit whatever the client ID. Both
+	// values may be percent-encoded, which triples a length, and the pair is
+	// base64-encoded: 3*(256+512)+1 bytes make 3,076 characters.
+	maxClientSecretLength = 512
+	// maxAccessTokenLength is the longest access token the host can send:
+	// the outbound header limit less "Bearer ".
+	maxAccessTokenLength = outbound.MaxHeaderValueBytes - len("Bearer ")
 )
 
 // Stable OAuth failure codes, for plugin code and Studio.
@@ -433,8 +441,10 @@ func (s *Service) CompleteOAuth(ctx context.Context, pluginID string, id, userID
 			return nil, err
 		}
 		// A disconnect while the provider answered wins: the older sign-in
-		// must not bring the tokens back.
-		if locked.oauth.clientID == nil || *locked.oauth.clientID != clientID || !sameTime(locked.oauth.disconnectedAt, row.oauth.disconnectedAt) {
+		// must not bring the tokens back. A newer sign-in that took its
+		// attempt meanwhile wins too, even when it finished first.
+		if locked.oauth.clientID == nil || *locked.oauth.clientID != clientID || !sameTime(locked.oauth.disconnectedAt, row.oauth.disconnectedAt) ||
+			locked.oauth.signinEpoch != attempt.epoch {
 			return nil, errOAuthConnectionChanged
 		}
 		if err := s.secrets.WriteInTx(ctx, tx, connectionSecret(locked, oauthAccessTokenKey), tokens.access, nullableUser(userID)); err != nil {
@@ -475,6 +485,9 @@ type consumedAttempt struct {
 	row         connectionRow
 	verifier    string
 	verifierErr error
+	// epoch is the connection's sign-in count after this attempt took it.
+	// The sign-in commits only while the count is still this one.
+	epoch int64
 }
 
 // consumeOAuthAttempt takes the attempt of a state and its PKCE verifier in
@@ -514,6 +527,10 @@ func (s *Service) consumeOAuthAttempt(ctx context.Context, pluginID string, id, 
 			return nil, nil
 		}
 		if err != nil {
+			return nil, err
+		}
+		if err := tx.QueryRow(ctx, `UPDATE plugin_connections SET oauth_signin_epoch=oauth_signin_epoch+1 WHERE id=$1 RETURNING oauth_signin_epoch`,
+			connectionID).Scan(&attempt.epoch); err != nil {
 			return nil, err
 		}
 		attempt.row = row
@@ -575,8 +592,7 @@ func (s *Service) tokenRequest(ctx context.Context, q queryer, row connectionRow
 			return tokenSet{}, "client_secret_unavailable"
 		}
 		// RFC 6749 section 2.3.1: each value is form-encoded first.
-		credentials := url.QueryEscape(clientID) + ":" + url.QueryEscape(secret)
-		headers = append(headers, outbound.RequestHeader{Name: "Authorization", Value: "Basic " + base64.StdEncoding.EncodeToString([]byte(credentials)), Sensitive: true})
+		headers = append(headers, outbound.RequestHeader{Name: "Authorization", Value: basicAuthorization(clientID, secret), Sensitive: true})
 	case plugin.ClientSecretPost:
 		secret, err := s.secrets.Read(ctx, q, connectionSecret(row, oauthClientSecretKey))
 		if err != nil {
@@ -642,7 +658,7 @@ func parseTokenResponse(status int, body []byte, now time.Time) (tokenSet, strin
 		}
 	}
 	access, _ := document["access_token"].(string)
-	if access == "" || len(access) > 4096 {
+	if access == "" || len(access) > maxAccessTokenLength {
 		return tokenSet{}, tokenInvalid
 	}
 	if kind, ok := document["token_type"].(string); ok && !strings.EqualFold(kind, "bearer") {
@@ -881,13 +897,33 @@ func (s *Service) DisconnectOAuth(ctx context.Context, pluginID string, id, user
 // refresh token, which revokes the grant at most providers, or the access
 // token when there is no refresh token.
 func (s *Service) revoke(ctx context.Context, q pluginsecrets.Querier, row connectionRow, declaration plugin.Connection) string {
+	states, err := s.secrets.States(ctx, q, row.pluginID, pluginsecrets.OwnerConnection, row.id, []string{oauthRefreshTokenKey, oauthAccessTokenKey})
+	if err != nil {
+		return "failed"
+	}
+	// A token that is stored but unreadable here (a restore without the
+	// encryption key) cannot be sent to the provider. The provider did not
+	// confirm anything for it, so the answer is never "confirmed".
+	unreadable := states[oauthRefreshTokenKey] == pluginsecrets.StateNeedsValue || states[oauthAccessTokenKey] == pluginsecrets.StateNeedsValue
 	token, hint := "", ""
-	if value, err := s.secrets.Read(ctx, q, connectionSecret(row, oauthRefreshTokenKey)); err == nil {
-		token, hint = value, "refresh_token"
-	} else if value, err := s.secrets.Read(ctx, q, connectionSecret(row, oauthAccessTokenKey)); err == nil {
-		token, hint = value, "access_token"
+	if states[oauthRefreshTokenKey] == pluginsecrets.StateSet {
+		if value, err := s.secrets.Read(ctx, q, connectionSecret(row, oauthRefreshTokenKey)); err == nil {
+			token, hint = value, "refresh_token"
+		} else {
+			unreadable = true
+		}
+	}
+	if token == "" && states[oauthAccessTokenKey] == pluginsecrets.StateSet {
+		if value, err := s.secrets.Read(ctx, q, connectionSecret(row, oauthAccessTokenKey)); err == nil {
+			token, hint = value, "access_token"
+		} else {
+			unreadable = true
+		}
 	}
 	if token == "" {
+		if unreadable {
+			return "failed"
+		}
 		return "confirmed"
 	}
 	form := url.Values{"token": {token}, "token_type_hint": {hint}}
@@ -902,8 +938,7 @@ func (s *Service) revoke(ctx context.Context, q pluginsecrets.Querier, row conne
 		if err != nil {
 			return "failed"
 		}
-		credentials := url.QueryEscape(clientID) + ":" + url.QueryEscape(secret)
-		headers = append(headers, outbound.RequestHeader{Name: "Authorization", Value: "Basic " + base64.StdEncoding.EncodeToString([]byte(credentials)), Sensitive: true})
+		headers = append(headers, outbound.RequestHeader{Name: "Authorization", Value: basicAuthorization(clientID, secret), Sensitive: true})
 	case plugin.ClientSecretPost:
 		secret, err := s.secrets.Read(ctx, q, connectionSecret(row, oauthClientSecretKey))
 		if err != nil {
@@ -917,11 +952,18 @@ func (s *Service) revoke(ctx context.Context, q pluginsecrets.Querier, row conne
 	response, err := s.providerRequest(ctx, declaration.OAuth.RevocationEndpoint, headers, []byte(form.Encode()))
 	// RFC 7009 section 2.2: a 200 answers both a revoked token and one that
 	// was already invalid.
-	if err != nil || response.Status != http.StatusOK {
+	if err != nil || response.Status != http.StatusOK || unreadable {
 		s.logger.Info("plugin oauth revocation not confirmed", "plugin", row.pluginID, "connection", row.id)
 		return "failed"
 	}
 	return "confirmed"
+}
+
+// basicAuthorization is the client_secret_basic header of RFC 6749 section
+// 2.3.1: the percent-encoded ID and secret, joined by a colon, in base64.
+func basicAuthorization(clientID, secret string) string {
+	credentials := url.QueryEscape(clientID) + ":" + url.QueryEscape(secret)
+	return "Basic " + base64.StdEncoding.EncodeToString([]byte(credentials))
 }
 
 // writeOAuthClient applies a client ID and client secret change inside an
@@ -981,8 +1023,8 @@ func (s *Service) writeOAuthClient(ctx context.Context, tx pgx.Tx, row connectio
 			}
 		} else {
 			secret := *write.ClientSecret
-			if secret == "" || len(secret) > 4096 || !printableASCII(secret) {
-				return nil, invalidConnection("A client secret has 1 to 4096 printable characters.")
+			if secret == "" || len(secret) > maxClientSecretLength || !printableASCII(secret) {
+				return nil, invalidConnection("A client secret has 1 to %d printable characters.", maxClientSecretLength)
 			}
 			if err := s.secrets.WriteInTx(ctx, tx, connectionSecret(row, oauthClientSecretKey), secret, nullableUser(userID)); err != nil {
 				return nil, err

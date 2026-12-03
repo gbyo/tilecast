@@ -1520,7 +1520,7 @@ type scheduleSnapshot struct {
 func snapshotSchedule(ctx context.Context, tx pgx.Tx, id uuid.UUID) (scheduleSnapshot, error) {
 	var snapshot scheduleSnapshot
 	err := tx.QueryRow(ctx, `SELECT (to_jsonb(s) - 'updated_at' - 'created_at' - 'enabled')::text, s.enabled,
-			COALESCE((SELECT string_agg(t.target_type||':'||COALESCE(t.screen_id,t.screen_group_id)::text, ',' ORDER BY t.target_type, COALESCE(t.screen_id,t.screen_group_id))
+			COALESCE((SELECT string_agg(t.target_type||':'||COALESCE(t.screen_id,t.screen_group_id,t.location_id)::text, ',' ORDER BY t.target_type, COALESCE(t.screen_id,t.screen_group_id,t.location_id))
 				FROM schedule_targets t WHERE t.schedule_id=s.id),'')
 		FROM schedules s WHERE s.id=$1 FOR UPDATE`, id).Scan(&snapshot.definition, &snapshot.enabled, &snapshot.targets)
 	if errors.Is(err, pgx.ErrNoRows) {

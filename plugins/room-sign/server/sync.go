@@ -50,11 +50,14 @@ type roomState struct {
 	// hides titles stores none; turning them on reads in full again.
 	Titles bool `json:"titles,omitempty"`
 	// ReadAt is the last successful Google read, Unix milliseconds.
-	ReadAt    int64                  `json:"readAt,omitempty"`
-	SyncToken string                 `json:"syncToken,omitempty"`
-	TimeZone  string                 `json:"timeZone,omitempty"`
-	Coverage  int64                  `json:"coverage"`
-	Events    map[string]storedEvent `json:"events"`
+	ReadAt int64 `json:"readAt,omitempty"`
+	// PublishedUntil is when the last publication stops being current, Unix
+	// milliseconds.
+	PublishedUntil int64                  `json:"publishedUntil,omitempty"`
+	SyncToken      string                 `json:"syncToken,omitempty"`
+	TimeZone       string                 `json:"timeZone,omitempty"`
+	Coverage       int64                  `json:"coverage"`
+	Events         map[string]storedEvent `json:"events"`
 }
 
 func stateKey(room uuid.UUID) string { return "room:" + room.String() }
@@ -76,7 +79,7 @@ func (state *roomState) apply(event googleEvent, zone *time.Location, until time
 		event.Summary = ""
 	}
 	start, end, allDay, ok := eventTimes(event, zone)
-	if event.Status == "cancelled" || !ok || !start.Before(until) {
+	if event.Status == "cancelled" || event.Transparency == "transparent" || !ok || !start.Before(until) {
 		delete(state.Events, id)
 		return
 	}
@@ -128,39 +131,38 @@ func syncGoogle(ctx context.Context, client fetcher, config Config, state *roomS
 	full := state.SyncToken == "" || state.CalendarID != config.CalendarID || state.Connection != config.Connection ||
 		state.Titles != config.ShowTitles || time.UnixMilli(state.Coverage).Before(horizon)
 	if !full {
-		result, err := listEvents(ctx, client, config.Connection, config.CalendarID, state.SyncToken)
+		result, err := listEvents(ctx, client, config.Connection, config.CalendarID, state.SyncToken, config.ShowTitles)
 		switch {
 		case errors.Is(err, errSyncTokenGone):
 			full = true
 		case err != nil:
 			return err
+		case !result.Complete || result.SyncToken == "":
+			// Changes that the bound cut off are lost to an incremental
+			// read, so read in full.
+			full = true
 		default:
 			zone := location(state.TimeZone)
 			for _, event := range result.Events {
 				state.apply(event, zone, time.UnixMilli(state.Coverage))
 			}
-			// An unfinished incremental read keeps the old token and
-			// reads the same changes again next time; applying a change
-			// twice is harmless.
-			if result.Complete && result.SyncToken != "" {
-				state.SyncToken = result.SyncToken
-			}
+			state.SyncToken = result.SyncToken
 		}
 	}
 	if full {
-		result, err := listEvents(ctx, client, config.Connection, config.CalendarID, "")
+		result, err := listEvents(ctx, client, config.Connection, config.CalendarID, "", config.ShowTitles)
 		if err != nil {
 			return err
 		}
+		if !result.Complete {
+			return errIncompleteRead
+		}
 		coverage := horizon.Add(coverageMargin)
 		*state = roomState{CalendarID: config.CalendarID, Connection: config.Connection, Titles: config.ShowTitles, TimeZone: result.TimeZone,
-			Coverage: coverage.UnixMilli(), Events: map[string]storedEvent{}}
+			Coverage: coverage.UnixMilli(), Events: map[string]storedEvent{}, SyncToken: result.SyncToken}
 		zone := location(result.TimeZone)
 		for _, event := range result.Events {
 			state.apply(event, zone, coverage)
-		}
-		if result.Complete {
-			state.SyncToken = result.SyncToken
 		}
 	}
 	state.prune(now)

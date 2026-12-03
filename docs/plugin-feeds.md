@@ -101,7 +101,9 @@ value.
 - The host measures the publication as canonical JSON after normalization:
   records in order, keys sorted, no white space. At most 512 KiB.
 - `validUntil` is in the future. It becomes the dataset's `staleAt` and the
-  Data Source's cache expiry, which Players already obey.
+  Data Source's cache expiry. After that time the Player projection keeps the
+  dataset and its fields, removes every record, and marks the dataset
+  unavailable, so a new manifest never shows expired records.
 - `connections` names, for each image declaration that a record uses, a
   connection record of this plugin with that declaration.
 - The plugin identity is the one the host bound. A publication names only a
@@ -181,12 +183,17 @@ connection.
 3. The worker reads at most 8 MiB, sniffs the bytes (never the
    `Content-Type`), accepts only the supported image formats, and reads only
    the image header first: at most 8,192 pixels on a side and 40 million
-   pixels. Then the normal media inspection runs.
+   pixels. The host never decodes the pixels at this step, so an animated
+   image cannot use memory in proportion to its frame count.
 4. The host stores one private plugin asset for each plugin and SHA-256. It
    never deduplicates across plugins. The plugin quota is 512 MiB.
 5. The import attaches the asset only while the publication revision, the
    record, and the URL are still current. An import that finishes for an
    older revision attaches nothing.
+
+An image address has at most 2,048 characters. A longer address does not
+block the publication: the host queues no import for it and records the
+`invalid_image` code for that field.
 
 The original URL never reaches a Player. A failed import leaves the field
 empty, keeps the publication, and adds an attention item to the plugin status
@@ -203,9 +210,11 @@ A feed image is a private plugin asset: the historical private origin of
 Forms keeps its own audit name. A private asset is never a Media library item
 and is never claimable as a library asset.
 
-- A Player receives a grant only for an asset that a current record of a
-  Data Source in its manifest names. The Player asset endpoint refuses a
-  private asset that no current record names.
+- The Player asset endpoint serves a private asset only to an authenticated
+  Player, and only while a current feed record names it. Like every Player
+  asset, it is not limited to the assets of one screen's manifest: asset IDs
+  are random and appear only in manifests. A per-screen grant is not part of
+  this contract.
 - An asset that no current record names is orphaned. After 24 hours the host
   soft-deletes it through the media lifecycle. A record that names it again
   first cancels the discard.
@@ -218,6 +227,11 @@ upstream value, and its override, from records that have not changed for
 longer than the retention, in the daily retention pass, and projects the
 dataset again. Audit events never hold personal values. Backups keep
 personal data until the backup expires.
+
+The host keeps a salted fingerprint of each removed upstream value, never the
+value. A later publication of the same value does not bring it back to
+screens, and it does not start the retention period again. A different value
+is new data: it shows, and its retention starts at that publication.
 
 ## Studio
 

@@ -489,6 +489,17 @@ func ParseTrustedProxies(value string) ([]netip.Prefix, error) {
 		if prefix.Bits() == 0 {
 			return nil, fmt.Errorf("TILECAST_TRUSTED_PROXIES entry %q trusts every address; name the proxy instead", entry)
 		}
+		if prefix.Addr().Is4In6() {
+			// The Server compares IPv4 addresses unmapped, so "::ffff:10.0.0.1"
+			// and "::ffff:10.0.0.0/104" mean the IPv4 address and range.
+			if prefix.Bits() < 96 {
+				return nil, fmt.Errorf("TILECAST_TRUSTED_PROXIES entry %q covers more than one IPv4 range; write the IPv4 range instead", entry)
+			}
+			prefix = netip.PrefixFrom(prefix.Addr().Unmap(), prefix.Bits()-96)
+			if prefix.Bits() == 0 {
+				return nil, fmt.Errorf("TILECAST_TRUSTED_PROXIES entry %q trusts every address; name the proxy instead", entry)
+			}
+		}
 		out = append(out, prefix.Masked())
 	}
 	return out, nil

@@ -12,7 +12,8 @@ import (
 
 // Swept counts what one sweep removed.
 type Swept struct {
-	// Expired counts pending items past PendingRetention and parked items
+	// Expired counts pending events and webhook requests past PendingRetention
+	// and parked items
 	// past ParkedRetention. The status of each plugin keeps the count.
 	Expired int
 	// Reconciled counts items that their plugin no longer accepts, items of
@@ -28,7 +29,7 @@ func (e *Engine) Sweep(ctx context.Context) (Swept, error) {
 	err := pgx.BeginFunc(ctx, e.db, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `WITH expired AS (
 				DELETE FROM plugin_deliveries
-				WHERE (state='pending' AND due_at<$1 AND (claimed_until IS NULL OR claimed_until<=$3))
+				WHERE (state='pending' AND kind<>'timer' AND due_at<$1 AND (claimed_until IS NULL OR claimed_until<=$3))
 					OR (state='parked' AND parked_at<$2)
 				RETURNING plugin_id
 			)

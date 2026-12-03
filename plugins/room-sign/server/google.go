@@ -18,12 +18,18 @@ import (
 // token, and this code never sees it.
 
 // Google bounds. A full sync reads at most maxPages pages of maxResults
-// events; a calendar with more is synced again in full later instead of
-// incrementally.
+// events. Each page asks only for the fields the sign uses, so a page stays
+// far below the host's 1 MiB response bound. A calendar with more events than
+// the bound is not read: the sign keeps its last complete schedule until that
+// schedule expires.
 const (
-	maxResults = 2500
-	maxPages   = 8
+	maxResults = 250
+	maxPages   = 40
 )
+
+// errIncompleteRead means the page bound stopped a read before its end. The
+// room never shows a partial calendar as current.
+var errIncompleteRead = errors.New("google: the calendar has more events than one sync reads")
 
 // errSyncTokenGone is Google's 410: the sync token is no longer valid.
 var errSyncTokenGone = errors.New("google: the sync token is no longer valid")
@@ -39,11 +45,14 @@ type googleTime struct {
 }
 
 type googleEvent struct {
-	ID      string     `json:"id"`
-	Status  string     `json:"status"`
-	Summary string     `json:"summary"`
-	Start   googleTime `json:"start"`
-	End     googleTime `json:"end"`
+	ID      string `json:"id"`
+	Status  string `json:"status"`
+	Summary string `json:"summary"`
+	// Transparency is "transparent" for an event shown as Free: it does not
+	// make the room busy.
+	Transparency string     `json:"transparency"`
+	Start        googleTime `json:"start"`
+	End          googleTime `json:"end"`
 }
 
 type googlePage struct {
@@ -70,11 +79,15 @@ type fetcher interface {
 // that token; without one it reads the whole calendar. The query is the
 // same in both cases except for the token, as Google requires: a sync
 // token cannot be combined with timeMin or timeMax.
-func listEvents(ctx context.Context, client fetcher, connection uuid.UUID, calendarID, syncToken string) (googleResult, error) {
+func listEvents(ctx context.Context, client fetcher, connection uuid.UUID, calendarID, syncToken string, titles bool) (googleResult, error) {
 	result := googleResult{}
 	pageToken := ""
+	fields := "items(id,status,transparency,start,end),nextPageToken,nextSyncToken,timeZone"
+	if titles {
+		fields = "items(id,status,summary,transparency,start,end),nextPageToken,nextSyncToken,timeZone"
+	}
 	for page := 0; page < maxPages; page++ {
-		query := url.Values{"singleEvents": {"true"}, "maxResults": {fmt.Sprint(maxResults)}}
+		query := url.Values{"singleEvents": {"true"}, "maxResults": {fmt.Sprint(maxResults)}, "fields": {fields}}
 		if syncToken != "" {
 			query.Set("syncToken", syncToken)
 		}
