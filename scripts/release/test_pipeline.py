@@ -1,5 +1,5 @@
 """The release pipeline end to end, with real tools: envelopes written by
-apps/edge/release/envelope.py and signed with OpenSSL exactly as the release
+apps/edge/release/envelope.py and signed with the shared signer exactly as the release
 workflows sign them, checked by the real tilecast-release-verify (the server's
 own importer), then collected, assembled, re-verified and resumed.
 
@@ -7,6 +7,7 @@ It needs go and openssl. Without them it is skipped, and the release workflows
 run the same commands. Android is left out because a real APK needs the Android
 toolchain; the contract is copied with Android made optional.
 """
+import base64
 import copy
 import hashlib
 import json
@@ -59,10 +60,13 @@ class Pipeline(unittest.TestCase):
     def tearDownClass(cls):
         shutil.rmtree(cls.work, ignore_errors=True)
 
-    def sign(self, path):
-        signature = subprocess.check_output(["openssl", "pkeyutl", "-sign", "-rawin", "-inkey", str(self.private), "-in", str(path)])
-        encoded = subprocess.check_output(["openssl", "base64", "-A"], input=signature)
-        Path(str(path) + ".sig").write_bytes(encoded)
+    def sign(self, path, policy="", pq_key=""):
+        env = dict(os.environ, TILECAST_RELEASE_VERIFIER=str(self.verifier),
+                   TILECAST_UPDATE_MANIFEST_PRIVATE_KEY=str(self.private),
+                   TILECAST_UPDATE_MANIFEST_PUBLIC_KEY_FILE=str(self.public),
+                   TILECAST_PLAYER_RELEASE_ML_DSA_POLICY=policy,
+                   TILECAST_PLAYER_RELEASE_ML_DSA_PRIVATE_KEY=str(pq_key))
+        subprocess.check_call(["bash", str(ROOT / "scripts/release/sign-player-release.sh"), str(path)], env=env)
 
     def edge(self, assets, arch, version=VERSION):
         code = ra.rv.version_code(version)
@@ -127,6 +131,32 @@ class Pipeline(unittest.TestCase):
             [("edge", "aarch64", 2600001, "beta"), ("edge", "x86_64", 2600001, "beta"),
              ("windows", "aarch64", 2600001, "beta"), ("windows", "x86_64", 2600001, "beta")],
         )
+
+    def test_post_quantum_envelopes_and_tree_inventory(self):
+        # OpenSSL 3.5+ can generate disposable PKCS#8 ML-DSA keys; the Go
+        # unit tests exercise the transition even on older CI hosts.
+        algorithms = subprocess.check_output(["openssl", "list", "-signature-algorithms"], text=True)
+        if "ML-DSA-65" not in algorithms:
+            self.skipTest("OpenSSL ML-DSA-65 unavailable")
+        assets = self.build_release()
+        key = assets.parent / "pq.pem"
+        subprocess.check_call(["openssl", "genpkey", "-algorithm", "ML-DSA-65", "-provparam", "ml-dsa.output_formats=seed-only", "-out", str(key)])
+        der = subprocess.check_output(["openssl", "pkey", "-in", str(key), "-pubout", "-outform", "DER"])
+        # ML-DSA-65's standard SPKI BIT STRING contains the 1952-byte raw key.
+        policy = "ML-DSA-65:2600000:" + base64.b64encode(der[-1952:]).decode()
+        for path in assets.glob("*.json"):
+            if not path.name.endswith(".sbom.cdx.json"):
+                self.sign(path, policy, key)
+        args = [str(self.verifier), "--dir", str(assets), "--public-key", str(self.public), "--version", VERSION, "--ml-dsa-policy", policy]
+        report = json.loads(subprocess.check_output(args))
+        self.assertEqual(len(report["components"]), 4)
+        self.assertEqual(report["problems"], [])
+        tree_sig = assets / f"tilecast-edge-{VERSION}-aarch64.json.sig"
+        tree_sig.write_text("invalid")
+        rejected = subprocess.run(args, capture_output=True, text=True)
+        self.assertEqual(rejected.returncode, 1, rejected.stderr)
+        report = json.loads(rejected.stdout)
+        self.assertEqual([(p["family"], p["architecture"]) for p in report["problems"]], [("edge", "aarch64")])
 
     def test_assemble_verify_and_resume_round_trip(self):
         contract = self.contract()

@@ -4,6 +4,7 @@ package releasesignature
 import (
 	"crypto/ed25519"
 	"crypto/mldsa"
+	"crypto/x509"
 	_ "embed"
 	"encoding/base64"
 	"errors"
@@ -41,7 +42,22 @@ type Policy struct {
 
 func (p Policy) Configured() bool { return p.publicKey != nil }
 
+func (p Policy) LegacyCutoff() int64 { return p.lastLegacy }
+
 func (p Policy) RequiresPostQuantum(code int64) bool { return p.Configured() && code > p.lastLegacy }
+
+// BootstrapKey supplies the public policy in the standard PKIX format OpenSSL
+// on Debian 13 accepts, without downloading or executing an unverified binary.
+func (p Policy) BootstrapKey() (int64, string, error) {
+	if !p.Configured() {
+		return 0, "", nil
+	}
+	der, err := x509.MarshalPKIXPublicKey(p.publicKey)
+	if err != nil {
+		return 0, "", err
+	}
+	return p.lastLegacy, base64.StdEncoding.EncodeToString(der), nil
+}
 
 func (p Policy) Authorizes(key *mldsa.PrivateKey, code int64) bool {
 	return p.RequiresPostQuantum(code) && p.publicKey.Equal(key.PublicKey())

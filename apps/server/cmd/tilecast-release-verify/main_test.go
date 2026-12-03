@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"crypto/ed25519"
+	"crypto/mldsa"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/x509"
@@ -10,6 +11,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"encoding/pem"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -281,5 +283,56 @@ func TestBridgeModeRefusesOtherFamiliesAndWrongChannelsAndTamperedFiles(t *testi
 	tampered.write(updates.EdgeArtifactName("0.2.2", "x86_64"), []byte("swapped"))
 	if result, code, _ := tampered.verify("0.2.2", "--bridge"); code != 1 || len(result.Components) != 0 {
 		t.Fatalf("a swapped artifact: code=%d report=%+v", code, result)
+	}
+}
+
+func TestDetachedSigningSelectsRequiredAlgorithm(t *testing.T) {
+	r := newReleaseDir(t)
+	writePrivate := func(name string, key any) string {
+		t.Helper()
+		der, err := x509.MarshalPKCS8PrivateKey(key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r.write(name, pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der}))
+		return filepath.Join(r.dir, name)
+	}
+	legacy := writePrivate("legacy.pem", r.private)
+	pq, err := mldsa.NewPrivateKey(mldsa.MLDSA65(), make([]byte, mldsa.PrivateKeySize))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pqPath := writePrivate("pq.pem", pq)
+	policy := "ML-DSA-65:2600:" + base64.StdEncoding.EncodeToString(pq.PublicKey().Bytes())
+	for _, tc := range []struct {
+		code   int
+		prefix string
+		keys   []string
+		ok     bool
+	}{
+		{2600, "", []string{"--legacy-sign-key", legacy, "--sign-key", pqPath}, true},
+		{2601, "ML-DSA-65:", []string{"--legacy-sign-key", legacy, "--sign-key", pqPath}, true},
+		{2601, "", []string{"--legacy-sign-key", legacy}, false},
+		{2600, "", []string{"--sign-key", pqPath}, false},
+	} {
+		r.write("manifest.json", []byte(fmt.Sprintf(`{"versionCode":%d}`, tc.code)))
+		args := []string{"--manifest", filepath.Join(r.dir, "manifest.json"), "--public-key", r.keyPath, "--ml-dsa-policy", policy}
+		var out, stderr bytes.Buffer
+		if status := run(append(append([]string{}, args...), tc.keys...), &out, &stderr); (status == 0) != tc.ok {
+			t.Fatalf("code %d: %s", tc.code, stderr.String())
+		}
+		if !tc.ok {
+			if out.Len() != 0 {
+				t.Fatal("failed signing emitted a signature")
+			}
+			continue
+		}
+		if strings.HasPrefix(out.String(), "ML-DSA-65:") != (tc.prefix != "") {
+			t.Fatal("wrong signature algorithm")
+		}
+		r.write("manifest.sig", out.Bytes())
+		if run(append(args, "--signature", filepath.Join(r.dir, "manifest.sig")), &out, &stderr) != 0 {
+			t.Fatal(stderr.String())
+		}
 	}
 }

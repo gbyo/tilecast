@@ -418,7 +418,7 @@ func (s *server) createUpdateDeployment(w http.ResponseWriter, r *http.Request) 
 	if !s.authorizeUpdateTargets(w, r, input.ScreenIDs, input.GroupIDs) {
 		return
 	}
-	release, resolved, err := resolveUpdateSelection(r.Context(), tx, updateSelection{ReleaseID: input.ReleaseID, ScreenIDs: input.ScreenIDs, GroupIDs: input.GroupIDs}, true)
+	release, resolved, err := resolveUpdateSelection(r.Context(), tx, updateSelection{ReleaseID: input.ReleaseID, ScreenIDs: input.ScreenIDs, GroupIDs: input.GroupIDs}, true, s.updates)
 	if errors.Is(err, pgx.ErrNoRows) {
 		writeError(w, 422, "player_release_not_verified", "Only fully verified cached releases can be deployed.")
 		return

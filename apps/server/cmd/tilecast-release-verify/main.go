@@ -3,7 +3,7 @@
 //
 // The coordinated release workflow runs it before a release is published, so a
 // release it accepts is a release the server discovers, verifies, and offers
-// to screens: every Android, Edge, and Windows manifest is read, its Ed25519
+// to screens: every Android, Edge, and Windows manifest is read, its policy-selected
 // signature checked against the trusted key, its names and channel checked
 // against the version, and its artifact checked for size and SHA-256 (plus the
 // APK signing certificate for Android).
@@ -25,8 +25,10 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/mldsa"
+	"crypto/sha256"
 	"crypto/x509"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"encoding/pem"
 	"errors"
@@ -97,6 +99,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	policyText := flags.String("ml-dsa-policy", os.Getenv("TILECAST_PLAYER_RELEASE_ML_DSA_POLICY"), "local Player ML-DSA-65 trust policy")
 	file := flags.String("manifest", "", "manifest or Edge tree inventory for detached signature mode")
 	signKey := flags.String("sign-key", "", "PEM PKCS#8 ML-DSA-65 signing key: sign --manifest and write the signature to stdout")
+	legacySignKey := flags.String("legacy-sign-key", "", "PEM PKCS#8 Ed25519 signing key for releases at or below the policy cutoff")
 	signature := flags.String("signature", "", "verify this detached signature on --manifest")
 	if err := flags.Parse(args); err != nil {
 		return 2
@@ -106,12 +109,13 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, err)
 		return 2
 	}
-	if *file != "" || *signKey != "" || *signature != "" {
-		if *file == "" || (*signKey == "") == (*signature == "") || *dir != "" || *version != "" || *bridge || *androidCertificate != "" {
-			fmt.Fprintln(stderr, "--manifest requires exactly one of --sign-key or --signature")
+	signing := *signKey != "" || *legacySignKey != ""
+	if *file != "" || signing || *signature != "" {
+		if *file == "" || signing == (*signature != "") || *dir != "" || *version != "" || *bridge || *androidCertificate != "" {
+			fmt.Fprintln(stderr, "--manifest requires signing keys or --signature, but not both")
 			return 2
 		}
-		if err := detached(*file, *signature, *signKey, *keyPath, policy, stdout); err != nil {
+		if err := detached(*file, *signature, *signKey, *legacySignKey, *keyPath, policy, stdout); err != nil {
 			fmt.Fprintln(stderr, err)
 			return 1
 		}
@@ -139,7 +143,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
-func detached(path, signaturePath, signKeyPath, publicKeyPath string, policy releasesignature.Policy, stdout io.Writer) error {
+func detached(path, signaturePath, signKeyPath, legacySignKeyPath, publicKeyPath string, policy releasesignature.Policy, stdout io.Writer) error {
 	raw, err := dirProvider{}.Download(context.Background(), path, 1<<20)
 	if err != nil {
 		return err
@@ -148,8 +152,15 @@ func detached(path, signaturePath, signKeyPath, publicKeyPath string, policy rel
 	if err := json.Unmarshal(raw, &version); err != nil || version.VersionCode <= 0 {
 		return errors.New("invalid release manifest version code")
 	}
-	if signKeyPath != "" {
-		keyBytes, err := dirProvider{}.Download(context.Background(), signKeyPath, 8<<10)
+	if signKeyPath != "" || legacySignKeyPath != "" {
+		path := legacySignKeyPath
+		if policy.RequiresPostQuantum(version.VersionCode) {
+			path = signKeyPath
+		}
+		if path == "" {
+			return errors.New("missing signing key for the release version policy")
+		}
+		keyBytes, err := dirProvider{}.Download(context.Background(), path, 8<<10)
 		if err != nil {
 			return errors.New("could not read the Player signing key")
 		}
@@ -160,15 +171,36 @@ func detached(path, signaturePath, signKeyPath, publicKeyPath string, policy rel
 		}
 		defer clear(block.Bytes)
 		parsed, err := x509.ParsePKCS8PrivateKey(block.Bytes)
-		key, ok := parsed.(*mldsa.PrivateKey)
-		if err != nil || !ok || !policy.Authorizes(key, version.VersionCode) {
-			return errors.New("signing key and version must match the pinned ML-DSA-65 policy")
-		}
-		signature, err := releasesignature.Sign(raw, key)
 		if err != nil {
+			return errors.New("invalid Player signing key")
+		}
+		var signature string
+		var legacy ed25519.PublicKey
+		if policy.RequiresPostQuantum(version.VersionCode) {
+			key, ok := parsed.(*mldsa.PrivateKey)
+			if !ok || !policy.Authorizes(key, version.VersionCode) {
+				return errors.New("signing key and version must match the pinned ML-DSA-65 policy")
+			}
+			signature, err = releasesignature.Sign(raw, key)
+			if err != nil {
+				return err
+			}
+		} else {
+			key, ok := parsed.(ed25519.PrivateKey)
+			if !ok || publicKeyPath == "" {
+				return errors.New("legacy signing requires an Ed25519 key and trusted public key")
+			}
+			defer clear(key)
+			legacy, err = readPublicKey(publicKeyPath)
+			if err != nil {
+				return err
+			}
+			signature = base64.StdEncoding.EncodeToString(ed25519.Sign(key, raw))
+		}
+		if err := policy.Verify(raw, []byte(signature), version.VersionCode, legacy); err != nil {
 			return err
 		}
-		_, err = fmt.Fprintln(stdout, signature)
+		_, err = fmt.Fprint(stdout, signature)
 		return err
 	}
 	signature, err := dirProvider{}.Download(context.Background(), signaturePath, releasesignature.MaxSignatureBytes)
@@ -278,6 +310,18 @@ func verifyDirectory(ctx context.Context, dir string, key ed25519.PublicKey, ver
 		if err := updates.VerifyReleaseArtifact(candidate.Artifact.URL, manifest); err != nil {
 			reject(err.Error())
 			continue
+		}
+		if manifest.NormalizedFamily() == updates.FamilyEdge && policy.RequiresPostQuantum(manifest.VersionCode) {
+			// The standalone inventory is used for manual bootstrap and is
+			// published alongside the envelope. Both must be authenticated.
+			path := filepath.Join(dir, "tilecast-edge-"+manifest.VersionName+"-"+manifest.Arch+".json")
+			raw, err := (dirProvider{}).Download(ctx, path, 1<<20)
+			signature, sigErr := (dirProvider{}).Download(ctx, path+".sig", releasesignature.MaxSignatureBytes)
+			digest := sha256.Sum256(raw)
+			if err != nil || sigErr != nil || hex.EncodeToString(digest[:]) != manifest.ReleaseManifestSHA256 || policy.Verify(raw, signature, manifest.VersionCode, key) != nil {
+				reject("Edge tree inventory does not match its signed envelope and release policy")
+				continue
+			}
 		}
 		if androidCertificate != "" && manifest.NormalizedFamily() == updates.FamilyAndroid && strings.ToLower(manifest.SigningCertificateSHA256) != androidCertificate {
 			reject("the APK is not signed with the pinned Android certificate")

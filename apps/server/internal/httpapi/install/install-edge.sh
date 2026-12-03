@@ -234,9 +234,43 @@ PY
   trap 'exit 130' INT
   trap 'exit 143' TERM
   if ! fetch "$url/envelope" 16384 20 >"$stage/envelope" ||
-     ! fetch "$url/signature" 1024 20 >"$stage/signature"; then
+     ! fetch "$url/signature" 4608 20 >"$stage/signature"; then
     fail "The selected release is unavailable. Restart the installation after checking the cache."
   fi
+  # The untrusted version code selects the required signature algorithm; the
+  # entire envelope (including that code) must verify before it is used.
+  local code cutoff="__TILECAST_EDGE_PQ_CUTOFF__"
+  code=$(python3 -I - "$stage/envelope" <<'PYCODE'
+import json
+import sys
+
+with open(sys.argv[1], "rb") as f:
+    code = json.load(f)["versionCode"]
+assert type(code) is int and 0 < code < 2100000000
+print(code)
+PYCODE
+  ) || fail "The release version code is invalid."
+  if ((cutoff > 0 && code > cutoff)); then
+    # Debian 13 OpenSSL supports ML-DSA-65; fail closed if it is unavailable.
+    python3 -I - "$stage/signature" "$stage/signature.bin" "$stage/key.der" <<'PYPQ' || fail "The release requires a valid ML-DSA-65 signature."
+import base64
+import sys
+
+with open(sys.argv[1], "rb") as f:
+    signature = f.read().strip()
+prefix = b"ML-DSA-65:"
+assert signature.startswith(prefix)
+encoded = signature[len(prefix):]
+raw = base64.b64decode(encoded, validate=True)
+assert len(raw) == 3309 and base64.b64encode(raw) == encoded
+with open(sys.argv[2], "wb") as f:
+    f.write(raw)
+with open(sys.argv[3], "wb") as f:
+    f.write(base64.b64decode("__TILECAST_EDGE_PQ_KEY_DER__", validate=True))
+PYPQ
+    openssl pkeyutl -verify -rawin -pubin -keyform DER -inkey "$stage/key.der" -in "$stage/envelope" \
+      -sigfile "$stage/signature.bin" >/dev/null || fail "The ML-DSA-65 release signature did not verify."
+  else
   python3 -I - "$key_file" >"$stage/key.pem" <<'PY' || fail "The local release signing key could not be read securely."
 import base64
 import os
@@ -266,6 +300,7 @@ PY
      ! openssl pkeyutl -verify -rawin -pubin -inkey "$stage/key.pem" -in "$stage/envelope" \
        -sigfile "$stage/signature.bin" >/dev/null; then
     fail "The Edge release signature did not verify with the trusted release key."
+  fi
   fi
 
   local envelope size hash version current=/opt/tilecast-edge/current

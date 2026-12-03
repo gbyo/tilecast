@@ -212,7 +212,8 @@ build check. They never publish.
 
 `apps/server/cmd/tilecast-release-verify` runs the importer of the Tilecast
 Server over the directory of release assets. It reads every manifest, checks its
-Ed25519 signature against `apps/edge/release/tilecast-update-key.pem`, checks the
+signature against the pinned release policy (Ed25519 uses
+`apps/edge/release/tilecast-update-key.pem`), checks the
 asset names, the version, and the channel, and checks the size and SHA-256 of
 each artifact. For Android it checks the APK signing certificate and the package
 metadata. The workflow also pins the Android signing certificate.
@@ -242,25 +243,45 @@ files. Existing updater version checks still apply before installation.
 
 For disposable qualification, the existing verifier can write a signature
 with `--manifest FILE --sign-key KEY.pem --ml-dsa-policy POLICY`. The key
-must be a PEM PKCS#8 private key for the policy and release code. The same
+must be a seed-only PEM PKCS#8 private key for the policy and release code
+(Go `x509.MarshalPKCS8PrivateKey`, or OpenSSL 3.5+ with
+`-provparam ml-dsa.output_formats=seed-only`). The same
 tool accepts `--manifest FILE --signature FILE.sig --ml-dsa-policy POLICY`
 for independent verification. Obtain the policy from a trusted checkout or
 other authenticated source. Use `--dir` to check the complete release assets.
 
-Complete the coordinated signing and bootstrap installer paths before you
-populate the official policy. Publish the classical bridge before a release
-requires ML-DSA-65. Qualify the transition, release reuse, and recovery on
-each build platform. Existing APK and MSIX platform signatures stay in place.
+The three platform build workflows use the same Go signer with both key
+paths; it selects the algorithm from the pinned policy and re-verifies each
+signature. Edge signs both the tree inventory and the archive envelope. The
+first release above the cutoff rebuilds all Player components instead of
+inheriting a historical Ed25519-signed component. The Debian 13 Edge
+bootstrap uses system OpenSSL with the pinned ML-DSA-65 public key before
+extracting or executing the migrator. For manual bootstrap, build the verifier
+from an independently trusted checkout with the pinned policy.
+
+Before populating the official policy, qualify an ephemeral pair of keys and
+run the coordinated bridge and subsequent release on each platform. Choose
+the bridge version, record its exact version code and public key in the
+policy file, and store the private key only in protected release secrets.
+Publish the classical bridge and confirm installed Players have reached it
+before publishing or offering a release requiring ML-DSA-65. Server deployment
+preflight blocks Edge and Windows Players below the pinned bridge code and
+waits for Edge confirmation. Verify recovery
+and rollback and retain the immutable historical artifacts. Existing APK and
+MSIX platform signatures stay in place.
 
 ### Secrets
 
-| Secret                                                                                                                                  | Used by                |
-| --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
-| `TILECAST_UPDATE_MANIFEST_PRIVATE_KEY_PEM`, `TILECAST_UPDATE_MANIFEST_PUBLIC_KEY_PEM`                                                   | Edge, Windows, Android |
-| `TILECAST_ANDROID_KEYSTORE_BASE64`, `TILECAST_ANDROID_KEYSTORE_PASSWORD`, `TILECAST_ANDROID_KEY_ALIAS`, `TILECAST_ANDROID_KEY_PASSWORD` | Android                |
-| `TILECAST_MSIX_PFX_BASE64`, `TILECAST_MSIX_PFX_PASSWORD`, `TILECAST_MSIX_PUBLISHER`                                                     | Windows                |
+| Secret                                                                                                                                  | Used by                               |
+| --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `TILECAST_UPDATE_MANIFEST_PRIVATE_KEY_PEM`, `TILECAST_UPDATE_MANIFEST_PUBLIC_KEY_PEM`                                                   | Edge, Windows, Android                |
+| `TILECAST_PLAYER_RELEASE_ML_DSA_PRIVATE_KEY_PEM`                                                                                        | Edge, Windows, Android (after cutoff) |
+| `TILECAST_ANDROID_KEYSTORE_BASE64`, `TILECAST_ANDROID_KEYSTORE_PASSWORD`, `TILECAST_ANDROID_KEY_ALIAS`, `TILECAST_ANDROID_KEY_PASSWORD` | Android                               |
+| `TILECAST_MSIX_PFX_BASE64`, `TILECAST_MSIX_PFX_PASSWORD`, `TILECAST_MSIX_PUBLISHER`                                                     | Windows                               |
 
-A missing secret fails that platform build. The public key must equal the key in
+A missing required secret fails that platform build. The ML-DSA-65 secret is
+only required for releases above the pinned cutoff; the signer refuses to
+fall back to Ed25519. The public key must equal the key in
 the repository. A build never prints a secret and never writes one outside the
 runner temporary directory.
 

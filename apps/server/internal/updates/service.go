@@ -348,6 +348,20 @@ func (s *Service) VerifyManifest(raw, signature []byte) (Manifest, error) {
 	return parseAndVerifyManifest(raw, signature, s.key, s.policy)
 }
 
+// BootstrapReleaseKey is the same pinned policy used by release discovery.
+func (s *Service) BootstrapReleaseKey() (int64, string, error) {
+	return s.policy.BootstrapKey()
+}
+
+// RequiredNativeBridge returns the minimum updater version code for a
+// post-quantum release. Historical releases do not acquire a new prerequisite.
+func (s *Service) RequiredNativeBridge(code int64) int64 {
+	if s == nil || !s.policy.RequiresPostQuantum(code) {
+		return 0
+	}
+	return s.policy.LegacyCutoff()
+}
+
 func (s *Service) RequiresPostQuantum(code int64) bool { return s.policy.RequiresPostQuantum(code) }
 
 func parseAndVerifyManifest(raw, signature []byte, key ed25519.PublicKey, policy releasesignature.Policy) (Manifest, error) {
