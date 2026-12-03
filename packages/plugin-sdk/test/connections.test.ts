@@ -16,7 +16,10 @@ interface OriginCase {
 }
 
 const fixtures = JSON.parse(
-  readFileSync(join(import.meta.dirname, "..", "testdata", "origins.json"), "utf8"),
+  readFileSync(
+    join(import.meta.dirname, "..", "testdata", "origins.json"),
+    "utf8",
+  ),
 ) as { cases: OriginCase[] };
 
 // The same cases run through the Go SDK (go/plugin/origin_test.go).

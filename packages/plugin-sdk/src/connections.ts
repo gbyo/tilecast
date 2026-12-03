@@ -95,7 +95,7 @@ function parseIPv6(text: string): number[] | null {
 function ipv6Text(groups: number[]): string {
   let bestStart = -1;
   let bestLength = 0;
-  for (let i = 0; i < 8; ) {
+  for (let i = 0; i < 8;) {
     if (groups[i] !== 0) {
       i++;
       continue;
@@ -171,7 +171,8 @@ export function parseOrigin(raw: string): Origin | null {
     const groups = parseIPv6(lowered);
     if (!groups) return null;
     const [, , , , , marker = 0, high = 0, low = 0] = groups;
-    const mapped = groups.slice(0, 5).every((value) => value === 0) && marker === 0xffff;
+    const mapped =
+      groups.slice(0, 5).every((value) => value === 0) && marker === 0xffff;
     const host = mapped
       ? [high >> 8, high & 255, low >> 8, low & 255].join(".")
       : ipv6Text(groups);
@@ -216,11 +217,15 @@ export function connectionProblems(
     for (const raw of connection.origins) {
       const origin = parseCanonicalOrigin(raw);
       if (!origin) {
-        problems.push(`${where}: invalid origin "${raw}"; write it canonically`);
+        problems.push(
+          `${where}: invalid origin "${raw}"; write it canonically`,
+        );
         continue;
       }
       if (origin.scheme !== "https")
-        problems.push(`${where} declares ${raw}; a fixed origin must use https`);
+        problems.push(
+          `${where} declares ${raw}; a fixed origin must use https`,
+        );
       if (seen.has(raw)) problems.push(`${where} declares ${raw} twice`);
       seen.add(raw);
     }
@@ -228,12 +233,16 @@ export function connectionProblems(
   const plain = connection.plainHttp === "allowed";
   const privateNetwork = connection.privateNetwork === "allowed";
   if (plain && !operator)
-    problems.push(`${where} allows plain HTTP; plain HTTP needs origins "operator"`);
+    problems.push(
+      `${where} allows plain HTTP; plain HTTP needs origins "operator"`,
+    );
   if (plain && !privateNetwork)
     problems.push(
       `${where} allows plain HTTP; plain HTTP reaches only private addresses, so privateNetwork must be "allowed"`,
     );
   if (connection.allowPlaintextSecret && !plain)
-    problems.push(`${where} allows a plaintext secret without plainHttp "allowed"`);
+    problems.push(
+      `${where} allows a plaintext secret without plainHttp "allowed"`,
+    );
   return problems;
 }

@@ -5825,10 +5825,18 @@ paths:
                     type: object
                     required: [items, total]
                     properties:
-                      items: { type: array, items: { $ref: "#/components/schemas/PluginConnection" } }
+                      items:
+                        {
+                          type: array,
+                          items:
+                            { $ref: "#/components/schemas/PluginConnection" },
+                        }
                       total: { type: integer, minimum: 0 }
         "401": { description: Dashboard authentication required }
-        "404": { description: "plugin_not_found — the plugin is unknown, is not on Plugin Manifest API 3, or declares no connections" }
+        "404":
+          {
+            description: "plugin_not_found — the plugin is unknown, is not on Plugin Manifest API 3, or declares no connections",
+          }
     post:
       operationId: createPluginConnection
       security: [{ sessionCookie: [] }, { userBearer: [] }]
@@ -5851,10 +5859,16 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/PluginConnection" }
-        "400": { description: "invalid_plugin_connection — unknown declaration, or an origin the declaration does not accept" }
+        "400":
+          {
+            description: "invalid_plugin_connection — unknown declaration, or an origin the declaration does not accept",
+          }
         "403": { description: plugins.manage and CSRF token required }
         "404": { description: plugin_not_found }
-        "409": { description: "plugin_not_installed, or plugin_connection_limit — a plugin has at most 50 records" }
+        "409":
+          {
+            description: "plugin_not_installed, or plugin_connection_limit — a plugin has at most 50 records",
+          }
   /api/v1/plugins/{pluginId}/connections/{connectionId}:
     get:
       operationId: getPluginConnection
@@ -5900,7 +5914,10 @@ paths:
         "400": { description: invalid_plugin_connection }
         "403": { description: plugins.manage and CSRF token required }
         "404": { description: plugin_not_found or plugin_connection_not_found }
-        "409": { description: "plugin_connection_revision_conflict, with error.details.currentRevision" }
+        "409":
+          {
+            description: "plugin_connection_revision_conflict, with error.details.currentRevision",
+          }
         "428": { description: expected_revision_required }
     delete:
       operationId: deletePluginConnection
@@ -5918,7 +5935,8 @@ paths:
           description: plugin_connection_in_use — error.details.references lists the settings and instances that use it
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/PluginConnectionInUseError" }
+              schema:
+                { $ref: "#/components/schemas/PluginConnectionInUseError" }
   /api/v1/plugins/{pluginId}/connections/{connectionId}/consents:
     put:
       operationId: setPluginConnectionConsents
@@ -5936,7 +5954,8 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/PluginConnectionConsentsWrite" }
+            schema:
+              { $ref: "#/components/schemas/PluginConnectionConsentsWrite" }
       responses:
         "200":
           description: Consents written
@@ -16189,17 +16208,50 @@ components:
           items: { $ref: "#/components/schemas/PluginConnectionReview" }
     PluginConnectionReview:
       type: object
-      required: [id, title, type, operatorOrigin, origins, privateNetwork, plainHttp, plaintextSecret, maxResponseBytes, timeoutSeconds]
+      required:
+        [
+          id,
+          title,
+          type,
+          operatorOrigin,
+          origins,
+          privateNetwork,
+          plainHttp,
+          plaintextSecret,
+          maxResponseBytes,
+          timeoutSeconds,
+        ]
       properties:
         id: { type: string }
         title: { type: string }
         description: { type: string }
         type: { type: string, enum: [http] }
-        operatorOrigin: { type: boolean, description: An Owner or Administrator enters the one origin. }
-        origins: { type: array, items: { type: string }, description: The fixed https origins. Empty for an operator connection. }
-        privateNetwork: { type: boolean, description: "Private addresses are possible after a separate consent." }
-        plainHttp: { type: boolean, description: "Plain HTTP on the local network is possible after its own consent." }
-        plaintextSecret: { type: boolean, description: "A secret header over plain HTTP is possible after a third consent." }
+        operatorOrigin:
+          {
+            type: boolean,
+            description: An Owner or Administrator enters the one origin.,
+          }
+        origins:
+          {
+            type: array,
+            items: { type: string },
+            description: The fixed https origins. Empty for an operator connection.,
+          }
+        privateNetwork:
+          {
+            type: boolean,
+            description: "Private addresses are possible after a separate consent.",
+          }
+        plainHttp:
+          {
+            type: boolean,
+            description: "Plain HTTP on the local network is possible after its own consent.",
+          }
+        plaintextSecret:
+          {
+            type: boolean,
+            description: "A secret header over plain HTTP is possible after a third consent.",
+          }
         maxResponseBytes: { type: integer, minimum: 1024, maximum: 16777216 }
         timeoutSeconds: { type: integer, minimum: 1, maximum: 60 }
     PluginAutomationOperation:
@@ -16719,27 +16771,61 @@ components:
       type: object
       required: [available, given]
       properties:
-        available: { type: boolean, description: The declaration makes this consent possible. }
+        available:
+          {
+            type: boolean,
+            description: The declaration makes this consent possible.,
+          }
         given: { type: boolean, description: The consent applies now. }
         givenAt: { type: string, format: date-time }
         givenBy: { type: string, format: uuid }
     PluginConnection:
       type: object
-      required: [id, plugin, definition, name, origins, consents, status, reasons, notices, references, revision, createdAt, updatedAt]
+      required:
+        [
+          id,
+          plugin,
+          definition,
+          name,
+          origins,
+          consents,
+          status,
+          reasons,
+          notices,
+          references,
+          revision,
+          createdAt,
+          updatedAt,
+        ]
       properties:
         id: { type: string, format: uuid }
         plugin: { type: string }
-        definition: { type: string, description: The connection declaration of the plugin manifest. }
+        definition:
+          {
+            type: string,
+            description: The connection declaration of the plugin manifest.,
+          }
         name: { type: string, minLength: 1, maxLength: 120 }
-        origin: { type: string, description: The configured origin of an operator connection. }
-        origins: { type: array, items: { type: string }, description: The approved origins now. }
+        origin:
+          {
+            type: string,
+            description: The configured origin of an operator connection.,
+          }
+        origins:
+          {
+            type: array,
+            items: { type: string },
+            description: The approved origins now.,
+          }
         consents:
           type: object
           required: [privateNetwork, plainHttp, plaintextSecret]
           properties:
-            privateNetwork: { $ref: "#/components/schemas/PluginConnectionConsent" }
+            privateNetwork:
+              { $ref: "#/components/schemas/PluginConnectionConsent" }
             plainHttp: { $ref: "#/components/schemas/PluginConnectionConsent" }
-            plaintextSecret: { $ref: "#/components/schemas/PluginConnectionConsent" }
+            plaintextSecret:
+              { $ref: "#/components/schemas/PluginConnectionConsent" }
         status:
           type: string
           description: ready, or the first reason the connection cannot be used.
@@ -16747,7 +16833,13 @@ components:
           type: array
           items:
             type: string
-            enum: [origin_required, private_network_consent_required, plain_http_consent_required, declaration_removed]
+            enum:
+              [
+                origin_required,
+                private_network_consent_required,
+                plain_http_consent_required,
+                declaration_removed,
+              ]
         notices:
           type: array
           items:
@@ -16774,13 +16866,22 @@ components:
       properties:
         definition: { type: string }
         name: { type: string, minLength: 1, maxLength: 120 }
-        origin: { type: string, maxLength: 300, description: Required for an operator connection; refused otherwise. }
+        origin:
+          {
+            type: string,
+            maxLength: 300,
+            description: Required for an operator connection; refused otherwise.,
+          }
     PluginConnectionUpdate:
       type: object
       additionalProperties: false
       required: [name, expectedRevision]
       properties:
-        definition: { type: string, description: Optional. A record's declaration never changes. }
+        definition:
+          {
+            type: string,
+            description: Optional. A record's declaration never changes.,
+          }
         name: { type: string, minLength: 1, maxLength: 120 }
         origin: { type: string, maxLength: 300 }
         expectedRevision: { type: integer, minimum: 1 }
@@ -16809,7 +16910,8 @@ components:
               properties:
                 references:
                   type: array
-                  items: { $ref: "#/components/schemas/PluginConnectionReference" }
+                  items:
+                    { $ref: "#/components/schemas/PluginConnectionReference" }
     PluginInUseError:
       type: object
       required: [error]

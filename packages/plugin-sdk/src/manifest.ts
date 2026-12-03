@@ -589,12 +589,12 @@ const connectionDeclaration = z.strictObject({
   id: z
     .string()
     .regex(/^[a-z][a-z0-9_]{0,39}$/)
-    .describe("Identifier that connection records and connection fields name. It never changes."),
+    .describe(
+      "Identifier that connection records and connection fields name. It never changes.",
+    ),
   title: text(80),
   description: text(280).optional(),
-  type: z
-    .enum(["http"])
-    .describe("http: requests through http.fetch@1."),
+  type: z.enum(["http"]).describe("http: requests through http.fetch@1."),
   origins: z
     .union([
       z.literal(OPERATOR_ORIGIN),
@@ -627,13 +627,17 @@ const connectionDeclaration = z.strictObject({
     .min(MIN_MAX_RESPONSE_BYTES)
     .max(MAX_MAX_RESPONSE_BYTES)
     .optional()
-    .describe("Response body bound. Default 1 MiB, at most 16 MiB. The install review shows a larger value."),
+    .describe(
+      "Response body bound. Default 1 MiB, at most 16 MiB. The install review shows a larger value.",
+    ),
   timeoutSeconds: z
     .int()
     .min(1)
     .max(MAX_TIMEOUT_SECONDS)
     .optional()
-    .describe("Time bound of one request, redirects and body included. Default 10 seconds."),
+    .describe(
+      "Time bound of one request, redirects and body included. Default 10 seconds.",
+    ),
 });
 
 const v3Members = {
@@ -864,7 +868,10 @@ export function manifestV3Problems(
     connections.add(connection.id);
     problems.push(...connectionProblems(connection));
   }
-  const checkConnectionFields = (where: string, fields: readonly ConfigField[]) => {
+  const checkConnectionFields = (
+    where: string,
+    fields: readonly ConfigField[],
+  ) => {
     for (const field of fields)
       if (field.control === "connection")
         for (const id of field.connections ?? [])
@@ -877,9 +884,15 @@ export function manifestV3Problems(
     "settings.organization",
     (manifest.settings?.organization ?? []) as ConfigField[],
   );
-  checkConnectionFields("settings.screen", (manifest.settings?.screen ?? []) as ConfigField[]);
+  checkConnectionFields(
+    "settings.screen",
+    (manifest.settings?.screen ?? []) as ConfigField[],
+  );
   for (const kind of manifest.instances ?? [])
-    checkConnectionFields(`instances.${kind.kind}`, (kind.fields ?? []) as ConfigField[]);
+    checkConnectionFields(
+      `instances.${kind.kind}`,
+      (kind.fields ?? []) as ConfigField[],
+    );
   if ((manifest.instances ?? []).length > 0) {
     if (!manifest.api)
       problems.push(
