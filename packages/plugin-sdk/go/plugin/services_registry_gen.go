@@ -38,14 +38,14 @@ var ServerServices = []ServerService{
 		{Name: "feeds.publish@1/revision", Title: "Read feed revision", Description: "Read the current revision of one dataset, the one the next publication replaces.", Mutating: false, Contexts: []string{"studio", "background", "system"}, MaxInputBytes: 32768, MaxOutputBytes: 65536},
 	}},
 	{ID: "http.fetch", Version: 1, Name: "Outbound HTTP", Description: "Send HTTP requests through this plugin's own host connections.", Category: "read", Contexts: []string{"studio", "background", "system"}, Operations: []ServerOperation{
-		{Name: "http.fetch@1/request", Title: "Send request", Description: "Send one request through a connection of this plugin. The host checks the origin and the addresses, adds secret headers, and bounds the body and the time.", Mutating: true, Contexts: []string{"studio", "background", "system"}, MaxInputBytes: 1463640, MaxOutputBytes: 22435160},
+		{Name: "http.fetch@1/request", Title: "Send request", Description: "Send one request through a connection of this plugin. The host checks the origin and the addresses, adds secret headers, and bounds the body and the time.", Mutating: true, Contexts: []string{"studio", "background", "system"}, MaxInputBytes: 1553752, MaxOutputBytes: 22771032},
 	}},
 	{ID: "instance.read", Version: 1, Name: "Installation details", Description: "Read installation facts such as the public address and release version.", Category: "read", Contexts: []string{"studio", "background"}, Operations: []ServerOperation{
 		{Name: "instance.read@1/get", Title: "Read installation", Description: "Read installation facts such as the public address and release version.", Mutating: false, Contexts: []string{"studio", "background"}, MaxInputBytes: 32768, MaxOutputBytes: 65536},
 	}},
 	{ID: "instances.read", Version: 1, Name: "Own instances", Description: "Read one of this plugin's own instances: name, enabled state, revision, and configuration, never a secret.", Category: "read", Contexts: []string{"studio", "background", "system"}, Operations: []ServerOperation{
 		{Name: "instances.read@1/get", Title: "Read instance", Description: "Read one instance of this plugin by kind and ID. A missing instance answers not_found.", Mutating: false, Contexts: []string{"studio", "background", "system"}, MaxInputBytes: 32768, MaxOutputBytes: 163840},
-		{Name: "instances.read@1/list", Title: "List instances", Description: "List the IDs, names, and enabled state of this plugin's instances of one kind.", Mutating: false, Contexts: []string{"studio", "background", "system"}, MaxInputBytes: 32768, MaxOutputBytes: 163840},
+		{Name: "instances.read@1/list", Title: "List instances", Description: "List the IDs, names, and enabled state of this plugin's instances of one kind, 500 a page in ID order; after continues from the previous page's next.", Mutating: false, Contexts: []string{"studio", "background", "system"}, MaxInputBytes: 32768, MaxOutputBytes: 163840},
 	}},
 	{ID: "organization.read", Version: 1, Name: "Organization details", Description: "Read the organization's name and identifier.", Category: "read", Contexts: []string{"studio", "background"}, Operations: []ServerOperation{
 		{Name: "organization.read@1/get", Title: "Read organization", Description: "Read the organization's name and identifier.", Mutating: false, Contexts: []string{"studio", "background"}, MaxInputBytes: 32768, MaxOutputBytes: 65536},
@@ -206,7 +206,7 @@ func (s *Services) InstancesReadGet(ctx context.Context, input, output any) erro
 	return s.Call(ctx, "instances.read@1/get", input, output)
 }
 
-// InstancesReadList calls instances.read@1/list: List the IDs, names, and enabled state of this plugin's instances of one kind
+// InstancesReadList calls instances.read@1/list: List the IDs, names, and enabled state of this plugin's instances of one kind, 500 a page in ID order; after continues from the previous page's next
 func (s *Services) InstancesReadList(ctx context.Context, input, output any) error {
 	return s.Call(ctx, "instances.read@1/list", input, output)
 }

@@ -7,6 +7,14 @@ Use this setup when Tilecast Server and every Player are at the same site. Playe
 
 This page covers the decisions that are specific to a local network. The commands that start the server are in the [installation guide](../../installation/), so they stay in one place.
 
+:::note[Tilecast Managed]
+Tilecast Managed is in development. On a Managed installation, choose the
+local address in Studio under **Settings** > **System** > **Network**
+instead of editing Compose. Studio lists the host's addresses, warns about
+an address from DHCP, and can let screens find Tilecast automatically. See
+[Network setup on Tilecast Managed](../../administration/system/#network-setup-on-tilecast-managed).
+:::
+
 ## Choose the server's address
 
 Players and browsers use one address to reach the server. Tilecast calls it the **public URL**, and you set it in `TILECAST_PUBLIC_URL`.

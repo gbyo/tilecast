@@ -195,7 +195,7 @@ func (s *Service) PublishFeed(ctx context.Context, pluginID string, publication 
 		}
 		connectionsJSON, _ := json.Marshal(connections)
 		now := s.clock.Now().UTC()
-		if _, err := tx.Exec(ctx, `UPDATE plugin_feed_datasets SET revision=revision+1,published_at=$2,valid_until=$3,feed_version=$4,image_connections=$5,
+		if _, err := tx.Exec(ctx, `UPDATE plugin_feed_datasets SET revision=revision+1,published_at=$2,valid_until=$3,feed_version=$4,image_connections=$5,stale_reported_at=NULL,
 			expected_refresh_seconds=$6 WHERE id=$1`, dataset.id, now, publication.ValidUntil, feed.Version, connectionsJSON, feed.ExpectedRefreshSeconds); err != nil {
 			return err
 		}
@@ -338,18 +338,19 @@ func (s *Service) applyPublication(ctx context.Context, tx pgx.Tx, hosted hosted
 	if err != nil {
 		return nil, err
 	}
+	current := map[string]bool{}
+	for _, record := range records {
+		current[record.ID] = true
+	}
 	if dataset.version != feed.Version {
-		// A new feed version is a new schema: no override carries over.
+		// A new feed version is a new schema: no override carries over. A
+		// record that stays keeps the reason, so Studio can explain it.
 		for _, key := range overrides {
-			if err := s.removeOverride(ctx, tx, pluginID, feed, dataset.id, key.record, key.field, "feed_version_changed", true); err != nil {
+			if err := s.removeOverride(ctx, tx, pluginID, feed, dataset.id, key.record, key.field, "feed_version_changed", !current[key.record]); err != nil {
 				return nil, err
 			}
 		}
 		overrides = nil
-	}
-	current := map[string]bool{}
-	for _, record := range records {
-		current[record.ID] = true
 	}
 	for _, key := range overrides {
 		if !current[key.record] {
@@ -754,6 +755,9 @@ func (p feedProvider) ManagedExternally() bool  { return true }
 func (p feedProvider) HiddenFromGallery() bool  { return true }
 
 func (p feedProvider) ExternalMessage(action string) string {
+	if action == "delete" {
+		return "The " + p.pluginName + " plugin publishes this Data Source. It is deleted with its item, or when the plugin is removed."
+	}
 	return "The " + p.pluginName + " plugin publishes this Data Source. Its records change only through the plugin; edit a field override on the plugin's feed page."
 }
 

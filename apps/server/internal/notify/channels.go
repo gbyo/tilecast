@@ -81,7 +81,7 @@ func (s *Service) deliverPlugin(ctx context.Context, item pendingDelivery) bool 
 	}
 	notification := PluginNotification{
 		EventKey: item.eventKey, Category: item.category, Severity: item.severity,
-		Subject: item.subject, Body: item.body, OccurredAt: item.createdAt,
+		Subject: item.subject, Body: item.body, OccurredAt: item.occurredAt,
 		StudioURL: studioURL(s.cfg.PublicURL, item.payload),
 	}
 	err := s.channels.DeliverToChannel(ctx, item.target, notification)

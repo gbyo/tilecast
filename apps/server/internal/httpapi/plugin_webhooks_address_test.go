@@ -1,0 +1,101 @@
+package httpapi
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"net/netip"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/tilecast/tilecast/apps/server/internal/plugins"
+	"github.com/tilecast/tilecast/apps/server/pluginharness/webhookplugins"
+)
+
+func prefixes(t *testing.T, values ...string) []netip.Prefix {
+	t.Helper()
+	var out []netip.Prefix
+	for _, value := range values {
+		out = append(out, netip.MustParsePrefix(value))
+	}
+	return out
+}
+
+// A webhook counts under the address of its own connection, unless that
+// connection is a trusted proxy; then under the nearest forwarded address that
+// is not a trusted proxy.
+func TestWebhookClientAddress(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		trusted []netip.Prefix
+		peer    string
+		header  []string
+		want    string
+	}{
+		{"no proxies configured ignores the header", nil, "10.0.0.2:5000", []string{"203.0.113.9"}, "10.0.0.2"},
+		{"untrusted peer cannot choose its address", prefixes(t, "10.0.0.0/8"), "198.51.100.4:5000", []string{"203.0.113.9"}, "198.51.100.4"},
+		{"trusted proxy reports the client", prefixes(t, "10.0.0.0/8"), "10.0.0.2:5000", []string{"203.0.113.9"}, "203.0.113.9"},
+		{"a client cannot prepend a forged address", prefixes(t, "10.0.0.0/8"), "10.0.0.2:5000", []string{"1.2.3.4, 203.0.113.9"}, "203.0.113.9"},
+		{"a chain of trusted proxies is skipped", prefixes(t, "10.0.0.0/8"), "10.0.0.2:5000", []string{"203.0.113.9, 10.0.0.7"}, "203.0.113.9"},
+		{"several header lines are one list", prefixes(t, "10.0.0.0/8"), "10.0.0.2:5000", []string{"1.2.3.4", "203.0.113.9"}, "203.0.113.9"},
+		{"a malformed entry falls back to the peer", prefixes(t, "10.0.0.0/8"), "10.0.0.2:5000", []string{"not-an-address"}, "10.0.0.2"},
+		{"no header falls back to the peer", prefixes(t, "10.0.0.0/8"), "10.0.0.2:5000", nil, "10.0.0.2"},
+		{"IPv6 peer in a trusted range", prefixes(t, "fd00::/8"), "[fd00::2]:5000", []string{"2001:db8::1"}, "2001:db8::1"},
+		{"mapped IPv4 matches its range", prefixes(t, "10.0.0.0/8"), "[::ffff:10.0.0.2]:5000", []string{"203.0.113.9"}, "203.0.113.9"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := &server{trustedProxies: tc.trusted}
+			request := httptest.NewRequest(http.MethodPost, "/api/v1/hooks/x/y", nil)
+			request.RemoteAddr = tc.peer
+			for _, line := range tc.header {
+				request.Header.Add("X-Forwarded-For", line)
+			}
+			if got := s.webhookClientAddress(request); got != tc.want {
+				t.Fatalf("address %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+// Junk aimed at an endpoint that does not exist costs one in-memory lookup and
+// no quota, so the senders of real endpoints behind the same address keep
+// theirs.
+func TestWebhookQuotaIgnoresUndeclaredEndpoints(t *testing.T) {
+	withActivityDatabase(t, func(env activityTestEnvironment) {
+		env.server.webhookLimiter = newRateLimiter(3, time.Minute)
+		env.server.plugins = plugins.NewService(env.pool, nil, plugins.WithPlugins(webhookplugins.New()), plugins.WithPublicURL("https://signage.example"))
+		if _, err := env.pool.Exec(context.Background(), `INSERT INTO users(id,name,username,password_hash,role,active) VALUES($1,'o','quota-owner','x','owner',TRUE)`, uuid.New()); err != nil {
+			t.Fatal(err)
+		}
+		router := httptest.NewServer(env.server.routes())
+		defer router.Close()
+		post := func(path string) int {
+			t.Helper()
+			response, err := router.Client().Post(router.URL+path, "application/json", strings.NewReader("{}"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer response.Body.Close()
+			return response.StatusCode
+		}
+		for i := 0; i < 20; i++ {
+			if got := post("/api/v1/hooks/" + webhookplugins.ID + "/missing"); got != http.StatusNotFound {
+				t.Fatalf("undeclared webhook: %d", got)
+			}
+			if got := post("/api/v1/hooks/no_such_plugin/" + webhookplugins.Doors); got != http.StatusNotFound {
+				t.Fatalf("undeclared plugin: %d", got)
+			}
+		}
+		real := "/api/v1/hooks/" + webhookplugins.ID + "/" + webhookplugins.Doors
+		for i := 0; i < 3; i++ {
+			if got := post(real); got == http.StatusTooManyRequests {
+				t.Fatalf("request %d of a real endpoint was limited after junk to missing ones", i+1)
+			}
+		}
+		if got := post(real); got != http.StatusTooManyRequests {
+			t.Fatalf("a fourth request to the real endpoint = %d, want 429", got)
+		}
+	})
+}

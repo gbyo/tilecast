@@ -7,9 +7,7 @@
   "description": "Show a menu with prices and pictures from your Square item library.",
   "category": "Display",
   "icon": "utensils",
-  "maintainers": [
-    "@gbyo"
-  ],
+  "maintainers": ["@gbyo"],
   "instanceNoun": {
     "singular": "menu",
     "plural": "menus"
@@ -21,18 +19,12 @@
       "description": "The Tilecast server reaches Square over HTTPS, and TILECAST_PUBLIC_URL is an https address for the Square sign-in."
     }
   ],
-  "uses": [
-    "Square item library (read only)",
-    "Feeds",
-    "Durable timers"
-  ],
+  "uses": ["Square item library (read only)", "Feeds", "Durable timers"],
   "server": {
     "entrypoint": "./plugin.go"
   },
   "api": {
-    "basePaths": [
-      "/plugins/menu-board"
-    ]
+    "basePaths": ["/plugins/menu-board"]
   },
   "studio": {
     "route": "/plugins/menu-board",
@@ -52,15 +44,11 @@
       "title": "Square",
       "description": "Reads your item library. Tilecast never changes an item or a price.",
       "type": "oauth2",
-      "origins": [
-        "https://connect.squareup.com"
-      ],
+      "origins": ["https://connect.squareup.com"],
       "oauth": {
         "authorizationEndpoint": "https://connect.squareup.com/oauth2/authorize",
         "tokenEndpoint": "https://connect.squareup.com/oauth2/token",
-        "scopes": [
-          "ITEMS_READ"
-        ],
+        "scopes": ["ITEMS_READ"],
         "tokenEndpointAuthMethod": "client_secret_post",
         "tokenRequestFormat": "json",
         "authorizationParameters": {
@@ -73,9 +61,7 @@
       "title": "Square item images",
       "description": "Downloads item pictures from Square's image storage. It sends no Square credential.",
       "type": "http",
-      "origins": [
-        "https://items-images-production.s3.us-west-2.amazonaws.com"
-      ]
+      "origins": ["https://items-images-production.s3.us-west-2.amazonaws.com"]
     }
   ],
   "instances": [
@@ -97,18 +83,14 @@
           "key": "connection",
           "label": "Square connection",
           "control": "connection",
-          "connections": [
-            "square"
-          ]
+          "connections": ["square"]
         },
         {
           "key": "imagesConnection",
           "label": "Square images connection",
           "description": "Optional. Without it the menu shows no pictures.",
           "control": "connection",
-          "connections": [
-            "square_images"
-          ]
+          "connections": ["square_images"]
         },
         {
           "key": "locationId",

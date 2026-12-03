@@ -51,6 +51,9 @@ type syncState struct {
 	Pages    int       `json:"pages"`
 	Complete bool      `json:"complete"`
 	Records  int       `json:"records"`
+	// Omitted counts the sellable variations past the menu's record or
+	// size bound.
+	Omitted int `json:"omitted,omitempty"`
 }
 
 // Plugin is Square Menu Board.
@@ -177,7 +180,14 @@ func (p *Plugin) syncMenu(ctx context.Context, services *plugin.Services, menu u
 	if err != nil {
 		return nil
 	}
-	records := assemble(read.Objects, config.LocationID, config.ImagesConnection != uuid.Nil)
+	if !read.Complete {
+		// An unfinished read would drop every item it did not reach. The
+		// last complete menu stays, its validity runs out, and the sign
+		// and Content Health show that prices may be out of date.
+		encoded, _ := json.Marshal(syncState{LastSync: now.UTC(), Objects: len(read.Objects), Pages: read.Pages, Complete: false})
+		return services.KVSet(ctx, stateKey(menu), encoded)
+	}
+	records, omitted := assemble(read.Objects, config.LocationID, config.ImagesConnection != uuid.Nil)
 	connections := map[string]uuid.UUID{}
 	if config.ImagesConnection != uuid.Nil {
 		connections["square_images"] = config.ImagesConnection
@@ -185,7 +195,8 @@ func (p *Plugin) syncMenu(ctx context.Context, services *plugin.Services, menu u
 	if err := p.publish(ctx, services, menu, records, connections, now); err != nil {
 		return err
 	}
-	encoded, _ := json.Marshal(syncState{LastSync: now.UTC(), Objects: len(read.Objects), Pages: read.Pages, Complete: read.Complete, Records: len(records)})
+	encoded, _ := json.Marshal(syncState{LastSync: now.UTC(), Objects: len(read.Objects), Pages: read.Pages, Complete: true, Records: len(records),
+		Omitted: omitted})
 	return services.KVSet(ctx, stateKey(menu), encoded)
 }
 

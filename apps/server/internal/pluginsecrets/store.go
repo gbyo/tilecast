@@ -57,6 +57,23 @@ func NewStore(db *pgxpool.Pool, ring *KeyRing, logger *slog.Logger) *Store {
 	return &Store{db: db, path: ring.Path(), ring: ring.clone(), logger: logger, deks: map[uuid.UUID][]byte{}}
 }
 
+// ResetCache forgets every cached key and DEK and reads the key file again.
+// A restore calls it: the restored database may need keys that were pruned
+// from the file, and a cached copy must not make those secrets look readable
+// until the next restart.
+func (s *Store) ResetCache() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	clear(s.deks)
+	ring, err := Load(s.path)
+	if err != nil {
+		s.logger.Warn("secrets key file could not be reloaded", "error", err)
+		s.ring = &KeyRing{path: s.path, keys: map[string]KEK{}}
+		return
+	}
+	s.ring = ring
+}
+
 // AvailableKEKIDs lists the keys on disk, or none if the file is unusable.
 func (s *Store) AvailableKEKIDs() []string {
 	ring, err := Load(s.path)

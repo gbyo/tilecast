@@ -64,7 +64,7 @@ A version 3 manifest adds these members to the shared ones.
 | ------------------- | ------------------------------------------------------------------------------------------------ |
 | `services`          | Server services (`name@version`) that the typed client may call.                                 |
 | `settings`          | Host-owned settings: `organization` and `screen` field lists.                                    |
-| `instances`         | Instance kinds, at most four.                                                                    |
+| `instances`         | Instance kinds, at most sixteen. A plugin may declare none.                                      |
 | `connections`       | Host-owned outbound connections, at most eight. See [Plugin connections](plugin-connections.md). |
 | `studio.entrypoint` | Optional. Omit it when the generated pages are enough.                                           |
 
@@ -270,9 +270,10 @@ packages and bundled plugins. They read the content library and measured
 Activity in all three contexts. A plugin declares each by its exact version;
 installation alone grants nothing. `content.read@1` stays a package-only
 grant. See [Plugin read services](plugin-read-services.md).
-`instances.read@1` reads the plugin's own instances (`get` one, `list` up to
-500, never a secret); a timer callback uses it, because a timer carries only
-its key and payload.
+`instances.read@1` reads the plugin's own instances (`get` one, or `list` in
+pages of 500 in ID order, never a secret). The SDK `ListInstances` reads all
+pages. A timer callback uses this service, because a timer carries only its
+key and payload.
 
 The call uses the same dispatcher, so it gets the same operation, context,
 validation, authorization decision, and audit as a package call. A test holds

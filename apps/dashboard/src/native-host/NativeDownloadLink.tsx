@@ -19,7 +19,7 @@ export function NativeDownloadLink({
   filename: string;
   children: ReactNode;
   title?: string;
-  variant?: "outline" | "ghost";
+  variant?: "default" | "outline" | "ghost";
 }) {
   const host = useNativeHost();
   const { t } = useTranslation(["common", "errors"]);

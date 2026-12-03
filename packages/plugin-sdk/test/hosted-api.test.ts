@@ -76,3 +76,28 @@ it("generates a bounded, unique contract surface at the instance-kind limit", as
   const commands = automation.map((operation) => JSON.stringify(operation));
   expect(new Set(commands).size).toBe(commands.length);
 });
+
+it("lets a client send and read a connection field as a connection ID", () => {
+  const parsed = parsePluginManifest(manifest);
+  if (parsed.apiVersion !== 3) throw new Error("expected API 3 manifest");
+  parsed.instances[0]!.fields.push({
+    key: "calendar",
+    label: "Calendar connection",
+    control: "connection",
+    connections: ["google"],
+  } as never);
+  const { components } = generatedFragment(parsed) as {
+    components: {
+      schemas: Record<string, { properties: Record<string, object> }>;
+    };
+  };
+  for (const name of ["RoomSignInput", "RoomSignUpdate", "RoomSign"]) {
+    expect(
+      components.schemas[name]!.properties["calendar"],
+      name,
+    ).toMatchObject({
+      type: "string",
+      format: "uuid",
+    });
+  }
+});

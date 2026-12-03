@@ -2,7 +2,9 @@ package httpapi
 
 import (
 	"net/http"
+	"net/netip"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -16,15 +18,17 @@ import (
 // boundary, next to the dashboard cookie, the device credential, and
 // integration tokens. It takes no session and no CSRF token: the plugin
 // host authenticates each request in the webhook's declared mode. The
-// handler passes the connection's own address, never a proxy header, and
-// the host never derives the endpoint address from the request.
+// handler counts a request under the address of its own connection, or, for
+// a connection from a configured trusted proxy, under the client address that
+// proxy reports. It never reads a proxy header from any other peer, and the
+// host never derives the endpoint address from the request.
 //
 // The token and state routes below /plugins/{pluginId}/webhooks are Studio
 // routes: reading needs plugins.use, and creating or revoking a token needs
 // plugins.manage.
 
-// webhookAddressLimit bounds the webhook requests of one directly connected
-// address, whatever the plugin, before any database work. A provider that
+// webhookAddressLimit bounds requests to each declared webhook from one
+// directly connected address before any database work. A provider that
 // sends a burst larger than this retries.
 const (
 	webhookAddressLimit  = 600
@@ -33,15 +37,24 @@ const (
 
 func (s *server) receivePluginWebhook(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
-	if s.webhookLimiter != nil && !s.webhookLimiter.allow(remoteIP(r.RemoteAddr), time.Now()) {
+	pluginID, webhookID := chi.URLParam(r, "pluginId"), chi.URLParam(r, "webhookId")
+	if !s.plugins.HasWebhookEndpoint(pluginID, webhookID) {
+		writeError(w, http.StatusNotFound, "not_found", "The webhook was not found.")
+		return
+	}
+	// Only a request for a declared webhook counts against the address, so
+	// junk aimed at addresses that name nothing cannot use up the quota that
+	// the real senders behind the same proxy share.
+	client := s.webhookClientAddress(r)
+	if s.webhookLimiter != nil && !s.webhookLimiter.allow(pluginID+"/"+webhookID+"/"+client, time.Now()) {
 		w.Header().Set("Retry-After", strconv.Itoa(int(webhookAddressWindow/time.Second)))
 		writeError(w, http.StatusTooManyRequests, "rate_limited", "Too many webhook requests. Try again later.")
 		return
 	}
 	response := s.plugins.ReceiveWebhook(r.Context(), plugins.WebhookRequest{
-		PluginID: chi.URLParam(r, "pluginId"), WebhookID: chi.URLParam(r, "webhookId"),
+		PluginID: pluginID, WebhookID: webhookID,
 		Method: r.Method, Header: r.Header, Query: r.URL.Query(),
-		ContentLength: r.ContentLength, Body: r.Body, RemoteAddr: r.RemoteAddr,
+		ContentLength: r.ContentLength, Body: r.Body, RemoteAddr: client,
 	})
 	if response.Allow != "" {
 		w.Header().Set("Allow", response.Allow)
@@ -62,6 +75,43 @@ func (s *server) receivePluginWebhook(w http.ResponseWriter, r *http.Request) {
 	default:
 		w.WriteHeader(response.Status)
 	}
+}
+
+// webhookClientAddress is the address a webhook request is counted under.
+// The peer of the connection is the address unless it is a configured trusted
+// proxy; then the client is the nearest address in X-Forwarded-For that is
+// not itself a trusted proxy. A malformed or exhausted header falls back to
+// the peer, so a sender can choose its own count only if it already speaks
+// for a trusted proxy.
+func (s *server) webhookClientAddress(r *http.Request) string {
+	peer := remoteIP(r.RemoteAddr)
+	if len(s.trustedProxies) == 0 {
+		return peer
+	}
+	if addr, err := netip.ParseAddr(peer); err != nil || !trustedAddress(s.trustedProxies, addr) {
+		return peer
+	}
+	forwarded := strings.Split(strings.Join(r.Header.Values("X-Forwarded-For"), ","), ",")
+	for i := len(forwarded) - 1; i >= 0; i-- {
+		addr, err := netip.ParseAddr(strings.TrimSpace(forwarded[i]))
+		if err != nil {
+			return peer
+		}
+		if !trustedAddress(s.trustedProxies, addr) {
+			return addr.Unmap().String()
+		}
+	}
+	return peer
+}
+
+func trustedAddress(trusted []netip.Prefix, addr netip.Addr) bool {
+	addr = addr.Unmap()
+	for _, prefix := range trusted {
+		if prefix.Contains(addr) {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *server) listPluginWebhooks(w http.ResponseWriter, r *http.Request) {

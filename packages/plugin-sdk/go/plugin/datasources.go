@@ -269,7 +269,8 @@ type DataSourceProvider interface {
 	ManagedExternally() bool
 	// ExternalMessage is the refusal a generic path answers with when the
 	// provider is managed externally. Action is "create", "update", or
-	// "duplicate". The text is user-visible and versioned like any API
+	// "duplicate", and "delete" for a host-owned plugin feed, whose Data
+	// Source the host deletes with its dataset. The text is user-visible and versioned like any API
 	// error, so it lives with the provider that owns the wording.
 	ExternalMessage(action string) string
 	// HiddenFromGallery keeps the provider out of the generic Data Source

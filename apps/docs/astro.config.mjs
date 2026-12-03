@@ -58,7 +58,10 @@ export default defineConfig({
   integrations: [
     starlight({
       title: "Tilecast Docs",
-      components: { Header: "./src/components/Header.astro" },
+      components: {
+        Header: "./src/components/Header.astro",
+        PageTitle: "./src/components/PageTitle.astro",
+      },
       description:
         "Install Tilecast, connect Tilecast Player to your displays, and publish content from Tilecast Studio.",
       plugins: [
@@ -159,7 +162,12 @@ export default defineConfig({
             { slug: "getting-started" },
             { slug: "download" },
             { label: "Find the right setup", slug: "setup" },
+            {
+              label: "Choose an installation method",
+              slug: "setup/installation-methods",
+            },
             { label: "Install Tilecast", slug: "installation" },
+            { label: "Self-hosted app platforms", slug: "setup/app-platforms" },
             { slug: "setup/choose-a-server" },
             { slug: "setup/network-readiness" },
             {

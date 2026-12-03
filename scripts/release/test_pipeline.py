@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import edge_bridge as eb
@@ -33,6 +34,12 @@ def have(*programs):
 
 @unittest.skipUnless(have("go", "openssl"), "go and openssl are required")
 class Pipeline(unittest.TestCase):
+    def setUp(self):
+        readiness = {**ra.mr.load(), "stage": "qualification", "launch": None}
+        patcher = mock.patch.object(ra, "load_readiness", return_value=readiness)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     @classmethod
     def setUpClass(cls):
         cls.work = Path(tempfile.mkdtemp())
@@ -139,7 +146,7 @@ class Pipeline(unittest.TestCase):
         reuse = assets.parent / "reuse"
         result = ra.resume(contract, VERSION, "beta", str(assets), readback, str(reuse))
         self.assertEqual(sorted(result["verified"]), ["edge-aarch64", "edge-x86_64", "windows-aarch64", "windows-x86_64"])
-        self.assertEqual(result["pending"], ["android"])
+        self.assertEqual([c for c in result["pending"] if not c.startswith("managed-")], ["android"])
         for name in os.listdir(reuse):
             self.assertEqual((reuse / name).read_bytes(), (assets / name).read_bytes())
 

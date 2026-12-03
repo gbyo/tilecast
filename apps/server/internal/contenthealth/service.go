@@ -121,8 +121,12 @@ func (s *Service) Sweep(ctx context.Context) error {
 	if err := s.sweepEmptyPlaylists(ctx); err != nil {
 		return err
 	}
-	// Plugin checks are additional. They never change the built-in sweeps.
-	return s.sweepPluginChecks(ctx)
+	// Plugin checks are not part of this sweep. The notification worker
+	// waits for every sweeper before it sends queued alerts, and a plugin
+	// check can run for as long as its timeouts allow, so a check could
+	// delay an outage alert. PluginCheckWorker runs them (see
+	// SweepPluginChecks).
+	return nil
 }
 
 func (s *Service) sweepDataSources(ctx context.Context, staleAfter time.Duration) error {
@@ -226,8 +230,15 @@ func (s *Service) sweepFeeds(ctx context.Context) error {
 		return err
 	}
 	defer tx.Rollback(ctx)
+	// The incident and feed.stale@1 have separate transitions. The incident
+	// reopens whenever an operator closed it and the feed is still stale.
+	// The event marks the dataset and fires once for each outage, which ends
+	// with a fresh publication or when no Widget uses the dataset.
+	const staleFeeds = `FROM plugin_feed_datasets f JOIN data_sources d ON d.id=f.id AND d.deleted_at IS NULL
+		WHERE COALESCE(f.published_at,f.created_at) < now()-make_interval(secs=>2*f.expected_refresh_seconds)
+		  AND EXISTS (SELECT 1 FROM widgets w JOIN assets a ON a.id=w.asset_id AND a.deleted_at IS NULL
+		              WHERE w.configuration->>'dataSourceId'=d.id::text OR w.managed_data_source_id=d.id)`
 	rows, err := tx.Query(ctx, `
-		WITH opened AS (
 		INSERT INTO incidents(
 			id,incident_type,severity,status,title,description,opened_at,last_seen_at,
 			failure_code,probable_cause,related_type,related_id,dedupe_key,metadata)
@@ -241,41 +252,44 @@ func (s *Service) sweepFeeds(ctx context.Context) error {
 		       'data_source',d.id::text,'data_source:source:'||d.id::text,
 		       jsonb_build_object('source','content_health','dataSourceId',d.id::text,'dataSourceName',d.name,
 		                          'provider',d.provider,'pluginId',f.plugin_id,'feed',f.feed_id)
-		FROM plugin_feed_datasets f JOIN data_sources d ON d.id=f.id AND d.deleted_at IS NULL
-		WHERE COALESCE(f.published_at,f.created_at) < now()-make_interval(secs=>2*f.expected_refresh_seconds)
-		  AND EXISTS (SELECT 1 FROM widgets w JOIN assets a ON a.id=w.asset_id AND a.deleted_at IS NULL
-		              WHERE w.configuration->>'dataSourceId'=d.id::text OR w.managed_data_source_id=d.id)
+		`+staleFeeds+`
 		ON CONFLICT DO NOTHING
-		RETURNING id, related_id, opened_at)
-		SELECT o.id, f.id, f.plugin_id, f.feed_id, f.instance_id, f.published_at, f.expected_refresh_seconds, o.opened_at
-		FROM opened o JOIN plugin_feed_datasets f ON f.id::text=o.related_id`)
+		RETURNING id`)
+	now := s.clock()
+	if err := s.emitIDs(ctx, tx, rows, err, plugin.CoreIncidentOpened, coreevents.IncidentDetected); err != nil {
+		return err
+	}
+	rows, err = tx.Query(ctx, `
+		UPDATE plugin_feed_datasets m SET stale_reported_at=now()
+		FROM (SELECT f.id `+staleFeeds+`) stale
+		WHERE m.id=stale.id AND m.stale_reported_at IS NULL
+		RETURNING m.id, m.plugin_id, m.feed_id, m.instance_id, m.published_at, m.expected_refresh_seconds,
+			COALESCE(m.published_at,m.created_at)+make_interval(secs=>2*m.expected_refresh_seconds)`)
 	if err != nil {
 		return err
 	}
 	type staleFeed struct {
-		incident uuid.UUID
-		event    coreevents.FeedStale
-		owner    string
+		event coreevents.FeedStale
+		owner string
 	}
 	stale, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (staleFeed, error) {
 		var item staleFeed
-		err := row.Scan(&item.incident, &item.event.DatasetID, &item.owner, &item.event.Feed, &item.event.InstanceID,
+		err := row.Scan(&item.event.DatasetID, &item.owner, &item.event.Feed, &item.event.InstanceID,
 			&item.event.PublishedAt, &item.event.ExpectedRefreshSeconds, &item.event.StaleSince)
 		return item, err
 	})
 	if err != nil {
 		return err
 	}
-	now := s.clock()
 	for _, item := range stale {
-		// The dataset crossed into the stale state: its incident opened now.
-		if err := coreevents.EmitIncidents(ctx, tx, s.events, plugin.CoreIncidentOpened, coreevents.IncidentDetected, now, item.incident); err != nil {
-			return err
-		}
 		if err := coreevents.Emit(ctx, tx, s.events, coreevents.Event{Name: plugin.CoreFeedStale, Subject: coreevents.FeedSubject(item.event.DatasetID),
 			OccurredAt: now, Payload: item.event, Owner: item.owner}); err != nil {
 			return err
 		}
+	}
+	if _, err = tx.Exec(ctx, `UPDATE plugin_feed_datasets m SET stale_reported_at=NULL
+		WHERE m.stale_reported_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM (SELECT f.id `+staleFeeds+`) stale WHERE stale.id=m.id)`); err != nil {
+		return err
 	}
 	rows, err = tx.Query(ctx, `
 		UPDATE incidents i SET status='recovered',recovered_at=COALESCE(f.published_at,now()),recovery_mode='automatic',

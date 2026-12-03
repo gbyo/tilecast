@@ -161,6 +161,8 @@ Declare inbound endpoints in the manifest's `webhooks` member. Tilecast owns the
 - **`signature`**: a SaaS provider signs each request. Declare `standard-webhooks`, or `hmac-sha256` with the provider's header, encoding, and signed string (`body`, `timestamp.body`, or `url.body`). Point `signature.secret` at an organization setting with the `secret` control. Tilecast checks the signature; your code never sees the secret. Declare where the provider puts its delivery ID (`deliveryId`), so Tilecast can drop repeats.
 - **`fetch-back`**: Tilecast keeps only an event ID from the request, and your handler reads the event from the provider through one of your connections.
 
+A signed webhook must list its delivery ID header in the signed headers, so a sender can't change it without breaking the signature, and the plugin needs a `studio` route and `api.basePaths` so people can enter the secret. A `fetch-back` event ID pattern may use only syntax that Go and JavaScript read the same way: literals, `\d`, `\w`, character classes, groups, `|`, the quantifiers `*`, `+`, `?` and `{n,m}`, and the `^` and `$` anchors. Lookaround, backreferences, `.` and `\s` are refused, so the manifest validates the same everywhere.
+
 Set `ackStatus` to `200` if the provider retries anything else (Planning Center does); the default is `202`. Either way, Tilecast answers only after it has stored the request.
 
 ```go
@@ -187,7 +189,7 @@ A **Content Health check** (`providers.contentHealth.checks`, with the item `kin
 func (p *Plugin) CheckContent(ctx context.Context, item plugin.ContentItem) ([]plugin.Condition, error)
 ```
 
-Tilecast passes one changed playlist, Layout, Widget, or media item at a time, as a read-only model. Return named conditions with a severity and a short reason; Tilecast opens, deduplicates, and recovers the incidents. An error keeps the item's earlier conditions and tries again later. See [Plugin provider slots](https://github.com/gbyo/tilecast/blob/main/docs/plugin-providers.md).
+Tilecast passes one changed playlist, Layout, Widget, or media item at a time, as a read-only model. Return named conditions with a severity and a short reason; Tilecast opens, deduplicates, and recovers the incidents. An error keeps the item's earlier conditions and tries again later. Checks run on their own schedule, about once a minute, and never delay a notification. An open incident keeps its highest severity until the condition recovers. A `plugin.Notification` carries the time of the event, not the time it was queued. See [Plugin provider slots](https://github.com/gbyo/tilecast/blob/main/docs/plugin-providers.md).
 
 ## Read content and Activity (Plugin Manifest API 3)
 

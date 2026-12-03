@@ -104,12 +104,24 @@ func itemPrefix(check PluginCheck, kind string, id uuid.UUID) string {
 	return checkPrefix(check.PluginID, check.CheckID) + kind + ":" + id.String() + ":"
 }
 
-// sweepPluginChecks runs every installed check on its changed items, then
-// recovers the conditions of checks that no installed plugin declares.
-func (s *Service) sweepPluginChecks(ctx context.Context) error {
+// MaxPluginSweepDuration bounds one plugin check sweep. A sweep that reaches
+// it stops before the next item, without an error, and never in the middle of
+// a check. The next sweep goes on with the items that were not checked,
+// because the order puts never-checked items first and then the oldest checks.
+const MaxPluginSweepDuration = 2 * time.Minute
+
+// SweepPluginChecks runs every installed check on its changed items, then
+// recovers the conditions of checks that no installed plugin declares. It is
+// not part of Sweep: PluginCheckWorker calls it on its own schedule, so a
+// slow check never delays the notification worker.
+func (s *Service) SweepPluginChecks(ctx context.Context) error {
 	if s.checks == nil || s.models == nil {
 		return nil
 	}
+	return s.sweepPluginChecks(ctx, time.Now().Add(MaxPluginSweepDuration))
+}
+
+func (s *Service) sweepPluginChecks(ctx context.Context, deadline time.Time) error {
 	checks, err := s.checks.ContentChecks(ctx)
 	if err != nil {
 		return err
@@ -119,7 +131,10 @@ func (s *Service) sweepPluginChecks(ctx context.Context) error {
 	}
 	for _, check := range checks {
 		for _, kind := range check.Kinds {
-			if err := s.sweepCheckKind(ctx, check, kind); err != nil {
+			if time.Now().After(deadline) {
+				return nil
+			}
+			if err := s.sweepCheckKind(ctx, check, kind, deadline); err != nil {
 				return err
 			}
 		}
@@ -140,7 +155,7 @@ func (c checkState) current(fingerprint string) bool {
 	return c.fingerprint == fingerprint && c.succeeded != nil && c.failure == ""
 }
 
-func (s *Service) sweepCheckKind(ctx context.Context, check PluginCheck, kind string) error {
+func (s *Service) sweepCheckKind(ctx context.Context, check PluginCheck, kind string, deadline time.Time) error {
 	ids, err := s.models.IDs(ctx, kind)
 	if err != nil {
 		return err
@@ -181,37 +196,47 @@ func (s *Service) sweepCheckKind(ctx context.Context, check PluginCheck, kind st
 		}
 		return a.checkedAt.Before(b.checkedAt)
 	})
-	if len(ids) > MaxCheckedItemsPerSweep {
-		ids = ids[:MaxCheckedItemsPerSweep]
-	}
+	// The bound counts the items that were read, not the items that were
+	// listed. An item that turns out to be gone costs no part of it, so a
+	// crowd of them cannot keep the live items from their turn.
+	read := 0
 	for _, id := range ids {
-		if err := s.checkItem(ctx, check, kind, id, states[id]); err != nil {
+		if read >= MaxCheckedItemsPerSweep || time.Now().After(deadline) {
+			break
+		}
+		counted, err := s.checkItem(ctx, check, kind, id, states[id])
+		if err != nil {
 			return err
+		}
+		if counted {
+			read++
 		}
 	}
 	return nil
 }
 
-func (s *Service) checkItem(ctx context.Context, check PluginCheck, kind string, id uuid.UUID, state checkState) error {
+// checkItem checks one item. It reports false for an item that is gone: the
+// sweep does not count it against its bound.
+func (s *Service) checkItem(ctx context.Context, check PluginCheck, kind string, id uuid.UUID, state checkState) (bool, error) {
 	now := s.clock()
 	model, err := s.models.Model(ctx, kind, id)
 	switch {
 	case errors.Is(err, ErrItemGone):
-		return s.forgetItem(ctx, check, kind, id)
+		return false, s.forgetItem(ctx, check, kind, id)
 	case errors.Is(err, ErrItemTooLarge):
-		return s.recordCheckFailure(ctx, check, kind, id, now, CheckItemTooLarge)
+		return true, s.recordCheckFailure(ctx, check, kind, id, now, CheckItemTooLarge)
 	case err != nil:
 		s.logger.Warn("content model could not be built", "kind", kind, "item", id, "error", err)
-		return nil
+		return true, nil
 	}
 	fingerprint, err := Fingerprint(model)
 	if err != nil {
-		return err
+		return true, err
 	}
 	if state.current(fingerprint) {
 		_, err := s.db.Exec(ctx, `UPDATE plugin_content_check_state SET checked_at=$5
 			WHERE plugin_id=$1 AND check_id=$2 AND item_kind=$3 AND item_id=$4`, check.PluginID, check.CheckID, kind, id, now)
-		return err
+		return true, err
 	}
 	model.Check = check.CheckID
 	conditions, err := s.checks.RunContentCheck(ctx, check.PluginID, check.CheckID, model)
@@ -221,9 +246,9 @@ func (s *Service) checkItem(ctx context.Context, check PluginCheck, kind string,
 		if errors.As(err, &failure) {
 			code = failure.Code
 		}
-		return s.recordCheckFailure(ctx, check, kind, id, now, code)
+		return true, s.recordCheckFailure(ctx, check, kind, id, now, code)
 	}
-	return s.applyConditions(ctx, check, kind, id, model.Name, fingerprint, now, conditions)
+	return true, s.applyConditions(ctx, check, kind, id, model.Name, fingerprint, now, conditions)
 }
 
 // Fingerprint is the SHA-256 of the canonical JSON of a model: encoded,
@@ -267,6 +292,12 @@ func truncateText(value string, limit int) string {
 	return value[:cut]
 }
 
+// An open incident keeps its highest severity. The notification outbox sends
+// the recovery to the recipients whose floor reaches the incident's severity,
+// and those are the recipients who received the opening. A check that reports
+// the same condition at a lower severity must not lower the incident, or the
+// recovery would no longer reach them.
+//
 // applyConditions records a completed check in one transaction: the new
 // fingerprint, an incident for each condition (opened, or kept when it is
 // already open), and the recovery of the item's earlier conditions that the
@@ -300,7 +331,8 @@ func (s *Service) applyConditions(ctx context.Context, check PluginCheck, kind s
 				failure_code,probable_cause,related_type,related_id,dedupe_key,metadata)
 			VALUES(gen_random_uuid(),'content',$1,'open',$2,$3,$4,$4,'plugin_check',$3,$5,$6,$7,$8)
 			ON CONFLICT (dedupe_key) WHERE status IN ('open','acknowledged') DO UPDATE
-			SET last_seen_at=EXCLUDED.last_seen_at, severity=EXCLUDED.severity, description=EXCLUDED.description,
+			SET last_seen_at=EXCLUDED.last_seen_at, description=EXCLUDED.description,
+				severity=CASE WHEN array_position(ARRAY['info','warning','error','critical'], EXCLUDED.severity) > array_position(ARRAY['info','warning','error','critical'], incidents.severity) THEN EXCLUDED.severity ELSE incidents.severity END,
 				probable_cause=EXCLUDED.probable_cause, title=EXCLUDED.title, updated_at=now()
 			RETURNING id, (xmax = 0)`,
 			condition.Severity, title, condition.Reason, now, relatedTypes[kind], id.String(), key, metadata).Scan(&incident, &inserted)

@@ -13,13 +13,18 @@ import { formatPrice, parseMenuConfig } from "./menu.ts";
 
 afterEach(() => document.body.replaceChildren());
 
-function mount(input: {
-  configuration: unknown;
-  documents?: unknown;
-  media?: unknown;
-}) {
-  const clock = createManualClock();
-  clock.setNow(Date.parse("2026-11-23T12:00:00Z"));
+function mount(
+  input: {
+    configuration: unknown;
+    documents?: unknown;
+    media?: unknown;
+  },
+  clock?: ReturnType<typeof createManualClock>,
+) {
+  if (!clock) {
+    clock = createManualClock();
+    clock.setNow(Date.parse("2026-11-23T12:00:00Z"));
+  }
   return mountForTest(widget, {
     config: input.configuration,
     resources: fixtureResources({
@@ -63,6 +68,27 @@ describe("menu", () => {
     expect(test.element!.shadowRoot!.textContent).toContain(
       "Prices may be out of date.",
     );
+    test.dispose();
+  });
+  it("turns stale at staleAt without new data", async () => {
+    const clock = createManualClock();
+    clock.setNow(Date.parse("2026-11-23T12:00:00Z"));
+    const fresh = structuredClone(fixture) as typeof fixture & {
+      documents: Record<
+        string,
+        { datasets: { cache: Record<string, unknown> }[] }
+      >;
+    };
+    fresh.documents[
+      "33333333-3333-4333-8333-333333333333"
+    ]!.datasets[0]!.cache.staleAt = "2026-11-23T13:00:00Z";
+    const test = mount(fresh, clock);
+    await settled(test);
+    const text = () => test.element!.shadowRoot!.textContent ?? "";
+    expect(text()).not.toContain("out of date");
+    clock.advance(2 * 60 * 60 * 1000);
+    await settled(test);
+    expect(text()).toContain("Prices may be out of date.");
     test.dispose();
   });
   it("reports an empty menu", async () => {

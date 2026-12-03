@@ -35,8 +35,28 @@ describe("settings presentation", () => {
       "Content and playback",
       "Player management",
       "Operations",
+      "System",
       "System tools",
     ]);
+    // The installation has one System area. Backup keeps its address.
+    expect(
+      settingsNavigation
+        .find((group) => group.label === "System")
+        ?.items.map((item) => item.id),
+    ).toEqual([
+      "system",
+      "system-network",
+      "system-updates",
+      "system-storage",
+      "system-performance",
+      "backups",
+      "system-email",
+      "system-diagnostics",
+    ]);
+    expect(sectionFromPath("/settings/system/diagnostics")).toBe(
+      "system-diagnostics",
+    );
+    expect(sectionFromPath("/settings/operations/backups")).toBe("backups");
     expect(sectionFromPath("/settings/player/reliability")).toBe("reliability");
     // Dependency Graph is a system tool, not an installable plugin.
     expect(sectionFromPath("/settings/dependency-graph")).toBe(

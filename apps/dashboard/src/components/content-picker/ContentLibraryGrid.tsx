@@ -196,7 +196,7 @@ export function ContentLibraryList({
 }: ContentLibraryProps) {
   const { t } = useTranslation(["content", "common"]);
   return (
-    <ItemGroup className="gap-1">
+    <ItemGroup role="list" className="gap-1">
       {items.map((asset) => {
         const selected = selectedIds.has(asset.id);
         const { alreadyAdded, disabled, badge } = entryState(

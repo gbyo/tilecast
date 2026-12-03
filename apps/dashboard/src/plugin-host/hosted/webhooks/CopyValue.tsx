@@ -6,17 +6,16 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { toast } from "@/components/ui/toast";
+import { copyText } from "@/lib/clipboard";
 
 /** A read-only value with a copy button, for an endpoint or a new token. */
 export function CopyValue({ label, value }: { label: string; value: string }) {
   const { t } = useTranslation("plugins");
   const copy = () => {
-    void navigator.clipboard?.writeText(value).then(
-      () => toast.add({ title: t("hosted.webhooks.copied"), type: "success" }),
-      () =>
-        toast.add({ title: t("hosted.webhooks.copyFailed"), type: "error" }),
-    );
+    void copyText(value, {
+      success: t("hosted.webhooks.copied"),
+      failure: t("hosted.webhooks.copyFailed"),
+    });
   };
   return (
     <InputGroup>

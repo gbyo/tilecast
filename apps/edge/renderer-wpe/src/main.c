@@ -298,7 +298,7 @@ main (int argc, char **argv)
 
   if (desktop.uid) {
     const char *reason = NULL;
-    int display = tc_desktop_session_open (&desktop, &reason);
+    int display = tc_desktop_session_open (&desktop, probe_wayland ? TC_WAYLAND_PROBE : TC_WAYLAND_PLAYBACK, &reason);
     if (display < 0) {
       g_printerr ("wayland: %s\n", reason);
       tc_desktop_session_close (&desktop);
@@ -325,31 +325,39 @@ main (int argc, char **argv)
   if (!display_connected) {
     g_printerr ("tilecast-renderer-wpe: cannot open %s display: %s\n", platform ? platform : "drm", error->message);
     tc_desktop_session_close (&desktop);
-    return 4;
+    /* tilecastd reads the systemd exit status even when IPC never starts.
+     * Keep 4 for general startup failures and reserve 20 for DRM display
+     * initialization. No diagnostic text or device path leaves the host. */
+    return host.platform == TC_PLATFORM_DRM ? 20 : 4;
   }
   if (probe_wayland) {
     const char *reason = NULL;
-    gboolean current = tc_desktop_session_current (&desktop, &reason);
+    const char *feedback_error = tc_wayland_presentation_check (host.display);
     guint outputs = wpe_display_get_n_screens (host.display);
+    if (outputs == 0)
+      feedback_error = "desktop_output_unavailable";
+    gboolean current = tc_desktop_session_current (&desktop, &reason);
     tc_desktop_session_close (&desktop);
     g_clear_object (&host.display);
     alarm (0);
-    if (!current || outputs == 0) {
-      g_printerr ("wayland: %s\n", current ? "desktop_output_unavailable" : reason);
+    if (!current || feedback_error != NULL) {
+      g_printerr ("wayland: %s\n", current ? feedback_error : reason);
       return 4;
     }
-    g_print ("{\"usable\":true,\"outputs\":%u}\n", outputs);
+    g_print ("{\"usable\":true,\"outputs\":%u,\"presentationFeedback\":true}\n", outputs);
     return 0;
   }
-  host.present_dir = g_dir_make_tmp ("tilecast-present-XXXXXX", &error);
-  if (host.present_dir == NULL) {
-    g_warning ("cannot create the AirPlay relay directory: %s", error->message);
-    g_clear_error (&error);
-  } else {
-    g_setenv ("TILECAST_PRESENT_DIR", host.present_dir, TRUE);
+  if (!probe_wayland) {
+    host.present_dir = g_dir_make_tmp ("tilecast-present-XXXXXX", &error);
+    if (host.present_dir == NULL) {
+      g_warning ("cannot create the AirPlay relay directory: %s", error->message);
+      g_clear_error (&error);
+    } else {
+      g_setenv ("TILECAST_PRESENT_DIR", host.present_dir, TRUE);
+    }
+    host.present = tc_present_relay_new (host.present_dir, host.media_socket);
+    tc_present_relay_on_stopped (host.present, on_present_relay_stopped, &host);
   }
-  host.present = tc_present_relay_new (host.present_dir, host.media_socket);
-  tc_present_relay_on_stopped (host.present, on_present_relay_stopped, &host);
   if (host.platform == TC_PLATFORM_WAYLAND)
     g_signal_connect (host.display, "disconnected", G_CALLBACK (on_wayland_disconnected), &host);
   wpe_display_set_primary (host.display);
@@ -365,7 +373,7 @@ main (int argc, char **argv)
     g_printerr ("tilecast-renderer-wpe: cannot create the web view: %s\n", error->message);
     cleanup_present_relay (&host);
     tc_desktop_session_close (&desktop);
-    return 4;
+    return 1;
   }
 
   if (desktop.uid) {
@@ -398,6 +406,8 @@ main (int argc, char **argv)
   g_clear_pointer (&host.runtime_support, json_node_unref);
 
   tc_preview_detach_view (&host);
+  g_clear_handle_id (&host.wayland_output_timer, g_source_remove);
+  g_clear_pointer (&host.wayland_presentation, tc_wayland_presentation_free);
   g_clear_object (&host.view);
   g_clear_object (&host.network_session);
   g_clear_object (&host.web_context);

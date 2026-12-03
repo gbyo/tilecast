@@ -1,0 +1,370 @@
+package httpapi
+
+import (
+	"context"
+	"net/http"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/tilecast/tilecast/apps/server/internal/managed"
+	"github.com/tilecast/tilecast/apps/server/internal/managed/managedtest"
+	"github.com/tilecast/tilecast/apps/server/internal/oauth"
+	"github.com/tilecast/tilecast/apps/server/internal/settings"
+)
+
+func managedEnvironment(t *testing.T, run func(env *rbacEnvironment, fake *managedtest.Supervisor)) {
+	withRBACEnvironment(t, func(env *rbacEnvironment) {
+		prepareSystemServer(t, env)
+		fake := managedtest.New(t)
+		env.server.managedLink = managed.NewLink(fake.Socket, managedtest.Token, "0.28.0", env.server.logger)
+		run(env, fake)
+	})
+}
+
+// prepareSystemServer completes the test router for the system views. The
+// test machine may have no FFmpeg, which the media check would report, so
+// the media service is left out of these views.
+func prepareSystemServer(t *testing.T, env *rbacEnvironment) {
+	env.server.storage = &storageCache{}
+	env.server.storageRoots = StorageRoots{Media: t.TempDir(), Backups: t.TempDir()}
+	env.server.startedAt = time.Now()
+	env.server.media = nil
+}
+
+func TestContainerInstallationKeepsItsBehavior(t *testing.T) {
+	withRBACEnvironment(t, func(env *rbacEnvironment) {
+		prepareSystemServer(t, env)
+		status := env.must("installation", env.owner.get("/api/v1/system/installation"), http.StatusOK).data()
+		if status["method"] != "container" || status["health"] != "healthy" || status["connection"] != nil {
+			t.Fatalf("installation = %v", status)
+		}
+		release := status["release"].(map[string]any)
+		if release["verification"] != "not_applicable" {
+			t.Fatalf("release = %v", release)
+		}
+		for _, path := range []string{"/api/v1/system/managed/jobs", "/api/v1/system/managed/email", "/api/v1/system/managed/diagnostics"} {
+			if response := env.owner.get(path); response.status != http.StatusConflict || response.code() != "not_managed" {
+				t.Fatalf("%s = %d %s", path, response.status, response.raw)
+			}
+		}
+		if response := env.owner.post("/api/v1/system/managed/repair", map[string]any{"confirm": true}); response.code() != "not_managed" {
+			t.Fatalf("repair = %d %s", response.status, response.raw)
+		}
+		configuration := env.must("configuration", env.owner.get("/api/v1/system/configuration"), http.StatusOK).data()
+		if configuration["method"] != "container" {
+			t.Fatalf("configuration = %v", configuration)
+		}
+		env.must("storage", env.owner.get("/api/v1/system/storage"), http.StatusOK)
+		env.must("resources", env.owner.get("/api/v1/system/resources"), http.StatusOK)
+		// The existing system status is unchanged.
+		env.must("system status", env.owner.get("/api/v1/system/status"), http.StatusOK)
+		// A Container installation has no setup code to check.
+		if response := env.owner.post("/api/v1/auth/setup/code", map[string]any{"setupCode": "AAAA-BBBB-CCCC"}); response.code() != "setup_code_not_used" {
+			t.Fatalf("setup code check = %d %s", response.status, response.raw)
+		}
+	})
+}
+
+func TestOnboardingSettingsPreserveOrganizationOverrides(t *testing.T) {
+	withRBACEnvironment(t, func(env *rbacEnvironment) {
+		const path = "/api/v1/settings"
+		current := env.must("settings", env.owner.get(path), http.StatusOK).data()
+		patch := func(revision any, values map[string]any) rbacResponse {
+			return env.owner.patch(path, map[string]any{"revision": revision, "values": values})
+		}
+		current = env.must("existing settings", patch(current["revision"], map[string]any{
+			"organization.locale":               "fr-FR",
+			"player.playback.default_volume":    0.5,
+			"onboarding.state":                  "pending",
+			"takeover.default_duration_minutes": 40,
+			"takeover.maximum_duration_minutes": 60,
+		}), http.StatusOK).data()
+		stale := current["revision"]
+		current = env.must("setup timezone", patch(stale, map[string]any{
+			"organization.timezone": "America/New_York",
+		}), http.StatusOK).data()
+		env.must("stale completion", patch(stale, map[string]any{"onboarding.state": "completed"}), http.StatusConflict)
+		env.must("invalid partial update", patch(current["revision"], map[string]any{
+			"takeover.maximum_duration_minutes": 20,
+		}), http.StatusUnprocessableEntity)
+
+		for _, state := range []string{"completed", "dismissed"} {
+			current = env.must("save onboarding "+state, patch(current["revision"], map[string]any{
+				"onboarding.state": state,
+			}), http.StatusOK).data()
+			values := current["values"].(map[string]any)
+			if values["onboarding.state"] != state || values["organization.timezone"] != "America/New_York" ||
+				values["organization.locale"] != "fr-FR" || values["player.playback.default_volume"] != 0.5 {
+				t.Fatalf("settings after %s = %v", state, values)
+			}
+		}
+		var timezone string
+		if err := env.pool.QueryRow(context.Background(), `SELECT default_timezone FROM organization_settings WHERE singleton`).Scan(&timezone); err != nil || timezone != "America/New_York" {
+			t.Fatalf("schedule timezone = %q, error = %v", timezone, err)
+		}
+		// The patch must not materialize inherited registry defaults.
+		var defaultStored bool
+		if err := env.pool.QueryRow(context.Background(), `SELECT settings ? 'media.upload.max_bytes' FROM organization_runtime_settings`).Scan(&defaultStored); err != nil || defaultStored {
+			t.Fatalf("untouched default stored = %v, error = %v", defaultStored, err)
+		}
+	})
+}
+
+func TestSettingsPatchTakeoverDeploymentLimit(t *testing.T) {
+	withRBACEnvironment(t, func(env *rbacEnvironment) {
+		const path = "/api/v1/settings"
+		env.server.settings = settings.NewService(env.pool, nil, settings.HardLimits{MaxTakeoverMinutes: 720})
+		current := env.must("settings", env.owner.get(path), http.StatusOK).data()
+		patch := func(values map[string]any) rbacResponse {
+			return env.owner.patch(path, map[string]any{"revision": current["revision"], "values": values})
+		}
+		current = env.must("valid inherited maximum", patch(map[string]any{
+			"takeover.default_duration_minutes": 30,
+		}), http.StatusOK).data()
+		env.must("default exceeds deployment cap", patch(map[string]any{
+			"takeover.default_duration_minutes": 721,
+		}), http.StatusUnprocessableEntity)
+		env.must("explicit maximum exceeds deployment cap", patch(map[string]any{
+			"takeover.maximum_duration_minutes": 721,
+		}), http.StatusUnprocessableEntity)
+
+		// The effective deployment limit must not become an override.
+		var stored bool
+		if err := env.pool.QueryRow(context.Background(), `SELECT settings ? 'takeover.maximum_duration_minutes' FROM organization_runtime_settings`).Scan(&stored); err != nil || stored {
+			t.Fatalf("inherited maximum stored = %v, error = %v", stored, err)
+		}
+
+		current = env.must("valid explicit maximum", patch(map[string]any{
+			"takeover.maximum_duration_minutes": 60,
+		}), http.StatusOK).data()
+		env.must("default exceeds explicit maximum", patch(map[string]any{
+			"takeover.default_duration_minutes": 61,
+		}), http.StatusUnprocessableEntity)
+		env.must("maximum below current default", patch(map[string]any{
+			"takeover.maximum_duration_minutes": 29,
+		}), http.StatusUnprocessableEntity)
+
+		// A deployment cap can be lowered after a higher override was saved.
+		env.server.settings = settings.NewService(env.pool, nil, settings.HardLimits{MaxTakeoverMinutes: 30})
+		current = env.must("update under lowered cap", patch(map[string]any{
+			"takeover.default_duration_minutes": 20,
+		}), http.StatusOK).data()
+		env.must("default exceeds lowered cap", patch(map[string]any{
+			"takeover.default_duration_minutes": 31,
+		}), http.StatusUnprocessableEntity)
+		if got := current["values"].(map[string]any)["takeover.maximum_duration_minutes"]; got != float64(60) {
+			t.Fatalf("stored maximum changed to %v", got)
+		}
+	})
+}
+
+func TestManagedInstallationStatus(t *testing.T) {
+	managedEnvironment(t, func(env *rbacEnvironment, fake *managedtest.Supervisor) {
+		status := env.must("installation", env.owner.get("/api/v1/system/installation"), http.StatusOK).data()
+		if status["method"] != "managed" || status["health"] != "healthy" {
+			t.Fatalf("installation = %v", status)
+		}
+		connection := status["connection"].(map[string]any)
+		release := status["release"].(map[string]any)
+		if connection["state"] != "connected" || release["verification"] != "verified" || release["channel"] != "stable" {
+			t.Fatalf("connection = %v release = %v", connection, release)
+		}
+		operations := status["operations"].([]any)
+		if len(operations) == 0 {
+			t.Fatal("no operations offered")
+		}
+
+		// A running job and a warning issue become maintenance and attention.
+		fake.Respond("GET /v1/status", http.StatusOK, map[string]any{
+			"supervisor": map[string]any{"version": "0.28.0", "protocol": 1}, "services": []any{}, "storage": []any{},
+			"runningJob": "0193b6b2-7c8d-7e4f-9a1b-2c3d4e5f6a7f",
+			"issues":     []map[string]any{{"key": "release-unverified", "severity": "warning", "title": "This installation runs unverified images", "since": "2026-12-01T10:00:00Z"}},
+		})
+		env.server.managedLink.ForgetStatus()
+		status = env.must("installation", env.owner.get("/api/v1/system/installation"), http.StatusOK).data()
+		if status["health"] != "attention" || status["maintenance"] != true || status["runningJob"] == nil {
+			t.Fatalf("installation with issue = %v", status)
+		}
+
+		// The Supervisor goes away: still Managed, health unknown, and host
+		// operations answer that the Supervisor is unavailable.
+		fake.Stop()
+		env.server.managedLink.ForgetStatus()
+		status = env.must("installation while stopped", env.owner.get("/api/v1/system/installation"), http.StatusOK).data()
+		connection = status["connection"].(map[string]any)
+		if status["method"] != "managed" || status["health"] != "unknown" || connection["state"] != "unavailable" {
+			t.Fatalf("installation while stopped = %v", status)
+		}
+		if response := env.owner.post("/api/v1/system/managed/repair", map[string]any{"confirm": true}); response.status != http.StatusServiceUnavailable || response.code() != "supervisor_unavailable" {
+			t.Fatalf("repair while stopped = %d %s", response.status, response.raw)
+		}
+	})
+}
+
+func TestManagedIncompatibleSupervisor(t *testing.T) {
+	managedEnvironment(t, func(env *rbacEnvironment, fake *managedtest.Supervisor) {
+		fake.SetProtocol(9)
+		status := env.must("installation", env.owner.get("/api/v1/system/installation"), http.StatusOK).data()
+		if status["method"] != "managed" || status["connection"].(map[string]any)["state"] != "incompatible" {
+			t.Fatalf("installation = %v", status)
+		}
+		if response := env.owner.get("/api/v1/system/managed/jobs"); response.code() != "supervisor_incompatible" {
+			t.Fatalf("jobs = %d %s", response.status, response.raw)
+		}
+	})
+}
+
+// Host operations need system.manage, the Owner role, a Studio session, and
+// CSRF. Nothing else reaches the Supervisor.
+func TestManagedOperationsAuthorization(t *testing.T) {
+	managedEnvironment(t, func(env *rbacEnvironment, fake *managedtest.Supervisor) {
+		for _, role := range []string{"administrator", "editor"} {
+			env.must("create "+role, env.owner.post("/api/v1/users", map[string]any{"name": "User " + role, "username": role, "password": env.password, "role": role}), http.StatusCreated)
+		}
+		administrator, editor := env.login("administrator"), env.login("editor")
+
+		if response := editor.get("/api/v1/system/installation"); response.status != http.StatusForbidden || response.code() != "insufficient_role" {
+			t.Fatalf("editor installation = %d %s", response.status, response.raw)
+		}
+		env.must("administrator installation", administrator.get("/api/v1/system/installation"), http.StatusOK)
+		env.must("administrator jobs", administrator.get("/api/v1/system/managed/jobs"), http.StatusOK)
+		for _, probe := range []struct {
+			method, path string
+			body         any
+		}{
+			{http.MethodPost, "/api/v1/system/managed/repair", map[string]any{"confirm": true}},
+			{http.MethodPost, "/api/v1/system/managed/restart", map[string]any{"service": "server", "confirm": true}},
+			{http.MethodPut, "/api/v1/system/managed/email", map[string]any{"revision": 3, "enabled": false, "passwordAction": "keep"}},
+			{http.MethodGet, "/api/v1/system/managed/logs?service=server", nil},
+		} {
+			if response := administrator.do(probe.method, probe.path, probe.body, nil); response.status != http.StatusForbidden || response.code() != "owner_required" {
+				t.Errorf("administrator %s %s = %d %s", probe.method, probe.path, response.status, response.raw)
+			}
+		}
+
+		// An Owner's integration token with every scope is still refused.
+		token, _, err := oauth.NewService(env.pool).CreatePAT(context.Background(), env.ownerID, "automation", []string{"read", "write", "admin"}, 30)
+		if err != nil {
+			t.Fatal(err)
+		}
+		bearer := &rbacClient{env: env, bearer: token}
+		for _, probe := range []struct{ method, path string }{
+			{http.MethodGet, "/api/v1/system/installation"},
+			{http.MethodGet, "/api/v1/system/configuration"},
+			{http.MethodPost, "/api/v1/system/managed/repair"},
+			{http.MethodPost, "/api/v1/system/managed/restart"},
+		} {
+			if response := bearer.do(probe.method, probe.path, map[string]any{"confirm": true, "service": "all"}, nil); response.status != http.StatusForbidden || response.code() != "studio_session_required" {
+				t.Errorf("token %s %s = %d %s", probe.method, probe.path, response.status, response.raw)
+			}
+		}
+
+		// The Owner's own session without the CSRF token is refused.
+		withoutCSRF := &rbacClient{env: env, token: env.owner.token}
+		if response := withoutCSRF.do(http.MethodPost, "/api/v1/system/managed/repair", map[string]any{"confirm": true}, map[string]string{"X-CSRF-Token": "wrong"}); response.status != http.StatusForbidden {
+			t.Fatalf("repair without CSRF = %d %s", response.status, response.raw)
+		}
+		for _, request := range fake.Requests() {
+			if request.Method != http.MethodGet && request.Path != "/v1/handshake" {
+				t.Fatalf("a refused request reached the Supervisor: %+v", request)
+			}
+		}
+	})
+}
+
+func TestManagedOperationsReachTheSupervisor(t *testing.T) {
+	managedEnvironment(t, func(env *rbacEnvironment, fake *managedtest.Supervisor) {
+		if response := env.owner.post("/api/v1/system/managed/repair", map[string]any{"confirm": false}); response.code() != "confirmation_required" {
+			t.Fatalf("unconfirmed repair = %d %s", response.status, response.raw)
+		}
+		if response := env.owner.post("/api/v1/system/managed/repair", map[string]any{"confirm": true, "image": "evil"}); response.status != http.StatusBadRequest {
+			t.Fatalf("unknown field = %d %s", response.status, response.raw)
+		}
+		job := env.must("repair", env.owner.post("/api/v1/system/managed/repair", map[string]any{"confirm": true}), http.StatusAccepted).data()
+		if job["kind"] != "reconcile" {
+			t.Fatalf("job = %v", job)
+		}
+		var repair *managedtest.Request
+		for _, request := range fake.Requests() {
+			if request.Path == "/v1/repair" {
+				copied := request
+				repair = &copied
+			}
+		}
+		actor, _ := repair.Body["actor"].(map[string]any)
+		if repair == nil || actor["id"] != env.ownerID.String() {
+			t.Fatalf("repair request = %+v", repair)
+		}
+		var audited int
+		if err := env.pool.QueryRow(context.Background(), `SELECT count(*) FROM audit_logs WHERE action='system.managed.repair_requested' AND user_id=$1`, env.ownerID).Scan(&audited); err != nil || audited != 1 {
+			t.Fatalf("audit rows = %d, %v", audited, err)
+		}
+
+		fake.RespondError("POST /v1/restart", http.StatusConflict, "operation_in_progress", "busy")
+		if response := env.owner.post("/api/v1/system/managed/restart", map[string]any{"service": "all", "confirm": true}); response.status != http.StatusConflict || response.code() != "maintenance_in_progress" {
+			t.Fatalf("restart while busy = %d %s", response.status, response.raw)
+		}
+		fake.RespondError("POST /v1/restart", http.StatusTooManyRequests, "rate_limited", "later")
+		if response := env.owner.post("/api/v1/system/managed/restart", map[string]any{"service": "server", "confirm": true}); response.status != http.StatusTooManyRequests || response.code() != "maintenance_rate_limited" {
+			t.Fatalf("restart rate limited = %d %s", response.status, response.raw)
+		}
+		if response := env.owner.post("/api/v1/system/managed/restart", map[string]any{"service": "docker", "confirm": true}); response.status != http.StatusUnprocessableEntity {
+			t.Fatalf("restart of another service = %d %s", response.status, response.raw)
+		}
+
+		logs := env.must("logs", env.owner.get("/api/v1/system/managed/logs?service=server&tail=50"), http.StatusOK).data()
+		if lines := logs["lines"].([]any); len(lines) != 2 {
+			t.Fatalf("logs = %v", logs)
+		}
+		if response := env.owner.get("/api/v1/system/managed/logs?service=docker"); response.status != http.StatusBadRequest {
+			t.Fatalf("logs of another service = %d", response.status)
+		}
+	})
+}
+
+func TestManagedEmailSettings(t *testing.T) {
+	managedEnvironment(t, func(env *rbacEnvironment, fake *managedtest.Supervisor) {
+		view := env.must("email", env.owner.get("/api/v1/system/managed/email"), http.StatusOK).data()
+		if view["revision"] != float64(3) {
+			t.Fatalf("email = %v", view)
+		}
+		invalid := map[string]any{"revision": 3, "enabled": true, "host": "smtp.example.org\nTILECAST_ENV=development", "port": 587, "tls": "starttls", "passwordAction": "keep"}
+		if response := env.owner.put("/api/v1/system/managed/email", invalid); response.status != http.StatusUnprocessableEntity || response.code() != "invalid_setting" {
+			t.Fatalf("invalid change = %d %s", response.status, response.raw)
+		}
+		for _, request := range fake.Requests() {
+			if request.Method == http.MethodPut {
+				t.Fatal("an invalid change reached the Supervisor")
+			}
+		}
+		change := map[string]any{"revision": 3, "enabled": true, "host": "smtp.example.org", "port": 587, "username": "signage", "tls": "starttls", "passwordAction": "replace", "password": "mail secret"}
+		job := env.must("change", env.owner.put("/api/v1/system/managed/email", change), http.StatusAccepted).data()
+		if job["kind"] != "email-settings" {
+			t.Fatalf("job = %v", job)
+		}
+		var sent map[string]any
+		for _, request := range fake.Requests() {
+			if request.Method == http.MethodPut {
+				sent = request.Body
+			}
+		}
+		password, _ := sent["password"].(map[string]any)
+		if password["action"] != "replace" || password["value"] != "mail secret" {
+			t.Fatalf("sent = %v", sent)
+		}
+		var leaked int
+		if err := env.pool.QueryRow(context.Background(), `SELECT count(*) FROM audit_logs WHERE metadata::text LIKE '%mail secret%'`).Scan(&leaked); err != nil || leaked != 0 {
+			t.Fatalf("audit rows with the password = %d, %v", leaked, err)
+		}
+
+		fake.RespondError("PUT /v1/settings/email", http.StatusConflict, "revision_conflict", "changed")
+		if response := env.owner.put("/api/v1/system/managed/email", change); response.status != http.StatusConflict || response.code() != "configuration_changed" {
+			t.Fatalf("stale change = %d %s", response.status, response.raw)
+		}
+		configuration := env.must("configuration", env.owner.get("/api/v1/system/configuration"), http.StatusOK)
+		if strings.Contains(configuration.raw, "mail secret") || configuration.data()["method"] != "managed" {
+			t.Fatalf("configuration = %s", configuration.raw)
+		}
+	})
+}

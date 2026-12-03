@@ -293,12 +293,37 @@ func (m Manifest) validateWebhooks() error {
 		if err := webhook.validate(secrets); err != nil {
 			return err
 		}
+		if webhook.Authentication == WebhookAuthSignature && webhook.Signature.Scheme != SignatureVerify &&
+			(m.Studio == nil || m.APIBasePath() == "") {
+			return fmt.Errorf("webhook %q needs a studio route and api.basePaths to set its signing secret", webhook.ID)
+		}
 		if seen[webhook.ID] {
 			return fmt.Errorf("webhook %q is declared twice", webhook.ID)
 		}
 		seen[webhook.ID] = true
 	}
 	return nil
+}
+
+// checkSignedDeliveryID keeps the replay key inside authenticated data. An
+// HMAC scheme signs the body (and a timestamp), never a header, so a header
+// delivery ID would let a sender who captured one valid request replay it
+// under new IDs. Such a webhook names a body pointer. A verify hook may use a
+// header only when it lists it in signature.headers, which is how the hook
+// receives it to check.
+func (w WebhookDeclaration) checkSignedDeliveryID(where string) error {
+	if w.DeliveryID == nil || w.DeliveryID.Header == "" {
+		return nil
+	}
+	if w.Signature.Scheme == SignatureVerify {
+		for _, name := range w.Signature.Headers {
+			if strings.EqualFold(name, w.DeliveryID.Header) {
+				return nil
+			}
+		}
+		return fmt.Errorf("%s deliveryId.header %q is not in signature.headers, so the verify hook cannot check it; list it there or use a body pointer", where, w.DeliveryID.Header)
+	}
+	return fmt.Errorf("%s deliveryId.header %q is not signed: %s signs the body, so a repeated delivery could be sent under a new ID; use deliveryId.pointer", where, w.DeliveryID.Header, w.Signature.Scheme)
 }
 
 func (w WebhookDeclaration) validate(secrets map[string]bool) error {
@@ -332,6 +357,11 @@ func (w WebhookDeclaration) validate(secrets map[string]bool) error {
 			return fmt.Errorf("%s uses standard-webhooks, whose delivery ID is the webhook-id header; it declares no deliveryId", where)
 		case w.Signature.Scheme != SignatureStandardWebhooks && w.DeliveryID == nil:
 			return fmt.Errorf("%s needs a deliveryId: the host drops a repeated delivery by it", where)
+		case w.Signature.Scheme == SignatureHMACSHA256 && w.DeliveryID.Header != "":
+			return fmt.Errorf("%s HMAC deliveryId must be a pointer into the signed body", where)
+		}
+		if err := w.checkSignedDeliveryID(where); err != nil {
+			return err
 		}
 	case WebhookAuthFetchBack:
 		if w.FetchBack == nil || w.Signature != nil || w.DeliveryID != nil {
@@ -485,6 +515,9 @@ func (s WebhookSignature) validate(where string, secrets map[string]bool) error 
 func validFetchBackPattern(pattern string) error {
 	if len(pattern) < 2 || len(pattern) > maxFetchBackPatternLen || !strings.HasPrefix(pattern, "^") || !strings.HasSuffix(pattern, "$") {
 		return fmt.Errorf("use an anchored pattern of at most %d bytes", maxFetchBackPatternLen)
+	}
+	if err := checkFetchBackSubset(pattern); err != nil {
+		return err
 	}
 	if _, err := regexp.Compile(pattern); err != nil {
 		return fmt.Errorf("does not compile")

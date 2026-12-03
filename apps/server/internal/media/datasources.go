@@ -541,6 +541,17 @@ func (s *Service) PreviewDataSourceByID(ctx context.Context, id uuid.UUID, previ
 			return payload, nil
 		}
 	}
+	if s.projectsTypedPayload(raw.Provider) {
+		projected, projectErr := s.PlayerTypedDataSourceConfiguration(ctx, raw.ID, raw.Provider, raw.Configuration)
+		if projectErr != nil {
+			return nil, projectErr
+		}
+		var payload TypedDatasetPayload
+		if err := json.Unmarshal(projected, &payload); err != nil {
+			return nil, err
+		}
+		return payload, nil
+	}
 	return s.StructuredPreview(ctx, raw.Provider, raw.Configuration, previewDate)
 }
 
@@ -819,8 +830,8 @@ func (s *Service) availableDataSourceFields(provider string, raw json.RawMessage
 	}
 	var config StructuredSourceConfig
 	_ = json.Unmarshal(raw, &config)
-	// Feed records share one normalized contract (docs/widgets-v2-authoring-and-first-wave.md
-	// §5.8): each fixed feed field declares its semantic role so News, Ticker,
+	// Feed records share one normalized semantic-role contract
+	// (docs/widget-authoring.md): each fixed feed field declares its role so News, Ticker,
 	// and other feed-driven Widgets map by role instead of by column name.
 	feedRoles := map[string]string{}
 	if provider == "rss" || provider == "atom" || provider == "feed" {
@@ -916,6 +927,13 @@ func (s *Service) dataSourceBindingUsage(ctx context.Context, id uuid.UUID) ([]D
 
 // DeleteDataSource removes a Data Source, refusing when a Widget or Layout binding uses it.
 func (s *Service) DeleteDataSource(ctx context.Context, id, user uuid.UUID) error {
+	// A plugin feed's Data Source lives as long as its dataset: the plugin
+	// publishes into it, and it goes with its instance or the plugin.
+	if existing, err := s.rawDataSource(ctx, id); err == nil {
+		if feed, ok := s.pluginFeed(existing.Provider); ok {
+			return &ConfigurationError{Err: errors.New(feed.ExternalMessage("delete"))}
+		}
+	}
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return err

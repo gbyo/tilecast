@@ -3,6 +3,72 @@ import { resetDemo } from "../support/demo";
 
 test.beforeEach(async ({ request }) => resetDemo(request));
 
+for (const viewport of [
+  { width: 1440, height: 900 },
+  { width: 820, height: 800 },
+  { width: 390, height: 844 },
+  { width: 375, height: 812 },
+]) {
+  test(`Edge setup wraps its installer and keeps actions visible at ${viewport.width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    // Supply a deterministic, long public origin and cached release for this
+    // layout regression; the rest of Studio still runs against Demo Mode.
+    const serverUrl = `https://${"a".repeat(63)}.signage.example.org:8443`;
+    await page.route("**/api/v1/install/edge", (route) =>
+      route.fulfill({
+        json: {
+          data: {
+            serverUrl,
+            releases: [
+              {
+                releaseId: "5568c529-d9dd-4c82-9bf3-aafe8217bd2a",
+                architecture: "x86_64",
+                versionName: "1.5.0",
+                versionCode: 1050099,
+              },
+            ],
+          },
+        },
+      }),
+    );
+    await page.goto("/screens/add");
+    const dialog = page.getByRole("dialog", { name: "Add screen" });
+    await dialog.getByRole("radio", { name: /Tilecast Edge/ }).click();
+    await dialog.getByRole("button", { name: "Continue", exact: true }).click();
+    const command = dialog.locator("pre");
+    await expect(command).toHaveText(
+      `curl --disable --globoff --proto '=https' -fsS '${serverUrl}/install-edge.sh' | sudo bash`,
+    );
+    await expect(
+      dialog.getByRole("button", { name: "Copy command" }),
+    ).toBeInViewport({ ratio: 1 });
+    await expect(
+      dialog.getByRole("button", { name: "I have a pairing code" }),
+    ).toBeInViewport({ ratio: 1 });
+    // A mobile drawer's decorative bleed extends below its popup. Measure the
+    // actual scrollable body instead of that intentionally oversized shell.
+    const body =
+      viewport.width < 640
+        ? dialog.locator('[data-slot="drawer-content"] .overflow-y-auto')
+        : dialog;
+    expect(
+      await body.evaluate(
+        (node) =>
+          node.scrollWidth <= node.clientWidth + 1 &&
+          node.scrollHeight <= node.clientHeight + 1,
+      ),
+    ).toBe(true);
+    expect(
+      await command.evaluate(
+        (node) => node.scrollWidth <= node.clientWidth + 1,
+      ),
+    ).toBe(true);
+  });
+}
+
 test("dialog follows a keyboard-constrained visual viewport and restores its layout", async ({
   page,
 }) => {

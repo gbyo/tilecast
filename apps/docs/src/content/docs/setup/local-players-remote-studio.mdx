@@ -9,6 +9,14 @@ Use this setup when your Players are at the same site as Tilecast Server and sho
 
 Players already keep playing downloaded content when the server is unreachable. This setup goes further: local Players keep receiving changes, commands, and status updates over your local network during an Internet outage.
 
+:::note[Tilecast Managed]
+Tilecast Managed is in development. On a Managed installation, set this up
+in Studio instead: **Settings** > **System** > **Network** > **Change
+setup** > **Local screens, remote Studio**. Studio publishes the local
+address, checks both routes, and shows a separate install command for
+local Linux Players. See [Network setup on Tilecast Managed](../../administration/system/#network-setup-on-tilecast-managed).
+:::
+
 ## How it works
 
 Tilecast Server has one **public URL**, `TILECAST_PUBLIC_URL`. There is no setting for a second address. It still works because of how the server and Players behave today:
@@ -18,7 +26,7 @@ Tilecast Server has one **public URL**, `TILECAST_PUBLIC_URL`. There is no setti
 
 So you set the public URL to the HTTPS hostname that staff use, and you type the server's local address into each local Player.
 
-Tilecast has no dedicated feature or automated test for this setup. Try it with one display before you roll it out.
+On Tilecast Container this is a manual setup without a dedicated feature. Try it with one display before you roll it out.
 
 ## Set it up
 
@@ -40,7 +48,7 @@ Tilecast has no dedicated feature or automated test for this setup. Try it with 
 | Studio                | Open it at the HTTPS hostname, from inside or outside the site. The sign-in cookie is marked secure, so browsers don't keep it from a plain-HTTP address. Studio itself needs the Internet; only the Players are protected. |
 | LAN discovery         | If you enable mDNS, the server advertises `TILECAST_PUBLIC_URL`, which is the tunnel hostname. A Player that picks it from the list uses that hostname. Keep discovery off and type the local address.                      |
 | Linux installer       | The install script writes `TILECAST_PUBLIC_URL` into the Player, whichever address you download it from. See the next section.                                                                                              |
-| Pairing approval link | The QR code on a Player opens the approval page on `TILECAST_PUBLIC_URL`. A person who scans it needs Internet access. Anyone can instead enter the code in **Screens** > **Fleet** > **Pair screen**.                      |
+| Pairing approval link | The QR code on a Player opens the approval page on `TILECAST_PUBLIC_URL`. A person who scans it needs Internet access. Anyone can instead enter the code in **Screens** > **Fleet** > **Add screen**.                       |
 | Remote Players        | Players at other sites use the HTTPS hostname, as described in the [Cloudflare Tunnel guide](../cloudflare-tunnel/).                                                                                                        |
 
 ## Point a Linux Player at the local address

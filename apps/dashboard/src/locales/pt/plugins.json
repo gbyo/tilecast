@@ -811,6 +811,16 @@
         "personal_one": "{{field}} is personal data, deleted {{count}} days after it last changes",
         "personal_many": "{{field}} is personal data, deleted {{count}} days after it last changes",
         "personal_other": "{{field}} is personal data, deleted {{count}} days after it last changes"
+      },
+      "pagination": "Páginas de registros do feed",
+      "pageStatus": "{{from}}–{{to}} de {{total}}",
+      "booleanUnset": "Não definido",
+      "booleanTrue": "Sim",
+      "booleanFalse": "Não",
+      "invalid": {
+        "integer": "Digite um número inteiro.",
+        "number": "Digite um número.",
+        "boolean": "Escolha sim ou não."
       }
     },
     "status": {
@@ -923,7 +933,7 @@
       "endpoint": "Endpoint address",
       "copy": "Copiar {{label}}",
       "copied": "Copiado",
-      "copyFailed": "Could not copy. Select the text and copy it.",
+      "copyFailed": "Não foi possível copiar. Selecione o texto e copie-o.",
       "verification": "Verificação",
       "acknowledgement": "Answer",
       "ackStatus": "HTTP {{status}} after the request is stored",

@@ -3,6 +3,9 @@ package config
 import (
 	"errors"
 	"fmt"
+	"io"
+	"net/netip"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -11,15 +14,20 @@ import (
 )
 
 type Config struct {
-	Environment  string
-	HTTPAddr     string
-	DatabaseURL  string
-	PublicURL    string
-	CookieName   string
-	CookieSecure bool
-	SessionTTL   time.Duration
-	LogLevel     string
-	MDNSEnabled  bool
+	Environment string
+	HTTPAddr    string
+	DatabaseURL string
+	PublicURL   string
+	// LocalPlayerURL is an optional second origin of the same Server for
+	// Players on the local network, for example http://192.168.1.10:8080
+	// when staff use an HTTPS hostname. It never changes the Studio origin,
+	// cookies, CSRF, or passkeys.
+	LocalPlayerURL string
+	CookieName     string
+	CookieSecure   bool
+	SessionTTL     time.Duration
+	LogLevel       string
+	MDNSEnabled    bool
 	// FontCatalogEnabled lets administrators browse and copy Google Fonts
 	// families through the Fontsource catalog. Disabled installations make no
 	// catalog requests; uploads still work.
@@ -32,8 +40,13 @@ type Config struct {
 	Updates            UpdatesConfig
 	Backup             BackupConfig
 	WebAuthn           WebAuthnConfig
-	Notifications      NotificationsConfig
-	Demo               DemoConfig
+	// TrustedProxies are the reverse proxies whose X-Forwarded-For header the
+	// Server believes, for the address limits of inbound plugin webhooks and
+	// nothing else. Empty, the default, means no header is read and every
+	// request counts against the address of its own connection.
+	TrustedProxies []netip.Prefix
+	Notifications  NotificationsConfig
+	Demo           DemoConfig
 	// PresentationNetworkKey seals Wi-Fi credentials for Presentation Networks.
 	// Empty is a supported state: the server starts normally and every other
 	// feature works, but creating or provisioning a Presentation Network
@@ -41,13 +54,38 @@ type Config struct {
 	// deliberately environment-only, like the SMTP password, so it never lands in
 	// the schema, a backup, or the configuration export.
 	PresentationNetworkKey string
-	Packages               PackagesConfig
+	// SetupCodeFile names the setup code document that Tilecast Managed
+	// writes. When it is set, first-run setup requires the one-time code.
+	// Empty keeps the open first-run setup of Tilecast Container.
+	SetupCodeFile string
+	Packages      PackagesConfig
 	// SecretsKeyFile holds the key encryption keys of plugin secrets
 	// (TILECAST_SECRETS_KEY_FILE). It must be outside every directory a
 	// backup, a package, or the media library includes.
 	SecretsKeyFile string
 	Mosaic         MosaicConfig
+	// Supervisor is the restricted socket of the Tilecast Supervisor in a
+	// Managed installation. Both values are empty in Tilecast Container.
+	Supervisor SupervisorConfig
+	// MaintenanceMode is set by a Tilecast Managed Supervisor while a host
+	// operation is not committed. "update" fences administrator mutations,
+	// pairing, and background work for the life of the process. Empty is
+	// normal operation.
+	MaintenanceMode string
+	// Inventory records where each described deployment setting came from.
+	Inventory []Variable
 }
+
+// SupervisorConfig locates the Server socket of the Tilecast Supervisor.
+// The Supervisor writes both values into the Managed deployment; their
+// presence is what makes an installation Managed.
+type SupervisorConfig struct {
+	Socket string
+	Token  string
+}
+
+// Managed reports whether the deployment names a Supervisor.
+func (s SupervisorConfig) Managed() bool { return s.Socket != "" }
 
 // MosaicConfig is the deployment policy for Mosaic, the project usage and
 // reliability reporting. Disabled overrides every stored preference and stops
@@ -164,18 +202,50 @@ type MediaConfig struct {
 
 func Load() (Config, error) {
 	cfg := Config{
-		Environment: get("TILECAST_ENV", "development"),
-		HTTPAddr:    get("TILECAST_HTTP_ADDR", ":8080"),
-		DatabaseURL: os.Getenv("TILECAST_DATABASE_URL"),
-		PublicURL:   get("TILECAST_PUBLIC_URL", "http://localhost:8080"),
-		CookieName:  get("TILECAST_COOKIE_NAME", "tilecast_session"),
-		LogLevel:    get("TILECAST_LOG_LEVEL", "info"),
+		Environment:    get("TILECAST_ENV", "development"),
+		HTTPAddr:       get("TILECAST_HTTP_ADDR", ":8080"),
+		PublicURL:      get("TILECAST_PUBLIC_URL", "http://localhost:8080"),
+		LocalPlayerURL: strings.TrimRight(strings.TrimSpace(get("TILECAST_LOCAL_PLAYER_URL", "")), "/"),
+		CookieName:     get("TILECAST_COOKIE_NAME", "tilecast_session"),
+		SetupCodeFile:  os.Getenv("TILECAST_SETUP_CODE_FILE"),
+		LogLevel:       get("TILECAST_LOG_LEVEL", "info"),
 		WebAuthn: WebAuthnConfig{
 			RPID:    get("TILECAST_WEBAUTHN_RP_ID", ""),
 			Origins: get("TILECAST_WEBAUTHN_ORIGINS", ""),
 		},
 	}
 
+	secretValues := []struct {
+		name string
+		dest *string
+	}{
+		{"TILECAST_DATABASE_URL", &cfg.DatabaseURL},
+		{"TILECAST_PRESENTATION_NETWORK_KEY", &cfg.PresentationNetworkKey},
+		{"TILECAST_SMTP_PASSWORD", &cfg.Notifications.SMTPPassword},
+		{"TILECAST_GITHUB_TOKEN", &cfg.Updates.GitHubToken},
+		{"TILECAST_RELEASE_PUBLISH_TOKEN", &cfg.Updates.PublishToken},
+		{"TILECAST_SUPERVISOR_TOKEN", &cfg.Supervisor.Token},
+	}
+	for _, secret := range secretValues {
+		value, err := secretValue(secret.name)
+		if err != nil {
+			return Config{}, err
+		}
+		*secret.dest = value
+	}
+	cfg.PresentationNetworkKey = strings.TrimSpace(cfg.PresentationNetworkKey)
+	cfg.Supervisor.Token = strings.TrimSpace(cfg.Supervisor.Token)
+	cfg.Supervisor.Socket = strings.TrimSpace(os.Getenv("TILECAST_SUPERVISOR_SOCKET"))
+	if (cfg.Supervisor.Socket == "") != (cfg.Supervisor.Token == "") {
+		return Config{}, errors.New("TILECAST_SUPERVISOR_SOCKET and TILECAST_SUPERVISOR_TOKEN_FILE go together")
+	}
+	if cfg.Supervisor.Socket != "" && !strings.HasPrefix(cfg.Supervisor.Socket, "/") {
+		return Config{}, errors.New("TILECAST_SUPERVISOR_SOCKET must be an absolute path")
+	}
+	cfg.MaintenanceMode = strings.TrimSpace(os.Getenv("TILECAST_MAINTENANCE_MODE"))
+	if cfg.MaintenanceMode != "" && cfg.MaintenanceMode != "update" {
+		return Config{}, errors.New("TILECAST_MAINTENANCE_MODE must be empty or update")
+	}
 	if cfg.DatabaseURL == "" {
 		return Config{}, errors.New("TILECAST_DATABASE_URL is required")
 	}
@@ -256,14 +326,12 @@ func Load() (Config, error) {
 		return Config{}, errors.New("TILECAST_SOURCE_MIN_REFRESH_SECONDS must not exceed TILECAST_SOURCE_MAX_REFRESH_SECONDS")
 	}
 	cfg.Sources.AirQualityBaseURL = get("TILECAST_AIR_QUALITY_BASE_URL", "https://air-quality-api.open-meteo.com")
-	cfg.PresentationNetworkKey = strings.TrimSpace(os.Getenv("TILECAST_PRESENTATION_NETWORK_KEY"))
 	if cfg.Mosaic.Disabled, err = strconv.ParseBool(get("TILECAST_MOSAIC_DISABLED", "false")); err != nil {
 		return Config{}, fmt.Errorf("parse TILECAST_MOSAIC_DISABLED: %w", err)
 	}
 	cfg.Mosaic.Endpoint = strings.TrimSpace(os.Getenv("TILECAST_MOSAIC_ENDPOINT"))
 	cfg.Notifications.SMTPHost = strings.TrimSpace(get("TILECAST_SMTP_HOST", ""))
 	cfg.Notifications.SMTPUsername = get("TILECAST_SMTP_USERNAME", "")
-	cfg.Notifications.SMTPPassword = os.Getenv("TILECAST_SMTP_PASSWORD")
 	cfg.Notifications.SMTPTLS = strings.ToLower(strings.TrimSpace(get("TILECAST_SMTP_TLS", "starttls")))
 	switch cfg.Notifications.SMTPTLS {
 	case "starttls", "implicit", "none":
@@ -314,9 +382,9 @@ func Load() (Config, error) {
 	cfg.Updates = UpdatesConfig{
 		Root:             get("TILECAST_UPDATE_ROOT", "/data/updates"),
 		TrustedPublicKey: get("TILECAST_UPDATE_MANIFEST_PUBLIC_KEY", DefaultUpdateManifestPublicKey),
-		GitHubToken:      os.Getenv("TILECAST_GITHUB_TOKEN"),
+		GitHubToken:      cfg.Updates.GitHubToken,
 		GitHubClientID:   os.Getenv("TILECAST_GITHUB_CLIENT_ID"),
-		PublishToken:     os.Getenv("TILECAST_RELEASE_PUBLISH_TOKEN"),
+		PublishToken:     cfg.Updates.PublishToken,
 	}
 	if cfg.Updates.MaxAPKBytes, err = parsePositiveInt64("TILECAST_UPDATE_MAX_APK_BYTES", "536870912"); err != nil {
 		return Config{}, err
@@ -387,8 +455,58 @@ func Load() (Config, error) {
 			return Config{}, err
 		}
 	}
+	if err := validateLocalPlayerURL(cfg.LocalPlayerURL); err != nil {
+		return Config{}, err
+	}
+	trusted, err := ParseTrustedProxies(get("TILECAST_TRUSTED_PROXIES", ""))
+	if err != nil {
+		return Config{}, err
+	}
+	cfg.TrustedProxies = trusted
 
+	cfg.Inventory = effectiveInventory(cfg)
 	return cfg, nil
+}
+
+// ParseTrustedProxies reads a comma-separated list of proxy addresses and CIDR
+// ranges. A range that covers every address is refused: it would let any
+// sender choose the address it is counted under.
+func ParseTrustedProxies(value string) ([]netip.Prefix, error) {
+	var out []netip.Prefix
+	for _, entry := range strings.Split(value, ",") {
+		entry = strings.TrimSpace(entry)
+		if entry == "" {
+			continue
+		}
+		prefix, err := netip.ParsePrefix(entry)
+		if err != nil {
+			addr, addrErr := netip.ParseAddr(entry)
+			if addrErr != nil {
+				return nil, fmt.Errorf("TILECAST_TRUSTED_PROXIES entry %q is not an address or a CIDR range such as 10.0.0.0/8", entry)
+			}
+			prefix = netip.PrefixFrom(addr, addr.BitLen())
+		}
+		if prefix.Bits() == 0 {
+			return nil, fmt.Errorf("TILECAST_TRUSTED_PROXIES entry %q trusts every address; name the proxy instead", entry)
+		}
+		out = append(out, prefix.Masked())
+	}
+	return out, nil
+}
+
+// validateLocalPlayerURL accepts an empty value or a plain HTTP or HTTPS
+// origin. The value reaches shell installers, so it may not contain any
+// character outside a URL origin.
+func validateLocalPlayerURL(value string) error {
+	if value == "" {
+		return nil
+	}
+	parsed, err := url.Parse(value)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" || parsed.User != nil ||
+		parsed.Path != "" || parsed.RawQuery != "" || parsed.Fragment != "" || strings.ContainsAny(value, " \t\r\n\"'`$\\;|&<>") {
+		return errors.New("TILECAST_LOCAL_PLAYER_URL must be an origin such as http://192.168.1.10:8080")
+	}
+	return nil
 }
 
 func parsePositiveInt(key, fallback string, max int) (int, error) {
@@ -408,6 +526,38 @@ func parsePositiveInt64(key, fallback string) (int64, error) {
 		return 0, fmt.Errorf("%s must be a positive integer", key)
 	}
 	return value, nil
+}
+
+// maxSecretFileBytes caps a secret read from a *_FILE variable.
+const maxSecretFileBytes = 64 << 10
+
+// secretValue reads a secret from NAME or from the file that NAME_FILE
+// names. Container secrets and Tilecast Managed deliver secrets as files so
+// that they do not appear in the container environment. Setting both forms
+// is an error, because the operator intent is ambiguous. Trailing line
+// breaks in the file are removed.
+func secretValue(name string) (string, error) {
+	path, fromFile := os.LookupEnv(name + "_FILE")
+	direct, fromEnv := os.LookupEnv(name)
+	if !fromFile || path == "" {
+		return direct, nil
+	}
+	if fromEnv && direct != "" {
+		return "", fmt.Errorf("set %s or %s_FILE, not both", name, name)
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		return "", fmt.Errorf("read %s_FILE: %w", name, err)
+	}
+	defer file.Close()
+	content, err := io.ReadAll(io.LimitReader(file, maxSecretFileBytes+1))
+	if err != nil {
+		return "", fmt.Errorf("read %s_FILE: %w", name, err)
+	}
+	if len(content) > maxSecretFileBytes {
+		return "", fmt.Errorf("%s_FILE is larger than %d bytes", name, maxSecretFileBytes)
+	}
+	return strings.TrimRight(string(content), "\r\n"), nil
 }
 
 func get(key, fallback string) string {

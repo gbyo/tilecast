@@ -504,3 +504,38 @@ test("every step links to an existing page and heading", () => {
     }
   }
 });
+
+test("Tilecast Container is the installation method until Managed is released", () => {
+  const answers: Answers = {
+    players: "same",
+    studio: "no",
+    host: "yes",
+    platform: "android",
+  };
+  const plan = recommend(answers);
+  assert.equal(plan.installation.id, "container");
+  const note = plan.considerations.find(
+    (item) => item.id === "installation-method",
+  );
+  assert.equal(note?.placement, "install-server");
+  assert.match(note!.text, /not released yet/);
+  assert.match(
+    buildSummary(answers),
+    /Installation method: Tilecast Container/,
+  );
+
+  const released = recommend(answers, { managedAvailable: true });
+  assert.equal(released.installation.id, "managed");
+  assert.match(released.installation.text, /qualified, dedicated/);
+  assert.equal(
+    released.steps.find((step) => step.id === "install-server")?.href,
+    "setup/installation-methods/",
+  );
+  assert.match(
+    buildSummary(answers, undefined, { managedAvailable: true }),
+    /Installation method: Tilecast Managed/,
+  );
+  // Without a server yet, the follow-up plan carries the same method.
+  const later = recommend({ ...answers, host: "no" });
+  assert.equal((later.then ?? later).installation.id, "container");
+});

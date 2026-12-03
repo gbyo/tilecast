@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"errors"
+	"sort"
 	"time"
 
 	"github.com/google/uuid"
@@ -110,13 +111,16 @@ func (d *Dispatcher) instanceRead(ctx context.Context, call Call) (any, *Denial,
 	return nil, nil, unavailable(err)
 }
 
-// maxInstanceList bounds instances.read@1/list: the IDs, names, and state
-// of at most this many instances fit the answer.
+// maxInstanceList bounds one page of instances.read@1/list: the IDs,
+// names, and state of at most this many instances fit the answer. Pages
+// are in ID order; "after" continues from the previous page's "next", so a
+// caller reads every instance however many there are.
 const maxInstanceList = 500
 
 func (d *Dispatcher) instanceList(ctx context.Context, call Call) (any, *Denial, *CallError) {
 	var input struct {
-		Kind string `json:"kind"`
+		Kind  string     `json:"kind"`
+		After *uuid.UUID `json:"after"`
 	}
 	if failure := decode(call.Input, &input); failure != nil {
 		return nil, nil, failure
@@ -131,12 +135,18 @@ func (d *Dispatcher) instanceList(ctx context.Context, call Call) (any, *Denial,
 	if err != nil {
 		return nil, nil, unavailable(err)
 	}
-	items := make([]map[string]any, 0, len(documents))
+	sort.Slice(documents, func(i, j int) bool { return documents[i].ID.String() < documents[j].ID.String() })
+	items := make([]map[string]any, 0, min(len(documents), maxInstanceList))
+	var next any
 	for _, document := range documents {
+		if input.After != nil && document.ID.String() <= input.After.String() {
+			continue
+		}
 		if len(items) == maxInstanceList {
+			next = items[len(items)-1]["id"]
 			break
 		}
 		items = append(items, map[string]any{"id": document.ID, "name": document.Name, "enabled": document.Enabled, "revision": document.Revision})
 	}
-	return map[string]any{"items": items, "truncated": len(documents) > maxInstanceList}, nil, nil
+	return map[string]any{"items": items, "next": next}, nil, nil
 }

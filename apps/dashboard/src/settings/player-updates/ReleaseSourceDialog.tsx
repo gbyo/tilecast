@@ -10,22 +10,24 @@ import { apiErrorMessage } from "../../i18n";
 import { Alert, AlertDescription } from "../../components/ui/alert";
 import { Button, buttonVariants } from "../../components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "../../components/ui/dialog";
+  WorkflowDialog,
+  WorkflowContent,
+  WorkflowDescription,
+  WorkflowFooter,
+  WorkflowHeader,
+  WorkflowTitle,
+} from "@/native-presentation/WorkflowDialog";
 import { Field, FieldLabel, FieldDescription } from "../../components/ui/field";
 import { Input } from "../../components/ui/input";
 import { Spinner } from "../../components/ui/spinner";
 import { toast } from "../../components/ui/toast";
 
 export function ReleaseSourceDialog({
+  embedded = false,
   github,
   onClose,
 }: {
+  embedded?: boolean;
   github: GitHubAuthStatus;
   onClose: () => void;
 }) {
@@ -122,20 +124,32 @@ export function ReleaseSourceDialog({
     };
   }, [flow, csrf, client, t, onClose]);
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>
+    <WorkflowDialog
+      embedded={embedded}
+      title={
+        flow
+          ? t("updates.setup.authTitle")
+          : t("updates.console.configureSource")
+      }
+      busy={start.isPending || disconnect.isPending}
+      open
+      onOpenChange={(open) => {
+        if (!open && !start.isPending && !disconnect.isPending) onClose();
+      }}
+    >
+      <WorkflowContent className="max-h-[90dvh] overflow-y-auto">
+        <WorkflowHeader>
+          <WorkflowTitle>
             {flow
               ? t("updates.setup.authTitle")
               : t("updates.console.configureSource")}
-          </DialogTitle>
-          <DialogDescription>
+          </WorkflowTitle>
+          <WorkflowDescription>
             {flow
               ? t("updates.setup.authBody")
               : t("updates.console.sourceHint")}
-          </DialogDescription>
-        </DialogHeader>
+          </WorkflowDescription>
+        </WorkflowHeader>
         <ReleaseSourceBody
           github={github}
           configured={configured}
@@ -162,8 +176,8 @@ export function ReleaseSourceDialog({
           }}
           onDisconnect={() => disconnect.mutate()}
         />
-      </DialogContent>
-    </Dialog>
+      </WorkflowContent>
+    </WorkflowDialog>
   );
 }
 
@@ -271,8 +285,12 @@ function ReleaseSourceFooter({
     configured ||
     /^[A-Za-z0-9._-]{8,128}$/.test(clientId.trim());
   return (
-    <DialogFooter>
-      <Button variant="ghost" onClick={onCancel}>
+    <WorkflowFooter>
+      <Button
+        variant="ghost"
+        disabled={startPending || disconnectPending}
+        onClick={onCancel}
+      >
         {t("common:actions.cancel")}
       </Button>
       {!flow && github.canDisconnect && (
@@ -291,6 +309,6 @@ function ReleaseSourceFooter({
           {t("updates.panel.connect")}
         </Button>
       )}
-    </DialogFooter>
+    </WorkflowFooter>
   );
 }
