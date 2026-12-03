@@ -137,8 +137,16 @@
     "videoCodec": ["h264", "hevc", "vp8", "vp9", "av1", "other"],
     "scheduleType": ["one_time", "weekly"],
     "reviewPolicy": ["off", "contributors", "everyone"],
-    "bundledPlugin": ["countdown_bar", "emergency_alerts", "forms"],
+    "bundledPlugin": [
+      "countdown_bar",
+      "emergency_alerts",
+      "forms",
+      "menu_board",
+      "room_sign"
+    ],
     "widget": [
+      "menu_board_menu",
+      "room_sign_room-sign",
       "text-notice",
       "qr-call-to-action",
       "website",
