@@ -52,7 +52,7 @@ function mount(
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  return render(
+  const rendered = render(
     <MemoryRouter initialEntries={[url]}>
       <QueryClientProvider client={client}>
         <PlayerUpdatesPanel owner={manageable} manageable={manageable} />
@@ -60,6 +60,7 @@ function mount(
       </QueryClientProvider>
     </MemoryRouter>,
   );
+  return { ...rendered, client };
 }
 beforeEach(() => {
   vi.spyOn(api, "playerReleases").mockResolvedValue({
@@ -232,6 +233,150 @@ describe("Player Updates workspace", () => {
       create.mock.invocationCallOrder[0]!,
     );
   });
+  it.each(["Cancel", "Escape"])(
+    "stops an approved rollout with %s while the shared cache job is preparing",
+    async (dismissal) => {
+      const catalog = await api.playerReleases();
+      const missing = {
+        ...release,
+        cacheStatus: "missing" as const,
+        verificationStatus: "verified_manifest" as const,
+      };
+      vi.mocked(api.playerReleases).mockResolvedValue({
+        ...catalog,
+        items: [missing],
+      });
+      let finishCache!: () => void;
+      const cache = vi.spyOn(api, "cachePlayerRelease").mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            finishCache = () =>
+              resolve({ id: "r1", cacheStatus: "downloading" });
+          }),
+      );
+      const create = vi
+        .spyOn(api, "createUpdateDeployment")
+        .mockResolvedValue({ id: "d1", targetCount: 1 });
+      const { client } = mount("/settings/player/updates");
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Update Lobby" }),
+      );
+      const dialog = await screen.findByRole("dialog");
+      const submit = within(dialog).getByRole("button", {
+        name: "Deploy update",
+      });
+      await waitFor(() => expect(submit).toBeEnabled());
+      await userEvent.click(submit);
+      await waitFor(() => expect(cache).toHaveBeenCalledWith("r1", "csrf"));
+      expect(submit).toBeDisabled();
+      if (dismissal === "Cancel") {
+        await userEvent.click(
+          within(dialog).getByRole("button", { name: "Cancel" }),
+        );
+      } else {
+        await userEvent.keyboard("{Escape}");
+      }
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
+      // The shared Server job can finish successfully after closing the review.
+      vi.mocked(api.playerReleases).mockResolvedValue({
+        ...catalog,
+        items: [release],
+      });
+      finishCache();
+      await waitFor(() => expect(client.isMutating()).toBe(0));
+      expect(create).not.toHaveBeenCalled();
+    },
+  );
+
+  it("can cancel while the fresh compatibility preview is in flight", async () => {
+    const catalog = await api.playerReleases();
+    const missing = {
+      ...release,
+      cacheStatus: "missing" as const,
+      verificationStatus: "verified_manifest" as const,
+    };
+    vi.mocked(api.playerReleases).mockResolvedValue({
+      ...catalog,
+      items: [missing],
+    });
+    vi.spyOn(api, "cachePlayerRelease").mockImplementation(async () => {
+      vi.mocked(api.playerReleases).mockResolvedValue({
+        ...catalog,
+        items: [release],
+      });
+      return { id: "r1", cacheStatus: "downloading" };
+    });
+    let finishPreview!: () => void;
+    const finalPreview = new Promise<ReturnType<typeof preview>>((resolve) => {
+      finishPreview = () => resolve(preview(["s1"]));
+    });
+    vi.mocked(api.previewUpdateDeployment).mockImplementation((input) =>
+      input.allowUncached
+        ? Promise.resolve(preview(input.screenIds))
+        : finalPreview,
+    );
+    const create = vi
+      .spyOn(api, "createUpdateDeployment")
+      .mockResolvedValue({ id: "d1", targetCount: 1 });
+    const { client } = mount("/settings/player/updates");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Update Lobby" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    const submit = within(dialog).getByRole("button", {
+      name: "Deploy update",
+    });
+    await waitFor(() => expect(submit).toBeEnabled());
+    await userEvent.click(submit);
+    await waitFor(
+      () =>
+        expect(api.previewUpdateDeployment).toHaveBeenCalledWith(
+          { releaseId: "r1", screenIds: ["s1"], groupIds: [] },
+          "csrf",
+        ),
+      { timeout: 4000 },
+    );
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Cancel" }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    finishPreview();
+    await waitFor(() => expect(client.isMutating()).toBe(0));
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("keeps a submitted rollout locked until its create request settles", async () => {
+    let finishCreate!: () => void;
+    const create = vi.spyOn(api, "createUpdateDeployment").mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finishCreate = () => resolve({ id: "d1", targetCount: 1 });
+        }),
+    );
+    const { client } = mount("/settings/player/updates");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Update Lobby" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    const submit = within(dialog).getByRole("button", {
+      name: "Deploy update",
+    });
+    await waitFor(() => expect(submit).toBeEnabled());
+    await userEvent.click(submit);
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+    expect(
+      within(dialog).getByRole("button", { name: "Cancel" }),
+    ).toBeDisabled();
+    await userEvent.keyboard("{Escape}");
+    expect(dialog).toBeInTheDocument();
+    finishCreate();
+    await waitFor(() => expect(client.isMutating()).toBe(0));
+  });
+
   it("groups only screens with the same recommended artifact", async () => {
     mount("/settings/player/updates");
     await userEvent.click(
@@ -471,6 +616,30 @@ describe("Player Updates workspace", () => {
       "aria-valuenow",
       "40",
     );
+  });
+  it("shows and retries a release sync failure while staying on Deployments", async () => {
+    const sync = vi
+      .spyOn(api, "checkPlayerReleases")
+      .mockRejectedValueOnce(new Error("GitHub is unreachable"))
+      .mockRejectedValueOnce(new Error("GitHub is still unreachable"));
+    mount();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Sync releases" }),
+    );
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(
+      "GitHub releases could not be synchronized.",
+    );
+    expect(alert).toHaveTextContent("GitHub is unreachable");
+    expect(screen.getByRole("tab", { name: "Deployments" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await userEvent.click(within(alert).getByRole("button", { name: "Retry" }));
+    expect(
+      await screen.findByText("GitHub is still unreachable"),
+    ).toBeInTheDocument();
+    expect(sync).toHaveBeenCalledTimes(2);
   });
   it("shows provider failure as an Alert and preserves releases", async () => {
     vi.mocked(api.playerReleases).mockResolvedValue({

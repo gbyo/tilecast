@@ -27,7 +27,7 @@ import {
   useOpenNativePresentation,
   useOpenNativeWorkflow,
 } from "../../native-presentation/openNativePresentation";
-import { Alert, AlertDescription } from "../../components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
 import {
   DropdownMenu,
@@ -275,31 +275,15 @@ function PlayerUpdatesWorkspace({
                 </Button>
               </div>
             )}
-            {(releases.error ||
-              recommendations.error ||
-              screens.error ||
-              sync.error) && (
+            {(releases.error || recommendations.error || screens.error) && (
               <InventoryAlert
-                error={
-                  releases.error ??
-                  recommendations.error ??
-                  screens.error ??
-                  sync.error
-                }
+                error={releases.error ?? recommendations.error ?? screens.error}
                 onRetry={() => {
                   void releases.refetch();
                   void recommendations.refetch();
                   void screens.refetch();
-                  if (sync.error) sync.mutate();
                 }}
               />
-            )}
-            {!!releases.data?.providerError && (
-              <Alert>
-                <AlertDescription>
-                  {releases.data.providerError}
-                </AlertDescription>
-              </Alert>
             )}
             {releases.data && !releases.data.manifestKeyConfigured && (
               <Alert variant="destructive">
@@ -364,7 +348,28 @@ function PlayerUpdatesWorkspace({
         releaseItems={releaseItems}
         owner={owner}
         manageable={manageable}
-        syncError={sync.error}
+        syncFeedback={
+          (sync.error || releases.data?.providerError) && (
+            <Alert variant="destructive">
+              <AlertTitle>{t("updates.panel.syncErrorTitle")}</AlertTitle>
+              <AlertDescription>
+                {sync.error
+                  ? apiErrorMessage(sync.error)
+                  : releases.data?.providerError}
+                {owner && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={sync.isPending}
+                    onClick={() => sync.mutate()}
+                  >
+                    {t("common:actions.retry")}
+                  </Button>
+                )}
+              </AlertDescription>
+            </Alert>
+          )
+        }
         onViewChange={changeView}
         onRetryDeployments={() => void deployments.refetch()}
         onRetryReleases={() => void releases.refetch()}
@@ -564,7 +569,7 @@ function PlayerUpdatesTabs({
   releaseItems,
   owner,
   manageable,
-  syncError,
+  syncFeedback,
   onViewChange,
   onRetryDeployments,
   onRetryReleases,
@@ -586,7 +591,7 @@ function PlayerUpdatesTabs({
   releaseItems: PlayerRelease[];
   owner: boolean;
   manageable: boolean;
-  syncError?: unknown;
+  syncFeedback: ReactNode;
   onViewChange: (value: string) => void;
   onRetryDeployments: () => void;
   onRetryReleases: () => void;
@@ -618,6 +623,7 @@ function PlayerUpdatesTabs({
         </TabsList>
         {actions}
       </div>
+      {syncFeedback}
       {familySwitch}
       <TabsContent value="overview" className="grid gap-4">
         {overview}
@@ -672,7 +678,6 @@ function PlayerUpdatesTabs({
                 catalog={catalog}
                 owner={owner}
                 manageable={manageable}
-                syncError={syncError}
                 onDeploy={onDeploy}
                 onConfigure={onConfigure}
               />

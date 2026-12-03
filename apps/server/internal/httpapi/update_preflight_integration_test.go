@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -238,5 +239,75 @@ func TestSignedManifestPreviewCannotCreateDeployment(t *testing.T) {
 	}
 	if id, _ := f.deploy(t, release, screen); id != uuid.Nil {
 		t.Fatal("uncached manifest must never create an update deployment")
+	}
+}
+
+func TestUpdateRecommendationsAndroidStagedRollouts(t *testing.T) {
+	f := newEdgeFixture(t)
+	release := f.edgeRelease(t, "x86_64")
+	if _, err := f.pool.Exec(f.ctx, `UPDATE player_releases SET platform='android',player_family='android',architecture='',application_id='org.tilecast.player',apk_name='tilecast-player.apk',minimum_sdk=30,state_schema_version=NULL WHERE id=$1`, release); err != nil {
+		t.Fatal(err)
+	}
+	tests := []struct {
+		mode, state, status string
+	}{
+		{"download_only", "ready", "available"},
+		{"download_only", "downloading", "updating"},
+		{"maintenance_window", "ready", "updating"},
+		{"install_now", "ready", "updating"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.mode+"/"+tc.state, func(t *testing.T) {
+			screen := f.screen(t, tc.mode+" "+tc.state, "android-tv", "", "", 1000)
+			if _, err := f.pool.Exec(f.ctx, `UPDATE screen_player_status SET android_sdk=30 WHERE screen_id=$1`, screen); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := f.pool.Exec(f.ctx, `INSERT INTO device_credentials(id,screen_id,public_id,secret_hash) VALUES($1,$2,$3,$4)`, uuid.New(), screen, uuid.NewString(), make([]byte, 32)); err != nil {
+				t.Fatal(err)
+			}
+			input := deploymentInput{ReleaseID: release, Name: "Rollout", Mode: tc.mode, ScreenIDs: []uuid.UUID{screen}}
+			if tc.mode == "maintenance_window" {
+				start := time.Now().Add(time.Hour)
+				input.MaintenanceWindowStart = &start
+			}
+			body, _ := json.Marshal(input)
+			createRequest := requestWithTestPrincipal(httptest.NewRequest(http.MethodPost, "/api/v1/update-deployments", bytes.NewReader(body)), auth.Session{User: auth.User{ID: f.user, Role: "owner"}})
+			createResponse := httptest.NewRecorder()
+			f.server.createUpdateDeployment(createResponse, createRequest)
+			var created struct{ Data struct{ ID uuid.UUID } }
+			if createResponse.Code != 201 || json.Unmarshal(createResponse.Body.Bytes(), &created) != nil || created.Data.ID == uuid.Nil {
+				t.Fatalf("create status=%d body=%s", createResponse.Code, createResponse.Body)
+			}
+			deployment := created.Data.ID
+			if _, err := f.pool.Exec(f.ctx, `UPDATE screen_update_states SET state=$1 WHERE deployment_id=$2 AND screen_id=$3`, tc.state, deployment, screen); err != nil {
+				t.Fatal(err)
+			}
+			request := requestWithTestPrincipal(httptest.NewRequest(http.MethodGet, "/api/v1/update-deployments/recommendations", nil), auth.Session{User: auth.User{ID: f.user, Role: "owner"}})
+			response := httptest.NewRecorder()
+			f.server.listUpdateRecommendations(response, request)
+			var result struct {
+				Data struct{ Items []updateRecommendation }
+			}
+			if response.Code != 200 || json.Unmarshal(response.Body.Bytes(), &result) != nil {
+				t.Fatalf("recommendations status=%d body=%s", response.Code, response.Body)
+			}
+			for _, item := range result.Data.Items {
+				if item.ScreenID != screen {
+					continue
+				}
+				if item.Status != tc.status {
+					t.Fatalf("recommendation=%#v, want %s", item, tc.status)
+				}
+				if tc.status == "available" {
+					if item.ReleaseID == nil || *item.ReleaseID != release || item.DeploymentID != nil {
+						t.Fatalf("staged download should offer installation: %#v", item)
+					}
+				} else if item.DeploymentID == nil || *item.DeploymentID != deployment || item.ReleaseID != nil {
+					t.Fatalf("active rollout should retain its link: %#v", item)
+				}
+				return
+			}
+			t.Fatalf("missing screen recommendation: %s", response.Body)
+		})
 	}
 }

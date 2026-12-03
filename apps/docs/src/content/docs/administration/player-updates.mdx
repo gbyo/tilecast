@@ -24,9 +24,13 @@ status and installed version next to the recommended version.
 
 Owners can prepare a signed GitHub artifact as part of this review. Keep the
 review open while the server downloads and verifies it; Tilecast checks the
-selected screens again before creating a rollout. Administrators need an
-already-prepared artifact. If selected screens require different builds, review
+selected screens again before creating a rollout. Select **Cancel** during
+preparation to stop the rollout; the Server can finish preparing the artifact
+without deploying it. Once Studio submits the rollout, wait for the response.
+Administrators need an already-prepared artifact. If selected screens require different builds, review
 each build separately. Select **View rollout** to follow an existing update.
+After an Android **Download only** rollout is ready, the screen can be selected
+for installation from the Overview.
 
 ## Find or add a release (advanced)
 
@@ -42,7 +46,7 @@ Choose **Android**, **Linux Legacy**, **Tilecast Edge**, or **Windows** in the *
 
 Edge and Windows versions can have both `x86_64` and `aarch64` artifacts. The library groups those variants under the GitHub version, but each deployment uses one architecture. Direct uploads remain separate entries.
 
-If GitHub reports an error, the library keeps the releases it already has and shows the error. Use **Sync releases** to retry. Owners can open **More** > **Configure source** to configure GitHub's OAuth App client ID, connect with a device code, or disconnect a local connection. An environment-managed token must be changed on the server.
+If GitHub reports an error, Tilecast keeps the releases it already has and shows the error across all Player Updates views. Use **Sync releases** to retry. Owners can open **More** > **Configure source** to configure GitHub's OAuth App client ID, connect with a device code, or disconnect a local connection. An environment-managed token must be changed on the server.
 
 ### Upload signed files directly
 

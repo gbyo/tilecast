@@ -89,6 +89,9 @@ func (s *server) listUpdateRecommendations(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	// The same screen scope predicate used by the inventory and rollout lists.
+	// A download-only target that is ready has staged its artifact, not
+	// installed it. Do not mask the next install recommendation. Other ready
+	// targets are still awaiting installation and keep their rollout link.
 	filter, args := "", []any{}
 	if !access.All {
 		filter = ` AND ` + access.ScreenSQL("s", "$1")
@@ -97,7 +100,7 @@ func (s *server) listUpdateRecommendations(w http.ResponseWriter, r *http.Reques
 	rows, err = tx.Query(ctx, `SELECT s.id,ps.player_version_code,ps.android_sdk,COALESCE(ps.player_architecture,''),`+screenFamilySQL+`,s.enabled,
 		COALESCE(s.last_heartbeat_at>now()-interval '15 minutes',false),
 		EXISTS(SELECT 1 FROM screen_update_states st JOIN update_deployments d ON d.id=st.deployment_id JOIN player_releases pr ON pr.id=d.release_id WHERE st.screen_id=s.id AND st.expected_version_code=ps.player_version_code AND pr.player_family='edge' AND d.status IN ('active','paused') AND st.state IN ('installing','reconnecting')),
-		(SELECT d.id FROM screen_update_states st JOIN update_deployments d ON d.id=st.deployment_id WHERE st.screen_id=s.id AND d.status IN ('pending','active','paused') AND st.state NOT IN ('succeeded','cancelled','already_current') ORDER BY d.created_at DESC,d.id LIMIT 1)
+		(SELECT d.id FROM screen_update_states st JOIN update_deployments d ON d.id=st.deployment_id WHERE st.screen_id=s.id AND d.status IN ('pending','active','paused') AND st.state NOT IN ('succeeded','cancelled','already_current') AND NOT (d.mode='download_only' AND st.state='ready') ORDER BY d.created_at DESC,d.id LIMIT 1)
 		FROM screens s LEFT JOIN screen_player_status ps ON ps.screen_id=s.id
 		WHERE s.deleted_at IS NULL AND s.archived_at IS NULL AND s.organization_id=(SELECT id FROM organization_settings WHERE singleton)
 		AND EXISTS(SELECT 1 FROM device_credentials c WHERE c.screen_id=s.id AND c.revoked_at IS NULL)`+filter+` ORDER BY s.name,s.id LIMIT 500`, args...)

@@ -213,11 +213,13 @@ be reviewed together, including from a selection on Screens. Different artifacts
 are reviewed separately. Screen detail uses the same recommendation.
 Owners can approve a signed uncached artifact in the review; Studio starts the
 existing server cache job and waits for full verification before a fresh
-preflight and create request. Keep the review open until submission succeeds.
-Closing it does not cancel the cache job, but does stop the unsubmitted rollout.
+preflight and create request. Select **Cancel** during preparation to stop the
+unsubmitted rollout without cancelling the server cache job. Once Studio submits
+the create request, the review cannot be dismissed until it settles.
 Administrators can only deploy already prepared artifacts.
 
 Owners can select **Sync releases** to refresh the fixed GitHub catalog.
+Sync failures are shown above the workspace views without changing tabs.
 **More → Upload release** accepts the exact three-file set above.
 The upload dialog separates transfer progress from server verification.
 The server applies the same manifest-signature, artifact hash, size, platform,
@@ -333,7 +335,9 @@ manifest; it never allows deployment creation from an uncached artifact.
 `GET /api/v1/update-deployments/recommendations` returns read-only, scoped
 recommendations for paired native screens, using the local signed Stable catalog
 and the same family, architecture, SDK, and updater compatibility evaluation as
-preflight. Recommendations do not authorize or enqueue commands.
+preflight. A ready download-only target does not suppress recommendations for
+installation; a ready target still awaiting installation retains its rollout link.
+Recommendations do not authorize or enqueue commands.
 It reads a consistent database snapshot without changing deployments,
 commands, audit records, release cache, or provider state.
 

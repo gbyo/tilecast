@@ -92,24 +92,14 @@ export function ReleaseLibraryHeader({
 
 export function ReleaseLibraryAlerts({
   catalog,
-  syncError,
   cacheError,
 }: {
   catalog?: PlayerReleaseList;
-  syncError?: unknown;
   cacheError?: unknown;
 }) {
   const { t } = useTranslation(["settings", "common"]);
   return (
     <>
-      {(syncError || catalog?.providerError) && (
-        <Alert variant="destructive">
-          <AlertTitle>{t("updates.panel.syncErrorTitle")}</AlertTitle>
-          <AlertDescription>
-            {syncError ? apiErrorMessage(syncError) : catalog?.providerError}
-          </AlertDescription>
-        </Alert>
-      )}
       {catalog && !catalog.manifestKeyConfigured && (
         <Alert variant="destructive">
           <AlertTitle>{t("updates.panel.verificationTitle")}</AlertTitle>

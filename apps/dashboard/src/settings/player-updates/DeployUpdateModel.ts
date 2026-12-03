@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/client";
@@ -16,6 +16,11 @@ import { prepareUpdate } from "./prepareUpdate";
 import type { TargetChoice } from "./DeployUpdateStages";
 
 export type DeployStageKey = "release" | "targets" | "rollout";
+
+type DeployOperation = {
+  controller: AbortController;
+  submitting: boolean;
+};
 
 function stageKey(stage: number): DeployStageKey {
   if (stage === 1) return "release";
@@ -109,9 +114,11 @@ export function useDeployUpdateModel({
   const [windowStart, setWindowStart] = useState("");
   const [canary, setCanary] = useState(false);
   const [canarySize, setCanarySize] = useState(1);
-  const [preparing, setPreparing] = useState(false);
-  const pendingPreparation = useRef<AbortController | undefined>(undefined);
-  useEffect(() => () => pendingPreparation.current?.abort(), []);
+  const [phase, setPhase] = useState<"idle" | "preparing" | "submitting">(
+    "idle",
+  );
+  const pendingOperation = useRef<DeployOperation | undefined>(undefined);
+  useLayoutEffect(() => () => pendingOperation.current?.controller.abort(), []);
 
   const release = releases.find((item) => item.id === releaseId);
   const allowUncached =
@@ -210,50 +217,49 @@ export function useDeployUpdateModel({
   );
 
   const deploy = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (operation: DeployOperation) => {
+      const { controller } = operation;
+      controller.signal.throwIfAborted();
       if (!release || !rolloutIsReady)
         throw new Error(t("updates.overview.planChanged"));
       if (!deployable(release)) {
-        const controller = new AbortController();
-        pendingPreparation.current = controller;
-        setPreparing(true);
-        try {
-          await prepareUpdate(
-            client,
-            release,
-            csrf,
-            controller.signal,
-            () => new Error(t("updates.overview.prepareFailed")),
-          );
-          const fresh = await api.previewUpdateDeployment(selection, csrf);
-          controller.signal.throwIfAborted();
-          // A change during preparation must be reviewed, not silently applied.
-          const reviewed = new Map(
-            result?.screens.map((item) => [item.screenId, item]),
-          );
-          if (
-            fresh.targetCount !== reviewed.size ||
-            fresh.screens.some((item) => {
-              const original = reviewed.get(item.screenId);
-              return (
-                !original ||
-                original.currentVersionCode !== item.currentVersionCode ||
-                (original.outcome === "already_current") !==
-                  (item.outcome === "already_current")
-              );
-            }) ||
-            !fresh.eligibleCount ||
-            fresh.blockedCount ||
-            invalidCanarySelection(canary, canarySize, fresh) ||
-            invalidMaintenanceWindow(mode, windowStart)
-          ) {
-            throw new Error(t("updates.overview.planChanged"));
-          }
-        } finally {
-          pendingPreparation.current = undefined;
-          setPreparing(false);
+        await prepareUpdate(
+          client,
+          release,
+          csrf,
+          controller.signal,
+          () => new Error(t("updates.overview.prepareFailed")),
+        );
+        controller.signal.throwIfAborted();
+        const fresh = await api.previewUpdateDeployment(selection, csrf);
+        controller.signal.throwIfAborted();
+        // A change during preparation must be reviewed, not silently applied.
+        const reviewed = new Map(
+          result?.screens.map((item) => [item.screenId, item]),
+        );
+        if (
+          fresh.targetCount !== reviewed.size ||
+          fresh.screens.some((item) => {
+            const original = reviewed.get(item.screenId);
+            return (
+              !original ||
+              original.currentVersionCode !== item.currentVersionCode ||
+              (original.outcome === "already_current") !==
+                (item.outcome === "already_current")
+            );
+          }) ||
+          !fresh.eligibleCount ||
+          fresh.blockedCount ||
+          invalidCanarySelection(canary, canarySize, fresh) ||
+          invalidMaintenanceWindow(mode, windowStart)
+        ) {
+          throw new Error(t("updates.overview.planChanged"));
         }
       }
+      // No dismissal can race the transition from preparation to submission.
+      controller.signal.throwIfAborted();
+      operation.submitting = true;
+      setPhase("submitting");
       return api.createUpdateDeployment(
         {
           ...selection,
@@ -283,7 +289,29 @@ export function useDeployUpdateModel({
       void client.invalidateQueries({ queryKey: ["update-deployments"] });
       onCreated(created.id);
     },
+    onSettled: () => {
+      pendingOperation.current = undefined;
+      setPhase("idle");
+    },
   });
+
+  function startDeploy() {
+    if (pendingOperation.current || !release || !rolloutIsReady) return;
+    const operation = {
+      controller: new AbortController(),
+      submitting: deployable(release),
+    };
+    pendingOperation.current = operation;
+    setPhase(operation.submitting ? "submitting" : "preparing");
+    deploy.mutate(operation);
+  }
+
+  function dismiss() {
+    const operation = pendingOperation.current;
+    if (operation?.submitting) return;
+    operation?.controller.abort();
+    onClose();
+  }
 
   function chooseRelease(value: string) {
     if (value === releaseId) return;
@@ -292,6 +320,10 @@ export function useDeployUpdateModel({
   }
 
   function goBack() {
+    if (pendingOperation.current) {
+      dismiss();
+      return;
+    }
     if (quick && stage === 1) {
       setReleaseId(previousReleaseId.current);
       setStage(3);
@@ -302,7 +334,10 @@ export function useDeployUpdateModel({
   return {
     stage,
     quick,
-    preparing,
+    preparing: phase === "preparing",
+    submitting: phase === "submitting",
+    dismiss,
+    startDeploy,
     changeVersion: () => {
       previousReleaseId.current = releaseId;
       setStage(1);

@@ -728,8 +728,8 @@ export function DeployFooter({
     stage === 1 ? releaseReady : stage === 2 ? targetsReady : rolloutReady;
   return (
     <div className="flex w-full flex-wrap items-center justify-between gap-2">
-      <Button variant="ghost" disabled={pending} onClick={onBack}>
-        {(quick && stage === 3) || (!quick && stage === 1)
+      <Button variant="ghost" disabled={pending && !preparing} onClick={onBack}>
+        {preparing || (quick && stage === 3) || (!quick && stage === 1)
           ? t("common:actions.cancel")
           : t("common:actions.back")}
       </Button>

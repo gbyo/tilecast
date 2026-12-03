@@ -83,12 +83,14 @@ export function DeployUpdateSheet({
   const selectedRelease = model.release;
   const selectedFamily = selectedRelease && releaseUpdateTab(selectedRelease);
 
+  // Native sheet dismissal arrives over an asynchronous bridge. Keep its
+  // chrome locked during preparation; footer Cancel aborts before dismissal.
   return (
     <UpdateSurface
       embeddedTitle={embedded ? t("updates.panel.deployAction") : undefined}
-      busy={model.deploy.isPending}
+      busy={model.submitting || (embedded && model.preparing)}
       open
-      onOpenChange={(open) => !open && !model.deploy.isPending && onClose()}
+      onOpenChange={(open) => !open && model.dismiss()}
       title={title}
       description={model.quick ? t("updates.overview.reviewHint") : description}
       footer={
@@ -100,7 +102,7 @@ export function DeployUpdateSheet({
           rolloutReady={model.rolloutReady}
           onBack={model.goBack}
           onContinue={model.continue}
-          onDeploy={() => model.deploy.mutate()}
+          onDeploy={model.startDeploy}
           quick={model.quick}
           preparing={model.preparing}
         />
