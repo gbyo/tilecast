@@ -4,7 +4,7 @@
   "stages": {
     "development": "The coordinated release does not build Tilecast Managed. Packages exist only from a manual supervisor-release.yml run or a local build.",
     "qualification": "The coordinated release builds, attests and verifies the Managed packages and the stamped installer and publishes them as optional assets. They are qualification builds: no TUF inventory lists them and nothing public offers them.",
-    "release": "The Managed packages and the installer are required in every Stable and Beta release, the trust anchor is embedded, and maintainers sign the release inventory into the TUF repository. The public website still offers only Tilecast Container.",
+    "release": "The Managed packages and the installer are required in every Stable and Beta release, the trust anchor is embedded, and maintainers approve automated TUF release signing in the main repository. The public website still offers only Tilecast Container.",
     "enabled": "One qualified release is the public Tilecast Managed installation. The website serves the Managed bootstrap for exactly that release and recommends Managed on qualified hosts."
   },
   "launch": null,

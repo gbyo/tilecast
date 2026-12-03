@@ -3,6 +3,7 @@ title: "Tilecast Edge for dedicated Linux signage"
 description: "The production qualification for a specific Linux hardware configuration."
 publishedAt: 2026-11-30T17:59:09Z
 historical: true
+category: project-update
 ---
 
 _From the project archive. Written retrospectively; the date above is the date of the development milestone (UTC)._

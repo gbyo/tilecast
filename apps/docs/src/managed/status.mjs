@@ -75,6 +75,47 @@ export function managedStatus(model) {
   };
 }
 
+/**
+ * Display historical VM evidence separately from the production launch gate.
+ * @param {ManagedPlatform | undefined} platform
+ * @param {any[]} reports committed Phase 7 VM qualification results
+ * @returns {{label: string, variant: "success" | "note" | "caution", detail: string | null}}
+ */
+export function managedPlatformEvidence(platform, reports) {
+  if (platform?.qualified) {
+    return { label: "Qualified", variant: "success", detail: null };
+  }
+
+  const report = reports.find(
+    (entry) =>
+      platform &&
+      entry?.schemaVersion === 1 &&
+      entry.kind === "tilecast-managed-qualification" &&
+      entry.platform?.id === platform?.id &&
+      entry.dirty === false &&
+      Array.isArray(entry.scenarios),
+  );
+  if (!report) {
+    return { label: "Pending", variant: "caution", detail: null };
+  }
+  const counts = { passed: 0, failed: 0, blocked: 0, "not-run": 0 };
+  for (const scenario of report.scenarios) {
+    if (Object.hasOwn(counts, scenario.status)) counts[scenario.status]++;
+  }
+  const tested = Boolean(
+    report.platform.kernel &&
+    report.platform.virtualization &&
+    (counts.passed || counts.failed),
+  );
+  return {
+    label: tested ? "VM tested" : "Pending",
+    variant: tested ? "note" : "caution",
+    detail: tested
+      ? `${counts.passed} passed, ${counts.failed} failed, ${counts.blocked} blocked, ${counts["not-run"]} not run`
+      : "No scenarios ran",
+  };
+}
+
 function shellQuote(value) {
   return `'${String(value).replaceAll("'", "'\\''")}'`;
 }

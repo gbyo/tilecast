@@ -1321,6 +1321,43 @@
     }
   },
   "updates": {
+    "overview": {
+      "selectedTitle": "确认已选更新",
+      "reviewScreen": "确认屏幕更新",
+      "selectionChanged": "部分已选更新已不可用。请检查其余选择或清除选择。",
+      "statusFilter": "更新状态筛选",
+      "other": "不可用或未知",
+      "selectVisible": "选择可见的更新",
+      "buildHint": "请分别检查每个构建版本。更改筛选条件或搜索内容将清除选择。",
+      "selectScreen": "选择 {{name}}",
+      "installedVersion": "已安装：{{version}}",
+      "recommendedVersion": "推荐：{{version}}",
+      "targetVersion": "目标：{{version}}",
+      "reviewTitle": "确认 Player 更新",
+      "title": "概览",
+      "allPlayers": "所有播放器",
+      "availableBuilds": "更新多个屏幕",
+      "reviewScreens": "检查 {{count}} 个屏幕的更新",
+      "search": "搜索屏幕",
+      "noScreens": "没有匹配的屏幕",
+      "noScreensHint": "请尝试其他搜索条件或播放器系列。",
+      "updateScreen": "更新 {{name}}",
+      "update": "更新",
+      "ownerPrepare": "所有者必须先准备此版本。",
+      "reviewHint": "检查选定的屏幕并选择安装时间。",
+      "changeVersion": "选择其他版本",
+      "prepareHint": "Tilecast 将在部署前下载并验证签名版本。准备完成前请保持此窗口打开。",
+      "preparing": "正在准备版本…",
+      "prepareFailed": "无法准备此版本。请在版本库中检查状态后重试。",
+      "planChanged": "更新计划已更改。请重新检查屏幕、版本和安装时间。",
+      "status": {
+        "available": "有可用更新",
+        "current": "没有更新的稳定版本",
+        "updating": "正在更新／需要处理",
+        "unavailable": "无兼容版本",
+        "unknown": "版本未知"
+      }
+    },
     "console": {
       "incompatibleTargets": "不兼容的屏幕：{{count}}。",
       "playerFamily": "Player家族",

@@ -1,8 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-// The pages that help a reader choose and install a Tilecast installation
-// method. axe-core checks WCAG 2.2 A and AA in both appearances.
+// Installation and editorial pages. axe-core checks WCAG 2.2 A and AA
+// in both appearances.
 const pages = [
   "/setup/",
   "/setup/installation-methods/",
@@ -10,6 +10,8 @@ const pages = [
   "/installation/",
   "/administration/managed/",
   "/download/",
+  "/news/",
+  "/news/signage-without-strings/",
 ];
 
 // Starlight's search button shows its keyboard shortcut next to the
@@ -25,7 +27,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const theme of ["light", "dark"] as const) {
-  test(`installation pages pass axe (${theme})`, async ({ page }) => {
+  test(`installation and news pages pass axe (${theme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
     for (const path of pages) {
       await page.goto(path);

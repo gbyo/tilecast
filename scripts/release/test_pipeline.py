@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import edge_bridge as eb
@@ -33,6 +34,12 @@ def have(*programs):
 
 @unittest.skipUnless(have("go", "openssl"), "go and openssl are required")
 class Pipeline(unittest.TestCase):
+    def setUp(self):
+        readiness = {**ra.mr.load(), "stage": "qualification", "launch": None}
+        patcher = mock.patch.object(ra, "load_readiness", return_value=readiness)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     @classmethod
     def setUpClass(cls):
         cls.work = Path(tempfile.mkdtemp())
