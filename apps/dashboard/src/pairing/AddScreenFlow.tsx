@@ -352,13 +352,8 @@ function EdgeSetup({
 }) {
   const { t } = useTranslation("screens");
   return (
-    <div className="space-y-5">
-      <div className="space-y-1">
-        <StageTitle>{t("setup.install.edge.title")}</StageTitle>
-        <p className="text-sm text-muted-foreground">
-          {t("setup.install.edge.description")}
-        </p>
-      </div>
+    <div className="min-w-0 space-y-3">
+      <StageTitle>{t("setup.install.edge.title")}</StageTitle>
       <Alert>
         <AlertTitle>{t("setup.edgeNoticeTitle")}</AlertTitle>
         <AlertDescription>{t("setup.edgeNotice")}</AlertDescription>
@@ -570,7 +565,7 @@ export function AddScreenFlow({
       break;
   }
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
       <SetupProgress stage={stage} device={device} />
       {content}
     </div>

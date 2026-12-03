@@ -56,7 +56,7 @@ export function PairScreenDialog({ guided = false }: { guided?: boolean }) {
               {t(guided ? "setup.title" : "pair.title")}
             </DrawerTitle>
           </DrawerHeader>
-          <div className="overflow-y-auto px-4 pb-4">{flow}</div>
+          <div className="min-w-0 overflow-y-auto px-4 pb-4">{flow}</div>
         </DrawerContent>
       </Drawer>
     );
@@ -72,8 +72,8 @@ export function PairScreenDialog({ guided = false }: { guided?: boolean }) {
       <DialogContent
         className={
           guided
-            ? "max-h-[min(90dvh,56rem)] overflow-y-auto sm:max-w-xl"
-            : "max-h-[min(90dvh,56rem)] overflow-y-auto sm:max-w-3xl"
+            ? "max-h-[min(90dvh,56rem)] grid-cols-[minmax(0,1fr)] overflow-y-auto sm:max-w-xl"
+            : "max-h-[min(90dvh,56rem)] grid-cols-[minmax(0,1fr)] overflow-y-auto sm:max-w-3xl"
         }
       >
         <DialogHeader className="pr-8">
