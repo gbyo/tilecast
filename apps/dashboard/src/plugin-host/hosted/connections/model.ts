@@ -2,12 +2,17 @@
  * Pure rules of the Studio connection pages: which consents a declaration
  * offers, what a request may change, and how a status reads. No React here.
  */
-import type { ConnectionDeclaration } from "@tilecast/plugin-sdk/manifest";
+import type {
+  ConnectionDeclaration,
+  PluginManifestV3,
+} from "@tilecast/plugin-sdk/manifest";
 import {
   DEFAULT_MAX_RESPONSE_BYTES,
   DEFAULT_TIMEOUT_SECONDS,
+  originText,
+  parseOrigin,
 } from "@tilecast/plugin-sdk/connections";
-import type { ConsentWrite, PluginConnection } from "./api";
+import type { ConnectionWrite, ConsentWrite, PluginConnection } from "./api";
 
 export type ConsentKey = "privateNetwork" | "plainHttp" | "plaintextSecret";
 
@@ -118,4 +123,33 @@ export function withValue(
   if (value === undefined) delete next[key];
   else next[key] = value;
   return next;
+}
+
+/** The Studio route of a plugin's connection pages. */
+export function connectionsRoute(manifest: PluginManifestV3) {
+  return `${manifest.studio!.route}/connections`;
+}
+
+export interface GeneralValues {
+  definition: string;
+  name: string;
+  origin: string;
+}
+
+/** The request body for a save, with the origin written canonically. */
+export function generalWrite(
+  values: GeneralValues,
+  declaration: ConnectionDeclaration | undefined,
+  revision?: number,
+): ConnectionWrite {
+  const body: ConnectionWrite = {
+    definition: values.definition,
+    name: values.name.trim(),
+  };
+  if (declaration?.origins === "operator") {
+    const origin = parseOrigin(values.origin);
+    body.origin = origin ? originText(origin) : values.origin.trim();
+  }
+  if (revision !== undefined) body.expectedRevision = revision;
+  return body;
 }

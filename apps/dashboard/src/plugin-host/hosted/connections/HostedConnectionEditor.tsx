@@ -16,17 +16,11 @@ import {
   type PluginConnection,
 } from "./api";
 import { ConnectionConsents } from "./ConnectionConsents";
-import {
-  ConnectionGeneralForm,
-  generalWrite,
-  type GeneralValues,
-} from "./ConnectionGeneralForm";
+import { ConnectionGeneralForm } from "./ConnectionGeneralForm";
 import { ConnectionReferences } from "./ConnectionReferences";
 import { ConnectionStatusBadge } from "./ConnectionStatusBadge";
-import {
-  connectionsRoute,
-  type HostedConnectionsProps,
-} from "./HostedConnectionsPage";
+import type { HostedConnectionsProps } from "./HostedConnectionsPage";
+import { connectionsRoute, generalWrite, type GeneralValues } from "./model";
 
 /**
  * The generated page of one connection: its name and origin, its network

@@ -17,7 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { connectionsClient, connectionsKey } from "./api";
-import { connectionsRoute } from "./HostedConnectionsPage";
+import { connectionsRoute } from "./model";
 import { acceptedConnections } from "./model";
 
 const NONE = "";

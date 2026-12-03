@@ -29,16 +29,12 @@ import {
   type PluginConnection,
 } from "./api";
 import { ConnectionStatusBadge } from "./ConnectionStatusBadge";
+import { connectionsRoute } from "./model";
 
 export type HostedConnectionsProps = {
   pluginId: string;
   manifest: PluginManifestV3;
 };
-
-/** The Studio route of a plugin's connection pages. */
-export function connectionsRoute(manifest: PluginManifestV3) {
-  return `${manifest.studio!.route}/connections`;
-}
 
 function connectionSummary(
   connection: PluginConnection,
