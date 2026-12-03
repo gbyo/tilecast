@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -16,8 +17,7 @@ import (
 )
 
 // Host maintenance for Plugin Manifest API 3 storage: schedule boundaries,
-// the delivery loop, feed images, expired OAuth attempts, and personal-data
-// retention.
+// durable timers, expired OAuth attempts, and personal-data retention.
 
 const (
 	scheduleTick  = 30 * time.Second
@@ -25,31 +25,56 @@ const (
 	imageTick     = 5 * time.Second
 )
 
-// RunMaintenance runs the host's API 3 loops until ctx ends.
+// RunMaintenance runs the host's API 3 loops until ctx ends, and returns
+// only after every loop and the callbacks they started have ended. The
+// delivery engine and feed image imports each have a loop of their own:
+// plugin callbacks and image fetches can take many seconds, and must never
+// hold back schedule boundaries or each other.
 func (s *Service) RunMaintenance(ctx context.Context) {
+	var loops sync.WaitGroup
+	loops.Add(2)
+	go func() {
+		defer loops.Done()
+		s.RunDeliveryLoop(ctx)
+	}()
+	go func() {
+		defer loops.Done()
+		s.runWorkLoop(ctx, "plugin feed image pass failed", s.RunFeedImageImports)
+	}()
+	defer loops.Wait()
 	schedule := time.NewTicker(scheduleTick)
 	retention := time.NewTicker(retentionTick)
-	images := time.NewTicker(imageTick)
 	defer schedule.Stop()
 	defer retention.Stop()
-	defer images.Stop()
-	go s.RunDeliveryLoop(ctx)
 	s.maintain(ctx, true)
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case <-images.C:
-			if s.backgroundJobs != nil && !s.backgroundJobs.Allowed() {
-				continue
-			}
-			if _, err := s.RunFeedImageImports(ctx); err != nil && ctx.Err() == nil {
-				s.logger.Warn("plugin feed image pass failed", "error", err)
-			}
 		case <-schedule.C:
 			s.maintain(ctx, false)
 		case <-retention.C:
 			s.maintain(ctx, true)
+		}
+	}
+}
+
+// runWorkLoop runs one kind of durable work every imageTick while
+// background jobs are allowed.
+func (s *Service) runWorkLoop(ctx context.Context, failure string, run func(context.Context) (int, error)) {
+	ticker := time.NewTicker(imageTick)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			if s.backgroundJobs != nil && !s.backgroundJobs.Allowed() {
+				continue
+			}
+			if _, err := run(ctx); err != nil && ctx.Err() == nil {
+				s.logger.Warn(failure, "error", err)
+			}
 		}
 	}
 }

@@ -11,9 +11,9 @@ import (
 	"github.com/pressly/goose/v3"
 )
 
-const pluginDeliveriesMigration = 144
+const pluginDeliveriesMigration = 149
 
-// TestPluginTimersMoveToTheDeliveryQueue proves 00144 keeps every timer of
+// TestPluginTimersMoveToTheDeliveryQueue proves 00149 keeps every timer of
 // an installed plugin (its generation ID, key, payload, due time, and
 // attempts), drops the timers of a plugin that is not installed, and that
 // the down migration moves pending timers back.

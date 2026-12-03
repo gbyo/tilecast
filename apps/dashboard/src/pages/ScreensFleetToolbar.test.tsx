@@ -257,7 +257,7 @@ describe("Screens fleet summary", () => {
     expect(
       await screen.findByText("4 players across 2 locations"),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Pair screen" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Add screen" })).toBeNull();
     expect(
       screen.queryByRole("button", { name: "More screen actions" }),
     ).toBeNull();

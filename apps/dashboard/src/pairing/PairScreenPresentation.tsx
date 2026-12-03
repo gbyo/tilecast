@@ -6,6 +6,7 @@ import {
   useNativePresentation,
   usePresentationChrome,
 } from "../native-presentation/presentationContext";
+import { AddScreenFlow } from "./AddScreenFlow";
 import { PairScreenFlow } from "./PairScreenFlow";
 
 /**
@@ -15,14 +16,18 @@ import { PairScreenFlow } from "./PairScreenFlow";
  * the native scanner returns scanned text to the flow through the bridge.
  * Opening a paired screen dismisses the sheet and navigates main Studio.
  */
-export function PairScreenPresentation() {
+export function PairScreenPresentation({
+  guided = false,
+}: {
+  guided?: boolean;
+}) {
   const { requestId } = useParams();
   const { t } = useTranslation(["screens", "common"]);
   const auth = useAuth();
   const presentation = useNativePresentation();
   usePresentationChrome({
     header: {
-      title: t("pair.title"),
+      title: t(guided ? "setup.title" : "pair.title"),
       navigation: "close",
       navigationLabel: t("common:actions.close"),
     },
@@ -30,10 +35,11 @@ export function PairScreenPresentation() {
     dismissible: true,
   });
 
+  const Flow = guided ? AddScreenFlow : PairScreenFlow;
   return (
     <div className="mx-auto w-full max-w-2xl p-4">
-      <PairScreenFlow
-        requestId={requestId}
+      <Flow
+        {...(!guided ? { requestId } : {})}
         canManage={canPairScreens(auth.status)}
         onClose={() => presentation?.close()}
         onOpenScreen={(screenId) =>

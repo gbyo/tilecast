@@ -23,6 +23,7 @@ import {
 } from "@tilecast/widget-sdk";
 import {
   boundText,
+  ClockController,
   TilecastWidgetElement,
   emptyState,
 } from "@tilecast/widget-kit";
@@ -275,6 +276,22 @@ export class TilecastMenuWidget extends TilecastWidgetElement<
     `,
   ];
 
+  // Wake exactly when the data turns stale, so a menu mounted while fresh
+  // says its prices may be out of date even when no new data arrives.
+  private readonly ticks = new ClockController(this, {
+    granularity: () => "minute",
+    nextBoundary: () => this.data?.staleAtMs ?? null,
+    key: (now) => String(this.isStale(now)),
+  });
+
+  private isStale(now: number): boolean {
+    const data = this.data;
+    if (!data) return false;
+    return (
+      data.usingCachedData || (data.staleAtMs !== null && now >= data.staleAtMs)
+    );
+  }
+
   protected override themeOverrides(config: MenuConfig) {
     return { background: null, foreground: null, accent: config.accent };
   }
@@ -301,10 +318,8 @@ export class TilecastMenuWidget extends TilecastWidgetElement<
 
   protected override renderContent(data: MenuData | null): TemplateResult {
     if (!data) return html``;
-    const nowMs = this.context.clock.now();
-    const stale =
-      data.usingCachedData ||
-      (data.staleAtMs !== null && nowMs >= data.staleAtMs);
+    void this.ticks;
+    const stale = this.isStale(this.context.clock.now());
     return html`<div class="menu">
       <div class="tc-title">${this.config.heading}</div>
       <div class="sections">

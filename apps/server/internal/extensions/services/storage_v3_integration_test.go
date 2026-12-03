@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/kvstore"
 	"github.com/tilecast/tilecast/apps/server/internal/plugins"
@@ -267,5 +268,43 @@ func TestKVNamespaceIsThePluginAndOutlivesRemoval(t *testing.T) {
 	}
 	if value, failure := f.get(t, "theme"); failure != nil || string(value) != "dark" {
 		t.Fatalf("after reinstall = %q %+v", value, failure)
+	}
+}
+
+// A delete takes the namespace lock that compare-and-set holds, so a
+// comparison that read a value cannot write the key back after a delete
+// that committed in between.
+func TestKVDeleteIsOrderedWithCompareAndSet(t *testing.T) {
+	f := newKVFixture(t)
+	ctx := context.Background()
+	if failure := f.set(t, "cursor", []byte("v1")); failure != nil {
+		t.Fatal(failure)
+	}
+	holder, err := f.pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer holder.Rollback(ctx) //nolint:errcheck
+	if err := kvstore.Lock(ctx, holder, "plugin_kv:"+samplestate.ID); err != nil {
+		t.Fatal(err)
+	}
+	deleted := make(chan error, 1)
+	go func() {
+		_, err := f.plugins.KVDelete(ctx, samplestate.ID, "cursor")
+		deleted <- err
+	}()
+	select {
+	case err := <-deleted:
+		t.Fatalf("the delete did not wait for the namespace lock: %v", err)
+	case <-time.After(200 * time.Millisecond):
+	}
+	if err := holder.Rollback(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-deleted; err != nil {
+		t.Fatal(err)
+	}
+	if _, failure := f.get(t, "cursor"); failure == nil {
+		t.Fatal("the key survived the delete")
 	}
 }

@@ -1,0 +1,28 @@
+# Discovery and planning change nothing and never show a credential.
+exec tilecast-admin adopt discover --socket $SOCKET
+stdout '^tilecast\s+container\s+2'
+exec tilecast-admin adopt plan --socket $SOCKET
+stdout 'Needs --acknowledge narrow-binding'
+stdout 'database password: moved'
+! stdout '0f1e2d3c4b5a6978'
+exec tilecast-admin adopt plan --json --socket $SOCKET
+stdout '"fingerprint"'
+! stdout '0f1e2d3c4b5a6978'
+
+# Without a terminal, apply never adopts silently.
+! exec tilecast-admin adopt apply --socket $SOCKET
+stderr 'acknowledge narrow-binding'
+! exec tilecast-admin adopt apply --acknowledge narrow-binding --socket $SOCKET
+stderr 'pass --yes'
+! exec tilecast-admin adopt apply --yes --acknowledge narrow-binding --fingerprint stale --socket $SOCKET
+stderr 'host changed since the plan'
+exec tilecast-admin adopt status --socket $SOCKET
+stdout 'Nothing is unfinished'
+! stdout 'adoption of'
+
+exec tilecast-admin adopt apply --yes --acknowledge narrow-binding --socket $SOCKET
+stdout 'succeeded'
+exec tilecast-admin adopt status --socket $SOCKET
+stdout 'adoption of tilecast  committed'
+! exec tilecast-admin adopt recover --socket $SOCKET
+stderr 'No adoption needs recovery'

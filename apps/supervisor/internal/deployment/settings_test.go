@@ -1,0 +1,169 @@
+package deployment
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/compose-spec/compose-go/v2/loader"
+	"github.com/compose-spec/compose-go/v2/types"
+)
+
+func loadContainerCompose(t *testing.T, environment types.Mapping) *types.Project {
+	t.Helper()
+	_, file, _, _ := runtime.Caller(0)
+	canonical := filepath.Join(filepath.Dir(file), "..", "..", "..", "..", "deploy", "docker", "compose.yml")
+	content, err := os.ReadFile(canonical)
+	if err != nil {
+		t.Fatalf("read canonical compose file: %v", err)
+	}
+	if environment == nil {
+		environment = types.Mapping{}
+	}
+	if environment["POSTGRES_PASSWORD"] == "" {
+		environment["POSTGRES_PASSWORD"] = "placeholder"
+	}
+	project, err := loader.LoadWithContext(context.Background(), types.ConfigDetails{
+		WorkingDir:  filepath.Dir(canonical),
+		ConfigFiles: []types.ConfigFile{{Filename: canonical, Content: content}},
+		Environment: environment,
+	}, func(options *loader.Options) { options.SkipInclude = true })
+	if err != nil {
+		t.Fatalf("load canonical compose file: %v", err)
+	}
+	return project
+}
+
+// The defaults of the carried settings are the defaults of Tilecast
+// Container, so an unchanged Container installation carries nothing.
+func TestCarriedSettingDefaultsMatchTilecastContainer(t *testing.T) {
+	server := loadContainerCompose(t, nil).Services[ServiceServer]
+	for _, setting := range ServerSettings() {
+		value, ok := server.Environment[setting.Name]
+		if !ok {
+			t.Errorf("%s is not in the Container compose file", setting.Name)
+			continue
+		}
+		got := ""
+		if value != nil {
+			got = *value
+		}
+		if got != setting.Default {
+			t.Errorf("%s default %q, Container uses %q", setting.Name, setting.Default, got)
+		}
+		if setting.Default != "" {
+			if err := setting.Validate(setting.Default); err != nil {
+				t.Errorf("default of %s is invalid: %v", setting.Name, err)
+			}
+		}
+	}
+}
+
+// A carried setting never names a variable Managed owns.
+func TestCarriedSettingsAreNotManagedVariables(t *testing.T) {
+	for _, setting := range ServerSettings() {
+		if slices.Contains(ServerManagedVariables(), setting.Name) {
+			t.Errorf("%s is both managed and carried", setting.Name)
+		}
+	}
+}
+
+func TestRenderCarriesSettings(t *testing.T) {
+	desired := testDesired()
+	desired.Settings = map[string]string{"TILECAST_MEDIA_WORKERS": "4", "TILECAST_SESSION_TTL": "12h"}
+	project, err := Render(context.Background(), desired, testSecrets(), DefaultPolicy(), t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := project.Services[ServiceServer]
+	if got := server.Environment["TILECAST_MEDIA_WORKERS"]; got == nil || *got != "4" {
+		t.Fatalf("media workers = %v", got)
+	}
+
+	// The policy refuses a project whose carried value differs.
+	value := "8"
+	server.Environment["TILECAST_MEDIA_WORKERS"] = &value
+	project.Services[ServiceServer] = server
+	if err := CheckProject(project, desired, DefaultPolicy()); err == nil || !strings.Contains(err.Error(), "TILECAST_MEDIA_WORKERS") {
+		t.Fatalf("CheckProject = %v", err)
+	}
+	delete(server.Environment, "TILECAST_MEDIA_WORKERS")
+	if err := CheckProject(project, desired, DefaultPolicy()); err == nil || !strings.Contains(err.Error(), "missing setting") {
+		t.Fatalf("CheckProject without the setting = %v", err)
+	}
+}
+
+func TestDesiredStateRefusesUnknownOrInvalidSettings(t *testing.T) {
+	for name, settings := range map[string]map[string]string{
+		"unknown":  {"TILECAST_DATABASE_URL": "postgres://x"},
+		"managed":  {"TILECAST_PUBLIC_URL": "https://example.org"},
+		"default":  {"TILECAST_MEDIA_WORKERS": "2"},
+		"range":    {"TILECAST_MEDIA_WORKERS": "0"},
+		"duration": {"TILECAST_SESSION_TTL": "forever"},
+		"newline":  {"TILECAST_GITHUB_CLIENT_ID": "abc\ndef"},
+		"url":      {"TILECAST_AIR_QUALITY_BASE_URL": "http://example.org"},
+	} {
+		desired := testDesired()
+		desired.Settings = settings
+		if err := desired.Validate(); err == nil {
+			t.Errorf("%s: Validate accepted %v", name, settings)
+		}
+	}
+}
+
+func FuzzServerSettingValidate(f *testing.F) {
+	f.Add("TILECAST_MEDIA_WORKERS", "4")
+	f.Add("TILECAST_WEBAUTHN_ORIGINS", "https://a.example,https://b.example")
+	f.Add("TILECAST_SESSION_TTL", "1h")
+	f.Fuzz(func(t *testing.T, name, value string) {
+		setting, ok := LookupServerSetting(name)
+		if !ok {
+			return
+		}
+		if setting.Validate(value) != nil {
+			return
+		}
+		// An accepted value never carries a line break or control
+		// character into the container environment.
+		if strings.ContainsAny(value, "\x00\r\n") {
+			t.Fatalf("accepted %q", value)
+		}
+	})
+}
+
+// A maintenance container runs with the settings of the Server, and with
+// nothing else the desired state does not carry.
+func TestMaintenanceProjectCarriesSettings(t *testing.T) {
+	desired := testDesired()
+	desired.Settings = map[string]string{"TILECAST_MEDIA_WORKERS": "4"}
+	project, err := Render(context.Background(), desired, testSecrets(), DefaultPolicy(), t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	command, err := BackupCreate(ArchivePreUpdate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	derived, err := MaintenanceProject(project, desired, DefaultPolicy(), command)
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := derived.Services[MaintenanceService]
+	if got := server.Environment["TILECAST_MEDIA_WORKERS"]; got == nil || *got != "4" {
+		t.Fatalf("media workers = %v", got)
+	}
+	value := "8"
+	server.Environment["TILECAST_MEDIA_WORKERS"] = &value
+	derived.Services[MaintenanceService] = server
+	if err := CheckMaintenanceProject(derived, desired, DefaultPolicy()); err == nil || !strings.Contains(err.Error(), "TILECAST_MEDIA_WORKERS") {
+		t.Fatalf("CheckMaintenanceProject = %v", err)
+	}
+	delete(desired.Settings, "TILECAST_MEDIA_WORKERS")
+	if err := CheckMaintenanceProject(derived, desired, DefaultPolicy()); err == nil {
+		t.Fatal("a setting the desired state does not carry was accepted")
+	}
+}

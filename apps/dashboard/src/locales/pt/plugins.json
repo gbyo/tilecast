@@ -801,6 +801,16 @@
         "personal_one": "{{field}} is personal data, deleted {{count}} days after it last changes",
         "personal_many": "{{field}} is personal data, deleted {{count}} days after it last changes",
         "personal_other": "{{field}} is personal data, deleted {{count}} days after it last changes"
+      },
+      "pagination": "Páginas de registros do feed",
+      "pageStatus": "{{from}}–{{to}} de {{total}}",
+      "booleanUnset": "Não definido",
+      "booleanTrue": "Sim",
+      "booleanFalse": "Não",
+      "invalid": {
+        "integer": "Digite um número inteiro.",
+        "number": "Digite um número.",
+        "boolean": "Escolha sim ou não."
       }
     },
     "status": {

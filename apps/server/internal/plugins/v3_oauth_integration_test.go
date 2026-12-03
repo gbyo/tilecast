@@ -85,6 +85,13 @@ type oauthProvider struct {
 	revokeStatus int
 	// refreshGate, when set, holds each refresh until it is closed.
 	refreshGate chan struct{}
+	// exchangeGate, when set, holds each code exchange until it is closed;
+	// exchangeReached receives one value when an exchange arrives.
+	exchangeGate    chan struct{}
+	exchangeReached chan struct{}
+	// revokeGate holds each revocation the same way.
+	revokeGate    chan struct{}
+	revokeReached chan struct{}
 }
 
 func newOAuthProvider() *oauthProvider {
@@ -134,17 +141,30 @@ func (p *oauthProvider) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path == "/revoke" {
 		p.mu.Lock()
 		p.revocation = append(p.revocation, record)
-		status := p.revokeStatus
+		status, gate, reached := p.revokeStatus, p.revokeGate, p.revokeReached
 		p.mu.Unlock()
+		if reached != nil {
+			reached <- struct{}{}
+		}
+		if gate != nil {
+			<-gate
+		}
 		w.WriteHeader(status)
 		return
 	}
 	p.mu.Lock()
 	p.requests = append(p.requests, record)
 	refresh, gate := p.refresh, p.refreshGate
+	exchangeGate, exchangeReached := p.exchangeGate, p.exchangeReached
 	p.mu.Unlock()
 	switch values["grant_type"] {
 	case "authorization_code":
+		if exchangeReached != nil {
+			exchangeReached <- struct{}{}
+		}
+		if exchangeGate != nil {
+			<-exchangeGate
+		}
 		p.mu.Lock()
 		challenge, ok := p.challenges[values["code"]]
 		redirect := p.redirects[values["code"]]
@@ -533,6 +553,140 @@ func TestOAuthAttemptSurvivesRestartAndIsConsumedOnce(t *testing.T) {
 		}
 		if wins != 1 || len(e.provider.grants("authorization_code")) != 2 {
 			t.Fatalf("wins = %d, exchanges = %d", wins, len(e.provider.grants("authorization_code")))
+		}
+	})
+}
+
+func TestOAuthNewerAttemptKeepsItsVerifier(t *testing.T) {
+	withOAuth(t, oauthPublicURL, func(e oauthEnvironment) {
+		document := e.calendar(t)
+		older, olderCode := e.authorize(t, e.service, document.ID)
+		newer, newerCode := e.authorize(t, e.service, document.ID)
+		// The replaced attempt is refused and must not take the verifier of
+		// the newer attempt with it.
+		if _, err := e.service.CompleteOAuth(e.ctx, sampleconnections.ID, document.ID, e.userID, OAuthCallback{State: older, Code: olderCode}); oauthReason(err) != "plugin_oauth_failed:invalid_state" {
+			t.Fatalf("older attempt = %v", err)
+		}
+		if e.secretCount(t, document.ID, oauthVerifierKey) != 1 {
+			t.Fatal("the older callback deleted the verifier of the newer attempt")
+		}
+		connected, err := e.service.CompleteOAuth(e.ctx, sampleconnections.ID, document.ID, e.userID, OAuthCallback{State: newer, Code: newerCode})
+		if err != nil || connected.OAuth.Status != OAuthConnected {
+			t.Fatalf("newer attempt = %+v %v", connected.OAuth, err)
+		}
+		if e.secretCount(t, document.ID, oauthVerifierKey) != 0 {
+			t.Fatal("the completed attempt kept its verifier")
+		}
+		// A callback and a new start that run together: the callback either
+		// takes its own verifier or finds its attempt replaced, and the new
+		// attempt always completes.
+		if _, err := e.service.DisconnectOAuth(e.ctx, sampleconnections.ID, document.ID, e.userID); err != nil {
+			t.Fatal(err)
+		}
+		for i := 0; i < 20; i++ {
+			olderState, olderCode := e.authorize(t, e.service, document.ID)
+			var newerAuthorization string
+			var olderErr, startErr error
+			var wg sync.WaitGroup
+			wg.Add(2)
+			go func() {
+				defer wg.Done()
+				_, olderErr = e.service.CompleteOAuth(e.ctx, sampleconnections.ID, document.ID, e.userID, OAuthCallback{State: olderState, Code: olderCode})
+			}()
+			go func() {
+				defer wg.Done()
+				newerAuthorization, startErr = e.service.StartOAuth(e.ctx, sampleconnections.ID, document.ID, e.userID)
+			}()
+			wg.Wait()
+			if startErr != nil {
+				t.Fatal(startErr)
+			}
+			if olderErr != nil && oauthReason(olderErr) != "plugin_oauth_failed:invalid_state" {
+				t.Fatalf("round %d: older callback = %v", i, olderErr)
+			}
+			parsed, _ := url.Parse(newerAuthorization)
+			query := parsed.Query()
+			code := e.provider.issueCode(query.Get("code_challenge"), query.Get("redirect_uri"))
+			if _, err := e.service.CompleteOAuth(e.ctx, sampleconnections.ID, document.ID, e.userID, OAuthCallback{State: query.Get("state"), Code: code}); err != nil {
+				t.Fatalf("round %d: newer attempt = %v", i, err)
+			}
+		}
+	})
+}
+
+func TestOAuthDisconnectDuringTheExchangeWins(t *testing.T) {
+	withOAuth(t, oauthPublicURL, func(e oauthEnvironment) {
+		document := e.calendar(t)
+		for _, previouslyDisconnected := range []bool{false, true} {
+			if previouslyDisconnected {
+				e.connect(t, document.ID)
+				if _, err := e.service.DisconnectOAuth(e.ctx, sampleconnections.ID, document.ID, e.userID); err != nil {
+					t.Fatal(err)
+				}
+				e.clock.Set(e.clock.Now().Add(time.Second))
+			}
+			state, code := e.authorize(t, e.service, document.ID)
+			gate, reached := make(chan struct{}), make(chan struct{}, 1)
+			e.provider.mu.Lock()
+			e.provider.exchangeGate, e.provider.exchangeReached = gate, reached
+			e.provider.mu.Unlock()
+			done := make(chan error, 1)
+			go func() {
+				_, err := e.service.CompleteOAuth(e.ctx, sampleconnections.ID, document.ID, e.userID, OAuthCallback{State: state, Code: code})
+				done <- err
+			}()
+			<-reached
+			if _, err := e.service.DisconnectOAuth(e.ctx, sampleconnections.ID, document.ID, e.userID); err != nil {
+				t.Fatal(err)
+			}
+			close(gate)
+			if err := <-done; oauthReason(err) != "plugin_oauth_failed:"+OAuthFailConnectionChanged {
+				t.Fatalf("completion after disconnect (previously disconnected %v) = %v", previouslyDisconnected, err)
+			}
+			e.provider.mu.Lock()
+			e.provider.exchangeGate, e.provider.exchangeReached = nil, nil
+			e.provider.mu.Unlock()
+			current, _ := e.service.GetConnection(e.ctx, sampleconnections.ID, document.ID)
+			if current.OAuth.Status != OAuthNotConnected || e.secretCount(t, document.ID, oauthAccessTokenKey)+e.secretCount(t, document.ID, oauthRefreshTokenKey) != 0 {
+				t.Fatalf("disconnect lost to the older sign-in: %+v", current.OAuth)
+			}
+			e.clock.Set(e.clock.Now().Add(time.Second))
+		}
+	})
+}
+
+func TestOAuthRefreshWaitsForTheRevocation(t *testing.T) {
+	withOAuth(t, oauthPublicURL, func(e oauthEnvironment) {
+		document := e.calendar(t)
+		e.connect(t, document.ID)
+		e.clock.Set(e.clock.Now().Add(time.Hour - 30*time.Second))
+		gate, reached := make(chan struct{}), make(chan struct{}, 1)
+		e.provider.mu.Lock()
+		e.provider.revokeGate, e.provider.revokeReached = gate, reached
+		e.provider.mu.Unlock()
+		disconnected := make(chan error, 1)
+		go func() {
+			_, err := e.service.DisconnectOAuth(e.ctx, sampleconnections.ID, document.ID, e.userID)
+			disconnected <- err
+		}()
+		<-reached
+		// A request that needs a refresh while the provider revokes waits
+		// for the disconnect, so the token revoked is the last one issued.
+		fetched := make(chan error, 1)
+		go func() {
+			_, err := e.fetch(t, document.ID)
+			fetched <- err
+		}()
+		time.Sleep(100 * time.Millisecond)
+		close(gate)
+		if err := <-disconnected; err != nil {
+			t.Fatal(err)
+		}
+		if err := <-fetched; err == nil {
+			t.Fatal("a request after the disconnect used the connection")
+		}
+		if refreshes := e.provider.grants("refresh_token"); len(refreshes) != 0 {
+			t.Fatalf("a refresh ran during the revocation: %d", len(refreshes))
 		}
 	})
 }

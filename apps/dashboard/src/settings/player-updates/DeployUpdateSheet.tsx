@@ -12,6 +12,7 @@ import {
 import { useDeployUpdateModel } from "./DeployUpdateModel";
 
 export function DeployUpdateSheet({
+  embedded = false,
   releases,
   screens,
   groups,
@@ -19,6 +20,7 @@ export function DeployUpdateSheet({
   onClose,
   onCreated,
 }: {
+  embedded?: boolean;
   releases: PlayerRelease[];
   screens: Screen[];
   groups: ScreenGroup[];
@@ -42,6 +44,8 @@ export function DeployUpdateSheet({
 
   return (
     <UpdateSurface
+      embeddedTitle={embedded ? t("updates.panel.deployAction") : undefined}
+      busy={model.deploy.isPending}
       open
       onOpenChange={(open) => !open && !model.deploy.isPending && onClose()}
       title={t("updates.panel.deployAction")}

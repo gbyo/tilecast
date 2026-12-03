@@ -1,6 +1,7 @@
 #define _POSIX_C_SOURCE 200809L
 #include "wayland-handoff.h"
 
+#include <errno.h>
 #include <poll.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -26,7 +27,9 @@ main (int argc, char **argv)
   for (;;) {
     int display = tc_wayland_connect_display (uid, display_name);
     if (display >= 0) {
-      int channel = tc_wayland_connect_endpoint ();
+      int channel = tc_wayland_connect_endpoint (TC_WAYLAND_PLAYBACK);
+      if (channel < 0 && (errno == ENOENT || errno == ECONNREFUSED))
+        channel = tc_wayland_connect_endpoint (TC_WAYLAND_PROBE);
       int offered = channel >= 0 ? tc_wayland_offer_display (channel, display) : -1;
       close (display);
       if (channel >= 0) {

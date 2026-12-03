@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -289,6 +290,8 @@ func checkV3Declarations(p Plugin, m Manifest) error {
 	_, consumes := p.(ServiceConsumer)
 	_, handlesEvents := p.(EventHandler)
 	subscribes := m.Events != nil && len(m.Events.Subscribes) > 0
+	_, handlesTimers := p.(TimerHandler)
+	schedulesTimers := slices.Contains(m.Services, "timers.schedule@1")
 	screens := false
 	for _, kind := range m.Instances {
 		screens = screens || kind.Targeting == TargetingScreens
@@ -316,6 +319,10 @@ func checkV3Declarations(p Plugin, m Manifest) error {
 		return fmt.Errorf("subscribes to events but does not implement EventHandler")
 	case handlesEvents && !subscribes:
 		return fmt.Errorf("implements EventHandler without subscribing to an event")
+	case schedulesTimers && !handlesTimers:
+		return fmt.Errorf("declares timers.schedule@1 but does not implement TimerHandler, so no timer would ever run")
+	case handlesTimers && !schedulesTimers:
+		return fmt.Errorf("implements TimerHandler without declaring timers.schedule@1")
 	}
 	return nil
 }

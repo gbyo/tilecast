@@ -26,7 +26,7 @@ export function useNativePairScreen() {
     event.preventDefault();
     const accepted = await openNativePresentation({
       path: presentationPath(...segments),
-      title: t("pair.title"),
+      title: t(segments[0] === "add-screen" ? "setup.title" : "pair.title"),
       size: "full",
       dismissible: true,
     });

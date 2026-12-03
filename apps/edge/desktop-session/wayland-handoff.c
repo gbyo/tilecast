@@ -70,9 +70,10 @@ connect_unix (const char *path, int type)
 }
 
 int
-tc_wayland_connect_endpoint (void)
+tc_wayland_connect_endpoint (TcWaylandPurpose purpose)
 {
-  int fd = connect_unix (TC_WAYLAND_ENDPOINT, SOCK_SEQPACKET);
+  const char *path = purpose == TC_WAYLAND_PROBE ? TC_WAYLAND_PROBE_ENDPOINT : TC_WAYLAND_ENDPOINT;
+  int fd = connect_unix (path, SOCK_SEQPACKET);
   if (fd < 0 || peer_is (fd, 0))
     return fd;
   return reject (fd, EPERM);
@@ -202,9 +203,12 @@ tc_wayland_receive_display (int channel, uid_t desktop_uid)
 }
 
 int
-tc_wayland_systemd_listener (void)
+tc_wayland_systemd_listener (TcWaylandPurpose purpose)
 {
   const int fd = 3;
+  const char *path = purpose == TC_WAYLAND_PROBE ? TC_WAYLAND_PROBE_ENDPOINT : TC_WAYLAND_ENDPOINT;
+  const char *name = purpose == TC_WAYLAND_PROBE ? "wayland-probe" : "wayland-session";
+  size_t path_size = strlen (path) + 1;
   char pid[32];
   snprintf (pid, sizeof pid, "%ld", (long) getpid ());
   const char *listen_pid = getenv ("LISTEN_PID");
@@ -213,11 +217,11 @@ tc_wayland_systemd_listener (void)
   struct sockaddr_un address = {0};
   socklen_t size = sizeof address;
   if (!listen_pid || strcmp (listen_pid, pid) || !listen_fds || strcmp (listen_fds, "1")
-      || !listen_names || strcmp (listen_names, "wayland-session")
+      || !listen_names || strcmp (listen_names, name)
       || socket_value (fd, SO_TYPE) != SOCK_SEQPACKET || socket_value (fd, SO_ACCEPTCONN) != 1
       || getsockname (fd, (struct sockaddr *) &address, &size) < 0 || address.sun_family != AF_UNIX
-      || size != offsetof (struct sockaddr_un, sun_path) + sizeof TC_WAYLAND_ENDPOINT
-      || memcmp (address.sun_path, TC_WAYLAND_ENDPOINT, sizeof TC_WAYLAND_ENDPOINT)) {
+      || size != offsetof (struct sockaddr_un, sun_path) + path_size
+      || memcmp (address.sun_path, path, path_size)) {
     errno = EINVAL;
     return -1;
   }

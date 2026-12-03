@@ -71,6 +71,14 @@ function fieldSchema(field: ConfigField): Record<string, unknown> {
       out["type"] = "string";
       out["format"] = "uuid";
       break;
+    case "connection":
+      // The ID of one of this plugin's connection records of the field's
+      // definitions. Omit the member, or send null, to choose nothing.
+      out["type"] = "string";
+      out["format"] = "uuid";
+      out["description"] =
+        `${String(out["description"]).replace(/\.$/, "")}. The ID of a connection of this plugin (${(field.connections ?? []).join(", ")}).`;
+      break;
     default:
       out["type"] = "string";
       if (field.maxLength) out["maxLength"] = field.maxLength;
@@ -83,7 +91,7 @@ function fieldSchema(field: ConfigField): Record<string, unknown> {
 function objectSchema(fields: readonly ConfigField[]): Record<string, unknown> {
   const properties: Record<string, unknown> = {};
   for (const field of fields) {
-    if (field.control === "secret" || field.control === "connection") continue;
+    if (field.control === "secret") continue;
     properties[field.key] = fieldSchema(field);
   }
   return { type: "object", additionalProperties: false, properties };

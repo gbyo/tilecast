@@ -67,7 +67,7 @@
     },
     "actions": {
       "pairScreen": {
-        "label": "Vincular una pantalla",
+        "label": "Añadir pantalla",
         "description": "Conecta un nuevo reproductor de señalización"
       },
       "uploadMedia": {

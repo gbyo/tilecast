@@ -73,6 +73,14 @@ func TestRequireWidgetSourceUsable(t *testing.T) {
 	if !strings.Contains(err.Error(), "Emergency Alerts") || !strings.Contains(err.Error(), "not installed") {
 		t.Fatalf("unhelpful refusal: %v", err)
 	}
+	// A plugin feed is not in the content catalog; its provider names the
+	// plugin that publishes it.
+	if err := service.requireDataSourceSourceUsable(map[string]bool{"room_sign": true}, "Rooms", "room_sign.rooms"); err != nil {
+		t.Fatalf("installed feed refused: %v", err)
+	}
+	if err := service.requireDataSourceSourceUsable(map[string]bool{}, "Rooms", "room_sign.rooms"); err == nil || !strings.Contains(err.Error(), "not installed") {
+		t.Fatalf("feed of a removed plugin = %v", err)
+	}
 }
 
 // pluginDataSourceCatalog builds a synthetic catalog with one core Data

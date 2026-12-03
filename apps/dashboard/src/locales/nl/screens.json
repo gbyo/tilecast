@@ -1520,6 +1520,10 @@
     }
   },
   "livePreview": {
+    "startupFailure": {
+      "drm_display_unavailable": "Edge kon het grafische apparaat niet openen. Controleer op een speciale signage-speler of er een desktop-displaymanager actief is.",
+      "renderer_startup_failed": "Bekijk de logboeken van de rendererservice op de speler."
+    },
     "title": "Live-voorbeeld",
     "onDemand": "Op aanvraag",
     "watchLive": "Kijk live",
@@ -1628,6 +1632,8 @@
       "unknown": "Onbekend"
     },
     "causes": {
+      "drm_display_unavailable": "DRM-scherm niet beschikbaar",
+      "renderer_startup_failed": "Renderer kon niet starten",
       "screen_disabled": "Scherm uitgeschakeld",
       "credential_revoked": "Referentie ingetrokken",
       "awaiting_player": "In afwachting van speler",
@@ -1654,5 +1660,80 @@
       "incompatible": "Incompatibel",
       "waiting_for_progress": "Wachten op vooruitgang"
     }
+  },
+  "setup": {
+    "title": "Scherm toevoegen",
+    "chooseTitle": "Kies je spelerapparaat",
+    "chooseDescription": "Wat wordt op je scherm aangesloten?",
+    "stage": "Stap {{step}} van {{total}}",
+    "deviceStep": "Apparaat kiezen",
+    "installStep": "Installeren en verbinden",
+    "devices": {
+      "edge": {
+        "name": "Tilecast Edge",
+        "description": "Tilecast Edge voor speciale signagecomputers."
+      },
+      "android": {
+        "name": "Android TV / Fire TV",
+        "description": "Android TV-, Google TV- en Fire TV-apparaten."
+      },
+      "windows": {
+        "name": "Windows",
+        "description": "Pc’s en mini-pc’s met Windows 10 of 11."
+      },
+      "browser": {
+        "name": "Webbrowser",
+        "description": "Maak een privéstartlink. Geen spelerinstallatie."
+      }
+    },
+    "experimental": "Experimenteel",
+    "install": {
+      "edge": {
+        "title": "Tilecast Edge instellen",
+        "description": "Gebruik Edge voor een compatibel, speciaal Linux-scherm.",
+        "instructions": "Volg op de Linux-computer de handleiding om de ondertekende release te verifiëren en het installatieprogramma als beheerder uit te voeren. Edge start bij het opstarten."
+      },
+      "android": {
+        "title": "Android TV of Fire TV instellen",
+        "description": "Installeer de ondertekende Tilecast Player-APK op je tv.",
+        "instructions": "Zet de APK over naar je tv, open het met het gebruikelijke installatieprogramma en start Tilecast Player. Raadpleeg de handleiding als Android toestemming vraagt."
+      },
+      "windows": {
+        "title": "Tilecast Player op Windows instellen",
+        "description": "Kies het ondertekende MSIX-pakket voor je pc.",
+        "instructions": "Controleer of WebView2 is geïnstalleerd en de uitgever vertrouwd is. Open de MSIX met App Installer, kies Installeren en start Tilecast Player vanuit Start."
+      }
+    },
+    "edgeNoticeTitle": "Alleen voor speciale schermen",
+    "edgeNotice": "Gebruik een compatibele Debian 13-computer met DRM/KMS-uitvoer. Edge neemt het scherm over; gebruik de migratiehandleiding voor een bestaande Legacy-installatie.",
+    "download": "Speler downloaden",
+    "architecture": "Apparaatarchitectuur",
+    "loadingDownloads": "Beschikbare downloads controleren…",
+    "loadError": "Downloads en serveradres konden niet worden geladen.",
+    "stableRelease": "Stabiel · {{version}}",
+    "verifiedCached": "Geverifieerd en beschikbaar op deze server",
+    "downloadRelease": "Downloaden",
+    "downloadInBrowser": "Open Studio in een webbrowser en meld je aan bij deze server om dit pakket te downloaden.",
+    "noCachedRelease": "Er is geen geverifieerd stabiel pakket in de cache voor dit apparaat. In de handleiding staat waar je het kunt krijgen.",
+    "installationGuide": "Installatiehandleiding",
+    "installPlayer": "Installeren op het apparaat",
+    "connect": "Verbinden met deze server",
+    "connectDescription": "Open Tilecast Player. Als de server niet wordt gevonden, voer dan het onderstaande adres in.",
+    "copyServer": "Serveradres kopiëren",
+    "codeHint": "Ga door wanneer het scherm een koppelcode toont.",
+    "otherLinux": "Desktop-Linux of Legacy (geavanceerd)",
+    "legacyDescription": "Gebruik Linux Legacy (Electron) alleen als je een desktopsessie of AirPlay voor een schermgroep nodig hebt. De desktopmodus van Edge is niet beschikbaar in deze installatie.",
+    "copyLegacy": "Legacy-installatieopdracht kopiëren",
+    "legacyGuide": "Doorgaan met Linux Legacy",
+    "migrateGuide": "Bestaande speler migreren",
+    "haveCode": "Ik heb een koppelcode",
+    "continue": "Doorgaan",
+    "back": "Terug",
+    "copy": "Kopiëren",
+    "copied": "Gekopieerd naar klembord",
+    "copyFailed": "Kopiëren mislukt. Selecteer en kopieer de tekst handmatig.",
+    "manageDownloads": "Downloads beheren",
+    "connectNoAddress": "Open Tilecast Player en zoek je server, of probeer het serveradres opnieuw te laden.",
+    "recommended": "Aanbevolen"
   }
 }

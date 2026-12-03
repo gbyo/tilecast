@@ -16,7 +16,9 @@ name: Tilecast Release
 #   gates     the server shipping bundle's validation (as server releases always
 #             required)
 #   build     Server image (GHCR, version tag only), Tilecast Edge x86_64 and
-#             aarch64, Windows x64 and ARM64, Android and Fire TV
+#             aarch64, Windows x64 and ARM64, Android and Fire TV, and the
+#             Tilecast Managed packages and installer once
+#             deploy/managed/readiness.json says releases build them
 #   assemble  apply the release contract (scripts/release/contract.json), run
 #             the server's own importer over the assets (tilecast-release-verify),
 #             write SHA256SUMS, tilecast-release.json and the notes, upload to
@@ -94,6 +96,7 @@ jobs:
       windows_arches: ${{ steps.reuse.outputs.windows_arches }}
       build_android: ${{ steps.reuse.outputs.build_android }}
       build_server: ${{ steps.reuse.outputs.build_server }}
+      build_managed: ${{ steps.reuse.outputs.build_managed }}
       digest: ${{ steps.resume.outputs.digest }}
     steps:
       - uses: actions/checkout@v7
@@ -129,6 +132,16 @@ jobs:
           git log --oneline --no-decorate refs/remotes/origin/main..HEAD >&2
           echo "Merge the release commit to main and dispatch from main." >&2
           exit 1
+
+      # deploy/managed/readiness.json decides whether this release builds the
+      # Tilecast Managed packages and whether they are required. Once they are
+      # required, the production trust anchor must be embedded.
+      - name: Read the Tilecast Managed readiness
+        id: managed
+        run: |
+          set -euo pipefail
+          python3 scripts/release/managed_readiness.py validate
+          echo "builds=$(python3 scripts/release/managed_readiness.py builds)" >> "$GITHUB_OUTPUT"
 
       - name: Plan the release against the published releases
         id: plan
@@ -202,9 +215,13 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
           CHANNEL: ${{ steps.version.outputs.channel }}
           STATE: ${{ steps.plan.outputs.state }}
+          MANAGED: ${{ steps.managed.outputs.builds }}
         run: |
           set -euo pipefail
           pending='["edge-x86_64","edge-aarch64","windows-x86_64","windows-aarch64","android"]'
+          if [ "$MANAGED" = true ]; then
+            pending="$(jq -c '. + ["managed-amd64","managed-arm64","managed-installer"]' <<<"$pending")"
+          fi
           digest=""
           mkdir -p "$RUNNER_TEMP/reuse"
           if [ "$STATE" != "new" ]; then
@@ -218,8 +235,15 @@ jobs:
             # The verifier exits 1 when it finds problems; the report says which.
             "$RUNNER_TEMP/tilecast-release-verify" --dir "$RUNNER_TEMP/draft" --public-key "$UPDATE_KEY" \
               --version "$VERSION" --android-certificate "$ANDROID_CERTIFICATE_SHA256" > "$RUNNER_TEMP/draft-report.json" || true
+            # The draft's Managed files are reused only when every one of them
+            # still verifies, provenance included, against the packages beside it.
+            python3 scripts/release/managed_release.py attest --version "$VERSION" --assets "$RUNNER_TEMP/draft" \
+              --source-digest "$GITHUB_SHA" --out "$RUNNER_TEMP/draft-attestations.json" || true
+            python3 scripts/release/managed_release.py verify --version "$VERSION" --assets "$RUNNER_TEMP/draft" \
+              --attestations "$RUNNER_TEMP/draft-attestations.json" > "$RUNNER_TEMP/draft-managed.json" || true
             result="$(python3 scripts/release/release_assemble.py resume --version "$VERSION" --channel "$CHANNEL" \
-              --assets "$RUNNER_TEMP/draft" --report "$RUNNER_TEMP/draft-report.json" --out "$RUNNER_TEMP/reuse")"
+              --assets "$RUNNER_TEMP/draft" --report "$RUNNER_TEMP/draft-report.json" \
+              --managed-report "$RUNNER_TEMP/draft-managed.json" --out "$RUNNER_TEMP/reuse")"
             echo "$result"
             pending="$(jq -c .pending <<<"$result")"
           fi
@@ -267,6 +291,8 @@ jobs:
             echo "edge_arches=$(jq -c '[.[] | select(startswith("edge-")) | sub("edge-"; "")]' <<<"$build")"
             echo "windows_arches=$(jq -c '[.[] | select(startswith("windows-")) | sub("windows-"; "")]' <<<"$build")"
             echo "build_android=$(jq -r 'index("android") != null' <<<"$build")"
+            # Tilecast Managed builds the packages and the installer together.
+            echo "build_managed=$(jq -r 'any(.[]; startswith("managed-"))' <<<"$build")"
             # The image job also resumes a recorded image, which it verifies by tag.
             echo "build_server=$(jq -r --arg digest "$RECORDED_DIGEST" 'index("server") != null or $digest != ""' <<<"$build")"
           } >> "$GITHUB_OUTPUT"
@@ -340,6 +366,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write
+      attestations: write
     uses: ./.github/workflows/server-release.yml
     with:
       stage: build
@@ -390,6 +418,17 @@ jobs:
       release_notes: Tilecast ${{ needs.prepare.outputs.version }}
     secrets: inherit
 
+  managed:
+    needs: prepare
+    if: needs.prepare.outputs.state != 'published' && needs.prepare.outputs.build_managed == 'true'
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/supervisor-release.yml
+    with:
+      release_version: ${{ needs.prepare.outputs.version }}
+
   assemble:
     needs:
       - prepare
@@ -405,6 +444,7 @@ jobs:
       - edge
       - windows
       - android
+      - managed
     # Runs even when a platform build failed, so the contract can decide
     # whether that platform was required. It never runs for a published release.
     if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.state != 'published' }}
@@ -433,6 +473,24 @@ jobs:
           if [ -n "$failed" ]; then
             echo "A release needs every validation gate to pass. Not passed:" >&2
             echo "$failed" >&2
+            exit 1
+          fi
+
+      - name: Require verified Server provenance when building or resuming the image
+        env:
+          BUILD_SERVER: ${{ needs.prepare.outputs.build_server }}
+          SERVER_RESULT: ${{ needs.server_image.result }}
+          SERVER_DIGEST: ${{ needs.server_image.outputs.digest }}
+          SERVER_PLATFORMS: ${{ needs.server_image.outputs.platforms }}
+        run: |
+          set -euo pipefail
+          if [ "$BUILD_SERVER" = true ]; then
+            if [ "$SERVER_RESULT" != success ] || [ -z "$SERVER_DIGEST" ] || [ -z "$SERVER_PLATFORMS" ]; then
+              echo "The selected Server must pass image and provenance verification." >&2
+              exit 1
+            fi
+          elif [ "$BUILD_SERVER" != false ] || [ "$SERVER_RESULT" != skipped ]; then
+            echo "Only a deliberately inherited Server may skip the image job." >&2
             exit 1
           fi
 
@@ -480,6 +538,21 @@ jobs:
             --version "$VERSION" --android-certificate "$ANDROID_CERTIFICATE_SHA256" > "$RUNNER_TEMP/report.json" || true
           jq . "$RUNNER_TEMP/report.json"
 
+      # The Managed packages and the installer: package metadata, SBOMs, the
+      # installer's stamped digests, and the Sigstore bundle of every file,
+      # whose certificate must name supervisor-release.yml on main at this commit.
+      - name: Verify the Tilecast Managed packages and installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          python3 scripts/release/managed_release.py attest --version "$VERSION" --assets "$RUNNER_TEMP/assets" \
+            --source-digest "$GITHUB_SHA" --out "$RUNNER_TEMP/attestations.json" || true
+          python3 scripts/release/managed_release.py verify --version "$VERSION" --assets "$RUNNER_TEMP/assets" \
+            --attestations "$RUNNER_TEMP/attestations.json" > "$RUNNER_TEMP/managed.json" || true
+          jq . "$RUNNER_TEMP/managed.json"
+
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v4
         with:
@@ -519,7 +592,8 @@ jobs:
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
           CHANNEL: ${{ needs.prepare.outputs.channel }}
-          SERVER_DIGEST: ${{ needs.server_image.outputs.digest || needs.prepare.outputs.digest }}
+          SERVER_DIGEST: ${{ needs.server_image.outputs.digest }}
+          SERVER_PLATFORMS: ${{ needs.server_image.outputs.platforms }}
           RESULTS: ${{ toJSON(needs) }}
         run: |
           set -euo pipefail
@@ -529,12 +603,13 @@ jobs:
             "server": .server_image.result,
             "edge-x86_64": .edge.result, "edge-aarch64": .edge.result,
             "windows-x86_64": .windows.result, "windows-aarch64": .windows.result,
-            "android": .android.result
+            "android": .android.result,
+            "managed-amd64": .managed.result, "managed-arm64": .managed.result, "managed-installer": .managed.result
           }' <<<"$RESULTS" > "$RUNNER_TEMP/results.json"
           python3 scripts/release/release_assemble.py build --version "$VERSION" --channel "$CHANNEL" \
             --commit "$GITHUB_SHA" --assets "$RUNNER_TEMP/assets" --report "$RUNNER_TEMP/report.json" \
-            --results "$RUNNER_TEMP/results.json" --server-digest "$SERVER_DIGEST" \
-            --reuse-plan "$RUNNER_TEMP/reuse-plan/reuse-plan.json" \
+            --results "$RUNNER_TEMP/results.json" --server-digest "$SERVER_DIGEST" --server-platforms "$SERVER_PLATFORMS" \
+            --reuse-plan "$RUNNER_TEMP/reuse-plan/reuse-plan.json" --managed-report "$RUNNER_TEMP/managed.json" \
             --changes "$RUNNER_TEMP/changes.md" --notes-out "$RUNNER_TEMP/notes.md"
 
       # The draft is the only place assets are added. It is reused across runs:
@@ -588,8 +663,13 @@ jobs:
           python3 scripts/release/github_release.py download "$TAG" --dir "$RUNNER_TEMP/readback"
           "$RUNNER_TEMP/tilecast-release-verify" --dir "$RUNNER_TEMP/readback" --public-key "$UPDATE_KEY" \
             --version "$VERSION" --android-certificate "$ANDROID_CERTIFICATE_SHA256" > "$RUNNER_TEMP/readback-report.json" || true
+          python3 scripts/release/managed_release.py attest --version "$VERSION" --assets "$RUNNER_TEMP/readback" \
+            --source-digest "$GITHUB_SHA" --out "$RUNNER_TEMP/readback-attestations.json" || true
+          python3 scripts/release/managed_release.py verify --version "$VERSION" --assets "$RUNNER_TEMP/readback" \
+            --attestations "$RUNNER_TEMP/readback-attestations.json" > "$RUNNER_TEMP/readback-managed.json" || true
           python3 scripts/release/release_assemble.py verify --version "$VERSION" --channel "$CHANNEL" \
-            --assets "$RUNNER_TEMP/readback" --report "$RUNNER_TEMP/readback-report.json"
+            --assets "$RUNNER_TEMP/readback" --report "$RUNNER_TEMP/readback-report.json" \
+            --managed-report "$RUNNER_TEMP/readback-managed.json"
           echo "ready=true" >> "$GITHUB_OUTPUT"
 
       - name: Summarize the draft
@@ -670,9 +750,13 @@ jobs:
   promote:
     needs: [prepare, publish]
     if: ${{ !cancelled() && needs.publish.outputs.published == 'true' && needs.publish.outputs.aliases != '[]' }}
+    # GitHub checks the permissions of every job in a called workflow, also
+    # the build job that this stage skips, so the grant matches server_image.
     permissions:
       contents: read
       packages: write
+      id-token: write
+      attestations: write
     uses: ./.github/workflows/server-release.yml
     with:
       stage: promote

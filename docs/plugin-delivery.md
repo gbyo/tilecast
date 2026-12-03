@@ -96,13 +96,16 @@ field. A hook that ignores its context keeps its claim until it returns. The
 lease of 2 minutes lets another process claim the item after a crash.
 
 A Server shutdown cancels running hooks. The host then releases the claim,
-and the attempt does not count.
+and the attempt does not count. The Server waits for each interrupted hook
+to release its claim before it closes the database.
 
 ### Cancellation
 
 A producer can cancel the items of one source, for example when a plugin
-schedules a timer key again. An item that waits is deleted. An item whose
-hook runs now becomes `cancelled`:
+schedules a timer key again. The cancellation locks the items of the source
+first, so a claim that starts at the same time either finishes before the
+cancellation looks at the item or waits for it. An item that waits is
+deleted. An item whose hook runs now becomes `cancelled`:
 
 - It keeps its subject until its claim ends. A replacement of the same
   subject waits for it.
@@ -165,10 +168,10 @@ text.
 
 An Owner retries or discards a parked item:
 
-| Operation                                               | Effect                                                                                         |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `POST /api/v1/plugins/{pluginId}/deliveries/{id}/retry` | The item returns to the end of its subject's queue with the same ID. Its attempts start again. |
-| `DELETE /api/v1/plugins/{pluginId}/deliveries/{id}`     | The host deletes the item. The plugin never receives it.                                       |
+| Operation                                               | Effect                                                                                                                                    |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/v1/plugins/{pluginId}/deliveries/{id}/retry` | The item returns to the end of its subject's queue with the same ID. Its attempts start again. The response is the item as it was parked. |
+| `DELETE /api/v1/plugins/{pluginId}/deliveries/{id}`     | The host deletes the item. The plugin never receives it.                                                                                  |
 
 Both need the Owner-reserved capability `plugins.deliveries.manage`, CSRF for
 a cookie session, and the `admin` scope. See

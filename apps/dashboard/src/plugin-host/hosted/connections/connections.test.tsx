@@ -7,12 +7,13 @@ import type { PluginManifestV3 } from "@tilecast/plugin-sdk/manifest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { i18n, renderPluginRoute } from "../../testing";
 import type { PluginConnection } from "./api";
-import { connectionReviewLines } from "../../../plugins/detail/ConnectionReviewSection";
+import { connectionReviewLines } from "../../../plugins/detail/connectionReview";
 import { HostedConnectionEditor } from "./HostedConnectionEditor";
+import { ConnectionConsents } from "./ConnectionConsents";
+import { useState } from "react";
 import {
   acceptedConnections,
   consentEnabled,
-  formatBytes,
   grantedConsents,
   toggleConsent,
   withValue,
@@ -179,11 +180,9 @@ describe("connection consent rules", () => {
     expect(acceptedConnections(list, undefined)).toEqual([]);
   });
 
-  it("sets or removes one value and formats sizes", () => {
+  it("sets or removes one value", () => {
     expect(withValue({ a: 1 }, "b", "x")).toEqual({ a: 1, b: "x" });
     expect(withValue({ a: 1, b: "x" }, "b", undefined)).toEqual({ a: 1 });
-    expect(formatBytes(16 << 20)).toBe("16 MiB");
-    expect(formatBytes(1536)).toBe("2 KiB");
   });
 
   it("separates review security facts from limits", () => {
@@ -202,6 +201,7 @@ describe("connection consent rules", () => {
         timeoutSeconds: 60,
       },
       t,
+      "en",
     );
     expect(lines.security).toEqual([
       "Sends requests to an origin you choose",
@@ -227,6 +227,7 @@ describe("connection consent rules", () => {
         timeoutSeconds: 10,
       },
       t,
+      "en",
     );
     expect(plain).toEqual({
       security: ["Sends requests to https://api.example.com"],
@@ -290,6 +291,38 @@ describe("connection page", () => {
       plaintextSecret: false,
       expectedRevision: 4,
     });
+  });
+
+  it("does not carry a permission draft to another connection", async () => {
+    stubConnectionApi(connection());
+    const first = connection();
+    const second = connection({ id: "c2", name: "Second gateway" });
+    function Switcher() {
+      const [current, setCurrent] = useState(first);
+      return (
+        <>
+          <button type="button" onClick={() => setCurrent(second)}>
+            Open the second connection
+          </button>
+          <ConnectionConsents pluginId="local_gateway" connection={current} />
+        </>
+      );
+    }
+    renderPluginRoute(<Switcher />, {
+      path: "/plugins/local-gateway/connections/c1",
+    });
+    const user = userEvent.setup();
+    const privateNetwork = await screen.findByRole("checkbox", {
+      name: "Allow private network addresses",
+    });
+    await user.click(privateNetwork);
+    expect(privateNetwork).toBeChecked();
+    await user.click(
+      screen.getByRole("button", { name: "Open the second connection" }),
+    );
+    expect(
+      screen.getByRole("checkbox", { name: "Allow private network addresses" }),
+    ).not.toBeChecked();
   });
 
   it("shows no plaintext secret control when the declaration does not allow it", async () => {

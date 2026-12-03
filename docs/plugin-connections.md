@@ -45,18 +45,18 @@ prevent mistakes. They do not contain a plugin that is compromised. See
 }
 ```
 
-| Member                 | Rule                                                                                                 |
-| ---------------------- | ---------------------------------------------------------------------------------------------------- |
-| `id`                   | `^[a-z][a-z0-9_]{0,39}$`. Unique in the plugin. It never changes.                                    |
-| `title`, `description` | Display text. At most 80 and 280 characters.                                                         |
-| `type`                 | `http` or `oauth2`. Later phases add other types.                                                    |
-| `origins`              | 1 to 8 canonical `https` origins, or `operator`.                                                     |
-| `privateNetwork`       | `refused` (default) or `allowed`.                                                                    |
-| `plainHttp`            | `refused` (default) or `allowed`. Needs `origins: "operator"` and `privateNetwork: "allowed"`.       |
-| `allowPlaintextSecret` | Optional. Needs `plainHttp: "allowed"`.                                                              |
-| `maxResponseBytes`     | 1,024 to 16,777,216. The default is 1 MiB.                                                           |
-| `timeoutSeconds`       | 1 to 60. The default is 10.                                                                          |
-| `oauth`                | Required for `oauth2` and refused for `http`. See [OAuth 2.0 connections](#oauth-20-connections).   |
+| Member                 | Rule                                                                                              |
+| ---------------------- | ------------------------------------------------------------------------------------------------- |
+| `id`                   | `^[a-z][a-z0-9_]{0,39}$`. Unique in the plugin. It never changes.                                 |
+| `title`, `description` | Display text. At most 80 and 280 characters.                                                      |
+| `type`                 | `http` or `oauth2`. Later phases add other types.                                                 |
+| `origins`              | 1 to 8 canonical `https` origins, or `operator`.                                                  |
+| `privateNetwork`       | `refused` (default) or `allowed`.                                                                 |
+| `plainHttp`            | `refused` (default) or `allowed`. Needs `origins: "operator"` and `privateNetwork: "allowed"`.    |
+| `allowPlaintextSecret` | Optional. Needs `plainHttp: "allowed"`.                                                           |
+| `maxResponseBytes`     | 1,024 to 16,777,216. The default is 1 MiB.                                                        |
+| `timeoutSeconds`       | 1 to 60. The default is 10.                                                                       |
+| `oauth`                | Required for `oauth2` and refused for `http`. See [OAuth 2.0 connections](#oauth-20-connections). |
 
 A plugin declares at most 8 connections. The Go SDK
 (`packages/plugin-sdk/go/plugin/connections_v3.go`) and the Zod schema
@@ -107,11 +107,11 @@ that the consents were given for.
 
 ### Consents
 
-| Consent           | Available when                        | Needs             |
-| ----------------- | ------------------------------------- | ----------------- |
-| Private network   | `privateNetwork: "allowed"`           | Nothing           |
-| Plain HTTP        | `plainHttp: "allowed"`                | Private network   |
-| Plaintext secret  | `allowPlaintextSecret: true`          | Plain HTTP        |
+| Consent          | Available when               | Needs           |
+| ---------------- | ---------------------------- | --------------- |
+| Private network  | `privateNetwork: "allowed"`  | Nothing         |
+| Plain HTTP       | `plainHttp: "allowed"`       | Private network |
+| Plaintext secret | `allowPlaintextSecret: true` | Plain HTTP      |
 
 - Consents change only through
   `PUT /api/v1/plugins/{pluginId}/connections/{connectionId}/consents`. The
@@ -128,12 +128,12 @@ that the consents were given for.
 
 Each record reports `ready` or the reasons that it cannot be used:
 
-| Reason                             | Meaning                                              |
-| ---------------------------------- | ---------------------------------------------------- |
-| `origin_required`                  | An `operator` record has no origin.                  |
-| `private_network_consent_required` | An `http` origin needs the private network consent.  |
-| `plain_http_consent_required`      | An `http` origin needs the plain HTTP consent.       |
-| `declaration_removed`              | The plugin no longer declares the connection.        |
+| Reason                             | Meaning                                             |
+| ---------------------------------- | --------------------------------------------------- |
+| `origin_required`                  | An `operator` record has no origin.                 |
+| `private_network_consent_required` | An `http` origin needs the private network consent. |
+| `plain_http_consent_required`      | An `http` origin needs the plain HTTP consent.      |
+| `declaration_removed`              | The plugin no longer declares the connection.       |
 
 Notices do not block use. `consents_need_confirmation` reports stale consents.
 `private_addresses_need_consent` reports that private addresses are refused
@@ -180,11 +180,11 @@ answer one address for the check and another address for the connection. A
 reused connection keeps its checked socket. A new socket repeats the
 resolution and the check.
 
-| Class     | Addresses                                                                                                      | Rule                                         |
-| --------- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| Forbidden | Loopback, link-local (with `169.254.169.254`), unspecified, multicast, broadcast, documentation, benchmarking, carrier-grade NAT, NAT64, 6to4, Teredo, IPv4-compatible | Always refused                               |
-| Private   | `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`                                                    | Only with the private network consent        |
-| Public    | Other global unicast addresses                                                                                  | `https` only                                 |
+| Class     | Addresses                                                                                                                                                              | Rule                                  |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| Forbidden | Loopback, link-local (with `169.254.169.254`), unspecified, multicast, broadcast, documentation, benchmarking, carrier-grade NAT, NAT64, 6to4, Teredo, IPv4-compatible | Always refused                        |
+| Private   | `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`                                                                                                            | Only with the private network consent |
+| Public    | Other global unicast addresses                                                                                                                                         | `https` only                          |
 
 An answer that holds one refused address fails as a whole. The engine never
 selects a permitted address from an answer that also names a refused one.
@@ -209,13 +209,13 @@ Plain HTTP is possible only when all of these are true:
 The engine follows at most 5 redirects. It follows a redirect only to an
 approved origin of the same record, and it checks the new addresses again.
 
-| From              | To                       | Result                                                 |
-| ----------------- | ------------------------ | ------------------------------------------------------ |
-| `https`           | Approved `https`         | Followed                                               |
-| Local `http`      | Approved `https`         | Followed                                               |
-| `https`           | `http`                   | Refused                                                |
-| Local `http`      | Approved local `http`    | Followed when the destination passes the plain HTTP rules |
-| Any               | Not an approved origin   | Refused                                                |
+| From         | To                     | Result                                                    |
+| ------------ | ---------------------- | --------------------------------------------------------- |
+| `https`      | Approved `https`       | Followed                                                  |
+| Local `http` | Approved `https`       | Followed                                                  |
+| `https`      | `http`                 | Refused                                                   |
+| Local `http` | Approved local `http`  | Followed when the destination passes the plain HTTP rules |
+| Any          | Not an approved origin | Refused                                                   |
 
 At each change of origin the engine removes `Authorization` and every header
 that came from a secret, also when both origins are approved. A `303`
@@ -260,17 +260,17 @@ response, err := services.Fetch(ctx, plugin.HTTPRequest{
 })
 ```
 
-| Property         | Rule                                                                                       |
-| ---------------- | ------------------------------------------------------------------------------------------ |
-| Contexts         | `studio`, `background`, `system`                                                           |
-| Connection       | A record of the calling plugin. Another plugin's record answers `connection_unavailable`. |
-| URL              | Absolute, or a path and query when the record has exactly one origin.                      |
-| Methods          | `GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE`                                            |
-| Request headers  | At most 32; a name at most 64 bytes; a value at most 4,096 bytes; at most 16 KiB in total.  |
+| Property         | Rule                                                                                                                                                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Contexts         | `studio`, `background`, `system`                                                                                                                                                                       |
+| Connection       | A record of the calling plugin. Another plugin's record answers `connection_unavailable`.                                                                                                              |
+| URL              | Absolute, or a path and query when the record has exactly one origin.                                                                                                                                  |
+| Methods          | `GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE`                                                                                                                                                        |
+| Request headers  | At most 32; a name at most 64 bytes; a value at most 4,096 bytes; at most 16 KiB in total.                                                                                                             |
 | Refused headers  | `Host`, `Cookie`, `Connection`, `Proxy-Connection`, `Keep-Alive`, `TE`, `Trailer`, `Transfer-Encoding`, `Upgrade`, `Proxy-*`, `Content-Length`, `Expect`, `Forwarded`, `X-Forwarded-*`, `Via`, `Sec-*` |
-| Request body     | At most 1 MiB, checked before the request starts.                                          |
-| Response body    | The declared limit. The engine stops reading at the limit and answers `response_too_large`. |
-| Time             | The declared limit covers resolution, connection, TLS, redirects, and the body.            |
+| Request body     | At most 1 MiB, checked before the request starts.                                                                                                                                                      |
+| Response body    | The declared limit. The engine stops reading at the limit and answers `response_too_large`.                                                                                                            |
+| Time             | The declared limit covers resolution, connection, TLS, redirects, and the body.                                                                                                                        |
 | Response headers | Only `Content-Type`, `Content-Language`, `ETag`, `Last-Modified`, `Cache-Control`, `Expires`, `Date`, `Retry-After`, `Link`, `Location`, rate-limit headers, and `Square-Version`. Never `Set-Cookie`. |
 
 The host keeps no cookie jar.
@@ -300,10 +300,10 @@ The service registry gives each operation its own transport bounds. See
 [External package service capabilities](package-services.md#transport). The
 bounds of `http.fetch@1/request` hold the encoded domain limits:
 
-| Bound  | Domain limit                       | Transport limit                                   |
-| ------ | ---------------------------------- | ------------------------------------------------- |
+| Bound  | Domain limit                          | Transport limit                                |
+| ------ | ------------------------------------- | ---------------------------------------------- |
 | Input  | 1 MiB body, 16 KiB headers, 8 KiB URL | base64 of 1 MiB plus 64 KiB: 1,463,640 bytes   |
-| Output | 16 MiB body                        | base64 of 16 MiB plus 64 KiB: 22,435,160 bytes    |
+| Output | 16 MiB body                           | base64 of 16 MiB plus 64 KiB: 22,435,160 bytes |
 
 ## OAuth 2.0 connections
 
@@ -332,14 +332,14 @@ authorization server for its own CLI, iOS, and MCP clients.
 }
 ```
 
-| Member                    | Rule                                                                                                |
-| ------------------------- | --------------------------------------------------------------------------------------------------- |
-| `authorizationEndpoint`   | Required. An `https` URL without a query, a fragment, or user information. At most 2,048 bytes.     |
-| `tokenEndpoint`           | Required. The same rules.                                                                           |
-| `revocationEndpoint`      | Optional. The same rules. An RFC 7009 endpoint.                                                     |
-| `scopes`                  | 1 to 16 scopes. Each is 1 to 256 RFC 6749 scope characters. No repeated scope.                     |
-| `tokenEndpointAuthMethod` | `client_secret_basic`, `client_secret_post`, or `none`. With `none` the operator enters no secret. |
-| `tokenRequestFormat`      | `form` (default) or `json`. Some providers take token requests as JSON.                             |
+| Member                    | Rule                                                                                                                     |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `authorizationEndpoint`   | Required. An `https` URL without a query, a fragment, or user information. At most 2,048 bytes.                          |
+| `tokenEndpoint`           | Required. The same rules.                                                                                                |
+| `revocationEndpoint`      | Optional. The same rules. An RFC 7009 endpoint.                                                                          |
+| `scopes`                  | 1 to 16 scopes. Each is 1 to 256 RFC 6749 scope characters. No repeated scope.                                           |
+| `tokenEndpointAuthMethod` | `client_secret_basic`, `client_secret_post`, or `none`. With `none` the operator enters no secret.                       |
+| `tokenRequestFormat`      | `form` (default) or `json`. Some providers take token requests as JSON.                                                  |
 | `authorizationParameters` | At most 8 fixed parameters, such as `access_type`. Keys `^[a-z][a-z0-9_]{0,39}$`; values 1 to 256 printable ASCII bytes. |
 
 An `oauth2` connection has fixed `https` origins. It refuses `operator`
@@ -419,22 +419,22 @@ endpoint's own origin only. The engine refuses private, loopback, and
 link-local addresses and plain HTTP, and follows no redirect. A token response
 is at most 64 KiB, and a request takes at most 20 seconds.
 
-| Method                | Client authentication                                                                         |
-| --------------------- | --------------------------------------------------------------------------------------------- |
+| Method                | Client authentication                                                                                 |
+| --------------------- | ----------------------------------------------------------------------------------------------------- |
 | `client_secret_basic` | `Authorization: Basic`, with the ID and the secret each form-encoded first (RFC 6749, section 2.3.1). |
-| `client_secret_post`  | `client_id` and `client_secret` in the body.                                                  |
-| `none`                | `client_id` in the body.                                                                      |
+| `client_secret_post`  | `client_id` and `client_secret` in the body.                                                          |
+| `none`                | `client_id` in the body.                                                                              |
 
 The host accepts a token response only with an `access_token` of at most
 4,096 bytes and a `token_type` of `bearer`, or no `token_type`. It reads
 `expires_in` as a number or a string. A response classifies as follows:
 
-| Response                                  | Class                        | Effect on a refresh                         |
-| ----------------------------------------- | ---------------------------- | ------------------------------------------- |
-| 4xx with `error: invalid_grant`           | `invalid_grant`              | Delete the tokens. `reconnect_required`.    |
-| Any other 4xx, except 408 and 429         | `token_rejected`             | Keep the tokens. Record the code.           |
-| 408, 429, 5xx, a redirect, or no answer   | `token_endpoint_unavailable` | Keep the tokens. Record the code.           |
-| 2xx without a usable token                | `invalid_token_response`     | Keep the tokens. Record the code.           |
+| Response                                | Class                        | Effect on a refresh                      |
+| --------------------------------------- | ---------------------------- | ---------------------------------------- |
+| 4xx with `error: invalid_grant`         | `invalid_grant`              | Delete the tokens. `reconnect_required`. |
+| Any other 4xx, except 408 and 429       | `token_rejected`             | Keep the tokens. Record the code.        |
+| 408, 429, 5xx, a redirect, or no answer | `token_endpoint_unavailable` | Keep the tokens. Record the code.        |
+| 2xx without a usable token              | `invalid_token_response`     | Keep the tokens. Record the code.        |
 
 ### Token storage
 
@@ -454,12 +454,12 @@ when a redirect changes the origin. A plugin that sends its own
 `Authorization` header on an `oauth2` connection gets
 `oauth_authorization_header_refused`. Plugin code never receives a token.
 
-| Failure code                         | Meaning                                                      |
-| ------------------------------------ | ------------------------------------------------------------ |
-| `oauth_not_connected`                | The connection has no tokens yet.                            |
+| Failure code                         | Meaning                                                     |
+| ------------------------------------ | ----------------------------------------------------------- |
+| `oauth_not_connected`                | The connection has no tokens yet.                           |
 | `oauth_reconnect_required`           | The provider refused the grant, or the declaration changed. |
-| `oauth_refresh_failed`               | The token expired and a refresh failed for now.              |
-| `oauth_authorization_header_refused` | The plugin sent its own `Authorization` header.              |
+| `oauth_refresh_failed`               | The token expired and a refresh failed for now.             |
+| `oauth_authorization_header_refused` | The plugin sent its own `Authorization` header.             |
 
 ### Refresh
 
@@ -494,11 +494,11 @@ authentication of the declaration. Then it deletes the local tokens in every
 case. Tilecast never keeps a token because a provider is unreachable.
 `oauth.revocation` records the result:
 
-| Value          | Meaning                                                                 |
-| -------------- | ----------------------------------------------------------------------- |
-| `confirmed`    | The provider answered 200, or Tilecast held no token.                   |
+| Value          | Meaning                                                                |
+| -------------- | ---------------------------------------------------------------------- |
+| `confirmed`    | The provider answered 200, or Tilecast held no token.                  |
 | `failed`       | The provider did not answer 200. The notice `oauth_revocation_failed`. |
-| `not_declared` | The declaration has no revocation endpoint.                             |
+| `not_declared` | The declaration has no revocation endpoint.                            |
 
 A connected record cannot be deleted (`plugin_connection_connected`):
 disconnect it first. A new client ID deletes the tokens and an attempt in
@@ -516,14 +516,14 @@ and revocation endpoints and the scopes.
 
 ## Authorization
 
-| Route                                                         | Capability       |
-| ------------------------------------------------------------- | ---------------- |
-| `GET /api/v1/plugins/{pluginId}/connections`                  | `plugins.use`    |
-| `GET /api/v1/plugins/{pluginId}/connections/{connectionId}`   | `plugins.use`    |
-| `POST`, `PUT`, `DELETE` of a record, and `PUT .../consents`   | `plugins.manage` |
-| `POST .../oauth/start` and `POST .../oauth/disconnect`        | `plugins.manage` |
-| `POST .../oauth/complete`                                     | `plugins.manage`, a Studio session |
-| `GET .../callback`                                            | None. It changes nothing. |
+| Route                                                       | Capability                         |
+| ----------------------------------------------------------- | ---------------------------------- |
+| `GET /api/v1/plugins/{pluginId}/connections`                | `plugins.use`                      |
+| `GET /api/v1/plugins/{pluginId}/connections/{connectionId}` | `plugins.use`                      |
+| `POST`, `PUT`, `DELETE` of a record, and `PUT .../consents` | `plugins.manage`                   |
+| `POST .../oauth/start` and `POST .../oauth/disconnect`      | `plugins.manage`                   |
+| `POST .../oauth/complete`                                   | `plugins.manage`, a Studio session |
+| `GET .../callback`                                          | None. It changes nothing.          |
 
 Changes need CSRF for cookie requests and the `admin` scope for bearer
 requests. The built-in roles that hold `plugins.manage` are Owner and
@@ -540,24 +540,24 @@ Administrator. A custom role with `plugins.manage` can give consents too.
 
 ## Threat model
 
-| Threat                                                   | Control                                                                          |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| A plugin request reaches cloud metadata or a local admin service | Forbidden address classes; loopback and link-local are never reached.    |
-| DNS rebinding between the check and the connection       | One resolution for each socket; the transport dials only checked addresses.      |
-| A mixed DNS answer hides a local address                 | The whole answer fails.                                                          |
-| A redirect leaves the approved origins                   | Redirects are followed step by step, only to approved origins, with new checks.  |
-| A credential follows a redirect                          | Secret and `Authorization` headers are removed at each change of origin.         |
-| A proxy carries a request past the checks                | Environment proxies are never used.                                              |
-| A secret travels unencrypted                             | A separate declaration and consent; `plaintext_secret_refused` otherwise.        |
-| A consent carries to a new destination                   | A changed origin clears consents; a fingerprint makes consents stale.            |
-| A large response exhausts memory                         | A bounded head, a bounded stream, and per-operation transport bounds.            |
-| Plugin code learns internal network detail               | Stable failure codes only.                                                       |
-| An OAuth response arrives over plain HTTP                | Connect needs an `https` public URL; OAuth endpoints and origins are `https`.    |
-| Login CSRF links a connection to an attacker's account   | The state is random, single use, and bound to the plugin, connection, and operator who started it. |
-| A stolen code is exchanged                               | PKCE S256: the verifier never leaves the Server.                                 |
-| The callback redirects to an attacker                    | The destination is fixed from the manifest; no parameter chooses it.            |
-| A code or state leaks through logs or Referer            | The callback moves them to a URL fragment, with `no-referrer` and `no-store`.    |
-| A token endpoint resolves to a local address             | The token request uses the engine's address rules.                              |
-| Two processes refresh at once with a rotating token      | One refresh under the row lock; the rotated token is written atomically.        |
-| A refused grant causes a retry loop                      | `invalid_grant` deletes the tokens and sets `reconnect_required`.               |
-| A token reaches plugin code or a screen                  | Tokens are connection secrets; the host adds the bearer header itself.          |
+| Threat                                                           | Control                                                                                            |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| A plugin request reaches cloud metadata or a local admin service | Forbidden address classes; loopback and link-local are never reached.                              |
+| DNS rebinding between the check and the connection               | One resolution for each socket; the transport dials only checked addresses.                        |
+| A mixed DNS answer hides a local address                         | The whole answer fails.                                                                            |
+| A redirect leaves the approved origins                           | Redirects are followed step by step, only to approved origins, with new checks.                    |
+| A credential follows a redirect                                  | Secret and `Authorization` headers are removed at each change of origin.                           |
+| A proxy carries a request past the checks                        | Environment proxies are never used.                                                                |
+| A secret travels unencrypted                                     | A separate declaration and consent; `plaintext_secret_refused` otherwise.                          |
+| A consent carries to a new destination                           | A changed origin clears consents; a fingerprint makes consents stale.                              |
+| A large response exhausts memory                                 | A bounded head, a bounded stream, and per-operation transport bounds.                              |
+| Plugin code learns internal network detail                       | Stable failure codes only.                                                                         |
+| An OAuth response arrives over plain HTTP                        | Connect needs an `https` public URL; OAuth endpoints and origins are `https`.                      |
+| Login CSRF links a connection to an attacker's account           | The state is random, single use, and bound to the plugin, connection, and operator who started it. |
+| A stolen code is exchanged                                       | PKCE S256: the verifier never leaves the Server.                                                   |
+| The callback redirects to an attacker                            | The destination is fixed from the manifest; no parameter chooses it.                               |
+| A code or state leaks through logs or Referer                    | The callback moves them to a URL fragment, with `no-referrer` and `no-store`.                      |
+| A token endpoint resolves to a local address                     | The token request uses the engine's address rules.                                                 |
+| Two processes refresh at once with a rotating token              | One refresh under the row lock; the rotated token is written atomically.                           |
+| A refused grant causes a retry loop                              | `invalid_grant` deletes the tokens and sets `reconnect_required`.                                  |
+| A token reaches plugin code or a screen                          | Tokens are connection secrets; the host adds the bearer header itself.                             |

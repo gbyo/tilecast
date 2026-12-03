@@ -385,6 +385,19 @@ func (s *Service) staticContributionBlockers(ctx context.Context, tx pgx.Tx, id 
 			resources = append(resources, InUseResource{Kind: blocker.Kind, Count: blocker.Count, Label: blocker.Label(), Resolution: string(blocker.Resolution)})
 		}
 	}
+	// A plugin feed's Data Sources are host-owned and stay for a reinstall,
+	// but a Widget that shows one would lose its records: it blocks removal.
+	var feedWidgets int
+	if err := tx.QueryRow(ctx, `SELECT count(DISTINCT w.asset_id) FROM plugin_feed_datasets d
+		JOIN widgets w ON w.configuration->>'dataSourceId'=d.id::text
+		JOIN assets a ON a.id=w.asset_id AND a.deleted_at IS NULL WHERE d.plugin_id=$1`, id).Scan(&feedWidgets); err != nil {
+		return nil, fmt.Errorf("plugin %s: feed Data Source usage: %w", id, err)
+	}
+	if feedWidgets > 0 {
+		blocker := plugin.Blocker{Kind: "feed_widget", Count: feedWidgets, Singular: "Widget that shows its feed records",
+			Plural: "Widgets that show its feed records", Resolution: plugin.ResolveDelete}
+		resources = append(resources, InUseResource{Kind: blocker.Kind, Count: blocker.Count, Label: blocker.Label(), Resolution: string(blocker.Resolution)})
+	}
 	if len(resources) == 0 {
 		return nil, nil
 	}

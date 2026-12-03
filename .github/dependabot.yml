@@ -89,13 +89,17 @@ updates:
       # interdependent bindings on their compatible release lines until a
       # coordinated Windows migration. Patch and security updates remain eligible.
       - dependency-name: "windows"
-        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+        update-types:
+          ["version-update:semver-minor", "version-update:semver-major"]
       - dependency-name: "windows-core"
-        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+        update-types:
+          ["version-update:semver-minor", "version-update:semver-major"]
       - dependency-name: "windows-collections"
-        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+        update-types:
+          ["version-update:semver-minor", "version-update:semver-major"]
       - dependency-name: "webview2-com"
-        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+        update-types:
+          ["version-update:semver-minor", "version-update:semver-major"]
       # The Android Gradle verification metadata must be refreshed alongside
       # native verifier upgrades; keep that coordinated in a separate PR.
       - dependency-name: "rustls-platform-verifier"

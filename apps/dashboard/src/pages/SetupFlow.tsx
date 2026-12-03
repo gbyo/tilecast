@@ -2,6 +2,7 @@ import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../auth/AuthProvider";
+import { ManagedSetupFlow } from "./ManagedSetupFlow";
 import { makeSetupSchema } from "../auth/schemas";
 import { apiErrorMessage } from "../i18n";
 import { Alert, AlertDescription } from "../components/ui/alert";
@@ -73,9 +74,22 @@ const QUESTIONS = [
   },
 ] as const;
 
-type SetupQuestion = (typeof QUESTIONS)[number];
+// Tilecast Managed gates first-run setup with a one-time code that the
+// installer printed on the host. The Server says when it is required.
+const SETUP_CODE_QUESTION = {
+  name: "setupCode",
+  phaseKey: "setup.phases.installation",
+  titleKey: "setup.questions.setupCode.title",
+  descriptionKey: "setup.questions.setupCode.description",
+  labelKey: "setup.questions.setupCode.label",
+  type: "text",
+  autoComplete: "one-time-code",
+} as const;
+
+type SetupQuestion = (typeof QUESTIONS)[number] | typeof SETUP_CODE_QUESTION;
 
 const EMPTY = {
+  setupCode: "",
   organizationName: "",
   ownerName: "",
   username: "",
@@ -86,8 +100,9 @@ const EMPTY = {
 function issuesFor(
   values: typeof EMPTY,
   t: TFunction<"auth">,
+  setupCodeRequired: boolean,
 ): Partial<Record<keyof typeof EMPTY, string>> {
-  const parsed = makeSetupSchema(t).safeParse(values);
+  const parsed = makeSetupSchema(t, { setupCodeRequired }).safeParse(values);
   if (parsed.success) return {};
   const messages: Partial<Record<keyof typeof EMPTY, string>> = {};
   for (const issue of parsed.error.issues) {
@@ -98,31 +113,53 @@ function issuesFor(
 }
 
 /**
+ * First-run setup. A Tilecast Managed installation, which requires the
+ * setup code from the host, gets the guided Managed onboarding; Tilecast
+ * Container keeps the questionnaire below unchanged.
+ */
+export function SetupFlow() {
+  const { status } = useAuth();
+  return status?.setupCodeRequired === true ? (
+    <ManagedSetupFlow />
+  ) : (
+    <QuestionnaireSetupFlow />
+  );
+}
+
+/**
  * Guided first-install setup. Questionnaire owns the ordered questions, the
  * active item, answer state, progress, and navigation; this host owns
  * validation (the same setup schema as before), the review step, and
- * transport through `setup()`. Nothing about the request payload changed.
+ * transport through `setup()`. A Tilecast Managed installation adds the
+ * setup code question first; the payload carries the code only then.
  */
-export function SetupFlow() {
-  const { setup, error, isSubmitting } = useAuth();
+function QuestionnaireSetupFlow() {
+  const { setup, error, isSubmitting, status } = useAuth();
   const { t } = useTranslation(["auth", "common"]);
-  const [item, setItem] = useState<SetupQuestion["name"]>(QUESTIONS[0].name);
+  const setupCodeRequired = status?.setupCodeRequired === true;
+  const questions: readonly SetupQuestion[] = setupCodeRequired
+    ? [SETUP_CODE_QUESTION, ...QUESTIONS]
+    : QUESTIONS;
+  const [selected, setItem] = useState<SetupQuestion["name"] | null>(null);
+  const item = selected ?? questions[0]?.name ?? QUESTIONS[0].name;
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [review, setReview] = useState<typeof EMPTY | null>(null);
 
   const index = Math.max(
     0,
-    QUESTIONS.findIndex((question) => question.name === item),
+    questions.findIndex((question) => question.name === item),
   );
-  const current: SetupQuestion = QUESTIONS[index] ?? QUESTIONS[0];
+  const current: SetupQuestion = questions[index] ?? QUESTIONS[0];
 
   const changeItem = (next: string) => {
-    const target = QUESTIONS.find((question) => question.name === next);
+    const target = questions.find((question) => question.name === next);
     if (!target) return;
-    const nextIndex = QUESTIONS.indexOf(target);
+    const nextIndex = questions.indexOf(target);
     if (nextIndex > index) {
-      const message = issuesFor({ ...EMPTY, ...answers }, t)[current.name];
+      const message = issuesFor({ ...EMPTY, ...answers }, t, setupCodeRequired)[
+        current.name
+      ];
       if (message) {
         setErrors((previous) => ({ ...previous, [current.name]: message }));
         return;
@@ -137,10 +174,11 @@ export function SetupFlow() {
     // The inputs are controlled, so host state is the source of truth rather
     // than form data; the primitive names its own inputs after each item.
     const values: typeof EMPTY = { ...EMPTY, ...answers };
-    const problems = issuesFor(values, t);
-    const firstBad = QUESTIONS.find((question) => problems[question.name]);
+    const problems = issuesFor(values, t, setupCodeRequired);
+    const firstBad = questions.find((question) => problems[question.name]);
     if (firstBad) {
       setAnswers({
+        setupCode: values.setupCode,
         organizationName: values.organizationName,
         ownerName: values.ownerName,
         username: values.username,
@@ -207,6 +245,9 @@ export function SetupFlow() {
                   ownerName: review.ownerName,
                   username: review.username,
                   password: review.password,
+                  ...(setupCodeRequired
+                    ? { setupCode: review.setupCode.trim() }
+                    : {}),
                 })
               }
             >
@@ -238,7 +279,7 @@ export function SetupFlow() {
       <header className="mb-6 text-center">
         <p className="text-xs font-medium text-muted-foreground">
           {t("setup.stepOf", {
-            step: index < 1 ? 1 : 2,
+            step: current.phaseKey === "setup.phases.ownerAccount" ? 2 : 1,
             phase: t(current.phaseKey),
           })}
         </p>
@@ -258,7 +299,7 @@ export function SetupFlow() {
         </Alert>
       )}
       <Questionnaire
-        items={QUESTIONS.map((question) => ({
+        items={questions.map((question) => ({
           name: question.name,
           required: true,
         }))}
@@ -270,10 +311,10 @@ export function SetupFlow() {
         <QuestionnaireProgress>
           {t("setup.progress", {
             current: index + 1,
-            total: QUESTIONS.length,
+            total: questions.length,
           })}
         </QuestionnaireProgress>
-        {QUESTIONS.map((question) => (
+        {questions.map((question) => (
           <QuestionnaireItem
             key={question.name}
             name={question.name}
@@ -291,6 +332,9 @@ export function SetupFlow() {
               aria-label={t(question.labelKey)}
               type={question.type}
               autoComplete={question.autoComplete}
+              {...(question.name === "setupCode"
+                ? { spellCheck: false, autoCapitalize: "characters" }
+                : {})}
               value={answers[question.name] ?? ""}
               onChange={(event) => {
                 const value = event.target.value;

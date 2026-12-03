@@ -88,7 +88,7 @@ func TestAssemblyAtALocation(t *testing.T) {
 	_ = json.Unmarshal([]byte(catalogPage1), &first)
 	_ = json.Unmarshal([]byte(catalogPage2), &second)
 	objects := append(first.Objects, second.Objects...)
-	records := assemble(objects, "LOC1", true)
+	records, _ := assemble(objects, "LOC1", true)
 	ids := []string{}
 	for _, record := range records {
 		ids = append(ids, record.ID)
@@ -115,7 +115,8 @@ func TestAssemblyAtALocation(t *testing.T) {
 	}
 	// Without an images connection no record names a picture; without a
 	// location every item is present and nothing is sold out.
-	for _, record := range assemble(objects, "", false) {
+	records, _ = assemble(objects, "", false)
+	for _, record := range records {
 		if record.Values["photo"] != nil || record.Values["available"] != true {
 			t.Fatalf("no location = %v", record.Values)
 		}

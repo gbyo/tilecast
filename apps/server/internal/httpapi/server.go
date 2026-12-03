@@ -23,6 +23,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/authz"
 	"github.com/tilecast/tilecast/apps/server/internal/backup"
 	"github.com/tilecast/tilecast/apps/server/internal/campaigns"
+	"github.com/tilecast/tilecast/apps/server/internal/config"
 	"github.com/tilecast/tilecast/apps/server/internal/contenthealth"
 	"github.com/tilecast/tilecast/apps/server/internal/demo"
 	"github.com/tilecast/tilecast/apps/server/internal/devices"
@@ -37,6 +38,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/integrations"
 	"github.com/tilecast/tilecast/apps/server/internal/layouts"
 	"github.com/tilecast/tilecast/apps/server/internal/livestream"
+	"github.com/tilecast/tilecast/apps/server/internal/managed"
 	"github.com/tilecast/tilecast/apps/server/internal/media"
 	"github.com/tilecast/tilecast/apps/server/internal/mosaic"
 	"github.com/tilecast/tilecast/apps/server/internal/notify"
@@ -87,9 +89,14 @@ type Dependencies struct {
 	SecureCookies        bool
 	ReleasePublishToken  string
 	PublicURL            string
-	Operations           OperationsConfig
-	Backups              *backup.Service
-	BackupWorker         *backup.Worker
+	// LocalPlayerURL is the optional local Player origin of the same
+	// Server. It only selects the address installers write.
+	LocalPlayerURL string
+	// WebAuthn is the relying party override, when one is configured.
+	WebAuthn     config.WebAuthnConfig
+	Operations   OperationsConfig
+	Backups      *backup.Service
+	BackupWorker *backup.Worker
 	// PluginSecrets is the plugin secret store, for the key status, the
 	// export confirmation, and the restore check.
 	PluginSecrets *pluginsecrets.Store
@@ -97,6 +104,14 @@ type Dependencies struct {
 	// Demo is set only when TILECAST_ENV is demo. It is the single switch for
 	// every Demo Mode behavior in the request layer.
 	Demo *demo.Runtime
+	// Managed is the Supervisor link of a Tilecast Managed installation.
+	// Nil is Tilecast Container.
+	Managed *managed.Link
+	// Deployment records where each described deployment setting came
+	// from, for the configuration ownership view.
+	Deployment []config.Variable
+	// StorageRoots are the directories that the storage view measures.
+	StorageRoots StorageRoots
 }
 
 type OperationsConfig struct {
@@ -164,8 +179,14 @@ type server struct {
 	backupWorker                  *backup.Worker
 	backupLimits                  backup.Limits
 	publicURL                     string
+	localPlayerURL                string
+	webAuthnOverride              config.WebAuthnConfig
 	installLimiter                *rateLimiter
 	demo                          *demo.Runtime
+	managedLink                   *managed.Link
+	deploymentInventory           []config.Variable
+	storageRoots                  StorageRoots
+	storage                       *storageCache
 }
 
 type contextKey string
@@ -218,6 +239,8 @@ func New(deps Dependencies) *API {
 		// enough for a cart of machines behind one NAT.
 		installLimiter:       newRateLimiter(60, time.Minute),
 		publicURL:            deps.PublicURL,
+		localPlayerURL:       deps.LocalPlayerURL,
+		webAuthnOverride:     deps.WebAuthn,
 		operations:           deps.Operations,
 		settings:             deps.Settings,
 		updates:              deps.Updates,
@@ -239,6 +262,10 @@ func New(deps Dependencies) *API {
 		backupWorker:         deps.BackupWorker,
 		backupLimits:         deps.BackupLimits,
 		demo:                 deps.Demo,
+		managedLink:          deps.Managed,
+		deploymentInventory:  deploymentSettings(deps.Deployment),
+		storageRoots:         deps.StorageRoots,
+		storage:              &storageCache{},
 	}
 	if deps.Plugins != nil {
 		s.events = deps.Plugins
@@ -374,6 +401,12 @@ func (s *server) authStatus(w http.ResponseWriter, r *http.Request) {
 		"passkeysAvailable":         passkeysAvailable,
 		"passkeysUnavailableReason": passkeyReason,
 	}
+	if required && s.auth.SetupCodeRequired() {
+		result["setupCodeRequired"] = true
+		if s.restoreAvailable() {
+			result["restoreAvailable"] = true
+		}
+	}
 	if s.demo != nil {
 		result["demoMode"] = true
 	}
@@ -437,6 +470,7 @@ type setupRequest struct {
 	OwnerName        string `json:"ownerName"`
 	Username         string `json:"username"`
 	Password         string `json:"password"`
+	SetupCode        string `json:"setupCode,omitempty"`
 }
 
 func (s *server) setup(w http.ResponseWriter, r *http.Request) {
@@ -450,7 +484,22 @@ func (s *server) setup(w http.ResponseWriter, r *http.Request) {
 		OwnerName:        body.OwnerName,
 		Username:         body.Username,
 		Password:         body.Password,
+		SetupCode:        body.SetupCode,
 	})
+	switch {
+	case errors.Is(err, auth.ErrSetupCodeRequired):
+		writeError(w, http.StatusForbidden, "setup_code_required", err.Error())
+		return
+	case errors.Is(err, auth.ErrSetupCodeInvalid):
+		writeError(w, http.StatusForbidden, "setup_code_invalid", err.Error())
+		return
+	case errors.Is(err, auth.ErrSetupCodeExpired):
+		writeError(w, http.StatusForbidden, "setup_code_expired", err.Error())
+		return
+	case errors.Is(err, auth.ErrSetupCodeLocked):
+		writeError(w, http.StatusTooManyRequests, "setup_code_locked", err.Error())
+		return
+	}
 	if errors.Is(err, auth.ErrSetupComplete) {
 		writeError(w, http.StatusConflict, "setup_complete", err.Error())
 		return
@@ -466,6 +515,25 @@ func (s *server) setup(w http.ResponseWriter, r *http.Request) {
 	capabilities, _ := auth.BuiltinCapabilities(auth.RoleOwner)
 	s.setSessionCookie(w, session)
 	writeJSON(w, http.StatusCreated, map[string]any{"data": map[string]any{"user": session.User, "csrfToken": session.CSRFToken, "capabilities": capabilities.Strings()}})
+}
+
+type setupCodeRequest struct {
+	SetupCode string `json:"setupCode"`
+}
+
+// verifySetupCode lets Studio confirm the setup code before it asks for
+// the Owner account. The code stays valid; setup consumes it.
+func (s *server) verifySetupCode(w http.ResponseWriter, r *http.Request) {
+	var body setupCodeRequest
+	if err := decodeJSONLimit(w, r, &body, 1<<10); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
+		return
+	}
+	if err := s.auth.VerifySetupCode(r.Context(), body.SetupCode); err != nil {
+		s.writeSetupCodeError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 type loginRequest struct {
