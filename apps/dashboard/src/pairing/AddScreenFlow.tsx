@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowRight,
   Copy,
@@ -31,8 +32,22 @@ import {
   FieldLabel,
   FieldTitle,
 } from "../components/ui/field";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "../components/ui/input-group";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemTitle,
+} from "../components/ui/item";
 import { RadioGroup, RadioGroupItem } from "../components/ui/radio-group";
 import { Progress } from "../components/ui/progress";
+import { Separator } from "../components/ui/separator";
 import { Spinner } from "../components/ui/spinner";
 import { copyText } from "../lib/clipboard";
 import { NativeDownloadLink } from "../native-host/NativeDownloadLink";
@@ -75,24 +90,28 @@ function StageTitle({ children }: { children: string }) {
 function CopyValue({ value, label }: { value: string; label: string }) {
   const { t } = useTranslation(["screens", "common"]);
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border bg-muted/40 p-2.5">
-      <code className="min-w-0 flex-1 break-all font-mono text-xs">
-        {value}
-      </code>
-      <Button
-        size="sm"
-        variant="outline"
-        aria-label={label}
-        onClick={() =>
-          void copyText(value, {
-            success: t("setup.copied"),
-            failure: t("setup.copyFailed"),
-          })
-        }
-      >
-        <Copy aria-hidden="true" /> {t("setup.copy")}
-      </Button>
-    </div>
+    <InputGroup className="h-10">
+      <InputGroupInput
+        readOnly
+        aria-label={t("setup.connect")}
+        value={value}
+        className="min-w-0 font-mono text-xs"
+      />
+      <InputGroupAddon align="inline-end">
+        <InputGroupButton
+          size="sm"
+          aria-label={label}
+          onClick={() =>
+            void copyText(value, {
+              success: t("setup.copied"),
+              failure: t("setup.copyFailed"),
+            })
+          }
+        >
+          <Copy aria-hidden="true" /> {t("setup.copy")}
+        </InputGroupButton>
+      </InputGroupAddon>
+    </InputGroup>
   );
 }
 
@@ -126,7 +145,7 @@ function InstallerDownload({
           ? "tilecast-player.apk"
           : `tilecast-player-windows-${arch}.msix`
       }
-      variant="default"
+      variant="outline"
     >
       <Download aria-hidden="true" /> {t("setup.downloadRelease")}
     </NativeDownloadLink>
@@ -160,16 +179,16 @@ function NativeInstall({
   const base = options.data?.serverUrl;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="space-y-1">
         <StageTitle>{t(`setup.install.${device}.title`)}</StageTitle>
         <p className="text-sm text-muted-foreground">
           {t(`setup.install.${device}.description`)}
         </p>
       </div>
-      <ol className="grid gap-4">
-        <li className="grid gap-2">
-          <h3 className="text-sm font-medium">1. {t("setup.download")}</h3>
+      <section className="grid gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-medium">{t("setup.download")}</h3>
           {device !== "android" && (
             <RadioGroup
               value={arch}
@@ -177,100 +196,126 @@ function NativeInstall({
                 setArch(next === "aarch64" ? "aarch64" : "x86_64")
               }
               aria-label={t("setup.architecture")}
-              className="flex flex-wrap gap-3"
+              className="flex w-auto flex-wrap gap-2"
             >
-              <Field orientation="horizontal" className="w-auto">
-                <RadioGroupItem id="setup-x64" value="x86_64" />
-                {/* i18n-ignore: standard architecture name */}
-                <FieldLabel htmlFor="setup-x64">x64</FieldLabel>
-              </Field>
-              <Field orientation="horizontal" className="w-auto">
-                <RadioGroupItem id="setup-arm64" value="aarch64" />
-                {/* i18n-ignore: standard architecture name */}
-                <FieldLabel htmlFor="setup-arm64">ARM64</FieldLabel>
-              </Field>
+              <FieldLabel
+                htmlFor="setup-x64"
+                className="max-w-fit cursor-pointer"
+              >
+                <Field
+                  orientation="horizontal"
+                  className="any-pointer-coarse:min-h-11"
+                >
+                  <RadioGroupItem id="setup-x64" value="x86_64" />
+                  {/* i18n-ignore: standard architecture name */}
+                  <span>x64</span>
+                </Field>
+              </FieldLabel>
+              <FieldLabel
+                htmlFor="setup-arm64"
+                className="max-w-fit cursor-pointer"
+              >
+                <Field
+                  orientation="horizontal"
+                  className="any-pointer-coarse:min-h-11"
+                >
+                  <RadioGroupItem id="setup-arm64" value="aarch64" />
+                  {/* i18n-ignore: standard architecture name */}
+                  <span>ARM64</span>
+                </Field>
+              </FieldLabel>
             </RadioGroup>
           )}
-          {options.isPending ? (
-            <p
-              role="status"
-              className="flex items-center gap-2 text-sm text-muted-foreground"
-            >
-              <Spinner /> {t("setup.loadingDownloads")}
-            </p>
-          ) : options.isError ? (
-            <Alert variant="destructive">
-              <AlertDescription>
-                {t("setup.loadError")}{" "}
-                <Button variant="link" onClick={() => void options.refetch()}>
-                  {t("common:actions.retry")}
-                </Button>
-              </AlertDescription>
-            </Alert>
-          ) : release ? (
-            <div className="flex flex-wrap items-center gap-2 rounded-lg border p-3">
-              <div className="min-w-0 flex-1 space-y-1">
-                <p className="font-medium text-sm">
-                  {t("setup.stableRelease", { version: release.versionName })}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {t("setup.verifiedCached")}
-                </p>
-              </div>
+        </div>
+        {options.isPending ? (
+          <p
+            role="status"
+            className="flex items-center gap-2 text-sm text-muted-foreground"
+          >
+            <Spinner /> {t("setup.loadingDownloads")}
+          </p>
+        ) : release && !options.isError ? (
+          <Item variant="outline" className="gap-3">
+            <ItemContent className="basis-32" role="status">
+              <ItemTitle>
+                {t("setup.stableRelease", { version: release.versionName })}
+              </ItemTitle>
+              <ItemDescription className="line-clamp-none">
+                {t("setup.verifiedCached")}
+              </ItemDescription>
+            </ItemContent>
+            <ItemActions className="min-w-0 flex-wrap">
               <InstallerDownload id={release.id} device={device} arch={arch} />
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              {t("setup.noCachedRelease")}
-            </p>
-          )}
-          {!options.isPending && !release && can("player.releases") && (
-            <div className="flex flex-wrap items-center gap-2">
-              <a
-                href={releaseLibrary}
-                target="_blank"
-                rel="noreferrer"
-                className={buttonVariants({ variant: "outline" })}
-                onClick={(event) => {
-                  if (!presentation) return;
-                  event.preventDefault();
-                  presentation.navigate(releaseLibrary);
-                }}
+            </ItemActions>
+          </Item>
+        ) : (
+          <Alert
+            variant={options.isError ? "destructive" : "default"}
+            role={options.isError ? "alert" : "status"}
+          >
+            <AlertCircle aria-hidden="true" />
+            <AlertDescription className="min-w-0">
+              {t(options.isError ? "setup.loadError" : "setup.noCachedRelease")}
+            </AlertDescription>
+            <div className="col-start-2 flex min-w-0 flex-wrap items-center gap-1 pt-1">
+              {can("player.releases") && (
+                <a
+                  href={releaseLibrary}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={buttonVariants({
+                    variant: "outline",
+                    className:
+                      "h-auto min-h-8 max-w-full whitespace-normal text-start",
+                  })}
+                  onClick={(event) => {
+                    if (!presentation) return;
+                    event.preventDefault();
+                    presentation.navigate(releaseLibrary);
+                  }}
+                >
+                  {t("setup.manageDownloads")}{" "}
+                  <ExternalLink aria-hidden="true" />
+                </a>
+              )}
+              <Button
+                variant="ghost"
+                disabled={options.isFetching}
+                onClick={() => void options.refetch()}
               >
-                {t("setup.manageDownloads")} <ExternalLink aria-hidden="true" />
-              </a>
-              <Button variant="ghost" onClick={() => void options.refetch()}>
+                {options.isFetching && <Spinner aria-hidden="true" />}
                 {t("common:actions.retry")}
               </Button>
             </div>
-          )}
-          <a
-            href={guides[device]}
-            target="_blank"
-            rel="noreferrer"
-            className={buttonVariants({
-              variant: release ? "link" : "outline",
-              className: "w-fit",
-            })}
-          >
-            {t("setup.installationGuide")} <ExternalLink aria-hidden="true" />
-          </a>
-        </li>
-        <li className="space-y-1">
-          <h3 className="text-sm font-medium">2. {t("setup.installPlayer")}</h3>
-          <p className="text-sm text-muted-foreground">
-            {t(`setup.install.${device}.instructions`)}
-          </p>
-        </li>
-        <li className="space-y-2">
-          <h3 className="text-sm font-medium">3. {t("setup.connect")}</h3>
-          <p className="text-sm text-muted-foreground">
-            {t(base ? "setup.connectDescription" : "setup.connectNoAddress")}
-          </p>
-          {base && <CopyValue value={base} label={t("setup.copyServer")} />}
-          <p className="text-sm text-muted-foreground">{t("setup.codeHint")}</p>
-        </li>
-      </ol>
+          </Alert>
+        )}
+      </section>
+      <Separator />
+      <section className="space-y-1">
+        <h3 className="text-sm font-medium">{t("setup.installPlayer")}</h3>
+        <p className="text-sm text-muted-foreground">
+          {t(`setup.install.${device}.instructions`)}
+        </p>
+        <a
+          href={guides[device]}
+          target="_blank"
+          rel="noreferrer"
+          className={buttonVariants({
+            variant: "link",
+            className: "h-auto min-h-8 whitespace-normal px-0",
+          })}
+        >
+          {t("setup.installationGuide")} <ExternalLink aria-hidden="true" />
+        </a>
+      </section>
+      <section className="space-y-2">
+        <h3 className="text-sm font-medium">{t("setup.connect")}</h3>
+        <p className="text-sm text-muted-foreground">
+          {t(base ? "setup.connectDescription" : "setup.connectNoAddress")}
+        </p>
+        {base && <CopyValue value={base} label={t("setup.copyServer")} />}
+        <p className="text-sm text-muted-foreground">{t("setup.codeHint")}</p>
+      </section>
       <InstallActions onBack={onBack} onPair={onPair} />
     </div>
   );
@@ -368,14 +413,15 @@ function SetupProgress({ stage, device }: { stage: Stage; device?: Device }) {
     browser: "browser.add",
   } as const;
   return (
-    <div className="space-y-2">
-      <div className="flex justify-between gap-2 text-xs text-muted-foreground">
-        <span>{t("setup.stage", { step, total })}</span>
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        <Badge variant="secondary">{t("setup.stage", { step, total })}</Badge>
         <span>{t(title[stage])}</span>
       </div>
       <Progress
         value={((step - 1) / total) * 100}
         aria-label={t("setup.stage", { step, total })}
+        className="w-24 shrink-0"
       />
     </div>
   );
@@ -524,7 +570,7 @@ export function AddScreenFlow({
       break;
   }
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <SetupProgress stage={stage} device={device} />
       {content}
     </div>

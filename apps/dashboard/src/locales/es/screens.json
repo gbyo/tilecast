@@ -1738,7 +1738,7 @@
       "windows": {
         "title": "Configurar Tilecast Player en Windows",
         "description": "Elige el paquete MSIX firmado para tu PC.",
-        "instructions": "Comprueba que WebView2 está instalado y que el editor es de confianza. Abre el MSIX con el Instalador de aplicaciones, selecciona Instalar e inicia Tilecast Player desde Inicio."
+        "instructions": "Comprueba que WebView2 está instalado y que el editor es de confianza. Abre el MSIX con el Instalador de aplicaciones, instálalo e inicia Tilecast Player desde Inicio."
       }
     },
     "edgeNoticeTitle": "Solo para pantallas dedicadas",
@@ -1751,11 +1751,11 @@
     "verifiedCached": "Verificado y disponible en este servidor",
     "downloadRelease": "Descargar",
     "downloadInBrowser": "Para descargar este paquete, abre Studio en un navegador web e inicia sesión en este servidor.",
-    "noCachedRelease": "No hay un paquete estable verificado en caché para este dispositivo. La guía explica dónde obtenerlo.",
+    "noCachedRelease": "No hay un paquete estable verificado en caché para este dispositivo.",
     "installationGuide": "Guía de instalación",
     "installPlayer": "Instalar en el dispositivo",
     "connect": "Conectar a este servidor",
-    "connectDescription": "Abre Tilecast Player. Si no descubre el servidor, introduce la dirección de abajo.",
+    "connectDescription": "Si Tilecast Player no encuentra este servidor, introduce la dirección de abajo.",
     "copyServer": "Copiar dirección del servidor",
     "codeHint": "Continúa cuando aparezca un código de vinculación.",
     "otherLinux": "Linux de escritorio o Legacy (avanzado)",

@@ -69,7 +69,13 @@ export function PairScreenDialog({ guided = false }: { guided?: boolean }) {
         if (!open) close();
       }}
     >
-      <DialogContent className="max-h-[min(90vh,56rem)] overflow-y-auto sm:max-w-3xl">
+      <DialogContent
+        className={
+          guided
+            ? "max-h-[min(90dvh,56rem)] overflow-y-auto sm:max-w-xl"
+            : "max-h-[min(90dvh,56rem)] overflow-y-auto sm:max-w-3xl"
+        }
+      >
         <DialogHeader className="pr-8">
           <DialogTitle>{t(guided ? "setup.title" : "pair.title")}</DialogTitle>
         </DialogHeader>
