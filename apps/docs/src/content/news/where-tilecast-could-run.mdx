@@ -1,63 +1,59 @@
 ---
 title: Bringing Tilecast to more devices
-description: What it would take to support new platforms, and why some are harder than others.
+description: How work on macOS and browser playback could bring Tilecast to smart TVs, tablets, and other signage hardware.
 publishedAt: 2026-12-02
 ---
 
 import {
   Aside,
   Badge,
-  LinkCard,
   CardGrid,
+  LinkCard,
 } from "@astrojs/starlight/components";
 
-Tilecast started with existing computers connected to screens at our school. Using the equipment you already have is still an important part of the project. Some displays have a computer built into them. Others have a streaming device, a Chromebox, or a Mac that could run the Player.
+Tilecast started as a way to reuse the computers we had at school. We'd like to take that a step further. If you already have a smart TV or a tablet, we'd like you to be able to use it for signage without buying another computer.
 
-The platforms differ in more ways than their operating systems. A TV might be able to show a Layout but have no way to start the Player again after a power cut. Another might let us reuse almost all of the Player code but require its own app store for updates.
+Two projects are already underway: a native Player for macOS and a Player that runs in a web browser. The browser is particularly useful to us because many smart TVs don't allow us to install a native application.
 
-Here's where the project stands and what we've found while looking into other platforms.
+| Platform                                             | Player status                                   |
+| ---------------------------------------------------- | ----------------------------------------------- |
+| Linux (x86_64 and ARM64)                             | <Badge text="Released" variant="success" />     |
+| Windows 10 and 11 (x64 and ARM64)                    | <Badge text="Released" variant="success" />     |
+| Android TV, Google TV and compatible Fire OS devices | <Badge text="Released" variant="success" />     |
+| macOS                                                | <Badge text="In development" variant="note" />  |
+| Web browsers                                         | <Badge text="Experimental" variant="caution" /> |
 
 <Aside type="note">
 
-This is a look at possible development work, not a list of supported devices or a release schedule. Use the [hardware guide](../../guides/choose-a-signage-player/) and [Player capability matrix](../../players/capabilities/) if you're choosing equipment for an installation today.
+The platforms discussed below are candidates for future support. If you're choosing equipment today, see the [hardware guide](../../guides/choose-a-signage-player/) and [Player capability matrix](../../players/capabilities/).
 
 </Aside>
 
-## Where we are now
+## macOS and the web
 
-| Platform                                          | Status                                          | Development work                                                                      |
-| ------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Linux, x86_64 and ARM64                           | <Badge text="Released" variant="success" />     | Tilecast Edge, desktop integration, and qualification on more hardware.               |
-| Windows 10 and 11, x64 and ARM64                  | <Badge text="Released" variant="success" />     | Deployment, recovery, and device-specific integration.                                |
-| Android TV, Google TV, compatible Fire OS devices | <Badge text="Released" variant="success" />     | WebView compatibility, kiosk behavior, and testing on more devices.                   |
-| Web browsers                                      | <Badge text="Experimental" variant="caution" /> | Test current Chrome and Edge on actual installations, including storage and recovery. |
-| macOS                                             | <Badge text="In development" variant="note" />  | Finish the WebKit renderer, window lifecycle, capture, and distribution.              |
+The [macOS Player](https://github.com/gbyo/tilecast/issues/1922) shares its host code with Windows. It can already pair with a Server, prepare media and store credentials in the Keychain. We're still working on rendering content in WKWebView. The current target is macOS 14 (Sonoma) or later, largely because of the APIs needed to keep Website content isolated. Capture, signed updates, startup and recovery need work before we can release and qualify builds for Intel and Apple Silicon.
 
-A released Player can still have hardware-dependent features. For example, Edge's initial production qualification covers [Debian 13 with Intel graphics and HDMI output](../edge-for-dedicated-linux-signage/). Other graphics hardware, ARM boards, and display adapters need their own testing.
+[Browser Player](../../players/install-browser/) has a different purpose. You connect a browser to your Tilecast Server without installing a native Player. This could be useful in schools that already manage Chromebooks or Chromeboxes: ChromeOS supports [web apps in kiosk mode](https://support.google.com/chrome/a/answer/9781496). We'll need to test how those installations handle storage, browser updates and restarting after a power cut.
 
-The legacy Electron-based Linux Player remains in maintenance mode. Edge is the recommended Player for dedicated Linux installations.
+The optional [Browser Companion](../../players/browser-companion/) will help us extend the Player where the browser allows it. It won't remove every browser restriction. Chrome's [tab capture API](https://developer.chrome.com/docs/extensions/reference/api/tabCapture), for example, generally requires someone to interact with the extension before it can start capturing.
 
-Tilecast for iPhone and iPad is a Studio app today. It manages installations; it doesn't turn the device into a signage Player.
+## Why the browser matters
 
-## How much of the Player can we reuse?
+We already use web engines on the native Players. WPE WebKit on Edge, WebView2 on Windows and Android WebView all run the shared TypeScript Runtime that draws Layouts, Widgets and media.
 
-We share the code responsible for drawing content across the Players. The TypeScript Player Runtime renders the Layouts, Widgets, media, and transitions that you see on a screen. Edge hosts it in WPE WebKit, Windows in WebView2, and Android in Android WebView.
+The other part of those Players is Player Core, written in Rust. It handles pairing, downloads, scheduling and recovery using SQLite and the operating system's filesystem and networking facilities. The host supplies operating system integrations, such as credential storage and display control.
 
-Those three Players also use a shared set of Rust crates called Player Core. They handle pairing, server communication, local SQLite state, verified media downloads, schedule selection, and recovery. Each operating system supplies the parts specific to that device, such as its credential store, display controls, and update installer.
+Browser Player doesn't use Rust. Its TypeScript host has its own authentication and storage using WebCrypto, IndexedDB and the Origin Private File System (OPFS). Web Locks prevent competing Player instances and a service worker delivers verified media to the Runtime. Tilecast Server selects what the browser should play, rather than the browser running the native scheduling engine.
 
-Browser Player takes a different approach. Its host is written in TypeScript, not Rust or WebAssembly. It uses WebCrypto for device identity, IndexedDB for state, the Origin Private File System (OPFS) for media, Web Locks for exclusive access, and a service worker to serve verified content to the Runtime. It receives the selected content from the Server; unlike the native Players, it cannot choose future schedules while disconnected.
+That means we can bring the shared Runtime to a platform that doesn't accept native binaries without first porting all of Player Core to WebAssembly. WebAssembly alone would still leave us to implement filesystem access, SQLite, networking and the rest of the operating system integration.
 
-The current Browser Player [checks the required web APIs at startup](https://github.com/gbyo/tilecast/blob/main/apps/player-web/src/compatibility.ts) and requires HTTPS. A packaged TV app running from local files cannot assume that it has the same secure origin or service worker support. Media download and storage also need writable file streams, not only an API that reports available disk space.
+A television with a web browser isn't necessarily compatible, though. [Browser Player requires HTTPS and specific web APIs](https://github.com/gbyo/tilecast/blob/main/apps/player-web/src/compatibility.ts). A packaged application running from local files may lack a suitable secure origin, service workers or writable file streams. We'd have to adapt the host while preserving how it verifies downloaded media, stores credentials and isolates content.
 
-That gives us two paths for adding a platform without replacing the presentation engine. A platform that can host native Rust code may be able to use Player Core. On a platform that only accepts web applications, we can look at adapting the Browser Player instead.
+There are also differences in what a screen can do. Browser Player can keep playing its last prepared content without a connection, but can't choose the next scheduled presentation offline. It doesn't yet support Watch Live, synchronized playback, direct display control or isolated Website and YouTube playback. Native Rust plugin contributions need a compatible host or alternatives to the services they use.
 
-A Rust-to-WebAssembly build wouldn't make the native Core work in a TV browser on its own. Its networking, filesystem, SQLite, and recovery code rely on facilities outside the browser sandbox. Even devices that support WebAssembly need a different host for those operations.
+## Samsung and LG TVs
 
-## Which web engines are suitable?
-
-Tilecast's Runtime and Browser Player build for ES2022 JavaScript. Widgets use shadow DOM, custom elements, and [CSS container queries](https://developer.chrome.com/blog/has-with-cq-m105) to adapt to their zones in a Layout. Chromium introduced size-based container queries in version 105.
-
-The table compares the browser engines in Samsung and LG consumer TVs of the same generation. The version numbers come from the manufacturers' [Tizen](https://developer.samsung.com/smarttv/develop/specifications/web-engine-specifications.html) and [webOS](https://webostv.developer.lge.com/develop/specifications/web-api-and-web-engine) specifications.
+The biggest difference between an older smart TV and a current one is often the web engine. Samsung and LG publish the versions used in their [Tizen](https://developer.samsung.com/smarttv/develop/specifications/web-engine-specifications.html) and [webOS](https://webostv.developer.lge.com/develop/specifications/web-api-and-web-engine) consumer TVs:
 
 | Model year | Samsung Tizen           | LG webOS TV                    |
 | ---------- | ----------------------- | ------------------------------ |
@@ -72,131 +68,69 @@ The table compares the browser engines in Samsung and LG consumer TVs of the sam
 | 2025       | 9.0, Chromium 120       | 25, Chromium 120               |
 | 2026       | 10.0, Chromium 130      | 26, Chromium 132               |
 
-Older models would need changes beyond compiling JavaScript for an earlier version. Their web engines lack features some Widgets depend on. They may also lack the storage, cryptography, and service worker APIs that Browser Player uses for offline media, authentication, and content isolation.
+Our Runtime targets ES2022 and many Widgets use [CSS container queries](https://developer.chrome.com/blog/has-with-cq-m105) to rearrange their contents when you resize a zone in Studio. Chromium first supported size-based container queries in version 105. On older engines, compiling JavaScript for an earlier version wouldn't fix the Widget styles, let alone gaps in storage and security APIs.
 
-The 2024 generations would be a reasonable place to start testing, not a minimum supported model year. A TV's embedded engine can have restrictions that a desktop copy of Chromium at the same version does not.
+The 2024 models are a sensible place to begin testing. That's not a compatibility cutoff: a TV's embedded browser may still have restrictions that desktop Chromium doesn't.
 
-## Computers and tablets
+### Tizen
 
-### macOS
+Samsung's [TV application format](https://developer.samsung.com/smarttv/develop/faq/application-testing.html) doesn't allow ordinary native application packages. .NET is another option, but [native shared libraries](https://developer.samsung.com/smarttv/develop/faq/tizen-net-tv.html) require a Seller Office partner group to build or sign. On models that support [WebAssembly](https://developer.samsung.com/smarttv/develop/extension-libraries/webassembly/overview.html), the native Core still can't run unchanged.
 
-Work on the [native macOS Player](https://github.com/gbyo/tilecast/issues/1922) is underway. The host can pair with a Server, prepare verified content, and store its device credential using the Keychain. Windows and macOS share much of their native host code. The macOS host doesn't yet present content.
+A packaged web Player with adapters for the TV's filesystem, media and lifecycle APIs is the more promising route. Getting it to launch after a reboot is a separate problem. Samsung's [installation FAQ](https://developer.samsung.com/smarttv/develop/faq/application-installation.html?device=htv) notes that consumer and hospitality models can't automatically launch USB-installed applications at power-on.
 
-The planned macOS renderer uses WKWebView. The current target is macOS 14 (Sonoma) or later, in part because of the API for separate Website browsing data stores. Signed and notarized builds, unattended login and recovery, display capture, and verified updates still need work. A release needs testing on both Intel and Apple Silicon.
+Samsung Smart Signage displays are of particular interest because they offer [system control and remote power APIs](https://developer.samsung.com/smarttv/develop/api-references/samsung-product-api-references-signage.html?device=signage) that aren't generally available on consumer TVs. Access to some APIs depends on certification and privileges. A commercial Tizen Player could share its renderer with a consumer Player while providing additional device controls.
 
-### ChromeOS
+### webOS
 
-Managed Chromebooks and Chromeboxes could use Browser Player. Google supports [web applications in ChromeOS kiosk mode](https://support.google.com/chrome/a/answer/9781496), where a device can start an assigned application without a normal user session.
+LG supports web applications alongside [Node.js services](https://webostv.developer.lge.com/develop/guides/js-service-basics) that can access the filesystem, handle downloads and perform background work. A service could manage media that Browser Player normally stores through OPFS. It isn't a native daemon, and its available Node.js version varies from 0.12 on webOS 4.x to 16 on webOS 24.
 
-We need to test kiosk provisioning, storage persistence, power-loss recovery, and browser updates. The optional [Browser Companion](../../players/browser-companion/) gives us a way to add browser capabilities, but it doesn't grant unrestricted access to the device. For instance, Chrome's [tab capture API](https://developer.chrome.com/docs/extensions/reference/api/tabCapture) generally requires user interaction to begin a capture.
+We also need a way to distribute the app to users. LG's [developer mode](https://webostv.developer.lge.com/develop/getting-started/developer-mode-app) expires, and disabling it removes the apps installed for testing. That's fine during development, but not for a screen someone expects to run unattended.
 
-### iPadOS and iOS
+As with Samsung, commercial LG displays merit separate investigation. [webOS Signage](https://webossignage.developer.lge.com/) has its own developer program and device APIs for managing displays.
 
-A dedicated Player for an iPad could reuse Rust Player Core and the WebKit-based Runtime. There is a supported [WebKit host API](https://developer.apple.com/documentation/webkit/webkit-for-appkit-and-uikit) on both iOS and iPadOS, unlike tvOS.
+## Dedicated signage hardware and Fire TV
 
-We'd still need to implement the application's lifecycle, credential storage, cache, and capture behavior. The app can't run as an unrestricted background service or install a new native executable downloaded from Tilecast Server. App Store or managed app deployment would handle updates.
+BrightSign devices already have a [Chromium engine and Node.js environment](https://docs.brightsign.biz/develop) for signage. We could use the shared Runtime for rendering and BrightScript or Node.js for startup, media and hardware integration. There's a familiar compatibility issue: [BrightSignOS 8.5 and 9.0 use Chromium 87; 9.1 offers Chromium 120](https://docs.brightsign.biz/releases/chromium-downloads) on suitable hardware and configurations.
 
-A supervised iPad can use [Single App Mode](https://support.apple.com/guide/deployment/dep80a981/web) for unattended use. This would be worth exploring for wall-mounted information displays and kiosks. An iPhone could share the same Player code, although its screen and deployment use cases differ. Neither would replace the existing Studio app.
+Meanwhile, Amazon has introduced Vega OS on newer Fire TV devices. Compatible Fire OS devices can install our Android APK, but [Vega can't run that APK](https://developer.amazon.com/apps-and-games/blogs/2026/10/port-your-tv-app-to-react-native-with-adbt). Amazon's [Chromium-based WebView for React Native](https://developer.amazon.com/docs/vega/2.0/overview-of-webview) gives us a way to reuse the Runtime. Its [native C++ APIs](https://www.developer.amazon.com/docs/vega-native/2.0/vega-overview) may offer another route to the Rust Core, if linking, permissions and packaging allow it. Either way, Vega needs its own Player and testing of offline storage, startup and recovery.
 
-### Other devices
+VIDAA, Titan OS and Vizio are other platforms we'd like to investigate. We don't yet have enough information about their available web APIs, installation options or unattended operation to propose a Player for them.
 
-Edge already builds for 64-bit ARM and x86 computers. That includes architectures used by Raspberry Pi boards, thin clients, and mini PCs. The remaining work is often hardware qualification rather than a new Player: graphics drivers, hardware video decoding, supported outputs, and recovery.
+## Tablets and other computers
 
-Android tablets and interactive displays that run Android also have much of the required application environment. We'd need to test the touch or kiosk workflow and the device's WebView. The current Android app has a minimum API level of 23, but an OS version alone doesn't establish that its WebView can render and isolate content correctly.
+An iPad mounted on a wall or used as a kiosk could run a native Player. Unlike Apple TV, iPadOS supports [WKWebView](https://developer.apple.com/documentation/webkit/webkit-for-appkit-and-uikit), and Rust supports iOS. We could build on the macOS renderer work, with a different lifecycle, storage and capture integration. A supervised device can use [Single App Mode](https://support.apple.com/guide/deployment/dep80a981/web), while App Store or managed deployment would handle native app updates. The existing Tilecast app for iPhone and iPad remains a Studio app.
 
-The Edge builds don't cover 32-bit ARM or x86 machines. Adding those architectures or a non-Linux system such as FreeBSD would require its own build, dependency, graphics, and service integration work.
+Android tablets and interactive displays are also candidates for testing with the Android Player. The current app has a minimum API level of 23, but its WebView, touch controls and kiosk behavior matter as much as the OS version.
 
-## Smart TVs and commercial displays
+Some of the work isn't about adding another operating system at all. Edge already builds for x86_64 and ARM64 Linux, so Raspberry Pi boards, small PCs and thin clients on those architectures are candidates for hardware qualification. The [initial production qualification](../edge-for-dedicated-linux-signage/) covers Debian 13 with Intel graphics and HDMI output. Other graphics drivers, media decoders and display connections need testing. The legacy Electron-based Player is in maintenance mode. Supporting 32-bit ARM or x86, or another desktop system such as FreeBSD, would be a separate port.
 
-### Samsung Tizen
+## Apple TV and Roku
 
-Consumer Samsung TVs support packaged web applications. Samsung's [application testing documentation](https://developer.samsung.com/smarttv/develop/faq/application-testing.html) doesn't allow ordinary native application packages. Its [.NET TV documentation](https://developer.samsung.com/smarttv/develop/faq/tizen-net-tv.html) also restricts building and signing native shared libraries to Seller Office partner groups.
+Apple TV has a different problem from the smart TVs discussed above. Rust has [tvOS compilation targets](https://doc.rust-lang.org/stable/rustc/platform-support/apple-tvos.html), so it may be possible to reuse Player Core. But [tvOS doesn't provide public web views](https://developer.apple.com/design/human-interface-guidelines/web-views). We could implement native image and video playback, but the Runtime and web-based Widgets would not carry over. A richer Player would need a separate renderer or a presentation format that both renderers understand.
 
-Samsung supports [WebAssembly inside web applications](https://developer.samsung.com/smarttv/develop/extension-libraries/webassembly/overview.html) on suitable models. That isn't the same as running our existing native Rust Player.
+tvOS can also [purge large cached files](https://developer.apple.com/videos/play/wwdc2023/10256/?time=110) when it needs space. A Player would have to recover its SQLite state and downloaded media without losing its identity. There is a useful deployment option in Single App Mode for managed Apple TVs, but updates would follow Apple's distribution model. See the [Apple TV support page](../../players/apple-tv/) for more detail.
 
-For consumer TVs, a Tizen web application based on Browser Player is a more likely route. It may need adapters for the TV's filesystem, media APIs, and application lifecycle. We would need to prove that its storage and media delivery can preserve the verification and isolation provided by the existing host.
+[Roku](https://developer.roku.com/develop) uses BrightScript and SceneGraph. Even its [new TypeScript SDK](https://developer.roku.com/dev/docs/rsg-sdk-standing-docs-getting-started-first-app) targets SceneGraph rather than a browser DOM. A basic Roku Player would likely need its own protocol client, credential storage and playback implementation. It would also need a distribution route beyond [developer mode](https://developer.roku.com/dev/docs/developer-setup), which permits only one sideloaded app at a time.
 
-Unattended operation is another obstacle. Samsung's [installation FAQ](https://developer.samsung.com/smarttv/develop/faq/application-installation.html?device=htv) says that consumer and hospitality TVs cannot automatically launch a USB-installed application at power-on. A Player that requires someone to open it every morning is different from a dedicated Edge installation.
+Older Chromecast devices present another opportunity, but not necessarily as permanent screens. A [Cast web receiver](https://developers.google.com/cast/docs/web_receiver/basic) can stop when the sender disconnects or a new session begins. It would make more sense to explore this for temporary presentations. Chromecast with Google TV can use the Android application environment instead.
 
-Samsung Smart Signage is worth investigating separately. The commercial platform provides [additional system, power, and hardware APIs](https://developer.samsung.com/smarttv/develop/api-references/samsung-product-api-references-signage.html?device=signage). Some require specific privileges or certificates. It might allow more device management and better startup behavior than consumer models, even if both use the same presentation code.
+## Where we'd start
 
-### LG webOS
+The immediate work is on macOS and Browser Player. ChromeOS is a natural next place to test the browser host. Commercial Samsung and LG displays, newer consumer TVs and BrightSign devices would help us establish how much of that host can be shared with embedded web engines. We'd also like to investigate Vega and a native iPad Player. Apple TV and Roku require a separate decision about rendering.
 
-LG's consumer TVs also run web applications, but the platform provides a [JavaScript service](https://webostv.developer.lge.com/develop/guides/js-service-basics) that can use Node.js for operations such as filesystem access and background tasks. The service could help a web-based Player prepare content when the embedded browser lacks the required APIs.
+Before we could recommend any of these platforms, we'd need to see a Player recover from a power cut, play downloaded content during a network outage and keep credentials and native controls separate from untrusted content. The existing capability system in Studio can report differences between Players. We don't need to promise features that a device can't provide.
 
-The service environment changes substantially across generations. For example, webOS 4.x runs Node.js 0.12, webOS 6 runs Node.js 8, and webOS 24 runs Node.js 16. It isn't an unrestricted native daemon, and we can't assume that Rust libraries can be installed through it.
-
-LG's [developer mode](https://webostv.developer.lge.com/develop/getting-started/developer-mode-app) expires, and test applications are removed when the mode is disabled. A production installation needs another distribution route.
-
-Commercial LG displays use webOS Signage, with a separate [developer program](https://webossignage.developer.lge.com/) and device APIs. Access to the signage SDK and hardware documentation would help establish what control, provisioning, and offline behavior a Player could offer. Like Samsung, it makes sense to evaluate the commercial and consumer platforms separately.
-
-### BrightSign
-
-BrightSign is designed for unattended signage. Its Players provide a [Chromium renderer and Node.js environment](https://docs.brightsign.biz/develop), as well as APIs for device control. A host could use those facilities to manage playback startup, local files, and device-specific operations, while the shared Runtime draws the content.
-
-BrightSignOS 8.5 and 9.0 use Chromium 87. BrightSignOS 9.1 offers Chromium 120 on suitable hardware and configurations; see [BrightSign's engine versions](https://docs.brightsign.biz/releases/chromium-downloads). We'd need to test supported models with actual video, persistent storage, and the Widget renderer.
-
-### Fire TV and Vega OS
-
-The existing Android Player can run on compatible Fire TVs that use Fire OS and allow APK installation. Some newer Fire TV models use Amazon's Vega OS instead. [Amazon's developer documentation](https://developer.amazon.com/apps-and-games/blogs/2026/10/port-your-tv-app-to-react-native-with-adbt) explains that Fire OS APKs don't run on Vega.
-
-Vega offers a [Chromium-based WebView](https://developer.amazon.com/docs/vega/2.0/overview-of-webview) for React Native applications. It also provides [native C++ development APIs](https://www.developer.amazon.com/docs/vega-native/2.0/vega-overview). Those give us two avenues to investigate: a web-based host inside a Vega application, or a native adapter that connects the existing Core if the dependencies, permissions, and package format allow it.
-
-Either would be a separate Player from the Android build. We don't know yet how offline storage, kiosk operation, capture, or recovery would work on each Vega device.
-
-### Other smart TVs
-
-VIDAA, Titan OS, and Vizio's smart TV platform are also worth investigating. We need to establish what their application programs allow, which web APIs are available, whether a Player can restart without intervention, and how it would be distributed. We'd prefer to reuse an existing host rather than maintain a new Player for each TV brand.
-
-## Platforms that need a different renderer
-
-### Apple TV
-
-Rust has [ARM64 tvOS compilation targets](https://doc.rust-lang.org/stable/rustc/platform-support/apple-tvos.html), so we could investigate porting the native Core. The larger obstacle is that [Apple does not support web views on tvOS](https://developer.apple.com/design/human-interface-guidelines/web-views). JavaScriptCore can run JavaScript, but it doesn't provide the DOM, CSS layout engine, or media elements that the Runtime needs.
-
-A tvOS Player could render images and video using Apple's native media frameworks and use the existing Player protocol. Layouts and Widgets would need a native rendering implementation or a shared presentation format that both renderers understand. Existing web Widgets, Websites, and embedded YouTube content could not be carried over unchanged.
-
-tvOS also [treats large local files as purgeable cache data](https://developer.apple.com/videos/play/wwdc2023/10256/?time=110). That would require adapting SQLite and media storage to preserve device identity and recover when cached content disappears.
-
-An initial Player could support a smaller set of content, with Studio showing which types it can play. Managed Apple TVs support Single App Mode, which is useful for signage, but updates would follow Apple's distribution model. We cover the rendering problem in more detail in the [Apple TV support page](../../players/apple-tv/).
-
-### Roku
-
-[Roku applications](https://developer.roku.com/develop) use SceneGraph and BrightScript. The newer [TypeScript-based SceneGraph SDK](https://developer.roku.com/dev/docs/rsg-sdk-standing-docs-getting-started-first-app) still targets Roku's UI framework rather than a web browser. We couldn't reuse the existing Runtime directly, and there is no established path to run the native Core in a normal Roku application.
-
-An image-and-video Player would likely need a new protocol client, storage and credential handling, and playback implementation. Layouts and Widgets would need a separate renderer. Roku's [developer mode](https://developer.roku.com/dev/docs/developer-setup) permits one sideloaded application at a time, so it isn't a production distribution plan.
-
-### Google Cast
-
-Older Chromecast devices without Google TV can run a hosted [Cast web receiver](https://developers.google.com/cast/docs/web_receiver/basic). A receiver is designed around a session initiated by a sender; it can close when the session ends or a different one starts. That makes it a better target for temporary presentations than unattended signage. Chromecast with Google TV instead has the Android TV application environment.
-
-## How much should a Player be able to do?
-
-There isn't a single set of features that will be possible on every screen. Browser Player already illustrates this difference. It can continue the last prepared content when disconnected, but cannot choose the next scheduled presentation without the Server. It doesn't offer Watch Live, direct display control, synchronized playback, or isolated Website and YouTube playback today.
-
-A future web-based TV Player could gain some of those capabilities through its platform APIs. We'd need to qualify them individually. Native Rust plugin contributions cannot run unchanged in the web host. A platform would need to provide the services they use or report them as unavailable. External Widgets and plugins must keep their isolation from device credentials, native controls, and other content even if a TV lacks the browser facilities we use today.
-
-The same limits apply to commercial devices. Support for a manufacturer's power-control API doesn't mean the device can play every video format or survive an interruption while downloading content.
-
-## What we'd work on first
-
-The macOS Player and Browser Player already exist in development. Finishing and qualifying those gives us a better basis for further work. ChromeOS is a useful next test of the browser host, and iPadOS is a candidate for the native host.
-
-For TVs with embedded computers, we'd investigate commercial Samsung and LG displays, modern consumer Tizen and webOS, and BrightSign. Vega is also worth investigating as Amazon introduces more Fire TV devices that don't run Android. Apple TV and Roku would require a larger decision about how we support a second way to render presentations.
-
-Before adding a Player to the supported platforms, we need to know whether it can restore downloaded content after a restart, handle a dropped connection, keep credentials separate from the presentation, recover from failures, and report what is actually on screen. The shared Runtime conformance tests help us compare output, but these checks also need real devices.
-
-If you have hardware from one of these platforms, or experience developing applications for it, we'd like to hear from you. [Open an issue on GitHub](https://github.com/gbyo/tilecast/issues) with the device model, firmware version, how you would install a Player, and which signage features matter to you.
+We're interested in hearing from people who have access to these devices. If you can help test a platform or have experience developing for one, [open an issue on GitHub](https://github.com/gbyo/tilecast/issues) with the hardware model, firmware version and the features you'd use.
 
 <CardGrid>
   <LinkCard
-    title="Native Player Core"
-    description="How native Players share pairing, content preparation, scheduling, and recovery."
+    title="Player Core"
+    description="The native Player architecture."
     href="https://github.com/gbyo/tilecast/blob/main/docs/player-core.md"
   />
   <LinkCard
     title="Browser Player architecture"
-    description="How the experimental Browser Player authenticates, stores media, and hosts the shared Runtime."
+    description="The web-based host and its security and storage model."
     href="https://github.com/gbyo/tilecast/blob/main/docs/browser-player.md"
   />
 </CardGrid>
