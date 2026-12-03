@@ -74,7 +74,7 @@ case "$*" in
     fi ;;
   'volume ls --filter label=com.docker.compose.project=tilecast --quiet') printf '%s' "\${TEST_PROJECT_VOLUMES:-}" ;;
   'volume ls --quiet') printf '%s' "\${TEST_VOLUMES:-}" ;;
-  'create --name tilecast-install-lock --label org.tilecast.installer-lock=true --network none --tmpfs /data --entrypoint /bin/true ghcr.io/gbyo/tilecast-server:'*)
+  'create --name tilecast-install-lock --label org.tilecast.installer-lock=true --network none --tmpfs /data --entrypoint /bin/true ghcr.io/gbyo/tilecast-server'[:@]*)
     mkdir "$TEST_ROOT/lock" || exit 1
     printf '%064d\\n' 1 ;;
   'rm -v 0000000000000000000000000000000000000000000000000000000000000001') rmdir "$TEST_ROOT/lock" ;;
@@ -164,6 +164,19 @@ test("new noninteractive installation is loopback-only with private configuratio
     readFileSync(f.log, "utf8"),
     /up -d --wait --wait-timeout 180 server postgres/,
   );
+});
+
+test("a verified image digest pins the Compose image and the installer lock", (t) => {
+  const f = fixture(t);
+  assert.notEqual(f.run("--digest", "sha256:123").status, 0);
+  const digest = `sha256:${"a".repeat(64)}`;
+  assert.notEqual(f.run("--digest", digest, "--version", "stable").status, 0);
+  const result = f.run("--digest", digest);
+  assert.equal(result.status, 0, result.stderr);
+  const reference = `ghcr.io/gbyo/tilecast-server@${digest}`;
+  assert.equal(f.config().TILECAST_SERVER_IMAGE, reference);
+  assert.equal(f.config().TILECAST_VERSION, undefined);
+  assert.ok(readFileSync(f.log, "utf8").includes(`--entrypoint /bin/true ${reference}\n`));
 });
 
 test("private LAN address binds only that interface, with a pinned version", (t) => {
