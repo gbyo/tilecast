@@ -5,6 +5,7 @@ import {
   getInstallation,
   getManagedDiagnostics,
   getManagedEmail,
+  getManagedTuning,
   getManagedOffsite,
   getManagedRecoveryPoints,
   getManagedUpdates,
@@ -32,6 +33,7 @@ export const installationKeys = {
   logs: (service: string, tail: number) =>
     ["installation", "logs", service, tail] as const,
   email: ["installation", "email"] as const,
+  tuning: ["installation", "tuning"] as const,
   network: ["installation", "network"] as const,
   interfaces: ["installation", "network", "interfaces"] as const,
   updates: ["installation", "updates"] as const,
@@ -165,6 +167,12 @@ export const installationQueries = {
     queryOptions({
       queryKey: installationKeys.email,
       queryFn: ({ signal }) => getManagedEmail({ signal }),
+      retry: retryable,
+    }),
+  tuning: () =>
+    queryOptions({
+      queryKey: installationKeys.tuning,
+      queryFn: ({ signal }) => getManagedTuning({ signal }),
       retry: retryable,
     }),
   network: () =>

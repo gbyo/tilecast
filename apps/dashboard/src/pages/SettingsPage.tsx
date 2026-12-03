@@ -122,8 +122,16 @@ export function SettingsPage() {
     const keys = new Set(
       currentDefinitions.map((definition) => definition.key),
     );
-    const payload = { ...(baseline ?? {}) };
-    for (const key of keys) payload[key] = draft[key];
+    // PATCH only the edits. Inherited defaults and unchanged overrides may
+    // exceed a deployment limit that was lowered since they were read.
+    const payload = Object.fromEntries(
+      currentDefinitions
+        .filter(
+          ({ key, default: fallback }) =>
+            !same(baseline?.[key] ?? fallback, draft[key] ?? fallback),
+        )
+        .map(({ key }) => [key, draft[key]]),
+    );
     const normalizedPayload = normalizeSettingValues(
       payload,
       organizationDefinitions,

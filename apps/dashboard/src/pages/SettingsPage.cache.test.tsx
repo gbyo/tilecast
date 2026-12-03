@@ -57,14 +57,28 @@ it("publishes a successful organization save to other mounted consumers", async 
   const initial = {
     schemaVersion: 1,
     revision: 1,
-    values: { "organization.name": "Old school" },
-    definitions: [definition],
+    values: {
+      "organization.name": "Old school",
+      "organization.short_name": "OS",
+      "scheduling.prefetch_days": 14,
+    },
+    definitions: [
+      definition,
+      { ...definition, key: "organization.short_name", title: "Short name" },
+      {
+        ...definition,
+        key: "scheduling.prefetch_days",
+        category: "scheduling",
+        type: "integer",
+        default: 14,
+      },
+    ],
     updatedAt: "2026-10-02T12:00:00Z",
   };
   const saved = {
     ...initial,
     revision: 2,
-    values: { "organization.name": "New school" },
+    values: { ...initial.values, "organization.name": "New school" },
   };
   const load = vi.spyOn(api, "settings").mockResolvedValue(initial);
   const save = vi.spyOn(api, "updateSettings").mockResolvedValue(saved);

@@ -108,8 +108,8 @@ type DesiredState struct {
 	// it.
 	Maintenance string `json:"maintenance,omitempty"`
 	// Settings are carried Server tuning settings whose value differs
-	// from the Server default, keyed by variable name. Only an adoption
-	// of a Tilecast Container installation writes them; see
+	// from the Server default, keyed by variable name. Adoption and the
+	// bounded Studio tuning operation write them; see
 	// ServerSettings for the closed list.
 	Settings map[string]string `json:"settings,omitempty"`
 }
