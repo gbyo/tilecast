@@ -11,6 +11,14 @@ A **Cloudflare Tunnel** is a small program that runs next to Tilecast Server. It
 
 Tilecast doesn't require Cloudflare. Any reverse proxy that serves HTTPS and forwards WebSocket connections works too. Tilecast includes an optional Compose profile for Cloudflare Tunnel because it's a practical way to get HTTPS for a server behind a home or office router. The [reverse-proxy Compose example](https://github.com/gbyo/tilecast/blob/main/deploy/examples/compose.reverse-proxy.yml) is the alternative.
 
+:::note[Tilecast Managed]
+Tilecast Managed is in development. On a Managed installation, Studio guides
+this setup under **Settings** > **System** > **Network**: you create the
+tunnel and its route in Cloudflare, paste the tunnel token, and Studio
+checks the route before it keeps the change. The token stays in a protected
+file on the host. See [Network setup on Tilecast Managed](../../administration/system/#network-setup-on-tilecast-managed).
+:::
+
 ## Before you start
 
 - A Cloudflare account.

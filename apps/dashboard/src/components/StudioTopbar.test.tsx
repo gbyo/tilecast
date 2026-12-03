@@ -349,7 +349,7 @@ describe("StudioTopbar", () => {
       name: /Notifications/,
     });
     expect(notifications).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Pair screen" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Add screen" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Create/ })).toBeNull();
     fireEvent.click(notifications);
     expect(screen.getByRole("heading", { name: "Notifications" })).toBeTruthy();
@@ -438,6 +438,32 @@ describe("StudioTopbar", () => {
 });
 
 describe("command search", () => {
+  it.each(["pair", "pair screen", "pair a screen"])(
+    "finds guided Add screen for the old pairing search %s only with access",
+    (query) => {
+      const t = i18n.getFixedT("en", "navigation");
+      const results = (role: "owner" | "viewer") =>
+        buildCommandResults(
+          studioRoutes,
+          [],
+          query,
+          capabilitiesFrom(authStatusFor(role)),
+          [],
+          t,
+        );
+      expect(results("owner")).toContainEqual(
+        expect.objectContaining({
+          id: "action:pair-screen",
+          label: "Add screen",
+          to: "/screens/add",
+        }),
+      );
+      expect(results("viewer").map((result) => result.id)).not.toContain(
+        "action:pair-screen",
+      );
+    },
+  );
+
   it("fuzzy matches screens and route destinations", () => {
     expect(fuzzyScore("scrns", "Screens")).toBeGreaterThan(0);
     expect(fuzzyScore("xyz", "Screens")).toBe(-1);

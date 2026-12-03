@@ -172,9 +172,9 @@ def assert_legacy_restored(context):
     assert legacy_digests() == load("legacy-digests.json"), f"{context}: legacy files changed"
 
 
-def migrate(expect_code, settle=120):
+def migrate(expect_code, settle=120, backend="headless"):
     started = time.monotonic()
-    result = subprocess.run([MIGRATE, "migrate", f"--kiosk={KIOSK}", "--backend=headless",
+    result = subprocess.run([MIGRATE, "migrate", f"--kiosk={KIOSK}", f"--backend={backend}",
                              f"--settle-seconds={settle}"], capture_output=True, text=True, timeout=1800)
     print(result.stdout[-3000:])
     if result.returncode != expect_code:
@@ -414,6 +414,7 @@ def setup_server_and_legacy(public, reuse_server=False):
         "TILECAST_MDNS_ENABLED": "false", "TILECAST_MEDIA_ROOT": os.path.join(WORK, "server-media"),
         "TILECAST_UPDATE_ROOT": os.path.join(WORK, "server-updates"),
         "TILECAST_BACKUP_ROOT": os.path.join(WORK, "server-backups"),
+        "TILECAST_SECRETS_KEY_FILE": os.path.join(WORK, "server-secrets", "kek.json"),
         "TILECAST_FFMPEG_PATH": shutil.which("ffmpeg"), "TILECAST_FFPROBE_PATH": shutil.which("ffprobe"),
         # The server trusts the same throwaway key for Player releases
         # (update_e2e.py uploads Edge releases signed with it).
@@ -518,6 +519,39 @@ def setup_server_and_legacy(public, reuse_server=False):
     save("legacy-digests.json", legacy_digests())
     save("screen.json", {"screenId": screen_id, "playlistId": playlist["id"]})
     print("setup: server, paired legacy player and its user unit are running")
+
+
+def runtime_display_mask():
+    """A mask in /run must not hide an enabled display manager at DRM preflight."""
+    name = "tilecast-test-display-manager.service"
+    path = f"/usr/lib/systemd/system/{name}"
+    alias = f"{DROPINS}/display-manager.service"
+    boot_link = f"{DROPINS}/multi-user.target.wants/{name}"
+    assert not os.path.lexists(alias), "test requires a container without a display manager"
+    with open(path, "x") as handle:
+        handle.write("[Service]\nExecStart=/usr/bin/sleep infinity\n"
+                     "[Install]\nWantedBy=multi-user.target\nAlias=display-manager.service\n")
+    try:
+        run("systemctl", "daemon-reload")
+        run("systemctl", "enable", name)
+        assert os.path.islink(boot_link) and os.path.islink(alias)
+        run("systemctl", "mask", "--runtime", name)
+        assert unit_state(name) == ("masked-runtime", "inactive")
+        alias_state = output("systemctl", "list-unit-files", "--no-legend", "display-manager.service")
+        assert alias_state.split()[:2] == ["display-manager.service", "masked-runtime"], alias_state
+        result, _ = migrate(expect_code=1, backend="drm")
+        assert result["phase"] == "refused", result
+        assert result["reason"] in (f"display_unit_runtime_masked: {name}",
+                                    "display_unit_runtime_masked: display-manager.service"), result["reason"]
+        assert result.get("drmProbe") is None, "must refuse before probing DRM"
+        assert unit_state(name) == ("masked-runtime", "inactive")
+        assert os.path.islink(boot_link), "persistent boot enablement was changed"
+        assert_legacy_restored("runtime display mask")
+    finally:
+        run("systemctl", "unmask", "--runtime", name)
+        run("systemctl", "disable", name)
+        os.remove(path)
+        run("systemctl", "daemon-reload")
 
 
 def import_failure():
@@ -935,7 +969,8 @@ def accepted_reboot():
           "is healthy with a ready session, and presentation evidence is fresher than before the power loss")
 
 
-PHASES = {"preflight": preflight, "setup": setup, "import-failure": import_failure, "crash": crash,
+PHASES = {"preflight": preflight, "setup": setup, "runtime-display-mask": runtime_display_mask,
+          "import-failure": import_failure, "crash": crash,
           "start-settling": start_settling, "after-reboot": after_reboot, "accept": accept,
           "accepted-reboot": accepted_reboot}
 

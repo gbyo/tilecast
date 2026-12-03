@@ -77,6 +77,16 @@ describe("PlayerHealthSummary", () => {
     ).toHaveAttribute("href", "/settings/player/updates");
   });
 
+  it("names the DRM startup failure rather than a generic renderer disconnection", () => {
+    renderSummary({
+      state: "renderer_unavailable",
+      cause: "drm_display_unavailable",
+      rendererState: "drm_display_unavailable",
+    });
+    expect(screen.getByText("Renderer unavailable")).toBeInTheDocument();
+    expect(screen.getAllByText("DRM display unavailable")).toHaveLength(2);
+  });
+
   it("keeps intentional sleep quiet and shows update failures when relevant", () => {
     const { container } = renderSummary({
       state: "sleeping_or_disabled",

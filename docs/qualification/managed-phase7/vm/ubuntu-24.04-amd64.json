@@ -1,0 +1,214 @@
+{
+  "schemaVersion": 1,
+  "kind": "tilecast-managed-qualification",
+  "harness": "scripts/qualification/managed/qualify.py",
+  "commit": "42928bf9d711ea68bed27382792a89f90d5b99ec",
+  "dirty": false,
+  "startedAt": "2026-12-02T15:32:45+00:00",
+  "finishedAt": "2026-12-02T15:32:45+00:00",
+  "platform": {
+    "id": "ubuntu-24.04-amd64",
+    "os": "ubuntu",
+    "version": "24.04",
+    "architecture": "amd64",
+    "kernel": "",
+    "virtualization": ""
+  },
+  "host": {
+    "system": "Darwin",
+    "architecture": "arm64",
+    "lima": "2.2.0"
+  },
+  "artifacts": {
+    "release": {
+      "version": "0.28.0",
+      "verified": false,
+      "reason": "development installation: the package and Server image under test are not part of a published, verified release"
+    },
+    "supervisorPackage": {
+      "name": "<no amd64 package>",
+      "sha256": ""
+    },
+    "serverImage": {
+      "digest": "sha256:14560e441c484829cb0265eeded493ac12982b7d5a8b30b6cae5ae10f70f3c7a",
+      "reference": "ghcr.io/gbyo/tilecast-server@sha256:14560e441c484829cb0265eeded493ac12982b7d5a8b30b6cae5ae10f70f3c7a"
+    },
+    "installer": {
+      "name": "deploy/managed/install.sh",
+      "sha256": "ccf6674bd87c767ab2f7067af3a3e01dccb077d5a6cb33bb92c9a8231e4ea7ab"
+    }
+  },
+  "scenarios": [
+    {
+      "id": "adoption.container-adopted",
+      "status": "blocked",
+      "detail": "no amd64 virtualization on this arm64 host: Lima runs native guests only, and qemu-system-x86_64 is not installed"
+    },
+    {
+      "id": "adoption.detach-and-attach",
+      "status": "blocked",
+      "detail": "no amd64 virtualization on this arm64 host: Lima runs native guests only, and qemu-system-x86_64 is not installed"
+    },
+    {
+      "id": "adoption.disaster-recovery-fresh-host",
+      "status": "blocked",
+      "detail": "no amd64 virtualization on this arm64 host: Lima runs native guests only, and qemu-system-x86_64 is not installed"
+    },
+    {
+      "id": "adoption.ordinary-restore-refuses-other-installation",
+      "status": "blocked",
+      "detail": "no amd64 virtualization on this arm64 host: Lima runs native guests only, and qemu-system-x86_64 is not installed"
+    },
+    {
+      "id": "adoption.player-credentials-kept",
+      "status": "blocked",
+      "detail": "no amd64 virtualization on this arm64 host: Lima runs native guests only, and qemu-system-x86_64 is not installed"
+    },
+    {
+      "id": "install.clean-host-without-docker",
+      "status": "blocked",
+      "detail": "no amd64 virtualization on this arm64 host: Lima runs native guests only, and qemu-system-x86_64 is not installed"
+    },
+    {
+      "id": "install.existing-docker-engine",
+      "status": "blocked",
+      "detail": "no amd64 virtualization on this arm64 host: Lima runs native guests only, and qemu-system-x86_64 is not installed"
+    },
+    {
+      "id": "install.guest-reboot-recovers",
+      "status": "blocked",
+      "detail": "no amd64 virtualization on this arm64 host: Lima runs native guests only, and qemu-system-x86_64 is not installed"
+    },
+    {
+      "id": "install.interrupted-and-rerun",
+      "status": "blocked",
+      "detail": "no amd64 virtualization on this arm64 host: Lima runs native guests only, and qemu-system-x86_64 is not installed"
+    },
+    {
+      "id": "install.no-manual-configuration",
+      "status": "blocked",
+      "detail": "no amd64 virtualization on this arm64 host: Lima runs native guests only, and qemu-system-x86_64 is not installed"
+    },
+    {
+      "id": "install.noninteractive",
+      "status": "blocked",
+      "detail": "no amd64 virtualization on this arm64 host: Lima runs native guests only, and qemu-system-x86_64 is not installed"
+    },
+    {
+      "id": "install.port-conflict-refused",
+      "status": "blocked",
+      "detail": "no amd64 virtualization on this arm64 host: Lima runs native guests only, and qemu-system-x86_64 is not installed"
+    },
+    {
+      "id": "install.release-metadata-unavailable",
+      "status": "blocked",
+      "detail": "no amd64 virtualization on this arm64 host: Lima runs native guests only, and qemu-system-x86_64 is not installed"
+    },
+    {
+      "id": "install.services-socket-and-watchdog",
+      "status": "blocked",
+      "detail": "no amd64 virtualization on this arm64 host: Lima runs native guests only, and qemu-system-x86_64 is not installed"
+    },
+    {
+      "id": "install.setup-code-issued",
+      "status": "blocked",
+      "detail": "no amd64 virtualization on this arm64 host: Lima runs native guests only, and qemu-system-x86_64 is not installed"
+    },
+    {
+      "id": "install.studio-onboarding",
+      "status": "blocked",
+      "detail": "no amd64 virtualization on this arm64 host: Lima runs native guests only, and qemu-system-x86_64 is not installed"
+    },
+    {
+      "id": "install.unrelated-containers-preserved",
+      "status": "blocked",
+      "detail": "no amd64 virtualization on this arm64 host: Lima runs native guests only, and qemu-system-x86_64 is not installed"
+    },
+    {
+      "id": "install.unsupported-host-refused",
+      "status": "blocked",
+      "detail": "no amd64 virtualization on this arm64 host: Lima runs native guests only, and qemu-system-x86_64 is not installed"
+    },
+    {
+      "id": "network.avahi-discovery",
+      "status": "blocked",
+      "detail": "no amd64 virtualization on this arm64 host: Lima runs native guests only, and qemu-system-x86_64 is not installed"
+    },
+    {
+      "id": "network.change-confirmed",
+      "status": "blocked",
+      "detail": "no amd64 virtualization on this arm64 host: Lima runs native guests only, and qemu-system-x86_64 is not installed"
+    },
+    {
+      "id": "network.change-rolled-back",
+      "status": "blocked",
+      "detail": "no amd64 virtualization on this arm64 host: Lima runs native guests only, and qemu-system-x86_64 is not installed"
+    },
+    {
+      "id": "network.cloudflare-tunnel",
+      "status": "blocked",
+      "detail": "no amd64 virtualization on this arm64 host: Lima runs native guests only, and qemu-system-x86_64 is not installed"
+    },
+    {
+      "id": "network.external-proxy",
+      "status": "blocked",
+      "detail": "no amd64 virtualization on this arm64 host: Lima runs native guests only, and qemu-system-x86_64 is not installed"
+    },
+    {
+      "id": "network.guest-reboot",
+      "status": "blocked",
+      "detail": "no amd64 virtualization on this arm64 host: Lima runs native guests only, and qemu-system-x86_64 is not installed"
+    },
+    {
+      "id": "network.internet-outage-local-players",
+      "status": "blocked",
+      "detail": "no amd64 virtualization on this arm64 host: Lima runs native guests only, and qemu-system-x86_64 is not installed"
+    },
+    {
+      "id": "network.local-access",
+      "status": "blocked",
+      "detail": "no amd64 virtualization on this arm64 host: Lima runs native guests only, and qemu-system-x86_64 is not installed"
+    },
+    {
+      "id": "network.managed-https-public-acme",
+      "status": "blocked",
+      "detail": "no amd64 virtualization on this arm64 host: Lima runs native guests only, and qemu-system-x86_64 is not installed"
+    },
+    {
+      "id": "network.mixed-local-players-remote-studio",
+      "status": "blocked",
+      "detail": "no amd64 virtualization on this arm64 host: Lima runs native guests only, and qemu-system-x86_64 is not installed"
+    },
+    {
+      "id": "updates.failed-migration-rolls-back",
+      "status": "blocked",
+      "detail": "no amd64 virtualization on this arm64 host: Lima runs native guests only, and qemu-system-x86_64 is not installed"
+    },
+    {
+      "id": "updates.offline-restore",
+      "status": "blocked",
+      "detail": "no amd64 virtualization on this arm64 host: Lima runs native guests only, and qemu-system-x86_64 is not installed"
+    },
+    {
+      "id": "updates.pre-update-backup",
+      "status": "blocked",
+      "detail": "no amd64 virtualization on this arm64 host: Lima runs native guests only, and qemu-system-x86_64 is not installed"
+    },
+    {
+      "id": "updates.restic-local-repository",
+      "status": "blocked",
+      "detail": "no amd64 virtualization on this arm64 host: Lima runs native guests only, and qemu-system-x86_64 is not installed"
+    },
+    {
+      "id": "updates.server-update-verified",
+      "status": "blocked",
+      "detail": "no amd64 virtualization on this arm64 host: Lima runs native guests only, and qemu-system-x86_64 is not installed"
+    },
+    {
+      "id": "updates.supervisor-package-update",
+      "status": "blocked",
+      "detail": "no amd64 virtualization on this arm64 host: Lima runs native guests only, and qemu-system-x86_64 is not installed"
+    }
+  ],
+  "notes": []
+}

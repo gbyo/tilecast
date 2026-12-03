@@ -74,10 +74,7 @@ export function controlsFor(profile: ConfigProfile): readonly ConfigControl[] {
 }
 
 export type ConfigAuthoringSection =
-  | "data"
-  | "content"
-  | "appearance"
-  | "behavior";
+  "data" | "content" | "appearance" | "behavior";
 
 /** Show a control only when another configuration value matches. */
 export interface ConfigVisibleWhen {
@@ -177,7 +174,9 @@ export function configFieldSchema(
       labelKey: z.string().optional(),
       description: z.string().optional(),
       descriptionKey: z.string().optional(),
-      control: z.enum(controlsFor(profile) as [ConfigControl, ...ConfigControl[]]),
+      control: z.enum(
+        controlsFor(profile) as [ConfigControl, ...ConfigControl[]],
+      ),
       required: z.boolean().optional(),
       default: json.optional(),
       minimum: z.number().optional(),
@@ -217,13 +216,11 @@ export function configFieldSchema(
 
 /** The JSON shape of a whole field list for a profile, with semantic rules. */
 export function configFieldsSchema(profile: ConfigProfile) {
-  return z
-    .array(configFieldSchema(profile))
-    .superRefine((fields, context) => {
-      for (const message of configSchemaProblems(fields, profile)) {
-        context.addIssue({ code: "custom", message });
-      }
-    });
+  return z.array(configFieldSchema(profile)).superRefine((fields, context) => {
+    for (const message of configSchemaProblems(fields, profile)) {
+      context.addIssue({ code: "custom", message });
+    }
+  });
 }
 
 /**
@@ -411,7 +408,9 @@ export function configSchemaProblems(
         typeof field.default === "string" &&
         field.default.trim() === ""
       ) {
-        problems.push(`required field "${field.key}" declares an empty default`);
+        problems.push(
+          `required field "${field.key}" declares an empty default`,
+        );
       }
       if (
         field.control === "string_list" &&
@@ -424,7 +423,9 @@ export function configSchemaProblems(
           problems.push(`repeating group "${field.key}" has invalid bounds`);
         }
         if (!field.itemFields || field.itemFields.length === 0) {
-          problems.push(`repeating group "${field.key}" declares no item fields`);
+          problems.push(
+            `repeating group "${field.key}" declares no item fields`,
+          );
         } else {
           level(field.itemFields, depth + 1);
         }
@@ -449,7 +450,8 @@ export function configSchemaProblems(
     fields.some(
       (field) =>
         field.control === "font" ||
-        (field.control === "repeating_group" && hasFont(field.itemFields ?? [])),
+        (field.control === "repeating_group" &&
+          hasFont(field.itemFields ?? [])),
     );
   for (const field of fields) {
     if (field.control === "font") {
@@ -465,7 +467,9 @@ export function configSchemaProblems(
       field.control === "repeating_group" &&
       hasFont(field.itemFields ?? [])
     ) {
-      problems.push(`repeating group "${field.key}" may not contain a font field`);
+      problems.push(
+        `repeating group "${field.key}" may not contain a font field`,
+      );
     }
   }
   if (fonts > MAX_FONT_FIELDS) {

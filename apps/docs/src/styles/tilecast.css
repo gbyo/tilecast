@@ -483,11 +483,6 @@ site-search dialog {
   background-color: var(--tc-site-subtle);
 }
 
-.starlight-aside {
-  border-radius: 0.5rem;
-  border-inline-start-width: 3px;
-}
-
 .sl-link-card {
   border-color: var(--tc-site-border);
   background: var(--tc-site-surface);
@@ -670,4 +665,10 @@ html:has(.home-hero-cta) .sl-link-card {
   .hero:has(.home-hero-cta) .home-hero-cta {
     flex: 1 1 100%;
   }
+}
+
+/* A long value in a table cell wraps, so a table fits a phone screen and
+   never becomes a scrolling region that the keyboard cannot reach. */
+.sl-markdown-content :is(td, th) code {
+  overflow-wrap: anywhere;
 }

@@ -114,7 +114,11 @@ RUN --mount=type=cache,id=tilecast-go-mod,target=/go/pkg/mod \
     CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X github.com/tilecast/tilecast/apps/server/internal/version.Version=${VERSION_NUMBER} -X github.com/tilecast/tilecast/apps/server/internal/version.Channel=${VERSION_CHANNEL} -X github.com/tilecast/tilecast/apps/server/internal/version.Commit=${VERSION_COMMIT} -X github.com/tilecast/tilecast/apps/server/internal/version.Date=${VERSION_DATE}" -o /out/tilecast-server ./cmd/tilecast-server
 
 FROM alpine:3.24
-RUN apk add --no-cache ca-certificates tzdata ffmpeg && addgroup -S tilecast && adduser -S -G tilecast tilecast
+# The tilecast account keeps uid 100 and gid 101, the values earlier images
+# received by allocation. Existing /data volumes are owned by these IDs, and
+# Tilecast Managed delivers secret files to them. If a base image update
+# claims either ID, this step fails instead of changing ownership silently.
+RUN apk add --no-cache ca-certificates tzdata ffmpeg && addgroup -S -g 101 tilecast && adduser -S -u 100 -G tilecast tilecast
 WORKDIR /app
 COPY --from=server /out/tilecast-server /usr/local/bin/tilecast-server
 RUN mkdir -p /data/media/originals /data/media/variants /data/media/thumbnails /data/media/uploads /data/media/trash /data/updates /data/secrets && chmod 0700 /data/secrets && chown -R tilecast:tilecast /data

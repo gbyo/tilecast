@@ -83,13 +83,23 @@ func (s *Service) KVCompareAndSet(ctx context.Context, pluginID, key string, exp
 	return swapped, err
 }
 
-// KVDelete removes one key and reports whether it existed.
+// KVDelete removes one key and reports whether it existed. It takes the
+// namespace lock too, so a delete and a compare-and-set are always ordered
+// and a comparison that read the old value cannot bring the key back.
 func (s *Service) KVDelete(ctx context.Context, pluginID, key string) (bool, error) {
 	if err := kvstore.CheckKey(key); err != nil {
 		return false, err
 	}
-	tag, err := s.db.Exec(ctx, `DELETE FROM plugin_kv WHERE plugin_id=$1 AND key=$2`, pluginID, key)
-	return tag.RowsAffected() > 0, err
+	deleted := false
+	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		if err := kvstore.Lock(ctx, tx, kvLockName(pluginID)); err != nil {
+			return err
+		}
+		tag, err := tx.Exec(ctx, `DELETE FROM plugin_kv WHERE plugin_id=$1 AND key=$2`, pluginID, key)
+		deleted = tag.RowsAffected() > 0
+		return err
+	})
+	return deleted, err
 }
 
 func (s *Service) kvWrite(ctx context.Context, tx pgx.Tx, pluginID, key string, value []byte) error {

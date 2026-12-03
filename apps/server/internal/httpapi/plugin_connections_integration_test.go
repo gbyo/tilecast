@@ -109,6 +109,15 @@ func TestPluginConnectionsAPI(t *testing.T) {
 		if status, body = call("owner", http.MethodPut, base+"/"+id, true, `{"name":"Gateway","origin":"http://gateway.lan:8080","expectedRevision":1,"consents":{"plainHttp":true}}`); status != http.StatusBadRequest {
 			t.Fatalf("save with consents = %d %v", status, body)
 		}
+		// A missing or null consent is refused, never read as a revocation.
+		for _, partial := range []string{
+			fmt.Sprintf(`{"expectedRevision":%v}`, connection["revision"]),
+			fmt.Sprintf(`{"privateNetwork":true,"plainHttp":null,"plaintextSecret":false,"expectedRevision":%v}`, connection["revision"]),
+		} {
+			if status, body = call("owner", http.MethodPut, base+"/"+id+"/consents", true, partial); status != http.StatusBadRequest {
+				t.Fatalf("partial consents %s = %d %v", partial, status, body)
+			}
+		}
 		consents := fmt.Sprintf(`{"privateNetwork":true,"plainHttp":true,"plaintextSecret":false,"expectedRevision":%v}`, connection["revision"])
 		if status, _ = call("editor", http.MethodPut, base+"/"+id+"/consents", true, consents); status != http.StatusForbidden {
 			t.Fatalf("editor consents = %d", status)

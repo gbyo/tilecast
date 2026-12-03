@@ -3,6 +3,7 @@ package plugins
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"time"
 	"unicode/utf8"
@@ -28,8 +29,10 @@ const (
 	// again when the lease ends.
 	timerLease       = 2 * time.Minute
 	timerCallTimeout = 30 * time.Second
-	timerBatch       = 20
-	timerTick        = 5 * time.Second
+	// timerBatch bounds the rounds of one pass; each round runs at most
+	// one timer of each plugin.
+	timerBatch = 20
+	timerTick  = 5 * time.Second
 	// Retries back off from timerRetryBase, doubling, to at most
 	// timerRetryMax. After timerMaxAttempts deliveries the host drops the
 	// timer and logs it.
@@ -134,24 +137,57 @@ func (s *Service) CancelTimer(ctx context.Context, pluginID, key string) (bool, 
 // handles timers, and reports how many callbacks ran. A removed plugin's
 // timers stay inert until it is installed again. A timer scheduled under
 // another definitionVersion never fires: the host deletes it and logs it.
+//
+// The plugins take turns, one timer each, for at most timerBatch rounds, so
+// one plugin's slow callbacks cannot hold back another's. A timer is claimed
+// only when its callback starts, so its lease always covers the callback.
 func (s *Service) RunDueTimers(ctx context.Context) (int, error) {
 	installed, err := s.installedPluginIDs(ctx)
 	if err != nil {
 		return 0, err
 	}
-	ran := 0
+	type timerTarget struct {
+		hosted  hostedPlugin
+		handler plugin.TimerHandler
+	}
+	var active []timerTarget
+	var failures []error
 	for _, hosted := range s.hosted {
 		handler, ok := hosted.plugin.(plugin.TimerHandler)
 		if !ok || hosted.manifest.APIVersion < 3 || !installed[hosted.manifest.ID] || !declaresService(hosted.manifest, "timers.schedule@1") {
 			continue
 		}
-		count, err := s.runPluginTimers(ctx, hosted, handler)
-		ran += count
-		if err != nil {
-			return ran, err
+		if err := s.dropOtherDefinitionTimers(ctx, hosted); err != nil {
+			if ctx.Err() != nil {
+				return 0, err
+			}
+			failures = append(failures, fmt.Errorf("plugin %s: %w", hosted.manifest.ID, err))
+			continue
 		}
+		active = append(active, timerTarget{hosted: hosted, handler: handler})
 	}
-	return ran, nil
+	ran := 0
+	for round := 0; round < timerBatch && len(active) > 0; round++ {
+		next := make([]timerTarget, 0, len(active))
+		for _, target := range active {
+			delivered, err := s.deliverNextTimer(ctx, target.hosted, target.handler)
+			if delivered {
+				ran++
+			}
+			if err != nil {
+				if ctx.Err() != nil {
+					return ran, err
+				}
+				failures = append(failures, fmt.Errorf("plugin %s: %w", target.hosted.manifest.ID, err))
+				continue
+			}
+			if delivered {
+				next = append(next, target)
+			}
+		}
+		active = next
+	}
+	return ran, errors.Join(failures...)
 }
 
 func (s *Service) installedPluginIDs(ctx context.Context) (map[string]bool, error) {
@@ -170,28 +206,47 @@ func (s *Service) installedPluginIDs(ctx context.Context) (map[string]bool, erro
 	return out, nil
 }
 
-func (s *Service) runPluginTimers(ctx context.Context, hosted hostedPlugin, handler plugin.TimerHandler) (int, error) {
+func (s *Service) dropOtherDefinitionTimers(ctx context.Context, hosted hostedPlugin) error {
 	pluginID, version := hosted.manifest.ID, hosted.manifest.DefinitionVersion
-	now := s.clock.Now()
 	tag, err := s.db.Exec(ctx, `DELETE FROM plugin_timers WHERE plugin_id=$1 AND definition_version<>$2
-		AND (claimed_until IS NULL OR claimed_until<=$3)`, pluginID, version, now)
+		AND (claimed_until IS NULL OR claimed_until<=$3)`, pluginID, version, s.clock.Now())
 	if err != nil {
-		return 0, err
+		return err
 	}
 	if dropped := tag.RowsAffected(); dropped > 0 {
 		s.logger.Info("plugin timers of another definition dropped", "plugin", pluginID, "count", dropped, "definitionVersion", version)
 	}
-	claims, err := timerQueue.Claim(ctx, s.db, now, timerLease, timerBatch,
-		durable.Filter{Where: "plugin_id=$4 AND definition_version=$5", Args: []any{pluginID, version}})
-	if err != nil {
-		return 0, err
-	}
-	for _, claim := range claims {
-		if err := s.deliverTimer(ctx, pluginID, handler, claim); err != nil && ctx.Err() != nil {
-			return 0, err
+	return nil
+}
+
+// deliverNextTimer claims one due timer of a plugin and runs it. It holds
+// a shared lock on the installation row from before the claim until the
+// callback is completed or retried. Removal takes that row for update, so
+// a removal waits for a running callback, and no callback starts after a
+// removal: the claim finds no installation and the timer stays for a
+// reinstall. Every other writer only shares the row, so a callback can use
+// any service.
+func (s *Service) deliverNextTimer(ctx context.Context, hosted hostedPlugin, handler plugin.TimerHandler) (bool, error) {
+	pluginID, version := hosted.manifest.ID, hosted.manifest.DefinitionVersion
+	delivered := false
+	err := pgx.BeginFunc(ctx, s.db, func(guard pgx.Tx) error {
+		if err := lockInstallationRow(ctx, guard, pluginID); err != nil {
+			if errors.Is(err, ErrPluginNotInstalled) {
+				return nil
+			}
+			return err
 		}
-	}
-	return len(claims), nil
+		// The claim commits on its own, before the callback, so the
+		// callback can schedule or cancel the same key.
+		claims, err := timerQueue.Claim(ctx, s.db, s.clock.Now(), timerLease, 1,
+			durable.Filter{Where: "plugin_id=$4 AND definition_version=$5", Args: []any{pluginID, version}})
+		if err != nil || len(claims) == 0 {
+			return err
+		}
+		delivered = true
+		return s.deliverTimer(ctx, pluginID, handler, claims[0])
+	})
+	return delivered, err
 }
 
 func (s *Service) deliverTimer(ctx context.Context, pluginID string, handler plugin.TimerHandler, claim durable.Claim) error {

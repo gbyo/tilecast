@@ -123,7 +123,8 @@ export function SettingsShell({
           />
         </nav>
       </div>
-      <main className="min-w-0">
+      {/* The Studio shell provides the main landmark; this is a section of it. */}
+      <div className="min-w-0" data-slot="settings-content">
         <header className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 border-b border-border pb-[18px] max-[850px]:mt-[18px]">
           <span className="grid size-[38px] place-items-center rounded-md bg-primary/10 row-span-2 text-primary">
             <details.icon size={20} aria-hidden="true" />
@@ -136,7 +137,7 @@ export function SettingsShell({
           </p>
         </header>
         {children}
-      </main>
+      </div>
     </div>
   );
 }
@@ -166,7 +167,10 @@ function SettingsWorkspace({
   }
   const details = sectionDetails[active];
   return (
-    <main className="grid min-w-0 content-start gap-4">
+    <div
+      className="grid min-w-0 content-start gap-4"
+      data-slot="settings-content"
+    >
       <header className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 border-b border-border pb-4 max-sm:grid-cols-[auto_minmax(0,1fr)]">
         <span className="grid size-[38px] place-items-center self-start rounded-md bg-primary/10 text-primary">
           <details.icon size={20} aria-hidden="true" />
@@ -210,7 +214,7 @@ function SettingsWorkspace({
         </Sheet>
       </header>
       {children}
-    </main>
+    </div>
   );
 }
 

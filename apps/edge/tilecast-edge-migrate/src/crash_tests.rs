@@ -37,12 +37,14 @@ fn assert_one_stack(host: &FakeHost, phase: Phase, context: &str) {
             assert!(update_socket.0, "{context}: the update helper's socket is enabled with Edge");
             assert_eq!(legacy, (false, false), "{context}: legacy is disabled but left on disk");
             assert_eq!(display, (false, false), "{context}: Edge owns the display");
+            assert!(host.display_manager_masked(), "{context}: the display manager stays masked");
         }
         Phase::RolledBack | Phase::Refused => {
             assert_eq!(edge, [(false, false), (false, false), (false, false)], "{context}: Edge is off");
             assert_eq!(update_socket, (false, false), "{context}: no Edge unit stays enabled");
             assert_eq!(legacy, (true, true), "{context}: the legacy player runs again");
             assert_eq!(display, (true, true), "{context}: the display session is back");
+            assert!(!host.display_manager_masked(), "{context}: rollback restores the display manager");
         }
         other => panic!("{context}: not terminal: {other:?}"),
     }
@@ -63,6 +65,69 @@ async fn a_healthy_migration_is_accepted_only_after_settlement() {
     assert!(attempt.settlement.is_some() && attempt.self_test.is_some() && attempt.compat.is_some());
     // Accepting ends the rollback window.
     assert!(matches!(migrator(&host, &dir).operator_rollback().await, Err(MigrateError::AlreadyAccepted)));
+}
+
+#[tokio::test]
+async fn a_display_manager_that_cannot_be_masked_prevents_acceptance() {
+    let host = FakeHost::migration().with(|world| world.display_mask_ineffective = true);
+    let dir = tempfile::tempdir().unwrap();
+    let attempt = migrator(&host, &dir).run(&options()).await.unwrap();
+    assert_eq!(attempt.phase, Phase::RolledBack);
+    assert_eq!(attempt.reason.as_deref(), Some("display_manager_not_masked: gdm3.service"));
+    assert_one_stack(&host, Phase::RolledBack, "display manager not masked");
+}
+
+#[tokio::test]
+async fn a_display_manager_that_returns_during_settlement_rolls_back() {
+    let host = FakeHost::migration().with(|world| world.display_returns_during_settlement = true);
+    let dir = tempfile::tempdir().unwrap();
+    let attempt = migrator(&host, &dir).run(&options()).await.unwrap();
+    assert_eq!(attempt.phase, Phase::RolledBack);
+    assert_eq!(attempt.reason.as_deref(), Some("display_unit_still_enabled_or_active: gdm3.service"));
+    assert_one_stack(&host, Phase::RolledBack, "display manager returned");
+}
+
+#[tokio::test]
+async fn accepted_migration_survives_a_recreated_display_manager_boot_link() {
+    let host = FakeHost::migration();
+    let dir = tempfile::tempdir().unwrap();
+    let attempt = migrator(&host, &dir).run(&options()).await.unwrap();
+    assert_eq!(attempt.phase, Phase::Accepted);
+    host.restore_display_manager_boot_link();
+    host.reboot();
+    host.finish_boot();
+    assert_eq!(host.unit_state("gdm3.service"), (true, false));
+    assert_eq!(host.unit_state(EDGE_RENDERER), (true, true));
+}
+
+#[tokio::test]
+async fn rollback_preserves_an_existing_administrator_display_mask() {
+    let host = FakeHost::migration().with(|world| world.edge = Edge::NeverConnects);
+    host.preexisting_display_mask();
+    let dir = tempfile::tempdir().unwrap();
+    let attempt = migrator(&host, &dir).run(&options()).await.unwrap();
+    assert_eq!(attempt.phase, Phase::RolledBack);
+    assert!(host.display_manager_masked());
+    assert_eq!(host.unit_state("gdm3.service"), (false, false));
+}
+
+#[tokio::test]
+async fn a_runtime_masked_display_manager_refuses_cutover_before_changing_units() {
+    let host = FakeHost::migration();
+    host.runtime_display_mask();
+    let dir = tempfile::tempdir().unwrap();
+    let attempt = migrator(&host, &dir).run(&options()).await.unwrap();
+    assert_eq!(attempt.phase, Phase::Refused);
+    assert_eq!(attempt.reason.as_deref(), Some("display_unit_runtime_masked: gdm3.service"));
+    assert!(host.unit(DISPLAY_MANAGER_UNIT).await.unwrap().runtime_masked);
+    assert_eq!(host.unit_state("gdm3.service"), (true, false));
+    assert!(!host.display_manager_masked());
+    assert_eq!(host.world.lock().unwrap().legacy, (true, true));
+    assert_eq!(host.unit_state(EDGE_DAEMON), (false, false));
+    host.reboot();
+    host.finish_boot();
+    assert_eq!(host.unit_state("gdm3.service"), (true, true));
+    assert_eq!(host.unit_state(EDGE_RENDERER), (false, false));
 }
 
 /// Crash points on the rollback path need a settlement that fails.

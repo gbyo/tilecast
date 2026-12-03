@@ -70,6 +70,7 @@ trait Manager {
     fn stop_unit(&self, name: &str, mode: &str) -> zbus::Result<OwnedObjectPath>;
     fn reset_failed_unit(&self, name: &str) -> zbus::Result<()>;
     fn load_unit(&self, name: &str) -> zbus::Result<OwnedObjectPath>;
+    fn list_unit_files_by_patterns(&self, states: &[&str], patterns: &[&str]) -> zbus::Result<Vec<(String, String)>>;
     fn enable_unit_files(
         &self,
         files: &[&str],
@@ -77,6 +78,13 @@ trait Manager {
         force: bool,
     ) -> zbus::Result<(bool, Vec<(String, String, String)>)>;
     fn disable_unit_files(&self, files: &[&str], runtime: bool) -> zbus::Result<Vec<(String, String, String)>>;
+    fn mask_unit_files(
+        &self,
+        files: &[&str],
+        runtime: bool,
+        force: bool,
+    ) -> zbus::Result<Vec<(String, String, String)>>;
+    fn unmask_unit_files(&self, files: &[&str], runtime: bool) -> zbus::Result<Vec<(String, String, String)>>;
     fn add_dependency_unit_files(
         &self,
         files: &[&str],
@@ -657,24 +665,46 @@ fn is_plain_id(value: &str) -> bool {
 #[async_trait]
 impl Host for LinuxHost {
     async fn unit(&self, name: &str) -> Result<UnitState, HostError> {
-        let path = match self.manager().await?.load_unit(name).await {
+        let manager = self.manager().await?;
+        // A runtime mask on the canonical display manager can make its
+        // persistent alias appear not-found to LoadUnit. Inspect installed
+        // unit files independently so preflight cannot mistake that mask for
+        // an absent display manager. Restrict the lookup to fixed display units.
+        let runtime_masked = if matches!(name, DISPLAY_MANAGER_UNIT | CONSOLE_UNIT) {
+            manager
+                .list_unit_files_by_patterns(&[], &[name])
+                .await
+                .map_err(|error| failed(name, error))?
+                .iter()
+                .any(|(_, state)| state == "masked-runtime")
+        } else {
+            false
+        };
+        let path = match manager.load_unit(name).await {
             Ok(path) => path,
             Err(zbus::Error::MethodError(name_error, _, _))
                 if name_error.as_str() == "org.freedesktop.systemd1.NoSuchUnit" =>
             {
-                return Ok(UnitState { id: name.to_owned(), ..UnitState::default() });
+                return Ok(UnitState { id: name.to_owned(), runtime_masked, ..UnitState::default() });
             }
             Err(error) => return Err(failed(name, error)),
         };
         let unit = "org.freedesktop.systemd1.Unit";
         let load: String = self.property(&path, unit, "LoadState").await?;
-        if load != "loaded" {
-            return Ok(UnitState { loaded: false, id: name.to_owned(), enabled: false, active: false });
+        if !matches!(load.as_str(), "loaded" | "masked") {
+            return Ok(UnitState { id: name.to_owned(), runtime_masked, ..UnitState::default() });
         }
         let id: String = self.property(&path, unit, "Id").await?;
         let file_state: String = self.property(&path, unit, "UnitFileState").await?;
         let active: String = self.property(&path, unit, "ActiveState").await?;
-        Ok(UnitState { loaded: true, id, enabled: is_enabled(&file_state), active: is_active(&active) })
+        Ok(UnitState {
+            loaded: load == "loaded",
+            id,
+            enabled: is_enabled(&file_state),
+            masked: file_state == "masked",
+            runtime_masked: runtime_masked || file_state == "masked-runtime",
+            active: is_active(&active),
+        })
     }
 
     async fn enable(&self, units: &[&str]) -> Result<(), HostError> {
@@ -684,6 +714,25 @@ impl Host for LinuxHost {
 
     async fn disable(&self, units: &[&str]) -> Result<(), HostError> {
         self.manager().await?.disable_unit_files(units, false).await.map_err(|e| failed("disable", e))?;
+        self.reload().await
+    }
+
+    async fn mask_display_manager(&self, unit: &str) -> Result<(), HostError> {
+        // Never overwrite a locally installed unit file or another override.
+        self.manager()
+            .await?
+            .mask_unit_files(&[unit], false, false)
+            .await
+            .map_err(|e| failed("mask display manager", e))?;
+        self.reload().await
+    }
+
+    async fn unmask_display_manager(&self, unit: &str) -> Result<(), HostError> {
+        self.manager()
+            .await?
+            .unmask_unit_files(&[unit], false)
+            .await
+            .map_err(|e| failed("unmask display manager", e))?;
         self.reload().await
     }
 
@@ -841,6 +890,8 @@ impl Host for LinuxHost {
             loaded: get("LoadState") == "loaded",
             id: LEGACY_UNIT.to_owned(),
             enabled: is_enabled(get("UnitFileState")),
+            masked: get("UnitFileState") == "masked",
+            runtime_masked: get("UnitFileState") == "masked-runtime",
             active: is_active(get("ActiveState")),
         })
     }

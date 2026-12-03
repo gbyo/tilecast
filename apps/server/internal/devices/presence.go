@@ -81,3 +81,18 @@ func (h *PresenceHub) Disconnect(screenID uuid.UUID) {
 		closeConnection()
 	}
 }
+
+// ConnectedCount counts active authenticated screen connections, not recent
+// heartbeats. The hub holds at most one current connection per screen.
+func (h *PresenceHub) ConnectedCount() int {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	return len(h.connections)
+}
+
+func (s *Service) ConnectedCount() int {
+	if s.presence == nil {
+		return 0
+	}
+	return s.presence.ConnectedCount()
+}
