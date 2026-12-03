@@ -52,8 +52,10 @@ Tilecast reads each room about every five minutes. The first read gets the whole
 ## Privacy and data
 
 - Tilecast stores the Google tokens encrypted on your server. Plugin code and screens never receive them.
+- A meeting that Google Calendar shows as **Free** does not make the room busy. A room with more events than one read can hold keeps its last complete schedule, and the sign says it may be out of date, instead of showing part of the calendar.
+- If you turn off **Show meeting titles** while Google can't be read, Tilecast removes the stored titles at once and the sign shows **Busy**.
 - Meeting titles are personal data. Tilecast keeps them for 7 days after they last change, and they stay in older backups until those backups expire.
-- To follow changes, Room Sign keeps a short copy of each room's upcoming meetings on your server. A room that hides titles keeps no titles. The copy is deleted when you turn the room off, switch it to sample meetings, or delete it, and 7 days after Google could last be read.
+- To follow changes, Room Sign keeps a short copy of each room's upcoming meetings on your server. A room that hides titles keeps no titles. The copy is deleted when you turn the room off, switch it to sample meetings, or delete it, and 7 days after Google could last be read. Removing the plugin keeps the copy, like the rest of the plugin's data, until you install it again; delete your rooms first, then wait for the next sync, if you want it gone.
 - Select **Disconnect** on the connection to stop. Tilecast asks Google to revoke its access and deletes its tokens either way.
 
 See [Data that plugins publish](/operations/plugins/#data-that-plugins-publish) for the feed page, and [Plugin feeds](https://github.com/gbyo/tilecast/blob/main/docs/plugin-feeds.md) for the exact rules.
