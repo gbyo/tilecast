@@ -791,7 +791,17 @@
       "widgetsUsing_other": "Used by {{count}} Widgets",
       "imageIssues_one": "{{count}} image problems",
       "imageIssues_many": "{{count}} image problems",
-      "imageIssues_other": "{{count}} image problems"
+      "imageIssues_other": "{{count}} image problems",
+      "pagination": "Páginas de registros do feed",
+      "pageStatus": "{{from}}–{{to}} de {{total}}",
+      "booleanUnset": "Não definido",
+      "booleanTrue": "Sim",
+      "booleanFalse": "Não",
+      "invalid": {
+        "integer": "Digite um número inteiro.",
+        "number": "Digite um número.",
+        "boolean": "Escolha sim ou não."
+      }
     }
   },
   "secrets": {

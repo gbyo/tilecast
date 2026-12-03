@@ -777,7 +777,17 @@
       },
       "records_other": "{{count}} 条记录",
       "widgetsUsing_other": "Used by {{count}} Widgets",
-      "imageIssues_other": "{{count}} image problems"
+      "imageIssues_other": "{{count}} image problems",
+      "pagination": "源记录分页",
+      "pageStatus": "第 {{from}}–{{to}} 条，共 {{total}} 条",
+      "booleanUnset": "未设置",
+      "booleanTrue": "是",
+      "booleanFalse": "否",
+      "invalid": {
+        "integer": "请输入整数。",
+        "number": "请输入数字。",
+        "boolean": "请选择是或否。"
+      }
     }
   },
   "secrets": {

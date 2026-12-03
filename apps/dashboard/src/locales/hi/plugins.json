@@ -784,7 +784,17 @@
       "widgetsUsing_one": "Used by {{count}} Widgets",
       "widgetsUsing_other": "Used by {{count}} Widgets",
       "imageIssues_one": "{{count}} image problems",
-      "imageIssues_other": "{{count}} image problems"
+      "imageIssues_other": "{{count}} image problems",
+      "pagination": "फ़ीड रिकॉर्ड पेज",
+      "pageStatus": "{{total}} में से {{from}}–{{to}}",
+      "booleanUnset": "सेट नहीं",
+      "booleanTrue": "हाँ",
+      "booleanFalse": "नहीं",
+      "invalid": {
+        "integer": "पूर्ण संख्या दर्ज करें।",
+        "number": "संख्या दर्ज करें।",
+        "boolean": "हाँ या नहीं चुनें।"
+      }
     }
   },
   "secrets": {

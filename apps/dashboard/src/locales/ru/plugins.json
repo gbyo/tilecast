@@ -798,7 +798,17 @@
       "imageIssues_one": "{{count}} проблема с изображением",
       "imageIssues_few": "{{count}} проблемы с изображениями",
       "imageIssues_many": "{{count}} проблем с изображениями",
-      "imageIssues_other": "{{count}} проблемы с изображениями"
+      "imageIssues_other": "{{count}} проблемы с изображениями",
+      "pagination": "Страницы записей фида",
+      "pageStatus": "{{from}}–{{to}} из {{total}}",
+      "booleanUnset": "Не задано",
+      "booleanTrue": "Да",
+      "booleanFalse": "Нет",
+      "invalid": {
+        "integer": "Введите целое число.",
+        "number": "Введите число.",
+        "boolean": "Выберите «да» или «нет»."
+      }
     }
   },
   "secrets": {

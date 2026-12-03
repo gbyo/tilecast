@@ -5063,19 +5063,19 @@ func (e PluginConnectionReviewOauthTokenEndpointAuthMethod) Valid() bool {
 
 // Defines values for PluginFeedFieldOverride.
 const (
-	Local             PluginFeedFieldOverride = "local"
-	LocalUntilChanged PluginFeedFieldOverride = "local_until_changed"
-	Upstream          PluginFeedFieldOverride = "upstream"
+	PluginFeedFieldOverrideLocal             PluginFeedFieldOverride = "local"
+	PluginFeedFieldOverrideLocalUntilChanged PluginFeedFieldOverride = "local_until_changed"
+	PluginFeedFieldOverrideUpstream          PluginFeedFieldOverride = "upstream"
 )
 
 // Valid indicates whether the value is a known member of the PluginFeedFieldOverride enum.
 func (e PluginFeedFieldOverride) Valid() bool {
 	switch e {
-	case Local:
+	case PluginFeedFieldOverrideLocal:
 		return true
-	case LocalUntilChanged:
+	case PluginFeedFieldOverrideLocalUntilChanged:
 		return true
-	case Upstream:
+	case PluginFeedFieldOverrideUpstream:
 		return true
 	default:
 		return false

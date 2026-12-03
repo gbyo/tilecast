@@ -784,7 +784,17 @@
       "widgetsUsing_one": "Used by {{count}} Widgets",
       "widgetsUsing_other": "Used by {{count}} Widgets",
       "imageIssues_one": "{{count}} image problems",
-      "imageIssues_other": "{{count}} image problems"
+      "imageIssues_other": "{{count}} image problems",
+      "pagination": "Pagina’s met feedrecords",
+      "pageStatus": "{{from}}–{{to}} van {{total}}",
+      "booleanUnset": "Niet ingesteld",
+      "booleanTrue": "Ja",
+      "booleanFalse": "Nee",
+      "invalid": {
+        "integer": "Voer een geheel getal in.",
+        "number": "Voer een getal in.",
+        "boolean": "Kies ja of nee."
+      }
     }
   },
   "secrets": {

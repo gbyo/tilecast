@@ -791,7 +791,17 @@
       "widgetsUsing_other": "Used by {{count}} Widgets",
       "imageIssues_one": "{{count}} image problems",
       "imageIssues_many": "{{count}} image problems",
-      "imageIssues_other": "{{count}} image problems"
+      "imageIssues_other": "{{count}} image problems",
+      "pagination": "Pages d’enregistrements du flux",
+      "pageStatus": "{{from}}–{{to}} sur {{total}}",
+      "booleanUnset": "Non défini",
+      "booleanTrue": "Oui",
+      "booleanFalse": "Non",
+      "invalid": {
+        "integer": "Saisissez un nombre entier.",
+        "number": "Saisissez un nombre.",
+        "boolean": "Choisissez oui ou non."
+      }
     }
   },
   "secrets": {

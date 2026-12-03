@@ -791,7 +791,17 @@
       "imageIssues_other": "{{count}} problemas de imagen",
       "records_many": "{{count}} registros",
       "widgetsUsing_many": "Usada por {{count}} widgets",
-      "imageIssues_many": "{{count}} problemas de imagen"
+      "imageIssues_many": "{{count}} problemas de imagen",
+      "pagination": "Páginas de registros del feed",
+      "pageStatus": "{{from}}–{{to}} de {{total}}",
+      "booleanUnset": "Sin definir",
+      "booleanTrue": "Sí",
+      "booleanFalse": "No",
+      "invalid": {
+        "integer": "Introduce un número entero.",
+        "number": "Introduce un número.",
+        "boolean": "Elige sí o no."
+      }
     }
   },
   "secrets": {

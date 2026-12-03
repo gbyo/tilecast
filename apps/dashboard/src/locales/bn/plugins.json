@@ -784,7 +784,17 @@
       "widgetsUsing_one": "Used by {{count}} Widgets",
       "widgetsUsing_other": "Used by {{count}} Widgets",
       "imageIssues_one": "{{count}} image problems",
-      "imageIssues_other": "{{count}} image problems"
+      "imageIssues_other": "{{count}} image problems",
+      "pagination": "ফিড রেকর্ডের পৃষ্ঠা",
+      "pageStatus": "{{total}}-এর মধ্যে {{from}}–{{to}}",
+      "booleanUnset": "সেট করা নেই",
+      "booleanTrue": "হ্যাঁ",
+      "booleanFalse": "না",
+      "invalid": {
+        "integer": "একটি পূর্ণসংখ্যা লিখুন।",
+        "number": "একটি সংখ্যা লিখুন।",
+        "boolean": "হ্যাঁ বা না বেছে নিন।"
+      }
     }
   },
   "secrets": {

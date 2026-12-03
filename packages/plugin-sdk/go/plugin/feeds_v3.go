@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -69,6 +70,15 @@ var FeedProviderIDPattern = regexp.MustCompile(`^[a-z][a-z0-9_]{0,79}\.[a-z][a-z
 // most 80 characters, the stored Data Source provider bound.
 func ValidFeedProviderID(id string) bool {
 	return len(id) <= 80 && FeedProviderIDPattern.MatchString(id)
+}
+
+// FeedProviderPlugin returns the plugin that owns a feed provider identity.
+func FeedProviderPlugin(id string) (string, bool) {
+	if !ValidFeedProviderID(id) {
+		return "", false
+	}
+	pluginID, _, _ := strings.Cut(id, ".")
+	return pluginID, true
 }
 
 // Feed is one feed declaration.
