@@ -4,10 +4,12 @@ package releasesignature
 import (
 	"crypto/ed25519"
 	"crypto/mldsa"
+	"crypto/sha256"
 	"crypto/x509"
 	_ "embed"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"strconv"
 	"strings"
 )
@@ -45,6 +47,17 @@ func (p Policy) Configured() bool { return p.publicKey != nil }
 func (p Policy) LegacyCutoff() int64 { return p.lastLegacy }
 
 func (p Policy) RequiresPostQuantum(code int64) bool { return p.Configured() && code > p.lastLegacy }
+
+// VerificationIdentity identifies the exact trust settings used to verify a
+// release listing, including the independently configured legacy key. The hash
+// changes when either key or the bridge cutoff changes.
+func (p Policy) VerificationIdentity(legacyKey ed25519.PublicKey) string {
+	var publicKey string
+	if p.Configured() {
+		publicKey = base64.StdEncoding.EncodeToString(p.publicKey.Bytes())
+	}
+	return fmt.Sprintf("%x", sha256.Sum256([]byte(fmt.Sprintf("tilecast-player-release-v1:%x:%d:%s", legacyKey, p.lastLegacy, publicKey))))
+}
 
 // BootstrapKey supplies the public policy in the standard PKIX format OpenSSL
 // on Debian 13 accepts, without downloading or executing an unverified binary.

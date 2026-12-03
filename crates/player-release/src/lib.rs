@@ -67,38 +67,6 @@ impl Policy {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn go_signatures_and_the_classical_bridge_follow_the_pinned_policy() {
-        let fixture: serde_json::Value =
-            serde_json::from_str(include_str!("../../../packages/player-contracts/fixtures/release-ml-dsa-65.json"))
-                .unwrap();
-        let text = |key: &str| fixture[key].as_str().unwrap();
-        let bridge_code = fixture["bridgeCode"].as_u64().unwrap();
-        let version_code = fixture["versionCode"].as_u64().unwrap();
-        let policy = Policy::parse(&format!("ML-DSA-65:{bridge_code}:{}", text("publicKey"))).unwrap();
-        let legacy = STANDARD.decode(text("ed25519PublicKey")).unwrap().try_into().unwrap();
-        let message = text("message").as_bytes();
-        let signature = text("signature").as_bytes();
-        assert!(policy.verify(message, signature, version_code, &legacy).is_ok());
-        assert!(
-            policy.verify(text("bridge").as_bytes(), text("bridgeSignature").as_bytes(), bridge_code, &legacy).is_ok()
-        );
-
-        let wrong_key = STANDARD.encode([1; PUBLIC_KEY_BYTES]);
-        let wrong_policy = Policy::parse(&format!("ML-DSA-65:{bridge_code}:{wrong_key}")).unwrap();
-        assert!(wrong_policy.verify(message, signature, version_code, &legacy).is_err());
-        assert!(policy.verify(b"tampered", signature, version_code, &legacy).is_err());
-        assert!(policy.verify(message, signature, bridge_code, &legacy).is_err());
-        for bad in [b"".as_slice(), b"ML-DSA-65:!", b"ML-DSA-44:AAAA", text("wrongAlgorithmSignature").as_bytes()] {
-            assert!(policy.verify(message, bad, version_code, &legacy).is_err());
-        }
-    }
-}
-
 pub fn verify(bytes: &[u8], signature: &[u8], version_code: u64, legacy_key: &[u8; 32]) -> Result<(), SignatureError> {
     static POLICY: LazyLock<Result<Policy, SignatureError>> = LazyLock::new(|| {
         let official = OFFICIAL_POLICY.trim();
@@ -112,4 +80,41 @@ pub fn verify(bytes: &[u8], signature: &[u8], version_code: u64, legacy_key: &[u
         Policy::parse(official)
     });
     POLICY.as_ref().map_err(|error| *error)?.verify(bytes, signature, version_code, legacy_key)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn go_signatures_and_the_classical_bridge_follow_the_pinned_policy() {
+        let fixture: serde_json::Value =
+            serde_json::from_str(include_str!("../../../packages/player-contracts/fixtures/release-ml-dsa-65.json"))
+                .expect("release fixture JSON");
+        let text = |key: &str| fixture[key].as_str().expect("fixture string");
+        let bridge_code = fixture["bridgeCode"].as_u64().expect("bridge version code");
+        let version_code = fixture["versionCode"].as_u64().expect("release version code");
+        let policy = Policy::parse(&format!("ML-DSA-65:{bridge_code}:{}", text("publicKey"))).expect("fixture policy");
+        let legacy = STANDARD
+            .decode(text("ed25519PublicKey"))
+            .expect("legacy public key encoding")
+            .try_into()
+            .expect("legacy public key size");
+        let message = text("message").as_bytes();
+        let signature = text("signature").as_bytes();
+        assert!(policy.verify(message, signature, version_code, &legacy).is_ok());
+        assert!(
+            policy.verify(text("bridge").as_bytes(), text("bridgeSignature").as_bytes(), bridge_code, &legacy).is_ok()
+        );
+
+        let wrong_key = STANDARD.encode([1; PUBLIC_KEY_BYTES]);
+        let wrong_policy =
+            Policy::parse(&format!("ML-DSA-65:{bridge_code}:{wrong_key}")).expect("wrong-key test policy");
+        assert!(wrong_policy.verify(message, signature, version_code, &legacy).is_err());
+        assert!(policy.verify(b"tampered", signature, version_code, &legacy).is_err());
+        assert!(policy.verify(message, signature, bridge_code, &legacy).is_err());
+        for bad in [b"".as_slice(), b"ML-DSA-65:!", b"ML-DSA-44:AAAA", text("wrongAlgorithmSignature").as_bytes()] {
+            assert!(policy.verify(message, bad, version_code, &legacy).is_err());
+        }
+    }
 }

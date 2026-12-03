@@ -240,6 +240,10 @@ that code requires one detached signature with the text form
 envelope bytes. A missing, invalid, or classical signature fails for newer
 versions. Historical release versions keep their original signatures and
 files. Existing updater version checks still apply before installation.
+The Server refreshes the GitHub release listing when its verification keys or
+cutoff change. An Owner can also upload the exact signed Edge or Windows bridge
+after importing a newer release; this does not authorize downgrading a screen.
+Studio recommends the compatible bridge before an ML-DSA-65 update.
 
 For disposable qualification, the existing verifier can write a signature
 with `--manifest FILE --sign-key KEY.pem --ml-dsa-policy POLICY`. The key

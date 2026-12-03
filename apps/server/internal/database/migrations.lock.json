@@ -844,5 +844,11 @@
     "file": "00142_backup_pre_update_kind.sql",
     "owner": "core",
     "sha256": "4468ec4754333176c449ab30d4782574260efed38653b6186d5e8ed6713d0838"
+  },
+  {
+    "version": 143,
+    "file": "00143_update_provider_trust_policy.sql",
+    "owner": "core",
+    "sha256": "4ede7e6e52b707475da15731a97dc99898d628877ece0d3883ec5562b91b0969"
   }
 ]

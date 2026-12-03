@@ -101,3 +101,40 @@ func TestReleaseSignatureFixture(t *testing.T) {
 		t.Fatalf("fixture differs from Go's deterministic signer: %v", err)
 	}
 }
+
+func TestVerificationIdentityTracksBothKeysAndCutoff(t *testing.T) {
+	key1, err := mldsa.GenerateKey(mldsa.MLDSA65())
+	if err != nil {
+		t.Fatal(err)
+	}
+	key2, err := mldsa.GenerateKey(mldsa.MLDSA65())
+	if err != nil {
+		t.Fatal(err)
+	}
+	policy := func(key *mldsa.PrivateKey, code int64) Policy {
+		t.Helper()
+		p, err := ParsePolicy(fmt.Sprintf("ML-DSA-65:%d:%s", code, base64.StdEncoding.EncodeToString(key.PublicKey().Bytes())))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	legacy1, legacy2 := make(ed25519.PublicKey, ed25519.PublicKeySize), make(ed25519.PublicKey, ed25519.PublicKeySize)
+	legacy2[0] = 1
+	p := policy(key1, 2800099)
+	identity := p.VerificationIdentity(legacy1)
+	if identity != policy(key1, 2800099).VerificationIdentity(legacy1) {
+		t.Fatal("same trust policy received different identities")
+	}
+	for _, other := range []string{
+		(Policy{}).VerificationIdentity(legacy1),
+		policy(key1, 2800199).VerificationIdentity(legacy1),
+		policy(key2, 2800099).VerificationIdentity(legacy1),
+		p.VerificationIdentity(legacy2),
+		p.VerificationIdentity(nil),
+	} {
+		if identity == other {
+			t.Fatal("different trust settings reused the same identity")
+		}
+	}
+}

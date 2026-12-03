@@ -353,13 +353,23 @@ func (s *Service) BootstrapReleaseKey() (int64, string, error) {
 	return s.policy.BootstrapKey()
 }
 
-// RequiredNativeBridge returns the minimum updater version code for a
-// post-quantum release. Historical releases do not acquire a new prerequisite.
-func (s *Service) RequiredNativeBridge(code int64) int64 {
-	if s == nil || !s.policy.RequiresPostQuantum(code) {
+// nativeSigningBridge is the one pinned bridge that teaches the native
+// updater to verify ML-DSA-65. Android and legacy Electron use other paths.
+func (s *Service) nativeSigningBridge(family string) int64 {
+	if s == nil || (family != FamilyEdge && family != FamilyWindows) {
 		return 0
 	}
 	return s.policy.LegacyCutoff()
+}
+
+// RequiredNativeBridge returns the minimum updater version code for a
+// post-quantum native release. Historical releases have no new prerequisite.
+func (s *Service) RequiredNativeBridge(family string, code int64) int64 {
+	bridge := s.nativeSigningBridge(family)
+	if code > bridge {
+		return bridge
+	}
+	return 0
 }
 
 func (s *Service) RequiresPostQuantum(code int64) bool { return s.policy.RequiresPostQuantum(code) }
@@ -619,7 +629,10 @@ func (s *Service) ImportUpload(ctx context.Context, artifactPath, artifactName s
 		_ = os.Remove(part)
 		return ImportedRelease{}, err
 	}
-	if manifest.VersionCode <= latestVersion {
+	// A fleet may need the classical bridge after a newer signed release was
+	// imported. The exact verified bridge is the only historical upload
+	// exception; the existing per-version conflict and rollout checks remain.
+	if manifest.VersionCode <= latestVersion && manifest.VersionCode != s.nativeSigningBridge(family) {
 		_ = os.Remove(part)
 		return ImportedRelease{}, errors.New("player release version code must be newer than every imported release")
 	}
@@ -642,10 +655,11 @@ const rejectedPrefix = "Rejected release asset: "
 func (s *Service) Check(ctx context.Context) error {
 	var etag string
 	var previousFailed bool
+	trustPolicy := s.policy.VerificationIdentity(s.key)
 	// A rejection is not a failed check: the release list was read, and a
-	// rejected asset stays rejected until the release list changes. Only a
-	// transport or provider failure makes the next check ignore the stored ETag.
-	_ = s.db.QueryRow(ctx, `SELECT COALESCE(etag,''),safe_error IS NOT NULL AND safe_error NOT LIKE $1 FROM update_provider_state WHERE provider='github'`, rejectedPrefix+"%").Scan(&etag, &previousFailed)
+	// rejected asset stays rejected until the release list or trust policy
+	// changes. A previous provider failure also invalidates the ETag.
+	_ = s.db.QueryRow(ctx, `SELECT CASE WHEN trust_policy=$2 THEN COALESCE(etag,'') ELSE '' END,safe_error IS NOT NULL AND safe_error NOT LIKE $1 FROM update_provider_state WHERE provider='github'`, rejectedPrefix+"%", trustPolicy).Scan(&etag, &previousFailed)
 	if previousFailed {
 		etag = ""
 	}
@@ -672,7 +686,7 @@ func (s *Service) Check(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("encode GitHub release response: %w", err)
 	}
-	if _, err = s.db.Exec(ctx, `INSERT INTO update_provider_state(provider,etag,last_checked_at,rate_limit_reset_at,response,safe_error,updated_at)VALUES('github',$1,now(),$2,$3::jsonb,NULL,now()) ON CONFLICT(provider) DO UPDATE SET etag=$1,last_checked_at=now(),rate_limit_reset_at=$2,response=$3::jsonb,safe_error=NULL,updated_at=now()`, result.ETag, result.RateReset, string(encoded)); err != nil {
+	if _, err = s.db.Exec(ctx, `INSERT INTO update_provider_state(provider,etag,last_checked_at,rate_limit_reset_at,response,safe_error,trust_policy,updated_at)VALUES('github',$1,now(),$2,$3::jsonb,NULL,$4,now()) ON CONFLICT(provider) DO UPDATE SET etag=$1,last_checked_at=now(),rate_limit_reset_at=$2,response=$3::jsonb,safe_error=NULL,trust_policy=$4,updated_at=now()`, result.ETag, result.RateReset, string(encoded), trustPolicy); err != nil {
 		return fmt.Errorf("store GitHub release response: %w", err)
 	}
 	var imported int
@@ -694,7 +708,7 @@ func (s *Service) Check(ctx context.Context) error {
 	// A rejected asset is never dropped silently: the first reason is kept
 	// for the dashboard even when other families imported. A rejection keeps
 	// the stored ETag, so an unchanged release list is not downloaded and
-	// verified again. An incomplete download is recorded as a plain error,
+	// verified again unless the trust policy changes. An incomplete download is recorded as a plain error,
 	// which makes the next check read the releases again.
 	recorded := safeError(problems[0])
 	if !transient {

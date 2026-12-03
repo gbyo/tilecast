@@ -103,7 +103,7 @@ func (p ReleaseProblem) Unwrap() error { return p.Err }
 
 // transientError marks a failure that a later check can resolve without any
 // change to the release: a download that did not complete. Every other problem
-// is a rejection of what the release holds, and rechecking cannot change it.
+// is a rejection of what the release holds under the current trust policy.
 type transientError struct{ error }
 
 func (e transientError) Unwrap() error { return e.error }

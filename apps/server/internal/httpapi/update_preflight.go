@@ -73,9 +73,7 @@ func resolveUpdateSelection(ctx context.Context, tx pgx.Tx, input updateSelectio
 	if err != nil {
 		return release, nil, err
 	}
-	if release.family == updates.FamilyEdge || release.family == updates.FamilyWindows {
-		release.minimumBridgeCode = service.RequiredNativeBridge(release.versionCode)
-	}
+	release.minimumBridgeCode = service.RequiredNativeBridge(release.family, release.versionCode)
 	rows, err := tx.Query(ctx, `SELECT DISTINCT s.id,s.name,ps.player_version_code,ps.android_sdk,COALESCE(ps.install_permission_status,'unknown'),COALESCE(s.last_heartbeat_at>now()-interval '15 minutes',false),COALESCE(ps.player_architecture,''),`+screenFamilySQL+`,
 		CASE WHEN $3 THEN EXISTS (
 			SELECT 1 FROM screen_update_states st
