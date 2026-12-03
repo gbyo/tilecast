@@ -48,7 +48,7 @@ const (
 // LinkOperations are the operations of the Server socket, in protocol 1.
 var LinkOperations = []string{
 	"status", "diagnostics", "jobs", "resources", "logs",
-	"repair", "restart", "email-settings",
+	"repair", "restart", "email-settings", "tuning-settings",
 	"network", "network-interfaces", "network-plan", "network-change", "network-confirm", "network-cancel",
 	"updates", "update-check", "update-plan", "update-install", "update-policy", "update-recover", "supervisor-update",
 	"backup-offsite", "backup-offsite-configure", "backup-offsite-host-key", "backup-offsite-copy",
@@ -59,10 +59,11 @@ var LinkOperations = []string{
 
 // cooldowns separate two requests of one kind.
 var cooldowns = map[string]time.Duration{
-	"repair":         30 * time.Second,
-	"restart":        60 * time.Second,
-	"email-settings": 10 * time.Second,
-	"network-change": 30 * time.Second,
+	"repair":          30 * time.Second,
+	"restart":         60 * time.Second,
+	"email-settings":  10 * time.Second,
+	"tuning-settings": 10 * time.Second,
+	"network-change":  30 * time.Second,
 	// A plan resolves DNS and reads host listeners, but changes nothing.
 	"network-plan":   2 * time.Second,
 	"network-cancel": 5 * time.Second,
@@ -89,7 +90,7 @@ var cooldowns = map[string]time.Duration{
 // hourly lists the operations that share the hourly limit: the ones that
 // can interrupt the installation.
 var hourly = map[string]bool{
-	"repair": true, "restart": true, "email-settings": true, "network-change": true,
+	"repair": true, "restart": true, "email-settings": true, "tuning-settings": true, "network-change": true,
 	"update-install": true, "update-recover": true, "supervisor-update": true, "backup-offsite-configure": true,
 	"backup-offsite-stage": true, "recovery-restore": true,
 }
@@ -137,6 +138,8 @@ func (s *LinkServer) Handler() http.Handler {
 	mux.HandleFunc("POST /v1/restart", s.versioned(s.restart))
 	mux.HandleFunc("GET /v1/settings/email", s.versioned(s.getEmail))
 	mux.HandleFunc("PUT /v1/settings/email", s.versioned(s.putEmail))
+	mux.HandleFunc("GET /v1/settings/tuning", s.versioned(s.getTuning))
+	mux.HandleFunc("PUT /v1/settings/tuning", s.versioned(s.putTuning))
 	mux.HandleFunc("GET /v1/network", s.versioned(s.getNetwork))
 	mux.HandleFunc("GET /v1/network/interfaces", s.versioned(s.networkInterfaces))
 	mux.HandleFunc("POST /v1/network/plan", s.versioned(s.planNetwork))
@@ -252,7 +255,7 @@ func (s *LinkServer) handshake(w http.ResponseWriter, r *http.Request) {
 		Protocol:          state.ProtocolVersion,
 		SupervisorVersion: supervisor.Version,
 		Operations:        LinkOperations,
-		ManagedSettings:   deployment.ServerManagedVariables(),
+		ManagedSettings:   deployment.ServerOwnedVariables(),
 		EditableSettings:  deployment.ServerEditableVariables(),
 	}
 	if installation, err := s.supervisor.Installation(); err == nil {
