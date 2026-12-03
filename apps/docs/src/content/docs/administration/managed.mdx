@@ -119,6 +119,8 @@ Run the Tilecast Managed installer on the host of a Tilecast Container installat
 
 The adoption takes a backup first, keeps your users, Players, content, history, and settings, and never removes the Container volumes. Paired Players keep working. Until the move finishes, a failure returns the Container installation to how it was.
 
+If you use a custom Player release signing policy, Tilecast carries the public policy over when you adopt or return to Tilecast Container.
+
 Check the move with `sudo tilecast-admin adopt status`. To return to Tilecast Container later, run `sudo tilecast-admin detach plan` and then `sudo tilecast-admin detach apply`.
 
 ## Troubleshoot

@@ -241,8 +241,10 @@ envelope bytes. A missing, invalid, or classical signature fails for newer
 versions. Historical release versions keep their original signatures and
 files. Existing updater version checks still apply before installation.
 The Server refreshes the GitHub release listing when its verification keys or
-cutoff change. An Owner can also upload the exact signed Edge or Windows bridge
-after importing a newer release; this does not authorize downgrading a screen.
+cutoff change. An interrupted or incomplete import does not mark the listing
+as verified under the new policy. An Owner can also upload the exact signed Edge
+or Windows bridge after importing a newer release; this does not authorize
+downgrading a screen.
 Studio recommends the compatible bridge before an ML-DSA-65 update.
 
 For disposable qualification, the existing verifier can write a signature

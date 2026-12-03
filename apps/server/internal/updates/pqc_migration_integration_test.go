@@ -1,8 +1,10 @@
 package updates
 
 import (
+	"context"
 	"crypto/mldsa"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -72,6 +74,27 @@ func TestSignaturePolicyChangeRefreshesGitHubListing(t *testing.T) {
 		t.Fatalf("unchanged policy retried rejected assets: %v", err)
 	}
 
+	// Cancel after fetching the unchanged listing, before its newly trusted
+	// manifest can be imported. The prior policy's ETag must not become
+	// reusable under the new policy, even if no error write can complete.
+	interruptedCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	interrupted := newUpdatesService(t, pool, f, cancelDownloadProvider{Provider: provider, cancel: cancel})
+	interrupted.policy = policy
+	if err := interrupted.Check(interruptedCtx); !errors.Is(err, context.Canceled) {
+		t.Fatalf("interrupted check: %v", err)
+	}
+	var priorRejection *string
+	if err := pool.QueryRow(ctx, `SELECT etag,trust_policy,safe_error FROM update_provider_state WHERE provider='github'`).Scan(&etag, &identity, &priorRejection); err != nil {
+		t.Fatal(err)
+	}
+	if etag != `"fixture"` || identity != original.policy.VerificationIdentity(f.public) || priorRejection == nil || *priorRejection != rejection {
+		t.Fatal("interrupted refresh replaced the prior verification result")
+	}
+	if stored := storedReleases(t, pool); len(stored) != 0 {
+		t.Fatalf("interrupted check imported releases: %+v", stored)
+	}
+
 	restarted := newUpdatesService(t, pool, f, provider)
 	restarted.policy = policy
 	if err := restarted.Check(ctx); err != nil {
@@ -91,6 +114,16 @@ func TestSignaturePolicyChangeRefreshesGitHubListing(t *testing.T) {
 	if err := restarted.Check(ctx); err != nil || provider.downloads != downloaded {
 		t.Fatalf("unchanged active policy re-fetched assets: %v", err)
 	}
+}
+
+type cancelDownloadProvider struct {
+	Provider
+	cancel context.CancelFunc
+}
+
+func (p cancelDownloadProvider) Download(ctx context.Context, _ string, _ int64) ([]byte, error) {
+	p.cancel()
+	return nil, ctx.Err()
 }
 
 func TestDirectUploadAllowsOnlyExactNativeSigningBridge(t *testing.T) {

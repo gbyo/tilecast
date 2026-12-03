@@ -669,9 +669,13 @@ func (s *Service) Check(ctx context.Context) error {
 		return err
 	}
 	if result.NotModified {
+		if etag == "" {
+			return errors.New("GitHub returned an unchanged listing without a saved ETag")
+		}
 		// An unchanged release list leaves a recorded rejection in place.
-		_, _ = s.db.Exec(ctx, `UPDATE update_provider_state SET last_checked_at=now(),safe_error=CASE WHEN safe_error LIKE $1 THEN safe_error ELSE NULL END,updated_at=now() WHERE provider='github'`, rejectedPrefix+"%")
-		return nil
+		// Do not clear an error from a concurrent check.
+		_, err := s.db.Exec(ctx, `UPDATE update_provider_state SET last_checked_at=now(),updated_at=now() WHERE provider='github' AND etag=$1 AND trust_policy=$2`, etag, trustPolicy)
+		return err
 	}
 	// The stored document is the releases that carry player assets, not the
 	// whole repository history: Server images and WPE prebuilds are releases
@@ -686,13 +690,13 @@ func (s *Service) Check(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("encode GitHub release response: %w", err)
 	}
-	if _, err = s.db.Exec(ctx, `INSERT INTO update_provider_state(provider,etag,last_checked_at,rate_limit_reset_at,response,safe_error,trust_policy,updated_at)VALUES('github',$1,now(),$2,$3::jsonb,NULL,$4,now()) ON CONFLICT(provider) DO UPDATE SET etag=$1,last_checked_at=now(),rate_limit_reset_at=$2,response=$3::jsonb,safe_error=NULL,trust_policy=$4,updated_at=now()`, result.ETag, result.RateReset, string(encoded), trustPolicy); err != nil {
-		return fmt.Errorf("store GitHub release response: %w", err)
-	}
 	var imported int
 	var problems []error
 	transient := false
 	for _, release := range playerReleases {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		count, releaseProblems := s.importRelease(ctx, release)
 		imported += count
 		for _, problem := range releaseProblems {
@@ -702,20 +706,27 @@ func (s *Service) Check(ctx context.Context) error {
 			problems = append(problems, fmt.Errorf("%s: %w", release.Tag, problem))
 		}
 	}
-	if len(problems) == 0 {
-		return nil
+	if err := ctx.Err(); err != nil {
+		return err
 	}
-	// A rejected asset is never dropped silently: the first reason is kept
-	// for the dashboard even when other families imported. A rejection keeps
-	// the stored ETag, so an unchanged release list is not downloaded and
-	// verified again unless the trust policy changes. An incomplete download is recorded as a plain error,
-	// which makes the next check read the releases again.
-	recorded := safeError(problems[0])
-	if !transient {
-		recorded = safeError(fmt.Errorf("%s%w", rejectedPrefix, problems[0]))
+	// Publish the ETag and verification identity together with the final
+	// outcome, only after imports finish. An interrupted check cannot mark
+	// an unprocessed listing as verified, even if its context is canceled.
+	// Permanent rejections keep the ETag; transient failures force a retry.
+	var recorded *string
+	if len(problems) > 0 {
+		message := safeError(problems[0])
+		if transient {
+			trustPolicy = ""
+		} else {
+			message = safeError(fmt.Errorf("%s%w", rejectedPrefix, problems[0]))
+		}
+		recorded = &message
 	}
-	_, _ = s.db.Exec(ctx, `UPDATE update_provider_state SET safe_error=$1,updated_at=now() WHERE provider='github'`, recorded)
-	if imported == 0 {
+	if _, err = s.db.Exec(ctx, `INSERT INTO update_provider_state(provider,etag,last_checked_at,rate_limit_reset_at,response,safe_error,trust_policy,updated_at)VALUES('github',$1,now(),$2,$3::jsonb,$4,NULLIF($5,''),now()) ON CONFLICT(provider) DO UPDATE SET etag=$1,last_checked_at=now(),rate_limit_reset_at=$2,response=$3::jsonb,safe_error=$4,trust_policy=NULLIF($5,''),updated_at=now()`, result.ETag, result.RateReset, string(encoded), recorded, trustPolicy); err != nil {
+		return fmt.Errorf("store GitHub release response: %w", err)
+	}
+	if len(problems) > 0 && imported == 0 {
 		return problems[0]
 	}
 	return nil

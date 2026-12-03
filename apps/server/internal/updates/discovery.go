@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/tilecast/tilecast/apps/server/internal/releasesignature"
 )
 
@@ -102,8 +103,8 @@ func (p ReleaseProblem) Error() string {
 func (p ReleaseProblem) Unwrap() error { return p.Err }
 
 // transientError marks a failure that a later check can resolve without any
-// change to the release: a download that did not complete. Every other problem
-// is a rejection of what the release holds under the current trust policy.
+// change to the release: a download or import that did not complete. Every
+// other problem is a rejection under the current trust policy.
 type transientError struct{ error }
 
 func (e transientError) Unwrap() error { return e.error }
@@ -227,17 +228,19 @@ func (s *Service) importRelease(ctx context.Context, release ProviderRelease) (i
 	if len(specs) == 0 {
 		return 0, nil
 	}
-	if present, err := s.storedSpecs(ctx, release.ID); err == nil {
-		missing := false
-		for _, spec := range specs {
-			if !present[specKey(spec)] {
-				missing = true
-				break
-			}
+	present, err := s.storedSpecs(ctx, release.ID)
+	if err != nil {
+		return 0, []error{transientError{err}}
+	}
+	missing := false
+	for _, spec := range specs {
+		if !present[specKey(spec)] {
+			missing = true
+			break
 		}
-		if !missing {
-			return len(specs), nil
-		}
+	}
+	if !missing {
+		return len(specs), nil
 	}
 	candidates, discovered := DiscoverReleaseWithPolicy(ctx, s.provider, s.key, release, s.policy)
 	var problems []error
@@ -252,6 +255,12 @@ func (s *Service) importRelease(ctx context.Context, release ProviderRelease) (i
 			continue
 		}
 		if problem.Err = s.storeCandidate(ctx, release, candidate); problem.Err != nil {
+			// A republished version conflicts with an immutable release.
+			// Other database failures must not cache a rejection.
+			var dbError *pgconn.PgError
+			if !errors.As(problem.Err, &dbError) || dbError.Code != "23505" {
+				problem.Err = transientError{problem.Err}
+			}
 			problems = append(problems, problem)
 			continue
 		}
