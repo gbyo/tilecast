@@ -36,6 +36,10 @@ CREATE TABLE plugin_feed_records (
     -- The last change of the upstream values: personal-data retention
     -- counts from it.
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    -- Personal fields that retention removed from upstream, each with a
+    -- salted fingerprint of the removed value. A later publication of the
+    -- same value does not bring it back; a different value does.
+    purged JSONB NOT NULL DEFAULT '{}' CHECK (jsonb_typeof(purged) = 'object'),
     PRIMARY KEY (dataset_id, record_id)
 );
 
