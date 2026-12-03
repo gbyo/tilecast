@@ -3,6 +3,7 @@ package mosaic
 import (
 	"context"
 	"crypto/ed25519"
+	"crypto/mldsa"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -68,8 +69,17 @@ func (f *fakeCollector) serve(w http.ResponseWriter, r *http.Request) {
 	key, err := base64.RawURLEncoding.DecodeString(r.Header.Get(HeaderKey))
 	signature, sigErr := base64.RawURLEncoding.DecodeString(r.Header.Get(HeaderSignature))
 	timestamp, tsErr := strconv.ParseInt(r.Header.Get(HeaderTimestamp), 10, 64)
-	if err != nil || sigErr != nil || tsErr != nil || len(key) != ed25519.PublicKeySize ||
-		!ed25519.Verify(key, signingMessage(r.Method, r.URL.Path, timestamp, body), signature) {
+	valid := false
+	if err == nil && sigErr == nil && tsErr == nil {
+		if r.URL.Path == rotatePath && len(key) == ed25519.PublicKeySize {
+			valid = ed25519.Verify(key, signingMessage(r.Method, r.URL.Path, timestamp, body), signature)
+		} else if r.Header.Get(HeaderAlgorithm) == pqAlgorithm {
+			public, err := mldsa.NewPublicKey(mldsa.MLDSA65(), key)
+			message := signingMessageWithPrefix("mosaic-v2\n"+r.Header.Get(HeaderInstallation), r.Method, r.URL.Path, timestamp, body)
+			valid = err == nil && mldsa.Verify(public, message, signature, nil) == nil
+		}
+	}
+	if !valid {
 		f.t.Errorf("collector received a request with an invalid signature")
 		w.WriteHeader(http.StatusUnauthorized)
 		return
