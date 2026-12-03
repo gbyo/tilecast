@@ -169,8 +169,12 @@ func TestNetworkingOnDockerHost(t *testing.T) {
 			t.Fatalf("remote identity = %v", identity)
 		}
 		view, err := h.supervisor.Network(ctx)
-		if err != nil || view.Certificate == nil || view.Certificate.State != "valid" || view.StudioOrigin != remoteOrigin {
+		if err != nil || view.Certificate == nil || view.StudioOrigin != remoteOrigin {
 			t.Fatalf("view = %+v %v", view, err)
+		}
+		// Caddy's local test CA can issue a certificate inside the expiry warning window.
+		if state := view.Certificate.State; state != "valid" && state != "expiring" {
+			t.Fatalf("certificate = %+v", view.Certificate)
 		}
 		if len(view.PlayerOrigins) != 2 || view.PlayerOrigins[0].URL != localOrigin || view.PlayerOrigins[1].URL != remoteOrigin {
 			t.Fatalf("player origins = %+v", view.PlayerOrigins)
@@ -185,8 +189,22 @@ func TestNetworkingOnDockerHost(t *testing.T) {
 				}
 			}
 		}
+		endpoint := net.JoinHostPort(address, fmt.Sprint(httpsPort))
+		dialer := &net.Dialer{Timeout: 5 * time.Second}
+		classical, err := tls.DialWithDialer(dialer, "tcp", endpoint, &tls.Config{
+			ServerName: hostname, RootCAs: roots.pool(), MinVersion: tls.VersionTLS13,
+			CurvePreferences: []tls.CurveID{tls.X25519},
+		})
+		if err != nil {
+			t.Fatalf("classical TLS client: %v", err)
+		}
+		state := classical.ConnectionState()
+		classical.Close()
+		if state.CurveID != tls.X25519 {
+			t.Fatalf("classical TLS negotiated %s", state.CurveID)
+		}
 		// An unknown host name gets no certificate.
-		conn, err := tls.DialWithDialer(&net.Dialer{Timeout: 5 * time.Second}, "tcp", net.JoinHostPort(address, fmt.Sprint(httpsPort)), &tls.Config{ServerName: "attacker.example.net", RootCAs: roots.pool()})
+		conn, err := tls.DialWithDialer(dialer, "tcp", endpoint, &tls.Config{ServerName: "attacker.example.net", RootCAs: roots.pool()})
 		if err == nil {
 			conn.Close()
 			t.Fatal("the proxy completed TLS for an unknown host name")
