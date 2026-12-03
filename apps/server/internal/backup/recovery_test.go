@@ -34,6 +34,35 @@ func TestClearOrphanedTempKeepsFilesAnotherProcessIsWriting(t *testing.T) {
 	}
 }
 
+func TestClearOrphanedPartialArchivesLeavesOtherFiles(t *testing.T) {
+	dir := t.TempDir()
+	now := time.Now()
+	old := "tilecast-backup-20261201T000000Z.tar.partial"
+	recent := "tilecast-backup-20261202T000000Z.tar.partial"
+	complete := "tilecast-backup-20261201T000000Z.tar"
+	other := "other.partial"
+	for _, name := range []string{old, recent, complete, other} {
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, []byte("archive"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if name != recent {
+			if err := os.Chtimes(path, now.Add(-2*backupLease), now.Add(-2*backupLease)); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	clearOrphanedPartialArchives(dir, now)
+	if _, err := os.Stat(filepath.Join(dir, old)); !os.IsNotExist(err) {
+		t.Fatalf("orphaned archive kept: %v", err)
+	}
+	for _, name := range []string{recent, complete, other} {
+		if _, err := os.Stat(filepath.Join(dir, name)); err != nil {
+			t.Fatalf("%s was removed: %v", name, err)
+		}
+	}
+}
+
 func TestFailExpiredRunningJobsLeavesLiveJobsRunning(t *testing.T) {
 	databaseURL := os.Getenv("TEST_DATABASE_URL")
 	if databaseURL == "" {

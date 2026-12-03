@@ -1,0 +1,52 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: tilecast_server_1
+      APP_PORT: 8080
+      # Players reach the Server API with device credentials and cannot
+      # send an umbrelOS session. Tilecast Studio has its own sign-in.
+      PROXY_AUTH_ADD: "false"
+
+  server:
+    image: ghcr.io/gbyo/tilecast-server:1.5.0@sha256:d25035d557c0d438d4eb42b43aa8cdc83b822211e7dcefe98102580a835314ca
+    user: "1000:1000"
+    restart: on-failure
+    environment:
+      TILECAST_ENV: production
+      TILECAST_HTTP_ADDR: 127.0.0.1:8080
+      TILECAST_DATABASE_URL: postgres://tilecast:${APP_TILECAST_DB_PASSWORD}@tilecast_postgres_1:5432/tilecast?sslmode=disable
+      TILECAST_PUBLIC_URL: http://${DEVICE_DOMAIN_NAME}:${APP_PROXY_PORT}
+      TILECAST_COOKIE_SECURE: "false"
+      TILECAST_MDNS_ENABLED: "false"
+      TILECAST_MEDIA_ROOT: /data/media
+      TILECAST_UPDATE_ROOT: /data/updates
+      TILECAST_FFMPEG_PATH: /usr/bin/ffmpeg
+      TILECAST_FFPROBE_PATH: /usr/bin/ffprobe
+    volumes:
+      - ${APP_DATA_DIR}/data/tilecast:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/readyz"]
+      interval: 15s
+      timeout: 4s
+      retries: 5
+      start_period: 10s
+
+  postgres:
+    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    restart: on-failure
+    environment:
+      POSTGRES_DB: tilecast
+      POSTGRES_USER: tilecast
+      POSTGRES_PASSWORD: ${APP_TILECAST_DB_PASSWORD}
+    volumes:
+      - ${APP_DATA_DIR}/data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tilecast -d tilecast"]
+      interval: 5s
+      timeout: 5s
+      retries: 10

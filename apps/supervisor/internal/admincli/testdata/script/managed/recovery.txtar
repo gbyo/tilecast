@@ -1,0 +1,19 @@
+# An archive file is sent by content; its path stays on this side.
+exec tilecast-admin recovery import tilecast-backup-20261130T120000Z.tar --socket $SOCKET
+stdout 'succeeded'
+
+! exec tilecast-admin recovery restore --socket $SOCKET
+stderr 'name --archive'
+! exec tilecast-admin recovery restore --archive tilecast-backup-20261130T120000Z.tar --socket $SOCKET
+stderr 'pass --yes'
+
+exec tilecast-admin recovery restore --archive tilecast-backup-20261130T120000Z.tar --key-file old.env --yes --socket $SOCKET
+stdout 'succeeded'
+exec tilecast-admin recovery status --socket $SOCKET
+stdout 'installation-restore  committed'
+
+-- tilecast-backup-20261130T120000Z.tar --
+archive schema=100
+-- old.env --
+POSTGRES_PASSWORD=not-read
+TILECAST_PRESENTATION_NETWORK_KEY=1111111111111111111111111111111111111111111111111111111111111111

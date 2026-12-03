@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { PlayerHealth, ReliabilityStatus } from "../../api/types";
 import { Badge } from "../../components/ui/badge";
+import { rendererStartupFailure } from "../../components/livePreviewState";
 import { screenActivityLink } from "../../pages/activityLinks";
 
 const FAILURE_STATES = new Set([
@@ -46,11 +47,14 @@ function RendererDetail({ health }: { health: PlayerHealth }) {
     i18n.language || "en",
   );
   if (!health.rendererState && !lastProgress) return null;
-  const renderer = health.rendererState
-    ? t(`playerHealth.rendererStates.${health.rendererState}`, {
-        defaultValue: health.rendererState.replaceAll("_", " "),
-      })
-    : null;
+  const startupFailure = rendererStartupFailure(health.rendererState);
+  const renderer = startupFailure
+    ? t(`playerHealth.causes.${startupFailure}`)
+    : health.rendererState
+      ? t(`playerHealth.rendererStates.${health.rendererState}`, {
+          defaultValue: health.rendererState.replaceAll("_", " "),
+        })
+      : null;
   const progress = lastProgress
     ? t("playerHealth.lastProgress", { at: lastProgress })
     : null;
@@ -95,11 +99,15 @@ function FailureDetail({ reliability }: { reliability?: ReliabilityStatus }) {
           count: reliability.rendererRestartCount,
         })
       : null;
+  const startupFailure = rendererStartupFailure(
+    reliability.lastRendererFailure,
+  );
+  const reason = startupFailure
+    ? t(`playerHealth.causes.${startupFailure}`)
+    : reliability.lastRendererFailure.replaceAll("_", " ");
   return (
     <HealthDetail title={t("playerHealth.lastFailure")}>
-      {[reliability.lastRendererFailure.replaceAll("_", " "), restarts]
-        .filter(Boolean)
-        .join(" · ")}
+      {[reason, restarts].filter(Boolean).join(" · ")}
     </HealthDetail>
   );
 }

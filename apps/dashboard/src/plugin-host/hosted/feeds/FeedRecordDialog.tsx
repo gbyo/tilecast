@@ -15,11 +15,16 @@ import {
 import {
   Field,
   FieldDescription,
+  FieldError,
   FieldLabel,
   FieldLegend,
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
 import { apiErrorMessage, useFormatLocale } from "@/i18n";
 import { useStudioSession } from "../../session";
 import {
@@ -41,6 +46,12 @@ const removalKey = {
   upstream_changed: "hosted.feeds.removed.upstream_changed",
   feed_version_changed: "hosted.feeds.removed.feed_version_changed",
   retention: "hosted.feeds.removed.retention",
+} as const;
+
+const invalidKey = {
+  integer: "hosted.feeds.invalid.integer",
+  number: "hosted.feeds.invalid.number",
+  boolean: "hosted.feeds.invalid.boolean",
 } as const;
 
 const imageFailureKey = {
@@ -84,6 +95,17 @@ export function FeedRecordDialog({
       ]),
     ),
   );
+  const [invalid, setInvalid] = useState<
+    Record<string, keyof typeof invalidKey>
+  >({});
+  const setDraft = (key: string, text: string) => {
+    setDrafts({ ...drafts, [key]: text });
+    if (invalid[key]) {
+      const rest = { ...invalid };
+      delete rest[key];
+      setInvalid(rest);
+    }
+  };
   const save = useMutation({
     mutationFn: ({ field, value }: { field: string; value: unknown }) =>
       feedsClient(pluginId).override(
@@ -117,6 +139,10 @@ export function FeedRecordDialog({
         )}
         {fields.map((field) => {
           const id = `override-${field.key}`;
+          const problem = invalid[field.key];
+          const describedBy = problem
+            ? `${id}-description ${id}-error`
+            : `${id}-description`;
           const removal = record.removedOverrides[field.key];
           const failure = record.imageFailures[field.key];
           const reason =
@@ -184,35 +210,72 @@ export function FeedRecordDialog({
                       : t("hosted.feeds.localUntilChangedHint")}
                   </FieldDescription>
                   <div className="flex flex-wrap gap-2">
-                    <Input
-                      id={id}
-                      className="min-w-0 flex-1"
-                      value={drafts[field.key] ?? ""}
-                      maxLength={field.maxLength}
-                      disabled={readOnly}
-                      aria-describedby={`${id}-description`}
-                      onChange={(event) =>
-                        setDrafts({
-                          ...drafts,
-                          [field.key]: event.target.value,
-                        })
-                      }
-                    />
+                    {field.control === "boolean" ? (
+                      <NativeSelect
+                        id={id}
+                        className="min-w-0 flex-1"
+                        value={drafts[field.key] ?? ""}
+                        disabled={readOnly}
+                        aria-describedby={describedBy}
+                        aria-invalid={problem ? true : undefined}
+                        onChange={(event) =>
+                          setDraft(field.key, event.target.value)
+                        }
+                      >
+                        <NativeSelectOption value="">
+                          {t("hosted.feeds.booleanUnset")}
+                        </NativeSelectOption>
+                        <NativeSelectOption value="true">
+                          {t("hosted.feeds.booleanTrue")}
+                        </NativeSelectOption>
+                        <NativeSelectOption value="false">
+                          {t("hosted.feeds.booleanFalse")}
+                        </NativeSelectOption>
+                      </NativeSelect>
+                    ) : (
+                      <Input
+                        id={id}
+                        className="min-w-0 flex-1"
+                        value={drafts[field.key] ?? ""}
+                        maxLength={field.maxLength}
+                        inputMode={
+                          field.control === "integer"
+                            ? "numeric"
+                            : field.control === "number"
+                              ? "decimal"
+                              : undefined
+                        }
+                        disabled={readOnly}
+                        aria-describedby={describedBy}
+                        aria-invalid={problem ? true : undefined}
+                        onChange={(event) =>
+                          setDraft(field.key, event.target.value)
+                        }
+                      />
+                    )}
                     {session.canManage && (
                       <>
                         <Button
                           type="button"
                           variant="outline"
                           disabled={readOnly}
-                          onClick={() =>
+                          onClick={() => {
+                            const draft = overrideValue(
+                              field,
+                              drafts[field.key] ?? "",
+                            );
+                            if (!draft.ok) {
+                              setInvalid({
+                                ...invalid,
+                                [field.key]: draft.problem,
+                              });
+                              return;
+                            }
                             save.mutate({
                               field: field.key,
-                              value: overrideValue(
-                                field,
-                                drafts[field.key] ?? "",
-                              ),
-                            })
-                          }
+                              value: draft.value,
+                            });
+                          }}
                         >
                           {t("hosted.feeds.saveOverride")}
                         </Button>
@@ -222,7 +285,7 @@ export function FeedRecordDialog({
                             variant="ghost"
                             disabled={readOnly}
                             onClick={() => {
-                              setDrafts({ ...drafts, [field.key]: "" });
+                              setDraft(field.key, "");
                               save.mutate({ field: field.key, value: null });
                             }}
                           >
@@ -232,6 +295,11 @@ export function FeedRecordDialog({
                       </>
                     )}
                   </div>
+                  {problem && (
+                    <FieldError id={`${id}-error`}>
+                      {t(invalidKey[problem])}
+                    </FieldError>
+                  )}
                 </Field>
               )}
             </FieldSet>

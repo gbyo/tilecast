@@ -60,6 +60,42 @@ func TestDerivePlayerHealth(t *testing.T) {
 			state: playerHealthRendererDown, cause: "renderer_disconnected",
 		},
 		{
+			name: "online renderer cannot open DRM even during recovery",
+			input: playerHealthInput{
+				Status: devices.StatusOnline, LastContactAt: contact,
+				PlaybackState: "starting", RecoveryLevel: &two,
+				TelemetryObservedAt: telemetryAt, TelemetryRendererState: "drm_display_unavailable",
+			},
+			state: playerHealthRendererDown, cause: "drm_display_unavailable",
+		},
+		{
+			name: "startup failure before IPC is not generic idle",
+			input: playerHealthInput{
+				Status: devices.StatusOnline, LastContactAt: contact,
+				PlaybackState: "idle", TelemetryObservedAt: telemetryAt,
+				TelemetryRendererState: "renderer_startup_failed",
+			},
+			state: playerHealthRendererDown, cause: "renderer_startup_failed",
+		},
+		{
+			name: "newer meaningful playback clears the startup fault",
+			input: playerHealthInput{
+				Status: devices.StatusOnline, LastContactAt: contact,
+				PlaybackState: "playing", LastHealthyPlaybackAt: contact,
+				TelemetryObservedAt: telemetryAt, TelemetryRendererState: "drm_display_unavailable",
+			},
+			state: playerHealthHealthy,
+		},
+		{
+			name: "expired startup telemetry is not a current fault",
+			input: playerHealthInput{
+				Status: devices.StatusOnline, LastContactAt: contact,
+				PlaybackState: "idle", TelemetryObservedAt: healthTime(now, time.Hour),
+				TelemetryRendererState: "drm_display_unavailable",
+			},
+			state: playerHealthHealthy,
+		},
+		{
 			name: "renderer failure without fresh progress is unavailable, not healthy",
 			input: playerHealthInput{
 				Status: devices.StatusRecent, LastContactAt: contact,

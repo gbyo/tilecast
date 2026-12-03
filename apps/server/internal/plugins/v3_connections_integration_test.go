@@ -4,9 +4,11 @@ import (
 	"errors"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/tilecast/tilecast/apps/server/internal/auth"
 	"github.com/tilecast/tilecast/apps/server/internal/pluginsecrets"
 	"github.com/tilecast/tilecast/packages/plugin-sdk/go/plugin"
 	"github.com/tilecast/tilecast/packages/plugin-sdk/go/plugintest/sampleconnections"
@@ -284,6 +286,80 @@ func TestConnectionRecordLimit(t *testing.T) {
 		}
 		if _, err := e.service.CreateConnection(e.ctx, sampleconnections.ID, e.userID, ConnectionWrite{Definition: "api", Name: str("one more")}); apiCode(err) != "plugin_connection_limit" {
 			t.Fatalf("over the limit: %v", err)
+		}
+	})
+}
+
+// Creates that race for the last free record keep the cap.
+func TestConcurrentConnectionCreatesKeepTheLimit(t *testing.T) {
+	withConnections(t, func(e connectionEnvironment) {
+		for i := 0; i < MaxConnectionRecords-1; i++ {
+			if _, err := e.pool.Exec(e.ctx, `INSERT INTO plugin_connections(id,organization_id,plugin_id,definition_id,name) VALUES($1,$2,$3,'api','x')`, uuid.New(), e.orgID, sampleconnections.ID); err != nil {
+				t.Fatal(err)
+			}
+		}
+		const racers = 8
+		var wg sync.WaitGroup
+		start := make(chan struct{})
+		for i := 0; i < racers; i++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				<-start
+				_, _ = e.service.CreateConnection(e.ctx, sampleconnections.ID, e.userID, ConnectionWrite{Definition: "api", Name: str("racer")})
+			}()
+		}
+		close(start)
+		wg.Wait()
+		var count int
+		if err := e.pool.QueryRow(e.ctx, `SELECT count(*) FROM plugin_connections WHERE plugin_id=$1`, sampleconnections.ID).Scan(&count); err != nil {
+			t.Fatal(err)
+		}
+		if count != MaxConnectionRecords {
+			t.Fatalf("%d records after racing creates, want %d", count, MaxConnectionRecords)
+		}
+	})
+}
+
+// A connection read names only the screen settings the operator's screen
+// scope reaches, as the settings pages do.
+func TestConnectionReferencesFollowScreenScope(t *testing.T) {
+	withConnections(t, func(e connectionEnvironment) {
+		exec := func(query string, args ...any) {
+			t.Helper()
+			if _, err := e.pool.Exec(e.ctx, query, args...); err != nil {
+				t.Fatal(err)
+			}
+		}
+		connection := e.create(t, "api", "Calendar", nil)
+		mine, theirs := e.screenID, uuid.New()
+		exec(`INSERT INTO screens(id,organization_id,player_installation_id,name,platform,device_manufacturer,device_model,android_version,
+			player_version,screen_width,screen_height,density,locale,timezone)
+			VALUES($1,$2,$3,'Theirs','linux','Test','Display','Linux','1',1920,1080,1,'en-US','UTC')`, theirs, e.orgID, uuid.NewString())
+		for _, screen := range []uuid.UUID{mine, theirs} {
+			settings := uuid.New()
+			exec(`INSERT INTO plugin_settings(id,organization_id,plugin_id,scope,screen_id) VALUES($1,$2,$3,'screen',$4)`, settings, e.orgID, sampleconnections.ID, screen)
+			exec(`INSERT INTO plugin_connection_references(connection_id,plugin_id,owner_type,owner_id,settings_id,field_key,label)
+				VALUES($1,$2,'settings',$3,$3,'calendar',$4)`, connection.ID, sampleconnections.ID, settings, "Screen "+screen.String())
+		}
+		operator, group := uuid.New(), uuid.New()
+		exec(`INSERT INTO users(id,name,username,password_hash,role,active) VALUES($1,'Scoped','scoped','unused','administrator',TRUE)`, operator)
+		exec(`INSERT INTO user_screen_access(user_id,mode) VALUES($1,'restricted')`, operator)
+		exec(`INSERT INTO screen_groups(id,organization_id,name,created_by) VALUES($1,$2,'Mine',$3)`, group, e.orgID, e.userID)
+		exec(`INSERT INTO screen_group_memberships(screen_group_id,screen_id,added_by) VALUES($1,$2,$3)`, group, mine, e.userID)
+		exec(`INSERT INTO user_screen_scopes(user_id,scope_type,scope_id) VALUES($1,'group',$2)`, operator, group)
+		capabilities, _ := auth.BuiltinCapabilities("administrator")
+		scoped := plugin.WithPrincipal(e.ctx, plugin.Principal{UserID: operator, Role: "administrator", Capabilities: capabilities.Strings()})
+		document, err := e.service.GetConnection(scoped, sampleconnections.ID, connection.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(document.References) != 1 || document.References[0].Label != "Screen "+mine.String() {
+			t.Fatalf("scoped references = %+v", document.References)
+		}
+		everything, err := e.service.GetConnection(e.ctx, sampleconnections.ID, connection.ID)
+		if err != nil || len(everything.References) != 2 {
+			t.Fatalf("unscoped references = %+v %v", everything.References, err)
 		}
 	})
 }

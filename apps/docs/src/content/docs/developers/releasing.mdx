@@ -63,6 +63,10 @@ If a run stops, dispatch the same version again.
 
 If a draft looks wrong, delete the draft on GitHub and dispatch again.
 
+A resumed Server build needs a valid attestation for the existing image
+digest. If verification fails, investigate the unpublished tag and its
+provenance. Choose a new version if you can't verify the tag.
+
 ## Server image tags
 
 The Server image gets its version tag first. The moving tags change only after the release is published, and only to the digest the release records:

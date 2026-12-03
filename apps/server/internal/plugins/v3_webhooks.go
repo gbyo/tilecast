@@ -75,9 +75,10 @@ const (
 	RefusalStandardDeliveryMissing = webhookauth.CodeDeliveryIDMissing
 )
 
-// WebhookRequest is one inbound request as the HTTP handler passes it. The
-// handler passes the connection's own remote address and never a proxy
-// header.
+// WebhookRequest is one inbound request as the HTTP handler passes it.
+// RemoteAddr is the client address the handler counted the request under: the
+// connection's own address, or the address a configured trusted proxy
+// reports. The host reads no proxy header itself.
 type WebhookRequest struct {
 	PluginID      string
 	WebhookID     string
@@ -127,14 +128,27 @@ type webhookMetadata struct {
 	Headers    map[string]string `json:"headers,omitempty"`
 }
 
+// HasWebhookEndpoint reports whether the compiled host declares this endpoint.
+// It does not do database work or disclose installation state.
+func (s *Service) HasWebhookEndpoint(pluginID, webhookID string) bool {
+	_, _, ok := s.webhookEndpointDeclaration(pluginID, webhookID)
+	return ok
+}
+
+func (s *Service) webhookEndpointDeclaration(pluginID, webhookID string) (hostedPlugin, plugin.WebhookDeclaration, bool) {
+	hosted, ok := s.hostedPlugin(pluginID)
+	if !ok || hosted.manifest.APIVersion < 3 {
+		return hostedPlugin{}, plugin.WebhookDeclaration{}, false
+	}
+	declaration, ok := hosted.manifest.WebhookByID(webhookID)
+	_, handles := hosted.plugin.(plugin.WebhookHandler)
+	return hosted, declaration, ok && handles
+}
+
 // ReceiveWebhook handles one inbound request.
 func (s *Service) ReceiveWebhook(ctx context.Context, request WebhookRequest) WebhookResponse {
-	hosted, ok := s.hostedPlugin(request.PluginID)
-	if !ok || hosted.manifest.APIVersion < 3 {
-		return webhookNotFound
-	}
-	declaration, ok := hosted.manifest.WebhookByID(request.WebhookID)
-	if _, handles := hosted.plugin.(plugin.WebhookHandler); !ok || !handles {
+	hosted, declaration, ok := s.webhookEndpointDeclaration(request.PluginID, request.WebhookID)
+	if !ok {
 		return webhookNotFound
 	}
 	if request.Method != http.MethodPost {
@@ -142,14 +156,15 @@ func (s *Service) ReceiveWebhook(ctx context.Context, request WebhookRequest) We
 		response.Allow = http.MethodPost
 		return response
 	}
-	installed, err := s.pluginInstalled(ctx, request.PluginID)
+	var installedAt time.Time
+	err := s.db.QueryRow(ctx, `SELECT installed_at FROM plugin_installations WHERE plugin_id=$1`, request.PluginID).Scan(&installedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return webhookNotFound
+	}
 	if err != nil {
 		return webhookUnavailable("The webhook is temporarily unavailable.")
 	}
-	if !installed {
-		return webhookNotFound
-	}
-	receiver := webhookReceiver{service: s, hosted: hosted, declaration: declaration, request: request}
+	receiver := webhookReceiver{service: s, hosted: hosted, declaration: declaration, request: request, installedAt: installedAt}
 	return receiver.receive(ctx)
 }
 
@@ -158,6 +173,7 @@ type webhookReceiver struct {
 	hosted      hostedPlugin
 	declaration plugin.WebhookDeclaration
 	request     WebhookRequest
+	installedAt time.Time
 }
 
 func (r webhookReceiver) receive(ctx context.Context) WebhookResponse {
@@ -208,7 +224,7 @@ func (r webhookReceiver) receive(ctx context.Context) WebhookResponse {
 			}
 		}
 	case plugin.WebhookAuthFetchBack:
-		if !r.service.fetchBackAddresses().allow(directAddress(r.request.RemoteAddr), r.service.clock.Now()) {
+		if !r.service.fetchBackAddresses().allow(r.hosted.manifest.ID+"/"+d.ID+"/"+directAddress(r.request.RemoteAddr), r.service.clock.Now()) {
 			response := webhookError(http.StatusTooManyRequests, "rate_limited", "Too many webhook requests. Try again later.")
 			response.RetryAfter = int(fetchBackAddressWindow / time.Second)
 			return r.refuse(ctx, RefusalRateLimited, response)
@@ -364,10 +380,21 @@ func (s *Service) organizationID(ctx context.Context) (uuid.UUID, error) {
 	return id, err
 }
 
-func (s *Service) pluginInstalled(ctx context.Context, pluginID string) (bool, error) {
-	var installed bool
-	err := s.db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM plugin_installations WHERE plugin_id=$1)`, pluginID).Scan(&installed)
-	return installed, err
+// lockInstallation serializes webhook state writes with removal and rejects
+// a request authenticated against an earlier installation of this plugin.
+func (r webhookReceiver) lockInstallation(ctx context.Context, tx pgx.Tx) error {
+	var installedAt time.Time
+	err := tx.QueryRow(ctx, `SELECT installed_at FROM plugin_installations WHERE plugin_id=$1 FOR SHARE`, r.hosted.manifest.ID).Scan(&installedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrPluginNotFound
+	}
+	if err != nil {
+		return err
+	}
+	if !installedAt.Equal(r.installedAt) {
+		return ErrPluginNotFound
+	}
+	return nil
 }
 
 // runVerifier runs a verify hook for at most the verify time limit, in a
@@ -437,6 +464,9 @@ func (r webhookReceiver) accept(ctx context.Context, externalID, eventID string,
 		return webhookUnavailable("The webhook is temporarily unavailable.")
 	}
 	err = pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		if err := r.lockInstallation(ctx, tx); err != nil {
+			return err
+		}
 		// One accepting transaction of a webhook at a time, across every
 		// Server process, so the pending bound holds.
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('plugin-webhook:' || $1 || '/' || $2, 0))`, pluginID, d.ID); err != nil {
@@ -501,12 +531,20 @@ func (r webhookReceiver) accept(ctx context.Context, externalID, eventID string,
 // for the same code, and returns the answer.
 func (r webhookReceiver) refuse(ctx context.Context, code string, response WebhookResponse) WebhookResponse {
 	now := r.service.clock.Now().UTC()
-	tag, err := r.service.db.Exec(ctx, `INSERT INTO plugin_webhook_status(plugin_id,webhook_id,last_refused_at,last_refusal) VALUES($1,$2,$3,$4)
+	var wrote bool
+	err := pgx.BeginFunc(ctx, r.service.db, func(tx pgx.Tx) error {
+		if err := r.lockInstallation(ctx, tx); err != nil {
+			return err
+		}
+		tag, err := tx.Exec(ctx, `INSERT INTO plugin_webhook_status(plugin_id,webhook_id,last_refused_at,last_refusal) VALUES($1,$2,$3,$4)
 		ON CONFLICT (plugin_id,webhook_id) DO UPDATE SET last_refused_at=EXCLUDED.last_refused_at, last_refusal=EXCLUDED.last_refusal
 		WHERE plugin_webhook_status.last_refused_at IS NULL OR plugin_webhook_status.last_refusal IS DISTINCT FROM EXCLUDED.last_refusal
 			OR plugin_webhook_status.last_refused_at < EXCLUDED.last_refused_at - $5::interval`,
-		r.hosted.manifest.ID, r.declaration.ID, now, code, fmt.Sprintf("%d seconds", int(refusalWriteInterval/time.Second)))
-	if err == nil && tag.RowsAffected() > 0 {
+			r.hosted.manifest.ID, r.declaration.ID, now, code, fmt.Sprintf("%d seconds", int(refusalWriteInterval/time.Second)))
+		wrote = err == nil && tag.RowsAffected() > 0
+		return err
+	})
+	if err == nil && wrote {
 		// Logged at most once a minute for each code: never the body, a
 		// header, a token, or the address.
 		r.service.logger.Info("plugin webhook request refused", "plugin", r.hosted.manifest.ID, "webhook", r.declaration.ID, "reason", code)

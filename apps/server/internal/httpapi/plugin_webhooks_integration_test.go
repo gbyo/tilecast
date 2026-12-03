@@ -27,7 +27,7 @@ func TestPluginWebhookRoutes(t *testing.T) {
 		authService := auth.NewService(env.pool, time.Hour)
 		env.server.auth = authService
 		env.server.cookieName = "tilecast_session"
-		env.server.webhookLimiter = newRateLimiter(webhookAddressLimit, webhookAddressWindow)
+		env.server.webhookLimiter = newRateLimiter(5, webhookAddressWindow)
 		env.server.plugins = plugins.NewService(env.pool, nil, plugins.WithPlugins(webhookplugins.New()), plugins.WithPublicURL("https://signage.example"))
 		router := httptest.NewServer(env.server.routes())
 		defer router.Close()
@@ -113,6 +113,24 @@ func TestPluginWebhookRoutes(t *testing.T) {
 		}
 
 		// The public endpoint: no session, POST only, no-store.
+		// Unknown paths do not share a quota with any declared endpoint.
+		// A busy endpoint also cannot consume another endpoint's allowance.
+		for i := 0; i < 6; i++ {
+			unknown := hook(http.MethodPost, "/api/v1/hooks/harness_hooks/missing", nil, "")
+			unknown.Body.Close()
+			if unknown.StatusCode != http.StatusNotFound {
+				t.Fatalf("unknown webhook = %d", unknown.StatusCode)
+			}
+			busy := hook(http.MethodPost, "/api/v1/hooks/harness_hooks/doors_two", nil, "")
+			busy.Body.Close()
+			want := http.StatusUnauthorized
+			if i == 5 {
+				want = http.StatusTooManyRequests
+			}
+			if busy.StatusCode != want {
+				t.Fatalf("busy webhook = %d, want %d", busy.StatusCode, want)
+			}
+		}
 		accepted := hook(http.MethodPost, "/api/v1/hooks/harness_hooks/doors", http.Header{
 			"Authorization": {"Bearer " + created.Data.Token}, "X-Event-Id": {"e1"}}, `{"door":"north"}`)
 		accepted.Body.Close()

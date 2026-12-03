@@ -131,6 +131,12 @@ func (s *Service) DeliverNotification(ctx context.Context, target string, notifi
 	})
 }
 
+func (s *Service) pluginInstalled(ctx context.Context, pluginID string) (bool, error) {
+	var installed bool
+	err := s.db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM plugin_installations WHERE plugin_id=$1)`, pluginID).Scan(&installed)
+	return installed, err
+}
+
 // errProviderTimeout and errProviderPanic are the host's failures of a
 // provider hook.
 var (

@@ -1,8 +1,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { PluginManifestV3 } from "@tilecast/plugin-sdk/manifest";
-import { originText, parseOrigin } from "@tilecast/plugin-sdk/connections";
+import { parseOrigin } from "@tilecast/plugin-sdk/connections";
 import { useMemo } from "react";
-import { Controller, useForm } from "react-hook-form";
+import {
+  Controller,
+  useForm,
+  type Control,
+  type UseFormRegister,
+} from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -20,15 +25,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { ConnectionWrite, PluginConnection } from "./api";
+import type { PluginConnection } from "./api";
+import type { GeneralValues } from "./model";
 
 type Declaration = PluginManifestV3["connections"][number];
-
-export interface GeneralValues {
-  definition: string;
-  name: string;
-  origin: string;
-}
 
 interface Messages {
   nameRequired: string;
@@ -77,22 +77,106 @@ function schemaFor(declarations: readonly Declaration[], messages: Messages) {
     });
 }
 
-/** The request body for a save, with the origin written canonically. */
-export function generalWrite(
-  values: GeneralValues,
-  declaration: Declaration | undefined,
-  revision?: number,
-): ConnectionWrite {
-  const body: ConnectionWrite = {
-    definition: values.definition,
-    name: values.name.trim(),
-  };
-  if (declaration?.origins === "operator") {
-    const origin = parseOrigin(values.origin);
-    body.origin = origin ? originText(origin) : values.origin.trim();
-  }
-  if (revision !== undefined) body.expectedRevision = revision;
-  return body;
+function DefinitionPicker({
+  control,
+  declarations,
+  selected,
+  readOnly,
+}: {
+  control: Control<GeneralValues>;
+  declarations: readonly Declaration[];
+  selected: Declaration | undefined;
+  readOnly: boolean;
+}) {
+  const { t } = useTranslation("plugins");
+  return (
+    <Field>
+      <FieldLabel htmlFor="connection-definition">
+        {t("hosted.connections.definition")}
+      </FieldLabel>
+      <Controller
+        control={control}
+        name="definition"
+        render={({ field }) => (
+          <Select
+            items={declarations.map((item) => ({
+              value: item.id,
+              label: item.title,
+            }))}
+            value={field.value}
+            onValueChange={(next) => next && field.onChange(next)}
+            disabled={readOnly}
+          >
+            <SelectTrigger id="connection-definition">
+              <SelectValue>{selected?.title}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {declarations.map((item) => (
+                <SelectItem key={item.id} value={item.id}>
+                  {item.title}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      />
+      <FieldDescription>
+        {t("hosted.connections.definitionHint")}
+      </FieldDescription>
+    </Field>
+  );
+}
+
+function OriginField({
+  register,
+  error,
+  invalid,
+  readOnly,
+}: {
+  register: UseFormRegister<GeneralValues>;
+  error: string | undefined;
+  invalid: boolean;
+  readOnly: boolean;
+}) {
+  const { t } = useTranslation("plugins");
+  return (
+    <Field data-invalid={invalid ? true : undefined}>
+      <FieldLabel htmlFor="connection-origin">
+        {t("hosted.connections.origin")}
+      </FieldLabel>
+      <Input
+        id="connection-origin"
+        inputMode="url"
+        spellCheck={false}
+        autoComplete="off"
+        maxLength={300}
+        disabled={readOnly}
+        aria-describedby="connection-origin-hint"
+        aria-invalid={invalid ? true : undefined}
+        {...register("origin")}
+      />
+      <FieldDescription id="connection-origin-hint">
+        {t("hosted.connections.originHint")}
+      </FieldDescription>
+      {error && <FieldError>{error}</FieldError>}
+    </Field>
+  );
+}
+
+function ApprovedOrigins({ origins }: { origins: readonly string[] }) {
+  const { t } = useTranslation("plugins");
+  return (
+    <div className="grid gap-1 text-sm">
+      <span className="font-medium">
+        {t("hosted.connections.approvedOrigins")}
+      </span>
+      <ul className="text-muted-foreground">
+        {origins.map((origin) => (
+          <li key={origin}>{origin}</li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 /**
@@ -144,40 +228,12 @@ export function ConnectionGeneralForm({
       onSubmit={(event) => void handleSubmit(onSubmit)(event)}
     >
       {connection === undefined && declarations.length > 1 && (
-        <Field>
-          <FieldLabel htmlFor="connection-definition">
-            {t("hosted.connections.definition")}
-          </FieldLabel>
-          <Controller
-            control={control}
-            name="definition"
-            render={({ field }) => (
-              <Select
-                items={declarations.map((item) => ({
-                  value: item.id,
-                  label: item.title,
-                }))}
-                value={field.value}
-                onValueChange={(next) => next && field.onChange(next)}
-                disabled={readOnly}
-              >
-                <SelectTrigger id="connection-definition">
-                  <SelectValue>{declaration?.title}</SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {declarations.map((item) => (
-                    <SelectItem key={item.id} value={item.id}>
-                      {item.title}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          />
-          <FieldDescription>
-            {t("hosted.connections.definitionHint")}
-          </FieldDescription>
-        </Field>
+        <DefinitionPicker
+          control={control}
+          declarations={declarations}
+          selected={declaration}
+          readOnly={readOnly}
+        />
       )}
       {declaration?.description && (
         <p className="text-sm text-muted-foreground">
@@ -197,41 +253,17 @@ export function ConnectionGeneralForm({
         />
         {errors.name && <FieldError>{errors.name.message}</FieldError>}
       </Field>
-      {declaration?.origins === "operator" ? (
-        <Field data-invalid={errors.origin ? true : undefined}>
-          <FieldLabel htmlFor="connection-origin">
-            {t("hosted.connections.origin")}
-          </FieldLabel>
-          <Input
-            id="connection-origin"
-            inputMode="url"
-            spellCheck={false}
-            autoComplete="off"
-            maxLength={300}
-            disabled={readOnly}
-            aria-describedby="connection-origin-hint"
-            aria-invalid={errors.origin ? true : undefined}
-            {...register("origin")}
+      {declaration &&
+        (declaration.origins === "operator" ? (
+          <OriginField
+            register={register}
+            error={errors.origin?.message}
+            invalid={errors.origin !== undefined}
+            readOnly={readOnly}
           />
-          <FieldDescription id="connection-origin-hint">
-            {t("hosted.connections.originHint")}
-          </FieldDescription>
-          {errors.origin && <FieldError>{errors.origin.message}</FieldError>}
-        </Field>
-      ) : (
-        declaration && (
-          <div className="grid gap-1 text-sm">
-            <span className="font-medium">
-              {t("hosted.connections.approvedOrigins")}
-            </span>
-            <ul className="text-muted-foreground">
-              {declaration.origins.map((origin) => (
-                <li key={origin}>{origin}</li>
-              ))}
-            </ul>
-          </div>
-        )
-      )}
+        ) : (
+          <ApprovedOrigins origins={declaration.origins} />
+        ))}
       {!readOnly && (
         <div>
           <Button type="submit" disabled={pending}>

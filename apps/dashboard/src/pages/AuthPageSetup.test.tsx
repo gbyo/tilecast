@@ -132,6 +132,140 @@ describe("guided first-install setup", () => {
     });
   });
 
+  it("guides a Managed installation through the code, account, and organization", async () => {
+    const setupRequests: Record<string, unknown>[] = [];
+    const codeChecks: unknown[] = [];
+    let codeAttempts = 0;
+    const fetchMock = vi.fn((input: string | Request, init?: RequestInit) => {
+      const url = requestUrl(input);
+      if (url.endsWith("/auth/status"))
+        return Promise.resolve(
+          jsonResponse({
+            setupRequired: true,
+            setupCodeRequired: true,
+            authenticated: false,
+          }),
+        );
+      if (url.endsWith("/auth/setup/code")) {
+        codeChecks.push(JSON.parse(init?.body as string) as unknown);
+        codeAttempts += 1;
+        return Promise.resolve(
+          codeAttempts === 1
+            ? jsonResponse(
+                {
+                  error: {
+                    code: "setup_code_invalid",
+                    message: "The setup code is not correct.",
+                  },
+                },
+                false,
+                403,
+              )
+            : new Response(null, { status: 204 }),
+        );
+      }
+      if (url.endsWith("/auth/setup")) {
+        setupRequests.push(
+          JSON.parse(init?.body as string) as Record<string, unknown>,
+        );
+        return Promise.resolve(
+          jsonResponse(
+            {
+              error: {
+                code: "setup_code_expired",
+                message: "The setup code has expired.",
+              },
+            },
+            false,
+            403,
+          ),
+        );
+      }
+      throw new Error(`unexpected request: ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderSetup();
+
+    expect(
+      await screen.findByRole("heading", { name: "Tilecast is installed" }),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Get started" }));
+    // The recovery command is offered on the host, never a code.
+    expect(
+      await screen.findByText("sudo tilecast-admin setup-code"),
+    ).toBeInTheDocument();
+    await answerCurrentQuestion("Setup code", "k7qm-4rtx-9wzd");
+    expect(
+      await screen.findByText("The setup code is not correct."),
+    ).toBeInTheDocument();
+    const code = screen.getByLabelText("Setup code");
+    await userEvent.clear(code);
+    await userEvent.type(code, " k7qm-4rtx-9wzc ");
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(
+      await screen.findByRole("heading", {
+        name: "Create your administrator account",
+      }),
+    ).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("Your name"), "Ada Lovelace");
+    await userEvent.type(screen.getByLabelText("Email or username"), "ada");
+    await userEvent.type(
+      screen.getByLabelText("Password"),
+      "a very long password",
+    );
+    await userEvent.type(
+      screen.getByLabelText("Confirm password"),
+      "a different password",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(
+      await screen.findByText("Passwords do not match"),
+    ).toBeInTheDocument();
+    const confirm = screen.getByLabelText("Confirm password");
+    await userEvent.clear(confirm);
+    await userEvent.type(confirm, "a very long password");
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+    await userEvent.type(
+      await screen.findByLabelText("Organization name"),
+      "Acme Library",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Create installation" }),
+    );
+
+    await waitFor(() => expect(setupRequests).toHaveLength(1));
+    expect(setupRequests[0]).toEqual({
+      organizationName: "Acme Library",
+      ownerName: "Ada Lovelace",
+      username: "ada",
+      password: "a very long password",
+      setupCode: "k7qm-4rtx-9wzc",
+    });
+    expect(codeChecks).toEqual([
+      { setupCode: "k7qm-4rtx-9wzd" },
+      { setupCode: "k7qm-4rtx-9wzc" },
+    ]);
+    // A code that stopped working returns to the code step with the reason.
+    expect(
+      await screen.findByText(
+        "The setup code has expired. Run tilecast-admin setup-code on the server to issue a new one.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Secure your installation" }),
+    ).toBeInTheDocument();
+    // The code never reaches a URL or this tab's storage.
+    expect(
+      fetchMock.mock.calls.every(
+        ([input]) => !requestUrl(input).toLowerCase().includes("k7qm"),
+      ),
+    ).toBe(true);
+    expect(JSON.stringify({ ...sessionStorage })).not.toMatch(
+      /k7qm|very long password/i,
+    );
+  });
+
   it("refuses to advance with an invalid answer and keeps the schema message", async () => {
     const fetchMock = vi.fn((input: string | Request) => {
       if (requestUrl(input).endsWith("/auth/status"))

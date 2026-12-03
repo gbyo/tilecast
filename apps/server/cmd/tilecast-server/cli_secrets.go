@@ -120,10 +120,10 @@ func cliSecretKEKIDs(cfg config.Config) []string {
 // printSecretCheck names each plugin setting whose secrets a restore would
 // leave unreadable. It never prints a value.
 func printSecretCheck(check backup.SecretRestoreCheck) {
-	fmt.Println("\nWARNING: some plugin secrets in this archive need keys this server does not hold:")
-	fmt.Printf("  Missing KEKs: %s\n", strings.Join(check.MissingKEKIDs, ", "))
+	out.text("\nWARNING: some plugin secrets in this archive need keys this server does not hold:")
+	out.text("  Missing KEKs: " + strings.Join(check.MissingKEKIDs, ", "))
 	for _, location := range check.Unreadable {
-		fmt.Printf("  %s: %s setting %q (%d)\n", location.PluginID, location.OwnerType, location.Key, location.Count)
+		out.text(fmt.Sprintf("  %s: %s setting %q (%d)", location.PluginID, location.OwnerType, location.Key, location.Count))
 	}
-	fmt.Println("After the restore these settings show \"needs a new value\" until someone enters them again.")
+	out.text("After the restore these settings show \"needs a new value\" until someone enters them again.")
 }

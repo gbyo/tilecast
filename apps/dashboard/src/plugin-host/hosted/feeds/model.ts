@@ -32,24 +32,50 @@ export function draftText(value: unknown): string {
   return JSON.stringify(value);
 }
 
+/** An override draft as a request value, or the reason it is not one. */
+export type OverrideDraft =
+  | { ok: true; value: unknown }
+  | { ok: false; problem: "integer" | "number" | "boolean" };
+
+const integerText = /^[+-]?\d+$/;
+const numberText = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+
 /**
  * The request value of an override draft: typed for number, integer, and
- * boolean fields. An empty draft is null, which removes the override.
+ * boolean fields. An empty draft is null, which removes the override. A
+ * draft that is not a whole integer, a finite number, or an explicit
+ * boolean choice is refused, never coerced.
  */
-export function overrideValue(field: PluginFeedField, text: string): unknown {
+export function overrideValue(
+  field: PluginFeedField,
+  text: string,
+): OverrideDraft {
   const trimmed = text.trim();
-  if (trimmed === "") return null;
+  if (trimmed === "") return { ok: true, value: null };
   switch (field.control) {
-    case "number":
-      return Number(trimmed);
-    case "integer":
-      return Number.parseInt(trimmed, 10);
+    case "integer": {
+      const value = Number(trimmed);
+      return integerText.test(trimmed) && Number.isSafeInteger(value)
+        ? { ok: true, value }
+        : { ok: false, problem: "integer" };
+    }
+    case "number": {
+      const value = Number(trimmed);
+      return numberText.test(trimmed) && Number.isFinite(value)
+        ? { ok: true, value }
+        : { ok: false, problem: "number" };
+    }
     case "boolean":
-      return trimmed === "true";
+      if (trimmed === "true") return { ok: true, value: true };
+      if (trimmed === "false") return { ok: true, value: false };
+      return { ok: false, problem: "boolean" };
     default:
-      return text;
+      return { ok: true, value: text };
   }
 }
+
+/** How many records one page of the records page shows. */
+export const feedRecordsPageSize = 100;
 
 /** The effective value as a short table cell. */
 export function cellText(

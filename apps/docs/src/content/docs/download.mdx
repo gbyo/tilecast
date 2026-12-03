@@ -1,6 +1,6 @@
 ---
 title: Download Tilecast
-description: Install Tilecast Server with Docker Compose, download the Android TV, Linux or Windows Player, or get Tilecast for iPhone and iPad.
+description: Choose a Tilecast Server installation method, download the Android TV, Linux or Windows Player, or get Tilecast for iPhone and iPad.
 template: splash
 editUrl: false
 lastUpdated: false
@@ -18,13 +18,14 @@ import {
 } from "@astrojs/starlight/components";
 import ProductFooter from "../../components/ProductFooter.astro";
 import ReleaseDownloads from "../../components/ReleaseDownloads.astro";
+import ManagedDownloads from "../../components/ManagedDownloads.astro";
 import downloads from "../../downloads.json";
 
 Install Tilecast Server once, then install a Player on each display.
 
 ## Tilecast Server
 
-<Card title="Docker Compose" icon="seti:docker">
+<Card title="Tilecast Container" icon="seti:docker">
   Run the Server and Studio on your own computer. The Compose configuration
   includes PostgreSQL and uses the published Server image.
 
@@ -33,6 +34,16 @@ Install Tilecast Server once, then install a Player on each display.
 </LinkButton>
 
 [Container images](https://github.com/gbyo?tab=packages) · [Server requirements](../setup/choose-a-server/)
+
+</Card>
+
+<Card title="Tilecast Managed" icon="setting">
+  A system service that installs, updates, and backs up Tilecast Server on a
+  dedicated Debian or Ubuntu computer.
+
+<ManagedDownloads release={downloads.managed} />
+
+[Choose an installation method](../setup/installation-methods/) · [Tilecast Managed](../administration/managed/)
 
 </Card>
 

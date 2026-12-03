@@ -1,22 +1,59 @@
 // @vitest-environment jsdom
 
 import "@testing-library/jest-dom/vitest";
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import type { PluginManifestV3 } from "@tilecast/plugin-sdk/manifest";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { renderPluginRoute } from "../../testing";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import {
+  renderPluginRoute,
+  StudioSessionProvider,
+  testStudioSession,
+} from "../../testing";
+import * as discovery from "../../discovery";
+import { pluginRouteObjects } from "../../routes";
+import { catalogPlugin } from "@/plugins/catalogFixtures";
+import { PluginsPage } from "@/pages/PluginsPage";
+import { builtinCapabilities } from "@/test/capabilities";
+import { toast } from "@/components/ui/toast";
 import type { PluginWebhookState } from "./api";
 import { HostedWebhooksPage } from "./HostedWebhooksPage";
 import { hasWebhooksPage } from "./model";
+import { CopyValue } from "./CopyValue";
+
+vi.mock("@/auth/AuthProvider", () => ({
+  useAuth: () => ({
+    status: {
+      authenticated: true,
+      csrfToken: "csrf",
+      user: { id: "owner", role: "owner" },
+      capabilities: builtinCapabilities("owner"),
+    },
+  }),
+}));
 
 const manifest = {
   apiVersion: 3,
   id: "planning_center",
   name: "Planning Center",
   studio: { route: "/plugins/planning-center" },
+  api: { basePaths: ["/plugins/planning-center"] },
   services: [],
   instances: [],
+  settings: {
+    organization: [
+      { key: "webhookSecret", label: "Provider key", control: "secret" },
+    ],
+  },
   webhooks: [{ id: "changes", title: "Changes", authentication: "signature" }],
 } as unknown as PluginManifestV3;
 
@@ -61,6 +98,11 @@ const token: PluginWebhookState = {
 };
 
 function stub(list: PluginWebhookState[]) {
+  const installed = catalogPlugin({
+    id: "planning_center",
+    name: "Planning Center",
+    managementPath: "/plugins/planning-center",
+  });
   const sent: { method: string; path: string; body?: string }[] = [];
   vi.stubGlobal(
     "fetch",
@@ -86,7 +128,22 @@ function stub(list: PluginWebhookState[]) {
             ? { ...token.tokens![0], revokedAt: "2026-11-23T10:00:00Z" }
             : path.endsWith("/webhooks")
               ? list
-              : { items: [] };
+              : path.endsWith("/plugin-store")
+                ? {
+                    items: [
+                      {
+                        packageId: installed.id,
+                        source: { kind: "included" },
+                        plugin: installed,
+                      },
+                    ],
+                    unsupportedInstallations: [],
+                  }
+                : path.endsWith("/plugins")
+                  ? { items: [installed], unsupportedInstallations: [] }
+                  : path.endsWith("/settings/organization")
+                    ? { scope: "organization", values: {}, revision: 0 }
+                    : { items: [] };
       return Promise.resolve(new Response(JSON.stringify({ data })));
     }),
   );
@@ -95,13 +152,132 @@ function stub(list: PluginWebhookState[]) {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
+
+function renderInstalledPlugin(v3: PluginManifestV3) {
+  vi.spyOn(discovery, "hasStudioRoute").mockImplementation(
+    (path) => path === v3.studio!.route,
+  );
+  const routes = pluginRouteObjects([
+    {
+      id: v3.id,
+      dir: "planning-center",
+      name: v3.name,
+      route: v3.studio!.route,
+      additionalRoutes: [],
+      manifest: v3,
+      definition: { id: v3.id },
+    },
+  ]);
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/plugins",
+        children: [{ index: true, element: <PluginsPage /> }, ...routes],
+      },
+    ],
+    { initialEntries: ["/plugins"] },
+  );
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <StudioSessionProvider session={testStudioSession("owner")}>
+        <RouterProvider router={router} />
+      </StudioSessionProvider>
+    </QueryClientProvider>,
+  );
+}
 
 describe("webhooks page", () => {
   it("exists only for plugins that declare webhooks", () => {
     expect(hasWebhooksPage(manifest)).toBe(true);
     expect(hasWebhooksPage({ ...manifest, webhooks: [] })).toBe(false);
+  });
+
+  it("opens a webhook-only plugin from the installed plugins list", async () => {
+    stub([token]);
+    renderInstalledPlugin({
+      ...manifest,
+      settings: undefined,
+      webhooks: [{ id: "doors", title: "Doors", authentication: "token" }],
+    });
+    await userEvent.click(
+      await screen.findByRole("link", { name: "Open Planning Center" }),
+    );
+    expect(await screen.findByRole("region", { name: /Doors/ })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Create token" })).toBeVisible();
+  });
+
+  it("reaches Webhooks from a settings-only landing page and returns to secret setup", async () => {
+    stub([signature]);
+    renderInstalledPlugin(manifest);
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("link", { name: "Open Planning Center" }),
+    );
+    await user.click(await screen.findByRole("link", { name: "Webhooks" }));
+    await user.click(
+      await screen.findByRole("link", { name: "Enter it in Settings" }),
+    );
+    expect(await screen.findByLabelText("Provider key")).toBeVisible();
+  });
+
+  it("reaches Webhooks from a connections-only landing page", async () => {
+    stub([token]);
+    renderInstalledPlugin({
+      ...manifest,
+      settings: undefined,
+      connections: [
+        {
+          id: "provider",
+          title: "Provider",
+          type: "http",
+          origins: ["https://provider.example"],
+        },
+      ],
+      webhooks: [{ id: "doors", title: "Doors", authentication: "token" }],
+    });
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("link", { name: "Open Planning Center" }),
+    );
+    await user.click(await screen.findByRole("link", { name: "Webhooks" }));
+    expect(await screen.findByRole("region", { name: /Doors/ })).toBeVisible();
+  });
+
+  it("offers manual copying feedback without clipboard access", async () => {
+    const add = vi.spyOn(toast, "add");
+    vi.stubGlobal(
+      "navigator",
+      Object.create(navigator, { clipboard: { value: undefined } }),
+    );
+    const exec = vi.fn().mockReturnValue(false);
+    Object.defineProperty(document, "execCommand", {
+      configurable: true,
+      value: exec,
+    });
+    try {
+      renderPluginRoute(
+        <CopyValue label="Endpoint address" value="http://signage.lan/hooks" />,
+        { path: "/plugins/planning-center/webhooks" },
+      );
+      fireEvent.click(
+        screen.getByRole("button", { name: "Copy Endpoint address" }),
+      );
+      expect(exec).toHaveBeenCalledWith("copy");
+      await waitFor(() =>
+        expect(add).toHaveBeenCalledWith({
+          title: "Could not copy. Select the text and copy it.",
+          type: "error",
+        }),
+      );
+    } finally {
+      Reflect.deleteProperty(document, "execCommand");
+    }
   });
 
   it("shows the exact endpoint, the missing secret, and the last refusal", async () => {

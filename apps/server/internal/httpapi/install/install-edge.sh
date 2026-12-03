@@ -20,14 +20,16 @@ Install Tilecast Edge for dedicated Linux signage.
   --check              Run preliminary host and Server checks without changes
   --migrate            Migrate the existing Legacy Player and keep its pairing
   --kiosk NAME         Select the Legacy Player's local login account
+  --desktop NAME       Opt in to the experimental Wayland desktop profile
+  --seat NAME          Select the Wayland seat (default: seat0)
   --take-display       Authorize takeover of the display manager and tty1
   --install-deps       Authorize installing the named missing Debian packages
-  --non-interactive    Disable prompts. Install and migrate require --take-display
+  --non-interactive    Disable prompts. Dedicated installs require --take-display
   --server URL         Use this Tilecast Server instead of the embedded address
 EOF
   }
 
-  local server="__TILECAST_SERVER_URL__" mode=install kiosk="" take=0 deps=0 quiet=0
+  local server="__TILECAST_SERVER_URL__" mode=install kiosk="" desktop="" seat=seat0 seat_given=0 take=0 deps=0 quiet=0
   local arch kernel sys_major os_name os_version command package missing=()
   while (($#)); do
     case "$1" in
@@ -35,6 +37,8 @@ EOF
         [[ $mode == install ]] || fail "Choose one of --check and --migrate."
         mode=$1 ;;
       --kiosk) [[ $# -ge 2 ]] || fail "--kiosk needs a name."; kiosk=$2; shift ;;
+      --desktop) [[ $# -ge 2 && $2 =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || fail "--desktop needs a local account name."; desktop=$2; shift ;;
+      --seat) [[ $# -ge 2 && $2 =~ ^seat[a-zA-Z0-9_-]{0,28}$ ]] || fail "--seat needs a valid logind seat."; seat=$2; seat_given=1; shift ;;
       --server) [[ $# -ge 2 ]] || fail "--server needs a URL."; server=$2; shift ;;
       --take-display) take=1 ;;
       --install-deps) deps=1 ;;
@@ -46,6 +50,11 @@ EOF
   done
   [[ -z $kiosk || $mode == --migrate ]] || fail "--kiosk requires --migrate."
   [[ -z $kiosk || $kiosk =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || fail "Enter a valid local kiosk account name."
+  [[ -n $desktop || $seat_given == 0 ]] || fail "--seat requires --desktop."
+  [[ -z $desktop || $take == 0 ]] || fail "--desktop and --take-display are mutually exclusive."
+  if [[ -n $desktop ]]; then
+    say "Experimental Wayland profile for $desktop on $seat. The desktop and tty1 will not be taken over."
+  fi
   [[ $(uname -s) == Linux ]] || fail "Use a dedicated Debian 13 Linux host."
   arch=$(uname -m)
   [[ $arch == x86_64 || $arch == aarch64 ]] || fail "Supported release architectures are x86_64 and aarch64."
@@ -70,7 +79,7 @@ EOF
     [[ -r $status ]] || continue
     if [[ $(<"$status") == connected ]]; then connected=1; break; fi
   done
-  ((connected)) || fail "Connect and power on a display. This installer needs a connected DRM/KMS output."
+  [[ -n $desktop ]] || ((connected)) || fail "Connect and power on a display. This installer needs a connected DRM/KMS output."
   if [[ -r /proc/sys/kernel/unprivileged_userns_clone && $(</proc/sys/kernel/unprivileged_userns_clone) == 0 ]] ||
      [[ -r /proc/sys/user/max_user_namespaces && $(</proc/sys/user/max_user_namespaces) == 0 ]]; then
     fail "Allow unprivileged user namespaces for WebKit's sandbox and run the checks again."
@@ -134,12 +143,13 @@ print(uuid.UUID(data["releaseId"]))' "$arch" <<<"$meta") || fail "The Server ret
   for command in /var/tmp /opt /var/lib; do free_space "$command" $((512 * 1024 * 1024)); done
   if [[ $mode == --check ]]; then
     say "This is a preliminary check. The installed release runs the signed renderer self-test and, for migration, checks cached content before takeover."
+    [[ -z $desktop ]] || say "The signed preflight will check the selected active, unlocked Wayland session, output and compositor presentation feedback."
     ((${#missing[@]} == 0)) || fail "Install the missing packages before proceeding. Your Debian package repositories must be reachable."
     say "Preliminary checks passed."
     exit
   fi
   ((EUID == 0)) || fail "Run with sudo to install. Use --check without sudo for preliminary checks."
-  ((quiet == 0 || take == 1)) || fail "Unattended installation requires --take-display."
+  [[ -n $desktop ]] || ((quiet == 0 || take == 1)) || fail "Unattended dedicated installation requires --take-display."
 
   local lock_dir=/run/tilecast-edge-bootstrap
   mkdir -m 0700 -- "$lock_dir" 2>/dev/null || true
@@ -147,8 +157,8 @@ print(uuid.UUID(data["releaseId"]))' "$arch" <<<"$meta") || fail "The Server ret
     fail "The installation lock directory is not private to root."
   exec 9>"$lock_dir/lock"
   flock -n 9 || fail "Another installation is running."
-  if systemctl is-active --quiet tilecast-edge.service tilecast-renderer.service tilecast-edge-migrate.service ||
-     systemctl is-enabled --quiet tilecast-edge.service tilecast-renderer.service ||
+  if systemctl is-active --quiet tilecast-edge.service tilecast-renderer.service tilecast-renderer.socket tilecast-edge-migrate.service ||
+     systemctl is-enabled --quiet tilecast-edge.service tilecast-renderer.service tilecast-renderer.socket ||
      [[ -e /var/lib/tilecast-edge/identity/device-credential ]]; then
     fail "Edge is already active, paired, or migrating. Use Studio for Edge updates or the migrator status command to inspect an attempt."
   fi
@@ -206,8 +216,10 @@ PY
   elif [[ -n $candidates ]]; then
     fail "A Legacy installation was found. Rerun with --migrate to keep its pairing."
   fi
-  ((take)) || { ((quiet == 0)) && confirm "Allow Edge to take over the display manager and tty1?"; } ||
-    fail "Display takeover was declined. Run with --take-display to authorize it explicitly."
+  if [[ -z $desktop ]]; then
+    ((take)) || { ((quiet == 0)) && confirm "Allow Edge to take over the display manager and tty1?"; } ||
+      fail "Display takeover was declined. Run with --take-display to authorize it explicitly."
+  fi
   if ((${#missing[@]})); then
     say "Your configured Debian package repositories must be reachable."
     ((deps)) || { ((quiet == 0)) && confirm "Install these missing packages?"; } ||
@@ -301,12 +313,19 @@ PY
   chmod 0700 -- "$stage/migrator"
   "$stage/migrator" install-archive --help >/dev/null 2>&1 ||
     fail "This release predates the Server installer. Use the manual Edge installation guide or cache a newer Stable release."
+  if [[ -n $desktop ]]; then
+    # Do not silently use an old DRM-only migrator.
+    local action_help
+    action_help=$("$stage/migrator" clean-install --help) || fail "Could not inspect the signed migrator."
+    [[ $action_help == *--desktop* ]] || fail "This signed release does not support desktop installation. Cache a newer compatible release."
+  fi
   "$stage/migrator" install-archive --archive "$stage/archive" --envelope "$stage/envelope" --signature "$stage/signature" ||
     fail "The signed release could not be installed. Review the migrator error and retry."
 
   local installed="$current/bin/tilecast-edge-migrate"
   local action=(clean-install)
   if [[ $mode == --migrate ]]; then action=(migrate --kiosk "$kiosk"); fi
+  if [[ -n $desktop ]]; then action+=(--desktop "$desktop" --seat "$seat"); fi
   say "Running the signed self-test and ${action[0]}."
   "$installed" "${action[@]}" ||
     fail "Cutover did not finish successfully. Check $installed status and journalctl -u tilecast-edge-migrate.service before retrying."

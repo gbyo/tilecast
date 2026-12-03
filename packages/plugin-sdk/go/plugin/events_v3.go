@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/tilecast/tilecast/packages/config-schema/go/configschema"
 )
@@ -170,8 +171,8 @@ func (m Manifest) validateEvents() error {
 		if err := bounded("event title", event.Title, eventTitleMax); err != nil {
 			return err
 		}
-		if len(event.Description) > eventDescriptionMax {
-			return fmt.Errorf("event %s description is longer than %d bytes", event.Reference(), eventDescriptionMax)
+		if utf8.RuneCountInString(event.Description) > eventDescriptionMax {
+			return fmt.Errorf("event %s description is longer than %d characters", event.Reference(), eventDescriptionMax)
 		}
 		if len(event.Fields) == 0 || len(event.Fields) > MaxEventFields {
 			return fmt.Errorf("event %s needs 1 to %d payload fields", event.Reference(), MaxEventFields)

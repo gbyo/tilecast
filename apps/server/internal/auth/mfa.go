@@ -134,6 +134,17 @@ func (s *Service) Factors(ctx context.Context, userID uuid.UUID) (FactorSummary,
 	return summary, nil
 }
 
+// PasskeyUsers counts the active accounts with at least one passkey. A
+// change of the relying party makes those passkeys unusable.
+func (s *Service) PasskeyUsers(ctx context.Context) (int, error) {
+	var count int
+	err := s.db.QueryRow(ctx, `SELECT count(DISTINCT p.user_id) FROM user_passkeys p JOIN users u ON u.id = p.user_id WHERE u.active`).Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("count passkey users: %w", err)
+	}
+	return count, nil
+}
+
 // EnrolledUserIDs returns the users with at least one confirmed factor, so the
 // user list can show enrollment state without a query per row.
 func (s *Service) EnrolledUserIDs(ctx context.Context) (map[uuid.UUID]bool, error) {

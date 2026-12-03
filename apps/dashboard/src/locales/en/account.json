@@ -53,7 +53,11 @@
         "on": "Two-step verification on",
         "required": "Two-step verification required, not yet enrolled",
         "off": "No two-step verification"
-      }
+      },
+      "search": "Search users",
+      "allRoles": "All roles",
+      "allStatuses": "All statuses",
+      "noMatches": "No users match these filters."
     },
     "editDialog": {
       "title": "Edit {{name}}",

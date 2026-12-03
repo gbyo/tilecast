@@ -98,7 +98,7 @@ UxPlay 1.73.7 forwards decrypted, compressed H.264 with `-vrtp "<rtph264pay opti
 
 ### 5.1 The relay and the `tcpresent` source (Stage 4)
 
-**Change from the first version of this amendment (Stage 4).** The first version put `udpsrc address=127.0.0.1` inside the `tcpresent` element. The element runs in the WebKit web process. WebKit starts that process through bubblewrap with `--unshare-net`, so the web process has its own network namespace and its own loopback interface. Stage 4 confirmed this in the `tilecast-edge-dev` image with the sandbox on (`docker run --privileged`): the web process's `udpsrc` was bound to `127.0.0.1:42000` in network namespace `4026532449`, and the renderer and UxPlay were in `4026532383`. No packet arrived. The first design works only with `WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS`, which a release never sets (`tilecast-edge-sandbox-review.md` §4).
+**Change from the first version of this amendment (Stage 4).** The first version put `udpsrc address=127.0.0.1` inside the `tcpresent` element. The element runs in the WebKit web process. WebKit starts that process through bubblewrap with `--unshare-net`, so the web process has its own network namespace and its own loopback interface. Stage 4 confirmed this in the `tilecast-edge-dev` image with the sandbox on (`docker run --privileged`): the web process's `udpsrc` was bound to `127.0.0.1:42000` in network namespace `4026532449`, and the renderer and UxPlay were in `4026532383`. No packet arrived. The first design works only with `WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS`, which a release never sets (`records/edge/0.2.1-sandbox-review.md` §4).
 
 The media path is therefore:
 

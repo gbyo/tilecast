@@ -87,26 +87,37 @@ A webhook cannot forward its signature header.
 
 ## Request bounds
 
-| Bound                                 | Value                     |
-| ------------------------------------- | ------------------------- |
-| Raw body                              | 64 KiB                    |
-| Forwarded header value                | 512 bytes                 |
-| Signature header                      | 2,048 bytes, 8 signatures |
-| External delivery ID                  | 1 to 200 visible ASCII    |
-| Fetch-back event ID                   | 1 to 128 characters       |
-| Handshake value                       | 512 bytes                 |
-| JSON Pointer in a declaration         | 128 bytes                 |
-| Undelivered requests for each webhook | 500                       |
-| Requests from one address (all hooks) | 600 in one minute         |
-| Fetch-back requests from one address  | 60 in one minute          |
+| Bound                                               | Value                     |
+| --------------------------------------------------- | ------------------------- |
+| Raw body                                            | 64 KiB                    |
+| Forwarded header value                              | 512 bytes                 |
+| Signature header                                    | 2,048 bytes, 8 signatures |
+| External delivery ID                                | 1 to 200 visible ASCII    |
+| Fetch-back event ID                                 | 1 to 128 characters       |
+| Handshake value                                     | 512 bytes                 |
+| JSON Pointer in a declaration                       | 128 bytes                 |
+| Undelivered requests for each webhook               | 500                       |
+| Requests from one address to one webhook            | 600 in one minute         |
+| Fetch-back requests from one address to one webhook | 60 in one minute          |
 
 The host refuses a declared `Content-Length` above 64 KiB before it reads the
 body. Otherwise it reads at most 64 KiB and one byte, and it refuses the
 request at the extra byte. It never allocates more than the limit.
 
-The address limits are in the memory of each Server process. They use the
-address of the direct connection. The host does not read a proxy header for
-them, and it stores no address.
+The address limits are in the memory of each Server process, and the host
+stores no address. Each declared webhook has its own limit for each address.
+A request counts only after it names a webhook that a plugin declares: a
+request for an unknown plugin or webhook gets `404` and uses none of the quota.
+
+By default the address is the address of the direct connection. Behind a
+reverse proxy that is the proxy, so every sender shares one quota. Set
+`TILECAST_TRUSTED_PROXIES` to a comma-separated list of proxy addresses or
+CIDR ranges, for example `10.0.0.0/8`. For a connection from one of those
+proxies, the host counts the request under the nearest `X-Forwarded-For`
+address that is not itself a trusted proxy. A connection from any other peer
+is counted under its own address, and the host ignores a malformed header.
+The list is for these limits only. A range that trusts every address is
+refused when the Server starts.
 
 ## Authentication
 
@@ -148,15 +159,26 @@ The host verifies the signature. The plugin never receives the signing
 secret.
 
 `signature.secret` names an organization setting of the same plugin with the
-`secret` control. The host reads it from the encrypted secret store. When the
-secret is not set, was cleared, or cannot be read (for example after a
+`secret` control. A host-verified signature declaration requires a `studio`
+route and `api.basePaths` so an operator can set the secret. The host reads
+it from the encrypted secret store. When the secret is not set, was cleared,
+or cannot be read (for example after a
 restore without the key file), the host refuses the request with `503` and
 `Retry-After`. The provider retries until an operator enters the secret.
 Studio shows the state of the secret: set, not set, or needs a new value.
 Studio never shows the value.
 
-A signature webhook needs a stable delivery ID. `standard-webhooks` uses the
-`webhook-id` header. The other schemes must declare `deliveryId`.
+A signature webhook needs a stable delivery ID, and the ID must come from
+data that the signature covers. `standard-webhooks` uses the `webhook-id`
+header, which it signs. An `hmac-sha256` signature covers the body, so its
+`deliveryId` is a `pointer` into the body; a header is refused, because a
+sender that captured one valid request could send it again under new IDs. A
+`verify` hook may name a `header` only when `signature.headers` lists it, so
+the hook receives it and checks it.
+
+A signature webhook also needs a `studio` route and `api.basePaths`. The
+host mounts the settings page where an operator enters the signing secret
+only then. A manifest without them is refused.
 
 #### `standard-webhooks`
 
@@ -268,7 +290,10 @@ authenticated connection.
 1. The host reads at most 64 KiB.
 2. It reads the string or integer at `eventId`.
 3. The ID must match `^[A-Za-z0-9_.:-]{1,128}$` and the declared pattern. A
-   pattern is anchored and at most 200 bytes. The host applies both, so a
+   pattern is anchored and at most 200 bytes. It uses ASCII ID characters,
+   positive character classes, the wildcard `.`, and simple repetition (`?`, `*`, `+`,
+   or counts of at most three digits without leading zeros). Groups, alternatives, escapes,
+   and inline flags are not supported. The host applies both, so a
    pattern can only make the rule narrower.
 4. The host drops the rest of the request, its headers included.
 5. A request without a valid event ID receives `400`.
@@ -277,6 +302,25 @@ authenticated connection.
 
 The plugin receives `Webhook.EventID` and no body. An attacker can only make
 the plugin read an event that the provider authenticates.
+
+The Go host runs the pattern with RE2. `pluginctl` and Studio check it with
+JavaScript. These engines read some syntax differently, so a pattern can use
+only the syntax that both read the same way:
+
+- `^` first and `$` last.
+- Letters, digits, and the characters `-_:@=/~%`.
+- The escapes `\d` and `\w`, and a backslash before one of the characters
+  `.+*?()[]{}|^$/` or a backslash. Inside a class, a backslash may also
+  precede `-`.
+- Bracket classes of literals, ranges, and those escapes. A `-` that is first
+  or last in a class is a literal.
+- Groups `(...)` and `(?:...)`, and alternation with `|`.
+- The quantifiers `*`, `+`, `?`, `{n}`, `{n,}`, and `{n,m}`. A count is at most 200.
+
+Lookaround, backreferences, inline flags, Unicode classes, `.`, and `\s` are
+not in the subset. A manifest that uses them is not valid.
+`packages/plugin-sdk/testdata/fetch-back-patterns.json` is the corpus that
+both SDKs run.
 
 ## Replay protection
 
@@ -298,8 +342,10 @@ complete.
 
 The receipt insert and the queue insert are in one transaction. Two copies of
 one delivery that arrive at the same time never both queue: the second waits
-for the first and finds its receipt. The queue's own UUID is the Tilecast
-delivery ID. The provider's ID is kept apart as `Webhook.ExternalID`. A
+for the first and finds its receipt. That transaction locks and checks the
+installation that received the request, so removal cannot leave a receipt or
+queue item that belongs to an earlier installation. The queue's own UUID is
+the Tilecast delivery ID. The provider's ID is kept apart as `Webhook.ExternalID`. A
 receipt whose time ended counts as absent, and the maintenance sweep deletes
 it.
 

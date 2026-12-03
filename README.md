@@ -68,10 +68,16 @@ Player development and platform-specific details live in [`apps/`](apps/) and [`
 
 ## Run Tilecast
 
+[Choose an installation method](https://tilecast.org/setup/installation-methods/).
+Tilecast Managed uses a local Supervisor to manage installation, updates, and backups on qualified Linux hosts. See the guide for release availability and supported hosts.
+Tilecast Container runs the same Server and Studio with Docker Compose.
+
+### Tilecast Container
+
 You need Docker Engine and Docker Compose v2. For the default installer setup, use a local Docker Engine 28.0.0 or later and a Compose version that supports `up --wait --wait-timeout`. For a new installation with Bash, curl, and OpenSSL, run:
 
 ```sh
-curl -fsSL https://tilecast.org/install.sh -o tilecast-install.sh && bash tilecast-install.sh
+curl -fsSL https://tilecast.org/install-container.sh -o tilecast-install.sh && bash tilecast-install.sh
 ```
 
 The installer creates a new Compose deployment in `~/tilecast` and prints the address for initial setup in Studio. See the [installation guide](https://tilecast.org/installation/) for supported addresses and options. It refuses to overwrite an existing installation.

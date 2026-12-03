@@ -7,15 +7,15 @@ Before changing Player behavior, decide whether the change concerns presentation
 shared native behavior, or a host's operating system. The accepted
 [Player Core contract](https://github.com/gbyo/tilecast/blob/main/docs/player-core.md)
 defines that boundary and the review sequence. Generic IDs, digests, bounded
-values, timestamps, and capability vocabulary now live in `crates/player-types`.
+values, timestamps, and capability vocabulary live in `crates/player-types`.
 Edge still owns the wire protocols and supplies clocks and random ID generation.
-Durable metadata now lives in `crates/player-state`. Its migrations include
+Durable metadata lives in `crates/player-state`. Its migrations include
 historical Edge tables, while Linux update, network recovery, and legacy import
 repositories stay in `edge-state::platform`.
 The content store lives in `crates/player-cas`. It owns verification, resume,
 pins, eviction, and crash reconciliation. Edge supplies Linux free-space
 measurements through the store's narrow `SpaceProbe` interface.
-Server transport now lives in `crates/player-client`. Hosts supply product
+Server transport lives in `crates/player-client`. Hosts supply product
 identity, device metadata, and private storage. Edge keeps its credential and
 pairing files and its Electron import. Stored credentials are sent only after
 the client verifies the installation identity.
@@ -50,24 +50,27 @@ Watch Live lease, cadence, and frame coordination also run in Core. Edge owns
 wire command results; Core correlates pending commands and owns timeout,
 disconnect, and startup Website data-clear retry policy. Edge also owns
 media transport, its expiry clock, display-sleep policy, cursor configuration,
-and socket delivery. Stage 8 completion requires selected qualification for
-the final code commit. The renderer extraction's qualification ledger is in
-[PR #1224](https://github.com/gbyo/tilecast/pull/1224).
+and socket delivery. Current changes must pass the checks selected by the
+owning platform and shared contracts; historical extraction PRs are not current
+qualification evidence.
 
 | Your change                                                                                                 | Implementation owner                            |
 | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
 | Transitions, Widget visuals, Layout execution, or media surfaces                                            | Player Runtime and the relevant Widget          |
-| Pure playback defaults, item availability, or zone decisions shared by Studio and Runtime                   | Presentation Model as that work lands           |
+| Pure playback defaults, item availability, or zone decisions shared by Studio and Runtime                   | Presentation Model                              |
 | Pairing, native offline selection, manifest reconciliation, command redelivery, or renderer recovery policy | Player Core                                     |
 | CEC/DDC, NetworkManager, systemd, Linux credential files, WPE hosting, or Edge rollback                     | Linux Edge                                      |
+| Android lifecycle or Keystore integration                                                                   | Android host                                    |
+| WebView2 or WKWebView, native lifecycle or distribution                                                     | Windows or macOS host                           |
+| Browser session, browser storage, or Companion integration                                                  | Browser Player and Companion                    |
 | A rule that independently implemented Players must agree on                                                 | A fixture at the rule's existing contract owner |
 
 For example, a command redelivery fix belongs in shared native behavior. A
 CEC adapter fix stays in Edge. A transition changes Player Runtime. A manifest
 field starts with the manifest schema and its consumers.
-The [native-host readiness review](https://github.com/gbyo/tilecast/blob/main/docs/player-core-readiness.md)
-records the architecture audit, current qualification, and remaining platform
-work for a future macOS host.
+The [native-host readiness record](https://github.com/gbyo/tilecast/blob/main/docs/records/player-core-readiness.md)
+preserves the extraction audit and dated qualification evidence. Use current
+platform documentation and CI for present release readiness.
 
 ## Check the boundary
 
@@ -96,6 +99,8 @@ and keep renderer media authorization and signed-update rollback intact. The
 [Edge implementation ledger](https://github.com/gbyo/tilecast/blob/main/docs/tilecast-edge-next.md)
 links to the integration and system tests.
 
-Android continues to use Kotlin and shared contracts. This extraction doesn't
-build another Player or require Rust on browser and smart-TV hosts. It also
-doesn't establish physical Edge hardware qualification.
+Android uses a Kotlin host with Rust Player Core. Windows and macOS share
+native composition in `crates/webview-host`; macOS remains in development.
+Browser Player shares presentation contracts but has its own session and
+offline model. iOS and iPadOS host Studio, not Player. The common contracts
+don't establish physical qualification for any particular device.

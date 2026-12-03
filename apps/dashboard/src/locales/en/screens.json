@@ -1520,6 +1520,10 @@
     }
   },
   "livePreview": {
+    "startupFailure": {
+      "drm_display_unavailable": "Edge could not open the graphics device. On a dedicated signage player, check whether a desktop display manager is running.",
+      "renderer_startup_failed": "Check the renderer service logs on the player."
+    },
     "title": "Live preview",
     "onDemand": "On demand",
     "watchLive": "Watch live",
@@ -1628,6 +1632,8 @@
       "unknown": "Unknown"
     },
     "causes": {
+      "drm_display_unavailable": "DRM display unavailable",
+      "renderer_startup_failed": "Renderer failed to start",
       "screen_disabled": "Screen disabled",
       "credential_revoked": "Credential revoked",
       "awaiting_player": "Awaiting player",
@@ -1654,5 +1660,80 @@
       "incompatible": "Incompatible",
       "waiting_for_progress": "Waiting for progress"
     }
+  },
+  "setup": {
+    "title": "Add screen",
+    "chooseTitle": "Choose your player device",
+    "chooseDescription": "What will be connected to your display?",
+    "stage": "Step {{step}} of {{total}}",
+    "deviceStep": "Choose device",
+    "installStep": "Install and connect",
+    "devices": {
+      "edge": {
+        "name": "Tilecast Edge",
+        "description": "Tilecast Edge for dedicated signage computers."
+      },
+      "android": {
+        "name": "Android TV / Fire TV",
+        "description": "Android TV, Google TV and Fire TV devices."
+      },
+      "windows": {
+        "name": "Windows",
+        "description": "Windows 10 or 11 PCs and mini PCs."
+      },
+      "browser": {
+        "name": "Web browser",
+        "description": "Create a private launch link. No player installation."
+      }
+    },
+    "experimental": "Experimental",
+    "install": {
+      "edge": {
+        "title": "Set up Tilecast Edge",
+        "description": "Use Edge for a compatible dedicated Linux display.",
+        "instructions": "On the Linux computer, follow the installation guide to verify the signed release and run the administrator-authorized installer. Edge starts at boot."
+      },
+      "android": {
+        "title": "Set up Android TV or Fire TV",
+        "description": "Install the signed Tilecast Player APK on your TV.",
+        "instructions": "Transfer the APK to your TV, open it with your usual app installer, then launch Tilecast Player. Follow the guide if Android asks for installation permission."
+      },
+      "windows": {
+        "title": "Set up Tilecast Player on Windows",
+        "description": "Choose the signed MSIX package for your PC.",
+        "instructions": "Make sure WebView2 is installed and the publisher is trusted. Open the MSIX with App Installer, then install and launch Tilecast Player from Start."
+      }
+    },
+    "edgeNoticeTitle": "Dedicated display only",
+    "edgeNotice": "Use a compatible Debian 13 computer with DRM/KMS output. Edge takes over the display; use the migration guide for an existing Legacy installation.",
+    "download": "Download the player",
+    "architecture": "Device architecture",
+    "loadingDownloads": "Checking available downloads…",
+    "loadError": "Setup downloads and server address could not be loaded.",
+    "stableRelease": "Stable · {{version}}",
+    "verifiedCached": "Verified and available from this server",
+    "downloadRelease": "Download",
+    "downloadInBrowser": "To download this package, open Studio in a web browser and sign in to this server.",
+    "noCachedRelease": "No verified stable package is cached for this device.",
+    "installationGuide": "Installation guide",
+    "installPlayer": "Install on the device",
+    "connect": "Connect to this server",
+    "connectDescription": "If Tilecast Player does not find this server, enter the address below.",
+    "copyServer": "Copy server address",
+    "codeHint": "Continue when the display shows a pairing code.",
+    "otherLinux": "Desktop or Legacy Linux (advanced)",
+    "legacyDescription": "Use Linux Legacy (Electron) only when you must keep a desktop session or need Display Group AirPlay. Desktop-session support in Edge is not available in this setup.",
+    "copyLegacy": "Copy Legacy install command",
+    "legacyGuide": "Continue with Linux Legacy",
+    "migrateGuide": "Migrate an existing player",
+    "haveCode": "I have a pairing code",
+    "continue": "Continue",
+    "back": "Back",
+    "copy": "Copy",
+    "copied": "Copied to clipboard",
+    "copyFailed": "Could not copy. Select and copy the text manually.",
+    "manageDownloads": "Manage player downloads",
+    "connectNoAddress": "Open Tilecast Player and discover your server, or retry loading the server address above.",
+    "recommended": "Recommended"
   }
 }

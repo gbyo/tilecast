@@ -7,13 +7,13 @@ import { Alert, AlertDescription } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
 import { Checkbox } from "../../components/ui/checkbox";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "../../components/ui/dialog";
+  WorkflowDialog,
+  WorkflowContent,
+  WorkflowDescription,
+  WorkflowFooter,
+  WorkflowHeader,
+  WorkflowTitle,
+} from "@/native-presentation/WorkflowDialog";
 import { Field, FieldDescription, FieldLabel } from "../../components/ui/field";
 import { Input } from "../../components/ui/input";
 import { Spinner } from "../../components/ui/spinner";
@@ -30,9 +30,11 @@ type UploadOutcome = {
  * uploaded family whose name its own name table declares.
  */
 export function UploadFontDialog({
+  embedded = false,
   onClose,
   onUploaded,
 }: {
+  embedded?: boolean;
   onClose: () => void;
   onUploaded: () => Promise<void>;
 }) {
@@ -80,19 +82,22 @@ export function UploadFontDialog({
     if (results.some((result) => result.ok)) await onUploaded();
   };
   return (
-    <Dialog
+    <WorkflowDialog
+      embedded={embedded}
+      title={t("fonts.uploadDialog.title")}
+      busy={busy}
       open
       onOpenChange={(open) => {
         if (!open && !busy) onClose();
       }}
     >
-      <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-lg overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{t("fonts.uploadDialog.title")}</DialogTitle>
-          <DialogDescription>
+      <WorkflowContent className="max-h-[calc(100dvh-2rem)] max-w-lg overflow-y-auto">
+        <WorkflowHeader>
+          <WorkflowTitle>{t("fonts.uploadDialog.title")}</WorkflowTitle>
+          <WorkflowDescription>
             {t("fonts.uploadDialog.description")}
-          </DialogDescription>
-        </DialogHeader>
+          </WorkflowDescription>
+        </WorkflowHeader>
         <form
           className="grid gap-4"
           onSubmit={(event) => {
@@ -150,7 +155,7 @@ export function UploadFontDialog({
               ))}
             </ul>
           )}
-          <DialogFooter>
+          <WorkflowFooter>
             <Button
               type="button"
               variant="outline"
@@ -168,9 +173,9 @@ export function UploadFontDialog({
                 ? t("fonts.uploadDialog.uploading")
                 : t("fonts.uploadDialog.submit", { count: files.length })}
             </Button>
-          </DialogFooter>
+          </WorkflowFooter>
         </form>
-      </DialogContent>
-    </Dialog>
+      </WorkflowContent>
+    </WorkflowDialog>
   );
 }

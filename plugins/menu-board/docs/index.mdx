@@ -46,12 +46,12 @@ Each menu publishes a Data Source. Add the **Square Menu** Widget to a playlist 
 
 Open **Feeds** on the plugin page and select **View** on an item. Square stays in charge of what must be right at the register; you decide how the sign looks:
 
-| Field | Who decides | Why |
-| --- | --- | --- |
-| Price, currency, availability | Square, always | A sign must never show a price or availability your register does not have. |
-| Square ID | Square, always | It identifies the item. |
-| Name, description | You, until Square changes it | A clearer name for the sign stays until the item itself changes in Square. |
-| Sign label, sign order, show on signs | You | These only affect signs, so your choice always wins. |
+| Field                                 | Who decides                  | Why                                                                         |
+| ------------------------------------- | ---------------------------- | --------------------------------------------------------------------------- |
+| Price, currency, availability         | Square, always               | A sign must never show a price or availability your register does not have. |
+| Square ID                             | Square, always               | It identifies the item.                                                     |
+| Name, description                     | You, until Square changes it | A clearer name for the sign stays until the item itself changes in Square.  |
+| Sign label, sign order, show on signs | You                          | These only affect signs, so your choice always wins.                        |
 
 ## Pictures
 
@@ -59,6 +59,8 @@ Tilecast downloads each item's first picture itself after every update, over HTT
 
 ## How syncing works
 
-Tilecast reads the item library about every ten minutes, page by page, with the Square API version `2026-11-18`. It keeps only a short summary of the last read on your server; the menu itself is the published feed. If Square can't be reached, screens keep the last menu, and after an hour the menu says that prices may be out of date.
+Tilecast reads the item library about every ten minutes, page by page, with the Square API version `2026-11-18`. It keeps only a short summary of the last read on your server; the menu itself is the published feed. If Square can't be reached, screens keep the last menu, and after an hour the menu says that prices may be out of date. The same happens when the item library is too large to read in one pass: screens keep the last complete menu rather than show part of it.
+
+A menu holds at most 1,000 items, and fewer when long names and descriptions would make it larger than a feed can hold (512 KiB). Items past that bound, in category order, are left out. Compare the record count on the **Feeds** page with your Square library to see whether this applies to you.
 
 See [Data that plugins publish](/operations/plugins/#data-that-plugins-publish) and [Plugin feeds](https://github.com/gbyo/tilecast/blob/main/docs/plugin-feeds.md) for the exact rules.

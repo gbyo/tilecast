@@ -1,5 +1,12 @@
 import { getCollection } from "astro:content";
 
+export const newsCategories = {
+  release: "Release",
+  announcement: "Announcement",
+  "project-update": "Project update",
+  story: "Story",
+} as const;
+
 export const newsTitle = "Tilecast News";
 export const newsDescription =
   "Announcements, project updates and stories from Tilecast.";

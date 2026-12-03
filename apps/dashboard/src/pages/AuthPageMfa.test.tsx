@@ -64,6 +64,51 @@ describe("sign-in with a second factor", () => {
   });
   afterEach(cleanup);
 
+  it("allows revealing a password without submitting the login form", async () => {
+    const fetchMock = vi.fn((input: string | Request) => {
+      if (requestUrl(input).endsWith("/auth/status"))
+        return Promise.resolve(
+          jsonResponse({ ...status, passkeysAvailable: false }),
+        );
+      throw new Error("Unexpected authentication request");
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    renderLogin();
+
+    const password = await screen.findByLabelText("Password");
+    const toggle = screen.getByRole("button", { name: "Show password" });
+    expect(password).toHaveAttribute("type", "password");
+    await userEvent.type(password, "example-password");
+    await userEvent.click(toggle);
+    expect(password).toHaveAttribute("type", "text");
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(password).toHaveValue("example-password");
+    await userEvent.click(toggle);
+    expect(password).toHaveAttribute("type", "password");
+    expect(
+      fetchMock.mock.calls.some(([input]) =>
+        requestUrl(input).endsWith("/auth/login"),
+      ),
+    ).toBe(false);
+  });
+
+  it("associates invalid login fields with their error messages", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() =>
+        Promise.resolve(jsonResponse({ ...status, passkeysAvailable: false })),
+      ),
+    );
+    renderLogin();
+    const password = await screen.findByLabelText("Password");
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    await waitFor(() =>
+      expect(password).toHaveAttribute("aria-describedby", "password-error"),
+    );
+    expect(document.getElementById("password-error")).toBeInTheDocument();
+    expect(password).toHaveAttribute("aria-invalid", "true");
+  });
+
   it("asks for a code instead of signing in when the account is enrolled", async () => {
     const fetchMock = vi.fn((input: string | Request) => {
       const url = requestUrl(input);

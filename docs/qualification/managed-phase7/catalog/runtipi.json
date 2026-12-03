@@ -1,0 +1,48 @@
+{
+  "platform": "runtipi",
+  "definition": "runtipi/apps/tilecast/docker-compose.yml",
+  "version": "1.5.0",
+  "serverImage": "ghcr.io/gbyo/tilecast-server@sha256:d25035d557c0d438d4eb42b43aa8cdc83b822211e7dcefe98102580a835314ca",
+  "architecture": "amd64 (emulated on arm64)",
+  "commit": "fcb7aad7c2eeaa651071b4c68fb965d59238c0f0",
+  "dirty": false,
+  "finishedAt": "2026-12-02T14:20:03.465Z",
+  "scenarios": [
+    {
+      "id": "definition.renders",
+      "result": "passed",
+      "detail": ""
+    },
+    {
+      "id": "definition.no-docker-socket",
+      "result": "passed",
+      "detail": ""
+    },
+    {
+      "id": "definition.no-published-database",
+      "result": "passed",
+      "detail": ""
+    },
+    {
+      "id": "install.starts-healthy",
+      "result": "passed",
+      "detail": ""
+    },
+    {
+      "id": "install.server-answers",
+      "result": "passed",
+      "detail": "apiVersion v1"
+    },
+    {
+      "id": "install.data-owned-by-server",
+      "result": "passed",
+      "detail": "100"
+    },
+    {
+      "id": "install.restart-keeps-installation",
+      "result": "passed",
+      "detail": "44cb0e750383c617|44cb0e750383c617 -> 44cb0e750383c617|44cb0e750383c617"
+    }
+  ],
+  "passed": true
+}

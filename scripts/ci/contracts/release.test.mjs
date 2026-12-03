@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import {
   existsSync,
   mkdtempSync,
@@ -422,6 +422,68 @@ test("a release gates on the complete server shipping bundle", () => {
   assert.match(release.jobs.assemble.if, /!cancelled\(\)/);
 });
 
+test("release assembly refuses a selected Server without verified provenance", () => {
+  const image = workflow("server-release.yml");
+  const steps = image.jobs.publish.steps;
+  const verify = steps.findIndex((step) =>
+    step.run?.includes("server-attestation.sh verify"),
+  );
+  const exported = steps.findIndex((step) => step.id === "verified_provenance");
+  assert.ok(verify >= 0 && exported > verify);
+  assert.equal(
+    steps[exported].if,
+    undefined,
+    "export only on successful prior steps",
+  );
+  assert.equal(
+    image.jobs.publish.outputs.digest,
+    "${{ steps.verified_provenance.outputs.digest }}",
+  );
+  assert.equal(
+    image.jobs.publish.outputs.platforms,
+    "${{ steps.verified_provenance.outputs.platforms }}",
+  );
+
+  const assemble = workflow("release.yml").jobs.assemble.steps;
+  const gate = assemble.find((step) =>
+    step.name?.startsWith("Require verified Server provenance"),
+  );
+  const inventory = assemble.find((step) =>
+    step.name?.startsWith("Apply the release contract"),
+  );
+  assert.ok(assemble.indexOf(gate) < assemble.indexOf(inventory));
+  assert.equal(
+    inventory.env.SERVER_DIGEST,
+    "${{ needs.server_image.outputs.digest }}",
+  );
+  for (const [build, result, digest, platforms, expected] of [
+    ["true", "success", "sha256:verified", '["linux/amd64"]', 0],
+    ["true", "failure", "sha256:unattested", '["linux/amd64"]', 1],
+    ["true", "cancelled", "", "", 1],
+    ["true", "skipped", "", "", 1],
+    ["true", "success", "", '["linux/amd64"]', 1],
+    ["true", "success", "sha256:verified", "", 1],
+    ["false", "skipped", "", "", 0],
+    ["false", "failure", "", "", 1],
+  ]) {
+    const run = spawnSync("bash", ["-c", gate.run], {
+      env: {
+        ...process.env,
+        BUILD_SERVER: build,
+        SERVER_RESULT: result,
+        SERVER_DIGEST: digest,
+        SERVER_PLATFORMS: platforms,
+      },
+      encoding: "utf8",
+    });
+    assert.equal(
+      run.status,
+      expected,
+      `${build}/${result}/${digest}: ${run.stderr}`,
+    );
+  }
+});
+
 test("the Server image publishes one immutable tag, and aliases move only after publication", () => {
   const image = workflow("server-release.yml");
   const raw = readFileSync(".github/workflows/server-release.yml", "utf8");
@@ -432,8 +494,8 @@ test("the Server image publishes one immutable tag, and aliases move only after 
 
   // One build publishes only the immutable versioned tag.
   const steps = image.jobs.build.steps;
-  const builds = steps.filter(
-    (step) => step.uses === "docker/build-push-action@v7",
+  const builds = steps.filter((step) =>
+    /^docker\/build-push-action@[0-9a-f]{40}$/.test(step.uses ?? ""),
   );
   assert.equal(builds.length, 1);
   const meta = steps.find((step) => step.id === "meta");
@@ -450,7 +512,23 @@ test("the Server image publishes one immutable tag, and aliases move only after 
     /VERSION_CHANNEL=\$\{\{ inputs\.channel \}\}/,
   );
   // An image that already exists is resumed, never rebuilt over.
-  assert.match(String(builds[0].if), /existing\.outputs\.digest == ''/);
+  assert.match(String(image.jobs.build.if), /resolve\.outputs\.digest == ''/);
+  // Each platform builds natively and is pushed by digest; one index under
+  // the version tag holds both, and the attestation names the index digest.
+  assert.deepEqual(
+    image.jobs.build.strategy.matrix.include.map((m) => m.platform),
+    ["linux/amd64", "linux/arm64"],
+  );
+  assert.equal(
+    image.jobs.build.strategy.matrix.include.find(
+      (m) => m.platform === "linux/arm64",
+    ).runner,
+    "ubuntu-24.04-arm",
+  );
+  assert.match(builds[0].with.outputs, /push-by-digest=true/);
+  assert.doesNotMatch(raw, /setup-qemu-action/);
+  assert.match(raw, /imagetools create --tag "\$image:\$RELEASE_VERSION"/);
+  assert.match(raw, /The index has no \$required image/);
   assert.match(raw, /already exists from another build/);
 
   // Order: the image builds, the draft is assembled and published, and only
@@ -738,4 +816,107 @@ test("assemble collects a lone downloaded artifact that has no subdirectory", ()
     step.run?.includes("artifacts/tilecast-release-reuse/$name"),
   );
   assert.doesNotMatch(upload.run, /artifacts\/\$name/);
+});
+
+test("Managed signing separates release authorization, freshness and publication", () => {
+  const sign = workflow("managed-tuf-release.yml");
+  const refresh = workflow("managed-tuf-refresh.yml");
+  const pages = workflow("docs-pages.yml");
+  assert.deepEqual(sign.permissions, {});
+  assert.deepEqual(refresh.permissions, {});
+  assert.equal(sign.jobs.prepare.environment, undefined);
+  assert.equal(sign.jobs.prepare.permissions.contents, "read");
+  assert.equal(sign.jobs["sign-targets"].environment, "tuf-release");
+  assert.deepEqual(sign.jobs["sign-targets"].permissions, { contents: "read" });
+  assert.equal(sign.jobs.publish.environment, "tuf-online");
+  assert.equal(refresh.jobs.renew.environment, "tuf-online");
+  assert.equal(
+    sign.concurrency,
+    undefined,
+    "waiting for approval must not lock freshness",
+  );
+  assert.equal(
+    sign.jobs.publish.concurrency.group,
+    refresh.jobs.renew.concurrency.group,
+  );
+  assert.equal(sign.jobs.publish.concurrency["cancel-in-progress"], false);
+  assert.equal(refresh.jobs.renew.concurrency["cancel-in-progress"], false);
+  assert.equal(sign.jobs.publish.concurrency.queue, "max");
+  assert.equal(refresh.jobs.renew.concurrency.queue, "max");
+  for (const [name, job] of Object.entries(sign.jobs)) {
+    const steps = JSON.stringify(job.steps);
+    assert.equal(
+      steps.includes("secrets.TUF_RELEASE_PRIVATE_KEY"),
+      name === "sign-targets",
+    );
+    assert.equal(
+      steps.includes("secrets.TUF_ONLINE_PRIVATE_KEY"),
+      name === "publish",
+    );
+  }
+  assert.doesNotMatch(
+    JSON.stringify(refresh),
+    /secrets\.TUF_RELEASE_PRIVATE_KEY/,
+  );
+  assert.doesNotMatch(
+    JSON.stringify(pages),
+    /secrets\.TUF_(?:RELEASE|ONLINE)_PRIVATE_KEY/,
+  );
+  assert.match(JSON.stringify(pages.jobs.build.steps), /managed-tuf/);
+  assert.match(JSON.stringify(pages.jobs.build.steps), /repository\.py export/);
+  assert.doesNotMatch(JSON.stringify(pages.jobs.build.steps), /mv .*tuf-site/);
+  assert.match(
+    JSON.stringify(workflow("release.yml").jobs.managed_metadata),
+    /managed-tuf-release\.yml/,
+  );
+  for (const file of [
+    "managed-tuf-release.yml",
+    "managed-tuf-refresh.yml",
+    "managed-tuf-tests.yml",
+    "managed-tuf-monitor.yml",
+    "docs-pages.yml",
+    "supervisor-release.yml",
+    "server-release.yml",
+  ]) {
+    for (const job of Object.values(workflow(file).jobs)) {
+      for (const step of job.steps ?? []) {
+        if (step.uses && !step.uses.startsWith("./")) {
+          assert.match(step.uses, /@[0-9a-f]{40}$/, file);
+        }
+      }
+    }
+  }
+});
+
+test("Managed publication requires the read-only immutability preflight before clearing the draft", () => {
+  const release = workflow("release.yml");
+  const job = release.jobs.publish;
+  const publish = job.steps.find((step) => step.id === "publish");
+  assert.equal(job.environment, "release-publish");
+  assert.deepEqual(job.permissions, { contents: "write" });
+  assert.equal(publish.env.GH_TOKEN, "${{ github.token }}");
+  assert.equal(
+    publish.env.RELEASE_IMMUTABILITY_READ_TOKEN,
+    "${{ secrets.RELEASE_IMMUTABILITY_READ_TOKEN }}",
+  );
+  for (const [name, other] of Object.entries(release.jobs)) {
+    if (name !== "publish")
+      assert.doesNotMatch(
+        JSON.stringify(other),
+        /RELEASE_IMMUTABILITY_READ_TOKEN/,
+      );
+  }
+  assert.match(publish.run, /immutable=\(--require-immutable\)/);
+  assert.match(
+    publish.run,
+    /github_release\.py publish "\$TAG" "\$\{latest\[@\]\}" "\$\{immutable\[@\]\}"/,
+  );
+  assert.ok(
+    publish.run.indexOf("--require-immutable") <
+      publish.run.indexOf("github_release.py publish"),
+  );
+  assert.ok(
+    publish.run.indexOf("github_release.py publish") <
+      publish.run.indexOf(".immutable == true"),
+  );
 });

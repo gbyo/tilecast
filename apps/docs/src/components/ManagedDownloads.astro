@@ -1,0 +1,60 @@
+---
+// Tilecast Managed files of a published release. They are listed only when
+// deploy/managed/readiness.json is enabled and the release carries them;
+// before that, a release may hold qualification builds that are not for
+// installation, so none is linked.
+import readiness from "../../../../deploy/managed/readiness.json";
+import { managedStatus } from "../managed/status.mjs";
+
+interface Asset {
+  name: string;
+  url: string;
+  size: number;
+  sha256: string | null;
+}
+interface Props {
+  release: { tag: string; assets: Partial<Record<string, Asset>> } | null;
+}
+const { release } = Astro.props;
+const status = managedStatus(readiness);
+// A package is listed only for an architecture that the launched release
+// was qualified on, even when the release carries a package for another.
+const architectures = new Set(
+  status.platforms
+    .filter((platform) => platform.qualified)
+    .map((platform) => platform.architecture),
+);
+const files = [
+  { label: "Installer", asset: release?.assets.managedInstaller },
+  {
+    label: "Package for amd64",
+    asset: architectures.has("amd64") ? release?.assets.managedAmd64 : undefined,
+  },
+  {
+    label: "Package for arm64",
+    asset: architectures.has("arm64") ? release?.assets.managedArm64 : undefined,
+  },
+].filter((file) => file.asset);
+const listed = status.enabled && release?.tag === `v${status.launch?.version}` && files.length > 0;
+const size = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MiB`;
+---
+
+{
+  listed ? (
+    <ul>
+      {files.map(({ label, asset }) => (
+        <li>
+          <a href={asset!.url}>{label}</a> ({size(asset!.size)})
+          {asset!.sha256 && <code>{asset!.sha256}</code>}
+        </li>
+      ))}
+    </ul>
+  ) : status.enabled ? (
+    <p>The qualified release's download files are currently unavailable.</p>
+  ) : (
+    <p>
+      Not released yet: {status.label.toLowerCase()}. No Tilecast Managed
+      package is offered for installation.
+    </p>
+  )
+}

@@ -1,0 +1,16 @@
+[Unit]
+Description=Tilecast Supervisor management socket
+Documentation=https://tilecast.org/administration/managed/
+PartOf=tilecast-supervisor.service
+
+[Socket]
+ListenStream=/run/tilecast/supervisor.sock
+FileDescriptorName=admin
+SocketUser=root
+SocketGroup=tilecast-admin
+SocketMode=0660
+DirectoryMode=0755
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

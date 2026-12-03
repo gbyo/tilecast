@@ -238,9 +238,10 @@ caller list is for packages only, as before. Phase 1 gives bundled plugins:
 `secrets.read@1`. Phase 2 adds `http.fetch@1`, `storage.kv@1`,
 `timers.schedule@1`, `timers.cancel@1`, `feeds.publish@1`, and
 `instances.read@1`. The new services are for bundled plugins only.
-`instances.read@1` reads the plugin's own instances (`get` one, `list` up to
-500, never a secret); a timer callback uses it, because a timer carries only
-its key and payload.
+`instances.read@1` reads the plugin's own instances (`get` one, or `list` in
+pages of 500 in ID order, never a secret). The SDK `ListInstances` reads all
+pages. A timer callback uses this service, because a timer carries only its
+key and payload.
 
 The call uses the same dispatcher, so it gets the same operation, context,
 validation, authorization decision, and audit as a package call. A test holds
