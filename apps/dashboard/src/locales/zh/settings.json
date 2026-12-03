@@ -646,7 +646,8 @@
       "content": "内容及播放",
       "players": "Player 管理",
       "operations": "运营",
-      "tools": "系统工具"
+      "tools": "系统工具",
+      "system": "系统"
     },
     "items": {
       "general": "一般",
@@ -668,14 +669,20 @@
       "retention": "数据保留",
       "backups": "备份和恢复",
       "notifications": "通知",
-      "system": "系统",
+      "system": "概览",
       "content-review": "内容审核",
       "snapshots": "快照历史记录",
       "integrations": "集成代币",
       "import-export": "进出口",
       "dependency-graph": "依赖项浏览器",
       "preferences": "偏好设置",
-      "roles": "角色"
+      "roles": "角色",
+      "system-network": "网络",
+      "system-updates": "更新",
+      "system-storage": "存储",
+      "system-performance": "性能",
+      "system-email": "电子邮件",
+      "system-diagnostics": "诊断与修复"
     },
     "sections": {
       "general": {
@@ -756,7 +763,7 @@
       },
       "system": {
         "title": "系统",
-        "description": "安全诊断和精心维护操作。"
+        "description": "此安装的运行状况、版本和维护。"
       },
       "content-review": {
         "title": "内容审核",
@@ -785,6 +792,30 @@
       "roles": {
         "title": "角色",
         "description": "决定人们可以做什么。使用内置角色或创建您自己的角色，然后在“用户”页面上分配它们。"
+      },
+      "system-network": {
+        "title": "网络",
+        "description": "浏览器和屏幕如何访问此安装。"
+      },
+      "system-updates": {
+        "title": "更新",
+        "description": "已安装的 Tilecast 版本及其验证方式。"
+      },
+      "system-storage": {
+        "title": "存储",
+        "description": "可用空间和存储使用情况。"
+      },
+      "system-performance": {
+        "title": "性能",
+        "description": "Tilecast 和主机的资源使用情况。"
+      },
+      "system-email": {
+        "title": "电子邮件",
+        "description": "用于发送通知的邮件服务器。"
+      },
+      "system-diagnostics": {
+        "title": "诊断与修复",
+        "description": "问题、修复、日志和维护历史。"
       }
     }
   },
@@ -1130,7 +1161,8 @@
       "manual": "手册",
       "scheduled": "预定",
       "preRestore": "恢复前",
-      "imported": "进口"
+      "imported": "进口",
+      "preUpdate": "更新前"
     },
     "verification": {
       "unverified": "未验证",
@@ -1921,7 +1953,8 @@
       "categoriesHint": "选择“无”即可接收每个类别。",
       "adding": "添加...",
       "add": "添加网络钩子"
-    }
+    },
+    "smtpSetupManaged": "在 <link>系统 → 电子邮件</link> 中配置邮件服务器。"
   },
   "operations": {
     "system": {

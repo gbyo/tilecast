@@ -22,6 +22,29 @@ describe("Notifications settings query errors", () => {
     vi.restoreAllMocks();
   });
 
+  it("does not query privileged webhook or delivery data when read-only", async () => {
+    vi.spyOn(api, "notificationStatus").mockRejectedValue(
+      new Error("Network unavailable"),
+    );
+    const webhooks = vi.spyOn(api, "notificationWebhooks");
+    const deliveries = vi.spyOn(api, "notificationDeliveries");
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={client}>
+        <NotificationsPanel manageable={false} />
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByText("Email delivery status could not be checked."),
+    ).toBeInTheDocument();
+    expect(webhooks).not.toHaveBeenCalled();
+    expect(deliveries).not.toHaveBeenCalled();
+  });
+
   it("shows retry states instead of normal unavailable and empty states", async () => {
     const status = vi
       .spyOn(api, "notificationStatus")

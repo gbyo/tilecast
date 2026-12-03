@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -52,6 +53,9 @@ type Worker struct {
 
 	mu      sync.Mutex
 	current *MemoryJobStatus
+	// afterScheduled runs after a scheduled backup completes, for example
+	// to copy it off-site in a Managed installation.
+	afterScheduled func(fileName string)
 
 	cancel context.CancelFunc
 	done   chan struct{}
@@ -60,6 +64,14 @@ type Worker struct {
 // NewWorker creates a backup worker.
 func NewWorker(svc *Service, cfg WorkerConfig, logger *slog.Logger) *Worker {
 	return &Worker{svc: svc, cfg: cfg, logger: logger, id: "backup-" + uuid.NewString()[:8]}
+}
+
+// SetAfterScheduled sets the hook that runs, in the background, after a
+// scheduled backup completes. It never affects the backup.
+func (w *Worker) SetAfterScheduled(hook func(fileName string)) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.afterScheduled = hook
 }
 
 // CurrentStatus returns the in-memory active job, if any.
@@ -128,6 +140,7 @@ func (w *Worker) startup(ctx context.Context) {
 		w.logger.Error("failing interrupted backup jobs failed", "error", err)
 	}
 	clearOrphanedTemp(filepath.Join(w.svc.root, "tmp"), time.Now())
+	clearOrphanedPartialArchives(w.svc.root, time.Now())
 	if err := w.svc.ReconcileDisk(ctx); err != nil {
 		w.logger.Error("backup catalog reconciliation failed", "error", err)
 	}
@@ -196,7 +209,33 @@ func clearOrphanedTemp(tmpDir string, now time.Time) {
 	}
 }
 
+var partialArchiveName = regexp.MustCompile(`^tilecast-backup-[0-9]{8}T[0-9]{6}Z(-pre-restore|-pre-update)?\.tar\.partial$`)
+
+// The Supervisor copies archives directly into the backup root under
+// their partial names. Reclaim only abandoned regular staging files,
+// not complete archives, directories, or a copy still being written.
+func clearOrphanedPartialArchives(root string, now time.Time) {
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		return
+	}
+	for _, entry := range entries {
+		if !entry.Type().IsRegular() || !partialArchiveName.MatchString(entry.Name()) {
+			continue
+		}
+		info, err := entry.Info()
+		if err == nil && !info.ModTime().After(now.Add(-backupLease)) {
+			os.Remove(filepath.Join(root, entry.Name()))
+		}
+	}
+}
+
 func (w *Worker) claimAndRun(ctx context.Context) {
+	// A maintenance fence pauses new jobs. Queued jobs wait for an
+	// unfenced process.
+	if w.svc.guard.Maintenance() != "" {
+		return
+	}
 	row := w.svc.db.QueryRow(ctx, `UPDATE backup_jobs SET status = 'running', locked_at = now(), locked_by = $1, updated_at = now()
 		WHERE id = (SELECT id FROM backup_jobs WHERE status = 'queued' OR (status = 'running' AND locked_at < now() - interval '15 minutes' AND kind <> 'restore')
 			ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED)
@@ -302,6 +341,12 @@ func (w *Worker) runBackup(ctx context.Context, jobID uuid.UUID, trigger string,
 
 	if trigger == "scheduled" {
 		w.applyRetention(ctx)
+		w.mu.Lock()
+		hook := w.afterScheduled
+		w.mu.Unlock()
+		if hook != nil {
+			go hook(result.FileName)
+		}
 	}
 }
 
@@ -495,6 +540,9 @@ func auditSummary(action string) string {
 // due. Missed slots (for example while the server was off) trigger a single
 // catch-up run.
 func (w *Worker) tickSchedule(ctx context.Context) {
+	if w.svc.guard.Maintenance() != "" {
+		return
+	}
 	cfg, err := w.readScheduleSettings(ctx)
 	if err != nil {
 		w.logger.Error("read backup schedule settings failed", "error", err)

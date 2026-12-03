@@ -644,46 +644,46 @@ func (e CampaignReleaseStatus) Valid() bool {
 
 // Defines values for CapabilityDefinitionGroup.
 const (
-	Activity       CapabilityDefinitionGroup = "activity"
-	Administration CapabilityDefinitionGroup = "administration"
-	Campaigns      CapabilityDefinitionGroup = "campaigns"
-	DataSources    CapabilityDefinitionGroup = "dataSources"
-	Layouts        CapabilityDefinitionGroup = "layouts"
-	Media          CapabilityDefinitionGroup = "media"
-	Playlists      CapabilityDefinitionGroup = "playlists"
-	Plugins        CapabilityDefinitionGroup = "plugins"
-	Review         CapabilityDefinitionGroup = "review"
-	Schedules      CapabilityDefinitionGroup = "schedules"
-	Screens        CapabilityDefinitionGroup = "screens"
-	Widgets        CapabilityDefinitionGroup = "widgets"
+	CapabilityDefinitionGroupActivity       CapabilityDefinitionGroup = "activity"
+	CapabilityDefinitionGroupAdministration CapabilityDefinitionGroup = "administration"
+	CapabilityDefinitionGroupCampaigns      CapabilityDefinitionGroup = "campaigns"
+	CapabilityDefinitionGroupDataSources    CapabilityDefinitionGroup = "dataSources"
+	CapabilityDefinitionGroupLayouts        CapabilityDefinitionGroup = "layouts"
+	CapabilityDefinitionGroupMedia          CapabilityDefinitionGroup = "media"
+	CapabilityDefinitionGroupPlaylists      CapabilityDefinitionGroup = "playlists"
+	CapabilityDefinitionGroupPlugins        CapabilityDefinitionGroup = "plugins"
+	CapabilityDefinitionGroupReview         CapabilityDefinitionGroup = "review"
+	CapabilityDefinitionGroupSchedules      CapabilityDefinitionGroup = "schedules"
+	CapabilityDefinitionGroupScreens        CapabilityDefinitionGroup = "screens"
+	CapabilityDefinitionGroupWidgets        CapabilityDefinitionGroup = "widgets"
 )
 
 // Valid indicates whether the value is a known member of the CapabilityDefinitionGroup enum.
 func (e CapabilityDefinitionGroup) Valid() bool {
 	switch e {
-	case Activity:
+	case CapabilityDefinitionGroupActivity:
 		return true
-	case Administration:
+	case CapabilityDefinitionGroupAdministration:
 		return true
-	case Campaigns:
+	case CapabilityDefinitionGroupCampaigns:
 		return true
-	case DataSources:
+	case CapabilityDefinitionGroupDataSources:
 		return true
-	case Layouts:
+	case CapabilityDefinitionGroupLayouts:
 		return true
-	case Media:
+	case CapabilityDefinitionGroupMedia:
 		return true
-	case Playlists:
+	case CapabilityDefinitionGroupPlaylists:
 		return true
-	case Plugins:
+	case CapabilityDefinitionGroupPlugins:
 		return true
-	case Review:
+	case CapabilityDefinitionGroupReview:
 		return true
-	case Schedules:
+	case CapabilityDefinitionGroupSchedules:
 		return true
-	case Screens:
+	case CapabilityDefinitionGroupScreens:
 		return true
-	case Widgets:
+	case CapabilityDefinitionGroupWidgets:
 		return true
 	default:
 		return false
@@ -831,6 +831,90 @@ func (e ComplianceReportDimension) Valid() bool {
 	case ComplianceReportDimensionSchedule:
 		return true
 	case ComplianceReportDimensionScreen:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConfigurationReportMethod.
+const (
+	ConfigurationReportMethodContainer ConfigurationReportMethod = "container"
+	ConfigurationReportMethodManaged   ConfigurationReportMethod = "managed"
+)
+
+// Valid indicates whether the value is a known member of the ConfigurationReportMethod enum.
+func (e ConfigurationReportMethod) Valid() bool {
+	switch e {
+	case ConfigurationReportMethodContainer:
+		return true
+	case ConfigurationReportMethodManaged:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConfigurationReportSettingsEditableThrough.
+const (
+	ConfigurationReportSettingsEditableThroughEmail ConfigurationReportSettingsEditableThrough = "email"
+)
+
+// Valid indicates whether the value is a known member of the ConfigurationReportSettingsEditableThrough enum.
+func (e ConfigurationReportSettingsEditableThrough) Valid() bool {
+	switch e {
+	case ConfigurationReportSettingsEditableThroughEmail:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConfigurationReportSettingsOwner.
+const (
+	ConfigurationReportSettingsOwnerDefault      ConfigurationReportSettingsOwner = "default"
+	ConfigurationReportSettingsOwnerExternal     ConfigurationReportSettingsOwner = "external"
+	ConfigurationReportSettingsOwnerInstallation ConfigurationReportSettingsOwner = "installation"
+)
+
+// Valid indicates whether the value is a known member of the ConfigurationReportSettingsOwner enum.
+func (e ConfigurationReportSettingsOwner) Valid() bool {
+	switch e {
+	case ConfigurationReportSettingsOwnerDefault:
+		return true
+	case ConfigurationReportSettingsOwnerExternal:
+		return true
+	case ConfigurationReportSettingsOwnerInstallation:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConfigurationReportSettingsSection.
+const (
+	ConfigurationReportSettingsSectionEmail       ConfigurationReportSettingsSection = "email"
+	ConfigurationReportSettingsSectionGeneral     ConfigurationReportSettingsSection = "general"
+	ConfigurationReportSettingsSectionNetwork     ConfigurationReportSettingsSection = "network"
+	ConfigurationReportSettingsSectionPerformance ConfigurationReportSettingsSection = "performance"
+	ConfigurationReportSettingsSectionSecurity    ConfigurationReportSettingsSection = "security"
+	ConfigurationReportSettingsSectionStorage     ConfigurationReportSettingsSection = "storage"
+)
+
+// Valid indicates whether the value is a known member of the ConfigurationReportSettingsSection enum.
+func (e ConfigurationReportSettingsSection) Valid() bool {
+	switch e {
+	case ConfigurationReportSettingsSectionEmail:
+		return true
+	case ConfigurationReportSettingsSectionGeneral:
+		return true
+	case ConfigurationReportSettingsSectionNetwork:
+		return true
+	case ConfigurationReportSettingsSectionPerformance:
+		return true
+	case ConfigurationReportSettingsSectionSecurity:
+		return true
+	case ConfigurationReportSettingsSectionStorage:
 		return true
 	default:
 		return false
@@ -1788,6 +1872,192 @@ func (e InstallableLinuxPlayerReleasePlatform) Valid() bool {
 	}
 }
 
+// Defines values for InstallationStatusChecksId.
+const (
+	InstallationStatusChecksIdDatabase InstallationStatusChecksId = "database"
+	InstallationStatusChecksIdMedia    InstallationStatusChecksId = "media"
+	InstallationStatusChecksIdServer   InstallationStatusChecksId = "server"
+)
+
+// Valid indicates whether the value is a known member of the InstallationStatusChecksId enum.
+func (e InstallationStatusChecksId) Valid() bool {
+	switch e {
+	case InstallationStatusChecksIdDatabase:
+		return true
+	case InstallationStatusChecksIdMedia:
+		return true
+	case InstallationStatusChecksIdServer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InstallationStatusChecksStatus.
+const (
+	InstallationStatusChecksStatusFail InstallationStatusChecksStatus = "fail"
+	InstallationStatusChecksStatusPass InstallationStatusChecksStatus = "pass"
+	InstallationStatusChecksStatusSkip InstallationStatusChecksStatus = "skip"
+)
+
+// Valid indicates whether the value is a known member of the InstallationStatusChecksStatus enum.
+func (e InstallationStatusChecksStatus) Valid() bool {
+	switch e {
+	case InstallationStatusChecksStatusFail:
+		return true
+	case InstallationStatusChecksStatusPass:
+		return true
+	case InstallationStatusChecksStatusSkip:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InstallationStatusConnectionReason.
+const (
+	InstallationStatusConnectionReasonCredentialRejected InstallationStatusConnectionReason = "credential_rejected"
+	InstallationStatusConnectionReasonNotChecked         InstallationStatusConnectionReason = "not_checked"
+	InstallationStatusConnectionReasonProtocol           InstallationStatusConnectionReason = "protocol"
+	InstallationStatusConnectionReasonUnreachable        InstallationStatusConnectionReason = "unreachable"
+)
+
+// Valid indicates whether the value is a known member of the InstallationStatusConnectionReason enum.
+func (e InstallationStatusConnectionReason) Valid() bool {
+	switch e {
+	case InstallationStatusConnectionReasonCredentialRejected:
+		return true
+	case InstallationStatusConnectionReasonNotChecked:
+		return true
+	case InstallationStatusConnectionReasonProtocol:
+		return true
+	case InstallationStatusConnectionReasonUnreachable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InstallationStatusConnectionState.
+const (
+	InstallationStatusConnectionStateConnected    InstallationStatusConnectionState = "connected"
+	InstallationStatusConnectionStateIncompatible InstallationStatusConnectionState = "incompatible"
+	InstallationStatusConnectionStateUnavailable  InstallationStatusConnectionState = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the InstallationStatusConnectionState enum.
+func (e InstallationStatusConnectionState) Valid() bool {
+	switch e {
+	case InstallationStatusConnectionStateConnected:
+		return true
+	case InstallationStatusConnectionStateIncompatible:
+		return true
+	case InstallationStatusConnectionStateUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InstallationStatusHealth.
+const (
+	InstallationStatusHealthAttention InstallationStatusHealth = "attention"
+	InstallationStatusHealthCritical  InstallationStatusHealth = "critical"
+	InstallationStatusHealthHealthy   InstallationStatusHealth = "healthy"
+	InstallationStatusHealthUnknown   InstallationStatusHealth = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the InstallationStatusHealth enum.
+func (e InstallationStatusHealth) Valid() bool {
+	switch e {
+	case InstallationStatusHealthAttention:
+		return true
+	case InstallationStatusHealthCritical:
+		return true
+	case InstallationStatusHealthHealthy:
+		return true
+	case InstallationStatusHealthUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InstallationStatusMethod.
+const (
+	InstallationStatusMethodContainer InstallationStatusMethod = "container"
+	InstallationStatusMethodManaged   InstallationStatusMethod = "managed"
+)
+
+// Valid indicates whether the value is a known member of the InstallationStatusMethod enum.
+func (e InstallationStatusMethod) Valid() bool {
+	switch e {
+	case InstallationStatusMethodContainer:
+		return true
+	case InstallationStatusMethodManaged:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InstallationStatusOperations.
+const (
+	InstallationStatusOperationsDiagnostics   InstallationStatusOperations = "diagnostics"
+	InstallationStatusOperationsEmailSettings InstallationStatusOperations = "email-settings"
+	InstallationStatusOperationsJobs          InstallationStatusOperations = "jobs"
+	InstallationStatusOperationsLogs          InstallationStatusOperations = "logs"
+	InstallationStatusOperationsRepair        InstallationStatusOperations = "repair"
+	InstallationStatusOperationsResources     InstallationStatusOperations = "resources"
+	InstallationStatusOperationsRestart       InstallationStatusOperations = "restart"
+)
+
+// Valid indicates whether the value is a known member of the InstallationStatusOperations enum.
+func (e InstallationStatusOperations) Valid() bool {
+	switch e {
+	case InstallationStatusOperationsDiagnostics:
+		return true
+	case InstallationStatusOperationsEmailSettings:
+		return true
+	case InstallationStatusOperationsJobs:
+		return true
+	case InstallationStatusOperationsLogs:
+		return true
+	case InstallationStatusOperationsRepair:
+		return true
+	case InstallationStatusOperationsResources:
+		return true
+	case InstallationStatusOperationsRestart:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InstallationStatusReleaseVerification.
+const (
+	InstallationStatusReleaseVerificationNotApplicable InstallationStatusReleaseVerification = "not_applicable"
+	InstallationStatusReleaseVerificationUnknown       InstallationStatusReleaseVerification = "unknown"
+	InstallationStatusReleaseVerificationUnverified    InstallationStatusReleaseVerification = "unverified"
+	InstallationStatusReleaseVerificationVerified      InstallationStatusReleaseVerification = "verified"
+)
+
+// Valid indicates whether the value is a known member of the InstallationStatusReleaseVerification enum.
+func (e InstallationStatusReleaseVerification) Valid() bool {
+	switch e {
+	case InstallationStatusReleaseVerificationNotApplicable:
+		return true
+	case InstallationStatusReleaseVerificationUnknown:
+		return true
+	case InstallationStatusReleaseVerificationUnverified:
+		return true
+	case InstallationStatusReleaseVerificationVerified:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for IntegrationScope.
 const (
 	ActivityRead    IntegrationScope = "activity:read"
@@ -2271,6 +2541,705 @@ func (e MaintenanceResultStatus) Valid() bool {
 	}
 }
 
+// Defines values for ManagedBackupDestinationType.
+const (
+	ManagedBackupDestinationTypeLocal ManagedBackupDestinationType = "local"
+	ManagedBackupDestinationTypeS3    ManagedBackupDestinationType = "s3"
+	ManagedBackupDestinationTypeSftp  ManagedBackupDestinationType = "sftp"
+)
+
+// Valid indicates whether the value is a known member of the ManagedBackupDestinationType enum.
+func (e ManagedBackupDestinationType) Valid() bool {
+	switch e {
+	case ManagedBackupDestinationTypeLocal:
+		return true
+	case ManagedBackupDestinationTypeS3:
+		return true
+	case ManagedBackupDestinationTypeSftp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedDiagnosticsChecksStatus.
+const (
+	ManagedDiagnosticsChecksStatusFail ManagedDiagnosticsChecksStatus = "fail"
+	ManagedDiagnosticsChecksStatusPass ManagedDiagnosticsChecksStatus = "pass"
+	ManagedDiagnosticsChecksStatusSkip ManagedDiagnosticsChecksStatus = "skip"
+	ManagedDiagnosticsChecksStatusWarn ManagedDiagnosticsChecksStatus = "warn"
+)
+
+// Valid indicates whether the value is a known member of the ManagedDiagnosticsChecksStatus enum.
+func (e ManagedDiagnosticsChecksStatus) Valid() bool {
+	switch e {
+	case ManagedDiagnosticsChecksStatusFail:
+		return true
+	case ManagedDiagnosticsChecksStatusPass:
+		return true
+	case ManagedDiagnosticsChecksStatusSkip:
+		return true
+	case ManagedDiagnosticsChecksStatusWarn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedEmailSettingsTls.
+const (
+	ManagedEmailSettingsTlsImplicit ManagedEmailSettingsTls = "implicit"
+	ManagedEmailSettingsTlsNone     ManagedEmailSettingsTls = "none"
+	ManagedEmailSettingsTlsStarttls ManagedEmailSettingsTls = "starttls"
+)
+
+// Valid indicates whether the value is a known member of the ManagedEmailSettingsTls enum.
+func (e ManagedEmailSettingsTls) Valid() bool {
+	switch e {
+	case ManagedEmailSettingsTlsImplicit:
+		return true
+	case ManagedEmailSettingsTlsNone:
+		return true
+	case ManagedEmailSettingsTlsStarttls:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedEmailUpdatePasswordAction.
+const (
+	ManagedEmailUpdatePasswordActionClear   ManagedEmailUpdatePasswordAction = "clear"
+	ManagedEmailUpdatePasswordActionKeep    ManagedEmailUpdatePasswordAction = "keep"
+	ManagedEmailUpdatePasswordActionReplace ManagedEmailUpdatePasswordAction = "replace"
+)
+
+// Valid indicates whether the value is a known member of the ManagedEmailUpdatePasswordAction enum.
+func (e ManagedEmailUpdatePasswordAction) Valid() bool {
+	switch e {
+	case ManagedEmailUpdatePasswordActionClear:
+		return true
+	case ManagedEmailUpdatePasswordActionKeep:
+		return true
+	case ManagedEmailUpdatePasswordActionReplace:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedEmailUpdateTls.
+const (
+	ManagedEmailUpdateTlsImplicit ManagedEmailUpdateTls = "implicit"
+	ManagedEmailUpdateTlsNone     ManagedEmailUpdateTls = "none"
+	ManagedEmailUpdateTlsStarttls ManagedEmailUpdateTls = "starttls"
+)
+
+// Valid indicates whether the value is a known member of the ManagedEmailUpdateTls enum.
+func (e ManagedEmailUpdateTls) Valid() bool {
+	switch e {
+	case ManagedEmailUpdateTlsImplicit:
+		return true
+	case ManagedEmailUpdateTlsNone:
+		return true
+	case ManagedEmailUpdateTlsStarttls:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedInstalledReleaseChannel.
+const (
+	ManagedInstalledReleaseChannelBeta   ManagedInstalledReleaseChannel = "beta"
+	ManagedInstalledReleaseChannelStable ManagedInstalledReleaseChannel = "stable"
+)
+
+// Valid indicates whether the value is a known member of the ManagedInstalledReleaseChannel enum.
+func (e ManagedInstalledReleaseChannel) Valid() bool {
+	switch e {
+	case ManagedInstalledReleaseChannelBeta:
+		return true
+	case ManagedInstalledReleaseChannelStable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedInterfaceReportInterfacesAddressesFamily.
+const (
+	Ipv4 ManagedInterfaceReportInterfacesAddressesFamily = "ipv4"
+	Ipv6 ManagedInterfaceReportInterfacesAddressesFamily = "ipv6"
+)
+
+// Valid indicates whether the value is a known member of the ManagedInterfaceReportInterfacesAddressesFamily enum.
+func (e ManagedInterfaceReportInterfacesAddressesFamily) Valid() bool {
+	switch e {
+	case Ipv4:
+		return true
+	case Ipv6:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedInterfaceReportInterfacesAddressesReason.
+const (
+	ManagedInterfaceReportInterfacesAddressesReasonDisconnected ManagedInterfaceReportInterfacesAddressesReason = "disconnected"
+	ManagedInterfaceReportInterfacesAddressesReasonInternal     ManagedInterfaceReportInterfacesAddressesReason = "internal"
+	ManagedInterfaceReportInterfacesAddressesReasonLinkLocal    ManagedInterfaceReportInterfacesAddressesReason = "link-local"
+	ManagedInterfaceReportInterfacesAddressesReasonPublic       ManagedInterfaceReportInterfacesAddressesReason = "public"
+)
+
+// Valid indicates whether the value is a known member of the ManagedInterfaceReportInterfacesAddressesReason enum.
+func (e ManagedInterfaceReportInterfacesAddressesReason) Valid() bool {
+	switch e {
+	case ManagedInterfaceReportInterfacesAddressesReasonDisconnected:
+		return true
+	case ManagedInterfaceReportInterfacesAddressesReasonInternal:
+		return true
+	case ManagedInterfaceReportInterfacesAddressesReasonLinkLocal:
+		return true
+	case ManagedInterfaceReportInterfacesAddressesReasonPublic:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedInterfaceReportInterfacesAddressesScope.
+const (
+	ManagedInterfaceReportInterfacesAddressesScopeLinkLocal   ManagedInterfaceReportInterfacesAddressesScope = "link-local"
+	ManagedInterfaceReportInterfacesAddressesScopeLoopback    ManagedInterfaceReportInterfacesAddressesScope = "loopback"
+	ManagedInterfaceReportInterfacesAddressesScopePrivate     ManagedInterfaceReportInterfacesAddressesScope = "private"
+	ManagedInterfaceReportInterfacesAddressesScopePublic      ManagedInterfaceReportInterfacesAddressesScope = "public"
+	ManagedInterfaceReportInterfacesAddressesScopeShared      ManagedInterfaceReportInterfacesAddressesScope = "shared"
+	ManagedInterfaceReportInterfacesAddressesScopeUniqueLocal ManagedInterfaceReportInterfacesAddressesScope = "unique-local"
+)
+
+// Valid indicates whether the value is a known member of the ManagedInterfaceReportInterfacesAddressesScope enum.
+func (e ManagedInterfaceReportInterfacesAddressesScope) Valid() bool {
+	switch e {
+	case ManagedInterfaceReportInterfacesAddressesScopeLinkLocal:
+		return true
+	case ManagedInterfaceReportInterfacesAddressesScopeLoopback:
+		return true
+	case ManagedInterfaceReportInterfacesAddressesScopePrivate:
+		return true
+	case ManagedInterfaceReportInterfacesAddressesScopePublic:
+		return true
+	case ManagedInterfaceReportInterfacesAddressesScopeShared:
+		return true
+	case ManagedInterfaceReportInterfacesAddressesScopeUniqueLocal:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedInterfaceReportInterfacesKind.
+const (
+	ManagedInterfaceReportInterfacesKindContainer ManagedInterfaceReportInterfacesKind = "container"
+	ManagedInterfaceReportInterfacesKindEthernet  ManagedInterfaceReportInterfacesKind = "ethernet"
+	ManagedInterfaceReportInterfacesKindLoopback  ManagedInterfaceReportInterfacesKind = "loopback"
+	ManagedInterfaceReportInterfacesKindVirtual   ManagedInterfaceReportInterfacesKind = "virtual"
+	ManagedInterfaceReportInterfacesKindVpn       ManagedInterfaceReportInterfacesKind = "vpn"
+	ManagedInterfaceReportInterfacesKindWireless  ManagedInterfaceReportInterfacesKind = "wireless"
+)
+
+// Valid indicates whether the value is a known member of the ManagedInterfaceReportInterfacesKind enum.
+func (e ManagedInterfaceReportInterfacesKind) Valid() bool {
+	switch e {
+	case ManagedInterfaceReportInterfacesKindContainer:
+		return true
+	case ManagedInterfaceReportInterfacesKindEthernet:
+		return true
+	case ManagedInterfaceReportInterfacesKindLoopback:
+		return true
+	case ManagedInterfaceReportInterfacesKindVirtual:
+		return true
+	case ManagedInterfaceReportInterfacesKindVpn:
+		return true
+	case ManagedInterfaceReportInterfacesKindWireless:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedIssueRepairs.
+const (
+	ManagedIssueRepairsRepair  ManagedIssueRepairs = "repair"
+	ManagedIssueRepairsRestart ManagedIssueRepairs = "restart"
+)
+
+// Valid indicates whether the value is a known member of the ManagedIssueRepairs enum.
+func (e ManagedIssueRepairs) Valid() bool {
+	switch e {
+	case ManagedIssueRepairsRepair:
+		return true
+	case ManagedIssueRepairsRestart:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedIssueSeverity.
+const (
+	ManagedIssueSeverityCritical ManagedIssueSeverity = "critical"
+	ManagedIssueSeverityInfo     ManagedIssueSeverity = "info"
+	ManagedIssueSeverityWarning  ManagedIssueSeverity = "warning"
+)
+
+// Valid indicates whether the value is a known member of the ManagedIssueSeverity enum.
+func (e ManagedIssueSeverity) Valid() bool {
+	switch e {
+	case ManagedIssueSeverityCritical:
+		return true
+	case ManagedIssueSeverityInfo:
+		return true
+	case ManagedIssueSeverityWarning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedJobRequester.
+const (
+	LocalAdministrator ManagedJobRequester = "local-administrator"
+	Studio             ManagedJobRequester = "studio"
+	Supervisor         ManagedJobRequester = "supervisor"
+)
+
+// Valid indicates whether the value is a known member of the ManagedJobRequester enum.
+func (e ManagedJobRequester) Valid() bool {
+	switch e {
+	case LocalAdministrator:
+		return true
+	case Studio:
+		return true
+	case Supervisor:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedJobStatus.
+const (
+	ManagedJobStatusFailed      ManagedJobStatus = "failed"
+	ManagedJobStatusInterrupted ManagedJobStatus = "interrupted"
+	ManagedJobStatusQueued      ManagedJobStatus = "queued"
+	ManagedJobStatusRunning     ManagedJobStatus = "running"
+	ManagedJobStatusSucceeded   ManagedJobStatus = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the ManagedJobStatus enum.
+func (e ManagedJobStatus) Valid() bool {
+	switch e {
+	case ManagedJobStatusFailed:
+		return true
+	case ManagedJobStatusInterrupted:
+		return true
+	case ManagedJobStatusQueued:
+		return true
+	case ManagedJobStatusRunning:
+		return true
+	case ManagedJobStatusSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedLogsService.
+const (
+	ManagedLogsServicePostgres ManagedLogsService = "postgres"
+	ManagedLogsServiceServer   ManagedLogsService = "server"
+)
+
+// Valid indicates whether the value is a known member of the ManagedLogsService enum.
+func (e ManagedLogsService) Valid() bool {
+	switch e {
+	case ManagedLogsServicePostgres:
+		return true
+	case ManagedLogsServiceServer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedNetworkRemoteMode.
+const (
+	ManagedNetworkRemoteModeCloudflareTunnel ManagedNetworkRemoteMode = "cloudflare-tunnel"
+	ManagedNetworkRemoteModeExternalProxy    ManagedNetworkRemoteMode = "external-proxy"
+	ManagedNetworkRemoteModeManagedHttps     ManagedNetworkRemoteMode = "managed-https"
+	ManagedNetworkRemoteModeNone             ManagedNetworkRemoteMode = "none"
+)
+
+// Valid indicates whether the value is a known member of the ManagedNetworkRemoteMode enum.
+func (e ManagedNetworkRemoteMode) Valid() bool {
+	switch e {
+	case ManagedNetworkRemoteModeCloudflareTunnel:
+		return true
+	case ManagedNetworkRemoteModeExternalProxy:
+		return true
+	case ManagedNetworkRemoteModeManagedHttps:
+		return true
+	case ManagedNetworkRemoteModeNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedNetworkCheckStatus.
+const (
+	ManagedNetworkCheckStatusFail ManagedNetworkCheckStatus = "fail"
+	ManagedNetworkCheckStatusPass ManagedNetworkCheckStatus = "pass"
+	ManagedNetworkCheckStatusWarn ManagedNetworkCheckStatus = "warn"
+)
+
+// Valid indicates whether the value is a known member of the ManagedNetworkCheckStatus enum.
+func (e ManagedNetworkCheckStatus) Valid() bool {
+	switch e {
+	case ManagedNetworkCheckStatusFail:
+		return true
+	case ManagedNetworkCheckStatusPass:
+		return true
+	case ManagedNetworkCheckStatusWarn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedNetworkRequestTokenAction.
+const (
+	ManagedNetworkRequestTokenActionKeep    ManagedNetworkRequestTokenAction = "keep"
+	ManagedNetworkRequestTokenActionRemove  ManagedNetworkRequestTokenAction = "remove"
+	ManagedNetworkRequestTokenActionReplace ManagedNetworkRequestTokenAction = "replace"
+)
+
+// Valid indicates whether the value is a known member of the ManagedNetworkRequestTokenAction enum.
+func (e ManagedNetworkRequestTokenAction) Valid() bool {
+	switch e {
+	case ManagedNetworkRequestTokenActionKeep:
+		return true
+	case ManagedNetworkRequestTokenActionRemove:
+		return true
+	case ManagedNetworkRequestTokenActionReplace:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedNetworkTransactionPhase.
+const (
+	ManagedNetworkTransactionPhaseApplying             ManagedNetworkTransactionPhase = "applying"
+	ManagedNetworkTransactionPhaseAwaitingConfirmation ManagedNetworkTransactionPhase = "awaiting-confirmation"
+	ManagedNetworkTransactionPhaseCommitted            ManagedNetworkTransactionPhase = "committed"
+	ManagedNetworkTransactionPhaseRejected             ManagedNetworkTransactionPhase = "rejected"
+	ManagedNetworkTransactionPhaseRollbackFailed       ManagedNetworkTransactionPhase = "rollback-failed"
+	ManagedNetworkTransactionPhaseRolledBack           ManagedNetworkTransactionPhase = "rolled-back"
+	ManagedNetworkTransactionPhaseVerifying            ManagedNetworkTransactionPhase = "verifying"
+)
+
+// Valid indicates whether the value is a known member of the ManagedNetworkTransactionPhase enum.
+func (e ManagedNetworkTransactionPhase) Valid() bool {
+	switch e {
+	case ManagedNetworkTransactionPhaseApplying:
+		return true
+	case ManagedNetworkTransactionPhaseAwaitingConfirmation:
+		return true
+	case ManagedNetworkTransactionPhaseCommitted:
+		return true
+	case ManagedNetworkTransactionPhaseRejected:
+		return true
+	case ManagedNetworkTransactionPhaseRollbackFailed:
+		return true
+	case ManagedNetworkTransactionPhaseRolledBack:
+		return true
+	case ManagedNetworkTransactionPhaseVerifying:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedNetworkViewCertificateState.
+const (
+	ManagedNetworkViewCertificateStateExpiring    ManagedNetworkViewCertificateState = "expiring"
+	ManagedNetworkViewCertificateStateInvalid     ManagedNetworkViewCertificateState = "invalid"
+	ManagedNetworkViewCertificateStateUnreachable ManagedNetworkViewCertificateState = "unreachable"
+	ManagedNetworkViewCertificateStateValid       ManagedNetworkViewCertificateState = "valid"
+)
+
+// Valid indicates whether the value is a known member of the ManagedNetworkViewCertificateState enum.
+func (e ManagedNetworkViewCertificateState) Valid() bool {
+	switch e {
+	case ManagedNetworkViewCertificateStateExpiring:
+		return true
+	case ManagedNetworkViewCertificateStateInvalid:
+		return true
+	case ManagedNetworkViewCertificateStateUnreachable:
+		return true
+	case ManagedNetworkViewCertificateStateValid:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedNetworkViewDiscoveryState.
+const (
+	ManagedNetworkViewDiscoveryStateAdvertising   ManagedNetworkViewDiscoveryState = "advertising"
+	ManagedNetworkViewDiscoveryStateDisabled      ManagedNetworkViewDiscoveryState = "disabled"
+	ManagedNetworkViewDiscoveryStateFailed        ManagedNetworkViewDiscoveryState = "failed"
+	ManagedNetworkViewDiscoveryStateNotAdvertised ManagedNetworkViewDiscoveryState = "not-advertised"
+	ManagedNetworkViewDiscoveryStateStarting      ManagedNetworkViewDiscoveryState = "starting"
+	ManagedNetworkViewDiscoveryStateUnavailable   ManagedNetworkViewDiscoveryState = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the ManagedNetworkViewDiscoveryState enum.
+func (e ManagedNetworkViewDiscoveryState) Valid() bool {
+	switch e {
+	case ManagedNetworkViewDiscoveryStateAdvertising:
+		return true
+	case ManagedNetworkViewDiscoveryStateDisabled:
+		return true
+	case ManagedNetworkViewDiscoveryStateFailed:
+		return true
+	case ManagedNetworkViewDiscoveryStateNotAdvertised:
+		return true
+	case ManagedNetworkViewDiscoveryStateStarting:
+		return true
+	case ManagedNetworkViewDiscoveryStateUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedNetworkViewTlsMode.
+const (
+	ManagedNetworkViewTlsModeCloudflare ManagedNetworkViewTlsMode = "cloudflare"
+	ManagedNetworkViewTlsModeExternal   ManagedNetworkViewTlsMode = "external"
+	ManagedNetworkViewTlsModeManaged    ManagedNetworkViewTlsMode = "managed"
+	ManagedNetworkViewTlsModeNone       ManagedNetworkViewTlsMode = "none"
+)
+
+// Valid indicates whether the value is a known member of the ManagedNetworkViewTlsMode enum.
+func (e ManagedNetworkViewTlsMode) Valid() bool {
+	switch e {
+	case ManagedNetworkViewTlsModeCloudflare:
+		return true
+	case ManagedNetworkViewTlsModeExternal:
+		return true
+	case ManagedNetworkViewTlsModeManaged:
+		return true
+	case ManagedNetworkViewTlsModeNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedOffsiteChangeRequestPasswordAction.
+const (
+	ManagedOffsiteChangeRequestPasswordActionKeep    ManagedOffsiteChangeRequestPasswordAction = "keep"
+	ManagedOffsiteChangeRequestPasswordActionReplace ManagedOffsiteChangeRequestPasswordAction = "replace"
+)
+
+// Valid indicates whether the value is a known member of the ManagedOffsiteChangeRequestPasswordAction enum.
+func (e ManagedOffsiteChangeRequestPasswordAction) Valid() bool {
+	switch e {
+	case ManagedOffsiteChangeRequestPasswordActionKeep:
+		return true
+	case ManagedOffsiteChangeRequestPasswordActionReplace:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedOffsiteChangeRequestS3KeyAction.
+const (
+	ManagedOffsiteChangeRequestS3KeyActionKeep    ManagedOffsiteChangeRequestS3KeyAction = "keep"
+	ManagedOffsiteChangeRequestS3KeyActionReplace ManagedOffsiteChangeRequestS3KeyAction = "replace"
+)
+
+// Valid indicates whether the value is a known member of the ManagedOffsiteChangeRequestS3KeyAction enum.
+func (e ManagedOffsiteChangeRequestS3KeyAction) Valid() bool {
+	switch e {
+	case ManagedOffsiteChangeRequestS3KeyActionKeep:
+		return true
+	case ManagedOffsiteChangeRequestS3KeyActionReplace:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedPlayerOriginKind.
+const (
+	ManagedPlayerOriginKindLocal  ManagedPlayerOriginKind = "local"
+	ManagedPlayerOriginKindRemote ManagedPlayerOriginKind = "remote"
+)
+
+// Valid indicates whether the value is a known member of the ManagedPlayerOriginKind enum.
+func (e ManagedPlayerOriginKind) Valid() bool {
+	switch e {
+	case ManagedPlayerOriginKindLocal:
+		return true
+	case ManagedPlayerOriginKindRemote:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedReleaseAssessmentChanges.
+const (
+	ManagedReleaseAssessmentChangesPostgres ManagedReleaseAssessmentChanges = "postgres"
+	ManagedReleaseAssessmentChangesProxy    ManagedReleaseAssessmentChanges = "proxy"
+	ManagedReleaseAssessmentChangesServer   ManagedReleaseAssessmentChanges = "server"
+	ManagedReleaseAssessmentChangesTunnel   ManagedReleaseAssessmentChanges = "tunnel"
+)
+
+// Valid indicates whether the value is a known member of the ManagedReleaseAssessmentChanges enum.
+func (e ManagedReleaseAssessmentChanges) Valid() bool {
+	switch e {
+	case ManagedReleaseAssessmentChangesPostgres:
+		return true
+	case ManagedReleaseAssessmentChangesProxy:
+		return true
+	case ManagedReleaseAssessmentChangesServer:
+		return true
+	case ManagedReleaseAssessmentChangesTunnel:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedRestartRequestService.
+const (
+	ManagedRestartRequestServiceAll      ManagedRestartRequestService = "all"
+	ManagedRestartRequestServicePostgres ManagedRestartRequestService = "postgres"
+	ManagedRestartRequestServiceServer   ManagedRestartRequestService = "server"
+)
+
+// Valid indicates whether the value is a known member of the ManagedRestartRequestService enum.
+func (e ManagedRestartRequestService) Valid() bool {
+	switch e {
+	case ManagedRestartRequestServiceAll:
+		return true
+	case ManagedRestartRequestServicePostgres:
+		return true
+	case ManagedRestartRequestServiceServer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedSupervisorUpdateLastResult.
+const (
+	ManagedSupervisorUpdateLastResultRollbackFailed ManagedSupervisorUpdateLastResult = "rollback-failed"
+	ManagedSupervisorUpdateLastResultRolledBack     ManagedSupervisorUpdateLastResult = "rolled-back"
+	ManagedSupervisorUpdateLastResultSucceeded      ManagedSupervisorUpdateLastResult = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the ManagedSupervisorUpdateLastResult enum.
+func (e ManagedSupervisorUpdateLastResult) Valid() bool {
+	switch e {
+	case ManagedSupervisorUpdateLastResultRollbackFailed:
+		return true
+	case ManagedSupervisorUpdateLastResultRolledBack:
+		return true
+	case ManagedSupervisorUpdateLastResultSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedUpdatePlanChecksStatus.
+const (
+	ManagedUpdatePlanChecksStatusFail ManagedUpdatePlanChecksStatus = "fail"
+	ManagedUpdatePlanChecksStatusPass ManagedUpdatePlanChecksStatus = "pass"
+	ManagedUpdatePlanChecksStatusWarn ManagedUpdatePlanChecksStatus = "warn"
+)
+
+// Valid indicates whether the value is a known member of the ManagedUpdatePlanChecksStatus enum.
+func (e ManagedUpdatePlanChecksStatus) Valid() bool {
+	switch e {
+	case ManagedUpdatePlanChecksStatusFail:
+		return true
+	case ManagedUpdatePlanChecksStatusPass:
+		return true
+	case ManagedUpdatePlanChecksStatusWarn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedUpdatePolicyChannel.
+const (
+	ManagedUpdatePolicyChannelBeta   ManagedUpdatePolicyChannel = "beta"
+	ManagedUpdatePolicyChannelStable ManagedUpdatePolicyChannel = "stable"
+)
+
+// Valid indicates whether the value is a known member of the ManagedUpdatePolicyChannel enum.
+func (e ManagedUpdatePolicyChannel) Valid() bool {
+	switch e {
+	case ManagedUpdatePolicyChannelBeta:
+		return true
+	case ManagedUpdatePolicyChannelStable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedUpdateResultResult.
+const (
+	ManagedUpdateResultResultCommitted      ManagedUpdateResultResult = "committed"
+	ManagedUpdateResultResultFailed         ManagedUpdateResultResult = "failed"
+	ManagedUpdateResultResultInProgress     ManagedUpdateResultResult = "in-progress"
+	ManagedUpdateResultResultInterrupted    ManagedUpdateResultResult = "interrupted"
+	ManagedUpdateResultResultRollbackFailed ManagedUpdateResultResult = "rollback-failed"
+	ManagedUpdateResultResultRolledBack     ManagedUpdateResultResult = "rolled-back"
+)
+
+// Valid indicates whether the value is a known member of the ManagedUpdateResultResult enum.
+func (e ManagedUpdateResultResult) Valid() bool {
+	switch e {
+	case ManagedUpdateResultResultCommitted:
+		return true
+	case ManagedUpdateResultResultFailed:
+		return true
+	case ManagedUpdateResultResultInProgress:
+		return true
+	case ManagedUpdateResultResultInterrupted:
+		return true
+	case ManagedUpdateResultResultRollbackFailed:
+		return true
+	case ManagedUpdateResultResultRolledBack:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ManifestExternalPluginRuntimeSurfaces.
 const (
 	ManifestExternalPluginRuntimeSurfacesCornerBottomLeft  ManifestExternalPluginRuntimeSurfaces = "corner.bottom-left"
@@ -2603,16 +3572,16 @@ func (e NotificationCategory) Valid() bool {
 
 // Defines values for NotificationDeliveryChannel.
 const (
-	Email   NotificationDeliveryChannel = "email"
-	Webhook NotificationDeliveryChannel = "webhook"
+	NotificationDeliveryChannelEmail   NotificationDeliveryChannel = "email"
+	NotificationDeliveryChannelWebhook NotificationDeliveryChannel = "webhook"
 )
 
 // Valid indicates whether the value is a known member of the NotificationDeliveryChannel enum.
 func (e NotificationDeliveryChannel) Valid() bool {
 	switch e {
-	case Email:
+	case NotificationDeliveryChannelEmail:
 		return true
-	case Webhook:
+	case NotificationDeliveryChannelWebhook:
 		return true
 	default:
 		return false
@@ -4545,6 +5514,57 @@ func (e QueuedPlayerCommandState) Valid() bool {
 	}
 }
 
+// Defines values for RecoveryRestoreRequestConfirm.
+const (
+	RESTORE RecoveryRestoreRequestConfirm = "RESTORE"
+)
+
+// Valid indicates whether the value is a known member of the RecoveryRestoreRequestConfirm enum.
+func (e RecoveryRestoreRequestConfirm) Valid() bool {
+	switch e {
+	case RESTORE:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RecoveryRestoreRequestSource.
+const (
+	RecoveryRestoreRequestSourceLocal   RecoveryRestoreRequestSource = "local"
+	RecoveryRestoreRequestSourceOffsite RecoveryRestoreRequestSource = "offsite"
+)
+
+// Valid indicates whether the value is a known member of the RecoveryRestoreRequestSource enum.
+func (e RecoveryRestoreRequestSource) Valid() bool {
+	switch e {
+	case RecoveryRestoreRequestSourceLocal:
+		return true
+	case RecoveryRestoreRequestSourceOffsite:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ResourceReportMethod.
+const (
+	ResourceReportMethodContainer ResourceReportMethod = "container"
+	ResourceReportMethodManaged   ResourceReportMethod = "managed"
+)
+
+// Valid indicates whether the value is a known member of the ResourceReportMethod enum.
+func (e ResourceReportMethod) Valid() bool {
+	switch e {
+	case ResourceReportMethodContainer:
+		return true
+	case ResourceReportMethodManaged:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RetryUpdateQueuedState.
 const (
 	RetryUpdateQueuedStatePending RetryUpdateQueuedState = "pending"
@@ -5145,6 +6165,72 @@ func (e SpanStatusDisplayMode) Valid() bool {
 	case SpanStatusDisplayModeMirror:
 		return true
 	case SpanStatusDisplayModeSpan:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StorageReportCategoriesId.
+const (
+	StorageReportCategoriesIdBackups  StorageReportCategoriesId = "backups"
+	StorageReportCategoriesIdDatabase StorageReportCategoriesId = "database"
+	StorageReportCategoriesIdMedia    StorageReportCategoriesId = "media"
+	StorageReportCategoriesIdPackages StorageReportCategoriesId = "packages"
+	StorageReportCategoriesIdUpdates  StorageReportCategoriesId = "updates"
+)
+
+// Valid indicates whether the value is a known member of the StorageReportCategoriesId enum.
+func (e StorageReportCategoriesId) Valid() bool {
+	switch e {
+	case StorageReportCategoriesIdBackups:
+		return true
+	case StorageReportCategoriesIdDatabase:
+		return true
+	case StorageReportCategoriesIdMedia:
+		return true
+	case StorageReportCategoriesIdPackages:
+		return true
+	case StorageReportCategoriesIdUpdates:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StorageReportCategoriesStatus.
+const (
+	StorageReportCategoriesStatusIncomplete  StorageReportCategoriesStatus = "incomplete"
+	StorageReportCategoriesStatusMeasured    StorageReportCategoriesStatus = "measured"
+	StorageReportCategoriesStatusUnavailable StorageReportCategoriesStatus = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the StorageReportCategoriesStatus enum.
+func (e StorageReportCategoriesStatus) Valid() bool {
+	switch e {
+	case StorageReportCategoriesStatusIncomplete:
+		return true
+	case StorageReportCategoriesStatusMeasured:
+		return true
+	case StorageReportCategoriesStatusUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StorageReportFilesystemsId.
+const (
+	Data StorageReportFilesystemsId = "data"
+	Host StorageReportFilesystemsId = "host"
+)
+
+// Valid indicates whether the value is a known member of the StorageReportFilesystemsId enum.
+func (e StorageReportFilesystemsId) Valid() bool {
+	switch e {
+	case Data:
+		return true
+	case Host:
 		return true
 	default:
 		return false
@@ -6312,6 +7398,24 @@ func (e SearchFontCatalogParamsCategory) Valid() bool {
 	}
 }
 
+// Defines values for PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily.
+const (
+	Android PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily = "android"
+	Windows PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily = "windows"
+)
+
+// Valid indicates whether the value is a known member of the PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily enum.
+func (e PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily) Valid() bool {
+	switch e {
+	case Android:
+		return true
+	case Windows:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CreateLayoutJSONBodyOrientation.
 const (
 	CreateLayoutJSONBodyOrientationCustom    CreateLayoutJSONBodyOrientation = "custom"
@@ -6609,6 +7713,42 @@ func (e RunSystemMaintenanceParamsAction) Valid() bool {
 	}
 }
 
+// Defines values for ManagedLogsParamsService.
+const (
+	ManagedLogsParamsServicePostgres ManagedLogsParamsService = "postgres"
+	ManagedLogsParamsServiceServer   ManagedLogsParamsService = "server"
+)
+
+// Valid indicates whether the value is a known member of the ManagedLogsParamsService enum.
+func (e ManagedLogsParamsService) Valid() bool {
+	switch e {
+	case ManagedLogsParamsServicePostgres:
+		return true
+	case ManagedLogsParamsServiceServer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SetManagedUpdatePolicyJSONBodyChannel.
+const (
+	SetManagedUpdatePolicyJSONBodyChannelBeta   SetManagedUpdatePolicyJSONBodyChannel = "beta"
+	SetManagedUpdatePolicyJSONBodyChannelStable SetManagedUpdatePolicyJSONBodyChannel = "stable"
+)
+
+// Valid indicates whether the value is a known member of the SetManagedUpdatePolicyJSONBodyChannel enum.
+func (e SetManagedUpdatePolicyJSONBodyChannel) Valid() bool {
+	switch e {
+	case SetManagedUpdatePolicyJSONBodyChannelBeta:
+		return true
+	case SetManagedUpdatePolicyJSONBodyChannelStable:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CreateTakeoverJSONBodyClass.
 const (
 	CreateTakeoverJSONBodyClassEmergency CreateTakeoverJSONBodyClass = "emergency"
@@ -6651,6 +7791,60 @@ const (
 func (e Health200JSONResponseBodyDataStatus) Valid() bool {
 	switch e {
 	case Health200JSONResponseBodyDataStatusOk:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InstallAirPlayScriptParamsNetwork.
+const (
+	InstallAirPlayScriptParamsNetworkLocal  InstallAirPlayScriptParamsNetwork = "local"
+	InstallAirPlayScriptParamsNetworkPublic InstallAirPlayScriptParamsNetwork = "public"
+)
+
+// Valid indicates whether the value is a known member of the InstallAirPlayScriptParamsNetwork enum.
+func (e InstallAirPlayScriptParamsNetwork) Valid() bool {
+	switch e {
+	case InstallAirPlayScriptParamsNetworkLocal:
+		return true
+	case InstallAirPlayScriptParamsNetworkPublic:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InstallEdgeScriptParamsNetwork.
+const (
+	InstallEdgeScriptParamsNetworkLocal  InstallEdgeScriptParamsNetwork = "local"
+	InstallEdgeScriptParamsNetworkPublic InstallEdgeScriptParamsNetwork = "public"
+)
+
+// Valid indicates whether the value is a known member of the InstallEdgeScriptParamsNetwork enum.
+func (e InstallEdgeScriptParamsNetwork) Valid() bool {
+	switch e {
+	case InstallEdgeScriptParamsNetworkLocal:
+		return true
+	case InstallEdgeScriptParamsNetworkPublic:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InstallLinuxPlayerScriptParamsNetwork.
+const (
+	InstallLinuxPlayerScriptParamsNetworkLocal  InstallLinuxPlayerScriptParamsNetwork = "local"
+	InstallLinuxPlayerScriptParamsNetworkPublic InstallLinuxPlayerScriptParamsNetwork = "public"
+)
+
+// Valid indicates whether the value is a known member of the InstallLinuxPlayerScriptParamsNetwork enum.
+func (e InstallLinuxPlayerScriptParamsNetwork) Valid() bool {
+	switch e {
+	case InstallLinuxPlayerScriptParamsNetworkLocal:
+		return true
+	case InstallLinuxPlayerScriptParamsNetworkPublic:
 		return true
 	default:
 		return false
@@ -6919,8 +8113,14 @@ type AuthStatus struct {
 	MfaEnrollmentRequired     *bool         `json:"mfaEnrollmentRequired,omitempty"`
 	PasskeysAvailable         bool          `json:"passkeysAvailable"`
 	PasskeysUnavailableReason *string       `json:"passkeysUnavailableReason,omitempty"`
-	SetupRequired             bool          `json:"setupRequired"`
-	User                      *User         `json:"user,omitempty"`
+
+	// RestoreAvailable Present and true while a fresh Tilecast Managed installation can restore an existing installation instead of first-run setup.
+	RestoreAvailable *bool `json:"restoreAvailable,omitempty"`
+
+	// SetupCodeRequired Present and true while setup is required on an installation that gates first-run setup with a one-time setup code.
+	SetupCodeRequired *bool `json:"setupCodeRequired,omitempty"`
+	SetupRequired     bool  `json:"setupRequired"`
+	User              *User `json:"user,omitempty"`
 }
 
 // AuthStatusAuthMethod The factor that completed the session sign-in, or pat or oauth when the caller authenticated with a bearer grant.
@@ -7628,6 +8828,35 @@ type ComplianceReport struct {
 
 // ComplianceReportDimension defines model for ComplianceReport.Dimension.
 type ComplianceReportDimension string
+
+// ConfigurationReport defines model for ConfigurationReport.
+type ConfigurationReport struct {
+	Method   ConfigurationReportMethod `json:"method"`
+	Settings []struct {
+		Configured      bool                                        `json:"configured"`
+		Default         *string                                     `json:"default,omitempty"`
+		EditableThrough *ConfigurationReportSettingsEditableThrough `json:"editableThrough,omitempty"`
+		Key             string                                      `json:"key"`
+		MatchesDefault  bool                                        `json:"matchesDefault"`
+		Owner           ConfigurationReportSettingsOwner            `json:"owner"`
+		RestartRequired bool                                        `json:"restartRequired"`
+		Secret          bool                                        `json:"secret"`
+		Section         ConfigurationReportSettingsSection          `json:"section"`
+		Value           *string                                     `json:"value,omitempty"`
+	} `json:"settings"`
+}
+
+// ConfigurationReportMethod defines model for ConfigurationReport.Method.
+type ConfigurationReportMethod string
+
+// ConfigurationReportSettingsEditableThrough defines model for ConfigurationReport.Settings.EditableThrough.
+type ConfigurationReportSettingsEditableThrough string
+
+// ConfigurationReportSettingsOwner defines model for ConfigurationReport.Settings.Owner.
+type ConfigurationReportSettingsOwner string
+
+// ConfigurationReportSettingsSection defines model for ConfigurationReport.Settings.Section.
+type ConfigurationReportSettingsSection string
 
 // ContentAccessInput defines model for ContentAccessInput.
 type ContentAccessInput struct {
@@ -9111,6 +10340,75 @@ type InstallationIdentity struct {
 	Product          string             `json:"product"`
 }
 
+// InstallationStatus defines model for InstallationStatus.
+type InstallationStatus struct {
+	CheckedAt time.Time `json:"checkedAt"`
+	Checks    []struct {
+		Id     InstallationStatusChecksId     `json:"id"`
+		Status InstallationStatusChecksStatus `json:"status"`
+	} `json:"checks"`
+	Connection *struct {
+		CheckedAt     time.Time                           `json:"checkedAt"`
+		LastContactAt *time.Time                          `json:"lastContactAt,omitempty"`
+		Reason        *InstallationStatusConnectionReason `json:"reason,omitempty"`
+		State         InstallationStatusConnectionState   `json:"state"`
+	} `json:"connection,omitempty"`
+	Deployment *ManagedDeployment `json:"deployment,omitempty"`
+
+	// Health Unknown when the Supervisor of a Managed installation is unreachable.
+	Health      InstallationStatusHealth `json:"health"`
+	Issues      []ManagedIssue           `json:"issues"`
+	Maintenance bool                     `json:"maintenance"`
+	Method      InstallationStatusMethod `json:"method"`
+
+	// Operations Supervisor operations that the negotiated protocol offers Studio.
+	Operations []InstallationStatusOperations `json:"operations"`
+	Release    struct {
+		Channel      string                                `json:"channel"`
+		Commit       *string                               `json:"commit,omitempty"`
+		Verification InstallationStatusReleaseVerification `json:"verification"`
+		VerifiedAt   *time.Time                            `json:"verifiedAt,omitempty"`
+		Version      string                                `json:"version"`
+	} `json:"release"`
+	RunningJob *ManagedJob `json:"runningJob,omitempty"`
+	Server     struct {
+		BuildDate     string `json:"buildDate"`
+		Channel       string `json:"channel"`
+		Commit        string `json:"commit"`
+		UptimeSeconds int    `json:"uptimeSeconds"`
+		Version       string `json:"version"`
+	} `json:"server"`
+	Services   []ManagedService `json:"services"`
+	Supervisor *struct {
+		Protocol *int    `json:"protocol,omitempty"`
+		Version  *string `json:"version,omitempty"`
+	} `json:"supervisor,omitempty"`
+}
+
+// InstallationStatusChecksId defines model for InstallationStatus.Checks.Id.
+type InstallationStatusChecksId string
+
+// InstallationStatusChecksStatus defines model for InstallationStatus.Checks.Status.
+type InstallationStatusChecksStatus string
+
+// InstallationStatusConnectionReason defines model for InstallationStatus.Connection.Reason.
+type InstallationStatusConnectionReason string
+
+// InstallationStatusConnectionState defines model for InstallationStatus.Connection.State.
+type InstallationStatusConnectionState string
+
+// InstallationStatusHealth Unknown when the Supervisor of a Managed installation is unreachable.
+type InstallationStatusHealth string
+
+// InstallationStatusMethod defines model for InstallationStatus.Method.
+type InstallationStatusMethod string
+
+// InstallationStatusOperations defines model for InstallationStatus.Operations.
+type InstallationStatusOperations string
+
+// InstallationStatusReleaseVerification defines model for InstallationStatus.Release.Verification.
+type InstallationStatusReleaseVerification string
+
 // InstalledPackage One installed extension package with its contributions and, for custom packages, the repository binding.
 type InstalledPackage struct {
 	ActivatedAt time.Time `json:"activatedAt"`
@@ -9542,6 +10840,687 @@ type MaintenanceResult struct {
 
 // MaintenanceResultStatus defines model for MaintenanceResult.Status.
 type MaintenanceResultStatus string
+
+// ManagedAvailableRelease defines model for ManagedAvailableRelease.
+type ManagedAvailableRelease struct {
+	Assessment      ManagedReleaseAssessment `json:"assessment"`
+	Channel         string                   `json:"channel"`
+	InheritedServer bool                     `json:"inheritedServer"`
+	Notes           *struct {
+		// Summary Plain text from the signed inventory. Never render it as HTML.
+		Summary string `json:"summary"`
+		Url     string `json:"url"`
+	} `json:"notes,omitempty"`
+	ReleaseCommit string                    `json:"releaseCommit"`
+	ServerCommit  string                    `json:"serverCommit"`
+	Supervisor    *ManagedSupervisorPackage `json:"supervisor,omitempty"`
+	Version       string                    `json:"version"`
+}
+
+// ManagedBackupDestination defines model for ManagedBackupDestination.
+type ManagedBackupDestination struct {
+	Local *struct {
+		Directory string `json:"directory"`
+
+		// Root A directory a local administrator approved
+		Root string `json:"root"`
+	} `json:"local,omitempty"`
+	S3 *struct {
+		Bucket string `json:"bucket"`
+
+		// Endpoint An https origin
+		Endpoint string  `json:"endpoint"`
+		Prefix   *string `json:"prefix,omitempty"`
+		Region   *string `json:"region,omitempty"`
+	} `json:"s3,omitempty"`
+	Sftp *struct {
+		Host string `json:"host"`
+
+		// HostKey The confirmed public host key in authorized_keys format
+		HostKey string `json:"hostKey"`
+		Path    string `json:"path"`
+		Port    int    `json:"port"`
+		User    string `json:"user"`
+	} `json:"sftp,omitempty"`
+	Type ManagedBackupDestinationType `json:"type"`
+}
+
+// ManagedBackupDestinationType defines model for ManagedBackupDestination.Type.
+type ManagedBackupDestinationType string
+
+// ManagedConfirmRequest defines model for ManagedConfirmRequest.
+type ManagedConfirmRequest struct {
+	Confirm bool `json:"confirm"`
+}
+
+// ManagedDeployment defines model for ManagedDeployment.
+type ManagedDeployment struct {
+	Bindings []struct {
+		Address string `json:"address"`
+		Port    int    `json:"port"`
+	} `json:"bindings"`
+	Channel     string `json:"channel"`
+	Generations struct {
+		Applied   int `json:"applied"`
+		Desired   int `json:"desired"`
+		KnownGood int `json:"knownGood"`
+	} `json:"generations"`
+	PublicUrl     string `json:"publicUrl"`
+	ServerVersion string `json:"serverVersion"`
+}
+
+// ManagedDiagnostics defines model for ManagedDiagnostics.
+type ManagedDiagnostics struct {
+	Checks []struct {
+		Id     string                         `json:"id"`
+		Status ManagedDiagnosticsChecksStatus `json:"status"`
+	} `json:"checks"`
+	Issues []ManagedIssue `json:"issues"`
+}
+
+// ManagedDiagnosticsChecksStatus defines model for ManagedDiagnostics.Checks.Status.
+type ManagedDiagnosticsChecksStatus string
+
+// ManagedEmailSettings defines model for ManagedEmailSettings.
+type ManagedEmailSettings struct {
+	AllowInsecure      *bool                   `json:"allowInsecure,omitempty"`
+	AllowPlaintextAuth *bool                   `json:"allowPlaintextAuth,omitempty"`
+	Host               string                  `json:"host"`
+	PasswordSet        *bool                   `json:"passwordSet,omitempty"`
+	Port               int                     `json:"port"`
+	Tls                ManagedEmailSettingsTls `json:"tls"`
+	Username           *string                 `json:"username,omitempty"`
+}
+
+// ManagedEmailSettingsTls defines model for ManagedEmailSettings.Tls.
+type ManagedEmailSettingsTls string
+
+// ManagedEmailUpdate defines model for ManagedEmailUpdate.
+type ManagedEmailUpdate struct {
+	AllowInsecure      *bool `json:"allowInsecure,omitempty"`
+	AllowPlaintextAuth *bool `json:"allowPlaintextAuth,omitempty"`
+
+	// Enabled False turns email off and removes the stored password.
+	Enabled bool    `json:"enabled"`
+	Host    *string `json:"host,omitempty"`
+
+	// Password Accepted only with passwordAction replace. Never returned.
+	Password       *string                          `json:"password,omitempty"`
+	PasswordAction ManagedEmailUpdatePasswordAction `json:"passwordAction"`
+	Port           *int                             `json:"port,omitempty"`
+	Revision       int                              `json:"revision"`
+	Tls            *ManagedEmailUpdateTls           `json:"tls,omitempty"`
+	Username       *string                          `json:"username,omitempty"`
+}
+
+// ManagedEmailUpdatePasswordAction defines model for ManagedEmailUpdate.PasswordAction.
+type ManagedEmailUpdatePasswordAction string
+
+// ManagedEmailUpdateTls defines model for ManagedEmailUpdate.Tls.
+type ManagedEmailUpdateTls string
+
+// ManagedEmailView defines model for ManagedEmailView.
+type ManagedEmailView struct {
+	Email *ManagedEmailSettings `json:"email"`
+
+	// Revision The deployment generation the settings were read from.
+	Revision int `json:"revision"`
+}
+
+// ManagedHostKey defines model for ManagedHostKey.
+type ManagedHostKey struct {
+	AuthorizedKey string `json:"authorizedKey"`
+	Fingerprint   string `json:"fingerprint"`
+	Type          string `json:"type"`
+}
+
+// ManagedInstalledRelease defines model for ManagedInstalledRelease.
+type ManagedInstalledRelease struct {
+	Channel       ManagedInstalledReleaseChannel `json:"channel"`
+	Generation    int64                          `json:"generation"`
+	ReleaseCommit *string                        `json:"releaseCommit,omitempty"`
+
+	// ServerCommit The originating build commit of the Server image. It differs from releaseCommit when the release inherits the image.
+	ServerCommit *string `json:"serverCommit,omitempty"`
+	Verified     bool    `json:"verified"`
+	Version      string  `json:"version"`
+}
+
+// ManagedInstalledReleaseChannel defines model for ManagedInstalledRelease.Channel.
+type ManagedInstalledReleaseChannel string
+
+// ManagedInterfaceReport defines model for ManagedInterfaceReport.
+type ManagedInterfaceReport struct {
+	Interfaces []struct {
+		Addresses []struct {
+			Address      string                                           `json:"address"`
+			Dynamic      bool                                             `json:"dynamic"`
+			DynamicKnown bool                                             `json:"dynamicKnown"`
+			Family       ManagedInterfaceReportInterfacesAddressesFamily  `json:"family"`
+			Prefix       int                                              `json:"prefix"`
+			Reason       *ManagedInterfaceReportInterfacesAddressesReason `json:"reason,omitempty"`
+			Scope        ManagedInterfaceReportInterfacesAddressesScope   `json:"scope"`
+			Usable       bool                                             `json:"usable"`
+		} `json:"addresses"`
+		DefaultRoute     bool                                 `json:"defaultRoute"`
+		Excluded         bool                                 `json:"excluded"`
+		Kind             ManagedInterfaceReportInterfacesKind `json:"kind"`
+		Name             string                               `json:"name"`
+		RequiresExplicit bool                                 `json:"requiresExplicit"`
+		Up               bool                                 `json:"up"`
+	} `json:"interfaces"`
+	Recommendation *struct {
+		Address   string `json:"address"`
+		Dynamic   bool   `json:"dynamic"`
+		Interface string `json:"interface"`
+	} `json:"recommendation,omitempty"`
+}
+
+// ManagedInterfaceReportInterfacesAddressesFamily defines model for ManagedInterfaceReport.Interfaces.Addresses.Family.
+type ManagedInterfaceReportInterfacesAddressesFamily string
+
+// ManagedInterfaceReportInterfacesAddressesReason defines model for ManagedInterfaceReport.Interfaces.Addresses.Reason.
+type ManagedInterfaceReportInterfacesAddressesReason string
+
+// ManagedInterfaceReportInterfacesAddressesScope defines model for ManagedInterfaceReport.Interfaces.Addresses.Scope.
+type ManagedInterfaceReportInterfacesAddressesScope string
+
+// ManagedInterfaceReportInterfacesKind defines model for ManagedInterfaceReport.Interfaces.Kind.
+type ManagedInterfaceReportInterfacesKind string
+
+// ManagedIssue defines model for ManagedIssue.
+type ManagedIssue struct {
+	FreeBytes *int `json:"freeBytes,omitempty"`
+
+	// Key Stable issue key, for example server-not-ready or low-disk-disk-docker.
+	Key      string                 `json:"key"`
+	Repairs  *[]ManagedIssueRepairs `json:"repairs,omitempty"`
+	Service  *string                `json:"service,omitempty"`
+	Severity ManagedIssueSeverity   `json:"severity"`
+	Since    time.Time              `json:"since"`
+
+	// Title English title; Studio explains known keys in the reader's language.
+	Title string `json:"title"`
+}
+
+// ManagedIssueRepairs defines model for ManagedIssue.Repairs.
+type ManagedIssueRepairs string
+
+// ManagedIssueSeverity defines model for ManagedIssue.Severity.
+type ManagedIssueSeverity string
+
+// ManagedJob defines model for ManagedJob.
+type ManagedJob struct {
+	// Actor The Studio user the Server requested the job for. The Server asserts it; the Supervisor did not authenticate it.
+	Actor *struct {
+		AssertedBy string  `json:"assertedBy"`
+		Id         string  `json:"id"`
+		Kind       string  `json:"kind"`
+		Name       *string `json:"name,omitempty"`
+	} `json:"actor,omitempty"`
+	Checkpoints *[]struct {
+		At   time.Time `json:"at"`
+		Name string    `json:"name"`
+	} `json:"checkpoints,omitempty"`
+	CreatedAt time.Time `json:"createdAt"`
+	Error     *struct {
+		Code    string `json:"code"`
+		Message string `json:"message"`
+	} `json:"error,omitempty"`
+	FinishedAt *time.Time         `json:"finishedAt,omitempty"`
+	Id         openapi_types.UUID `json:"id"`
+
+	// Kind reconcile, start, stop, restart, setup-code, email-settings, or server-credential
+	Kind  string  `json:"kind"`
+	Phase *string `json:"phase,omitempty"`
+
+	// Progress Coarse step progress set by the job phases, not a measured percentage.
+	Progress int `json:"progress"`
+
+	// Requester Who the Supervisor authenticated. A local account is never identified further.
+	Requester ManagedJobRequester `json:"requester"`
+	Resources *[]struct {
+		Details *string `json:"details,omitempty"`
+		Id      string  `json:"id"`
+		Parent  *string `json:"parent,omitempty"`
+		Percent int     `json:"percent"`
+		State   string  `json:"state"`
+		Text    string  `json:"text"`
+	} `json:"resources,omitempty"`
+	StartedAt *time.Time       `json:"startedAt,omitempty"`
+	Status    ManagedJobStatus `json:"status"`
+}
+
+// ManagedJobRequester Who the Supervisor authenticated. A local account is never identified further.
+type ManagedJobRequester string
+
+// ManagedJobStatus defines model for ManagedJob.Status.
+type ManagedJobStatus string
+
+// ManagedLogs defines model for ManagedLogs.
+type ManagedLogs struct {
+	Lines     []string           `json:"lines"`
+	Service   ManagedLogsService `json:"service"`
+	Truncated bool               `json:"truncated"`
+}
+
+// ManagedLogsService defines model for ManagedLogs.Service.
+type ManagedLogsService string
+
+// ManagedNetwork defines model for ManagedNetwork.
+type ManagedNetwork struct {
+	Discovery struct {
+		Enabled   bool    `json:"enabled"`
+		Interface *string `json:"interface,omitempty"`
+	} `json:"discovery"`
+	Local struct {
+		// Address A private, unique local, or shared host address. Plain HTTP is never published on a public address.
+		Address  *string `json:"address,omitempty"`
+		Enabled  bool    `json:"enabled"`
+		Hostname *string `json:"hostname,omitempty"`
+		Port     *int    `json:"port,omitempty"`
+	} `json:"local"`
+
+	// RecoveryPort Loopback port that is always published for readiness checks and SSH-tunnel recovery.
+	RecoveryPort int `json:"recoveryPort"`
+	Remote       struct {
+		AcmeEmail       *string                  `json:"acmeEmail,omitempty"`
+		Hostname        *string                  `json:"hostname,omitempty"`
+		Mode            ManagedNetworkRemoteMode `json:"mode"`
+		Port            *int                     `json:"port,omitempty"`
+		ProxyAddresses  *[]string                `json:"proxyAddresses,omitempty"`
+		TokenSet        *bool                    `json:"tokenSet,omitempty"`
+		TunnelId        *string                  `json:"tunnelId,omitempty"`
+		UpstreamAddress *string                  `json:"upstreamAddress,omitempty"`
+	} `json:"remote"`
+}
+
+// ManagedNetworkRemoteMode defines model for ManagedNetwork.Remote.Mode.
+type ManagedNetworkRemoteMode string
+
+// ManagedNetworkCheck defines model for ManagedNetworkCheck.
+type ManagedNetworkCheck struct {
+	// Code Stable code for Studio messages.
+	Code   string                    `json:"code"`
+	Detail *string                   `json:"detail,omitempty"`
+	Id     string                    `json:"id"`
+	Status ManagedNetworkCheckStatus `json:"status"`
+	Value  *string                   `json:"value,omitempty"`
+}
+
+// ManagedNetworkCheckStatus defines model for ManagedNetworkCheck.Status.
+type ManagedNetworkCheckStatus string
+
+// ManagedNetworkPlan defines model for ManagedNetworkPlan.
+type ManagedNetworkPlan struct {
+	Checks               []ManagedNetworkCheck `json:"checks"`
+	Network              ManagedNetwork        `json:"network"`
+	PlayerOrigins        []ManagedPlayerOrigin `json:"playerOrigins"`
+	PreviousOrigin       string                `json:"previousOrigin"`
+	Ready                bool                  `json:"ready"`
+	RequiresConfirmation bool                  `json:"requiresConfirmation"`
+	Revision             int                   `json:"revision"`
+	StudioOrigin         string                `json:"studioOrigin"`
+}
+
+// ManagedNetworkRequest defines model for ManagedNetworkRequest.
+type ManagedNetworkRequest struct {
+	AcknowledgePasskeys *bool          `json:"acknowledgePasskeys,omitempty"`
+	Confirm             *bool          `json:"confirm,omitempty"`
+	Network             ManagedNetwork `json:"network"`
+	Revision            int            `json:"revision"`
+
+	// Token Cloudflare Tunnel connector token, accepted only with tokenAction replace. Never returned.
+	Token       *string                          `json:"token,omitempty"`
+	TokenAction ManagedNetworkRequestTokenAction `json:"tokenAction"`
+}
+
+// ManagedNetworkRequestTokenAction defines model for ManagedNetworkRequest.TokenAction.
+type ManagedNetworkRequestTokenAction string
+
+// ManagedNetworkTransaction defines model for ManagedNetworkTransaction.
+type ManagedNetworkTransaction struct {
+	Actor *struct {
+		AssertedBy *string `json:"assertedBy,omitempty"`
+		Id         *string `json:"id,omitempty"`
+		Kind       *string `json:"kind,omitempty"`
+		Name       *string `json:"name,omitempty"`
+	} `json:"actor,omitempty"`
+	CandidateGeneration  *int                           `json:"candidateGeneration,omitempty"`
+	CandidateOrigin      string                         `json:"candidateOrigin"`
+	Checks               []ManagedNetworkCheck          `json:"checks"`
+	Code                 *string                        `json:"code,omitempty"`
+	CreatedAt            time.Time                      `json:"createdAt"`
+	Deadline             *time.Time                     `json:"deadline,omitempty"`
+	Id                   string                         `json:"id"`
+	JobId                string                         `json:"jobId"`
+	Message              *string                        `json:"message,omitempty"`
+	Phase                ManagedNetworkTransactionPhase `json:"phase"`
+	PreviousGeneration   int                            `json:"previousGeneration"`
+	PreviousOrigin       string                         `json:"previousOrigin"`
+	RequiresConfirmation bool                           `json:"requiresConfirmation"`
+	UpdatedAt            time.Time                      `json:"updatedAt"`
+}
+
+// ManagedNetworkTransactionPhase defines model for ManagedNetworkTransaction.Phase.
+type ManagedNetworkTransactionPhase string
+
+// ManagedNetworkTransactionRequest defines model for ManagedNetworkTransactionRequest.
+type ManagedNetworkTransactionRequest struct {
+	Id string `json:"id"`
+}
+
+// ManagedNetworkView defines model for ManagedNetworkView.
+type ManagedNetworkView struct {
+	Available struct {
+		CloudflareTunnel bool `json:"cloudflareTunnel"`
+		ManagedHttps     bool `json:"managedHttps"`
+	} `json:"available"`
+	Certificate *struct {
+		CheckedAt time.Time                          `json:"checkedAt"`
+		Detail    *string                            `json:"detail,omitempty"`
+		Hostname  string                             `json:"hostname"`
+		Issuer    *string                            `json:"issuer,omitempty"`
+		NotAfter  *time.Time                         `json:"notAfter,omitempty"`
+		State     ManagedNetworkViewCertificateState `json:"state"`
+	} `json:"certificate,omitempty"`
+	Discovery struct {
+		BaseUrl   *string                          `json:"baseUrl,omitempty"`
+		Detail    *string                          `json:"detail,omitempty"`
+		Interface *string                          `json:"interface,omitempty"`
+		Name      *string                          `json:"name,omitempty"`
+		Renamed   *bool                            `json:"renamed,omitempty"`
+		Since     time.Time                        `json:"since"`
+		State     ManagedNetworkViewDiscoveryState `json:"state"`
+	} `json:"discovery"`
+	LastResult *ManagedNetworkTransaction `json:"lastResult,omitempty"`
+
+	// Legacy The settings were derived from a generation written before typed network settings.
+	Legacy        bool                       `json:"legacy"`
+	Network       ManagedNetwork             `json:"network"`
+	PlayerOrigins []ManagedPlayerOrigin      `json:"playerOrigins"`
+	RecoveryUrl   string                     `json:"recoveryUrl"`
+	Revision      int                        `json:"revision"`
+	SchemaVersion int                        `json:"schemaVersion"`
+	StudioOrigin  string                     `json:"studioOrigin"`
+	TlsMode       ManagedNetworkViewTlsMode  `json:"tlsMode"`
+	Transaction   *ManagedNetworkTransaction `json:"transaction,omitempty"`
+	Upstream      *string                    `json:"upstream,omitempty"`
+}
+
+// ManagedNetworkViewCertificateState defines model for ManagedNetworkView.Certificate.State.
+type ManagedNetworkViewCertificateState string
+
+// ManagedNetworkViewDiscoveryState defines model for ManagedNetworkView.Discovery.State.
+type ManagedNetworkViewDiscoveryState string
+
+// ManagedNetworkViewTlsMode defines model for ManagedNetworkView.TlsMode.
+type ManagedNetworkViewTlsMode string
+
+// ManagedOffsite defines model for ManagedOffsite.
+type ManagedOffsite struct {
+	ApprovedRoots      []string                  `json:"approvedRoots"`
+	AutomaticCopies    bool                      `json:"automaticCopies"`
+	Configured         bool                      `json:"configured"`
+	CredentialsSet     bool                      `json:"credentialsSet"`
+	Description        *string                   `json:"description,omitempty"`
+	Destination        *ManagedBackupDestination `json:"destination,omitempty"`
+	HostKeyFingerprint *string                   `json:"hostKeyFingerprint,omitempty"`
+	PasswordSet        bool                      `json:"passwordSet"`
+
+	// PublicKey The SSH public key to authorize on an SFTP server
+	PublicKey       *string          `json:"publicKey,omitempty"`
+	RepositoryId    *string          `json:"repositoryId,omitempty"`
+	ResticAvailable bool             `json:"resticAvailable"`
+	ResticVersion   *string          `json:"resticVersion,omitempty"`
+	Retention       ManagedRetention `json:"retention"`
+
+	// SameDisk The local repository shares the disk of the Docker data and does not survive a disk failure.
+	SameDisk bool `json:"sameDisk"`
+
+	// Status The last copy, check, recovery material, failure, and retention.
+	Status map[string]interface{} `json:"status"`
+}
+
+// ManagedOffsiteChangeRequest defines model for ManagedOffsiteChangeRequest.
+type ManagedOffsiteChangeRequest struct {
+	AutomaticCopies bool `json:"automaticCopies"`
+
+	// Create Create a repository when the location has none.
+	Create          bool                     `json:"create"`
+	CurrentPassword *string                  `json:"currentPassword,omitempty"`
+	Destination     ManagedBackupDestination `json:"destination"`
+	Password        struct {
+		Action ManagedOffsiteChangeRequestPasswordAction `json:"action"`
+		Value  *string                                   `json:"value,omitempty"`
+	} `json:"password"`
+	Retention ManagedRetention `json:"retention"`
+	S3Key     struct {
+		AccessKeyId     *string                                `json:"accessKeyId,omitempty"`
+		Action          ManagedOffsiteChangeRequestS3KeyAction `json:"action"`
+		SecretAccessKey *string                                `json:"secretAccessKey,omitempty"`
+	} `json:"s3Key"`
+}
+
+// ManagedOffsiteChangeRequestPasswordAction defines model for ManagedOffsiteChangeRequest.Password.Action.
+type ManagedOffsiteChangeRequestPasswordAction string
+
+// ManagedOffsiteChangeRequestS3KeyAction defines model for ManagedOffsiteChangeRequest.S3Key.Action.
+type ManagedOffsiteChangeRequestS3KeyAction string
+
+// ManagedOffsiteSnapshot defines model for ManagedOffsiteSnapshot.
+type ManagedOffsiteSnapshot struct {
+	Archive   string    `json:"archive"`
+	Id        string    `json:"id"`
+	Protected bool      `json:"protected"`
+	ShortId   string    `json:"shortId"`
+	SizeBytes *int64    `json:"sizeBytes,omitempty"`
+	Time      time.Time `json:"time"`
+}
+
+// ManagedPasskeyImpact defines model for ManagedPasskeyImpact.
+type ManagedPasskeyImpact struct {
+	AffectedUsers    int     `json:"affectedUsers"`
+	Blocked          bool    `json:"blocked"`
+	Changes          bool    `json:"changes"`
+	CurrentRpId      *string `json:"currentRpId,omitempty"`
+	NextRpId         *string `json:"nextRpId,omitempty"`
+	OwnerHasFallback bool    `json:"ownerHasFallback"`
+}
+
+// ManagedPlayerOrigin defines model for ManagedPlayerOrigin.
+type ManagedPlayerOrigin struct {
+	Kind ManagedPlayerOriginKind `json:"kind"`
+	Url  string                  `json:"url"`
+}
+
+// ManagedPlayerOriginKind defines model for ManagedPlayerOrigin.Kind.
+type ManagedPlayerOriginKind string
+
+// ManagedRecoveryPoint defines model for ManagedRecoveryPoint.
+type ManagedRecoveryPoint struct {
+	Archive   string    `json:"archive"`
+	CreatedAt time.Time `json:"createdAt"`
+
+	// Protected The Supervisor keeps a verified copy outside the Server volume.
+	Protected     bool       `json:"protected"`
+	SchemaVersion int64      `json:"schemaVersion"`
+	ServerVersion string     `json:"serverVersion"`
+	SizeBytes     int64      `json:"sizeBytes"`
+	VerifiedAt    *time.Time `json:"verifiedAt,omitempty"`
+}
+
+// ManagedReleaseAssessment defines model for ManagedReleaseAssessment.
+type ManagedReleaseAssessment struct {
+	Blockers []ManagedRequirement              `json:"blockers"`
+	Changes  []ManagedReleaseAssessmentChanges `json:"changes"`
+	Channel  string                            `json:"channel"`
+
+	// Installable True only when the release is newer and nothing blocks it.
+	Installable        bool                 `json:"installable"`
+	Newer              bool                 `json:"newer"`
+	RequiresSupervisor bool                 `json:"requiresSupervisor"`
+	Version            string               `json:"version"`
+	Warnings           []ManagedRequirement `json:"warnings"`
+}
+
+// ManagedReleaseAssessmentChanges defines model for ManagedReleaseAssessment.Changes.
+type ManagedReleaseAssessmentChanges string
+
+// ManagedReleaseError defines model for ManagedReleaseError.
+type ManagedReleaseError struct {
+	// Code release_not_configured, metadata_expired, metadata_unavailable, unknown_release, verification_failed, or provenance_failed
+	Code    string `json:"code"`
+	Message string `json:"message"`
+}
+
+// ManagedRequirement defines model for ManagedRequirement.
+type ManagedRequirement struct {
+	// Code For example downgrade, minimum_upgrade, deployment_schema, supervisor_protocol, architecture, proxy_image_missing, tunnel_image_missing, postgres_major, beta
+	Code   string `json:"code"`
+	Detail string `json:"detail"`
+}
+
+// ManagedRestartRequest defines model for ManagedRestartRequest.
+type ManagedRestartRequest struct {
+	Confirm bool                         `json:"confirm"`
+	Service ManagedRestartRequestService `json:"service"`
+}
+
+// ManagedRestartRequestService defines model for ManagedRestartRequest.Service.
+type ManagedRestartRequestService string
+
+// ManagedRetention defines model for ManagedRetention.
+type ManagedRetention struct {
+	KeepDaily   int `json:"keepDaily"`
+	KeepMonthly int `json:"keepMonthly"`
+	KeepWeekly  int `json:"keepWeekly"`
+}
+
+// ManagedService defines model for ManagedService.
+type ManagedService struct {
+	Health    *string    `json:"health,omitempty"`
+	Restarts  int        `json:"restarts"`
+	Service   string     `json:"service"`
+	StartedAt *time.Time `json:"startedAt,omitempty"`
+	State     string     `json:"state"`
+}
+
+// ManagedSupervisorPackage defines model for ManagedSupervisorPackage.
+type ManagedSupervisorPackage struct {
+	Newer     bool   `json:"newer"`
+	Platform  string `json:"platform"`
+	SizeBytes int64  `json:"sizeBytes"`
+	Version   string `json:"version"`
+}
+
+// ManagedSupervisorUpdate defines model for ManagedSupervisorUpdate.
+type ManagedSupervisorUpdate struct {
+	Available   *ManagedSupervisorPackage `json:"available,omitempty"`
+	Development bool                      `json:"development"`
+	Last        *struct {
+		Code       *string                           `json:"code,omitempty"`
+		FinishedAt time.Time                         `json:"finishedAt"`
+		From       string                            `json:"from"`
+		Message    *string                           `json:"message,omitempty"`
+		Result     ManagedSupervisorUpdateLastResult `json:"result"`
+		To         string                            `json:"to"`
+	} `json:"last,omitempty"`
+	Pending  bool   `json:"pending"`
+	Protocol int    `json:"protocol"`
+	Version  string `json:"version"`
+}
+
+// ManagedSupervisorUpdateLastResult defines model for ManagedSupervisorUpdate.Last.Result.
+type ManagedSupervisorUpdateLastResult string
+
+// ManagedUpdateCheck defines model for ManagedUpdateCheck.
+type ManagedUpdateCheck struct {
+	Available     *ManagedAvailableRelease `json:"available,omitempty"`
+	Channel       string                   `json:"channel"`
+	CheckedAt     time.Time                `json:"checkedAt"`
+	Error         *ManagedReleaseError     `json:"error,omitempty"`
+	LastSuccessAt *time.Time               `json:"lastSuccessAt,omitempty"`
+	PinnedVersion *string                  `json:"pinnedVersion,omitempty"`
+	Succeeded     bool                     `json:"succeeded"`
+}
+
+// ManagedUpdatePlan defines model for ManagedUpdatePlan.
+type ManagedUpdatePlan struct {
+	Checks []struct {
+		Code   *string                       `json:"code,omitempty"`
+		Detail *string                       `json:"detail,omitempty"`
+		Id     string                        `json:"id"`
+		Status ManagedUpdatePlanChecksStatus `json:"status"`
+	} `json:"checks"`
+	Installable           bool                     `json:"installable"`
+	Installed             ManagedInstalledRelease  `json:"installed"`
+	RecoveryEstimateBytes int64                    `json:"recoveryEstimateBytes"`
+	Restarts              []string                 `json:"restarts"`
+	Target                *ManagedAvailableRelease `json:"target,omitempty"`
+}
+
+// ManagedUpdatePlanChecksStatus defines model for ManagedUpdatePlan.Checks.Status.
+type ManagedUpdatePlanChecksStatus string
+
+// ManagedUpdatePolicy defines model for ManagedUpdatePolicy.
+type ManagedUpdatePolicy struct {
+	AutomaticChecks bool                       `json:"automaticChecks"`
+	Channel         ManagedUpdatePolicyChannel `json:"channel"`
+	PinnedVersion   *string                    `json:"pinnedVersion,omitempty"`
+	UpdatedAt       *time.Time                 `json:"updatedAt,omitempty"`
+}
+
+// ManagedUpdatePolicyChannel defines model for ManagedUpdatePolicy.Channel.
+type ManagedUpdatePolicyChannel string
+
+// ManagedUpdateResult defines model for ManagedUpdateResult.
+type ManagedUpdateResult struct {
+	Actor         *map[string]interface{}   `json:"actor,omitempty"`
+	Code          *string                   `json:"code,omitempty"`
+	FinishedAt    time.Time                 `json:"finishedAt"`
+	From          string                    `json:"from"`
+	Id            string                    `json:"id"`
+	JobId         string                    `json:"jobId"`
+	Message       *string                   `json:"message,omitempty"`
+	RecoveryPoint *ManagedRecoveryPoint     `json:"recoveryPoint,omitempty"`
+	Result        ManagedUpdateResultResult `json:"result"`
+	StartedAt     time.Time                 `json:"startedAt"`
+	To            string                    `json:"to"`
+}
+
+// ManagedUpdateResultResult defines model for ManagedUpdateResult.Result.
+type ManagedUpdateResultResult string
+
+// ManagedUpdateTransaction defines model for ManagedUpdateTransaction.
+type ManagedUpdateTransaction struct {
+	Actor     *map[string]interface{} `json:"actor,omitempty"`
+	Changes   []string                `json:"changes"`
+	CreatedAt time.Time               `json:"createdAt"`
+	Failure   *ManagedReleaseError    `json:"failure,omitempty"`
+	From      string                  `json:"from"`
+	Id        string                  `json:"id"`
+	JobId     string                  `json:"jobId"`
+
+	// Phase prepared, stopping-server, backup-running, backup-created, backup-protected, candidate-applying, candidate-verified, committing, rolling-back, restoring, restored, reapplying-previous, or rollback-failed
+	Phase         string                `json:"phase"`
+	RecoveryPoint *ManagedRecoveryPoint `json:"recoveryPoint,omitempty"`
+	To            string                `json:"to"`
+	UpdatedAt     time.Time             `json:"updatedAt"`
+}
+
+// ManagedUpdates defines model for ManagedUpdates.
+type ManagedUpdates struct {
+	Check *ManagedUpdateCheck `json:"check,omitempty"`
+
+	// Configured False for a build without a release trust anchor.
+	Configured bool                      `json:"configured"`
+	History    []ManagedUpdateResult     `json:"history"`
+	Installed  *ManagedInstalledRelease  `json:"installed,omitempty"`
+	Pending    *ManagedUpdateTransaction `json:"pending,omitempty"`
+	Policy     ManagedUpdatePolicy       `json:"policy"`
+	Supervisor ManagedSupervisorUpdate   `json:"supervisor"`
+}
 
 // ManagedUser defines model for ManagedUser.
 type ManagedUser struct {
@@ -11663,10 +13642,123 @@ type QueuedPlayerCommand struct {
 // QueuedPlayerCommandState defines model for QueuedPlayerCommand.State.
 type QueuedPlayerCommandState string
 
+// RecoverableInstallation defines model for RecoverableInstallation.
+type RecoverableInstallation struct {
+	Archive         string    `json:"archive"`
+	ArchiveSnapshot string    `json:"archiveSnapshot"`
+	ArchiveTime     time.Time `json:"archiveTime"`
+	Host            string    `json:"host"`
+
+	// InstallationId The Supervisor identity of the installation.
+	InstallationId openapi_types.UUID `json:"installationId"`
+	PublicUrl      string             `json:"publicUrl"`
+	RecordedAt     time.Time          `json:"recordedAt"`
+
+	// ReenterCredentials Credentials that the restore cannot carry, which an Owner enters again afterwards.
+	ReenterCredentials []string `json:"reenterCredentials"`
+
+	// ServerInstallationId The identity that Players and Studio see.
+	ServerInstallationId openapi_types.UUID `json:"serverInstallationId"`
+	ServerVersion        string             `json:"serverVersion"`
+	SizeBytes            *int64             `json:"sizeBytes,omitempty"`
+}
+
+// RecoveryArchive defines model for RecoveryArchive.
+type RecoveryArchive struct {
+	ArchiveSha256   string             `json:"archiveSha256"`
+	CreatedAt       time.Time          `json:"createdAt"`
+	FileName        string             `json:"fileName"`
+	Id              openapi_types.UUID `json:"id"`
+	InstallationId  string             `json:"installationId"`
+	Kind            string             `json:"kind"`
+	SchemaVersion   int64              `json:"schemaVersion"`
+	SizeBytes       int64              `json:"sizeBytes"`
+	Status          string             `json:"status"`
+	TilecastVersion string             `json:"tilecastVersion"`
+	Verification    string             `json:"verification"`
+	VerifiedAt      *time.Time         `json:"verifiedAt,omitempty"`
+}
+
 // RecoveryCodes defines model for RecoveryCodes.
 type RecoveryCodes struct {
 	Codes []string `json:"codes"`
 }
+
+// RecoveryRepositoryRequest defines model for RecoveryRepositoryRequest.
+type RecoveryRepositoryRequest struct {
+	Destination ManagedBackupDestination `json:"destination"`
+	Password    *string                  `json:"password,omitempty"`
+	S3Key       *struct {
+		AccessKeyId     *string `json:"accessKeyId,omitempty"`
+		SecretAccessKey *string `json:"secretAccessKey,omitempty"`
+	} `json:"s3Key,omitempty"`
+}
+
+// RecoveryRestoreRequest defines model for RecoveryRestoreRequest.
+type RecoveryRestoreRequest struct {
+	// ArchiveId The local archive, for source local.
+	ArchiveId *openapi_types.UUID           `json:"archiveId,omitempty"`
+	Confirm   RecoveryRestoreRequestConfirm `json:"confirm"`
+
+	// InstallationId The installation of the repository, for source offsite.
+	InstallationId *openapi_types.UUID `json:"installationId,omitempty"`
+
+	// PresentationNetworkKey For source local only: the TILECAST_PRESENTATION_NETWORK_KEY of the archived installation. Without it, stored Wi-Fi credentials must be entered again.
+	PresentationNetworkKey *string                      `json:"presentationNetworkKey,omitempty"`
+	Source                 RecoveryRestoreRequestSource `json:"source"`
+}
+
+// RecoveryRestoreRequestConfirm defines model for RecoveryRestoreRequest.Confirm.
+type RecoveryRestoreRequestConfirm string
+
+// RecoveryRestoreRequestSource defines model for RecoveryRestoreRequest.Source.
+type RecoveryRestoreRequestSource string
+
+// RecoverySession defines model for RecoverySession.
+type RecoverySession struct {
+	ExpiresAt time.Time `json:"expiresAt"`
+
+	// Token Keep in memory only.
+	Token string `json:"token"`
+}
+
+// ResourceReport defines model for ResourceReport.
+type ResourceReport struct {
+	Containers *[]struct {
+		CpuPercent       *float32 `json:"cpuPercent,omitempty"`
+		MemoryBytes      int      `json:"memoryBytes"`
+		MemoryLimitBytes *int     `json:"memoryLimitBytes,omitempty"`
+		Service          string   `json:"service"`
+	} `json:"containers,omitempty"`
+	Database struct {
+		Connections int `json:"connections"`
+		Idle        int `json:"idle"`
+		InUse       int `json:"inUse"`
+		Maximum     int `json:"maximum"`
+	} `json:"database"`
+	Host *struct {
+		Cpus        *int `json:"cpus,omitempty"`
+		MemoryBytes *int `json:"memoryBytes,omitempty"`
+	} `json:"host,omitempty"`
+	Method  ResourceReportMethod `json:"method"`
+	Process struct {
+		Cpus          int `json:"cpus"`
+		Goroutines    int `json:"goroutines"`
+		HeapBytes     int `json:"heapBytes"`
+		ReservedBytes int `json:"reservedBytes"`
+		UptimeSeconds int `json:"uptimeSeconds"`
+	} `json:"process"`
+	Work struct {
+		ConnectedScreens int `json:"connectedScreens"`
+		MediaJobsQueued  int `json:"mediaJobsQueued"`
+		MediaJobsRunning int `json:"mediaJobsRunning"`
+		MediaWorkers     int `json:"mediaWorkers"`
+		PendingCommands  int `json:"pendingCommands"`
+	} `json:"work"`
+}
+
+// ResourceReportMethod defines model for ResourceReport.Method.
+type ResourceReportMethod string
 
 // RetryUpdateQueued defines model for RetryUpdateQueued.
 type RetryUpdateQueued struct {
@@ -12430,7 +14522,10 @@ type SetupRequest struct {
 	OrganizationName string `json:"organizationName"`
 	OwnerName        string `json:"ownerName"`
 	Password         string `json:"password"`
-	Username         string `json:"username"`
+
+	// SetupCode The one-time setup code that the Tilecast Managed installer printed. Required when AuthStatus.setupCodeRequired is true.
+	SetupCode *string `json:"setupCode,omitempty"`
+	Username  string  `json:"username"`
 }
 
 // SnapshotUsage defines model for SnapshotUsage.
@@ -12511,6 +14606,36 @@ type SpanStatus struct {
 
 // SpanStatusDisplayMode defines model for SpanStatus.DisplayMode.
 type SpanStatusDisplayMode string
+
+// StorageReport defines model for StorageReport.
+type StorageReport struct {
+	Categories []struct {
+		Bytes  int                           `json:"bytes"`
+		Files  int                           `json:"files"`
+		Id     StorageReportCategoriesId     `json:"id"`
+		Status StorageReportCategoriesStatus `json:"status"`
+	} `json:"categories"`
+	Filesystems []struct {
+		FreeBytes int       `json:"freeBytes"`
+		Holds     *[]string `json:"holds,omitempty"`
+
+		// Id data is the file system of Tilecast data as the Server sees it; host is the container storage of the host, measured by the Supervisor.
+		Id         StorageReportFilesystemsId `json:"id"`
+		TotalBytes int                        `json:"totalBytes"`
+	} `json:"filesystems"`
+	Low           bool           `json:"low"`
+	MeasuredAt    time.Time      `json:"measuredAt"`
+	ReservedBytes map[string]int `json:"reservedBytes"`
+}
+
+// StorageReportCategoriesId defines model for StorageReport.Categories.Id.
+type StorageReportCategoriesId string
+
+// StorageReportCategoriesStatus defines model for StorageReport.Categories.Status.
+type StorageReportCategoriesStatus string
+
+// StorageReportFilesystemsId data is the file system of Tilecast data as the Server sees it; host is the container storage of the host, measured by the Supervisor.
+type StorageReportFilesystemsId string
 
 // StructuredInspection defines model for StructuredInspection.
 type StructuredInspection struct {
@@ -13731,6 +15856,11 @@ type PasskeyLoginParams struct {
 	XMFAChallenge string `json:"X-MFA-Challenge"`
 }
 
+// VerifySetupCodeJSONBody defines parameters for VerifySetupCode.
+type VerifySetupCodeJSONBody struct {
+	SetupCode string `json:"setupCode"`
+}
+
 // ListCampaignsParams defines parameters for ListCampaigns.
 type ListCampaignsParams struct {
 	Search   *string `form:"search,omitempty" json:"search,omitempty"`
@@ -14066,6 +16196,9 @@ type InstallableEdgeAssetParams struct {
 	// Range HTTP byte range for the archive only. Ignored for the signed envelope and signature.
 	Range *string `json:"Range,omitempty"`
 }
+
+// PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily defines parameters for PlayerSetupOptions.
+type PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily string
 
 // CreateIntegrationTokenJSONBody defines parameters for CreateIntegrationToken.
 type CreateIntegrationTokenJSONBody struct {
@@ -15053,6 +17186,57 @@ type ResetSettingsParams struct {
 	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
 }
 
+// ListRecoveryArchivesParams defines parameters for ListRecoveryArchives.
+type ListRecoveryArchivesParams struct {
+	XTilecastRecovery string `json:"X-Tilecast-Recovery"`
+}
+
+// ListRecoverableInstallationsParams defines parameters for ListRecoverableInstallations.
+type ListRecoverableInstallationsParams struct {
+	XTilecastRecovery string `json:"X-Tilecast-Recovery"`
+}
+
+// GetRecoveryJobParams defines parameters for GetRecoveryJob.
+type GetRecoveryJobParams struct {
+	XTilecastRecovery string `json:"X-Tilecast-Recovery"`
+}
+
+// GetRecoveryOffsiteParams defines parameters for GetRecoveryOffsite.
+type GetRecoveryOffsiteParams struct {
+	XTilecastRecovery string `json:"X-Tilecast-Recovery"`
+}
+
+// ConnectRecoveryRepositoryParams defines parameters for ConnectRecoveryRepository.
+type ConnectRecoveryRepositoryParams struct {
+	XTilecastRecovery string `json:"X-Tilecast-Recovery"`
+}
+
+// ScanRecoveryHostKeyJSONBody defines parameters for ScanRecoveryHostKey.
+type ScanRecoveryHostKeyJSONBody struct {
+	Host string `json:"host"`
+	Port int    `json:"port"`
+}
+
+// ScanRecoveryHostKeyParams defines parameters for ScanRecoveryHostKey.
+type ScanRecoveryHostKeyParams struct {
+	XTilecastRecovery string `json:"X-Tilecast-Recovery"`
+}
+
+// RestoreInstallationParams defines parameters for RestoreInstallation.
+type RestoreInstallationParams struct {
+	XTilecastRecovery string `json:"X-Tilecast-Recovery"`
+}
+
+// EndRecoverySessionParams defines parameters for EndRecoverySession.
+type EndRecoverySessionParams struct {
+	XTilecastRecovery string `json:"X-Tilecast-Recovery"`
+}
+
+// OpenRecoverySessionJSONBody defines parameters for OpenRecoverySession.
+type OpenRecoverySessionJSONBody struct {
+	SetupCode string `json:"setupCode"`
+}
+
 // CreateBackupParams defines parameters for CreateBackup.
 type CreateBackupParams struct {
 	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
@@ -15098,6 +17282,173 @@ type VerifyBackupParams struct {
 
 // RunSystemMaintenanceParamsAction defines parameters for RunSystemMaintenance.
 type RunSystemMaintenanceParamsAction string
+
+// ConfigureManagedOffsiteParams defines parameters for ConfigureManagedOffsite.
+type ConfigureManagedOffsiteParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// CheckManagedOffsiteJSONBody defines parameters for CheckManagedOffsite.
+type CheckManagedOffsiteJSONBody struct {
+	Full *bool `json:"full,omitempty"`
+}
+
+// CheckManagedOffsiteParams defines parameters for CheckManagedOffsite.
+type CheckManagedOffsiteParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// CopyManagedBackupOffsiteJSONBody defines parameters for CopyManagedBackupOffsite.
+type CopyManagedBackupOffsiteJSONBody struct {
+	ArchiveId openapi_types.UUID `json:"archiveId"`
+}
+
+// CopyManagedBackupOffsiteParams defines parameters for CopyManagedBackupOffsite.
+type CopyManagedBackupOffsiteParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// ScanManagedOffsiteHostKeyJSONBody defines parameters for ScanManagedOffsiteHostKey.
+type ScanManagedOffsiteHostKeyJSONBody struct {
+	Host string `json:"host"`
+	Port int    `json:"port"`
+}
+
+// ScanManagedOffsiteHostKeyParams defines parameters for ScanManagedOffsiteHostKey.
+type ScanManagedOffsiteHostKeyParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// PruneManagedOffsiteJSONBody defines parameters for PruneManagedOffsite.
+type PruneManagedOffsiteJSONBody = map[string]interface{}
+
+// PruneManagedOffsiteParams defines parameters for PruneManagedOffsite.
+type PruneManagedOffsiteParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// StageManagedOffsiteSnapshotJSONBody defines parameters for StageManagedOffsiteSnapshot.
+type StageManagedOffsiteSnapshotJSONBody = map[string]interface{}
+
+// StageManagedOffsiteSnapshotParams defines parameters for StageManagedOffsiteSnapshot.
+type StageManagedOffsiteSnapshotParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// UpdateManagedEmailParams defines parameters for UpdateManagedEmail.
+type UpdateManagedEmailParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// ListManagedJobsParams defines parameters for ListManagedJobs.
+type ListManagedJobsParams struct {
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ManagedLogsParams defines parameters for ManagedLogs.
+type ManagedLogsParams struct {
+	Service ManagedLogsParamsService `form:"service" json:"service"`
+	Tail    *int                     `form:"tail,omitempty" json:"tail,omitempty"`
+}
+
+// ManagedLogsParamsService defines parameters for ManagedLogs.
+type ManagedLogsParamsService string
+
+// ChangeManagedNetworkParams defines parameters for ChangeManagedNetwork.
+type ChangeManagedNetworkParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// PlanManagedNetworkParams defines parameters for PlanManagedNetwork.
+type PlanManagedNetworkParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// CancelManagedNetworkParams defines parameters for CancelManagedNetwork.
+type CancelManagedNetworkParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// ConfirmManagedNetworkParams defines parameters for ConfirmManagedNetwork.
+type ConfirmManagedNetworkParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// RepairManagedInstallationParams defines parameters for RepairManagedInstallation.
+type RepairManagedInstallationParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// RestartManagedServicesParams defines parameters for RestartManagedServices.
+type RestartManagedServicesParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// UpdateManagedSupervisorJSONBody defines parameters for UpdateManagedSupervisor.
+type UpdateManagedSupervisorJSONBody struct {
+	Password *string `json:"password,omitempty"`
+	Version  string  `json:"version"`
+}
+
+// UpdateManagedSupervisorParams defines parameters for UpdateManagedSupervisor.
+type UpdateManagedSupervisorParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// CheckManagedUpdatesJSONBody defines parameters for CheckManagedUpdates.
+type CheckManagedUpdatesJSONBody = map[string]interface{}
+
+// CheckManagedUpdatesParams defines parameters for CheckManagedUpdates.
+type CheckManagedUpdatesParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// InstallManagedUpdateJSONBody defines parameters for InstallManagedUpdate.
+type InstallManagedUpdateJSONBody struct {
+	Password *string `json:"password,omitempty"`
+	Version  string  `json:"version"`
+}
+
+// InstallManagedUpdateParams defines parameters for InstallManagedUpdate.
+type InstallManagedUpdateParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// PlanManagedUpdateJSONBody defines parameters for PlanManagedUpdate.
+type PlanManagedUpdateJSONBody struct {
+	// Version A release version such as 0.29.0 or 0.29.0-beta.1
+	Version *string `json:"version,omitempty"`
+}
+
+// PlanManagedUpdateParams defines parameters for PlanManagedUpdate.
+type PlanManagedUpdateParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// SetManagedUpdatePolicyJSONBody defines parameters for SetManagedUpdatePolicy.
+type SetManagedUpdatePolicyJSONBody struct {
+	AutomaticChecks bool                                  `json:"automaticChecks"`
+	Channel         SetManagedUpdatePolicyJSONBodyChannel `json:"channel"`
+	PinnedVersion   *string                               `json:"pinnedVersion,omitempty"`
+}
+
+// SetManagedUpdatePolicyParams defines parameters for SetManagedUpdatePolicy.
+type SetManagedUpdatePolicyParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// SetManagedUpdatePolicyJSONBodyChannel defines parameters for SetManagedUpdatePolicy.
+type SetManagedUpdatePolicyJSONBodyChannel string
+
+// RecoverManagedUpdateJSONBody defines parameters for RecoverManagedUpdate.
+type RecoverManagedUpdateJSONBody struct {
+	Password *string `json:"password,omitempty"`
+}
+
+// RecoverManagedUpdateParams defines parameters for RecoverManagedUpdate.
+type RecoverManagedUpdateParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
 
 // PreviewMosaicReportParams defines parameters for PreviewMosaicReport.
 type PreviewMosaicReportParams struct {
@@ -15264,6 +17615,33 @@ type Health200JSONResponseBodyDataService string
 // Health200JSONResponseBodyDataStatus defines parameters for Health.
 type Health200JSONResponseBodyDataStatus string
 
+// InstallAirPlayScriptParams defines parameters for InstallAirPlayScript.
+type InstallAirPlayScriptParams struct {
+	// Network Select the configured local Player origin or the public origin.
+	Network *InstallAirPlayScriptParamsNetwork `form:"network,omitempty" json:"network,omitempty"`
+}
+
+// InstallAirPlayScriptParamsNetwork defines parameters for InstallAirPlayScript.
+type InstallAirPlayScriptParamsNetwork string
+
+// InstallEdgeScriptParams defines parameters for InstallEdgeScript.
+type InstallEdgeScriptParams struct {
+	// Network Select the configured local Player origin or the public origin.
+	Network *InstallEdgeScriptParamsNetwork `form:"network,omitempty" json:"network,omitempty"`
+}
+
+// InstallEdgeScriptParamsNetwork defines parameters for InstallEdgeScript.
+type InstallEdgeScriptParamsNetwork string
+
+// InstallLinuxPlayerScriptParams defines parameters for InstallLinuxPlayerScript.
+type InstallLinuxPlayerScriptParams struct {
+	// Network Select the configured local Player origin or the public origin.
+	Network *InstallLinuxPlayerScriptParamsNetwork `form:"network,omitempty" json:"network,omitempty"`
+}
+
+// InstallLinuxPlayerScriptParamsNetwork defines parameters for InstallLinuxPlayerScript.
+type InstallLinuxPlayerScriptParamsNetwork string
+
 // Ready200JSONResponseBodyDataStatus defines parameters for Ready.
 type Ready200JSONResponseBodyDataStatus string
 
@@ -15311,6 +17689,9 @@ type PasskeyLoginJSONRequestBody = WebAuthnAssertion
 
 // InitialSetupJSONRequestBody defines body for InitialSetup for application/json ContentType.
 type InitialSetupJSONRequestBody = SetupRequest
+
+// VerifySetupCodeJSONRequestBody defines body for VerifySetupCode for application/json ContentType.
+type VerifySetupCodeJSONRequestBody VerifySetupCodeJSONBody
 
 // CreateCampaignJSONRequestBody defines body for CreateCampaign for application/json ContentType.
 type CreateCampaignJSONRequestBody = CampaignDetailsRequest
@@ -15675,8 +18056,77 @@ type PutLoginBackgroundJSONRequestBody PutLoginBackgroundJSONBody
 // ResetSettingsJSONRequestBody defines body for ResetSettings for application/json ContentType.
 type ResetSettingsJSONRequestBody ResetSettingsJSONBody
 
+// ConnectRecoveryRepositoryJSONRequestBody defines body for ConnectRecoveryRepository for application/json ContentType.
+type ConnectRecoveryRepositoryJSONRequestBody = RecoveryRepositoryRequest
+
+// ScanRecoveryHostKeyJSONRequestBody defines body for ScanRecoveryHostKey for application/json ContentType.
+type ScanRecoveryHostKeyJSONRequestBody ScanRecoveryHostKeyJSONBody
+
+// RestoreInstallationJSONRequestBody defines body for RestoreInstallation for application/json ContentType.
+type RestoreInstallationJSONRequestBody = RecoveryRestoreRequest
+
+// OpenRecoverySessionJSONRequestBody defines body for OpenRecoverySession for application/json ContentType.
+type OpenRecoverySessionJSONRequestBody OpenRecoverySessionJSONBody
+
 // RestoreBackupJSONRequestBody defines body for RestoreBackup for application/json ContentType.
 type RestoreBackupJSONRequestBody RestoreBackupJSONBody
+
+// ConfigureManagedOffsiteJSONRequestBody defines body for ConfigureManagedOffsite for application/json ContentType.
+type ConfigureManagedOffsiteJSONRequestBody = ManagedOffsiteChangeRequest
+
+// CheckManagedOffsiteJSONRequestBody defines body for CheckManagedOffsite for application/json ContentType.
+type CheckManagedOffsiteJSONRequestBody CheckManagedOffsiteJSONBody
+
+// CopyManagedBackupOffsiteJSONRequestBody defines body for CopyManagedBackupOffsite for application/json ContentType.
+type CopyManagedBackupOffsiteJSONRequestBody CopyManagedBackupOffsiteJSONBody
+
+// ScanManagedOffsiteHostKeyJSONRequestBody defines body for ScanManagedOffsiteHostKey for application/json ContentType.
+type ScanManagedOffsiteHostKeyJSONRequestBody ScanManagedOffsiteHostKeyJSONBody
+
+// PruneManagedOffsiteJSONRequestBody defines body for PruneManagedOffsite for application/json ContentType.
+type PruneManagedOffsiteJSONRequestBody = PruneManagedOffsiteJSONBody
+
+// StageManagedOffsiteSnapshotJSONRequestBody defines body for StageManagedOffsiteSnapshot for application/json ContentType.
+type StageManagedOffsiteSnapshotJSONRequestBody = StageManagedOffsiteSnapshotJSONBody
+
+// UpdateManagedEmailJSONRequestBody defines body for UpdateManagedEmail for application/json ContentType.
+type UpdateManagedEmailJSONRequestBody = ManagedEmailUpdate
+
+// ChangeManagedNetworkJSONRequestBody defines body for ChangeManagedNetwork for application/json ContentType.
+type ChangeManagedNetworkJSONRequestBody = ManagedNetworkRequest
+
+// PlanManagedNetworkJSONRequestBody defines body for PlanManagedNetwork for application/json ContentType.
+type PlanManagedNetworkJSONRequestBody = ManagedNetworkRequest
+
+// CancelManagedNetworkJSONRequestBody defines body for CancelManagedNetwork for application/json ContentType.
+type CancelManagedNetworkJSONRequestBody = ManagedNetworkTransactionRequest
+
+// ConfirmManagedNetworkJSONRequestBody defines body for ConfirmManagedNetwork for application/json ContentType.
+type ConfirmManagedNetworkJSONRequestBody = ManagedNetworkTransactionRequest
+
+// RepairManagedInstallationJSONRequestBody defines body for RepairManagedInstallation for application/json ContentType.
+type RepairManagedInstallationJSONRequestBody = ManagedConfirmRequest
+
+// RestartManagedServicesJSONRequestBody defines body for RestartManagedServices for application/json ContentType.
+type RestartManagedServicesJSONRequestBody = ManagedRestartRequest
+
+// UpdateManagedSupervisorJSONRequestBody defines body for UpdateManagedSupervisor for application/json ContentType.
+type UpdateManagedSupervisorJSONRequestBody UpdateManagedSupervisorJSONBody
+
+// CheckManagedUpdatesJSONRequestBody defines body for CheckManagedUpdates for application/json ContentType.
+type CheckManagedUpdatesJSONRequestBody = CheckManagedUpdatesJSONBody
+
+// InstallManagedUpdateJSONRequestBody defines body for InstallManagedUpdate for application/json ContentType.
+type InstallManagedUpdateJSONRequestBody InstallManagedUpdateJSONBody
+
+// PlanManagedUpdateJSONRequestBody defines body for PlanManagedUpdate for application/json ContentType.
+type PlanManagedUpdateJSONRequestBody PlanManagedUpdateJSONBody
+
+// SetManagedUpdatePolicyJSONRequestBody defines body for SetManagedUpdatePolicy for application/json ContentType.
+type SetManagedUpdatePolicyJSONRequestBody SetManagedUpdatePolicyJSONBody
+
+// RecoverManagedUpdateJSONRequestBody defines body for RecoverManagedUpdate for application/json ContentType.
+type RecoverManagedUpdateJSONRequestBody RecoverManagedUpdateJSONBody
 
 // PutMosaicPreferencesJSONRequestBody defines body for PutMosaicPreferences for application/json ContentType.
 type PutMosaicPreferencesJSONRequestBody = MosaicPreferencesRequest
@@ -17060,6 +19510,18 @@ type ClientInterface interface {
 	// Public. Create the organization and initial Owner account during first-run setup.
 	InitialSetup(ctx context.Context, body InitialSetupJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// VerifySetupCodeWithBody performs a POST /api/v1/auth/setup/code (the `VerifySetupCode` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Public and rate-limited. Checks the one-time setup code of a Tilecast Managed installation before Studio asks for the Owner account. The check counts toward the same lockout as setup and does not consume the code.
+	VerifySetupCodeWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// VerifySetupCode performs a POST /api/v1/auth/setup/code (the `VerifySetupCode` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Public and rate-limited. Checks the one-time setup code of a Tilecast Managed installation before Studio asks for the Owner account. The check counts toward the same lockout as setup and does not consume the code.
+	VerifySetupCode(ctx context.Context, body VerifySetupCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// AuthStatus performs a GET /api/v1/auth/status (the `AuthStatus` operationId) request.
 	//
 	// Public. Reports whether one-time setup is still required and, when a valid dashboard session cookie is present, the current user, their role, the CSRF token for unsafe browser requests, the auth method, and whether MFA enrollment is still pending. This is the current-user read for Studio and for future API clients.
@@ -17739,6 +20201,16 @@ type ClientInterface interface {
 	//
 	// Public. Inspect the verified Linux player AppImage without downloading it.
 	HeadInstallableLinuxPlayerArtifact(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PlayerSetupArtifact performs a GET /api/v1/install/native/{id} (the `PlayerSetupArtifact` operationId) request.
+	//
+	// Download the selected stable, verified cached Android APK or Windows MSIX. Requires screen.pair.
+	PlayerSetupArtifact(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PlayerSetupOptions performs a GET /api/v1/install/options (the `PlayerSetupOptions` operationId) request.
+	//
+	// Read the canonical Server URL and stable, verified cached Android and Windows Player releases. Requires screen.pair. Edge uses its signed provisioning endpoints.
+	PlayerSetupOptions(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DownloadPresentationNetworkHelper performs a GET /api/v1/install/presentation-network/helper (the `DownloadPresentationNetworkHelper` operationId) request.
 	//
@@ -19711,6 +22183,79 @@ type ClientInterface interface {
 	// Reset settings to defaults, optionally scoped to one category at the current revision. Requires an Owner or Administrator with the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
 	ResetSettings(ctx context.Context, params *ResetSettingsParams, body ResetSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListRecoveryArchives performs a GET /api/v1/setup/recovery/archives (the `ListRecoveryArchives` operationId) request.
+	//
+	// The archives in the Server backup root of this host, for example one that tilecast-admin recovery import placed there. Studio never uploads an archive.
+	ListRecoveryArchives(ctx context.Context, params *ListRecoveryArchivesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListRecoverableInstallations performs a GET /api/v1/setup/recovery/installations (the `ListRecoverableInstallations` operationId) request.
+	//
+	// The installations that the connected repository can restore, from their recovery documents. Never returns a key or credential.
+	ListRecoverableInstallations(ctx context.Context, params *ListRecoverableInstallationsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetRecoveryJob performs a GET /api/v1/setup/recovery/jobs/{id} (the `GetRecoveryJob` operationId) request.
+	//
+	// A restore or repository connection job of this recovery.
+	GetRecoveryJob(ctx context.Context, id openapi_types.UUID, params *GetRecoveryJobParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetRecoveryOffsite performs a GET /api/v1/setup/recovery/offsite (the `GetRecoveryOffsite` operationId) request.
+	//
+	// The connected off-site repository, if any. Never returns a credential.
+	GetRecoveryOffsite(ctx context.Context, params *GetRecoveryOffsiteParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ConnectRecoveryRepositoryWithBody performs a PUT /api/v1/setup/recovery/offsite (the `ConnectRecoveryRepository` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Rate-limited. Connects an existing Restic repository with its password. A recovery never creates or prunes a repository. A local destination must use a directory that a local administrator approved with tilecast-admin; an SFTP destination must carry the host key that the administrator confirmed.
+	ConnectRecoveryRepositoryWithBody(ctx context.Context, params *ConnectRecoveryRepositoryParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ConnectRecoveryRepository performs a PUT /api/v1/setup/recovery/offsite (the `ConnectRecoveryRepository` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Rate-limited. Connects an existing Restic repository with its password. A recovery never creates or prunes a repository. A local destination must use a directory that a local administrator approved with tilecast-admin; an SFTP destination must carry the host key that the administrator confirmed.
+	ConnectRecoveryRepository(ctx context.Context, params *ConnectRecoveryRepositoryParams, body ConnectRecoveryRepositoryJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ScanRecoveryHostKeyWithBody performs a POST /api/v1/setup/recovery/offsite/host-key (the `ScanRecoveryHostKey` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Rate-limited. Reads the host key that an SFTP server presents, for the administrator to compare.
+	ScanRecoveryHostKeyWithBody(ctx context.Context, params *ScanRecoveryHostKeyParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ScanRecoveryHostKey performs a POST /api/v1/setup/recovery/offsite/host-key (the `ScanRecoveryHostKey` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Rate-limited. Reads the host key that an SFTP server presents, for the administrator to compare.
+	ScanRecoveryHostKey(ctx context.Context, params *ScanRecoveryHostKeyParams, body ScanRecoveryHostKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RestoreInstallationWithBody performs a POST /api/v1/setup/recovery/restore (the `RestoreInstallation` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Rate-limited. Replaces this fresh installation with a restored one: its identity, accounts, Players, content, and history. Name a local archive by its catalog ID, or an installation of the connected repository. The Server restarts during the restore. When the restore commits, the recovery session ends and Studio signs in with a restored account. Until then, a failure leaves the fresh installation as it was.
+	RestoreInstallationWithBody(ctx context.Context, params *RestoreInstallationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RestoreInstallation performs a POST /api/v1/setup/recovery/restore (the `RestoreInstallation` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Rate-limited. Replaces this fresh installation with a restored one: its identity, accounts, Players, content, and history. Name a local archive by its catalog ID, or an installation of the connected repository. The Server restarts during the restore. When the restore commits, the recovery session ends and Studio signs in with a restored account. Until then, a failure leaves the fresh installation as it was.
+	RestoreInstallation(ctx context.Context, params *RestoreInstallationParams, body RestoreInstallationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// EndRecoverySession performs a DELETE /api/v1/setup/recovery/session (the `EndRecoverySession` operationId) request.
+	//
+	// Ends the recovery session, for example when the administrator chooses normal setup instead.
+	EndRecoverySession(ctx context.Context, params *EndRecoverySessionParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// OpenRecoverySessionWithBody performs a POST /api/v1/setup/recovery/session (the `OpenRecoverySession` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Public and rate-limited. On a fresh Tilecast Managed installation, checks the one-time setup code without consuming it and opens a first-run recovery session, which lets Studio restore an existing installation instead of creating the first Owner. The Supervisor issues the session token and stores only its hash; it expires after two hours, ends when the restore commits, and works only while the installation is fresh. Send it in the X-Tilecast-Recovery header of the other recovery requests and keep it in memory only.
+	OpenRecoverySessionWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// OpenRecoverySession performs a POST /api/v1/setup/recovery/session (the `OpenRecoverySession` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Public and rate-limited. On a fresh Tilecast Managed installation, checks the one-time setup code without consuming it and opens a first-run recovery session, which lets Studio restore an existing installation instead of creating the first Owner. The Supervisor issues the session token and stores only its hash; it expires after two hours, ends when the restore commits, and works only while the installation is fresh. Send it in the X-Tilecast-Recovery header of the other recovery requests and keep it in memory only.
+	OpenRecoverySession(ctx context.Context, body OpenRecoverySessionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListBackups performs a GET /api/v1/system/backups (the `ListBackups` operationId) request.
 	//
 	// List system backups. Requires an Owner with the admin scope.
@@ -19763,6 +22308,11 @@ type ClientInterface interface {
 	// Verify a system backup. Requires an Owner with the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
 	VerifyBackup(ctx context.Context, id ResourceID, params *VerifyBackupParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// SystemConfiguration performs a GET /api/v1/system/configuration (the `SystemConfiguration` operationId) request.
+	//
+	// Requires system.manage and a Studio session. The deployment settings that System settings explains, each with its owner: the Managed installation, the host administrator's configuration (Tilecast Container), or the built-in default. Secret values are never returned.
+	SystemConfiguration(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetSystemHealth performs a GET /api/v1/system/health (the `GetSystemHealth` operationId) request.
 	//
 	// Read system health. Requires an Owner or Administrator with the read scope.
@@ -19773,12 +22323,300 @@ type ClientInterface interface {
 	// Public. Safe installation identity for pairing and discovery: product, API version, installation ID, organization name, and whether pairing is enabled. Never includes secrets. Players read this before sending any stored credential.
 	InstallationIdentity(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// SystemInstallation performs a GET /api/v1/system/installation (the `SystemInstallation` operationId) request.
+	//
+	// Requires system.manage and a Tilecast Studio browser session; API grants are refused. Reports the installation method (Tilecast Managed or Tilecast Container), the Supervisor connection, release verification, overall health, issues, managed services, and the running maintenance job. A Managed installation whose Supervisor is unreachable stays method managed with connection state unavailable.
+	SystemInstallation(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// RunSystemMaintenance Run a fixed safe maintenance action
 	//
 	// Requires an authenticated dashboard user.
 	//
 	// Corresponds with POST /api/v1/system/maintenance/{action} (the `RunSystemMaintenance` operationId).
 	RunSystemMaintenance(ctx context.Context, action RunSystemMaintenanceParamsAction, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetManagedOffsite performs a GET /api/v1/system/managed/backups/offsite (the `GetManagedOffsite` operationId) request.
+	//
+	// Owner only, with system.backups. The off-site Restic destination, its retention, and the last operations. Never returns a credential: only whether the repository password and the access credentials are set.
+	GetManagedOffsite(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ConfigureManagedOffsiteWithBody performs a PUT /api/v1/system/managed/backups/offsite (the `ConfigureManagedOffsite` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.backups, CSRF, and the current password. Validates the destination, stores the write-only credentials, opens or creates the repository, and stores the configuration. A local destination must use a directory that a local administrator approved with tilecast-admin. An SFTP destination must carry the host key the Owner confirmed.
+	ConfigureManagedOffsiteWithBody(ctx context.Context, params *ConfigureManagedOffsiteParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ConfigureManagedOffsite performs a PUT /api/v1/system/managed/backups/offsite (the `ConfigureManagedOffsite` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Owner only, with system.backups, CSRF, and the current password. Validates the destination, stores the write-only credentials, opens or creates the repository, and stores the configuration. A local destination must use a directory that a local administrator approved with tilecast-admin. An SFTP destination must carry the host key the Owner confirmed.
+	ConfigureManagedOffsite(ctx context.Context, params *ConfigureManagedOffsiteParams, body ConfigureManagedOffsiteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CheckManagedOffsiteWithBody performs a POST /api/v1/system/managed/backups/offsite/check (the `CheckManagedOffsite` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.backups and CSRF. Checks the repository structure, or with full also reads and verifies every data blob.
+	CheckManagedOffsiteWithBody(ctx context.Context, params *CheckManagedOffsiteParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CheckManagedOffsite performs a POST /api/v1/system/managed/backups/offsite/check (the `CheckManagedOffsite` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Owner only, with system.backups and CSRF. Checks the repository structure, or with full also reads and verifies every data blob.
+	CheckManagedOffsite(ctx context.Context, params *CheckManagedOffsiteParams, body CheckManagedOffsiteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CopyManagedBackupOffsiteWithBody performs a POST /api/v1/system/managed/backups/offsite/copy (the `CopyManagedBackupOffsite` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.backups and CSRF. Copies a complete archive of the backup catalog and the recovery material to the off-site repository, then applies retention. Names the archive by its catalog ID.
+	CopyManagedBackupOffsiteWithBody(ctx context.Context, params *CopyManagedBackupOffsiteParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CopyManagedBackupOffsite performs a POST /api/v1/system/managed/backups/offsite/copy (the `CopyManagedBackupOffsite` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Owner only, with system.backups and CSRF. Copies a complete archive of the backup catalog and the recovery material to the off-site repository, then applies retention. Names the archive by its catalog ID.
+	CopyManagedBackupOffsite(ctx context.Context, params *CopyManagedBackupOffsiteParams, body CopyManagedBackupOffsiteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ScanManagedOffsiteHostKeyWithBody performs a POST /api/v1/system/managed/backups/offsite/host-key (the `ScanManagedOffsiteHostKey` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.backups and CSRF. Reads the host key an SFTP server presents, for the Owner to compare with the server. Loopback, link-local, and multicast addresses are refused.
+	ScanManagedOffsiteHostKeyWithBody(ctx context.Context, params *ScanManagedOffsiteHostKeyParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ScanManagedOffsiteHostKey performs a POST /api/v1/system/managed/backups/offsite/host-key (the `ScanManagedOffsiteHostKey` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Owner only, with system.backups and CSRF. Reads the host key an SFTP server presents, for the Owner to compare with the server. Loopback, link-local, and multicast addresses are refused.
+	ScanManagedOffsiteHostKey(ctx context.Context, params *ScanManagedOffsiteHostKeyParams, body ScanManagedOffsiteHostKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PruneManagedOffsiteWithBody performs a POST /api/v1/system/managed/backups/offsite/prune (the `PruneManagedOffsite` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.backups and CSRF. Applies retention to the snapshots of this installation only and removes unreferenced data.
+	PruneManagedOffsiteWithBody(ctx context.Context, params *PruneManagedOffsiteParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PruneManagedOffsite performs a POST /api/v1/system/managed/backups/offsite/prune (the `PruneManagedOffsite` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Owner only, with system.backups and CSRF. Applies retention to the snapshots of this installation only and removes unreferenced data.
+	PruneManagedOffsite(ctx context.Context, params *PruneManagedOffsiteParams, body PruneManagedOffsiteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListManagedOffsiteSnapshots performs a GET /api/v1/system/managed/backups/offsite/snapshots (the `ListManagedOffsiteSnapshots` operationId) request.
+	//
+	// Owner only, with system.backups. The archive snapshots of this installation, newest first.
+	ListManagedOffsiteSnapshots(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// StageManagedOffsiteSnapshotWithBody performs a POST /api/v1/system/managed/backups/offsite/snapshots/{id}/stage (the `StageManagedOffsiteSnapshot` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.backups and CSRF. Downloads an archive snapshot of this installation into the backup root and verifies it. It appears in the backup list, where the existing restore controls apply it. Nothing is restored by this operation.
+	StageManagedOffsiteSnapshotWithBody(ctx context.Context, id string, params *StageManagedOffsiteSnapshotParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// StageManagedOffsiteSnapshot performs a POST /api/v1/system/managed/backups/offsite/snapshots/{id}/stage (the `StageManagedOffsiteSnapshot` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Owner only, with system.backups and CSRF. Downloads an archive snapshot of this installation into the backup root and verifies it. It appears in the backup list, where the existing restore controls apply it. Nothing is restored by this operation.
+	StageManagedOffsiteSnapshot(ctx context.Context, id string, params *StageManagedOffsiteSnapshotParams, body StageManagedOffsiteSnapshotJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListManagedRecoveryPoints performs a GET /api/v1/system/managed/backups/recovery-points (the `ListManagedRecoveryPoints` operationId) request.
+	//
+	// Owner only, with system.backups. The update recovery points the Supervisor keeps outside the Server volume.
+	ListManagedRecoveryPoints(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ManagedDiagnostics performs a GET /api/v1/system/managed/diagnostics (the `ManagedDiagnostics` operationId) request.
+	//
+	// Requires system.manage and a Studio session on Tilecast Managed. Runs every Supervisor diagnostic check.
+	ManagedDiagnostics(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetManagedEmail performs a GET /api/v1/system/managed/email (the `GetManagedEmail` operationId) request.
+	//
+	// Requires system.manage and a Studio session on Tilecast Managed. The mail relay that the Supervisor provides to the Server. The password is never returned; passwordSet reports whether one is stored.
+	GetManagedEmail(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateManagedEmailWithBody performs a PUT /api/v1/system/managed/email (the `UpdateManagedEmail` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Changes the mail relay in a Supervisor job that stores the password as a host secret file, writes a new deployment generation, restarts the Server, and waits for readiness. A change after which the Server does not become ready is rolled back. The revision must be the one that was read.
+	UpdateManagedEmailWithBody(ctx context.Context, params *UpdateManagedEmailParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateManagedEmail performs a PUT /api/v1/system/managed/email (the `UpdateManagedEmail` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Changes the mail relay in a Supervisor job that stores the password as a host secret file, writes a new deployment generation, restarts the Server, and waits for readiness. A change after which the Server does not become ready is rolled back. The revision must be the one that was read.
+	UpdateManagedEmail(ctx context.Context, params *UpdateManagedEmailParams, body UpdateManagedEmailJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListManagedJobs performs a GET /api/v1/system/managed/jobs (the `ListManagedJobs` operationId) request.
+	//
+	// Requires system.manage and a Studio session on Tilecast Managed. Recent Supervisor maintenance jobs, newest first.
+	ListManagedJobs(ctx context.Context, params *ListManagedJobsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetManagedJob performs a GET /api/v1/system/managed/jobs/{id} (the `GetManagedJob` operationId) request.
+	//
+	// Requires system.manage and a Studio session on Tilecast Managed. One maintenance job with its phase, checkpoints, and progress events.
+	GetManagedJob(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ManagedLogs performs a GET /api/v1/system/managed/logs (the `ManagedLogs` operationId) request.
+	//
+	// Owner only, with system.manage and a Studio session. The most recent output of one Tilecast service. The Supervisor bounds the output to 1,000 lines and 512 KiB and removes credentials it recognizes.
+	ManagedLogs(ctx context.Context, params *ManagedLogsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetManagedNetwork performs a GET /api/v1/system/managed/network (the `GetManagedNetwork` operationId) request.
+	//
+	// Requires system.manage and a Studio session on Tilecast Managed. How staff and Players reach the installation: the Studio origin, the Player origins, remote access, discovery, the certificate measured at the Studio origin, and a network change that waits for confirmation. Never returns a tunnel token.
+	GetManagedNetwork(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ChangeManagedNetworkWithBody performs a POST /api/v1/system/managed/network/changes (the `ChangeManagedNetwork` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, CSRF, and confirm. Starts a network change in a Supervisor job. The job keeps a recovery record, applies the new configuration, verifies the real routes and the installation identity, and waits for confirmation from the new Studio origin when the address moves. It restores the previous configuration on any failure or when confirmation does not arrive in time. A change that disables the passkeys of the acting Owner without another second factor is refused (owner_recovery_required).
+	ChangeManagedNetworkWithBody(ctx context.Context, params *ChangeManagedNetworkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ChangeManagedNetwork performs a POST /api/v1/system/managed/network/changes (the `ChangeManagedNetwork` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Owner only, with system.manage, a Studio session, CSRF, and confirm. Starts a network change in a Supervisor job. The job keeps a recovery record, applies the new configuration, verifies the real routes and the installation identity, and waits for confirmation from the new Studio origin when the address moves. It restores the previous configuration on any failure or when confirmation does not arrive in time. A change that disables the passkeys of the acting Owner without another second factor is refused (owner_recovery_required).
+	ChangeManagedNetwork(ctx context.Context, params *ChangeManagedNetworkParams, body ChangeManagedNetworkJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetManagedNetworkInterfaces performs a GET /api/v1/system/managed/network/interfaces (the `GetManagedNetworkInterfaces` operationId) request.
+	//
+	// Owner only, with system.manage and a Studio session. The host interfaces and addresses, which of them can serve plain HTTP on the local network, and the recommended local address. Container bridges, loopback, and other internal interfaces are marked excluded; VPN interfaces need an explicit choice.
+	GetManagedNetworkInterfaces(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PlanManagedNetworkWithBody performs a POST /api/v1/system/managed/network/plan (the `PlanManagedNetwork` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Validates proposed network settings and runs the host checks (addresses, interfaces, free ports, DNS) without changing anything. Also reports what the new Studio origin does to passkeys.
+	PlanManagedNetworkWithBody(ctx context.Context, params *PlanManagedNetworkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PlanManagedNetwork performs a POST /api/v1/system/managed/network/plan (the `PlanManagedNetwork` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Validates proposed network settings and runs the host checks (addresses, interfaces, free ports, DNS) without changing anything. Also reports what the new Studio origin does to passkeys.
+	PlanManagedNetwork(ctx context.Context, params *PlanManagedNetworkParams, body PlanManagedNetworkJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CancelManagedNetworkWithBody performs a POST /api/v1/system/managed/network/transaction/cancel (the `CancelManagedNetwork` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Restores the previous network configuration of a change that waits for confirmation.
+	CancelManagedNetworkWithBody(ctx context.Context, params *CancelManagedNetworkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CancelManagedNetwork performs a POST /api/v1/system/managed/network/transaction/cancel (the `CancelManagedNetwork` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Restores the previous network configuration of a change that waits for confirmation.
+	CancelManagedNetwork(ctx context.Context, params *CancelManagedNetworkParams, body CancelManagedNetworkJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ConfirmManagedNetworkWithBody performs a POST /api/v1/system/managed/network/transaction/confirm (the `ConfirmManagedNetwork` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Commits a network change that waits for confirmation. The browser Origin of the request must be the new Studio origin; Host and forwarded headers are not used.
+	ConfirmManagedNetworkWithBody(ctx context.Context, params *ConfirmManagedNetworkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ConfirmManagedNetwork performs a POST /api/v1/system/managed/network/transaction/confirm (the `ConfirmManagedNetwork` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Commits a network change that waits for confirmation. The browser Origin of the request must be the new Studio origin; Host and forwarded headers are not used.
+	ConfirmManagedNetwork(ctx context.Context, params *ConfirmManagedNetworkParams, body ConfirmManagedNetworkJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RepairManagedInstallationWithBody performs a POST /api/v1/system/managed/repair (the `RepairManagedInstallation` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Starts a Supervisor reconcile that brings the installation back to its desired configuration. The Supervisor runs one maintenance job at a time and applies its own cooldown.
+	RepairManagedInstallationWithBody(ctx context.Context, params *RepairManagedInstallationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RepairManagedInstallation performs a POST /api/v1/system/managed/repair (the `RepairManagedInstallation` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Starts a Supervisor reconcile that brings the installation back to its desired configuration. The Supervisor runs one maintenance job at a time and applies its own cooldown.
+	RepairManagedInstallation(ctx context.Context, params *RepairManagedInstallationParams, body RepairManagedInstallationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RestartManagedServicesWithBody performs a POST /api/v1/system/managed/restart (the `RestartManagedServices` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Restarts the Tilecast Server, its database, or both. Stopping Tilecast is not available in Studio; use tilecast-admin on the host.
+	RestartManagedServicesWithBody(ctx context.Context, params *RestartManagedServicesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RestartManagedServices performs a POST /api/v1/system/managed/restart (the `RestartManagedServices` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Restarts the Tilecast Server, its database, or both. Stopping Tilecast is not available in Studio; use tilecast-admin on the host.
+	RestartManagedServices(ctx context.Context, params *RestartManagedServicesParams, body RestartManagedServicesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateManagedSupervisorWithBody performs a POST /api/v1/system/managed/supervisor-update (the `UpdateManagedSupervisor` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with CSRF and the current password. Installs the Supervisor package of a listed release with dpkg through the update executor unit. The Server and Players keep running.
+	UpdateManagedSupervisorWithBody(ctx context.Context, params *UpdateManagedSupervisorParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateManagedSupervisor performs a POST /api/v1/system/managed/supervisor-update (the `UpdateManagedSupervisor` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Owner only, with CSRF and the current password. Installs the Supervisor package of a listed release with dpkg through the update executor unit. The Server and Players keep running.
+	UpdateManagedSupervisor(ctx context.Context, params *UpdateManagedSupervisorParams, body UpdateManagedSupervisorJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetManagedUpdates performs a GET /api/v1/system/managed/updates (the `GetManagedUpdates` operationId) request.
+	//
+	// Requires system.manage and a Studio session on Tilecast Managed. The installed release, the release policy, the last release check, an update that has not finished, recent update results, and the Supervisor package state. Player updates are a different feature.
+	GetManagedUpdates(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CheckManagedUpdatesWithBody performs a POST /api/v1/system/managed/updates/check (the `CheckManagedUpdates` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with CSRF. Refreshes the signed release metadata (The Update Framework) and assesses the release the policy selects. It installs nothing. A failed check is a 200 response whose error names a stable code, for example metadata_expired.
+	CheckManagedUpdatesWithBody(ctx context.Context, params *CheckManagedUpdatesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CheckManagedUpdates performs a POST /api/v1/system/managed/updates/check (the `CheckManagedUpdates` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Owner only, with CSRF. Refreshes the signed release metadata (The Update Framework) and assesses the release the policy selects. It installs nothing. A failed check is a 200 response whose error names a stable code, for example metadata_expired.
+	CheckManagedUpdates(ctx context.Context, params *CheckManagedUpdatesParams, body CheckManagedUpdatesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// InstallManagedUpdateWithBody performs a POST /api/v1/system/managed/updates/install (the `InstallManagedUpdate` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with CSRF and the current password. Starts a Server update to the release the policy selects. The Supervisor resolves every image from the signed metadata again, stops the Server, creates and verifies a recovery point, installs the release with a maintenance fence, checks it, and commits; on failure it restores the recovery point and the previous version. Follow the job by its ID.
+	InstallManagedUpdateWithBody(ctx context.Context, params *InstallManagedUpdateParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// InstallManagedUpdate performs a POST /api/v1/system/managed/updates/install (the `InstallManagedUpdate` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Owner only, with CSRF and the current password. Starts a Server update to the release the policy selects. The Supervisor resolves every image from the signed metadata again, stops the Server, creates and verifies a recovery point, installs the release with a maintenance fence, checks it, and commits; on failure it restores the recovery point and the previous version. Follow the job by its ID.
+	InstallManagedUpdate(ctx context.Context, params *InstallManagedUpdateParams, body InstallManagedUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PlanManagedUpdateWithBody performs a POST /api/v1/system/managed/updates/plan (the `PlanManagedUpdate` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with CSRF. Verifies the selected release, its Server image attestation, and the host, and says what an update would do. Changes nothing. version, when present, must be the release the policy selects now (update_changed otherwise).
+	PlanManagedUpdateWithBody(ctx context.Context, params *PlanManagedUpdateParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PlanManagedUpdate performs a POST /api/v1/system/managed/updates/plan (the `PlanManagedUpdate` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Owner only, with CSRF. Verifies the selected release, its Server image attestation, and the host, and says what an update would do. Changes nothing. version, when present, must be the release the policy selects now (update_changed otherwise).
+	PlanManagedUpdate(ctx context.Context, params *PlanManagedUpdateParams, body PlanManagedUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetManagedUpdatePolicyWithBody performs a PUT /api/v1/system/managed/updates/policy (the `SetManagedUpdatePolicy` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with CSRF. Chooses the release channel, an optional pin, and automatic checks. Installs nothing. A pin older than the installed release is refused.
+	SetManagedUpdatePolicyWithBody(ctx context.Context, params *SetManagedUpdatePolicyParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetManagedUpdatePolicy performs a PUT /api/v1/system/managed/updates/policy (the `SetManagedUpdatePolicy` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Owner only, with CSRF. Chooses the release channel, an optional pin, and automatic checks. Installs nothing. A pin older than the installed release is refused.
+	SetManagedUpdatePolicy(ctx context.Context, params *SetManagedUpdatePolicyParams, body SetManagedUpdatePolicyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RecoverManagedUpdateWithBody performs a POST /api/v1/system/managed/updates/recover (the `RecoverManagedUpdate` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with CSRF and the current password. Resumes the recorded update transaction from the phase it reached. It takes no target and can only return to the deployment recorded before the update.
+	RecoverManagedUpdateWithBody(ctx context.Context, params *RecoverManagedUpdateParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RecoverManagedUpdate performs a POST /api/v1/system/managed/updates/recover (the `RecoverManagedUpdate` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Owner only, with CSRF and the current password. Resumes the recorded update transaction from the phase it reached. It takes no target and can only return to the deployment recorded before the update.
+	RecoverManagedUpdate(ctx context.Context, params *RecoverManagedUpdateParams, body RecoverManagedUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetMediaDiagnostics performs a GET /api/v1/system/media-diagnostics (the `GetMediaDiagnostics` operationId) request.
 	//
@@ -19848,6 +22686,11 @@ type ClientInterface interface {
 	// Record that the current key set was exported with `tilecast-server secrets export-kek` and stored apart from backups. A key rotation changes the set, so the warning returns. Requires system.backups with the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
 	ConfirmPluginSecretExport(ctx context.Context, params *ConfirmPluginSecretExportParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// SystemResources performs a GET /api/v1/system/resources (the `SystemResources` operationId) request.
+	//
+	// Requires system.manage and a Studio session. Resource use measured by the Server process itself, the database pool, queued work, and, on Tilecast Managed, the container runtime's measurement of each Tilecast container and the host capacity.
+	SystemResources(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ExportSettings Export non-secret settings
 	//
 	// Requires an authenticated dashboard user.
@@ -19900,6 +22743,11 @@ type ClientInterface interface {
 	//
 	// Requires the Owner or Administrator role and an enrolled dashboard session. Secret-free system diagnostics: migration version, database, connectivity, and queue depths.
 	SystemStatus(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SystemStorage performs a GET /api/v1/system/storage (the `SystemStorage` operationId) request.
+	//
+	// Requires system.manage and a Studio session. Free and total space of the file systems that hold Tilecast data, the host container storage on Tilecast Managed, and measured use of the media, backup, update, and package directories and the database. Directory totals are measured by walking each directory at most once every five minutes; a walk that reaches its time or file limit reports incomplete.
+	SystemStorage(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListTakeovers List Takeovers
 	//
@@ -20179,17 +23027,17 @@ type ClientInterface interface {
 	// InstallAirPlayScript performs a GET /install-airplay.sh (the `InstallAirPlayScript` operationId) request.
 	//
 	// Public. Rate-limited AirPlay provisioning script with this server's URL embedded.
-	InstallAirPlayScript(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+	InstallAirPlayScript(ctx context.Context, params *InstallAirPlayScriptParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// InstallEdgeScript performs a GET /install-edge.sh (the `InstallEdgeScript` operationId) request.
 	//
 	// Public. Download the Tilecast Edge bootstrap with this installation's Server URL.
-	InstallEdgeScript(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+	InstallEdgeScript(ctx context.Context, params *InstallEdgeScriptParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// InstallLinuxPlayerScript performs a GET /install.sh (the `InstallLinuxPlayerScript` operationId) request.
 	//
 	// Public. Rate-limited Linux Player provisioning script with this server's URL embedded.
-	InstallLinuxPlayerScript(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+	InstallLinuxPlayerScript(ctx context.Context, params *InstallLinuxPlayerScriptParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// InstallLinuxPlayerService performs a GET /install/tilecast-player.service (the `InstallLinuxPlayerService` operationId) request.
 	InstallLinuxPlayerService(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -21223,6 +24071,38 @@ func (c *Client) InitialSetupWithBody(ctx context.Context, contentType string, b
 // Public. Create the organization and initial Owner account during first-run setup.
 func (c *Client) InitialSetup(ctx context.Context, body InitialSetupJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewInitialSetupRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// VerifySetupCodeWithBody performs a POST /api/v1/auth/setup/code (the `VerifySetupCode` operationId) request,
+// with any type of body and a specified content type.
+//
+// Public and rate-limited. Checks the one-time setup code of a Tilecast Managed installation before Studio asks for the Owner account. The check counts toward the same lockout as setup and does not consume the code.
+func (c *Client) VerifySetupCodeWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewVerifySetupCodeRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// VerifySetupCode performs a POST /api/v1/auth/setup/code (the `VerifySetupCode` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Public and rate-limited. Checks the one-time setup code of a Tilecast Managed installation before Studio asks for the Owner account. The check counts toward the same lockout as setup and does not consume the code.
+func (c *Client) VerifySetupCode(ctx context.Context, body VerifySetupCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewVerifySetupCodeRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -23153,6 +26033,36 @@ func (c *Client) InstallableLinuxPlayerArtifact(ctx context.Context, reqEditors 
 // Public. Inspect the verified Linux player AppImage without downloading it.
 func (c *Client) HeadInstallableLinuxPlayerArtifact(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewHeadInstallableLinuxPlayerArtifactRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PlayerSetupArtifact performs a GET /api/v1/install/native/{id} (the `PlayerSetupArtifact` operationId) request.
+//
+// Download the selected stable, verified cached Android APK or Windows MSIX. Requires screen.pair.
+func (c *Client) PlayerSetupArtifact(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPlayerSetupArtifactRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PlayerSetupOptions performs a GET /api/v1/install/options (the `PlayerSetupOptions` operationId) request.
+//
+// Read the canonical Server URL and stable, verified cached Android and Windows Player releases. Requires screen.pair. Edge uses its signed provisioning endpoints.
+func (c *Client) PlayerSetupOptions(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPlayerSetupOptionsRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -28454,6 +31364,209 @@ func (c *Client) ResetSettings(ctx context.Context, params *ResetSettingsParams,
 	return c.Client.Do(req)
 }
 
+// ListRecoveryArchives performs a GET /api/v1/setup/recovery/archives (the `ListRecoveryArchives` operationId) request.
+//
+// The archives in the Server backup root of this host, for example one that tilecast-admin recovery import placed there. Studio never uploads an archive.
+func (c *Client) ListRecoveryArchives(ctx context.Context, params *ListRecoveryArchivesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListRecoveryArchivesRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListRecoverableInstallations performs a GET /api/v1/setup/recovery/installations (the `ListRecoverableInstallations` operationId) request.
+//
+// The installations that the connected repository can restore, from their recovery documents. Never returns a key or credential.
+func (c *Client) ListRecoverableInstallations(ctx context.Context, params *ListRecoverableInstallationsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListRecoverableInstallationsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetRecoveryJob performs a GET /api/v1/setup/recovery/jobs/{id} (the `GetRecoveryJob` operationId) request.
+//
+// A restore or repository connection job of this recovery.
+func (c *Client) GetRecoveryJob(ctx context.Context, id openapi_types.UUID, params *GetRecoveryJobParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetRecoveryJobRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetRecoveryOffsite performs a GET /api/v1/setup/recovery/offsite (the `GetRecoveryOffsite` operationId) request.
+//
+// The connected off-site repository, if any. Never returns a credential.
+func (c *Client) GetRecoveryOffsite(ctx context.Context, params *GetRecoveryOffsiteParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetRecoveryOffsiteRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ConnectRecoveryRepositoryWithBody performs a PUT /api/v1/setup/recovery/offsite (the `ConnectRecoveryRepository` operationId) request,
+// with any type of body and a specified content type.
+//
+// Rate-limited. Connects an existing Restic repository with its password. A recovery never creates or prunes a repository. A local destination must use a directory that a local administrator approved with tilecast-admin; an SFTP destination must carry the host key that the administrator confirmed.
+func (c *Client) ConnectRecoveryRepositoryWithBody(ctx context.Context, params *ConnectRecoveryRepositoryParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewConnectRecoveryRepositoryRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ConnectRecoveryRepository performs a PUT /api/v1/setup/recovery/offsite (the `ConnectRecoveryRepository` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Rate-limited. Connects an existing Restic repository with its password. A recovery never creates or prunes a repository. A local destination must use a directory that a local administrator approved with tilecast-admin; an SFTP destination must carry the host key that the administrator confirmed.
+func (c *Client) ConnectRecoveryRepository(ctx context.Context, params *ConnectRecoveryRepositoryParams, body ConnectRecoveryRepositoryJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewConnectRecoveryRepositoryRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ScanRecoveryHostKeyWithBody performs a POST /api/v1/setup/recovery/offsite/host-key (the `ScanRecoveryHostKey` operationId) request,
+// with any type of body and a specified content type.
+//
+// Rate-limited. Reads the host key that an SFTP server presents, for the administrator to compare.
+func (c *Client) ScanRecoveryHostKeyWithBody(ctx context.Context, params *ScanRecoveryHostKeyParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewScanRecoveryHostKeyRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ScanRecoveryHostKey performs a POST /api/v1/setup/recovery/offsite/host-key (the `ScanRecoveryHostKey` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Rate-limited. Reads the host key that an SFTP server presents, for the administrator to compare.
+func (c *Client) ScanRecoveryHostKey(ctx context.Context, params *ScanRecoveryHostKeyParams, body ScanRecoveryHostKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewScanRecoveryHostKeyRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RestoreInstallationWithBody performs a POST /api/v1/setup/recovery/restore (the `RestoreInstallation` operationId) request,
+// with any type of body and a specified content type.
+//
+// Rate-limited. Replaces this fresh installation with a restored one: its identity, accounts, Players, content, and history. Name a local archive by its catalog ID, or an installation of the connected repository. The Server restarts during the restore. When the restore commits, the recovery session ends and Studio signs in with a restored account. Until then, a failure leaves the fresh installation as it was.
+func (c *Client) RestoreInstallationWithBody(ctx context.Context, params *RestoreInstallationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRestoreInstallationRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RestoreInstallation performs a POST /api/v1/setup/recovery/restore (the `RestoreInstallation` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Rate-limited. Replaces this fresh installation with a restored one: its identity, accounts, Players, content, and history. Name a local archive by its catalog ID, or an installation of the connected repository. The Server restarts during the restore. When the restore commits, the recovery session ends and Studio signs in with a restored account. Until then, a failure leaves the fresh installation as it was.
+func (c *Client) RestoreInstallation(ctx context.Context, params *RestoreInstallationParams, body RestoreInstallationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRestoreInstallationRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// EndRecoverySession performs a DELETE /api/v1/setup/recovery/session (the `EndRecoverySession` operationId) request.
+//
+// Ends the recovery session, for example when the administrator chooses normal setup instead.
+func (c *Client) EndRecoverySession(ctx context.Context, params *EndRecoverySessionParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewEndRecoverySessionRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// OpenRecoverySessionWithBody performs a POST /api/v1/setup/recovery/session (the `OpenRecoverySession` operationId) request,
+// with any type of body and a specified content type.
+//
+// Public and rate-limited. On a fresh Tilecast Managed installation, checks the one-time setup code without consuming it and opens a first-run recovery session, which lets Studio restore an existing installation instead of creating the first Owner. The Supervisor issues the session token and stores only its hash; it expires after two hours, ends when the restore commits, and works only while the installation is fresh. Send it in the X-Tilecast-Recovery header of the other recovery requests and keep it in memory only.
+func (c *Client) OpenRecoverySessionWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewOpenRecoverySessionRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// OpenRecoverySession performs a POST /api/v1/setup/recovery/session (the `OpenRecoverySession` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Public and rate-limited. On a fresh Tilecast Managed installation, checks the one-time setup code without consuming it and opens a first-run recovery session, which lets Studio restore an existing installation instead of creating the first Owner. The Supervisor issues the session token and stores only its hash; it expires after two hours, ends when the restore commits, and works only while the installation is fresh. Send it in the X-Tilecast-Recovery header of the other recovery requests and keep it in memory only.
+func (c *Client) OpenRecoverySession(ctx context.Context, body OpenRecoverySessionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewOpenRecoverySessionRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListBackups performs a GET /api/v1/system/backups (the `ListBackups` operationId) request.
 //
 // List system backups. Requires an Owner with the admin scope.
@@ -28606,6 +31719,21 @@ func (c *Client) VerifyBackup(ctx context.Context, id ResourceID, params *Verify
 	return c.Client.Do(req)
 }
 
+// SystemConfiguration performs a GET /api/v1/system/configuration (the `SystemConfiguration` operationId) request.
+//
+// Requires system.manage and a Studio session. The deployment settings that System settings explains, each with its owner: the Managed installation, the host administrator's configuration (Tilecast Container), or the built-in default. Secret values are never returned.
+func (c *Client) SystemConfiguration(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSystemConfigurationRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // GetSystemHealth performs a GET /api/v1/system/health (the `GetSystemHealth` operationId) request.
 //
 // Read system health. Requires an Owner or Administrator with the read scope.
@@ -28636,6 +31764,21 @@ func (c *Client) InstallationIdentity(ctx context.Context, reqEditors ...Request
 	return c.Client.Do(req)
 }
 
+// SystemInstallation performs a GET /api/v1/system/installation (the `SystemInstallation` operationId) request.
+//
+// Requires system.manage and a Tilecast Studio browser session; API grants are refused. Reports the installation method (Tilecast Managed or Tilecast Container), the Supervisor connection, release verification, overall health, issues, managed services, and the running maintenance job. A Managed installation whose Supervisor is unreachable stays method managed with connection state unavailable.
+func (c *Client) SystemInstallation(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSystemInstallationRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // RunSystemMaintenance Run a fixed safe maintenance action
 //
 // Requires an authenticated dashboard user.
@@ -28643,6 +31786,779 @@ func (c *Client) InstallationIdentity(ctx context.Context, reqEditors ...Request
 // Corresponds with POST /api/v1/system/maintenance/{action} (the `RunSystemMaintenance` operationId).
 func (c *Client) RunSystemMaintenance(ctx context.Context, action RunSystemMaintenanceParamsAction, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewRunSystemMaintenanceRequest(c.Server, action)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetManagedOffsite performs a GET /api/v1/system/managed/backups/offsite (the `GetManagedOffsite` operationId) request.
+//
+// Owner only, with system.backups. The off-site Restic destination, its retention, and the last operations. Never returns a credential: only whether the repository password and the access credentials are set.
+func (c *Client) GetManagedOffsite(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetManagedOffsiteRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ConfigureManagedOffsiteWithBody performs a PUT /api/v1/system/managed/backups/offsite (the `ConfigureManagedOffsite` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.backups, CSRF, and the current password. Validates the destination, stores the write-only credentials, opens or creates the repository, and stores the configuration. A local destination must use a directory that a local administrator approved with tilecast-admin. An SFTP destination must carry the host key the Owner confirmed.
+func (c *Client) ConfigureManagedOffsiteWithBody(ctx context.Context, params *ConfigureManagedOffsiteParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewConfigureManagedOffsiteRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ConfigureManagedOffsite performs a PUT /api/v1/system/managed/backups/offsite (the `ConfigureManagedOffsite` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Owner only, with system.backups, CSRF, and the current password. Validates the destination, stores the write-only credentials, opens or creates the repository, and stores the configuration. A local destination must use a directory that a local administrator approved with tilecast-admin. An SFTP destination must carry the host key the Owner confirmed.
+func (c *Client) ConfigureManagedOffsite(ctx context.Context, params *ConfigureManagedOffsiteParams, body ConfigureManagedOffsiteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewConfigureManagedOffsiteRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CheckManagedOffsiteWithBody performs a POST /api/v1/system/managed/backups/offsite/check (the `CheckManagedOffsite` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.backups and CSRF. Checks the repository structure, or with full also reads and verifies every data blob.
+func (c *Client) CheckManagedOffsiteWithBody(ctx context.Context, params *CheckManagedOffsiteParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCheckManagedOffsiteRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CheckManagedOffsite performs a POST /api/v1/system/managed/backups/offsite/check (the `CheckManagedOffsite` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Owner only, with system.backups and CSRF. Checks the repository structure, or with full also reads and verifies every data blob.
+func (c *Client) CheckManagedOffsite(ctx context.Context, params *CheckManagedOffsiteParams, body CheckManagedOffsiteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCheckManagedOffsiteRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CopyManagedBackupOffsiteWithBody performs a POST /api/v1/system/managed/backups/offsite/copy (the `CopyManagedBackupOffsite` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.backups and CSRF. Copies a complete archive of the backup catalog and the recovery material to the off-site repository, then applies retention. Names the archive by its catalog ID.
+func (c *Client) CopyManagedBackupOffsiteWithBody(ctx context.Context, params *CopyManagedBackupOffsiteParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCopyManagedBackupOffsiteRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CopyManagedBackupOffsite performs a POST /api/v1/system/managed/backups/offsite/copy (the `CopyManagedBackupOffsite` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Owner only, with system.backups and CSRF. Copies a complete archive of the backup catalog and the recovery material to the off-site repository, then applies retention. Names the archive by its catalog ID.
+func (c *Client) CopyManagedBackupOffsite(ctx context.Context, params *CopyManagedBackupOffsiteParams, body CopyManagedBackupOffsiteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCopyManagedBackupOffsiteRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ScanManagedOffsiteHostKeyWithBody performs a POST /api/v1/system/managed/backups/offsite/host-key (the `ScanManagedOffsiteHostKey` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.backups and CSRF. Reads the host key an SFTP server presents, for the Owner to compare with the server. Loopback, link-local, and multicast addresses are refused.
+func (c *Client) ScanManagedOffsiteHostKeyWithBody(ctx context.Context, params *ScanManagedOffsiteHostKeyParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewScanManagedOffsiteHostKeyRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ScanManagedOffsiteHostKey performs a POST /api/v1/system/managed/backups/offsite/host-key (the `ScanManagedOffsiteHostKey` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Owner only, with system.backups and CSRF. Reads the host key an SFTP server presents, for the Owner to compare with the server. Loopback, link-local, and multicast addresses are refused.
+func (c *Client) ScanManagedOffsiteHostKey(ctx context.Context, params *ScanManagedOffsiteHostKeyParams, body ScanManagedOffsiteHostKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewScanManagedOffsiteHostKeyRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PruneManagedOffsiteWithBody performs a POST /api/v1/system/managed/backups/offsite/prune (the `PruneManagedOffsite` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.backups and CSRF. Applies retention to the snapshots of this installation only and removes unreferenced data.
+func (c *Client) PruneManagedOffsiteWithBody(ctx context.Context, params *PruneManagedOffsiteParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPruneManagedOffsiteRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PruneManagedOffsite performs a POST /api/v1/system/managed/backups/offsite/prune (the `PruneManagedOffsite` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Owner only, with system.backups and CSRF. Applies retention to the snapshots of this installation only and removes unreferenced data.
+func (c *Client) PruneManagedOffsite(ctx context.Context, params *PruneManagedOffsiteParams, body PruneManagedOffsiteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPruneManagedOffsiteRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListManagedOffsiteSnapshots performs a GET /api/v1/system/managed/backups/offsite/snapshots (the `ListManagedOffsiteSnapshots` operationId) request.
+//
+// Owner only, with system.backups. The archive snapshots of this installation, newest first.
+func (c *Client) ListManagedOffsiteSnapshots(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListManagedOffsiteSnapshotsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// StageManagedOffsiteSnapshotWithBody performs a POST /api/v1/system/managed/backups/offsite/snapshots/{id}/stage (the `StageManagedOffsiteSnapshot` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.backups and CSRF. Downloads an archive snapshot of this installation into the backup root and verifies it. It appears in the backup list, where the existing restore controls apply it. Nothing is restored by this operation.
+func (c *Client) StageManagedOffsiteSnapshotWithBody(ctx context.Context, id string, params *StageManagedOffsiteSnapshotParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewStageManagedOffsiteSnapshotRequestWithBody(c.Server, id, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// StageManagedOffsiteSnapshot performs a POST /api/v1/system/managed/backups/offsite/snapshots/{id}/stage (the `StageManagedOffsiteSnapshot` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Owner only, with system.backups and CSRF. Downloads an archive snapshot of this installation into the backup root and verifies it. It appears in the backup list, where the existing restore controls apply it. Nothing is restored by this operation.
+func (c *Client) StageManagedOffsiteSnapshot(ctx context.Context, id string, params *StageManagedOffsiteSnapshotParams, body StageManagedOffsiteSnapshotJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewStageManagedOffsiteSnapshotRequest(c.Server, id, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListManagedRecoveryPoints performs a GET /api/v1/system/managed/backups/recovery-points (the `ListManagedRecoveryPoints` operationId) request.
+//
+// Owner only, with system.backups. The update recovery points the Supervisor keeps outside the Server volume.
+func (c *Client) ListManagedRecoveryPoints(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListManagedRecoveryPointsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ManagedDiagnostics performs a GET /api/v1/system/managed/diagnostics (the `ManagedDiagnostics` operationId) request.
+//
+// Requires system.manage and a Studio session on Tilecast Managed. Runs every Supervisor diagnostic check.
+func (c *Client) ManagedDiagnostics(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewManagedDiagnosticsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetManagedEmail performs a GET /api/v1/system/managed/email (the `GetManagedEmail` operationId) request.
+//
+// Requires system.manage and a Studio session on Tilecast Managed. The mail relay that the Supervisor provides to the Server. The password is never returned; passwordSet reports whether one is stored.
+func (c *Client) GetManagedEmail(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetManagedEmailRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateManagedEmailWithBody performs a PUT /api/v1/system/managed/email (the `UpdateManagedEmail` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Changes the mail relay in a Supervisor job that stores the password as a host secret file, writes a new deployment generation, restarts the Server, and waits for readiness. A change after which the Server does not become ready is rolled back. The revision must be the one that was read.
+func (c *Client) UpdateManagedEmailWithBody(ctx context.Context, params *UpdateManagedEmailParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateManagedEmailRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateManagedEmail performs a PUT /api/v1/system/managed/email (the `UpdateManagedEmail` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Changes the mail relay in a Supervisor job that stores the password as a host secret file, writes a new deployment generation, restarts the Server, and waits for readiness. A change after which the Server does not become ready is rolled back. The revision must be the one that was read.
+func (c *Client) UpdateManagedEmail(ctx context.Context, params *UpdateManagedEmailParams, body UpdateManagedEmailJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateManagedEmailRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListManagedJobs performs a GET /api/v1/system/managed/jobs (the `ListManagedJobs` operationId) request.
+//
+// Requires system.manage and a Studio session on Tilecast Managed. Recent Supervisor maintenance jobs, newest first.
+func (c *Client) ListManagedJobs(ctx context.Context, params *ListManagedJobsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListManagedJobsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetManagedJob performs a GET /api/v1/system/managed/jobs/{id} (the `GetManagedJob` operationId) request.
+//
+// Requires system.manage and a Studio session on Tilecast Managed. One maintenance job with its phase, checkpoints, and progress events.
+func (c *Client) GetManagedJob(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetManagedJobRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ManagedLogs performs a GET /api/v1/system/managed/logs (the `ManagedLogs` operationId) request.
+//
+// Owner only, with system.manage and a Studio session. The most recent output of one Tilecast service. The Supervisor bounds the output to 1,000 lines and 512 KiB and removes credentials it recognizes.
+func (c *Client) ManagedLogs(ctx context.Context, params *ManagedLogsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewManagedLogsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetManagedNetwork performs a GET /api/v1/system/managed/network (the `GetManagedNetwork` operationId) request.
+//
+// Requires system.manage and a Studio session on Tilecast Managed. How staff and Players reach the installation: the Studio origin, the Player origins, remote access, discovery, the certificate measured at the Studio origin, and a network change that waits for confirmation. Never returns a tunnel token.
+func (c *Client) GetManagedNetwork(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetManagedNetworkRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ChangeManagedNetworkWithBody performs a POST /api/v1/system/managed/network/changes (the `ChangeManagedNetwork` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, CSRF, and confirm. Starts a network change in a Supervisor job. The job keeps a recovery record, applies the new configuration, verifies the real routes and the installation identity, and waits for confirmation from the new Studio origin when the address moves. It restores the previous configuration on any failure or when confirmation does not arrive in time. A change that disables the passkeys of the acting Owner without another second factor is refused (owner_recovery_required).
+func (c *Client) ChangeManagedNetworkWithBody(ctx context.Context, params *ChangeManagedNetworkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewChangeManagedNetworkRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ChangeManagedNetwork performs a POST /api/v1/system/managed/network/changes (the `ChangeManagedNetwork` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Owner only, with system.manage, a Studio session, CSRF, and confirm. Starts a network change in a Supervisor job. The job keeps a recovery record, applies the new configuration, verifies the real routes and the installation identity, and waits for confirmation from the new Studio origin when the address moves. It restores the previous configuration on any failure or when confirmation does not arrive in time. A change that disables the passkeys of the acting Owner without another second factor is refused (owner_recovery_required).
+func (c *Client) ChangeManagedNetwork(ctx context.Context, params *ChangeManagedNetworkParams, body ChangeManagedNetworkJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewChangeManagedNetworkRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetManagedNetworkInterfaces performs a GET /api/v1/system/managed/network/interfaces (the `GetManagedNetworkInterfaces` operationId) request.
+//
+// Owner only, with system.manage and a Studio session. The host interfaces and addresses, which of them can serve plain HTTP on the local network, and the recommended local address. Container bridges, loopback, and other internal interfaces are marked excluded; VPN interfaces need an explicit choice.
+func (c *Client) GetManagedNetworkInterfaces(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetManagedNetworkInterfacesRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PlanManagedNetworkWithBody performs a POST /api/v1/system/managed/network/plan (the `PlanManagedNetwork` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Validates proposed network settings and runs the host checks (addresses, interfaces, free ports, DNS) without changing anything. Also reports what the new Studio origin does to passkeys.
+func (c *Client) PlanManagedNetworkWithBody(ctx context.Context, params *PlanManagedNetworkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPlanManagedNetworkRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PlanManagedNetwork performs a POST /api/v1/system/managed/network/plan (the `PlanManagedNetwork` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Validates proposed network settings and runs the host checks (addresses, interfaces, free ports, DNS) without changing anything. Also reports what the new Studio origin does to passkeys.
+func (c *Client) PlanManagedNetwork(ctx context.Context, params *PlanManagedNetworkParams, body PlanManagedNetworkJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPlanManagedNetworkRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CancelManagedNetworkWithBody performs a POST /api/v1/system/managed/network/transaction/cancel (the `CancelManagedNetwork` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Restores the previous network configuration of a change that waits for confirmation.
+func (c *Client) CancelManagedNetworkWithBody(ctx context.Context, params *CancelManagedNetworkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCancelManagedNetworkRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CancelManagedNetwork performs a POST /api/v1/system/managed/network/transaction/cancel (the `CancelManagedNetwork` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Restores the previous network configuration of a change that waits for confirmation.
+func (c *Client) CancelManagedNetwork(ctx context.Context, params *CancelManagedNetworkParams, body CancelManagedNetworkJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCancelManagedNetworkRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ConfirmManagedNetworkWithBody performs a POST /api/v1/system/managed/network/transaction/confirm (the `ConfirmManagedNetwork` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Commits a network change that waits for confirmation. The browser Origin of the request must be the new Studio origin; Host and forwarded headers are not used.
+func (c *Client) ConfirmManagedNetworkWithBody(ctx context.Context, params *ConfirmManagedNetworkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewConfirmManagedNetworkRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ConfirmManagedNetwork performs a POST /api/v1/system/managed/network/transaction/confirm (the `ConfirmManagedNetwork` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Commits a network change that waits for confirmation. The browser Origin of the request must be the new Studio origin; Host and forwarded headers are not used.
+func (c *Client) ConfirmManagedNetwork(ctx context.Context, params *ConfirmManagedNetworkParams, body ConfirmManagedNetworkJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewConfirmManagedNetworkRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RepairManagedInstallationWithBody performs a POST /api/v1/system/managed/repair (the `RepairManagedInstallation` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Starts a Supervisor reconcile that brings the installation back to its desired configuration. The Supervisor runs one maintenance job at a time and applies its own cooldown.
+func (c *Client) RepairManagedInstallationWithBody(ctx context.Context, params *RepairManagedInstallationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRepairManagedInstallationRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RepairManagedInstallation performs a POST /api/v1/system/managed/repair (the `RepairManagedInstallation` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Starts a Supervisor reconcile that brings the installation back to its desired configuration. The Supervisor runs one maintenance job at a time and applies its own cooldown.
+func (c *Client) RepairManagedInstallation(ctx context.Context, params *RepairManagedInstallationParams, body RepairManagedInstallationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRepairManagedInstallationRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RestartManagedServicesWithBody performs a POST /api/v1/system/managed/restart (the `RestartManagedServices` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Restarts the Tilecast Server, its database, or both. Stopping Tilecast is not available in Studio; use tilecast-admin on the host.
+func (c *Client) RestartManagedServicesWithBody(ctx context.Context, params *RestartManagedServicesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRestartManagedServicesRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RestartManagedServices performs a POST /api/v1/system/managed/restart (the `RestartManagedServices` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Restarts the Tilecast Server, its database, or both. Stopping Tilecast is not available in Studio; use tilecast-admin on the host.
+func (c *Client) RestartManagedServices(ctx context.Context, params *RestartManagedServicesParams, body RestartManagedServicesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRestartManagedServicesRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateManagedSupervisorWithBody performs a POST /api/v1/system/managed/supervisor-update (the `UpdateManagedSupervisor` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with CSRF and the current password. Installs the Supervisor package of a listed release with dpkg through the update executor unit. The Server and Players keep running.
+func (c *Client) UpdateManagedSupervisorWithBody(ctx context.Context, params *UpdateManagedSupervisorParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateManagedSupervisorRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateManagedSupervisor performs a POST /api/v1/system/managed/supervisor-update (the `UpdateManagedSupervisor` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Owner only, with CSRF and the current password. Installs the Supervisor package of a listed release with dpkg through the update executor unit. The Server and Players keep running.
+func (c *Client) UpdateManagedSupervisor(ctx context.Context, params *UpdateManagedSupervisorParams, body UpdateManagedSupervisorJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateManagedSupervisorRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetManagedUpdates performs a GET /api/v1/system/managed/updates (the `GetManagedUpdates` operationId) request.
+//
+// Requires system.manage and a Studio session on Tilecast Managed. The installed release, the release policy, the last release check, an update that has not finished, recent update results, and the Supervisor package state. Player updates are a different feature.
+func (c *Client) GetManagedUpdates(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetManagedUpdatesRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CheckManagedUpdatesWithBody performs a POST /api/v1/system/managed/updates/check (the `CheckManagedUpdates` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with CSRF. Refreshes the signed release metadata (The Update Framework) and assesses the release the policy selects. It installs nothing. A failed check is a 200 response whose error names a stable code, for example metadata_expired.
+func (c *Client) CheckManagedUpdatesWithBody(ctx context.Context, params *CheckManagedUpdatesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCheckManagedUpdatesRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CheckManagedUpdates performs a POST /api/v1/system/managed/updates/check (the `CheckManagedUpdates` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Owner only, with CSRF. Refreshes the signed release metadata (The Update Framework) and assesses the release the policy selects. It installs nothing. A failed check is a 200 response whose error names a stable code, for example metadata_expired.
+func (c *Client) CheckManagedUpdates(ctx context.Context, params *CheckManagedUpdatesParams, body CheckManagedUpdatesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCheckManagedUpdatesRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// InstallManagedUpdateWithBody performs a POST /api/v1/system/managed/updates/install (the `InstallManagedUpdate` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with CSRF and the current password. Starts a Server update to the release the policy selects. The Supervisor resolves every image from the signed metadata again, stops the Server, creates and verifies a recovery point, installs the release with a maintenance fence, checks it, and commits; on failure it restores the recovery point and the previous version. Follow the job by its ID.
+func (c *Client) InstallManagedUpdateWithBody(ctx context.Context, params *InstallManagedUpdateParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewInstallManagedUpdateRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// InstallManagedUpdate performs a POST /api/v1/system/managed/updates/install (the `InstallManagedUpdate` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Owner only, with CSRF and the current password. Starts a Server update to the release the policy selects. The Supervisor resolves every image from the signed metadata again, stops the Server, creates and verifies a recovery point, installs the release with a maintenance fence, checks it, and commits; on failure it restores the recovery point and the previous version. Follow the job by its ID.
+func (c *Client) InstallManagedUpdate(ctx context.Context, params *InstallManagedUpdateParams, body InstallManagedUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewInstallManagedUpdateRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PlanManagedUpdateWithBody performs a POST /api/v1/system/managed/updates/plan (the `PlanManagedUpdate` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with CSRF. Verifies the selected release, its Server image attestation, and the host, and says what an update would do. Changes nothing. version, when present, must be the release the policy selects now (update_changed otherwise).
+func (c *Client) PlanManagedUpdateWithBody(ctx context.Context, params *PlanManagedUpdateParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPlanManagedUpdateRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PlanManagedUpdate performs a POST /api/v1/system/managed/updates/plan (the `PlanManagedUpdate` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Owner only, with CSRF. Verifies the selected release, its Server image attestation, and the host, and says what an update would do. Changes nothing. version, when present, must be the release the policy selects now (update_changed otherwise).
+func (c *Client) PlanManagedUpdate(ctx context.Context, params *PlanManagedUpdateParams, body PlanManagedUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPlanManagedUpdateRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetManagedUpdatePolicyWithBody performs a PUT /api/v1/system/managed/updates/policy (the `SetManagedUpdatePolicy` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with CSRF. Chooses the release channel, an optional pin, and automatic checks. Installs nothing. A pin older than the installed release is refused.
+func (c *Client) SetManagedUpdatePolicyWithBody(ctx context.Context, params *SetManagedUpdatePolicyParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetManagedUpdatePolicyRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetManagedUpdatePolicy performs a PUT /api/v1/system/managed/updates/policy (the `SetManagedUpdatePolicy` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Owner only, with CSRF. Chooses the release channel, an optional pin, and automatic checks. Installs nothing. A pin older than the installed release is refused.
+func (c *Client) SetManagedUpdatePolicy(ctx context.Context, params *SetManagedUpdatePolicyParams, body SetManagedUpdatePolicyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetManagedUpdatePolicyRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RecoverManagedUpdateWithBody performs a POST /api/v1/system/managed/updates/recover (the `RecoverManagedUpdate` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with CSRF and the current password. Resumes the recorded update transaction from the phase it reached. It takes no target and can only return to the deployment recorded before the update.
+func (c *Client) RecoverManagedUpdateWithBody(ctx context.Context, params *RecoverManagedUpdateParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRecoverManagedUpdateRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RecoverManagedUpdate performs a POST /api/v1/system/managed/updates/recover (the `RecoverManagedUpdate` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Owner only, with CSRF and the current password. Resumes the recorded update transaction from the phase it reached. It takes no target and can only return to the deployment recorded before the update.
+func (c *Client) RecoverManagedUpdate(ctx context.Context, params *RecoverManagedUpdateParams, body RecoverManagedUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRecoverManagedUpdateRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -28821,6 +32737,21 @@ func (c *Client) ConfirmPluginSecretExport(ctx context.Context, params *ConfirmP
 	return c.Client.Do(req)
 }
 
+// SystemResources performs a GET /api/v1/system/resources (the `SystemResources` operationId) request.
+//
+// Requires system.manage and a Studio session. Resource use measured by the Server process itself, the database pool, queued work, and, on Tilecast Managed, the container runtime's measurement of each Tilecast container and the host capacity.
+func (c *Client) SystemResources(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSystemResourcesRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ExportSettings Export non-secret settings
 //
 // Requires an authenticated dashboard user.
@@ -28934,6 +32865,21 @@ func (c *Client) GetSnapshotUsage(ctx context.Context, reqEditors ...RequestEdit
 // Requires the Owner or Administrator role and an enrolled dashboard session. Secret-free system diagnostics: migration version, database, connectivity, and queue depths.
 func (c *Client) SystemStatus(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSystemStatusRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SystemStorage performs a GET /api/v1/system/storage (the `SystemStorage` operationId) request.
+//
+// Requires system.manage and a Studio session. Free and total space of the file systems that hold Tilecast data, the host container storage on Tilecast Managed, and measured use of the media, backup, update, and package directories and the database. Directory totals are measured by walking each directory at most once every five minutes; a walk that reaches its time or file limit reports incomplete.
+func (c *Client) SystemStorage(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSystemStorageRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -29652,8 +33598,8 @@ func (c *Client) Health(ctx context.Context, reqEditors ...RequestEditorFn) (*ht
 // InstallAirPlayScript performs a GET /install-airplay.sh (the `InstallAirPlayScript` operationId) request.
 //
 // Public. Rate-limited AirPlay provisioning script with this server's URL embedded.
-func (c *Client) InstallAirPlayScript(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewInstallAirPlayScriptRequest(c.Server)
+func (c *Client) InstallAirPlayScript(ctx context.Context, params *InstallAirPlayScriptParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewInstallAirPlayScriptRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -29667,8 +33613,8 @@ func (c *Client) InstallAirPlayScript(ctx context.Context, reqEditors ...Request
 // InstallEdgeScript performs a GET /install-edge.sh (the `InstallEdgeScript` operationId) request.
 //
 // Public. Download the Tilecast Edge bootstrap with this installation's Server URL.
-func (c *Client) InstallEdgeScript(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewInstallEdgeScriptRequest(c.Server)
+func (c *Client) InstallEdgeScript(ctx context.Context, params *InstallEdgeScriptParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewInstallEdgeScriptRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -29682,8 +33628,8 @@ func (c *Client) InstallEdgeScript(ctx context.Context, reqEditors ...RequestEdi
 // InstallLinuxPlayerScript performs a GET /install.sh (the `InstallLinuxPlayerScript` operationId) request.
 //
 // Public. Rate-limited Linux Player provisioning script with this server's URL embedded.
-func (c *Client) InstallLinuxPlayerScript(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewInstallLinuxPlayerScriptRequest(c.Server)
+func (c *Client) InstallLinuxPlayerScript(ctx context.Context, params *InstallLinuxPlayerScriptParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewInstallLinuxPlayerScriptRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -33068,6 +37014,46 @@ func NewInitialSetupRequestWithBody(server string, contentType string, body io.R
 	}
 
 	operationPath := fmt.Sprintf("/api/v1/auth/setup")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewVerifySetupCodeRequest calls the generic VerifySetupCode builder with application/json body
+func NewVerifySetupCodeRequest(server string, body VerifySetupCodeJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewVerifySetupCodeRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewVerifySetupCodeRequestWithBody constructs an http.Request for the VerifySetupCode method, with any body, and a specified content type
+func NewVerifySetupCodeRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/auth/setup/code")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -37534,6 +41520,67 @@ func NewHeadInstallableLinuxPlayerArtifactRequest(server string) (*http.Request,
 	}
 
 	req, err := http.NewRequest(http.MethodHead, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPlayerSetupArtifactRequest constructs an http.Request for the PlayerSetupArtifact method
+func NewPlayerSetupArtifactRequest(server string, id openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/install/native/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPlayerSetupOptionsRequest constructs an http.Request for the PlayerSetupOptions method
+func NewPlayerSetupOptionsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/install/options")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -48406,6 +52453,412 @@ func NewResetSettingsRequestWithBody(server string, params *ResetSettingsParams,
 	return req, nil
 }
 
+// NewListRecoveryArchivesRequest constructs an http.Request for the ListRecoveryArchives method
+func NewListRecoveryArchivesRequest(server string, params *ListRecoveryArchivesParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/setup/recovery/archives")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Tilecast-Recovery", params.XTilecastRecovery, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Tilecast-Recovery", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewListRecoverableInstallationsRequest constructs an http.Request for the ListRecoverableInstallations method
+func NewListRecoverableInstallationsRequest(server string, params *ListRecoverableInstallationsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/setup/recovery/installations")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Tilecast-Recovery", params.XTilecastRecovery, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Tilecast-Recovery", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewGetRecoveryJobRequest constructs an http.Request for the GetRecoveryJob method
+func NewGetRecoveryJobRequest(server string, id openapi_types.UUID, params *GetRecoveryJobParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/setup/recovery/jobs/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Tilecast-Recovery", params.XTilecastRecovery, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Tilecast-Recovery", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewGetRecoveryOffsiteRequest constructs an http.Request for the GetRecoveryOffsite method
+func NewGetRecoveryOffsiteRequest(server string, params *GetRecoveryOffsiteParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/setup/recovery/offsite")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Tilecast-Recovery", params.XTilecastRecovery, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Tilecast-Recovery", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewConnectRecoveryRepositoryRequest calls the generic ConnectRecoveryRepository builder with application/json body
+func NewConnectRecoveryRepositoryRequest(server string, params *ConnectRecoveryRepositoryParams, body ConnectRecoveryRepositoryJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewConnectRecoveryRepositoryRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewConnectRecoveryRepositoryRequestWithBody constructs an http.Request for the ConnectRecoveryRepository method, with any body, and a specified content type
+func NewConnectRecoveryRepositoryRequestWithBody(server string, params *ConnectRecoveryRepositoryParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/setup/recovery/offsite")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Tilecast-Recovery", params.XTilecastRecovery, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Tilecast-Recovery", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewScanRecoveryHostKeyRequest calls the generic ScanRecoveryHostKey builder with application/json body
+func NewScanRecoveryHostKeyRequest(server string, params *ScanRecoveryHostKeyParams, body ScanRecoveryHostKeyJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewScanRecoveryHostKeyRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewScanRecoveryHostKeyRequestWithBody constructs an http.Request for the ScanRecoveryHostKey method, with any body, and a specified content type
+func NewScanRecoveryHostKeyRequestWithBody(server string, params *ScanRecoveryHostKeyParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/setup/recovery/offsite/host-key")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Tilecast-Recovery", params.XTilecastRecovery, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Tilecast-Recovery", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewRestoreInstallationRequest calls the generic RestoreInstallation builder with application/json body
+func NewRestoreInstallationRequest(server string, params *RestoreInstallationParams, body RestoreInstallationJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewRestoreInstallationRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewRestoreInstallationRequestWithBody constructs an http.Request for the RestoreInstallation method, with any body, and a specified content type
+func NewRestoreInstallationRequestWithBody(server string, params *RestoreInstallationParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/setup/recovery/restore")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Tilecast-Recovery", params.XTilecastRecovery, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Tilecast-Recovery", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewEndRecoverySessionRequest constructs an http.Request for the EndRecoverySession method
+func NewEndRecoverySessionRequest(server string, params *EndRecoverySessionParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/setup/recovery/session")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Tilecast-Recovery", params.XTilecastRecovery, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Tilecast-Recovery", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewOpenRecoverySessionRequest calls the generic OpenRecoverySession builder with application/json body
+func NewOpenRecoverySessionRequest(server string, body OpenRecoverySessionJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewOpenRecoverySessionRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewOpenRecoverySessionRequestWithBody constructs an http.Request for the OpenRecoverySession method, with any body, and a specified content type
+func NewOpenRecoverySessionRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/setup/recovery/session")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewListBackupsRequest constructs an http.Request for the ListBackups method
 func NewListBackupsRequest(server string) (*http.Request, error) {
 	var err error
@@ -48791,6 +53244,33 @@ func NewVerifyBackupRequest(server string, id ResourceID, params *VerifyBackupPa
 	return req, nil
 }
 
+// NewSystemConfigurationRequest constructs an http.Request for the SystemConfiguration method
+func NewSystemConfigurationRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/configuration")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewGetSystemHealthRequest constructs an http.Request for the GetSystemHealth method
 func NewGetSystemHealthRequest(server string) (*http.Request, error) {
 	var err error
@@ -48845,6 +53325,33 @@ func NewInstallationIdentityRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewSystemInstallationRequest constructs an http.Request for the SystemInstallation method
+func NewSystemInstallationRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/installation")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewRunSystemMaintenanceRequest constructs an http.Request for the RunSystemMaintenance method
 func NewRunSystemMaintenanceRequest(server string, action RunSystemMaintenanceParamsAction) (*http.Request, error) {
 	var err error
@@ -48874,6 +53381,1386 @@ func NewRunSystemMaintenanceRequest(server string, action RunSystemMaintenancePa
 	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetManagedOffsiteRequest constructs an http.Request for the GetManagedOffsite method
+func NewGetManagedOffsiteRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/backups/offsite")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewConfigureManagedOffsiteRequest calls the generic ConfigureManagedOffsite builder with application/json body
+func NewConfigureManagedOffsiteRequest(server string, params *ConfigureManagedOffsiteParams, body ConfigureManagedOffsiteJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewConfigureManagedOffsiteRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewConfigureManagedOffsiteRequestWithBody constructs an http.Request for the ConfigureManagedOffsite method, with any body, and a specified content type
+func NewConfigureManagedOffsiteRequestWithBody(server string, params *ConfigureManagedOffsiteParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/backups/offsite")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewCheckManagedOffsiteRequest calls the generic CheckManagedOffsite builder with application/json body
+func NewCheckManagedOffsiteRequest(server string, params *CheckManagedOffsiteParams, body CheckManagedOffsiteJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCheckManagedOffsiteRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewCheckManagedOffsiteRequestWithBody constructs an http.Request for the CheckManagedOffsite method, with any body, and a specified content type
+func NewCheckManagedOffsiteRequestWithBody(server string, params *CheckManagedOffsiteParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/backups/offsite/check")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewCopyManagedBackupOffsiteRequest calls the generic CopyManagedBackupOffsite builder with application/json body
+func NewCopyManagedBackupOffsiteRequest(server string, params *CopyManagedBackupOffsiteParams, body CopyManagedBackupOffsiteJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCopyManagedBackupOffsiteRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewCopyManagedBackupOffsiteRequestWithBody constructs an http.Request for the CopyManagedBackupOffsite method, with any body, and a specified content type
+func NewCopyManagedBackupOffsiteRequestWithBody(server string, params *CopyManagedBackupOffsiteParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/backups/offsite/copy")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewScanManagedOffsiteHostKeyRequest calls the generic ScanManagedOffsiteHostKey builder with application/json body
+func NewScanManagedOffsiteHostKeyRequest(server string, params *ScanManagedOffsiteHostKeyParams, body ScanManagedOffsiteHostKeyJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewScanManagedOffsiteHostKeyRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewScanManagedOffsiteHostKeyRequestWithBody constructs an http.Request for the ScanManagedOffsiteHostKey method, with any body, and a specified content type
+func NewScanManagedOffsiteHostKeyRequestWithBody(server string, params *ScanManagedOffsiteHostKeyParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/backups/offsite/host-key")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewPruneManagedOffsiteRequest calls the generic PruneManagedOffsite builder with application/json body
+func NewPruneManagedOffsiteRequest(server string, params *PruneManagedOffsiteParams, body PruneManagedOffsiteJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPruneManagedOffsiteRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewPruneManagedOffsiteRequestWithBody constructs an http.Request for the PruneManagedOffsite method, with any body, and a specified content type
+func NewPruneManagedOffsiteRequestWithBody(server string, params *PruneManagedOffsiteParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/backups/offsite/prune")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewListManagedOffsiteSnapshotsRequest constructs an http.Request for the ListManagedOffsiteSnapshots method
+func NewListManagedOffsiteSnapshotsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/backups/offsite/snapshots")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewStageManagedOffsiteSnapshotRequest calls the generic StageManagedOffsiteSnapshot builder with application/json body
+func NewStageManagedOffsiteSnapshotRequest(server string, id string, params *StageManagedOffsiteSnapshotParams, body StageManagedOffsiteSnapshotJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewStageManagedOffsiteSnapshotRequestWithBody(server, id, params, "application/json", bodyReader)
+}
+
+// NewStageManagedOffsiteSnapshotRequestWithBody constructs an http.Request for the StageManagedOffsiteSnapshot method, with any body, and a specified content type
+func NewStageManagedOffsiteSnapshotRequestWithBody(server string, id string, params *StageManagedOffsiteSnapshotParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/backups/offsite/snapshots/%s/stage", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewListManagedRecoveryPointsRequest constructs an http.Request for the ListManagedRecoveryPoints method
+func NewListManagedRecoveryPointsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/backups/recovery-points")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewManagedDiagnosticsRequest constructs an http.Request for the ManagedDiagnostics method
+func NewManagedDiagnosticsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/diagnostics")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetManagedEmailRequest constructs an http.Request for the GetManagedEmail method
+func NewGetManagedEmailRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/email")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdateManagedEmailRequest calls the generic UpdateManagedEmail builder with application/json body
+func NewUpdateManagedEmailRequest(server string, params *UpdateManagedEmailParams, body UpdateManagedEmailJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateManagedEmailRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewUpdateManagedEmailRequestWithBody constructs an http.Request for the UpdateManagedEmail method, with any body, and a specified content type
+func NewUpdateManagedEmailRequestWithBody(server string, params *UpdateManagedEmailParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/email")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewListManagedJobsRequest constructs an http.Request for the ListManagedJobs method
+func NewListManagedJobsRequest(server string, params *ListManagedJobsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/jobs")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetManagedJobRequest constructs an http.Request for the GetManagedJob method
+func NewGetManagedJobRequest(server string, id openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/jobs/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewManagedLogsRequest constructs an http.Request for the ManagedLogs method
+func NewManagedLogsRequest(server string, params *ManagedLogsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/logs")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "service", params.Service, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.Tail != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "tail", *params.Tail, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetManagedNetworkRequest constructs an http.Request for the GetManagedNetwork method
+func NewGetManagedNetworkRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/network")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewChangeManagedNetworkRequest calls the generic ChangeManagedNetwork builder with application/json body
+func NewChangeManagedNetworkRequest(server string, params *ChangeManagedNetworkParams, body ChangeManagedNetworkJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewChangeManagedNetworkRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewChangeManagedNetworkRequestWithBody constructs an http.Request for the ChangeManagedNetwork method, with any body, and a specified content type
+func NewChangeManagedNetworkRequestWithBody(server string, params *ChangeManagedNetworkParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/network/changes")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewGetManagedNetworkInterfacesRequest constructs an http.Request for the GetManagedNetworkInterfaces method
+func NewGetManagedNetworkInterfacesRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/network/interfaces")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPlanManagedNetworkRequest calls the generic PlanManagedNetwork builder with application/json body
+func NewPlanManagedNetworkRequest(server string, params *PlanManagedNetworkParams, body PlanManagedNetworkJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPlanManagedNetworkRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewPlanManagedNetworkRequestWithBody constructs an http.Request for the PlanManagedNetwork method, with any body, and a specified content type
+func NewPlanManagedNetworkRequestWithBody(server string, params *PlanManagedNetworkParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/network/plan")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewCancelManagedNetworkRequest calls the generic CancelManagedNetwork builder with application/json body
+func NewCancelManagedNetworkRequest(server string, params *CancelManagedNetworkParams, body CancelManagedNetworkJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCancelManagedNetworkRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewCancelManagedNetworkRequestWithBody constructs an http.Request for the CancelManagedNetwork method, with any body, and a specified content type
+func NewCancelManagedNetworkRequestWithBody(server string, params *CancelManagedNetworkParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/network/transaction/cancel")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewConfirmManagedNetworkRequest calls the generic ConfirmManagedNetwork builder with application/json body
+func NewConfirmManagedNetworkRequest(server string, params *ConfirmManagedNetworkParams, body ConfirmManagedNetworkJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewConfirmManagedNetworkRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewConfirmManagedNetworkRequestWithBody constructs an http.Request for the ConfirmManagedNetwork method, with any body, and a specified content type
+func NewConfirmManagedNetworkRequestWithBody(server string, params *ConfirmManagedNetworkParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/network/transaction/confirm")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewRepairManagedInstallationRequest calls the generic RepairManagedInstallation builder with application/json body
+func NewRepairManagedInstallationRequest(server string, params *RepairManagedInstallationParams, body RepairManagedInstallationJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewRepairManagedInstallationRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewRepairManagedInstallationRequestWithBody constructs an http.Request for the RepairManagedInstallation method, with any body, and a specified content type
+func NewRepairManagedInstallationRequestWithBody(server string, params *RepairManagedInstallationParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/repair")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewRestartManagedServicesRequest calls the generic RestartManagedServices builder with application/json body
+func NewRestartManagedServicesRequest(server string, params *RestartManagedServicesParams, body RestartManagedServicesJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewRestartManagedServicesRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewRestartManagedServicesRequestWithBody constructs an http.Request for the RestartManagedServices method, with any body, and a specified content type
+func NewRestartManagedServicesRequestWithBody(server string, params *RestartManagedServicesParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/restart")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewUpdateManagedSupervisorRequest calls the generic UpdateManagedSupervisor builder with application/json body
+func NewUpdateManagedSupervisorRequest(server string, params *UpdateManagedSupervisorParams, body UpdateManagedSupervisorJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateManagedSupervisorRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewUpdateManagedSupervisorRequestWithBody constructs an http.Request for the UpdateManagedSupervisor method, with any body, and a specified content type
+func NewUpdateManagedSupervisorRequestWithBody(server string, params *UpdateManagedSupervisorParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/supervisor-update")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewGetManagedUpdatesRequest constructs an http.Request for the GetManagedUpdates method
+func NewGetManagedUpdatesRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/updates")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCheckManagedUpdatesRequest calls the generic CheckManagedUpdates builder with application/json body
+func NewCheckManagedUpdatesRequest(server string, params *CheckManagedUpdatesParams, body CheckManagedUpdatesJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCheckManagedUpdatesRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewCheckManagedUpdatesRequestWithBody constructs an http.Request for the CheckManagedUpdates method, with any body, and a specified content type
+func NewCheckManagedUpdatesRequestWithBody(server string, params *CheckManagedUpdatesParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/updates/check")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewInstallManagedUpdateRequest calls the generic InstallManagedUpdate builder with application/json body
+func NewInstallManagedUpdateRequest(server string, params *InstallManagedUpdateParams, body InstallManagedUpdateJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewInstallManagedUpdateRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewInstallManagedUpdateRequestWithBody constructs an http.Request for the InstallManagedUpdate method, with any body, and a specified content type
+func NewInstallManagedUpdateRequestWithBody(server string, params *InstallManagedUpdateParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/updates/install")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewPlanManagedUpdateRequest calls the generic PlanManagedUpdate builder with application/json body
+func NewPlanManagedUpdateRequest(server string, params *PlanManagedUpdateParams, body PlanManagedUpdateJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPlanManagedUpdateRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewPlanManagedUpdateRequestWithBody constructs an http.Request for the PlanManagedUpdate method, with any body, and a specified content type
+func NewPlanManagedUpdateRequestWithBody(server string, params *PlanManagedUpdateParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/updates/plan")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewSetManagedUpdatePolicyRequest calls the generic SetManagedUpdatePolicy builder with application/json body
+func NewSetManagedUpdatePolicyRequest(server string, params *SetManagedUpdatePolicyParams, body SetManagedUpdatePolicyJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetManagedUpdatePolicyRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewSetManagedUpdatePolicyRequestWithBody constructs an http.Request for the SetManagedUpdatePolicy method, with any body, and a specified content type
+func NewSetManagedUpdatePolicyRequestWithBody(server string, params *SetManagedUpdatePolicyParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/updates/policy")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewRecoverManagedUpdateRequest calls the generic RecoverManagedUpdate builder with application/json body
+func NewRecoverManagedUpdateRequest(server string, params *RecoverManagedUpdateParams, body RecoverManagedUpdateJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewRecoverManagedUpdateRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewRecoverManagedUpdateRequestWithBody constructs an http.Request for the RecoverManagedUpdate method, with any body, and a specified content type
+func NewRecoverManagedUpdateRequestWithBody(server string, params *RecoverManagedUpdateParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/updates/recover")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
 	}
 
 	return req, nil
@@ -49177,6 +55064,33 @@ func NewConfirmPluginSecretExportRequest(server string, params *ConfirmPluginSec
 	return req, nil
 }
 
+// NewSystemResourcesRequest constructs an http.Request for the SystemResources method
+func NewSystemResourcesRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/resources")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewExportSettingsRequest constructs an http.Request for the ExportSettings method
 func NewExportSettingsRequest(server string) (*http.Request, error) {
 	var err error
@@ -49321,6 +55235,33 @@ func NewSystemStatusRequest(server string) (*http.Request, error) {
 	}
 
 	operationPath := fmt.Sprintf("/api/v1/system/status")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSystemStorageRequest constructs an http.Request for the SystemStorage method
+func NewSystemStorageRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/storage")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -50715,7 +56656,7 @@ func NewHealthRequest(server string) (*http.Request, error) {
 }
 
 // NewInstallAirPlayScriptRequest constructs an http.Request for the InstallAirPlayScript method
-func NewInstallAirPlayScriptRequest(server string) (*http.Request, error) {
+func NewInstallAirPlayScriptRequest(server string, params *InstallAirPlayScriptParams) (*http.Request, error) {
 	var err error
 
 	serverURL, err := url.Parse(server)
@@ -50733,6 +56674,33 @@ func NewInstallAirPlayScriptRequest(server string) (*http.Request, error) {
 		return nil, err
 	}
 
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Network != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "network", *params.Network, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
@@ -50742,7 +56710,7 @@ func NewInstallAirPlayScriptRequest(server string) (*http.Request, error) {
 }
 
 // NewInstallEdgeScriptRequest constructs an http.Request for the InstallEdgeScript method
-func NewInstallEdgeScriptRequest(server string) (*http.Request, error) {
+func NewInstallEdgeScriptRequest(server string, params *InstallEdgeScriptParams) (*http.Request, error) {
 	var err error
 
 	serverURL, err := url.Parse(server)
@@ -50760,6 +56728,33 @@ func NewInstallEdgeScriptRequest(server string) (*http.Request, error) {
 		return nil, err
 	}
 
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Network != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "network", *params.Network, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
@@ -50769,7 +56764,7 @@ func NewInstallEdgeScriptRequest(server string) (*http.Request, error) {
 }
 
 // NewInstallLinuxPlayerScriptRequest constructs an http.Request for the InstallLinuxPlayerScript method
-func NewInstallLinuxPlayerScriptRequest(server string) (*http.Request, error) {
+func NewInstallLinuxPlayerScriptRequest(server string, params *InstallLinuxPlayerScriptParams) (*http.Request, error) {
 	var err error
 
 	serverURL, err := url.Parse(server)
@@ -50785,6 +56780,33 @@ func NewInstallLinuxPlayerScriptRequest(server string) (*http.Request, error) {
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Network != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "network", *params.Network, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -51361,6 +57383,20 @@ type ClientWithResponsesInterface interface {
 	//
 	// Public. Create the organization and initial Owner account during first-run setup.
 	InitialSetupWithResponse(ctx context.Context, body InitialSetupJSONRequestBody, reqEditors ...RequestEditorFn) (*InitialSetupResponse, error)
+
+	// VerifySetupCodeWithBodyWithResponse performs a POST /api/v1/auth/setup/code (the `VerifySetupCode` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Public and rate-limited. Checks the one-time setup code of a Tilecast Managed installation before Studio asks for the Owner account. The check counts toward the same lockout as setup and does not consume the code.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	VerifySetupCodeWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*VerifySetupCodeResponse, error)
+
+	// VerifySetupCodeWithResponse performs a POST /api/v1/auth/setup/code (the `VerifySetupCode` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Public and rate-limited. Checks the one-time setup code of a Tilecast Managed installation before Studio asks for the Owner account. The check counts toward the same lockout as setup and does not consume the code.
+	VerifySetupCodeWithResponse(ctx context.Context, body VerifySetupCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*VerifySetupCodeResponse, error)
 
 	// AuthStatusWithResponse performs a GET /api/v1/auth/status (the `AuthStatus` operationId) request.
 	//
@@ -52237,6 +58273,20 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	HeadInstallableLinuxPlayerArtifactWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*HeadInstallableLinuxPlayerArtifactResponse, error)
+
+	// PlayerSetupArtifactWithResponse performs a GET /api/v1/install/native/{id} (the `PlayerSetupArtifact` operationId) request.
+	//
+	// Download the selected stable, verified cached Android APK or Windows MSIX. Requires screen.pair.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	PlayerSetupArtifactWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*PlayerSetupArtifactResponse, error)
+
+	// PlayerSetupOptionsWithResponse performs a GET /api/v1/install/options (the `PlayerSetupOptions` operationId) request.
+	//
+	// Read the canonical Server URL and stable, verified cached Android and Windows Player releases. Requires screen.pair. Edge uses its signed provisioning endpoints.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	PlayerSetupOptionsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PlayerSetupOptionsResponse, error)
 
 	// DownloadPresentationNetworkHelperWithResponse performs a GET /api/v1/install/presentation-network/helper (the `DownloadPresentationNetworkHelper` operationId) request.
 	//
@@ -54661,6 +60711,97 @@ type ClientWithResponsesInterface interface {
 	// Reset settings to defaults, optionally scoped to one category at the current revision. Requires an Owner or Administrator with the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
 	ResetSettingsWithResponse(ctx context.Context, params *ResetSettingsParams, body ResetSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*ResetSettingsResponse, error)
 
+	// ListRecoveryArchivesWithResponse performs a GET /api/v1/setup/recovery/archives (the `ListRecoveryArchives` operationId) request.
+	//
+	// The archives in the Server backup root of this host, for example one that tilecast-admin recovery import placed there. Studio never uploads an archive.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListRecoveryArchivesWithResponse(ctx context.Context, params *ListRecoveryArchivesParams, reqEditors ...RequestEditorFn) (*ListRecoveryArchivesResponse, error)
+
+	// ListRecoverableInstallationsWithResponse performs a GET /api/v1/setup/recovery/installations (the `ListRecoverableInstallations` operationId) request.
+	//
+	// The installations that the connected repository can restore, from their recovery documents. Never returns a key or credential.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListRecoverableInstallationsWithResponse(ctx context.Context, params *ListRecoverableInstallationsParams, reqEditors ...RequestEditorFn) (*ListRecoverableInstallationsResponse, error)
+
+	// GetRecoveryJobWithResponse performs a GET /api/v1/setup/recovery/jobs/{id} (the `GetRecoveryJob` operationId) request.
+	//
+	// A restore or repository connection job of this recovery.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetRecoveryJobWithResponse(ctx context.Context, id openapi_types.UUID, params *GetRecoveryJobParams, reqEditors ...RequestEditorFn) (*GetRecoveryJobResponse, error)
+
+	// GetRecoveryOffsiteWithResponse performs a GET /api/v1/setup/recovery/offsite (the `GetRecoveryOffsite` operationId) request.
+	//
+	// The connected off-site repository, if any. Never returns a credential.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetRecoveryOffsiteWithResponse(ctx context.Context, params *GetRecoveryOffsiteParams, reqEditors ...RequestEditorFn) (*GetRecoveryOffsiteResponse, error)
+
+	// ConnectRecoveryRepositoryWithBodyWithResponse performs a PUT /api/v1/setup/recovery/offsite (the `ConnectRecoveryRepository` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Rate-limited. Connects an existing Restic repository with its password. A recovery never creates or prunes a repository. A local destination must use a directory that a local administrator approved with tilecast-admin; an SFTP destination must carry the host key that the administrator confirmed.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ConnectRecoveryRepositoryWithBodyWithResponse(ctx context.Context, params *ConnectRecoveryRepositoryParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ConnectRecoveryRepositoryResponse, error)
+
+	// ConnectRecoveryRepositoryWithResponse performs a PUT /api/v1/setup/recovery/offsite (the `ConnectRecoveryRepository` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Rate-limited. Connects an existing Restic repository with its password. A recovery never creates or prunes a repository. A local destination must use a directory that a local administrator approved with tilecast-admin; an SFTP destination must carry the host key that the administrator confirmed.
+	ConnectRecoveryRepositoryWithResponse(ctx context.Context, params *ConnectRecoveryRepositoryParams, body ConnectRecoveryRepositoryJSONRequestBody, reqEditors ...RequestEditorFn) (*ConnectRecoveryRepositoryResponse, error)
+
+	// ScanRecoveryHostKeyWithBodyWithResponse performs a POST /api/v1/setup/recovery/offsite/host-key (the `ScanRecoveryHostKey` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Rate-limited. Reads the host key that an SFTP server presents, for the administrator to compare.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ScanRecoveryHostKeyWithBodyWithResponse(ctx context.Context, params *ScanRecoveryHostKeyParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ScanRecoveryHostKeyResponse, error)
+
+	// ScanRecoveryHostKeyWithResponse performs a POST /api/v1/setup/recovery/offsite/host-key (the `ScanRecoveryHostKey` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Rate-limited. Reads the host key that an SFTP server presents, for the administrator to compare.
+	ScanRecoveryHostKeyWithResponse(ctx context.Context, params *ScanRecoveryHostKeyParams, body ScanRecoveryHostKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*ScanRecoveryHostKeyResponse, error)
+
+	// RestoreInstallationWithBodyWithResponse performs a POST /api/v1/setup/recovery/restore (the `RestoreInstallation` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Rate-limited. Replaces this fresh installation with a restored one: its identity, accounts, Players, content, and history. Name a local archive by its catalog ID, or an installation of the connected repository. The Server restarts during the restore. When the restore commits, the recovery session ends and Studio signs in with a restored account. Until then, a failure leaves the fresh installation as it was.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	RestoreInstallationWithBodyWithResponse(ctx context.Context, params *RestoreInstallationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RestoreInstallationResponse, error)
+
+	// RestoreInstallationWithResponse performs a POST /api/v1/setup/recovery/restore (the `RestoreInstallation` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Rate-limited. Replaces this fresh installation with a restored one: its identity, accounts, Players, content, and history. Name a local archive by its catalog ID, or an installation of the connected repository. The Server restarts during the restore. When the restore commits, the recovery session ends and Studio signs in with a restored account. Until then, a failure leaves the fresh installation as it was.
+	RestoreInstallationWithResponse(ctx context.Context, params *RestoreInstallationParams, body RestoreInstallationJSONRequestBody, reqEditors ...RequestEditorFn) (*RestoreInstallationResponse, error)
+
+	// EndRecoverySessionWithResponse performs a DELETE /api/v1/setup/recovery/session (the `EndRecoverySession` operationId) request.
+	//
+	// Ends the recovery session, for example when the administrator chooses normal setup instead.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	EndRecoverySessionWithResponse(ctx context.Context, params *EndRecoverySessionParams, reqEditors ...RequestEditorFn) (*EndRecoverySessionResponse, error)
+
+	// OpenRecoverySessionWithBodyWithResponse performs a POST /api/v1/setup/recovery/session (the `OpenRecoverySession` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Public and rate-limited. On a fresh Tilecast Managed installation, checks the one-time setup code without consuming it and opens a first-run recovery session, which lets Studio restore an existing installation instead of creating the first Owner. The Supervisor issues the session token and stores only its hash; it expires after two hours, ends when the restore commits, and works only while the installation is fresh. Send it in the X-Tilecast-Recovery header of the other recovery requests and keep it in memory only.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	OpenRecoverySessionWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*OpenRecoverySessionResponse, error)
+
+	// OpenRecoverySessionWithResponse performs a POST /api/v1/setup/recovery/session (the `OpenRecoverySession` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Public and rate-limited. On a fresh Tilecast Managed installation, checks the one-time setup code without consuming it and opens a first-run recovery session, which lets Studio restore an existing installation instead of creating the first Owner. The Supervisor issues the session token and stores only its hash; it expires after two hours, ends when the restore commits, and works only while the installation is fresh. Send it in the X-Tilecast-Recovery header of the other recovery requests and keep it in memory only.
+	OpenRecoverySessionWithResponse(ctx context.Context, body OpenRecoverySessionJSONRequestBody, reqEditors ...RequestEditorFn) (*OpenRecoverySessionResponse, error)
+
 	// ListBackupsWithResponse performs a GET /api/v1/system/backups (the `ListBackups` operationId) request.
 	//
 	// List system backups. Requires an Owner with the admin scope.
@@ -54731,6 +60872,13 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	VerifyBackupWithResponse(ctx context.Context, id ResourceID, params *VerifyBackupParams, reqEditors ...RequestEditorFn) (*VerifyBackupResponse, error)
 
+	// SystemConfigurationWithResponse performs a GET /api/v1/system/configuration (the `SystemConfiguration` operationId) request.
+	//
+	// Requires system.manage and a Studio session. The deployment settings that System settings explains, each with its owner: the Managed installation, the host administrator's configuration (Tilecast Container), or the built-in default. Secret values are never returned.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	SystemConfigurationWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SystemConfigurationResponse, error)
+
 	// GetSystemHealthWithResponse performs a GET /api/v1/system/health (the `GetSystemHealth` operationId) request.
 	//
 	// Read system health. Requires an Owner or Administrator with the read scope.
@@ -54745,6 +60893,13 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	InstallationIdentityWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*InstallationIdentityResponse, error)
 
+	// SystemInstallationWithResponse performs a GET /api/v1/system/installation (the `SystemInstallation` operationId) request.
+	//
+	// Requires system.manage and a Tilecast Studio browser session; API grants are refused. Reports the installation method (Tilecast Managed or Tilecast Container), the Supervisor connection, release verification, overall health, issues, managed services, and the running maintenance job. A Managed installation whose Supervisor is unreachable stays method managed with connection state unavailable.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	SystemInstallationWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SystemInstallationResponse, error)
+
 	// RunSystemMaintenanceWithResponse Run a fixed safe maintenance action
 	//
 	// Requires an authenticated dashboard user.
@@ -54753,6 +60908,349 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /api/v1/system/maintenance/{action} (the `RunSystemMaintenance` operationId).
 	RunSystemMaintenanceWithResponse(ctx context.Context, action RunSystemMaintenanceParamsAction, reqEditors ...RequestEditorFn) (*RunSystemMaintenanceResponse, error)
+
+	// GetManagedOffsiteWithResponse performs a GET /api/v1/system/managed/backups/offsite (the `GetManagedOffsite` operationId) request.
+	//
+	// Owner only, with system.backups. The off-site Restic destination, its retention, and the last operations. Never returns a credential: only whether the repository password and the access credentials are set.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetManagedOffsiteWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetManagedOffsiteResponse, error)
+
+	// ConfigureManagedOffsiteWithBodyWithResponse performs a PUT /api/v1/system/managed/backups/offsite (the `ConfigureManagedOffsite` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.backups, CSRF, and the current password. Validates the destination, stores the write-only credentials, opens or creates the repository, and stores the configuration. A local destination must use a directory that a local administrator approved with tilecast-admin. An SFTP destination must carry the host key the Owner confirmed.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ConfigureManagedOffsiteWithBodyWithResponse(ctx context.Context, params *ConfigureManagedOffsiteParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ConfigureManagedOffsiteResponse, error)
+
+	// ConfigureManagedOffsiteWithResponse performs a PUT /api/v1/system/managed/backups/offsite (the `ConfigureManagedOffsite` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Owner only, with system.backups, CSRF, and the current password. Validates the destination, stores the write-only credentials, opens or creates the repository, and stores the configuration. A local destination must use a directory that a local administrator approved with tilecast-admin. An SFTP destination must carry the host key the Owner confirmed.
+	ConfigureManagedOffsiteWithResponse(ctx context.Context, params *ConfigureManagedOffsiteParams, body ConfigureManagedOffsiteJSONRequestBody, reqEditors ...RequestEditorFn) (*ConfigureManagedOffsiteResponse, error)
+
+	// CheckManagedOffsiteWithBodyWithResponse performs a POST /api/v1/system/managed/backups/offsite/check (the `CheckManagedOffsite` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.backups and CSRF. Checks the repository structure, or with full also reads and verifies every data blob.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	CheckManagedOffsiteWithBodyWithResponse(ctx context.Context, params *CheckManagedOffsiteParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CheckManagedOffsiteResponse, error)
+
+	// CheckManagedOffsiteWithResponse performs a POST /api/v1/system/managed/backups/offsite/check (the `CheckManagedOffsite` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Owner only, with system.backups and CSRF. Checks the repository structure, or with full also reads and verifies every data blob.
+	CheckManagedOffsiteWithResponse(ctx context.Context, params *CheckManagedOffsiteParams, body CheckManagedOffsiteJSONRequestBody, reqEditors ...RequestEditorFn) (*CheckManagedOffsiteResponse, error)
+
+	// CopyManagedBackupOffsiteWithBodyWithResponse performs a POST /api/v1/system/managed/backups/offsite/copy (the `CopyManagedBackupOffsite` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.backups and CSRF. Copies a complete archive of the backup catalog and the recovery material to the off-site repository, then applies retention. Names the archive by its catalog ID.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	CopyManagedBackupOffsiteWithBodyWithResponse(ctx context.Context, params *CopyManagedBackupOffsiteParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CopyManagedBackupOffsiteResponse, error)
+
+	// CopyManagedBackupOffsiteWithResponse performs a POST /api/v1/system/managed/backups/offsite/copy (the `CopyManagedBackupOffsite` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Owner only, with system.backups and CSRF. Copies a complete archive of the backup catalog and the recovery material to the off-site repository, then applies retention. Names the archive by its catalog ID.
+	CopyManagedBackupOffsiteWithResponse(ctx context.Context, params *CopyManagedBackupOffsiteParams, body CopyManagedBackupOffsiteJSONRequestBody, reqEditors ...RequestEditorFn) (*CopyManagedBackupOffsiteResponse, error)
+
+	// ScanManagedOffsiteHostKeyWithBodyWithResponse performs a POST /api/v1/system/managed/backups/offsite/host-key (the `ScanManagedOffsiteHostKey` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.backups and CSRF. Reads the host key an SFTP server presents, for the Owner to compare with the server. Loopback, link-local, and multicast addresses are refused.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ScanManagedOffsiteHostKeyWithBodyWithResponse(ctx context.Context, params *ScanManagedOffsiteHostKeyParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ScanManagedOffsiteHostKeyResponse, error)
+
+	// ScanManagedOffsiteHostKeyWithResponse performs a POST /api/v1/system/managed/backups/offsite/host-key (the `ScanManagedOffsiteHostKey` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Owner only, with system.backups and CSRF. Reads the host key an SFTP server presents, for the Owner to compare with the server. Loopback, link-local, and multicast addresses are refused.
+	ScanManagedOffsiteHostKeyWithResponse(ctx context.Context, params *ScanManagedOffsiteHostKeyParams, body ScanManagedOffsiteHostKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*ScanManagedOffsiteHostKeyResponse, error)
+
+	// PruneManagedOffsiteWithBodyWithResponse performs a POST /api/v1/system/managed/backups/offsite/prune (the `PruneManagedOffsite` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.backups and CSRF. Applies retention to the snapshots of this installation only and removes unreferenced data.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	PruneManagedOffsiteWithBodyWithResponse(ctx context.Context, params *PruneManagedOffsiteParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PruneManagedOffsiteResponse, error)
+
+	// PruneManagedOffsiteWithResponse performs a POST /api/v1/system/managed/backups/offsite/prune (the `PruneManagedOffsite` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Owner only, with system.backups and CSRF. Applies retention to the snapshots of this installation only and removes unreferenced data.
+	PruneManagedOffsiteWithResponse(ctx context.Context, params *PruneManagedOffsiteParams, body PruneManagedOffsiteJSONRequestBody, reqEditors ...RequestEditorFn) (*PruneManagedOffsiteResponse, error)
+
+	// ListManagedOffsiteSnapshotsWithResponse performs a GET /api/v1/system/managed/backups/offsite/snapshots (the `ListManagedOffsiteSnapshots` operationId) request.
+	//
+	// Owner only, with system.backups. The archive snapshots of this installation, newest first.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListManagedOffsiteSnapshotsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListManagedOffsiteSnapshotsResponse, error)
+
+	// StageManagedOffsiteSnapshotWithBodyWithResponse performs a POST /api/v1/system/managed/backups/offsite/snapshots/{id}/stage (the `StageManagedOffsiteSnapshot` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.backups and CSRF. Downloads an archive snapshot of this installation into the backup root and verifies it. It appears in the backup list, where the existing restore controls apply it. Nothing is restored by this operation.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	StageManagedOffsiteSnapshotWithBodyWithResponse(ctx context.Context, id string, params *StageManagedOffsiteSnapshotParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*StageManagedOffsiteSnapshotResponse, error)
+
+	// StageManagedOffsiteSnapshotWithResponse performs a POST /api/v1/system/managed/backups/offsite/snapshots/{id}/stage (the `StageManagedOffsiteSnapshot` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Owner only, with system.backups and CSRF. Downloads an archive snapshot of this installation into the backup root and verifies it. It appears in the backup list, where the existing restore controls apply it. Nothing is restored by this operation.
+	StageManagedOffsiteSnapshotWithResponse(ctx context.Context, id string, params *StageManagedOffsiteSnapshotParams, body StageManagedOffsiteSnapshotJSONRequestBody, reqEditors ...RequestEditorFn) (*StageManagedOffsiteSnapshotResponse, error)
+
+	// ListManagedRecoveryPointsWithResponse performs a GET /api/v1/system/managed/backups/recovery-points (the `ListManagedRecoveryPoints` operationId) request.
+	//
+	// Owner only, with system.backups. The update recovery points the Supervisor keeps outside the Server volume.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListManagedRecoveryPointsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListManagedRecoveryPointsResponse, error)
+
+	// ManagedDiagnosticsWithResponse performs a GET /api/v1/system/managed/diagnostics (the `ManagedDiagnostics` operationId) request.
+	//
+	// Requires system.manage and a Studio session on Tilecast Managed. Runs every Supervisor diagnostic check.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ManagedDiagnosticsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ManagedDiagnosticsResponse, error)
+
+	// GetManagedEmailWithResponse performs a GET /api/v1/system/managed/email (the `GetManagedEmail` operationId) request.
+	//
+	// Requires system.manage and a Studio session on Tilecast Managed. The mail relay that the Supervisor provides to the Server. The password is never returned; passwordSet reports whether one is stored.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetManagedEmailWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetManagedEmailResponse, error)
+
+	// UpdateManagedEmailWithBodyWithResponse performs a PUT /api/v1/system/managed/email (the `UpdateManagedEmail` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Changes the mail relay in a Supervisor job that stores the password as a host secret file, writes a new deployment generation, restarts the Server, and waits for readiness. A change after which the Server does not become ready is rolled back. The revision must be the one that was read.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	UpdateManagedEmailWithBodyWithResponse(ctx context.Context, params *UpdateManagedEmailParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateManagedEmailResponse, error)
+
+	// UpdateManagedEmailWithResponse performs a PUT /api/v1/system/managed/email (the `UpdateManagedEmail` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Changes the mail relay in a Supervisor job that stores the password as a host secret file, writes a new deployment generation, restarts the Server, and waits for readiness. A change after which the Server does not become ready is rolled back. The revision must be the one that was read.
+	UpdateManagedEmailWithResponse(ctx context.Context, params *UpdateManagedEmailParams, body UpdateManagedEmailJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateManagedEmailResponse, error)
+
+	// ListManagedJobsWithResponse performs a GET /api/v1/system/managed/jobs (the `ListManagedJobs` operationId) request.
+	//
+	// Requires system.manage and a Studio session on Tilecast Managed. Recent Supervisor maintenance jobs, newest first.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListManagedJobsWithResponse(ctx context.Context, params *ListManagedJobsParams, reqEditors ...RequestEditorFn) (*ListManagedJobsResponse, error)
+
+	// GetManagedJobWithResponse performs a GET /api/v1/system/managed/jobs/{id} (the `GetManagedJob` operationId) request.
+	//
+	// Requires system.manage and a Studio session on Tilecast Managed. One maintenance job with its phase, checkpoints, and progress events.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetManagedJobWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetManagedJobResponse, error)
+
+	// ManagedLogsWithResponse performs a GET /api/v1/system/managed/logs (the `ManagedLogs` operationId) request.
+	//
+	// Owner only, with system.manage and a Studio session. The most recent output of one Tilecast service. The Supervisor bounds the output to 1,000 lines and 512 KiB and removes credentials it recognizes.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ManagedLogsWithResponse(ctx context.Context, params *ManagedLogsParams, reqEditors ...RequestEditorFn) (*ManagedLogsResponse, error)
+
+	// GetManagedNetworkWithResponse performs a GET /api/v1/system/managed/network (the `GetManagedNetwork` operationId) request.
+	//
+	// Requires system.manage and a Studio session on Tilecast Managed. How staff and Players reach the installation: the Studio origin, the Player origins, remote access, discovery, the certificate measured at the Studio origin, and a network change that waits for confirmation. Never returns a tunnel token.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetManagedNetworkWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetManagedNetworkResponse, error)
+
+	// ChangeManagedNetworkWithBodyWithResponse performs a POST /api/v1/system/managed/network/changes (the `ChangeManagedNetwork` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, CSRF, and confirm. Starts a network change in a Supervisor job. The job keeps a recovery record, applies the new configuration, verifies the real routes and the installation identity, and waits for confirmation from the new Studio origin when the address moves. It restores the previous configuration on any failure or when confirmation does not arrive in time. A change that disables the passkeys of the acting Owner without another second factor is refused (owner_recovery_required).
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ChangeManagedNetworkWithBodyWithResponse(ctx context.Context, params *ChangeManagedNetworkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ChangeManagedNetworkResponse, error)
+
+	// ChangeManagedNetworkWithResponse performs a POST /api/v1/system/managed/network/changes (the `ChangeManagedNetwork` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Owner only, with system.manage, a Studio session, CSRF, and confirm. Starts a network change in a Supervisor job. The job keeps a recovery record, applies the new configuration, verifies the real routes and the installation identity, and waits for confirmation from the new Studio origin when the address moves. It restores the previous configuration on any failure or when confirmation does not arrive in time. A change that disables the passkeys of the acting Owner without another second factor is refused (owner_recovery_required).
+	ChangeManagedNetworkWithResponse(ctx context.Context, params *ChangeManagedNetworkParams, body ChangeManagedNetworkJSONRequestBody, reqEditors ...RequestEditorFn) (*ChangeManagedNetworkResponse, error)
+
+	// GetManagedNetworkInterfacesWithResponse performs a GET /api/v1/system/managed/network/interfaces (the `GetManagedNetworkInterfaces` operationId) request.
+	//
+	// Owner only, with system.manage and a Studio session. The host interfaces and addresses, which of them can serve plain HTTP on the local network, and the recommended local address. Container bridges, loopback, and other internal interfaces are marked excluded; VPN interfaces need an explicit choice.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetManagedNetworkInterfacesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetManagedNetworkInterfacesResponse, error)
+
+	// PlanManagedNetworkWithBodyWithResponse performs a POST /api/v1/system/managed/network/plan (the `PlanManagedNetwork` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Validates proposed network settings and runs the host checks (addresses, interfaces, free ports, DNS) without changing anything. Also reports what the new Studio origin does to passkeys.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	PlanManagedNetworkWithBodyWithResponse(ctx context.Context, params *PlanManagedNetworkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PlanManagedNetworkResponse, error)
+
+	// PlanManagedNetworkWithResponse performs a POST /api/v1/system/managed/network/plan (the `PlanManagedNetwork` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Validates proposed network settings and runs the host checks (addresses, interfaces, free ports, DNS) without changing anything. Also reports what the new Studio origin does to passkeys.
+	PlanManagedNetworkWithResponse(ctx context.Context, params *PlanManagedNetworkParams, body PlanManagedNetworkJSONRequestBody, reqEditors ...RequestEditorFn) (*PlanManagedNetworkResponse, error)
+
+	// CancelManagedNetworkWithBodyWithResponse performs a POST /api/v1/system/managed/network/transaction/cancel (the `CancelManagedNetwork` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Restores the previous network configuration of a change that waits for confirmation.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	CancelManagedNetworkWithBodyWithResponse(ctx context.Context, params *CancelManagedNetworkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CancelManagedNetworkResponse, error)
+
+	// CancelManagedNetworkWithResponse performs a POST /api/v1/system/managed/network/transaction/cancel (the `CancelManagedNetwork` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Restores the previous network configuration of a change that waits for confirmation.
+	CancelManagedNetworkWithResponse(ctx context.Context, params *CancelManagedNetworkParams, body CancelManagedNetworkJSONRequestBody, reqEditors ...RequestEditorFn) (*CancelManagedNetworkResponse, error)
+
+	// ConfirmManagedNetworkWithBodyWithResponse performs a POST /api/v1/system/managed/network/transaction/confirm (the `ConfirmManagedNetwork` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Commits a network change that waits for confirmation. The browser Origin of the request must be the new Studio origin; Host and forwarded headers are not used.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ConfirmManagedNetworkWithBodyWithResponse(ctx context.Context, params *ConfirmManagedNetworkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ConfirmManagedNetworkResponse, error)
+
+	// ConfirmManagedNetworkWithResponse performs a POST /api/v1/system/managed/network/transaction/confirm (the `ConfirmManagedNetwork` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Commits a network change that waits for confirmation. The browser Origin of the request must be the new Studio origin; Host and forwarded headers are not used.
+	ConfirmManagedNetworkWithResponse(ctx context.Context, params *ConfirmManagedNetworkParams, body ConfirmManagedNetworkJSONRequestBody, reqEditors ...RequestEditorFn) (*ConfirmManagedNetworkResponse, error)
+
+	// RepairManagedInstallationWithBodyWithResponse performs a POST /api/v1/system/managed/repair (the `RepairManagedInstallation` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Starts a Supervisor reconcile that brings the installation back to its desired configuration. The Supervisor runs one maintenance job at a time and applies its own cooldown.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	RepairManagedInstallationWithBodyWithResponse(ctx context.Context, params *RepairManagedInstallationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RepairManagedInstallationResponse, error)
+
+	// RepairManagedInstallationWithResponse performs a POST /api/v1/system/managed/repair (the `RepairManagedInstallation` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Starts a Supervisor reconcile that brings the installation back to its desired configuration. The Supervisor runs one maintenance job at a time and applies its own cooldown.
+	RepairManagedInstallationWithResponse(ctx context.Context, params *RepairManagedInstallationParams, body RepairManagedInstallationJSONRequestBody, reqEditors ...RequestEditorFn) (*RepairManagedInstallationResponse, error)
+
+	// RestartManagedServicesWithBodyWithResponse performs a POST /api/v1/system/managed/restart (the `RestartManagedServices` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Restarts the Tilecast Server, its database, or both. Stopping Tilecast is not available in Studio; use tilecast-admin on the host.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	RestartManagedServicesWithBodyWithResponse(ctx context.Context, params *RestartManagedServicesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RestartManagedServicesResponse, error)
+
+	// RestartManagedServicesWithResponse performs a POST /api/v1/system/managed/restart (the `RestartManagedServices` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Restarts the Tilecast Server, its database, or both. Stopping Tilecast is not available in Studio; use tilecast-admin on the host.
+	RestartManagedServicesWithResponse(ctx context.Context, params *RestartManagedServicesParams, body RestartManagedServicesJSONRequestBody, reqEditors ...RequestEditorFn) (*RestartManagedServicesResponse, error)
+
+	// UpdateManagedSupervisorWithBodyWithResponse performs a POST /api/v1/system/managed/supervisor-update (the `UpdateManagedSupervisor` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with CSRF and the current password. Installs the Supervisor package of a listed release with dpkg through the update executor unit. The Server and Players keep running.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	UpdateManagedSupervisorWithBodyWithResponse(ctx context.Context, params *UpdateManagedSupervisorParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateManagedSupervisorResponse, error)
+
+	// UpdateManagedSupervisorWithResponse performs a POST /api/v1/system/managed/supervisor-update (the `UpdateManagedSupervisor` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Owner only, with CSRF and the current password. Installs the Supervisor package of a listed release with dpkg through the update executor unit. The Server and Players keep running.
+	UpdateManagedSupervisorWithResponse(ctx context.Context, params *UpdateManagedSupervisorParams, body UpdateManagedSupervisorJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateManagedSupervisorResponse, error)
+
+	// GetManagedUpdatesWithResponse performs a GET /api/v1/system/managed/updates (the `GetManagedUpdates` operationId) request.
+	//
+	// Requires system.manage and a Studio session on Tilecast Managed. The installed release, the release policy, the last release check, an update that has not finished, recent update results, and the Supervisor package state. Player updates are a different feature.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetManagedUpdatesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetManagedUpdatesResponse, error)
+
+	// CheckManagedUpdatesWithBodyWithResponse performs a POST /api/v1/system/managed/updates/check (the `CheckManagedUpdates` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with CSRF. Refreshes the signed release metadata (The Update Framework) and assesses the release the policy selects. It installs nothing. A failed check is a 200 response whose error names a stable code, for example metadata_expired.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	CheckManagedUpdatesWithBodyWithResponse(ctx context.Context, params *CheckManagedUpdatesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CheckManagedUpdatesResponse, error)
+
+	// CheckManagedUpdatesWithResponse performs a POST /api/v1/system/managed/updates/check (the `CheckManagedUpdates` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Owner only, with CSRF. Refreshes the signed release metadata (The Update Framework) and assesses the release the policy selects. It installs nothing. A failed check is a 200 response whose error names a stable code, for example metadata_expired.
+	CheckManagedUpdatesWithResponse(ctx context.Context, params *CheckManagedUpdatesParams, body CheckManagedUpdatesJSONRequestBody, reqEditors ...RequestEditorFn) (*CheckManagedUpdatesResponse, error)
+
+	// InstallManagedUpdateWithBodyWithResponse performs a POST /api/v1/system/managed/updates/install (the `InstallManagedUpdate` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with CSRF and the current password. Starts a Server update to the release the policy selects. The Supervisor resolves every image from the signed metadata again, stops the Server, creates and verifies a recovery point, installs the release with a maintenance fence, checks it, and commits; on failure it restores the recovery point and the previous version. Follow the job by its ID.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	InstallManagedUpdateWithBodyWithResponse(ctx context.Context, params *InstallManagedUpdateParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*InstallManagedUpdateResponse, error)
+
+	// InstallManagedUpdateWithResponse performs a POST /api/v1/system/managed/updates/install (the `InstallManagedUpdate` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Owner only, with CSRF and the current password. Starts a Server update to the release the policy selects. The Supervisor resolves every image from the signed metadata again, stops the Server, creates and verifies a recovery point, installs the release with a maintenance fence, checks it, and commits; on failure it restores the recovery point and the previous version. Follow the job by its ID.
+	InstallManagedUpdateWithResponse(ctx context.Context, params *InstallManagedUpdateParams, body InstallManagedUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*InstallManagedUpdateResponse, error)
+
+	// PlanManagedUpdateWithBodyWithResponse performs a POST /api/v1/system/managed/updates/plan (the `PlanManagedUpdate` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with CSRF. Verifies the selected release, its Server image attestation, and the host, and says what an update would do. Changes nothing. version, when present, must be the release the policy selects now (update_changed otherwise).
+	//
+	// Returns a wrapper object for the known response body format(s).
+	PlanManagedUpdateWithBodyWithResponse(ctx context.Context, params *PlanManagedUpdateParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PlanManagedUpdateResponse, error)
+
+	// PlanManagedUpdateWithResponse performs a POST /api/v1/system/managed/updates/plan (the `PlanManagedUpdate` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Owner only, with CSRF. Verifies the selected release, its Server image attestation, and the host, and says what an update would do. Changes nothing. version, when present, must be the release the policy selects now (update_changed otherwise).
+	PlanManagedUpdateWithResponse(ctx context.Context, params *PlanManagedUpdateParams, body PlanManagedUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*PlanManagedUpdateResponse, error)
+
+	// SetManagedUpdatePolicyWithBodyWithResponse performs a PUT /api/v1/system/managed/updates/policy (the `SetManagedUpdatePolicy` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with CSRF. Chooses the release channel, an optional pin, and automatic checks. Installs nothing. A pin older than the installed release is refused.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	SetManagedUpdatePolicyWithBodyWithResponse(ctx context.Context, params *SetManagedUpdatePolicyParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetManagedUpdatePolicyResponse, error)
+
+	// SetManagedUpdatePolicyWithResponse performs a PUT /api/v1/system/managed/updates/policy (the `SetManagedUpdatePolicy` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Owner only, with CSRF. Chooses the release channel, an optional pin, and automatic checks. Installs nothing. A pin older than the installed release is refused.
+	SetManagedUpdatePolicyWithResponse(ctx context.Context, params *SetManagedUpdatePolicyParams, body SetManagedUpdatePolicyJSONRequestBody, reqEditors ...RequestEditorFn) (*SetManagedUpdatePolicyResponse, error)
+
+	// RecoverManagedUpdateWithBodyWithResponse performs a POST /api/v1/system/managed/updates/recover (the `RecoverManagedUpdate` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with CSRF and the current password. Resumes the recorded update transaction from the phase it reached. It takes no target and can only return to the deployment recorded before the update.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	RecoverManagedUpdateWithBodyWithResponse(ctx context.Context, params *RecoverManagedUpdateParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RecoverManagedUpdateResponse, error)
+
+	// RecoverManagedUpdateWithResponse performs a POST /api/v1/system/managed/updates/recover (the `RecoverManagedUpdate` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Owner only, with CSRF and the current password. Resumes the recorded update transaction from the phase it reached. It takes no target and can only return to the deployment recorded before the update.
+	RecoverManagedUpdateWithResponse(ctx context.Context, params *RecoverManagedUpdateParams, body RecoverManagedUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*RecoverManagedUpdateResponse, error)
 
 	// GetMediaDiagnosticsWithResponse performs a GET /api/v1/system/media-diagnostics (the `GetMediaDiagnostics` operationId) request.
 	//
@@ -54838,6 +61336,13 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	ConfirmPluginSecretExportWithResponse(ctx context.Context, params *ConfirmPluginSecretExportParams, reqEditors ...RequestEditorFn) (*ConfirmPluginSecretExportResponse, error)
 
+	// SystemResourcesWithResponse performs a GET /api/v1/system/resources (the `SystemResources` operationId) request.
+	//
+	// Requires system.manage and a Studio session. Resource use measured by the Server process itself, the database pool, queued work, and, on Tilecast Managed, the container runtime's measurement of each Tilecast container and the host capacity.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	SystemResourcesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SystemResourcesResponse, error)
+
 	// ExportSettingsWithResponse Export non-secret settings
 	//
 	// Requires an authenticated dashboard user.
@@ -54896,6 +61401,13 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	SystemStatusWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SystemStatusResponse, error)
+
+	// SystemStorageWithResponse performs a GET /api/v1/system/storage (the `SystemStorage` operationId) request.
+	//
+	// Requires system.manage and a Studio session. Free and total space of the file systems that hold Tilecast data, the host container storage on Tilecast Managed, and measured use of the media, backup, update, and package directories and the database. Directory totals are measured by walking each directory at most once every five minutes; a walk that reaches its time or file limit reports incomplete.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	SystemStorageWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SystemStorageResponse, error)
 
 	// ListTakeoversWithResponse List Takeovers
 	//
@@ -55231,21 +61743,21 @@ type ClientWithResponsesInterface interface {
 	// Public. Rate-limited AirPlay provisioning script with this server's URL embedded.
 	//
 	// Returns a wrapper object for the known response body format(s).
-	InstallAirPlayScriptWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*InstallAirPlayScriptResponse, error)
+	InstallAirPlayScriptWithResponse(ctx context.Context, params *InstallAirPlayScriptParams, reqEditors ...RequestEditorFn) (*InstallAirPlayScriptResponse, error)
 
 	// InstallEdgeScriptWithResponse performs a GET /install-edge.sh (the `InstallEdgeScript` operationId) request.
 	//
 	// Public. Download the Tilecast Edge bootstrap with this installation's Server URL.
 	//
 	// Returns a wrapper object for the known response body format(s).
-	InstallEdgeScriptWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*InstallEdgeScriptResponse, error)
+	InstallEdgeScriptWithResponse(ctx context.Context, params *InstallEdgeScriptParams, reqEditors ...RequestEditorFn) (*InstallEdgeScriptResponse, error)
 
 	// InstallLinuxPlayerScriptWithResponse performs a GET /install.sh (the `InstallLinuxPlayerScript` operationId) request.
 	//
 	// Public. Rate-limited Linux Player provisioning script with this server's URL embedded.
 	//
 	// Returns a wrapper object for the known response body format(s).
-	InstallLinuxPlayerScriptWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*InstallLinuxPlayerScriptResponse, error)
+	InstallLinuxPlayerScriptWithResponse(ctx context.Context, params *InstallLinuxPlayerScriptParams, reqEditors ...RequestEditorFn) (*InstallLinuxPlayerScriptResponse, error)
 
 	// InstallLinuxPlayerServiceWithResponse performs a GET /install/tilecast-player.service (the `InstallLinuxPlayerService` operationId) request.
 	//
@@ -57413,6 +63925,40 @@ func (r InitialSetupResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r InitialSetupResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type VerifySetupCodeResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r VerifySetupCodeResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r VerifySetupCodeResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r VerifySetupCodeResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r VerifySetupCodeResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -61426,6 +67972,105 @@ func (r HeadInstallableLinuxPlayerArtifactResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r HeadInstallableLinuxPlayerArtifactResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PlayerSetupArtifactResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r PlayerSetupArtifactResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PlayerSetupArtifactResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PlayerSetupArtifactResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PlayerSetupArtifactResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PlayerSetupOptionsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Releases []struct {
+				Architecture string                                                        `json:"architecture"`
+				Id           openapi_types.UUID                                            `json:"id"`
+				PlayerFamily PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily `json:"playerFamily"`
+				Sha256       string                                                        `json:"sha256"`
+				SizeBytes    int                                                           `json:"sizeBytes"`
+				VersionName  string                                                        `json:"versionName"`
+			} `json:"releases"`
+			ServerUrl string `json:"serverUrl"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PlayerSetupOptionsResponse) GetJSON200() *struct {
+	Data struct {
+		Releases []struct {
+			Architecture string                                                        `json:"architecture"`
+			Id           openapi_types.UUID                                            `json:"id"`
+			PlayerFamily PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily `json:"playerFamily"`
+			Sha256       string                                                        `json:"sha256"`
+			SizeBytes    int                                                           `json:"sizeBytes"`
+			VersionName  string                                                        `json:"versionName"`
+		} `json:"releases"`
+		ServerUrl string `json:"serverUrl"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r PlayerSetupOptionsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PlayerSetupOptionsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PlayerSetupOptionsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PlayerSetupOptionsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -71813,6 +78458,400 @@ func (r ResetSettingsResponse) ContentType() string {
 	return ""
 }
 
+type ListRecoveryArchivesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data []RecoveryArchive `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListRecoveryArchivesResponse) GetJSON200() *struct {
+	Data []RecoveryArchive `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ListRecoveryArchivesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListRecoveryArchivesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListRecoveryArchivesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListRecoveryArchivesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListRecoverableInstallationsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data []RecoverableInstallation `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListRecoverableInstallationsResponse) GetJSON200() *struct {
+	Data []RecoverableInstallation `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ListRecoverableInstallationsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListRecoverableInstallationsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListRecoverableInstallationsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListRecoverableInstallationsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetRecoveryJobResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data ManagedJob `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetRecoveryJobResponse) GetJSON200() *struct {
+	Data ManagedJob `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetRecoveryJobResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetRecoveryJobResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetRecoveryJobResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetRecoveryJobResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetRecoveryOffsiteResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data ManagedOffsite `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetRecoveryOffsiteResponse) GetJSON200() *struct {
+	Data ManagedOffsite `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetRecoveryOffsiteResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetRecoveryOffsiteResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetRecoveryOffsiteResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetRecoveryOffsiteResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ConnectRecoveryRepositoryResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *struct {
+		Data ManagedJob `json:"data"`
+	}
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r ConnectRecoveryRepositoryResponse) GetJSON202() *struct {
+	Data ManagedJob `json:"data"`
+} {
+	return r.JSON202
+}
+
+// GetBody returns the raw response body bytes
+func (r ConnectRecoveryRepositoryResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ConnectRecoveryRepositoryResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ConnectRecoveryRepositoryResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ConnectRecoveryRepositoryResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ScanRecoveryHostKeyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data ManagedHostKey `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ScanRecoveryHostKeyResponse) GetJSON200() *struct {
+	Data ManagedHostKey `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ScanRecoveryHostKeyResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ScanRecoveryHostKeyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ScanRecoveryHostKeyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ScanRecoveryHostKeyResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RestoreInstallationResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *struct {
+		Data ManagedJob `json:"data"`
+	}
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r RestoreInstallationResponse) GetJSON202() *struct {
+	Data ManagedJob `json:"data"`
+} {
+	return r.JSON202
+}
+
+// GetBody returns the raw response body bytes
+func (r RestoreInstallationResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RestoreInstallationResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RestoreInstallationResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RestoreInstallationResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type EndRecoverySessionResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r EndRecoverySessionResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r EndRecoverySessionResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r EndRecoverySessionResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r EndRecoverySessionResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type OpenRecoverySessionResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *struct {
+		Data RecoverySession `json:"data"`
+	}
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r OpenRecoverySessionResponse) GetJSON201() *struct {
+	Data RecoverySession `json:"data"`
+} {
+	return r.JSON201
+}
+
+// GetBody returns the raw response body bytes
+func (r OpenRecoverySessionResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r OpenRecoverySessionResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r OpenRecoverySessionResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r OpenRecoverySessionResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListBackupsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -72211,6 +79250,51 @@ func (r VerifyBackupResponse) ContentType() string {
 	return ""
 }
 
+type SystemConfigurationResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data ConfigurationReport `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SystemConfigurationResponse) GetJSON200() *struct {
+	Data ConfigurationReport `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r SystemConfigurationResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SystemConfigurationResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SystemConfigurationResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SystemConfigurationResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetSystemHealthResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -72301,6 +79385,51 @@ func (r InstallationIdentityResponse) ContentType() string {
 	return ""
 }
 
+type SystemInstallationResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data InstallationStatus `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SystemInstallationResponse) GetJSON200() *struct {
+	Data InstallationStatus `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r SystemInstallationResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SystemInstallationResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SystemInstallationResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SystemInstallationResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type RunSystemMaintenanceResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -72340,6 +79469,1374 @@ func (r RunSystemMaintenanceResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r RunSystemMaintenanceResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetManagedOffsiteResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data ManagedOffsite `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetManagedOffsiteResponse) GetJSON200() *struct {
+	Data ManagedOffsite `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetManagedOffsiteResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetManagedOffsiteResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetManagedOffsiteResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetManagedOffsiteResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ConfigureManagedOffsiteResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *struct {
+		Data ManagedJob `json:"data"`
+	}
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r ConfigureManagedOffsiteResponse) GetJSON202() *struct {
+	Data ManagedJob `json:"data"`
+} {
+	return r.JSON202
+}
+
+// GetBody returns the raw response body bytes
+func (r ConfigureManagedOffsiteResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ConfigureManagedOffsiteResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ConfigureManagedOffsiteResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ConfigureManagedOffsiteResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CheckManagedOffsiteResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *struct {
+		Data ManagedJob `json:"data"`
+	}
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r CheckManagedOffsiteResponse) GetJSON202() *struct {
+	Data ManagedJob `json:"data"`
+} {
+	return r.JSON202
+}
+
+// GetBody returns the raw response body bytes
+func (r CheckManagedOffsiteResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CheckManagedOffsiteResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CheckManagedOffsiteResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CheckManagedOffsiteResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CopyManagedBackupOffsiteResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *struct {
+		Data ManagedJob `json:"data"`
+	}
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r CopyManagedBackupOffsiteResponse) GetJSON202() *struct {
+	Data ManagedJob `json:"data"`
+} {
+	return r.JSON202
+}
+
+// GetBody returns the raw response body bytes
+func (r CopyManagedBackupOffsiteResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CopyManagedBackupOffsiteResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CopyManagedBackupOffsiteResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CopyManagedBackupOffsiteResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ScanManagedOffsiteHostKeyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data ManagedHostKey `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ScanManagedOffsiteHostKeyResponse) GetJSON200() *struct {
+	Data ManagedHostKey `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ScanManagedOffsiteHostKeyResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ScanManagedOffsiteHostKeyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ScanManagedOffsiteHostKeyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ScanManagedOffsiteHostKeyResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PruneManagedOffsiteResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *struct {
+		Data ManagedJob `json:"data"`
+	}
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r PruneManagedOffsiteResponse) GetJSON202() *struct {
+	Data ManagedJob `json:"data"`
+} {
+	return r.JSON202
+}
+
+// GetBody returns the raw response body bytes
+func (r PruneManagedOffsiteResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PruneManagedOffsiteResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PruneManagedOffsiteResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PruneManagedOffsiteResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListManagedOffsiteSnapshotsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data []ManagedOffsiteSnapshot `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListManagedOffsiteSnapshotsResponse) GetJSON200() *struct {
+	Data []ManagedOffsiteSnapshot `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ListManagedOffsiteSnapshotsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListManagedOffsiteSnapshotsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListManagedOffsiteSnapshotsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListManagedOffsiteSnapshotsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type StageManagedOffsiteSnapshotResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *struct {
+		Data ManagedJob `json:"data"`
+	}
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r StageManagedOffsiteSnapshotResponse) GetJSON202() *struct {
+	Data ManagedJob `json:"data"`
+} {
+	return r.JSON202
+}
+
+// GetBody returns the raw response body bytes
+func (r StageManagedOffsiteSnapshotResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r StageManagedOffsiteSnapshotResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r StageManagedOffsiteSnapshotResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r StageManagedOffsiteSnapshotResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListManagedRecoveryPointsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data []ManagedUpdateResult `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListManagedRecoveryPointsResponse) GetJSON200() *struct {
+	Data []ManagedUpdateResult `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ListManagedRecoveryPointsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListManagedRecoveryPointsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListManagedRecoveryPointsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListManagedRecoveryPointsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ManagedDiagnosticsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data ManagedDiagnostics `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ManagedDiagnosticsResponse) GetJSON200() *struct {
+	Data ManagedDiagnostics `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ManagedDiagnosticsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ManagedDiagnosticsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ManagedDiagnosticsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ManagedDiagnosticsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetManagedEmailResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data ManagedEmailView `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetManagedEmailResponse) GetJSON200() *struct {
+	Data ManagedEmailView `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetManagedEmailResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetManagedEmailResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetManagedEmailResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetManagedEmailResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UpdateManagedEmailResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *struct {
+		Data ManagedJob `json:"data"`
+	}
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r UpdateManagedEmailResponse) GetJSON202() *struct {
+	Data ManagedJob `json:"data"`
+} {
+	return r.JSON202
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdateManagedEmailResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateManagedEmailResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateManagedEmailResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdateManagedEmailResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListManagedJobsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Items []ManagedJob `json:"items"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListManagedJobsResponse) GetJSON200() *struct {
+	Data struct {
+		Items []ManagedJob `json:"items"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ListManagedJobsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListManagedJobsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListManagedJobsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListManagedJobsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetManagedJobResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data ManagedJob `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetManagedJobResponse) GetJSON200() *struct {
+	Data ManagedJob `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetManagedJobResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetManagedJobResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetManagedJobResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetManagedJobResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ManagedLogsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data ManagedLogs `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ManagedLogsResponse) GetJSON200() *struct {
+	Data ManagedLogs `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ManagedLogsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ManagedLogsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ManagedLogsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ManagedLogsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetManagedNetworkResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data ManagedNetworkView `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetManagedNetworkResponse) GetJSON200() *struct {
+	Data ManagedNetworkView `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetManagedNetworkResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetManagedNetworkResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetManagedNetworkResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetManagedNetworkResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ChangeManagedNetworkResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *struct {
+		Data ManagedJob `json:"data"`
+	}
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r ChangeManagedNetworkResponse) GetJSON202() *struct {
+	Data ManagedJob `json:"data"`
+} {
+	return r.JSON202
+}
+
+// GetBody returns the raw response body bytes
+func (r ChangeManagedNetworkResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ChangeManagedNetworkResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ChangeManagedNetworkResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ChangeManagedNetworkResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetManagedNetworkInterfacesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data ManagedInterfaceReport `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetManagedNetworkInterfacesResponse) GetJSON200() *struct {
+	Data ManagedInterfaceReport `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetManagedNetworkInterfacesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetManagedNetworkInterfacesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetManagedNetworkInterfacesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetManagedNetworkInterfacesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PlanManagedNetworkResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Passkeys ManagedPasskeyImpact `json:"passkeys"`
+			Plan     ManagedNetworkPlan   `json:"plan"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PlanManagedNetworkResponse) GetJSON200() *struct {
+	Data struct {
+		Passkeys ManagedPasskeyImpact `json:"passkeys"`
+		Plan     ManagedNetworkPlan   `json:"plan"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r PlanManagedNetworkResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PlanManagedNetworkResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PlanManagedNetworkResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PlanManagedNetworkResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CancelManagedNetworkResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Id string `json:"id"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CancelManagedNetworkResponse) GetJSON200() *struct {
+	Data struct {
+		Id string `json:"id"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r CancelManagedNetworkResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CancelManagedNetworkResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CancelManagedNetworkResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CancelManagedNetworkResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ConfirmManagedNetworkResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Id string `json:"id"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ConfirmManagedNetworkResponse) GetJSON200() *struct {
+	Data struct {
+		Id string `json:"id"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ConfirmManagedNetworkResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ConfirmManagedNetworkResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ConfirmManagedNetworkResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ConfirmManagedNetworkResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RepairManagedInstallationResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *struct {
+		Data ManagedJob `json:"data"`
+	}
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r RepairManagedInstallationResponse) GetJSON202() *struct {
+	Data ManagedJob `json:"data"`
+} {
+	return r.JSON202
+}
+
+// GetBody returns the raw response body bytes
+func (r RepairManagedInstallationResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RepairManagedInstallationResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RepairManagedInstallationResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RepairManagedInstallationResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RestartManagedServicesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *struct {
+		Data ManagedJob `json:"data"`
+	}
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r RestartManagedServicesResponse) GetJSON202() *struct {
+	Data ManagedJob `json:"data"`
+} {
+	return r.JSON202
+}
+
+// GetBody returns the raw response body bytes
+func (r RestartManagedServicesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RestartManagedServicesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RestartManagedServicesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RestartManagedServicesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UpdateManagedSupervisorResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *struct {
+		Data ManagedJob `json:"data"`
+	}
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r UpdateManagedSupervisorResponse) GetJSON202() *struct {
+	Data ManagedJob `json:"data"`
+} {
+	return r.JSON202
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdateManagedSupervisorResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateManagedSupervisorResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateManagedSupervisorResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdateManagedSupervisorResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetManagedUpdatesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data ManagedUpdates `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetManagedUpdatesResponse) GetJSON200() *struct {
+	Data ManagedUpdates `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetManagedUpdatesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetManagedUpdatesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetManagedUpdatesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetManagedUpdatesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CheckManagedUpdatesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data ManagedUpdateCheck `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CheckManagedUpdatesResponse) GetJSON200() *struct {
+	Data ManagedUpdateCheck `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r CheckManagedUpdatesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CheckManagedUpdatesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CheckManagedUpdatesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CheckManagedUpdatesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type InstallManagedUpdateResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *struct {
+		Data ManagedJob `json:"data"`
+	}
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r InstallManagedUpdateResponse) GetJSON202() *struct {
+	Data ManagedJob `json:"data"`
+} {
+	return r.JSON202
+}
+
+// GetBody returns the raw response body bytes
+func (r InstallManagedUpdateResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r InstallManagedUpdateResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r InstallManagedUpdateResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r InstallManagedUpdateResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PlanManagedUpdateResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data ManagedUpdatePlan `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PlanManagedUpdateResponse) GetJSON200() *struct {
+	Data ManagedUpdatePlan `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r PlanManagedUpdateResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PlanManagedUpdateResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PlanManagedUpdateResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PlanManagedUpdateResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SetManagedUpdatePolicyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data ManagedUpdatePolicy `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SetManagedUpdatePolicyResponse) GetJSON200() *struct {
+	Data ManagedUpdatePolicy `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r SetManagedUpdatePolicyResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SetManagedUpdatePolicyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetManagedUpdatePolicyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SetManagedUpdatePolicyResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RecoverManagedUpdateResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *struct {
+		Data ManagedJob `json:"data"`
+	}
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r RecoverManagedUpdateResponse) GetJSON202() *struct {
+	Data ManagedJob `json:"data"`
+} {
+	return r.JSON202
+}
+
+// GetBody returns the raw response body bytes
+func (r RecoverManagedUpdateResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RecoverManagedUpdateResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RecoverManagedUpdateResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RecoverManagedUpdateResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -72755,6 +81252,51 @@ func (r ConfirmPluginSecretExportResponse) ContentType() string {
 	return ""
 }
 
+type SystemResourcesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data ResourceReport `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SystemResourcesResponse) GetJSON200() *struct {
+	Data ResourceReport `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r SystemResourcesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SystemResourcesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SystemResourcesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SystemResourcesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ExportSettingsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -72976,6 +81518,51 @@ func (r SystemStatusResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r SystemStatusResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SystemStorageResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data StorageReport `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SystemStorageResponse) GetJSON200() *struct {
+	Data StorageReport `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r SystemStorageResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SystemStorageResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SystemStorageResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SystemStorageResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -75374,6 +83961,32 @@ func (c *ClientWithResponses) InitialSetupWithResponse(ctx context.Context, body
 	return ParseInitialSetupResponse(rsp)
 }
 
+// VerifySetupCodeWithBodyWithResponse performs a POST /api/v1/auth/setup/code (the `VerifySetupCode` operationId) request,
+// with any type of body and a specified content type.
+//
+// Public and rate-limited. Checks the one-time setup code of a Tilecast Managed installation before Studio asks for the Owner account. The check counts toward the same lockout as setup and does not consume the code.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) VerifySetupCodeWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*VerifySetupCodeResponse, error) {
+	rsp, err := c.VerifySetupCodeWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseVerifySetupCodeResponse(rsp)
+}
+
+// VerifySetupCodeWithResponse performs a POST /api/v1/auth/setup/code (the `VerifySetupCode` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Public and rate-limited. Checks the one-time setup code of a Tilecast Managed installation before Studio asks for the Owner account. The check counts toward the same lockout as setup and does not consume the code.
+func (c *ClientWithResponses) VerifySetupCodeWithResponse(ctx context.Context, body VerifySetupCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*VerifySetupCodeResponse, error) {
+	rsp, err := c.VerifySetupCode(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseVerifySetupCodeResponse(rsp)
+}
+
 // AuthStatusWithResponse performs a GET /api/v1/auth/status (the `AuthStatus` operationId) request.
 //
 // Public. Reports whether one-time setup is still required and, when a valid dashboard session cookie is present, the current user, their role, the CSRF token for unsafe browser requests, the auth method, and whether MFA enrollment is still pending. This is the current-user read for Studio and for future API clients.
@@ -76998,6 +85611,32 @@ func (c *ClientWithResponses) HeadInstallableLinuxPlayerArtifactWithResponse(ctx
 		return nil, err
 	}
 	return ParseHeadInstallableLinuxPlayerArtifactResponse(rsp)
+}
+
+// PlayerSetupArtifactWithResponse performs a GET /api/v1/install/native/{id} (the `PlayerSetupArtifact` operationId) request.
+//
+// Download the selected stable, verified cached Android APK or Windows MSIX. Requires screen.pair.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) PlayerSetupArtifactWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*PlayerSetupArtifactResponse, error) {
+	rsp, err := c.PlayerSetupArtifact(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePlayerSetupArtifactResponse(rsp)
+}
+
+// PlayerSetupOptionsWithResponse performs a GET /api/v1/install/options (the `PlayerSetupOptions` operationId) request.
+//
+// Read the canonical Server URL and stable, verified cached Android and Windows Player releases. Requires screen.pair. Edge uses its signed provisioning endpoints.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) PlayerSetupOptionsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PlayerSetupOptionsResponse, error) {
+	rsp, err := c.PlayerSetupOptions(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePlayerSetupOptionsResponse(rsp)
 }
 
 // DownloadPresentationNetworkHelperWithResponse performs a GET /api/v1/install/presentation-network/helper (the `DownloadPresentationNetworkHelper` operationId) request.
@@ -81415,6 +90054,175 @@ func (c *ClientWithResponses) ResetSettingsWithResponse(ctx context.Context, par
 	return ParseResetSettingsResponse(rsp)
 }
 
+// ListRecoveryArchivesWithResponse performs a GET /api/v1/setup/recovery/archives (the `ListRecoveryArchives` operationId) request.
+//
+// The archives in the Server backup root of this host, for example one that tilecast-admin recovery import placed there. Studio never uploads an archive.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListRecoveryArchivesWithResponse(ctx context.Context, params *ListRecoveryArchivesParams, reqEditors ...RequestEditorFn) (*ListRecoveryArchivesResponse, error) {
+	rsp, err := c.ListRecoveryArchives(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListRecoveryArchivesResponse(rsp)
+}
+
+// ListRecoverableInstallationsWithResponse performs a GET /api/v1/setup/recovery/installations (the `ListRecoverableInstallations` operationId) request.
+//
+// The installations that the connected repository can restore, from their recovery documents. Never returns a key or credential.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListRecoverableInstallationsWithResponse(ctx context.Context, params *ListRecoverableInstallationsParams, reqEditors ...RequestEditorFn) (*ListRecoverableInstallationsResponse, error) {
+	rsp, err := c.ListRecoverableInstallations(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListRecoverableInstallationsResponse(rsp)
+}
+
+// GetRecoveryJobWithResponse performs a GET /api/v1/setup/recovery/jobs/{id} (the `GetRecoveryJob` operationId) request.
+//
+// A restore or repository connection job of this recovery.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetRecoveryJobWithResponse(ctx context.Context, id openapi_types.UUID, params *GetRecoveryJobParams, reqEditors ...RequestEditorFn) (*GetRecoveryJobResponse, error) {
+	rsp, err := c.GetRecoveryJob(ctx, id, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetRecoveryJobResponse(rsp)
+}
+
+// GetRecoveryOffsiteWithResponse performs a GET /api/v1/setup/recovery/offsite (the `GetRecoveryOffsite` operationId) request.
+//
+// The connected off-site repository, if any. Never returns a credential.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetRecoveryOffsiteWithResponse(ctx context.Context, params *GetRecoveryOffsiteParams, reqEditors ...RequestEditorFn) (*GetRecoveryOffsiteResponse, error) {
+	rsp, err := c.GetRecoveryOffsite(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetRecoveryOffsiteResponse(rsp)
+}
+
+// ConnectRecoveryRepositoryWithBodyWithResponse performs a PUT /api/v1/setup/recovery/offsite (the `ConnectRecoveryRepository` operationId) request,
+// with any type of body and a specified content type.
+//
+// Rate-limited. Connects an existing Restic repository with its password. A recovery never creates or prunes a repository. A local destination must use a directory that a local administrator approved with tilecast-admin; an SFTP destination must carry the host key that the administrator confirmed.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ConnectRecoveryRepositoryWithBodyWithResponse(ctx context.Context, params *ConnectRecoveryRepositoryParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ConnectRecoveryRepositoryResponse, error) {
+	rsp, err := c.ConnectRecoveryRepositoryWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseConnectRecoveryRepositoryResponse(rsp)
+}
+
+// ConnectRecoveryRepositoryWithResponse performs a PUT /api/v1/setup/recovery/offsite (the `ConnectRecoveryRepository` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Rate-limited. Connects an existing Restic repository with its password. A recovery never creates or prunes a repository. A local destination must use a directory that a local administrator approved with tilecast-admin; an SFTP destination must carry the host key that the administrator confirmed.
+func (c *ClientWithResponses) ConnectRecoveryRepositoryWithResponse(ctx context.Context, params *ConnectRecoveryRepositoryParams, body ConnectRecoveryRepositoryJSONRequestBody, reqEditors ...RequestEditorFn) (*ConnectRecoveryRepositoryResponse, error) {
+	rsp, err := c.ConnectRecoveryRepository(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseConnectRecoveryRepositoryResponse(rsp)
+}
+
+// ScanRecoveryHostKeyWithBodyWithResponse performs a POST /api/v1/setup/recovery/offsite/host-key (the `ScanRecoveryHostKey` operationId) request,
+// with any type of body and a specified content type.
+//
+// Rate-limited. Reads the host key that an SFTP server presents, for the administrator to compare.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ScanRecoveryHostKeyWithBodyWithResponse(ctx context.Context, params *ScanRecoveryHostKeyParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ScanRecoveryHostKeyResponse, error) {
+	rsp, err := c.ScanRecoveryHostKeyWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseScanRecoveryHostKeyResponse(rsp)
+}
+
+// ScanRecoveryHostKeyWithResponse performs a POST /api/v1/setup/recovery/offsite/host-key (the `ScanRecoveryHostKey` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Rate-limited. Reads the host key that an SFTP server presents, for the administrator to compare.
+func (c *ClientWithResponses) ScanRecoveryHostKeyWithResponse(ctx context.Context, params *ScanRecoveryHostKeyParams, body ScanRecoveryHostKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*ScanRecoveryHostKeyResponse, error) {
+	rsp, err := c.ScanRecoveryHostKey(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseScanRecoveryHostKeyResponse(rsp)
+}
+
+// RestoreInstallationWithBodyWithResponse performs a POST /api/v1/setup/recovery/restore (the `RestoreInstallation` operationId) request,
+// with any type of body and a specified content type.
+//
+// Rate-limited. Replaces this fresh installation with a restored one: its identity, accounts, Players, content, and history. Name a local archive by its catalog ID, or an installation of the connected repository. The Server restarts during the restore. When the restore commits, the recovery session ends and Studio signs in with a restored account. Until then, a failure leaves the fresh installation as it was.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) RestoreInstallationWithBodyWithResponse(ctx context.Context, params *RestoreInstallationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RestoreInstallationResponse, error) {
+	rsp, err := c.RestoreInstallationWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRestoreInstallationResponse(rsp)
+}
+
+// RestoreInstallationWithResponse performs a POST /api/v1/setup/recovery/restore (the `RestoreInstallation` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Rate-limited. Replaces this fresh installation with a restored one: its identity, accounts, Players, content, and history. Name a local archive by its catalog ID, or an installation of the connected repository. The Server restarts during the restore. When the restore commits, the recovery session ends and Studio signs in with a restored account. Until then, a failure leaves the fresh installation as it was.
+func (c *ClientWithResponses) RestoreInstallationWithResponse(ctx context.Context, params *RestoreInstallationParams, body RestoreInstallationJSONRequestBody, reqEditors ...RequestEditorFn) (*RestoreInstallationResponse, error) {
+	rsp, err := c.RestoreInstallation(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRestoreInstallationResponse(rsp)
+}
+
+// EndRecoverySessionWithResponse performs a DELETE /api/v1/setup/recovery/session (the `EndRecoverySession` operationId) request.
+//
+// Ends the recovery session, for example when the administrator chooses normal setup instead.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) EndRecoverySessionWithResponse(ctx context.Context, params *EndRecoverySessionParams, reqEditors ...RequestEditorFn) (*EndRecoverySessionResponse, error) {
+	rsp, err := c.EndRecoverySession(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseEndRecoverySessionResponse(rsp)
+}
+
+// OpenRecoverySessionWithBodyWithResponse performs a POST /api/v1/setup/recovery/session (the `OpenRecoverySession` operationId) request,
+// with any type of body and a specified content type.
+//
+// Public and rate-limited. On a fresh Tilecast Managed installation, checks the one-time setup code without consuming it and opens a first-run recovery session, which lets Studio restore an existing installation instead of creating the first Owner. The Supervisor issues the session token and stores only its hash; it expires after two hours, ends when the restore commits, and works only while the installation is fresh. Send it in the X-Tilecast-Recovery header of the other recovery requests and keep it in memory only.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) OpenRecoverySessionWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*OpenRecoverySessionResponse, error) {
+	rsp, err := c.OpenRecoverySessionWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseOpenRecoverySessionResponse(rsp)
+}
+
+// OpenRecoverySessionWithResponse performs a POST /api/v1/setup/recovery/session (the `OpenRecoverySession` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Public and rate-limited. On a fresh Tilecast Managed installation, checks the one-time setup code without consuming it and opens a first-run recovery session, which lets Studio restore an existing installation instead of creating the first Owner. The Supervisor issues the session token and stores only its hash; it expires after two hours, ends when the restore commits, and works only while the installation is fresh. Send it in the X-Tilecast-Recovery header of the other recovery requests and keep it in memory only.
+func (c *ClientWithResponses) OpenRecoverySessionWithResponse(ctx context.Context, body OpenRecoverySessionJSONRequestBody, reqEditors ...RequestEditorFn) (*OpenRecoverySessionResponse, error) {
+	rsp, err := c.OpenRecoverySession(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseOpenRecoverySessionResponse(rsp)
+}
+
 // ListBackupsWithResponse performs a GET /api/v1/system/backups (the `ListBackups` operationId) request.
 //
 // List system backups. Requires an Owner with the admin scope.
@@ -81545,6 +90353,19 @@ func (c *ClientWithResponses) VerifyBackupWithResponse(ctx context.Context, id R
 	return ParseVerifyBackupResponse(rsp)
 }
 
+// SystemConfigurationWithResponse performs a GET /api/v1/system/configuration (the `SystemConfiguration` operationId) request.
+//
+// Requires system.manage and a Studio session. The deployment settings that System settings explains, each with its owner: the Managed installation, the host administrator's configuration (Tilecast Container), or the built-in default. Secret values are never returned.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) SystemConfigurationWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SystemConfigurationResponse, error) {
+	rsp, err := c.SystemConfiguration(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSystemConfigurationResponse(rsp)
+}
+
 // GetSystemHealthWithResponse performs a GET /api/v1/system/health (the `GetSystemHealth` operationId) request.
 //
 // Read system health. Requires an Owner or Administrator with the read scope.
@@ -81571,6 +90392,19 @@ func (c *ClientWithResponses) InstallationIdentityWithResponse(ctx context.Conte
 	return ParseInstallationIdentityResponse(rsp)
 }
 
+// SystemInstallationWithResponse performs a GET /api/v1/system/installation (the `SystemInstallation` operationId) request.
+//
+// Requires system.manage and a Tilecast Studio browser session; API grants are refused. Reports the installation method (Tilecast Managed or Tilecast Container), the Supervisor connection, release verification, overall health, issues, managed services, and the running maintenance job. A Managed installation whose Supervisor is unreachable stays method managed with connection state unavailable.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) SystemInstallationWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SystemInstallationResponse, error) {
+	rsp, err := c.SystemInstallation(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSystemInstallationResponse(rsp)
+}
+
 // RunSystemMaintenanceWithResponse Run a fixed safe maintenance action
 //
 // Requires an authenticated dashboard user.
@@ -81584,6 +90418,643 @@ func (c *ClientWithResponses) RunSystemMaintenanceWithResponse(ctx context.Conte
 		return nil, err
 	}
 	return ParseRunSystemMaintenanceResponse(rsp)
+}
+
+// GetManagedOffsiteWithResponse performs a GET /api/v1/system/managed/backups/offsite (the `GetManagedOffsite` operationId) request.
+//
+// Owner only, with system.backups. The off-site Restic destination, its retention, and the last operations. Never returns a credential: only whether the repository password and the access credentials are set.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetManagedOffsiteWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetManagedOffsiteResponse, error) {
+	rsp, err := c.GetManagedOffsite(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetManagedOffsiteResponse(rsp)
+}
+
+// ConfigureManagedOffsiteWithBodyWithResponse performs a PUT /api/v1/system/managed/backups/offsite (the `ConfigureManagedOffsite` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.backups, CSRF, and the current password. Validates the destination, stores the write-only credentials, opens or creates the repository, and stores the configuration. A local destination must use a directory that a local administrator approved with tilecast-admin. An SFTP destination must carry the host key the Owner confirmed.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ConfigureManagedOffsiteWithBodyWithResponse(ctx context.Context, params *ConfigureManagedOffsiteParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ConfigureManagedOffsiteResponse, error) {
+	rsp, err := c.ConfigureManagedOffsiteWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseConfigureManagedOffsiteResponse(rsp)
+}
+
+// ConfigureManagedOffsiteWithResponse performs a PUT /api/v1/system/managed/backups/offsite (the `ConfigureManagedOffsite` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Owner only, with system.backups, CSRF, and the current password. Validates the destination, stores the write-only credentials, opens or creates the repository, and stores the configuration. A local destination must use a directory that a local administrator approved with tilecast-admin. An SFTP destination must carry the host key the Owner confirmed.
+func (c *ClientWithResponses) ConfigureManagedOffsiteWithResponse(ctx context.Context, params *ConfigureManagedOffsiteParams, body ConfigureManagedOffsiteJSONRequestBody, reqEditors ...RequestEditorFn) (*ConfigureManagedOffsiteResponse, error) {
+	rsp, err := c.ConfigureManagedOffsite(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseConfigureManagedOffsiteResponse(rsp)
+}
+
+// CheckManagedOffsiteWithBodyWithResponse performs a POST /api/v1/system/managed/backups/offsite/check (the `CheckManagedOffsite` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.backups and CSRF. Checks the repository structure, or with full also reads and verifies every data blob.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) CheckManagedOffsiteWithBodyWithResponse(ctx context.Context, params *CheckManagedOffsiteParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CheckManagedOffsiteResponse, error) {
+	rsp, err := c.CheckManagedOffsiteWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCheckManagedOffsiteResponse(rsp)
+}
+
+// CheckManagedOffsiteWithResponse performs a POST /api/v1/system/managed/backups/offsite/check (the `CheckManagedOffsite` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Owner only, with system.backups and CSRF. Checks the repository structure, or with full also reads and verifies every data blob.
+func (c *ClientWithResponses) CheckManagedOffsiteWithResponse(ctx context.Context, params *CheckManagedOffsiteParams, body CheckManagedOffsiteJSONRequestBody, reqEditors ...RequestEditorFn) (*CheckManagedOffsiteResponse, error) {
+	rsp, err := c.CheckManagedOffsite(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCheckManagedOffsiteResponse(rsp)
+}
+
+// CopyManagedBackupOffsiteWithBodyWithResponse performs a POST /api/v1/system/managed/backups/offsite/copy (the `CopyManagedBackupOffsite` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.backups and CSRF. Copies a complete archive of the backup catalog and the recovery material to the off-site repository, then applies retention. Names the archive by its catalog ID.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) CopyManagedBackupOffsiteWithBodyWithResponse(ctx context.Context, params *CopyManagedBackupOffsiteParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CopyManagedBackupOffsiteResponse, error) {
+	rsp, err := c.CopyManagedBackupOffsiteWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCopyManagedBackupOffsiteResponse(rsp)
+}
+
+// CopyManagedBackupOffsiteWithResponse performs a POST /api/v1/system/managed/backups/offsite/copy (the `CopyManagedBackupOffsite` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Owner only, with system.backups and CSRF. Copies a complete archive of the backup catalog and the recovery material to the off-site repository, then applies retention. Names the archive by its catalog ID.
+func (c *ClientWithResponses) CopyManagedBackupOffsiteWithResponse(ctx context.Context, params *CopyManagedBackupOffsiteParams, body CopyManagedBackupOffsiteJSONRequestBody, reqEditors ...RequestEditorFn) (*CopyManagedBackupOffsiteResponse, error) {
+	rsp, err := c.CopyManagedBackupOffsite(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCopyManagedBackupOffsiteResponse(rsp)
+}
+
+// ScanManagedOffsiteHostKeyWithBodyWithResponse performs a POST /api/v1/system/managed/backups/offsite/host-key (the `ScanManagedOffsiteHostKey` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.backups and CSRF. Reads the host key an SFTP server presents, for the Owner to compare with the server. Loopback, link-local, and multicast addresses are refused.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ScanManagedOffsiteHostKeyWithBodyWithResponse(ctx context.Context, params *ScanManagedOffsiteHostKeyParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ScanManagedOffsiteHostKeyResponse, error) {
+	rsp, err := c.ScanManagedOffsiteHostKeyWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseScanManagedOffsiteHostKeyResponse(rsp)
+}
+
+// ScanManagedOffsiteHostKeyWithResponse performs a POST /api/v1/system/managed/backups/offsite/host-key (the `ScanManagedOffsiteHostKey` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Owner only, with system.backups and CSRF. Reads the host key an SFTP server presents, for the Owner to compare with the server. Loopback, link-local, and multicast addresses are refused.
+func (c *ClientWithResponses) ScanManagedOffsiteHostKeyWithResponse(ctx context.Context, params *ScanManagedOffsiteHostKeyParams, body ScanManagedOffsiteHostKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*ScanManagedOffsiteHostKeyResponse, error) {
+	rsp, err := c.ScanManagedOffsiteHostKey(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseScanManagedOffsiteHostKeyResponse(rsp)
+}
+
+// PruneManagedOffsiteWithBodyWithResponse performs a POST /api/v1/system/managed/backups/offsite/prune (the `PruneManagedOffsite` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.backups and CSRF. Applies retention to the snapshots of this installation only and removes unreferenced data.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) PruneManagedOffsiteWithBodyWithResponse(ctx context.Context, params *PruneManagedOffsiteParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PruneManagedOffsiteResponse, error) {
+	rsp, err := c.PruneManagedOffsiteWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePruneManagedOffsiteResponse(rsp)
+}
+
+// PruneManagedOffsiteWithResponse performs a POST /api/v1/system/managed/backups/offsite/prune (the `PruneManagedOffsite` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Owner only, with system.backups and CSRF. Applies retention to the snapshots of this installation only and removes unreferenced data.
+func (c *ClientWithResponses) PruneManagedOffsiteWithResponse(ctx context.Context, params *PruneManagedOffsiteParams, body PruneManagedOffsiteJSONRequestBody, reqEditors ...RequestEditorFn) (*PruneManagedOffsiteResponse, error) {
+	rsp, err := c.PruneManagedOffsite(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePruneManagedOffsiteResponse(rsp)
+}
+
+// ListManagedOffsiteSnapshotsWithResponse performs a GET /api/v1/system/managed/backups/offsite/snapshots (the `ListManagedOffsiteSnapshots` operationId) request.
+//
+// Owner only, with system.backups. The archive snapshots of this installation, newest first.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListManagedOffsiteSnapshotsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListManagedOffsiteSnapshotsResponse, error) {
+	rsp, err := c.ListManagedOffsiteSnapshots(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListManagedOffsiteSnapshotsResponse(rsp)
+}
+
+// StageManagedOffsiteSnapshotWithBodyWithResponse performs a POST /api/v1/system/managed/backups/offsite/snapshots/{id}/stage (the `StageManagedOffsiteSnapshot` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.backups and CSRF. Downloads an archive snapshot of this installation into the backup root and verifies it. It appears in the backup list, where the existing restore controls apply it. Nothing is restored by this operation.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) StageManagedOffsiteSnapshotWithBodyWithResponse(ctx context.Context, id string, params *StageManagedOffsiteSnapshotParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*StageManagedOffsiteSnapshotResponse, error) {
+	rsp, err := c.StageManagedOffsiteSnapshotWithBody(ctx, id, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseStageManagedOffsiteSnapshotResponse(rsp)
+}
+
+// StageManagedOffsiteSnapshotWithResponse performs a POST /api/v1/system/managed/backups/offsite/snapshots/{id}/stage (the `StageManagedOffsiteSnapshot` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Owner only, with system.backups and CSRF. Downloads an archive snapshot of this installation into the backup root and verifies it. It appears in the backup list, where the existing restore controls apply it. Nothing is restored by this operation.
+func (c *ClientWithResponses) StageManagedOffsiteSnapshotWithResponse(ctx context.Context, id string, params *StageManagedOffsiteSnapshotParams, body StageManagedOffsiteSnapshotJSONRequestBody, reqEditors ...RequestEditorFn) (*StageManagedOffsiteSnapshotResponse, error) {
+	rsp, err := c.StageManagedOffsiteSnapshot(ctx, id, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseStageManagedOffsiteSnapshotResponse(rsp)
+}
+
+// ListManagedRecoveryPointsWithResponse performs a GET /api/v1/system/managed/backups/recovery-points (the `ListManagedRecoveryPoints` operationId) request.
+//
+// Owner only, with system.backups. The update recovery points the Supervisor keeps outside the Server volume.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListManagedRecoveryPointsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListManagedRecoveryPointsResponse, error) {
+	rsp, err := c.ListManagedRecoveryPoints(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListManagedRecoveryPointsResponse(rsp)
+}
+
+// ManagedDiagnosticsWithResponse performs a GET /api/v1/system/managed/diagnostics (the `ManagedDiagnostics` operationId) request.
+//
+// Requires system.manage and a Studio session on Tilecast Managed. Runs every Supervisor diagnostic check.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ManagedDiagnosticsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ManagedDiagnosticsResponse, error) {
+	rsp, err := c.ManagedDiagnostics(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseManagedDiagnosticsResponse(rsp)
+}
+
+// GetManagedEmailWithResponse performs a GET /api/v1/system/managed/email (the `GetManagedEmail` operationId) request.
+//
+// Requires system.manage and a Studio session on Tilecast Managed. The mail relay that the Supervisor provides to the Server. The password is never returned; passwordSet reports whether one is stored.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetManagedEmailWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetManagedEmailResponse, error) {
+	rsp, err := c.GetManagedEmail(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetManagedEmailResponse(rsp)
+}
+
+// UpdateManagedEmailWithBodyWithResponse performs a PUT /api/v1/system/managed/email (the `UpdateManagedEmail` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Changes the mail relay in a Supervisor job that stores the password as a host secret file, writes a new deployment generation, restarts the Server, and waits for readiness. A change after which the Server does not become ready is rolled back. The revision must be the one that was read.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) UpdateManagedEmailWithBodyWithResponse(ctx context.Context, params *UpdateManagedEmailParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateManagedEmailResponse, error) {
+	rsp, err := c.UpdateManagedEmailWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateManagedEmailResponse(rsp)
+}
+
+// UpdateManagedEmailWithResponse performs a PUT /api/v1/system/managed/email (the `UpdateManagedEmail` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Changes the mail relay in a Supervisor job that stores the password as a host secret file, writes a new deployment generation, restarts the Server, and waits for readiness. A change after which the Server does not become ready is rolled back. The revision must be the one that was read.
+func (c *ClientWithResponses) UpdateManagedEmailWithResponse(ctx context.Context, params *UpdateManagedEmailParams, body UpdateManagedEmailJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateManagedEmailResponse, error) {
+	rsp, err := c.UpdateManagedEmail(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateManagedEmailResponse(rsp)
+}
+
+// ListManagedJobsWithResponse performs a GET /api/v1/system/managed/jobs (the `ListManagedJobs` operationId) request.
+//
+// Requires system.manage and a Studio session on Tilecast Managed. Recent Supervisor maintenance jobs, newest first.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListManagedJobsWithResponse(ctx context.Context, params *ListManagedJobsParams, reqEditors ...RequestEditorFn) (*ListManagedJobsResponse, error) {
+	rsp, err := c.ListManagedJobs(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListManagedJobsResponse(rsp)
+}
+
+// GetManagedJobWithResponse performs a GET /api/v1/system/managed/jobs/{id} (the `GetManagedJob` operationId) request.
+//
+// Requires system.manage and a Studio session on Tilecast Managed. One maintenance job with its phase, checkpoints, and progress events.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetManagedJobWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetManagedJobResponse, error) {
+	rsp, err := c.GetManagedJob(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetManagedJobResponse(rsp)
+}
+
+// ManagedLogsWithResponse performs a GET /api/v1/system/managed/logs (the `ManagedLogs` operationId) request.
+//
+// Owner only, with system.manage and a Studio session. The most recent output of one Tilecast service. The Supervisor bounds the output to 1,000 lines and 512 KiB and removes credentials it recognizes.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ManagedLogsWithResponse(ctx context.Context, params *ManagedLogsParams, reqEditors ...RequestEditorFn) (*ManagedLogsResponse, error) {
+	rsp, err := c.ManagedLogs(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseManagedLogsResponse(rsp)
+}
+
+// GetManagedNetworkWithResponse performs a GET /api/v1/system/managed/network (the `GetManagedNetwork` operationId) request.
+//
+// Requires system.manage and a Studio session on Tilecast Managed. How staff and Players reach the installation: the Studio origin, the Player origins, remote access, discovery, the certificate measured at the Studio origin, and a network change that waits for confirmation. Never returns a tunnel token.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetManagedNetworkWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetManagedNetworkResponse, error) {
+	rsp, err := c.GetManagedNetwork(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetManagedNetworkResponse(rsp)
+}
+
+// ChangeManagedNetworkWithBodyWithResponse performs a POST /api/v1/system/managed/network/changes (the `ChangeManagedNetwork` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, CSRF, and confirm. Starts a network change in a Supervisor job. The job keeps a recovery record, applies the new configuration, verifies the real routes and the installation identity, and waits for confirmation from the new Studio origin when the address moves. It restores the previous configuration on any failure or when confirmation does not arrive in time. A change that disables the passkeys of the acting Owner without another second factor is refused (owner_recovery_required).
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ChangeManagedNetworkWithBodyWithResponse(ctx context.Context, params *ChangeManagedNetworkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ChangeManagedNetworkResponse, error) {
+	rsp, err := c.ChangeManagedNetworkWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseChangeManagedNetworkResponse(rsp)
+}
+
+// ChangeManagedNetworkWithResponse performs a POST /api/v1/system/managed/network/changes (the `ChangeManagedNetwork` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Owner only, with system.manage, a Studio session, CSRF, and confirm. Starts a network change in a Supervisor job. The job keeps a recovery record, applies the new configuration, verifies the real routes and the installation identity, and waits for confirmation from the new Studio origin when the address moves. It restores the previous configuration on any failure or when confirmation does not arrive in time. A change that disables the passkeys of the acting Owner without another second factor is refused (owner_recovery_required).
+func (c *ClientWithResponses) ChangeManagedNetworkWithResponse(ctx context.Context, params *ChangeManagedNetworkParams, body ChangeManagedNetworkJSONRequestBody, reqEditors ...RequestEditorFn) (*ChangeManagedNetworkResponse, error) {
+	rsp, err := c.ChangeManagedNetwork(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseChangeManagedNetworkResponse(rsp)
+}
+
+// GetManagedNetworkInterfacesWithResponse performs a GET /api/v1/system/managed/network/interfaces (the `GetManagedNetworkInterfaces` operationId) request.
+//
+// Owner only, with system.manage and a Studio session. The host interfaces and addresses, which of them can serve plain HTTP on the local network, and the recommended local address. Container bridges, loopback, and other internal interfaces are marked excluded; VPN interfaces need an explicit choice.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetManagedNetworkInterfacesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetManagedNetworkInterfacesResponse, error) {
+	rsp, err := c.GetManagedNetworkInterfaces(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetManagedNetworkInterfacesResponse(rsp)
+}
+
+// PlanManagedNetworkWithBodyWithResponse performs a POST /api/v1/system/managed/network/plan (the `PlanManagedNetwork` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Validates proposed network settings and runs the host checks (addresses, interfaces, free ports, DNS) without changing anything. Also reports what the new Studio origin does to passkeys.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) PlanManagedNetworkWithBodyWithResponse(ctx context.Context, params *PlanManagedNetworkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PlanManagedNetworkResponse, error) {
+	rsp, err := c.PlanManagedNetworkWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePlanManagedNetworkResponse(rsp)
+}
+
+// PlanManagedNetworkWithResponse performs a POST /api/v1/system/managed/network/plan (the `PlanManagedNetwork` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Validates proposed network settings and runs the host checks (addresses, interfaces, free ports, DNS) without changing anything. Also reports what the new Studio origin does to passkeys.
+func (c *ClientWithResponses) PlanManagedNetworkWithResponse(ctx context.Context, params *PlanManagedNetworkParams, body PlanManagedNetworkJSONRequestBody, reqEditors ...RequestEditorFn) (*PlanManagedNetworkResponse, error) {
+	rsp, err := c.PlanManagedNetwork(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePlanManagedNetworkResponse(rsp)
+}
+
+// CancelManagedNetworkWithBodyWithResponse performs a POST /api/v1/system/managed/network/transaction/cancel (the `CancelManagedNetwork` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Restores the previous network configuration of a change that waits for confirmation.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) CancelManagedNetworkWithBodyWithResponse(ctx context.Context, params *CancelManagedNetworkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CancelManagedNetworkResponse, error) {
+	rsp, err := c.CancelManagedNetworkWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCancelManagedNetworkResponse(rsp)
+}
+
+// CancelManagedNetworkWithResponse performs a POST /api/v1/system/managed/network/transaction/cancel (the `CancelManagedNetwork` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Restores the previous network configuration of a change that waits for confirmation.
+func (c *ClientWithResponses) CancelManagedNetworkWithResponse(ctx context.Context, params *CancelManagedNetworkParams, body CancelManagedNetworkJSONRequestBody, reqEditors ...RequestEditorFn) (*CancelManagedNetworkResponse, error) {
+	rsp, err := c.CancelManagedNetwork(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCancelManagedNetworkResponse(rsp)
+}
+
+// ConfirmManagedNetworkWithBodyWithResponse performs a POST /api/v1/system/managed/network/transaction/confirm (the `ConfirmManagedNetwork` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Commits a network change that waits for confirmation. The browser Origin of the request must be the new Studio origin; Host and forwarded headers are not used.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ConfirmManagedNetworkWithBodyWithResponse(ctx context.Context, params *ConfirmManagedNetworkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ConfirmManagedNetworkResponse, error) {
+	rsp, err := c.ConfirmManagedNetworkWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseConfirmManagedNetworkResponse(rsp)
+}
+
+// ConfirmManagedNetworkWithResponse performs a POST /api/v1/system/managed/network/transaction/confirm (the `ConfirmManagedNetwork` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Commits a network change that waits for confirmation. The browser Origin of the request must be the new Studio origin; Host and forwarded headers are not used.
+func (c *ClientWithResponses) ConfirmManagedNetworkWithResponse(ctx context.Context, params *ConfirmManagedNetworkParams, body ConfirmManagedNetworkJSONRequestBody, reqEditors ...RequestEditorFn) (*ConfirmManagedNetworkResponse, error) {
+	rsp, err := c.ConfirmManagedNetwork(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseConfirmManagedNetworkResponse(rsp)
+}
+
+// RepairManagedInstallationWithBodyWithResponse performs a POST /api/v1/system/managed/repair (the `RepairManagedInstallation` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Starts a Supervisor reconcile that brings the installation back to its desired configuration. The Supervisor runs one maintenance job at a time and applies its own cooldown.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) RepairManagedInstallationWithBodyWithResponse(ctx context.Context, params *RepairManagedInstallationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RepairManagedInstallationResponse, error) {
+	rsp, err := c.RepairManagedInstallationWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRepairManagedInstallationResponse(rsp)
+}
+
+// RepairManagedInstallationWithResponse performs a POST /api/v1/system/managed/repair (the `RepairManagedInstallation` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Starts a Supervisor reconcile that brings the installation back to its desired configuration. The Supervisor runs one maintenance job at a time and applies its own cooldown.
+func (c *ClientWithResponses) RepairManagedInstallationWithResponse(ctx context.Context, params *RepairManagedInstallationParams, body RepairManagedInstallationJSONRequestBody, reqEditors ...RequestEditorFn) (*RepairManagedInstallationResponse, error) {
+	rsp, err := c.RepairManagedInstallation(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRepairManagedInstallationResponse(rsp)
+}
+
+// RestartManagedServicesWithBodyWithResponse performs a POST /api/v1/system/managed/restart (the `RestartManagedServices` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Restarts the Tilecast Server, its database, or both. Stopping Tilecast is not available in Studio; use tilecast-admin on the host.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) RestartManagedServicesWithBodyWithResponse(ctx context.Context, params *RestartManagedServicesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RestartManagedServicesResponse, error) {
+	rsp, err := c.RestartManagedServicesWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRestartManagedServicesResponse(rsp)
+}
+
+// RestartManagedServicesWithResponse performs a POST /api/v1/system/managed/restart (the `RestartManagedServices` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Restarts the Tilecast Server, its database, or both. Stopping Tilecast is not available in Studio; use tilecast-admin on the host.
+func (c *ClientWithResponses) RestartManagedServicesWithResponse(ctx context.Context, params *RestartManagedServicesParams, body RestartManagedServicesJSONRequestBody, reqEditors ...RequestEditorFn) (*RestartManagedServicesResponse, error) {
+	rsp, err := c.RestartManagedServices(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRestartManagedServicesResponse(rsp)
+}
+
+// UpdateManagedSupervisorWithBodyWithResponse performs a POST /api/v1/system/managed/supervisor-update (the `UpdateManagedSupervisor` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with CSRF and the current password. Installs the Supervisor package of a listed release with dpkg through the update executor unit. The Server and Players keep running.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) UpdateManagedSupervisorWithBodyWithResponse(ctx context.Context, params *UpdateManagedSupervisorParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateManagedSupervisorResponse, error) {
+	rsp, err := c.UpdateManagedSupervisorWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateManagedSupervisorResponse(rsp)
+}
+
+// UpdateManagedSupervisorWithResponse performs a POST /api/v1/system/managed/supervisor-update (the `UpdateManagedSupervisor` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Owner only, with CSRF and the current password. Installs the Supervisor package of a listed release with dpkg through the update executor unit. The Server and Players keep running.
+func (c *ClientWithResponses) UpdateManagedSupervisorWithResponse(ctx context.Context, params *UpdateManagedSupervisorParams, body UpdateManagedSupervisorJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateManagedSupervisorResponse, error) {
+	rsp, err := c.UpdateManagedSupervisor(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateManagedSupervisorResponse(rsp)
+}
+
+// GetManagedUpdatesWithResponse performs a GET /api/v1/system/managed/updates (the `GetManagedUpdates` operationId) request.
+//
+// Requires system.manage and a Studio session on Tilecast Managed. The installed release, the release policy, the last release check, an update that has not finished, recent update results, and the Supervisor package state. Player updates are a different feature.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetManagedUpdatesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetManagedUpdatesResponse, error) {
+	rsp, err := c.GetManagedUpdates(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetManagedUpdatesResponse(rsp)
+}
+
+// CheckManagedUpdatesWithBodyWithResponse performs a POST /api/v1/system/managed/updates/check (the `CheckManagedUpdates` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with CSRF. Refreshes the signed release metadata (The Update Framework) and assesses the release the policy selects. It installs nothing. A failed check is a 200 response whose error names a stable code, for example metadata_expired.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) CheckManagedUpdatesWithBodyWithResponse(ctx context.Context, params *CheckManagedUpdatesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CheckManagedUpdatesResponse, error) {
+	rsp, err := c.CheckManagedUpdatesWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCheckManagedUpdatesResponse(rsp)
+}
+
+// CheckManagedUpdatesWithResponse performs a POST /api/v1/system/managed/updates/check (the `CheckManagedUpdates` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Owner only, with CSRF. Refreshes the signed release metadata (The Update Framework) and assesses the release the policy selects. It installs nothing. A failed check is a 200 response whose error names a stable code, for example metadata_expired.
+func (c *ClientWithResponses) CheckManagedUpdatesWithResponse(ctx context.Context, params *CheckManagedUpdatesParams, body CheckManagedUpdatesJSONRequestBody, reqEditors ...RequestEditorFn) (*CheckManagedUpdatesResponse, error) {
+	rsp, err := c.CheckManagedUpdates(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCheckManagedUpdatesResponse(rsp)
+}
+
+// InstallManagedUpdateWithBodyWithResponse performs a POST /api/v1/system/managed/updates/install (the `InstallManagedUpdate` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with CSRF and the current password. Starts a Server update to the release the policy selects. The Supervisor resolves every image from the signed metadata again, stops the Server, creates and verifies a recovery point, installs the release with a maintenance fence, checks it, and commits; on failure it restores the recovery point and the previous version. Follow the job by its ID.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) InstallManagedUpdateWithBodyWithResponse(ctx context.Context, params *InstallManagedUpdateParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*InstallManagedUpdateResponse, error) {
+	rsp, err := c.InstallManagedUpdateWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseInstallManagedUpdateResponse(rsp)
+}
+
+// InstallManagedUpdateWithResponse performs a POST /api/v1/system/managed/updates/install (the `InstallManagedUpdate` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Owner only, with CSRF and the current password. Starts a Server update to the release the policy selects. The Supervisor resolves every image from the signed metadata again, stops the Server, creates and verifies a recovery point, installs the release with a maintenance fence, checks it, and commits; on failure it restores the recovery point and the previous version. Follow the job by its ID.
+func (c *ClientWithResponses) InstallManagedUpdateWithResponse(ctx context.Context, params *InstallManagedUpdateParams, body InstallManagedUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*InstallManagedUpdateResponse, error) {
+	rsp, err := c.InstallManagedUpdate(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseInstallManagedUpdateResponse(rsp)
+}
+
+// PlanManagedUpdateWithBodyWithResponse performs a POST /api/v1/system/managed/updates/plan (the `PlanManagedUpdate` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with CSRF. Verifies the selected release, its Server image attestation, and the host, and says what an update would do. Changes nothing. version, when present, must be the release the policy selects now (update_changed otherwise).
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) PlanManagedUpdateWithBodyWithResponse(ctx context.Context, params *PlanManagedUpdateParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PlanManagedUpdateResponse, error) {
+	rsp, err := c.PlanManagedUpdateWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePlanManagedUpdateResponse(rsp)
+}
+
+// PlanManagedUpdateWithResponse performs a POST /api/v1/system/managed/updates/plan (the `PlanManagedUpdate` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Owner only, with CSRF. Verifies the selected release, its Server image attestation, and the host, and says what an update would do. Changes nothing. version, when present, must be the release the policy selects now (update_changed otherwise).
+func (c *ClientWithResponses) PlanManagedUpdateWithResponse(ctx context.Context, params *PlanManagedUpdateParams, body PlanManagedUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*PlanManagedUpdateResponse, error) {
+	rsp, err := c.PlanManagedUpdate(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePlanManagedUpdateResponse(rsp)
+}
+
+// SetManagedUpdatePolicyWithBodyWithResponse performs a PUT /api/v1/system/managed/updates/policy (the `SetManagedUpdatePolicy` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with CSRF. Chooses the release channel, an optional pin, and automatic checks. Installs nothing. A pin older than the installed release is refused.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) SetManagedUpdatePolicyWithBodyWithResponse(ctx context.Context, params *SetManagedUpdatePolicyParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetManagedUpdatePolicyResponse, error) {
+	rsp, err := c.SetManagedUpdatePolicyWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetManagedUpdatePolicyResponse(rsp)
+}
+
+// SetManagedUpdatePolicyWithResponse performs a PUT /api/v1/system/managed/updates/policy (the `SetManagedUpdatePolicy` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Owner only, with CSRF. Chooses the release channel, an optional pin, and automatic checks. Installs nothing. A pin older than the installed release is refused.
+func (c *ClientWithResponses) SetManagedUpdatePolicyWithResponse(ctx context.Context, params *SetManagedUpdatePolicyParams, body SetManagedUpdatePolicyJSONRequestBody, reqEditors ...RequestEditorFn) (*SetManagedUpdatePolicyResponse, error) {
+	rsp, err := c.SetManagedUpdatePolicy(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetManagedUpdatePolicyResponse(rsp)
+}
+
+// RecoverManagedUpdateWithBodyWithResponse performs a POST /api/v1/system/managed/updates/recover (the `RecoverManagedUpdate` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with CSRF and the current password. Resumes the recorded update transaction from the phase it reached. It takes no target and can only return to the deployment recorded before the update.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) RecoverManagedUpdateWithBodyWithResponse(ctx context.Context, params *RecoverManagedUpdateParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RecoverManagedUpdateResponse, error) {
+	rsp, err := c.RecoverManagedUpdateWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRecoverManagedUpdateResponse(rsp)
+}
+
+// RecoverManagedUpdateWithResponse performs a POST /api/v1/system/managed/updates/recover (the `RecoverManagedUpdate` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Owner only, with CSRF and the current password. Resumes the recorded update transaction from the phase it reached. It takes no target and can only return to the deployment recorded before the update.
+func (c *ClientWithResponses) RecoverManagedUpdateWithResponse(ctx context.Context, params *RecoverManagedUpdateParams, body RecoverManagedUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*RecoverManagedUpdateResponse, error) {
+	rsp, err := c.RecoverManagedUpdate(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRecoverManagedUpdateResponse(rsp)
 }
 
 // GetMediaDiagnosticsWithResponse performs a GET /api/v1/system/media-diagnostics (the `GetMediaDiagnostics` operationId) request.
@@ -81730,6 +91201,19 @@ func (c *ClientWithResponses) ConfirmPluginSecretExportWithResponse(ctx context.
 	return ParseConfirmPluginSecretExportResponse(rsp)
 }
 
+// SystemResourcesWithResponse performs a GET /api/v1/system/resources (the `SystemResources` operationId) request.
+//
+// Requires system.manage and a Studio session. Resource use measured by the Server process itself, the database pool, queued work, and, on Tilecast Managed, the container runtime's measurement of each Tilecast container and the host capacity.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) SystemResourcesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SystemResourcesResponse, error) {
+	rsp, err := c.SystemResources(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSystemResourcesResponse(rsp)
+}
+
 // ExportSettingsWithResponse Export non-secret settings
 //
 // Requires an authenticated dashboard user.
@@ -81829,6 +91313,19 @@ func (c *ClientWithResponses) SystemStatusWithResponse(ctx context.Context, reqE
 		return nil, err
 	}
 	return ParseSystemStatusResponse(rsp)
+}
+
+// SystemStorageWithResponse performs a GET /api/v1/system/storage (the `SystemStorage` operationId) request.
+//
+// Requires system.manage and a Studio session. Free and total space of the file systems that hold Tilecast data, the host container storage on Tilecast Managed, and measured use of the media, backup, update, and package directories and the database. Directory totals are measured by walking each directory at most once every five minutes; a walk that reaches its time or file limit reports incomplete.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) SystemStorageWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SystemStorageResponse, error) {
+	rsp, err := c.SystemStorage(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSystemStorageResponse(rsp)
 }
 
 // ListTakeoversWithResponse List Takeovers
@@ -82423,8 +91920,8 @@ func (c *ClientWithResponses) HealthWithResponse(ctx context.Context, reqEditors
 // Public. Rate-limited AirPlay provisioning script with this server's URL embedded.
 //
 // Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) InstallAirPlayScriptWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*InstallAirPlayScriptResponse, error) {
-	rsp, err := c.InstallAirPlayScript(ctx, reqEditors...)
+func (c *ClientWithResponses) InstallAirPlayScriptWithResponse(ctx context.Context, params *InstallAirPlayScriptParams, reqEditors ...RequestEditorFn) (*InstallAirPlayScriptResponse, error) {
+	rsp, err := c.InstallAirPlayScript(ctx, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -82436,8 +91933,8 @@ func (c *ClientWithResponses) InstallAirPlayScriptWithResponse(ctx context.Conte
 // Public. Download the Tilecast Edge bootstrap with this installation's Server URL.
 //
 // Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) InstallEdgeScriptWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*InstallEdgeScriptResponse, error) {
-	rsp, err := c.InstallEdgeScript(ctx, reqEditors...)
+func (c *ClientWithResponses) InstallEdgeScriptWithResponse(ctx context.Context, params *InstallEdgeScriptParams, reqEditors ...RequestEditorFn) (*InstallEdgeScriptResponse, error) {
+	rsp, err := c.InstallEdgeScript(ctx, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -82449,8 +91946,8 @@ func (c *ClientWithResponses) InstallEdgeScriptWithResponse(ctx context.Context,
 // Public. Rate-limited Linux Player provisioning script with this server's URL embedded.
 //
 // Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) InstallLinuxPlayerScriptWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*InstallLinuxPlayerScriptResponse, error) {
-	rsp, err := c.InstallLinuxPlayerScript(ctx, reqEditors...)
+func (c *ClientWithResponses) InstallLinuxPlayerScriptWithResponse(ctx context.Context, params *InstallLinuxPlayerScriptParams, reqEditors ...RequestEditorFn) (*InstallLinuxPlayerScriptResponse, error) {
+	rsp, err := c.InstallLinuxPlayerScript(ctx, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -83922,12 +93419,34 @@ func ParseInitialSetupResponse(rsp *http.Response) (*InitialSetupResponse, error
 		}
 		response.JSON201 = &dest
 
+	case rsp.StatusCode == 403:
+		break // No content-type
+
 	case rsp.StatusCode == 409:
 		break // No content-type
 
 	case rsp.StatusCode == 422:
 		break // No content-type
 
+	case rsp.StatusCode == 429:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseVerifySetupCodeResponse parses an HTTP response from a VerifySetupCodeWithResponse call
+func ParseVerifySetupCodeResponse(rsp *http.Response) (*VerifySetupCodeResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &VerifySetupCodeResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
 	}
 
 	return response, nil
@@ -86447,6 +95966,66 @@ func ParseHeadInstallableLinuxPlayerArtifactResponse(rsp *http.Response) (*HeadI
 	response := &HeadInstallableLinuxPlayerArtifactResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParsePlayerSetupArtifactResponse parses an HTTP response from a PlayerSetupArtifactWithResponse call
+func ParsePlayerSetupArtifactResponse(rsp *http.Response) (*PlayerSetupArtifactResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PlayerSetupArtifactResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParsePlayerSetupOptionsResponse parses an HTTP response from a PlayerSetupOptionsWithResponse call
+func ParsePlayerSetupOptionsResponse(rsp *http.Response) (*PlayerSetupOptionsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PlayerSetupOptionsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Releases []struct {
+					Architecture string                                                        `json:"architecture"`
+					Id           openapi_types.UUID                                            `json:"id"`
+					PlayerFamily PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily `json:"playerFamily"`
+					Sha256       string                                                        `json:"sha256"`
+					SizeBytes    int                                                           `json:"sizeBytes"`
+					VersionName  string                                                        `json:"versionName"`
+				} `json:"releases"`
+				ServerUrl string `json:"serverUrl"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
 	}
 
 	return response, nil
@@ -93801,6 +103380,312 @@ func ParseResetSettingsResponse(rsp *http.Response) (*ResetSettingsResponse, err
 	return response, nil
 }
 
+// ParseListRecoveryArchivesResponse parses an HTTP response from a ListRecoveryArchivesWithResponse call
+func ParseListRecoveryArchivesResponse(rsp *http.Response) (*ListRecoveryArchivesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListRecoveryArchivesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data []RecoveryArchive `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseListRecoverableInstallationsResponse parses an HTTP response from a ListRecoverableInstallationsWithResponse call
+func ParseListRecoverableInstallationsResponse(rsp *http.Response) (*ListRecoverableInstallationsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListRecoverableInstallationsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data []RecoverableInstallation `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 502:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseGetRecoveryJobResponse parses an HTTP response from a GetRecoveryJobWithResponse call
+func ParseGetRecoveryJobResponse(rsp *http.Response) (*GetRecoveryJobResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetRecoveryJobResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data ManagedJob `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseGetRecoveryOffsiteResponse parses an HTTP response from a GetRecoveryOffsiteWithResponse call
+func ParseGetRecoveryOffsiteResponse(rsp *http.Response) (*GetRecoveryOffsiteResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetRecoveryOffsiteResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data ManagedOffsite `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseConnectRecoveryRepositoryResponse parses an HTTP response from a ConnectRecoveryRepositoryWithResponse call
+func ParseConnectRecoveryRepositoryResponse(rsp *http.Response) (*ConnectRecoveryRepositoryResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ConnectRecoveryRepositoryResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest struct {
+			Data ManagedJob `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseScanRecoveryHostKeyResponse parses an HTTP response from a ScanRecoveryHostKeyWithResponse call
+func ParseScanRecoveryHostKeyResponse(rsp *http.Response) (*ScanRecoveryHostKeyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ScanRecoveryHostKeyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data ManagedHostKey `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseRestoreInstallationResponse parses an HTTP response from a RestoreInstallationWithResponse call
+func ParseRestoreInstallationResponse(rsp *http.Response) (*RestoreInstallationResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RestoreInstallationResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest struct {
+			Data ManagedJob `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseEndRecoverySessionResponse parses an HTTP response from a EndRecoverySessionWithResponse call
+func ParseEndRecoverySessionResponse(rsp *http.Response) (*EndRecoverySessionResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &EndRecoverySessionResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseOpenRecoverySessionResponse parses an HTTP response from a OpenRecoverySessionWithResponse call
+func ParseOpenRecoverySessionResponse(rsp *http.Response) (*OpenRecoverySessionResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &OpenRecoverySessionResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data RecoverySession `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 429:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
 // ParseListBackupsResponse parses an HTTP response from a ListBackupsWithResponse call
 func ParseListBackupsResponse(rsp *http.Response) (*ListBackupsResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -94124,6 +104009,40 @@ func ParseVerifyBackupResponse(rsp *http.Response) (*VerifyBackupResponse, error
 	return response, nil
 }
 
+// ParseSystemConfigurationResponse parses an HTTP response from a SystemConfigurationWithResponse call
+func ParseSystemConfigurationResponse(rsp *http.Response) (*SystemConfigurationResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SystemConfigurationResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data ConfigurationReport `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
 // ParseGetSystemHealthResponse parses an HTTP response from a GetSystemHealthWithResponse call
 func ParseGetSystemHealthResponse(rsp *http.Response) (*GetSystemHealthResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -94186,6 +104105,40 @@ func ParseInstallationIdentityResponse(rsp *http.Response) (*InstallationIdentit
 	return response, nil
 }
 
+// ParseSystemInstallationResponse parses an HTTP response from a SystemInstallationWithResponse call
+func ParseSystemInstallationResponse(rsp *http.Response) (*SystemInstallationResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SystemInstallationResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data InstallationStatus `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
 // ParseRunSystemMaintenanceResponse parses an HTTP response from a RunSystemMaintenanceWithResponse call
 func ParseRunSystemMaintenanceResponse(rsp *http.Response) (*RunSystemMaintenanceResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -94210,6 +104163,1254 @@ func ParseRunSystemMaintenanceResponse(rsp *http.Response) (*RunSystemMaintenanc
 		response.JSON202 = &dest
 
 	case rsp.StatusCode == 422:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseGetManagedOffsiteResponse parses an HTTP response from a GetManagedOffsiteWithResponse call
+func ParseGetManagedOffsiteResponse(rsp *http.Response) (*GetManagedOffsiteResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetManagedOffsiteResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data ManagedOffsite `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseConfigureManagedOffsiteResponse parses an HTTP response from a ConfigureManagedOffsiteWithResponse call
+func ParseConfigureManagedOffsiteResponse(rsp *http.Response) (*ConfigureManagedOffsiteResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ConfigureManagedOffsiteResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest struct {
+			Data ManagedJob `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseCheckManagedOffsiteResponse parses an HTTP response from a CheckManagedOffsiteWithResponse call
+func ParseCheckManagedOffsiteResponse(rsp *http.Response) (*CheckManagedOffsiteResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CheckManagedOffsiteResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest struct {
+			Data ManagedJob `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseCopyManagedBackupOffsiteResponse parses an HTTP response from a CopyManagedBackupOffsiteWithResponse call
+func ParseCopyManagedBackupOffsiteResponse(rsp *http.Response) (*CopyManagedBackupOffsiteResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CopyManagedBackupOffsiteResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest struct {
+			Data ManagedJob `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseScanManagedOffsiteHostKeyResponse parses an HTTP response from a ScanManagedOffsiteHostKeyWithResponse call
+func ParseScanManagedOffsiteHostKeyResponse(rsp *http.Response) (*ScanManagedOffsiteHostKeyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ScanManagedOffsiteHostKeyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data ManagedHostKey `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	case rsp.StatusCode == 502:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParsePruneManagedOffsiteResponse parses an HTTP response from a PruneManagedOffsiteWithResponse call
+func ParsePruneManagedOffsiteResponse(rsp *http.Response) (*PruneManagedOffsiteResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PruneManagedOffsiteResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest struct {
+			Data ManagedJob `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseListManagedOffsiteSnapshotsResponse parses an HTTP response from a ListManagedOffsiteSnapshotsWithResponse call
+func ParseListManagedOffsiteSnapshotsResponse(rsp *http.Response) (*ListManagedOffsiteSnapshotsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListManagedOffsiteSnapshotsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data []ManagedOffsiteSnapshot `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 502:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseStageManagedOffsiteSnapshotResponse parses an HTTP response from a StageManagedOffsiteSnapshotWithResponse call
+func ParseStageManagedOffsiteSnapshotResponse(rsp *http.Response) (*StageManagedOffsiteSnapshotResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &StageManagedOffsiteSnapshotResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest struct {
+			Data ManagedJob `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseListManagedRecoveryPointsResponse parses an HTTP response from a ListManagedRecoveryPointsWithResponse call
+func ParseListManagedRecoveryPointsResponse(rsp *http.Response) (*ListManagedRecoveryPointsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListManagedRecoveryPointsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data []ManagedUpdateResult `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseManagedDiagnosticsResponse parses an HTTP response from a ManagedDiagnosticsWithResponse call
+func ParseManagedDiagnosticsResponse(rsp *http.Response) (*ManagedDiagnosticsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ManagedDiagnosticsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data ManagedDiagnostics `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseGetManagedEmailResponse parses an HTTP response from a GetManagedEmailWithResponse call
+func ParseGetManagedEmailResponse(rsp *http.Response) (*GetManagedEmailResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetManagedEmailResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data ManagedEmailView `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdateManagedEmailResponse parses an HTTP response from a UpdateManagedEmailWithResponse call
+func ParseUpdateManagedEmailResponse(rsp *http.Response) (*UpdateManagedEmailResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateManagedEmailResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest struct {
+			Data ManagedJob `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	case rsp.StatusCode == 429:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseListManagedJobsResponse parses an HTTP response from a ListManagedJobsWithResponse call
+func ParseListManagedJobsResponse(rsp *http.Response) (*ListManagedJobsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListManagedJobsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Items []ManagedJob `json:"items"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseGetManagedJobResponse parses an HTTP response from a GetManagedJobWithResponse call
+func ParseGetManagedJobResponse(rsp *http.Response) (*GetManagedJobResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetManagedJobResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data ManagedJob `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseManagedLogsResponse parses an HTTP response from a ManagedLogsWithResponse call
+func ParseManagedLogsResponse(rsp *http.Response) (*ManagedLogsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ManagedLogsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data ManagedLogs `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseGetManagedNetworkResponse parses an HTTP response from a GetManagedNetworkWithResponse call
+func ParseGetManagedNetworkResponse(rsp *http.Response) (*GetManagedNetworkResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetManagedNetworkResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data ManagedNetworkView `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseChangeManagedNetworkResponse parses an HTTP response from a ChangeManagedNetworkWithResponse call
+func ParseChangeManagedNetworkResponse(rsp *http.Response) (*ChangeManagedNetworkResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ChangeManagedNetworkResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest struct {
+			Data ManagedJob `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	case rsp.StatusCode == 429:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseGetManagedNetworkInterfacesResponse parses an HTTP response from a GetManagedNetworkInterfacesWithResponse call
+func ParseGetManagedNetworkInterfacesResponse(rsp *http.Response) (*GetManagedNetworkInterfacesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetManagedNetworkInterfacesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data ManagedInterfaceReport `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParsePlanManagedNetworkResponse parses an HTTP response from a PlanManagedNetworkWithResponse call
+func ParsePlanManagedNetworkResponse(rsp *http.Response) (*PlanManagedNetworkResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PlanManagedNetworkResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Passkeys ManagedPasskeyImpact `json:"passkeys"`
+				Plan     ManagedNetworkPlan   `json:"plan"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	case rsp.StatusCode == 429:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseCancelManagedNetworkResponse parses an HTTP response from a CancelManagedNetworkWithResponse call
+func ParseCancelManagedNetworkResponse(rsp *http.Response) (*CancelManagedNetworkResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CancelManagedNetworkResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Id string `json:"id"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseConfirmManagedNetworkResponse parses an HTTP response from a ConfirmManagedNetworkWithResponse call
+func ParseConfirmManagedNetworkResponse(rsp *http.Response) (*ConfirmManagedNetworkResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ConfirmManagedNetworkResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Id string `json:"id"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseRepairManagedInstallationResponse parses an HTTP response from a RepairManagedInstallationWithResponse call
+func ParseRepairManagedInstallationResponse(rsp *http.Response) (*RepairManagedInstallationResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RepairManagedInstallationResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest struct {
+			Data ManagedJob `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	case rsp.StatusCode == 429:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseRestartManagedServicesResponse parses an HTTP response from a RestartManagedServicesWithResponse call
+func ParseRestartManagedServicesResponse(rsp *http.Response) (*RestartManagedServicesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RestartManagedServicesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest struct {
+			Data ManagedJob `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	case rsp.StatusCode == 429:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdateManagedSupervisorResponse parses an HTTP response from a UpdateManagedSupervisorWithResponse call
+func ParseUpdateManagedSupervisorResponse(rsp *http.Response) (*UpdateManagedSupervisorResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateManagedSupervisorResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest struct {
+			Data ManagedJob `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseGetManagedUpdatesResponse parses an HTTP response from a GetManagedUpdatesWithResponse call
+func ParseGetManagedUpdatesResponse(rsp *http.Response) (*GetManagedUpdatesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetManagedUpdatesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data ManagedUpdates `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseCheckManagedUpdatesResponse parses an HTTP response from a CheckManagedUpdatesWithResponse call
+func ParseCheckManagedUpdatesResponse(rsp *http.Response) (*CheckManagedUpdatesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CheckManagedUpdatesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data ManagedUpdateCheck `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 429:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseInstallManagedUpdateResponse parses an HTTP response from a InstallManagedUpdateWithResponse call
+func ParseInstallManagedUpdateResponse(rsp *http.Response) (*InstallManagedUpdateResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &InstallManagedUpdateResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest struct {
+			Data ManagedJob `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	case rsp.StatusCode == 429:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParsePlanManagedUpdateResponse parses an HTTP response from a PlanManagedUpdateWithResponse call
+func ParsePlanManagedUpdateResponse(rsp *http.Response) (*PlanManagedUpdateResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PlanManagedUpdateResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data ManagedUpdatePlan `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseSetManagedUpdatePolicyResponse parses an HTTP response from a SetManagedUpdatePolicyWithResponse call
+func ParseSetManagedUpdatePolicyResponse(rsp *http.Response) (*SetManagedUpdatePolicyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetManagedUpdatePolicyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data ManagedUpdatePolicy `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseRecoverManagedUpdateResponse parses an HTTP response from a RecoverManagedUpdateWithResponse call
+func ParseRecoverManagedUpdateResponse(rsp *http.Response) (*RecoverManagedUpdateResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RecoverManagedUpdateResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest struct {
+			Data ManagedJob `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
 		break // No content-type
 
 	}
@@ -94552,6 +105753,43 @@ func ParseConfirmPluginSecretExportResponse(rsp *http.Response) (*ConfirmPluginS
 	return response, nil
 }
 
+// ParseSystemResourcesResponse parses an HTTP response from a SystemResourcesWithResponse call
+func ParseSystemResourcesResponse(rsp *http.Response) (*SystemResourcesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SystemResourcesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data ResourceReport `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
 // ParseExportSettingsResponse parses an HTTP response from a ExportSettingsWithResponse call
 func ParseExportSettingsResponse(rsp *http.Response) (*ExportSettingsResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -94694,6 +105932,40 @@ func ParseSystemStatusResponse(rsp *http.Response) (*SystemStatusResponse, error
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest struct {
 			Data SystemStatus `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseSystemStorageResponse parses an HTTP response from a SystemStorageWithResponse call
+func ParseSystemStorageResponse(rsp *http.Response) (*SystemStorageResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SystemStorageResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data StorageReport `json:"data"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err

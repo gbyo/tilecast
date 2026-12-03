@@ -382,15 +382,11 @@ describe("playlist creation presentation", () => {
   ];
 
   it("renders inline, protects an active save, and returns to the new playlist", async () => {
-    let finish!: (
-      value: Awaited<ReturnType<typeof api.createPlaylist>>,
-    ) => void;
-    const create = vi.spyOn(api, "createPlaylist").mockImplementation(
-      () =>
-        new Promise((resolve) => {
-          finish = resolve;
-        }),
-    );
+    let finish!: (value: Playlist) => void;
+    const pending = new Promise<Playlist>((resolve) => {
+      finish = resolve;
+    });
+    const create = vi.spyOn(api, "createPlaylist").mockReturnValue(pending);
     const host = installNativeHost("presentation");
     renderPresentationRoutes(children);
     await show(host, "/__native/modal/playlist-create");
@@ -415,7 +411,10 @@ describe("playlist creation presentation", () => {
         expect.objectContaining({ presentationId: "p-1", dismissible: false }),
       ),
     );
-    await act(async () => finish({ id: "playlist-1" } as never));
+    await act(() => {
+      finish({ id: "playlist-1" } as never);
+      return pending;
+    });
     await waitFor(() =>
       expect(host.ofType("presentation/navigate")).toEqual([
         { presentationId: "p-1", path: "/playlists/playlist-1" },
@@ -482,13 +481,11 @@ describe("playlist details as a native presentation", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     await userEvent.type(name, " updated");
     await waitFor(() =>
-      expect(host.ofType("presentation/update")).toContainEqual(
-        expect.objectContaining({
-          presentationId: "p-1",
-          dismissible: false,
-          header: expect.objectContaining({ navigation: "back" }),
-        }),
-      ),
+      expect(host.ofType("presentation/update").at(-1)).toMatchObject({
+        presentationId: "p-1",
+        dismissible: false,
+        header: { navigation: "back" },
+      }),
     );
     host.deliver("presentation/action", {
       presentationId: "p-1",
@@ -588,12 +585,10 @@ describe("screen workflows as native presentations", () => {
       total: 1,
     });
     let finish!: (value: ScreenGroup) => void;
-    const add = vi.spyOn(api, "addScreenToGroup").mockImplementation(
-      () =>
-        new Promise((resolve) => {
-          finish = resolve;
-        }),
-    );
+    const pending = new Promise<ScreenGroup>((resolve) => {
+      finish = resolve;
+    });
+    const add = vi.spyOn(api, "addScreenToGroup").mockReturnValue(pending);
     const host = installNativeHost("presentation");
     renderPresentationRoutes([
       {
@@ -618,7 +613,10 @@ describe("screen workflows as native presentations", () => {
       actionId: "back",
     });
     expect(host.ofType("presentation/close")).toHaveLength(0);
-    await act(async () => finish(group));
+    await act(() => {
+      finish(group);
+      return pending;
+    });
     await waitFor(() =>
       expect(host.ofType("presentation/close")).toEqual([
         { presentationId: "p-1" },
@@ -706,12 +704,10 @@ describe("native playlist item and history", () => {
   it("edits an item inline and keeps the sheet open during a save", async () => {
     vi.spyOn(api, "playlist").mockResolvedValue(playlist);
     let finish!: (value: Playlist) => void;
-    const update = vi.spyOn(api, "updatePlaylistItem").mockImplementation(
-      () =>
-        new Promise((resolve) => {
-          finish = resolve;
-        }),
-    );
+    const pending = new Promise<Playlist>((resolve) => {
+      finish = resolve;
+    });
+    const update = vi.spyOn(api, "updatePlaylistItem").mockReturnValue(pending);
     const host = installNativeHost("presentation");
     renderPresentationRoutes([
       {
@@ -742,9 +738,10 @@ describe("native playlist item and history", () => {
       actionId: "back",
     });
     expect(host.ofType("presentation/close")).toHaveLength(0);
-    await act(async () =>
-      finish({ ...playlist, items: [{ ...item, usePlayerDefaults: true }] }),
-    );
+    await act(() => {
+      finish({ ...playlist, items: [{ ...item, usePlayerDefaults: true }] });
+      return pending;
+    });
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Done" })).toBeEnabled(),
     );

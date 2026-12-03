@@ -5,6 +5,12 @@ description: Set the Tilecast Server address and configure HTTPS, proxies, tunne
 
 `TILECAST_PUBLIC_URL` is the main address Studio and Players use to reach your Tilecast installation. Choose it before pairing a fleet.
 
+:::note[Tilecast Managed]
+Tilecast Managed is in development. On a Managed installation, Studio
+manages these settings under **Settings** > **System** > **Network**. See
+[Network setup on Tilecast Managed](../system/#network-setup-on-tilecast-managed).
+:::
+
 ## LAN-only installation
 
 On a trusted LAN, Tilecast can use a private HTTP address when `TILECAST_COOKIE_SECURE=false` is also set. Limit access to the Tilecast port with the host firewall. See [Set up Tilecast on a local network](../../setup/local-network/) for choosing the address.

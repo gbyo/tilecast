@@ -84,6 +84,10 @@ pub struct UnitState {
     pub id: String,
     /// `UnitFileState` is `enabled` (or `enabled-runtime`, `alias`).
     pub enabled: bool,
+    /// Persistently masked on disk (not a runtime-only mask).
+    pub masked: bool,
+    /// Masked only until the next boot (`UnitFileState=masked-runtime`).
+    pub runtime_masked: bool,
     /// `ActiveState` can still own resources (including while deactivating).
     pub active: bool,
 }
@@ -179,6 +183,10 @@ pub trait Host: Send + Sync {
     async fn unit(&self, name: &str) -> Result<UnitState, HostError>;
     async fn enable(&self, units: &[&str]) -> Result<(), HostError>;
     async fn disable(&self, units: &[&str]) -> Result<(), HostError>;
+    /// Masks the display manager ID recorded before a DRM cutover.
+    async fn mask_display_manager(&self, unit: &str) -> Result<(), HostError>;
+    /// Restores a previously unmasked display manager on rollback.
+    async fn unmask_display_manager(&self, unit: &str) -> Result<(), HostError>;
     /// Starts a unit and waits for its start job to finish.
     async fn start(&self, unit: &str) -> Result<(), HostError>;
     /// Enables the boot recovery and makes the Edge units require it, so an
