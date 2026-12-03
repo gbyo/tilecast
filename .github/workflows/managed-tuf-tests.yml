@@ -1,0 +1,38 @@
+name: Managed TUF publisher tests
+on:
+  pull_request:
+    paths:
+      - 'deploy/managed/tuf/**'
+      - 'apps/supervisor/internal/release/**'
+      - 'scripts/release/**'
+      - '.github/workflows/managed-tuf-*.yml'
+      - '.github/workflows/docs-pages.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'deploy/managed/tuf/**'
+      - 'apps/supervisor/internal/release/**'
+      - 'scripts/release/**'
+      - '.github/workflows/managed-tuf-*.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+        with:
+          python-version: '3.12'
+          enable-cache: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: apps/supervisor/go.mod
+          cache: false
+      - run: uv run --directory deploy/managed/tuf --locked python -m unittest -v test_repository
+        env:
+          TILECAST_TUF_GO_TEST: '1'
+      - run: python3 -m unittest discover -s scripts/release -p 'test_managed*.py'

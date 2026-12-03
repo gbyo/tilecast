@@ -118,14 +118,14 @@ class Trust(unittest.TestCase):
     def test_a_production_topology_passes(self):
         roles = production_roles()
         self.write({"signed": {"_type": "root", "consistent_snapshot": True, "roles": roles}, "signatures": [{"sig": "x"}]},
-                   {"metadataUrl": "https://tuf.tilecast.org/metadata/", "targetsUrl": "https://tuf.tilecast.org/targets/"})
+                   {"metadataUrl": "https://tilecast.org/managed-tuf/metadata/", "targetsUrl": "https://tilecast.org/managed-tuf/targets/"})
         self.assertEqual(mr.trust_problems(self.root), [])
 
     def test_an_online_key_cannot_also_be_a_root_key(self):
         roles = production_roles()
         roles["root"]["keyids"][0] = roles["snapshot"]["keyids"][0]
         self.write({"signed": {"_type": "root", "consistent_snapshot": True, "roles": roles}, "signatures": [{"sig": "x"}]},
-                   {"metadataUrl": "https://tuf.tilecast.org/metadata/", "targetsUrl": "https://tuf.tilecast.org/targets/"})
+                   {"metadataUrl": "https://tilecast.org/managed-tuf/metadata/", "targetsUrl": "https://tilecast.org/managed-tuf/targets/"})
         self.assertIn("must be separate", " ".join(mr.trust_problems(self.root)))
 
     def test_a_single_key_test_root_is_refused(self):
@@ -148,7 +148,7 @@ class Gates(unittest.TestCase):
         with open(os.path.join(self.trust, "root.json"), "w") as handle:
             json.dump({"signed": {"_type": "root", "consistent_snapshot": True, "roles": roles}, "signatures": [{}]}, handle)
         with open(os.path.join(self.trust, "repository.json"), "w") as handle:
-            json.dump({"metadataUrl": "https://tuf.tilecast.org/metadata/", "targetsUrl": "https://tuf.tilecast.org/targets/"}, handle)
+            json.dump({"metadataUrl": "https://tilecast.org/managed-tuf/metadata/", "targetsUrl": "https://tilecast.org/managed-tuf/targets/"}, handle)
         self.model = mr.load()
         self.model["platforms"] = [p for p in self.model["platforms"] if p["id"] == "debian-12-arm64"]
         managed = []

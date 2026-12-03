@@ -495,7 +495,7 @@ test("the Server image publishes one immutable tag, and aliases move only after 
   // One build publishes only the immutable versioned tag.
   const steps = image.jobs.build.steps;
   const builds = steps.filter(
-    (step) => step.uses === "docker/build-push-action@v7",
+    (step) => /^docker\/build-push-action@[0-9a-f]{40}$/.test(step.uses ?? ""),
   );
   assert.equal(builds.length, 1);
   const meta = steps.find((step) => step.id === "meta");
@@ -816,4 +816,42 @@ test("assemble collects a lone downloaded artifact that has no subdirectory", ()
     step.run?.includes("artifacts/tilecast-release-reuse/$name"),
   );
   assert.doesNotMatch(upload.run, /artifacts\/\$name/);
+});
+
+
+test("Managed signing separates release authorization, freshness and publication", () => {
+  const sign = workflow("managed-tuf-release.yml");
+  const refresh = workflow("managed-tuf-refresh.yml");
+  const pages = workflow("docs-pages.yml");
+  assert.deepEqual(sign.permissions, {});
+  assert.deepEqual(refresh.permissions, {});
+  assert.equal(sign.jobs.prepare.environment, undefined);
+  assert.equal(sign.jobs.prepare.permissions.contents, "read");
+  assert.equal(sign.jobs["sign-targets"].environment, "tuf-release");
+  assert.deepEqual(sign.jobs["sign-targets"].permissions, { contents: "read" });
+  assert.equal(sign.jobs.publish.environment, "tuf-online");
+  assert.equal(refresh.jobs.renew.environment, "tuf-online");
+  assert.equal(sign.concurrency, undefined, "waiting for approval must not lock freshness");
+  assert.equal(sign.jobs.publish.concurrency.group, refresh.jobs.renew.concurrency.group);
+  assert.equal(sign.jobs.publish.concurrency["cancel-in-progress"], false);
+  for (const [name, job] of Object.entries(sign.jobs)) {
+    const steps = JSON.stringify(job.steps);
+    assert.equal(steps.includes("secrets.TUF_RELEASE_PRIVATE_KEY"), name === "sign-targets");
+    assert.equal(steps.includes("secrets.TUF_ONLINE_PRIVATE_KEY"), name === "publish");
+  }
+  assert.doesNotMatch(JSON.stringify(refresh), /secrets\.TUF_RELEASE_PRIVATE_KEY/);
+  assert.doesNotMatch(JSON.stringify(pages), /secrets\.TUF_(?:RELEASE|ONLINE)_PRIVATE_KEY/);
+  assert.match(JSON.stringify(pages.jobs.build.steps), /managed-tuf/);
+  assert.match(JSON.stringify(pages.jobs.build.steps), /repository\.py verify/);
+  assert.match(JSON.stringify(workflow("release.yml").jobs.managed_metadata), /managed-tuf-release\.yml/);
+  for (const file of ["managed-tuf-release.yml", "managed-tuf-refresh.yml", "managed-tuf-tests.yml",
+    "managed-tuf-monitor.yml", "docs-pages.yml", "supervisor-release.yml", "server-release.yml"]) {
+    for (const job of Object.values(workflow(file).jobs)) {
+      for (const step of job.steps ?? []) {
+        if (step.uses && !step.uses.startsWith("./")) {
+          assert.match(step.uses, /@[0-9a-f]{40}$/, file);
+        }
+      }
+    }
+  }
 });

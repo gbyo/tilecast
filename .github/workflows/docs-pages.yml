@@ -12,6 +12,8 @@ on:
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/docs-pages.yml"
+      - "deploy/managed/tuf/**"
+      - "apps/supervisor/internal/release/trust/**"
   release:
     types: [published]
   schedule:
@@ -32,12 +34,13 @@ jobs:
       contents: read
       pages: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # Starlight reads each page's last-updated date from Git history.
           ref: main
           fetch-depth: 0
-      - uses: actions/setup-node@v7
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
           cache: npm
@@ -49,8 +52,46 @@ jobs:
           GH_TOKEN: ${{ github.token }}
       - run: npm run docs:check
       - run: npm run docs:build
-      - uses: actions/configure-pages@v6
-      - uses: actions/upload-pages-artifact@v5
+      # GitHub Pages has one deployment per repository. Include the signed
+      # TUF state in every docs build; never deploy a second competing site.
+      - id: tuf
+        name: Detect the production trust anchor
+        run: |
+          set -euo pipefail
+          if [[ -s apps/supervisor/internal/release/trust/root.json ]]; then
+            python3 scripts/release/managed_readiness.py trust
+            echo 'configured=true' >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.tuf.outputs.configured == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: managed-tuf
+          fetch-depth: 0
+          path: tuf-state
+          persist-credentials: false
+      - if: steps.tuf.outputs.configured == 'true'
+        uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+        with:
+          python-version: '3.12'
+          enable-cache: false
+      - if: steps.tuf.outputs.configured == 'true'
+        name: Include only authenticated public TUF metadata
+        run: |
+          set -euo pipefail
+          uv sync --directory deploy/managed/tuf --locked --no-dev
+          mkdir "$RUNNER_TEMP/tuf-site"
+          bash deploy/managed/tuf/archive.sh tuf-state "$RUNNER_TEMP/tuf-site"
+          # A genuine root-only bootstrap isn't yet a publication.
+          if [[ ! -f "$RUNNER_TEMP/tuf-site/metadata/timestamp.json" ]]; then
+            test "$(find "$RUNNER_TEMP/tuf-site" -type f | wc -l)" = 1
+            cmp apps/supervisor/internal/release/trust/root.json "$RUNNER_TEMP/tuf-site/metadata/1.root.json"
+          else
+            deploy/managed/tuf/.venv/bin/python deploy/managed/tuf/repository.py verify "$RUNNER_TEMP/tuf-site"
+            test ! -e apps/docs/dist/managed-tuf
+            mv "$RUNNER_TEMP/tuf-site" apps/docs/dist/managed-tuf
+          fi
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
           path: apps/docs/dist
 
@@ -66,4 +107,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5

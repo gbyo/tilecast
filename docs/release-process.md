@@ -353,8 +353,10 @@ resumed release reuses the Managed files of the draft only when all of them
 verify. The attestations must identify the coordinated release commit on
 `main`.
 
-After a release, `scripts/release/managed_inventory.py` writes the TUF targets
-that the maintainers sign. See
+After a release, the coordinated workflow dispatches the protected Managed
+TUF signing workflow. `scripts/release/managed_inventory.py` writes the
+proposed targets; the maintainer approves signing, then the distinct
+freshness job publishes through the existing Pages deployment. See
 [`tilecast-managed-release-trust.md`](tilecast-managed-release-trust.md).
 
 ### Launch gates
