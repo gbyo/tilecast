@@ -248,7 +248,7 @@ viewer.
 | Player                | Watch Live                                                                                                                                               |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Tilecast Edge         | H.264 when its encoder probe finds a working encoder (up to `h264-720p30` for a hardware encoder, `h264-540p15` for software); otherwise `mjpeg-540p10`. |
-| Windows native Player | H.264 when its Media Foundation probe passes (up to `h264-720p15` for hardware and `h264-540p15` for software); otherwise `mjpeg-360p8`. |
+| Windows native Player | H.264 when its Media Foundation probe passes (up to `h264-720p15` for hardware and `h264-540p15` for software); otherwise `mjpeg-360p8`.                 |
 | Android Player        | `mjpeg-360p8`. H.264 through MediaCodec is a separate change.                                                                                            |
 | Linux Legacy          | `mjpeg-360p8`, unchanged. Linux Legacy (Electron) does not get H.264.                                                                                    |
 
