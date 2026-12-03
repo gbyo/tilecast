@@ -2,7 +2,9 @@ package httpapi
 
 import (
 	"context"
+	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -190,6 +192,60 @@ func TestSettingsExportUnderLowerUploadCeiling(t *testing.T) {
 			}
 		}
 	})
+}
+
+func TestSettingsImportPreviewResetsAndTimezone(t *testing.T) {
+	withRBACEnvironment(t, func(env *rbacEnvironment) {
+		env.server.settings = settings.NewService(env.pool, nil, settings.HardLimits{MaxUploadBytes: 5 << 30})
+		const path = "/api/v1/settings"
+		const previewPath = "/api/v1/system/settings/import/preview"
+		const applyPath = "/api/v1/system/settings/import/apply"
+		export := env.must("export inherited settings", env.owner.get("/api/v1/system/settings/export"), http.StatusOK).data()
+		current := env.must("settings", env.owner.get(path), http.StatusOK).data()
+		patch := func(values map[string]any) {
+			current = env.must("patch", env.owner.patch(path, map[string]any{"revision": current["revision"], "values": values}), http.StatusOK).data()
+		}
+		patch(map[string]any{"organization.timezone": "America/New_York", "media.upload.max_bytes": float64(2 << 30)})
+		patch(map[string]any{"organization.locale": "fr-FR"})
+		var timezone string
+		readTimezone := func(want string) {
+			t.Helper()
+			if err := env.pool.QueryRow(context.Background(), `SELECT default_timezone FROM organization_settings`).Scan(&timezone); err != nil || timezone != want {
+				t.Fatalf("scheduling timezone = %q, want %q, error = %v", timezone, want, err)
+			}
+		}
+		readTimezone("America/New_York")
+		preview := env.must("preview", env.owner.post(previewPath, export), http.StatusOK).data()
+		var reset []string
+		for _, key := range preview["resetKeys"].([]any) {
+			reset = append(reset, key.(string))
+		}
+		if !slices.Equal(reset, []string{"media.upload.max_bytes", "organization.locale", "organization.timezone"}) {
+			t.Fatalf("reset keys = %v", reset)
+		}
+		match := func(p map[string]any) map[string]string {
+			return map[string]string{"If-Match": fmt.Sprintf("\"%.0f\"", p["organizationRevision"].(float64))}
+		}
+		patch(map[string]any{"organization.short_name": "Other session"})
+		env.must("stale preview", env.owner.do(http.MethodPost, applyPath, export, match(preview)), http.StatusConflict)
+		readTimezone("America/New_York")
+		preview = env.must("fresh preview", env.owner.post(previewPath, export), http.StatusOK).data()
+		applied := env.must("apply", env.owner.do(http.MethodPost, applyPath, export, match(preview)), http.StatusOK).data()
+		if got := applied["values"].(map[string]any)["organization.timezone"]; got != "UTC" {
+			t.Fatalf("organization timezone = %v", got)
+		}
+		readTimezone("UTC")
+	})
+}
+
+func TestImportResetKeys(t *testing.T) {
+	got := importResetKeys(map[string]any{"organization.name": "Tilecast", "organization.timezone": "America/New_York", "media.upload.max_bytes": 1, "organization.locale": "en"}, map[string]any{"organization.locale": "fr"})
+	if !slices.Equal(got, []string{"media.upload.max_bytes", "organization.timezone"}) {
+		t.Fatalf("reset keys = %v", got)
+	}
+	if empty := importResetKeys(nil, nil); empty == nil || len(empty) != 0 {
+		t.Fatalf("empty reset keys = %v", empty)
+	}
 }
 
 func TestManagedInstallationStatus(t *testing.T) {

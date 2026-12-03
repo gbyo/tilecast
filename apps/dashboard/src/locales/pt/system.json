@@ -1048,6 +1048,9 @@
       "TILECAST_MEDIA_WORKERS": "Processos de processamento de mídia",
       "TILECAST_VIDEO_MAX_WIDTH": "Largura máxima de vídeo",
       "TILECAST_VIDEO_MAX_HEIGHT": "Altura máxima de vídeo",
+      "TILECAST_MAX_SCHEDULES": "Máximo de agendamentos",
+      "TILECAST_MAX_SCHEDULE_TARGETS": "Máximo de destinos por agendamento",
+      "TILECAST_SCHEDULE_PREFETCH_DAYS": "Limite de pré-carregamento da instalação (dias)",
       "TILECAST_VIDEO_MAX_FRAME_RATE": "Taxa máxima de quadros de vídeo",
       "TILECAST_ENV": "Ambiente",
       "TILECAST_LOG_LEVEL": "Nível de detalhe do log",
@@ -1283,11 +1286,44 @@
     "recoveryPointsEmpty": "Nenhuma atualização criou um ponto de recuperação ainda."
   },
   "tuning": {
+    "generalTitle": "Configurações do servidor",
+    "generalHint": "Gerencie o comportamento de toda a instalação. As alterações reiniciam o servidor.",
+    "schedulingTitle": "Capacidade de agendamento",
+    "schedulingHint": "Defina os limites de agendamento e a antecedência com que os reprodutores preparam o conteúdo.",
+    "options": {
+      "debug": "Depuração",
+      "info": "Informações",
+      "warn": "Avisos",
+      "error": "Erros",
+      "enabled": "Ativado",
+      "disabled": "Desativado"
+    },
     "apply": "Aplicar e reiniciar",
     "discard": "Descartar alterações",
     "restartHint": "O servidor é reiniciado brevemente. Os Players continuam a reproduzir o conteúdo em cache. Se a ativação falhar, a configuração anterior será restaurada.",
     "invalid": "Introduza um valor entre {{min}} e {{max}} com a precisão suportada.",
     "fields": {
+      "logLevel": {
+        "label": "Nível de registro",
+        "hint": "O registro de depuração fornece mais detalhes e pode aumentar o volume de registros."
+      },
+      "fontCatalog": {
+        "label": "Catálogo de fontes on-line",
+        "hint": "Permite navegar pelo catálogo do Google Fonts. Fontes enviadas ou importadas anteriormente não são afetadas."
+      },
+      "maxSchedules": {
+        "label": "Máximo de agendamentos",
+        "hint": "Limita a criação de novos agendamentos. Os existentes não são removidos."
+      },
+      "maxScheduleTargets": {
+        "label": "Máximo de destinos por agendamento",
+        "hint": "Limita os destinos ao criar ou editar um agendamento."
+      },
+      "prefetchDays": {
+        "label": "Limite de pré-carregamento da instalação (dias)",
+        "hint": "A organização pode escolher um período menor. Reduzir este limite pode reduzir a preparação offline."
+      },
+
       "mediaWorkers": {
         "label": "Processos de mídia",
         "hint": "Número de tarefas simultâneas de processamento. Mais tarefas usam mais CPU e memória."

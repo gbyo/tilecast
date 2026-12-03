@@ -1044,6 +1044,9 @@
       "TILECAST_MEDIA_WORKERS": "Mediaverwerkingsprocessen",
       "TILECAST_VIDEO_MAX_WIDTH": "Maximale videobreedte",
       "TILECAST_VIDEO_MAX_HEIGHT": "Maximale videohoogte",
+      "TILECAST_MAX_SCHEDULES": "Maximum aantal planningen",
+      "TILECAST_MAX_SCHEDULE_TARGETS": "Maximum aantal doelen per planning",
+      "TILECAST_SCHEDULE_PREFETCH_DAYS": "Voorlaadlimiet van de installatie (dagen)",
       "TILECAST_VIDEO_MAX_FRAME_RATE": "Maximale videoframesnelheid",
       "TILECAST_ENV": "Omgeving",
       "TILECAST_LOG_LEVEL": "Logboekdetailniveau",
@@ -1279,11 +1282,44 @@
     "recoveryPointsEmpty": "Nog geen enkele update heeft een herstelpunt gemaakt."
   },
   "tuning": {
+    "generalTitle": "Serverinstellingen",
+    "generalHint": "Beheer het gedrag van de hele installatie. Wijzigingen starten de server opnieuw op.",
+    "schedulingTitle": "Planningscapaciteit",
+    "schedulingHint": "Stel limieten in voor planningen en hoe ver vooruit spelers inhoud voorbereiden.",
+    "options": {
+      "debug": "Debug",
+      "info": "Informatie",
+      "warn": "Waarschuwingen",
+      "error": "Fouten",
+      "enabled": "Ingeschakeld",
+      "disabled": "Uitgeschakeld"
+    },
     "apply": "Toepassen en herstarten",
     "discard": "Wijzigingen verwerpen",
     "restartHint": "De server herstart kort om deze instellingen toe te passen. Players blijven gecachte inhoud afspelen. Als activering mislukt, wordt de vorige configuratie hersteld.",
     "invalid": "Voer een waarde tussen {{min}} en {{max}} in met de ondersteunde precisie.",
     "fields": {
+      "logLevel": {
+        "label": "Logniveau",
+        "hint": "Debuglogboeken bevatten meer details en kunnen het logvolume vergroten."
+      },
+      "fontCatalog": {
+        "label": "Online lettertypecatalogus",
+        "hint": "Sta bladeren in de Google Fonts-catalogus toe. Geüploade en eerder geïmporteerde lettertypen blijven behouden."
+      },
+      "maxSchedules": {
+        "label": "Maximum aantal planningen",
+        "hint": "Beperk het maken van nieuwe planningen. Bestaande planningen worden niet verwijderd."
+      },
+      "maxScheduleTargets": {
+        "label": "Maximum aantal doelen per planning",
+        "hint": "Beperk het aantal doelen bij het maken of wijzigen van een planning."
+      },
+      "prefetchDays": {
+        "label": "Voorlaadlimiet van de installatie (dagen)",
+        "hint": "De organisatie kan een kortere periode kiezen. Verlaging kan de offline voorbereiding beperken."
+      },
+
       "mediaWorkers": {
         "label": "Mediawerkers",
         "hint": "Aantal gelijktijdige mediaverwerkingstaken. Meer werkers gebruiken meer CPU en geheugen."

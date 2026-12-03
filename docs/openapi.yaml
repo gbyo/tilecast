@@ -11018,6 +11018,12 @@ paths:
       description: Requires an authenticated dashboard user.
       operationId: applySettingsImport
       summary: Apply confirmed settings import
+      parameters:
+        - in: header
+          name: If-Match
+          required: false
+          description: Quoted receiver organization revision returned by preview. A stale revision is refused.
+          schema: { type: string }
       requestBody:
         required: true
         content:
@@ -13933,6 +13939,8 @@ components:
         [
           valid,
           changedKeys,
+          resetKeys,
+          organizationRevision,
           groupPolicyCount,
           screenPolicyCount,
           requiresConfirmation,
@@ -13942,6 +13950,15 @@ components:
         changedKeys:
           type: array
           items: { type: string }
+        resetKeys:
+          description: Current explicit organization overrides absent from the incoming file that will become inherited.
+          type: array
+          items: { type: string }
+        organizationRevision:
+          description: Receiver organization revision reviewed by this preview.
+          type: integer
+          format: int64
+          minimum: 0
         groupPolicyCount: { type: integer, minimum: 0 }
         screenPolicyCount: { type: integer, minimum: 0 }
         requiresConfirmation: { type: boolean, enum: [true] }
@@ -14678,6 +14695,11 @@ components:
           videoMaxWidth,
           videoMaxHeight,
           videoMaxFrameRate,
+          logLevel,
+          fontCatalog,
+          maxSchedules,
+          maxScheduleTargets,
+          prefetchDays,
         ]
       properties:
         mediaWorkers: { type: integer, minimum: 1, maximum: 32 }
@@ -14694,6 +14716,11 @@ components:
         videoMaxWidth: { type: integer, minimum: 16, maximum: 16384 }
         videoMaxHeight: { type: integer, minimum: 16, maximum: 16384 }
         videoMaxFrameRate: { type: integer, minimum: 1, maximum: 240 }
+        logLevel: { type: string, enum: [debug, info, warn, error] }
+        fontCatalog: { type: string, enum: [enabled, disabled] }
+        maxSchedules: { type: integer, minimum: 1, maximum: 10000 }
+        maxScheduleTargets: { type: integer, minimum: 1, maximum: 1000 }
+        prefetchDays: { type: integer, minimum: 1, maximum: 365 }
     ManagedTuningView:
       type: object
       additionalProperties: false

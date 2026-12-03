@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"net/http"
 	"runtime"
+	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -100,13 +102,13 @@ func (s *server) resetSettings(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 400, "invalid_request", err.Error())
 		return
 	}
-	current, err := s.settings.Organization(r.Context())
+	current, err := s.settings.OrganizationOverrides(r.Context())
 	if err != nil {
 		s.internalError(w, r, err)
 		return
 	}
 	values := map[string]any{}
-	for _, definition := range current.Definitions {
+	for _, definition := range settings.Definitions() {
 		if definition.Scope == settings.ScopePreference {
 			continue
 		}
@@ -475,7 +477,18 @@ func (s *server) previewSettingsImport(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	writeJSON(w, 200, map[string]any{"data": map[string]any{"valid": true, "changedKeys": keys(body.Organization.Values), "groupPolicyCount": len(body.GroupPolicies), "screenPolicyCount": len(body.ScreenPolicies), "requiresConfirmation": true}})
+	current, err := s.settings.OrganizationOverrides(r.Context())
+	if err != nil {
+		s.internalError(w, r, err)
+		return
+	}
+	writeJSON(w, 200, map[string]any{"data": map[string]any{
+		"valid": true, "changedKeys": keys(body.Organization.Values),
+		"resetKeys":            importResetKeys(current.Values, body.Organization.Values),
+		"organizationRevision": current.Revision,
+		"groupPolicyCount":     len(body.GroupPolicies), "screenPolicyCount": len(body.ScreenPolicies),
+		"requiresConfirmation": true,
+	}})
 }
 func (s *server) applySettingsImport(w http.ResponseWriter, r *http.Request) {
 	var body settingsExport
@@ -492,13 +505,27 @@ func (s *server) applySettingsImport(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, r, err)
 		return
 	}
+	// New clients send the receiver revision they reviewed. Older clients
+	// can still import a v1 document without a precondition.
+	revision := current.Revision
+	if match := r.Header.Get("If-Match"); match != "" {
+		expected, err := strconv.ParseInt(strings.Trim(match, "\""), 10, 64)
+		if err != nil || expected < 0 || match != fmt.Sprintf("\"%d\"", expected) {
+			writeError(w, 400, "settings_import_invalid", "If-Match must contain a quoted organization revision.")
+			return
+		}
+		if expected != revision {
+			s.writeSettingsError(w, r, settings.ErrRevisionConflict)
+			return
+		}
+	}
 	principal, ok := principalOf(r)
 	if !ok {
 		writeError(w, http.StatusUnauthorized, "authentication_required", "Authentication is required.")
 		return
 	}
 	user := principal.User
-	updated, err := s.settings.UpdateOrganization(r.Context(), user.ID, current.Revision, body.Organization.Values)
+	updated, err := s.settings.UpdateOrganization(r.Context(), user.ID, revision, body.Organization.Values)
 	if err != nil {
 		s.writeSettingsError(w, r, err)
 		return
@@ -558,6 +585,20 @@ func keys(values map[string]any) []string {
 	for key := range values {
 		out = append(out, key)
 	}
+	sort.Strings(out)
+	return out
+}
+
+// The name lives in organization_settings and survives omission; all
+// other writable overrides absent from a replacement become inherited.
+func importResetKeys(current, incoming map[string]any) []string {
+	out := []string{}
+	for key := range current {
+		if _, supplied := incoming[key]; !supplied && key != "organization.name" {
+			out = append(out, key)
+		}
+	}
+	sort.Strings(out)
 	return out
 }
 func importValues(entry map[string]any) (map[string]any, error) {

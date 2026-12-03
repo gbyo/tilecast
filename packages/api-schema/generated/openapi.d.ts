@@ -8451,6 +8451,13 @@ export interface components {
       /** @enum {boolean} */
       valid: true;
       changedKeys: string[];
+      /** @description Current explicit organization overrides absent from the incoming file that will become inherited. */
+      resetKeys: string[];
+      /**
+       * Format: int64
+       * @description Receiver organization revision reviewed by this preview.
+       */
+      organizationRevision: number;
       groupPolicyCount: number;
       screenPolicyCount: number;
       /** @enum {boolean} */
@@ -8920,6 +8927,13 @@ export interface components {
       videoMaxWidth: number;
       videoMaxHeight: number;
       videoMaxFrameRate: number;
+      /** @enum {string} */
+      logLevel: "debug" | "info" | "warn" | "error";
+      /** @enum {string} */
+      fontCatalog: "enabled" | "disabled";
+      maxSchedules: number;
+      maxScheduleTargets: number;
+      prefetchDays: number;
     };
     ManagedTuningView: {
       revision: number;
@@ -32739,7 +32753,10 @@ export interface operations {
   applySettingsImport: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Quoted receiver organization revision returned by preview. A stale revision is refused. */
+        "If-Match"?: string;
+      };
       path?: never;
       cookie?: never;
     };

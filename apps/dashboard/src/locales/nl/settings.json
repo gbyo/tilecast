@@ -2028,6 +2028,8 @@
       "importHint": "Tilecast valideert het document en toont een voorbeeld voordat er iets verandert.",
       "fileLabel": "Instellingenbestand",
       "validating": "Valideren…",
+      "resetTitle": "Instellingen die worden teruggezet",
+      "resetHint": "Deze bestaande overschrijvingen staan niet in het bestand en krijgen weer hun overgenomen waarden.",
       "validatePreview": "Valideer en bekijk een voorbeeld",
       "validKeys": "{{count}}-insteltoetsen zijn geldig.",
       "policiesPresent": "{{group}}-groepsbeleid en {{screen}}-schermbeleid zijn aanwezig.",

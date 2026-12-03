@@ -1048,6 +1048,9 @@
       "TILECAST_MEDIA_WORKERS": "Processus de traitement des médias",
       "TILECAST_VIDEO_MAX_WIDTH": "Largeur maximale de vidéo",
       "TILECAST_VIDEO_MAX_HEIGHT": "Hauteur maximale de vidéo",
+      "TILECAST_MAX_SCHEDULES": "Nombre maximal de planifications",
+      "TILECAST_MAX_SCHEDULE_TARGETS": "Nombre maximal de cibles par planification",
+      "TILECAST_SCHEDULE_PREFETCH_DAYS": "Limite de préchargement de l’installation (jours)",
       "TILECAST_VIDEO_MAX_FRAME_RATE": "Fréquence d’images maximale",
       "TILECAST_ENV": "Environnement",
       "TILECAST_LOG_LEVEL": "Niveau de détail des journaux",
@@ -1283,11 +1286,44 @@
     "recoveryPointsEmpty": "Aucune mise à jour n'a encore créé de point de restauration."
   },
   "tuning": {
+    "generalTitle": "Réglages du serveur",
+    "generalHint": "Gérez le comportement de toute l’installation. Les modifications redémarrent le serveur.",
+    "schedulingTitle": "Capacité de planification",
+    "schedulingHint": "Définissez les limites de planification et le délai de préparation du contenu par les lecteurs.",
+    "options": {
+      "debug": "Débogage",
+      "info": "Information",
+      "warn": "Avertissements",
+      "error": "Erreurs",
+      "enabled": "Activé",
+      "disabled": "Désactivé"
+    },
     "apply": "Appliquer et redémarrer",
     "discard": "Annuler les modifications",
     "restartHint": "Le serveur redémarre brièvement. Les Players continuent à lire le contenu en cache. En cas d’échec, la configuration précédente est restaurée.",
     "invalid": "Saisissez une valeur de {{min}} à {{max}} avec la précision autorisée.",
     "fields": {
+      "logLevel": {
+        "label": "Niveau de journalisation",
+        "hint": "Le débogage fournit plus de détails et peut augmenter le volume des journaux."
+      },
+      "fontCatalog": {
+        "label": "Catalogue de polices en ligne",
+        "hint": "Autorise la consultation du catalogue Google Fonts. Les polices téléversées ou déjà importées ne sont pas affectées."
+      },
+      "maxSchedules": {
+        "label": "Nombre maximal de planifications",
+        "hint": "Limite la création de nouvelles planifications, sans supprimer les anciennes."
+      },
+      "maxScheduleTargets": {
+        "label": "Nombre maximal de cibles par planification",
+        "hint": "Limite les cibles lors de la création ou modification d’une planification."
+      },
+      "prefetchDays": {
+        "label": "Limite de préchargement de l’installation (jours)",
+        "hint": "L’organisation peut choisir une durée plus courte. Réduire cette limite peut réduire la préparation hors ligne."
+      },
+
       "mediaWorkers": {
         "label": "Tâches de traitement multimédia",
         "hint": "Nombre de tâches simultanées. Un nombre élevé utilise plus de CPU et de mémoire."

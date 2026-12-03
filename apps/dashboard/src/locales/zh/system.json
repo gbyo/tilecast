@@ -1040,6 +1040,9 @@
       "TILECAST_MEDIA_WORKERS": "媒体处理工作进程",
       "TILECAST_VIDEO_MAX_WIDTH": "最大视频宽度",
       "TILECAST_VIDEO_MAX_HEIGHT": "最大视频高度",
+      "TILECAST_MAX_SCHEDULES": "最大排程数量",
+      "TILECAST_MAX_SCHEDULE_TARGETS": "每个排程的最大目标数量",
+      "TILECAST_SCHEDULE_PREFETCH_DAYS": "部署预取上限（天）",
       "TILECAST_VIDEO_MAX_FRAME_RATE": "最大视频帧率",
       "TILECAST_ENV": "运行环境",
       "TILECAST_LOG_LEVEL": "日志级别",
@@ -1275,11 +1278,44 @@
     "recoveryPointsEmpty": "尚无更新创建过恢复点。"
   },
   "tuning": {
+    "generalTitle": "服务器设置",
+    "generalHint": "管理整个安装实例的行为。更改后服务器会重启。",
+    "schedulingTitle": "排程容量",
+    "schedulingHint": "设置排程数量和播放器提前准备内容的时间上限。",
+    "options": {
+      "debug": "调试",
+      "info": "信息",
+      "warn": "警告",
+      "error": "错误",
+      "enabled": "已启用",
+      "disabled": "已禁用"
+    },
     "apply": "应用并重启",
     "discard": "放弃更改",
     "restartHint": "服务器将短暂重启以应用设置。播放器继续播放缓存内容。如果激活失败，将恢复之前的配置。",
     "invalid": "请输入 {{min}} 至 {{max}} 之间符合精度要求的值。",
     "fields": {
+      "logLevel": {
+        "label": "日志级别",
+        "hint": "调试日志提供更多详细信息，可能增加日志量。"
+      },
+      "fontCatalog": {
+        "label": "在线字体目录",
+        "hint": "允许浏览 Google Fonts 目录。已上传或此前导入的字体不受影响。"
+      },
+      "maxSchedules": {
+        "label": "最大排程数量",
+        "hint": "限制新建排程的数量，不会删除现有排程。"
+      },
+      "maxScheduleTargets": {
+        "label": "每个排程的最大目标数量",
+        "hint": "限制新建或编辑排程时的目标数量。"
+      },
+      "prefetchDays": {
+        "label": "部署预取上限（天）",
+        "hint": "组织可以选择更短的时间范围。降低上限可能减少离线准备的内容。"
+      },
+
       "mediaWorkers": {
         "label": "媒体处理进程",
         "hint": "并行媒体处理任务的数量。更多进程会消耗更多 CPU 和内存。"

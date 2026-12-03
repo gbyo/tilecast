@@ -9,42 +9,65 @@ import (
 // TuningSettings is the bounded, non-secret subset of carried Server
 // settings that Studio may change. It is deliberately not an environment map.
 type TuningSettings struct {
-	MediaWorkers        int64 `json:"mediaWorkers"`
-	MaxUploadBytes      int64 `json:"maxUploadBytes"`
-	MediaReservedBytes  int64 `json:"mediaReservedBytes"`
-	UpdateRetentionDays int64 `json:"updateRetentionDays"`
-	VideoMaxWidth       int64 `json:"videoMaxWidth"`
-	VideoMaxHeight      int64 `json:"videoMaxHeight"`
-	VideoMaxFrameRate   int64 `json:"videoMaxFrameRate"`
+	MediaWorkers        int64  `json:"mediaWorkers"`
+	MaxUploadBytes      int64  `json:"maxUploadBytes"`
+	MediaReservedBytes  int64  `json:"mediaReservedBytes"`
+	UpdateRetentionDays int64  `json:"updateRetentionDays"`
+	VideoMaxWidth       int64  `json:"videoMaxWidth"`
+	VideoMaxHeight      int64  `json:"videoMaxHeight"`
+	VideoMaxFrameRate   int64  `json:"videoMaxFrameRate"`
+	LogLevel            string `json:"logLevel"`
+	FontCatalog         string `json:"fontCatalog"`
+	MaxSchedules        int64  `json:"maxSchedules"`
+	MaxScheduleTargets  int64  `json:"maxScheduleTargets"`
+	PrefetchDays        int64  `json:"prefetchDays"`
 }
 
-func (s TuningSettings) fields() map[string]int64 {
-	return map[string]int64{
-		"TILECAST_MEDIA_WORKERS":             s.MediaWorkers,
-		"TILECAST_MAX_UPLOAD_BYTES":          s.MaxUploadBytes,
-		"TILECAST_MEDIA_RESERVED_FREE_BYTES": s.MediaReservedBytes,
-		"TILECAST_UPDATE_RETENTION_DAYS":     s.UpdateRetentionDays,
-		"TILECAST_VIDEO_MAX_WIDTH":           s.VideoMaxWidth,
-		"TILECAST_VIDEO_MAX_HEIGHT":          s.VideoMaxHeight,
-		"TILECAST_VIDEO_MAX_FRAME_RATE":      s.VideoMaxFrameRate,
+func (s TuningSettings) fields() map[string]string {
+	return map[string]string{
+		"TILECAST_MEDIA_WORKERS":             strconv.FormatInt(s.MediaWorkers, 10),
+		"TILECAST_MAX_UPLOAD_BYTES":          strconv.FormatInt(s.MaxUploadBytes, 10),
+		"TILECAST_MEDIA_RESERVED_FREE_BYTES": strconv.FormatInt(s.MediaReservedBytes, 10),
+		"TILECAST_UPDATE_RETENTION_DAYS":     strconv.FormatInt(s.UpdateRetentionDays, 10),
+		"TILECAST_VIDEO_MAX_WIDTH":           strconv.FormatInt(s.VideoMaxWidth, 10),
+		"TILECAST_VIDEO_MAX_HEIGHT":          strconv.FormatInt(s.VideoMaxHeight, 10),
+		"TILECAST_VIDEO_MAX_FRAME_RATE":      strconv.FormatInt(s.VideoMaxFrameRate, 10),
+		"TILECAST_LOG_LEVEL":                 s.LogLevel,
+		"TILECAST_FONT_CATALOG_ENABLED":      strconv.FormatBool(s.FontCatalog == "enabled"),
+		"TILECAST_MAX_SCHEDULES":             strconv.FormatInt(s.MaxSchedules, 10),
+		"TILECAST_MAX_SCHEDULE_TARGETS":      strconv.FormatInt(s.MaxScheduleTargets, 10),
+		"TILECAST_SCHEDULE_PREFETCH_DAYS":    strconv.FormatInt(s.PrefetchDays, 10),
 	}
 }
 
 func TuningVariables() []string {
 	return []string{"TILECAST_MEDIA_WORKERS", "TILECAST_MAX_UPLOAD_BYTES", "TILECAST_MEDIA_RESERVED_FREE_BYTES", "TILECAST_UPDATE_RETENTION_DAYS",
-		"TILECAST_VIDEO_MAX_WIDTH", "TILECAST_VIDEO_MAX_HEIGHT", "TILECAST_VIDEO_MAX_FRAME_RATE"}
+		"TILECAST_VIDEO_MAX_WIDTH", "TILECAST_VIDEO_MAX_HEIGHT", "TILECAST_VIDEO_MAX_FRAME_RATE",
+		"TILECAST_LOG_LEVEL", "TILECAST_FONT_CATALOG_ENABLED", "TILECAST_MAX_SCHEDULES",
+		"TILECAST_MAX_SCHEDULE_TARGETS", "TILECAST_SCHEDULE_PREFETCH_DAYS"}
 }
 
 // Tuning returns effective values, including defaults omitted by adoption.
 func (d DesiredState) Tuning() (TuningSettings, error) {
-	read := func(name string) int64 {
+	raw := func(name string) string {
 		setting, _ := LookupServerSetting(name)
 		value := d.Settings[name]
 		if value == "" {
 			value = setting.Default
 		}
-		n, _ := strconv.ParseInt(value, 10, 64)
+		return value
+	}
+	read := func(name string) int64 {
+		n, _ := strconv.ParseInt(raw(name), 10, 64)
 		return n
+	}
+	catalog, err := strconv.ParseBool(raw("TILECAST_FONT_CATALOG_ENABLED"))
+	if err != nil {
+		return TuningSettings{}, fmt.Errorf("%w: invalid font catalog state", ErrInvalid)
+	}
+	fontCatalog := "disabled"
+	if catalog {
+		fontCatalog = "enabled"
 	}
 	values := TuningSettings{
 		MediaWorkers:        read("TILECAST_MEDIA_WORKERS"),
@@ -54,15 +77,23 @@ func (d DesiredState) Tuning() (TuningSettings, error) {
 		VideoMaxWidth:       read("TILECAST_VIDEO_MAX_WIDTH"),
 		VideoMaxHeight:      read("TILECAST_VIDEO_MAX_HEIGHT"),
 		VideoMaxFrameRate:   read("TILECAST_VIDEO_MAX_FRAME_RATE"),
+		LogLevel:            raw("TILECAST_LOG_LEVEL"),
+		FontCatalog:         fontCatalog,
+		MaxSchedules:        read("TILECAST_MAX_SCHEDULES"),
+		MaxScheduleTargets:  read("TILECAST_MAX_SCHEDULE_TARGETS"),
+		PrefetchDays:        read("TILECAST_SCHEDULE_PREFETCH_DAYS"),
 	}
 	return values, values.Validate()
 }
 
 func (s TuningSettings) Validate() error {
+	if s.FontCatalog != "enabled" && s.FontCatalog != "disabled" {
+		return fmt.Errorf("%w: fontCatalog must be enabled or disabled", ErrInvalid)
+	}
 	fields := s.fields()
 	for _, name := range TuningVariables() {
 		setting, _ := LookupServerSetting(name)
-		if err := setting.Validate(strconv.FormatInt(fields[name], 10)); err != nil {
+		if err := setting.Validate(fields[name]); err != nil {
 			return fmt.Errorf("%w: %v", ErrInvalid, err)
 		}
 	}
@@ -79,9 +110,8 @@ func (d DesiredState) WithTuning(values TuningSettings) (DesiredState, error) {
 	if d.Settings == nil {
 		d.Settings = make(map[string]string)
 	}
-	for name, value := range values.fields() {
+	for name, raw := range values.fields() {
 		setting, _ := LookupServerSetting(name)
-		raw := strconv.FormatInt(value, 10)
 		if raw == setting.Default {
 			delete(d.Settings, name)
 		} else {

@@ -1396,7 +1396,11 @@ func (s *Service) ConfigFor(ctx context.Context) (int, int, int, error) {
 		return 0, 0, 0, err
 	}
 	if value := settingInt(values, "scheduling.prefetch_days", prefetch); value > 0 {
-		prefetch = value
+		// The deployment ceiling applies to inherited defaults and to
+		// overrides saved before a lower ceiling was configured.
+		if prefetch <= 0 || value < prefetch {
+			prefetch = value
+		}
 	}
 	if value := settingInt(values, "scheduling.activation_grace_seconds", grace); value > 0 {
 		grace = value

@@ -36,6 +36,11 @@ func TestTuningChangeAndReset(t *testing.T) {
 	values.VideoMaxWidth = 1280
 	values.VideoMaxHeight = 720
 	values.VideoMaxFrameRate = 30
+	values.LogLevel = "debug"
+	values.FontCatalog = "disabled"
+	values.MaxSchedules = 2000
+	values.MaxScheduleTargets = 500
+	values.PrefetchDays = 21
 	job, err := fixture.Supervisor.UpdateTuning(supervisor.Local("test"), view.Revision, values)
 	if err != nil {
 		t.Fatal(err)
@@ -55,7 +60,7 @@ func TestTuningChangeAndReset(t *testing.T) {
 	if actual := project.Services["server"].Environment["TILECAST_MEDIA_WORKERS"]; actual == nil || *actual != "4" {
 		t.Fatal("new worker count was not rendered")
 	}
-	for name, want := range map[string]string{"TILECAST_VIDEO_MAX_WIDTH": "1280", "TILECAST_VIDEO_MAX_HEIGHT": "720", "TILECAST_VIDEO_MAX_FRAME_RATE": "30"} {
+	for name, want := range map[string]string{"TILECAST_VIDEO_MAX_WIDTH": "1280", "TILECAST_VIDEO_MAX_HEIGHT": "720", "TILECAST_VIDEO_MAX_FRAME_RATE": "30", "TILECAST_LOG_LEVEL": "debug", "TILECAST_FONT_CATALOG_ENABLED": "false", "TILECAST_MAX_SCHEDULES": "2000", "TILECAST_MAX_SCHEDULE_TARGETS": "500", "TILECAST_SCHEDULE_PREFETCH_DAYS": "21"} {
 		if actual := project.Services["server"].Environment[name]; actual == nil || *actual != want {
 			t.Fatalf("%s was not rendered as %s", name, want)
 		}
@@ -101,6 +106,11 @@ func TestTuningChangeRollsBackAndPreservesSecrets(t *testing.T) {
 	values.VideoMaxWidth = 1280
 	values.VideoMaxHeight = 720
 	values.VideoMaxFrameRate = 30
+	values.LogLevel = "debug"
+	values.FontCatalog = "disabled"
+	values.MaxSchedules = 2000
+	values.MaxScheduleTargets = 500
+	values.PrefetchDays = 21
 	job, err := fixture.Supervisor.UpdateTuning(supervisor.Local("test"), before.Revision, values)
 	if err != nil {
 		t.Fatal(err)

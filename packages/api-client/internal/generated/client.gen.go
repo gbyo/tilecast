@@ -3123,6 +3123,48 @@ func (e ManagedSupervisorUpdateLastResult) Valid() bool {
 	}
 }
 
+// Defines values for ManagedTuningSettingsFontCatalog.
+const (
+	ManagedTuningSettingsFontCatalogDisabled ManagedTuningSettingsFontCatalog = "disabled"
+	ManagedTuningSettingsFontCatalogEnabled  ManagedTuningSettingsFontCatalog = "enabled"
+)
+
+// Valid indicates whether the value is a known member of the ManagedTuningSettingsFontCatalog enum.
+func (e ManagedTuningSettingsFontCatalog) Valid() bool {
+	switch e {
+	case ManagedTuningSettingsFontCatalogDisabled:
+		return true
+	case ManagedTuningSettingsFontCatalogEnabled:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedTuningSettingsLogLevel.
+const (
+	ManagedTuningSettingsLogLevelDebug ManagedTuningSettingsLogLevel = "debug"
+	ManagedTuningSettingsLogLevelError ManagedTuningSettingsLogLevel = "error"
+	ManagedTuningSettingsLogLevelInfo  ManagedTuningSettingsLogLevel = "info"
+	ManagedTuningSettingsLogLevelWarn  ManagedTuningSettingsLogLevel = "warn"
+)
+
+// Valid indicates whether the value is a known member of the ManagedTuningSettingsLogLevel enum.
+func (e ManagedTuningSettingsLogLevel) Valid() bool {
+	switch e {
+	case ManagedTuningSettingsLogLevelDebug:
+		return true
+	case ManagedTuningSettingsLogLevelError:
+		return true
+	case ManagedTuningSettingsLogLevelInfo:
+		return true
+	case ManagedTuningSettingsLogLevelWarn:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ManagedUpdatePlanChecksStatus.
 const (
 	ManagedUpdatePlanChecksStatusFail ManagedUpdatePlanChecksStatus = "fail"
@@ -11204,14 +11246,25 @@ type ManagedSupervisorUpdateLastResult string
 
 // ManagedTuningSettings defines model for ManagedTuningSettings.
 type ManagedTuningSettings struct {
-	MaxUploadBytes      int64 `json:"maxUploadBytes"`
-	MediaReservedBytes  int64 `json:"mediaReservedBytes"`
-	MediaWorkers        int   `json:"mediaWorkers"`
-	UpdateRetentionDays int   `json:"updateRetentionDays"`
-	VideoMaxFrameRate   int   `json:"videoMaxFrameRate"`
-	VideoMaxHeight      int   `json:"videoMaxHeight"`
-	VideoMaxWidth       int   `json:"videoMaxWidth"`
+	FontCatalog         ManagedTuningSettingsFontCatalog `json:"fontCatalog"`
+	LogLevel            ManagedTuningSettingsLogLevel    `json:"logLevel"`
+	MaxScheduleTargets  int                              `json:"maxScheduleTargets"`
+	MaxSchedules        int                              `json:"maxSchedules"`
+	MaxUploadBytes      int64                            `json:"maxUploadBytes"`
+	MediaReservedBytes  int64                            `json:"mediaReservedBytes"`
+	MediaWorkers        int                              `json:"mediaWorkers"`
+	PrefetchDays        int                              `json:"prefetchDays"`
+	UpdateRetentionDays int                              `json:"updateRetentionDays"`
+	VideoMaxFrameRate   int                              `json:"videoMaxFrameRate"`
+	VideoMaxHeight      int                              `json:"videoMaxHeight"`
+	VideoMaxWidth       int                              `json:"videoMaxWidth"`
 }
+
+// ManagedTuningSettingsFontCatalog defines model for ManagedTuningSettings.FontCatalog.
+type ManagedTuningSettingsFontCatalog string
+
+// ManagedTuningSettingsLogLevel defines model for ManagedTuningSettings.LogLevel.
+type ManagedTuningSettingsLogLevel string
 
 // ManagedTuningView defines model for ManagedTuningView.
 type ManagedTuningView struct {
@@ -14269,11 +14322,17 @@ type SettingsExportOrganization struct {
 
 // SettingsImportPreview defines model for SettingsImportPreview.
 type SettingsImportPreview struct {
-	ChangedKeys          []string                                  `json:"changedKeys"`
-	GroupPolicyCount     int                                       `json:"groupPolicyCount"`
+	ChangedKeys      []string `json:"changedKeys"`
+	GroupPolicyCount int      `json:"groupPolicyCount"`
+
+	// OrganizationRevision Receiver organization revision reviewed by this preview.
+	OrganizationRevision int64                                     `json:"organizationRevision"`
 	RequiresConfirmation SettingsImportPreviewRequiresConfirmation `json:"requiresConfirmation"`
-	ScreenPolicyCount    int                                       `json:"screenPolicyCount"`
-	Valid                SettingsImportPreviewValid                `json:"valid"`
+
+	// ResetKeys Current explicit organization overrides absent from the incoming file that will become inherited.
+	ResetKeys         []string                   `json:"resetKeys"`
+	ScreenPolicyCount int                        `json:"screenPolicyCount"`
+	Valid             SettingsImportPreviewValid `json:"valid"`
 }
 
 // SettingsImportPreviewRequiresConfirmation defines model for SettingsImportPreview.RequiresConfirmation.
@@ -17227,6 +17286,12 @@ type RecoverManagedUpdateParams struct {
 type PreviewMosaicReportParams struct {
 	// Categories Comma-separated categories (installation, reliability, features).
 	Categories *string `form:"categories,omitempty" json:"categories,omitempty"`
+}
+
+// ApplySettingsImportParams defines parameters for ApplySettingsImport.
+type ApplySettingsImportParams struct {
+	// IfMatch Quoted receiver organization revision returned by preview. A stale revision is refused.
+	IfMatch *string `json:"If-Match,omitempty"`
 }
 
 // CreateTakeoverJSONBody defines parameters for CreateTakeover.
@@ -22482,7 +22547,7 @@ type ClientInterface interface {
 	// Takes any type of body and a specified content type.
 	//
 	// Corresponds with POST /api/v1/system/settings/import/apply (the `ApplySettingsImport` operationId).
-	ApplySettingsImportWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+	ApplySettingsImportWithBody(ctx context.Context, params *ApplySettingsImportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ApplySettingsImport Apply confirmed settings import
 	//
@@ -22491,7 +22556,7 @@ type ClientInterface interface {
 	// Takes a body of the `application/json` content type.
 	//
 	// Corresponds with POST /api/v1/system/settings/import/apply (the `ApplySettingsImport` operationId).
-	ApplySettingsImport(ctx context.Context, body ApplySettingsImportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+	ApplySettingsImport(ctx context.Context, params *ApplySettingsImportParams, body ApplySettingsImportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PreviewSettingsImportWithBody Validate settings import without applying
 	//
@@ -32570,8 +32635,8 @@ func (c *Client) ExportSettings(ctx context.Context, reqEditors ...RequestEditor
 // Takes any type of body and a specified content type.
 //
 // Corresponds with POST /api/v1/system/settings/import/apply (the `ApplySettingsImport` operationId).
-func (c *Client) ApplySettingsImportWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewApplySettingsImportRequestWithBody(c.Server, contentType, body)
+func (c *Client) ApplySettingsImportWithBody(ctx context.Context, params *ApplySettingsImportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApplySettingsImportRequestWithBody(c.Server, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -32589,8 +32654,8 @@ func (c *Client) ApplySettingsImportWithBody(ctx context.Context, contentType st
 // Takes a body of the `application/json` content type.
 //
 // Corresponds with POST /api/v1/system/settings/import/apply (the `ApplySettingsImport` operationId).
-func (c *Client) ApplySettingsImport(ctx context.Context, body ApplySettingsImportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewApplySettingsImportRequest(c.Server, body)
+func (c *Client) ApplySettingsImport(ctx context.Context, params *ApplySettingsImportParams, body ApplySettingsImportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApplySettingsImportRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -54924,18 +54989,18 @@ func NewExportSettingsRequest(server string) (*http.Request, error) {
 }
 
 // NewApplySettingsImportRequest calls the generic ApplySettingsImport builder with application/json body
-func NewApplySettingsImportRequest(server string, body ApplySettingsImportJSONRequestBody) (*http.Request, error) {
+func NewApplySettingsImportRequest(server string, params *ApplySettingsImportParams, body ApplySettingsImportJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewApplySettingsImportRequestWithBody(server, "application/json", bodyReader)
+	return NewApplySettingsImportRequestWithBody(server, params, "application/json", bodyReader)
 }
 
 // NewApplySettingsImportRequestWithBody constructs an http.Request for the ApplySettingsImport method, with any body, and a specified content type
-func NewApplySettingsImportRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+func NewApplySettingsImportRequestWithBody(server string, params *ApplySettingsImportParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	serverURL, err := url.Parse(server)
@@ -54959,6 +55024,21 @@ func NewApplySettingsImportRequestWithBody(server string, contentType string, bo
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.IfMatch != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "If-Match", *params.IfMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("If-Match", headerParam0)
+		}
+
+	}
 
 	return req, nil
 }
@@ -61171,7 +61251,7 @@ type ClientWithResponsesInterface interface {
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /api/v1/system/settings/import/apply (the `ApplySettingsImport` operationId).
-	ApplySettingsImportWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ApplySettingsImportResponse, error)
+	ApplySettingsImportWithBodyWithResponse(ctx context.Context, params *ApplySettingsImportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ApplySettingsImportResponse, error)
 
 	// ApplySettingsImportWithResponse Apply confirmed settings import
 	//
@@ -61180,7 +61260,7 @@ type ClientWithResponsesInterface interface {
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /api/v1/system/settings/import/apply (the `ApplySettingsImport` operationId).
-	ApplySettingsImportWithResponse(ctx context.Context, body ApplySettingsImportJSONRequestBody, reqEditors ...RequestEditorFn) (*ApplySettingsImportResponse, error)
+	ApplySettingsImportWithResponse(ctx context.Context, params *ApplySettingsImportParams, body ApplySettingsImportJSONRequestBody, reqEditors ...RequestEditorFn) (*ApplySettingsImportResponse, error)
 
 	// PreviewSettingsImportWithBodyWithResponse Validate settings import without applying
 	//
@@ -91011,8 +91091,8 @@ func (c *ClientWithResponses) ExportSettingsWithResponse(ctx context.Context, re
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with POST /api/v1/system/settings/import/apply (the `ApplySettingsImport` operationId).
-func (c *ClientWithResponses) ApplySettingsImportWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ApplySettingsImportResponse, error) {
-	rsp, err := c.ApplySettingsImportWithBody(ctx, contentType, body, reqEditors...)
+func (c *ClientWithResponses) ApplySettingsImportWithBodyWithResponse(ctx context.Context, params *ApplySettingsImportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ApplySettingsImportResponse, error) {
+	rsp, err := c.ApplySettingsImportWithBody(ctx, params, contentType, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -91026,8 +91106,8 @@ func (c *ClientWithResponses) ApplySettingsImportWithBodyWithResponse(ctx contex
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with POST /api/v1/system/settings/import/apply (the `ApplySettingsImport` operationId).
-func (c *ClientWithResponses) ApplySettingsImportWithResponse(ctx context.Context, body ApplySettingsImportJSONRequestBody, reqEditors ...RequestEditorFn) (*ApplySettingsImportResponse, error) {
-	rsp, err := c.ApplySettingsImport(ctx, body, reqEditors...)
+func (c *ClientWithResponses) ApplySettingsImportWithResponse(ctx context.Context, params *ApplySettingsImportParams, body ApplySettingsImportJSONRequestBody, reqEditors ...RequestEditorFn) (*ApplySettingsImportResponse, error) {
+	rsp, err := c.ApplySettingsImport(ctx, params, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}

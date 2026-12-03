@@ -10,7 +10,7 @@ import (
 func TestManagedTuningSettings(t *testing.T) {
 	managedEnvironment(t, func(env *rbacEnvironment, fake *managedtest.Supervisor) {
 		const path = "/api/v1/system/managed/tuning"
-		values := map[string]any{"mediaWorkers": 4, "maxUploadBytes": 10 << 30, "mediaReservedBytes": 1 << 30, "updateRetentionDays": 90, "videoMaxWidth": 1920, "videoMaxHeight": 1080, "videoMaxFrameRate": 60}
+		values := map[string]any{"mediaWorkers": 4, "maxUploadBytes": 10 << 30, "mediaReservedBytes": 1 << 30, "updateRetentionDays": 90, "videoMaxWidth": 1920, "videoMaxHeight": 1080, "videoMaxFrameRate": 60, "logLevel": "info", "fontCatalog": "enabled", "maxSchedules": 1000, "maxScheduleTargets": 250, "prefetchDays": 14}
 		change := map[string]any{"revision": 3, "settings": values}
 		fake.Respond("GET /v1/settings/tuning", http.StatusOK, change)
 		fake.Respond("PUT /v1/settings/tuning", http.StatusAccepted, managedtest.Job("0193b6b2-7c8d-7e4f-9a1b-2c3d4e5f6a7e", "tuning-settings", "queued"))

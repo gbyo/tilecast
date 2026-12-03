@@ -83,25 +83,37 @@ func TestTuningVariablesAreOwnedAndBounded(t *testing.T) {
 			t.Errorf("tuning setting %s is not advertised", name)
 		}
 	}
-	for _, values := range []TuningSettings{
-		{MediaWorkers: 1, MaxUploadBytes: 1 << 20, MediaReservedBytes: 1, UpdateRetentionDays: 1, VideoMaxWidth: 16, VideoMaxHeight: 16, VideoMaxFrameRate: 1},
-		{MediaWorkers: 32, MaxUploadBytes: 1 << 40, MediaReservedBytes: 1 << 40, UpdateRetentionDays: 3650, VideoMaxWidth: 16384, VideoMaxHeight: 16384, VideoMaxFrameRate: 240},
-	} {
+	min := TuningSettings{MediaWorkers: 1, MaxUploadBytes: 1 << 20, MediaReservedBytes: 1, UpdateRetentionDays: 1, VideoMaxWidth: 16, VideoMaxHeight: 16, VideoMaxFrameRate: 1, LogLevel: "debug", FontCatalog: "disabled", MaxSchedules: 1, MaxScheduleTargets: 1, PrefetchDays: 1}
+	max := TuningSettings{MediaWorkers: 32, MaxUploadBytes: 1 << 40, MediaReservedBytes: 1 << 40, UpdateRetentionDays: 3650, VideoMaxWidth: 16384, VideoMaxHeight: 16384, VideoMaxFrameRate: 240, LogLevel: "error", FontCatalog: "enabled", MaxSchedules: 10000, MaxScheduleTargets: 1000, PrefetchDays: 365}
+	for _, values := range []TuningSettings{min, max} {
 		if err := values.Validate(); err != nil {
-			t.Fatalf("boundary values rejected: %v", err)
+			t.Fatal(err)
 		}
 	}
-	for _, values := range []TuningSettings{
-		{}, {MediaWorkers: 33, MaxUploadBytes: 1 << 20, MediaReservedBytes: 1, UpdateRetentionDays: 1, VideoMaxWidth: 1920, VideoMaxHeight: 1080, VideoMaxFrameRate: 60},
-		{MediaWorkers: 1, MaxUploadBytes: 1 << 20, MediaReservedBytes: 0, UpdateRetentionDays: 1, VideoMaxWidth: 1920, VideoMaxHeight: 1080, VideoMaxFrameRate: 60},
-		{MediaWorkers: 1, MaxUploadBytes: 1 << 20, MediaReservedBytes: 1, UpdateRetentionDays: 3651, VideoMaxWidth: 1920, VideoMaxHeight: 1080, VideoMaxFrameRate: 60},
-		{MediaWorkers: 1, MaxUploadBytes: 1 << 20, MediaReservedBytes: 1, UpdateRetentionDays: 1, VideoMaxWidth: 15, VideoMaxHeight: 1080, VideoMaxFrameRate: 60},
-		{MediaWorkers: 1, MaxUploadBytes: 1 << 20, MediaReservedBytes: 1, UpdateRetentionDays: 1, VideoMaxWidth: 1920, VideoMaxHeight: 16385, VideoMaxFrameRate: 60},
-		{MediaWorkers: 1, MaxUploadBytes: 1 << 20, MediaReservedBytes: 1, UpdateRetentionDays: 1, VideoMaxWidth: 1920, VideoMaxHeight: 1080, VideoMaxFrameRate: 241},
+	for name, change := range map[string]func(*TuningSettings){
+		"workers":    func(s *TuningSettings) { s.MediaWorkers = 33 },
+		"upload":     func(s *TuningSettings) { s.MaxUploadBytes = 0 },
+		"reserve":    func(s *TuningSettings) { s.MediaReservedBytes = 0 },
+		"retention":  func(s *TuningSettings) { s.UpdateRetentionDays = 3651 },
+		"width":      func(s *TuningSettings) { s.VideoMaxWidth = 15 },
+		"height":     func(s *TuningSettings) { s.VideoMaxHeight = 16385 },
+		"frame rate": func(s *TuningSettings) { s.VideoMaxFrameRate = 241 },
+		"log level":  func(s *TuningSettings) { s.LogLevel = "trace" },
+		"catalog":    func(s *TuningSettings) { s.FontCatalog = "" },
+		"schedules":  func(s *TuningSettings) { s.MaxSchedules = 10001 },
+		"targets":    func(s *TuningSettings) { s.MaxScheduleTargets = 1001 },
+		"prefetch":   func(s *TuningSettings) { s.PrefetchDays = 366 },
 	} {
-		if err := values.Validate(); err == nil {
-			t.Fatalf("invalid tuning accepted: %+v", values)
-		}
+		t.Run(name, func(t *testing.T) {
+			values := min
+			change(&values)
+			if err := values.Validate(); err == nil {
+				t.Fatalf("accepted invalid tuning %+v", values)
+			}
+		})
+	}
+	if err := (TuningSettings{}).Validate(); err == nil {
+		t.Fatal("accepted empty tuning")
 	}
 }
 

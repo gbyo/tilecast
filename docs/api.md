@@ -475,7 +475,7 @@ Ticker mode answers instead with a bar along the bottom of the targeted screens,
 
 ## Settings and configuration
 
-Organization settings use `GET/PATCH /settings` with optimistic revision checking. Preferences use `GET/PATCH /me/preferences`. Group and screen policies have typed GET/PUT/DELETE routes; `/screens/{id}/effective-policy` returns values and administrative sources. Players receive source-free effective values from `/player/config` with ETag support. System status and fixed maintenance actions expose health without secrets. Owner import/export requires preview before apply.
+Organization settings use `GET/PATCH /settings` with optimistic revision checking. Preferences use `GET/PATCH /me/preferences`. Group and screen policies have typed GET/PUT/DELETE routes; `/screens/{id}/effective-policy` returns values and administrative sources. Players receive source-free effective values from `/player/config` with ETag support. System status and fixed maintenance actions expose health without secrets. Owner import/export requires preview before apply. Preview includes the receiver organization revision and a sorted list of existing overrides that will reset because they are absent from the file. Studio sends the quoted revision in the apply request’s `If-Match` header; a stale revision is rejected with 409.
 
 Stable settings errors include `unknown_setting`, `invalid_setting_value`, `setting_not_allowed_at_scope`, `setting_exceeds_hard_limit`, `settings_revision_conflict`, `settings_import_invalid`, `settings_import_version_unsupported`, and `branding_asset_invalid`.
 
@@ -572,7 +572,7 @@ not integration, plugin, MCP, or Player APIs.
   durable job history.
 - `GET /api/v1/system/managed/email` returns the mail relay configuration
   and revision, with only a password-present flag.
-- `GET /api/v1/system/managed/tuning` returns the seven bounded Server tuning
+- `GET /api/v1/system/managed/tuning` returns the twelve bounded Server tuning
   values and deployment revision. `PUT` on the same route requires an Owner
   and CSRF, accepts the same document, and returns a restart job. A stale
   revision or invalid setting is refused.

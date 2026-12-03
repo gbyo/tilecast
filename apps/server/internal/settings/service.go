@@ -259,7 +259,14 @@ func (s *Service) updateOrganization(ctx context.Context, user uuid.UUID, revisi
 			return Document{}, err
 		}
 	}
-	if timezone, ok := validated["organization.timezone"].(string); ok && timezone != "" {
+	timezone, hasTimezone := validated["organization.timezone"].(string)
+	// A replacement removes omitted overrides, including timezone. Keep the
+	// scheduling default in the same transaction as the settings document.
+	// Omission in a patch explicitly leaves the current timezone unchanged.
+	if !patch && !hasTimezone {
+		timezone = byKey["organization.timezone"].Default.(string)
+	}
+	if timezone != "" {
 		if _, err = tx.Exec(ctx, `UPDATE organization_settings SET default_timezone=$1,updated_at=now() WHERE id=$2`, timezone, org); err != nil {
 			return Document{}, err
 		}

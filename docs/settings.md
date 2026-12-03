@@ -10,11 +10,15 @@ the Supervisor handshake identifies settings that it owns and those that
 it permits Studio to change. A configured value outside that list is
 external. If the Supervisor is unreachable, Studio offers no host changes.
 An Owner can change SMTP and network settings through the restricted
-Supervisor protocol. The Performance and Storage pages also let an Owner
-change media worker count, video width, height and frame rate limits, upload
-ceiling, media disk reserve, and cached Player update retention. The Supervisor checks the deployment revision,
+Supervisor protocol. System Overview, Performance, and Storage also let an Owner
+change log level, online font catalog availability, media worker count, video
+width, height and frame rate limits, scheduling capacity, the prefetch ceiling,
+upload ceiling, media disk reserve, and cached Player update retention.
+The Supervisor checks the deployment revision,
 restarts the Server, and restores the previous generation if activation
-fails. The organization upload limit can be lower than the Server ceiling.
+fails. The organization upload limit and Player prefetch window can be lower than
+the corresponding Server ceilings. The effective prefetch window is capped
+even when an inherited default or older override exceeds the ceiling.
 Other deployment settings remain read-only. See [Tilecast Managed](tilecast-managed.md).
 
 The organization setting `onboarding.state` stores the state of Managed
@@ -85,7 +89,11 @@ Owner exports contain schema version, timestamp, Tilecast version, organization 
 The organization export contains explicit writable overrides and the
 organization name, not the merged defaults. An inherited upload limit does
 not become an explicit override during import. Preview and apply check
-explicit values against deployment hard limits.
+explicit values against deployment hard limits. Preview also lists receiver
+overrides that will reset. Studio sends the receiver organization revision
+with the apply request; if it changed after preview, the import is rejected.
+Replacing a timezone override synchronizes the scheduling default timezone,
+including when an omitted timezone returns to its inherited default.
 
 Retention values are typed and bounded, and cover raw Player events, proof-of-play sessions, screen-state intervals, audit logs, detailed diagnostic metadata, and telemetry rollups. Telemetry rollups are the only telemetry dataset that accumulates — the snapshot is one row per screen updated in place and raw samples are never stored — so they are the only one with a retention bound. See [Activity retention](activity.md#retention) for defaults and hard limits.
 

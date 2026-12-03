@@ -88,6 +88,11 @@ const tuning = {
     videoMaxWidth: 1920,
     videoMaxHeight: 1080,
     videoMaxFrameRate: 60,
+    logLevel: "info",
+    fontCatalog: "enabled",
+    maxSchedules: 1000,
+    maxScheduleTargets: 250,
+    prefetchDays: 14,
   },
 };
 const running: ManagedJob = {
@@ -373,6 +378,61 @@ describe("System tuning", () => {
           videoMaxHeight: 720,
           videoMaxFrameRate: 30,
         },
+      }),
+    );
+  });
+
+  it("changes logging and font catalog access without changing other settings", async () => {
+    job = { ...running, kind: "tuning-settings" };
+    setup(<TuningControls section="general" />);
+    const level = await screen.findByLabelText("Log level");
+    const catalog = screen.getByLabelText("Online font catalog");
+    expect(level).toHaveValue("info");
+    expect(catalog).toHaveValue("enabled");
+    await userEvent.selectOptions(level, "debug");
+    await userEvent.selectOptions(catalog, "disabled");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Apply and restart" }),
+    );
+    await waitFor(() =>
+      expect(requests.find((r) => r.method === "PUT")?.body).toEqual({
+        revision: 7,
+        settings: {
+          ...tuning.settings,
+          logLevel: "debug",
+          fontCatalog: "disabled",
+        },
+      }),
+    );
+  });
+
+  it("validates schedule capacity and applies the deployment prefetch ceiling", async () => {
+    job = { ...running, kind: "tuning-settings" };
+    setup(<TuningControls section="scheduling" />);
+    const schedules = await screen.findByLabelText("Maximum schedules");
+    const days = screen.getByLabelText("Deployment prefetch ceiling (days)");
+    await userEvent.clear(schedules);
+    await userEvent.type(schedules, "10001");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Apply and restart" }),
+    );
+    expect(
+      await screen.findByText(
+        "Enter a value from 1 to 10000 within the supported precision.",
+      ),
+    ).toBeInTheDocument();
+    expect(requests.some((r) => r.method === "PUT")).toBe(false);
+    await userEvent.clear(schedules);
+    await userEvent.type(schedules, "1500");
+    await userEvent.clear(days);
+    await userEvent.type(days, "10");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Apply and restart" }),
+    );
+    await waitFor(() =>
+      expect(requests.find((r) => r.method === "PUT")?.body).toEqual({
+        revision: 7,
+        settings: { ...tuning.settings, maxSchedules: 1500, prefetchDays: 10 },
       }),
     );
   });

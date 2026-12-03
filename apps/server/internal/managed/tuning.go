@@ -9,13 +9,18 @@ import (
 // TuningSettings is the restricted non-secret settings document shared
 // with the Supervisor. Both sides validate it independently.
 type TuningSettings struct {
-	MediaWorkers        int64 `json:"mediaWorkers"`
-	MaxUploadBytes      int64 `json:"maxUploadBytes"`
-	MediaReservedBytes  int64 `json:"mediaReservedBytes"`
-	UpdateRetentionDays int64 `json:"updateRetentionDays"`
-	VideoMaxWidth       int64 `json:"videoMaxWidth"`
-	VideoMaxHeight      int64 `json:"videoMaxHeight"`
-	VideoMaxFrameRate   int64 `json:"videoMaxFrameRate"`
+	MediaWorkers        int64  `json:"mediaWorkers"`
+	MaxUploadBytes      int64  `json:"maxUploadBytes"`
+	MediaReservedBytes  int64  `json:"mediaReservedBytes"`
+	UpdateRetentionDays int64  `json:"updateRetentionDays"`
+	VideoMaxWidth       int64  `json:"videoMaxWidth"`
+	VideoMaxHeight      int64  `json:"videoMaxHeight"`
+	VideoMaxFrameRate   int64  `json:"videoMaxFrameRate"`
+	LogLevel            string `json:"logLevel"`
+	FontCatalog         string `json:"fontCatalog"`
+	MaxSchedules        int64  `json:"maxSchedules"`
+	MaxScheduleTargets  int64  `json:"maxScheduleTargets"`
+	PrefetchDays        int64  `json:"prefetchDays"`
 }
 
 type TuningView struct {
@@ -29,6 +34,14 @@ type TuningChange struct {
 }
 
 func (s TuningSettings) Validate() error {
+	switch s.LogLevel {
+	case "debug", "info", "warn", "error":
+	default:
+		return fmt.Errorf("logLevel must be debug, info, warn or error")
+	}
+	if s.FontCatalog != "enabled" && s.FontCatalog != "disabled" {
+		return fmt.Errorf("fontCatalog must be enabled or disabled")
+	}
 	for _, field := range []struct {
 		name            string
 		value, min, max int64
@@ -40,6 +53,9 @@ func (s TuningSettings) Validate() error {
 		{"videoMaxWidth", s.VideoMaxWidth, 16, 16384},
 		{"videoMaxHeight", s.VideoMaxHeight, 16, 16384},
 		{"videoMaxFrameRate", s.VideoMaxFrameRate, 1, 240},
+		{"maxSchedules", s.MaxSchedules, 1, 10000},
+		{"maxScheduleTargets", s.MaxScheduleTargets, 1, 1000},
+		{"prefetchDays", s.PrefetchDays, 1, 365},
 	} {
 		if field.value < field.min || field.value > field.max {
 			return fmt.Errorf("%s must be between %d and %d", field.name, field.min, field.max)

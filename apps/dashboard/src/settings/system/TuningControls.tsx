@@ -25,14 +25,19 @@ import {
   FieldLabel,
 } from "../../components/ui/field";
 import { Input } from "../../components/ui/input";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "../../components/ui/native-select";
 import { ConfigurationList } from "./ConfigurationList";
 import { WatchedJob } from "./MaintenanceJob";
 import { FactListSkeleton, OwnerOnly, useInstallationStatus } from "./shared";
 import { useMaintenanceOperation } from "./useOperation";
 
 const MiB = 1024 * 1024;
-type Section = "storage" | "performance";
+type Section = "storage" | "performance" | "general" | "scheduling";
 type TuningKey = keyof ManagedTuningSettings;
+type NumericTuningKey = Exclude<TuningKey, "logLevel" | "fontCatalog">;
 const fields = {
   mediaWorkers: { min: 1, max: 32, unit: 1 },
   maxUploadBytes: { min: MiB, max: 2 ** 40, unit: MiB },
@@ -41,7 +46,15 @@ const fields = {
   videoMaxWidth: { min: 16, max: 16384, unit: 1 },
   videoMaxHeight: { min: 16, max: 16384, unit: 1 },
   videoMaxFrameRate: { min: 1, max: 240, unit: 1 },
-} satisfies Record<TuningKey, { min: number; max: number; unit: number }>;
+  maxSchedules: { min: 1, max: 10000, unit: 1 },
+  maxScheduleTargets: { min: 1, max: 1000, unit: 1 },
+  prefetchDays: { min: 1, max: 365, unit: 1 },
+} satisfies Record<
+  NumericTuningKey,
+  { min: number; max: number; unit: number }
+>;
+const logLevels = ["debug", "info", "warn", "error"] as const;
+const catalogStates = ["enabled", "disabled"] as const;
 const sectionFields: Record<Section, TuningKey[]> = {
   storage: ["maxUploadBytes", "mediaReservedBytes", "updateRetentionDays"],
   performance: [
@@ -50,6 +63,8 @@ const sectionFields: Record<Section, TuningKey[]> = {
     "videoMaxHeight",
     "videoMaxFrameRate",
   ],
+  general: ["logLevel", "fontCatalog"],
+  scheduling: ["maxSchedules", "maxScheduleTargets", "prefetchDays"],
 };
 const remaining: Record<Section, string[]> = {
   storage: [
@@ -61,6 +76,26 @@ const remaining: Record<Section, string[]> = {
     "TILECAST_KEEP_ORIGINALS",
   ],
   performance: [],
+  general: ["TILECAST_ENV", "TILECAST_SESSION_TTL", "TILECAST_MOSAIC_DISABLED"],
+  scheduling: [],
+};
+const fallbackKeys: Partial<Record<Section, string[]>> = {
+  performance: [
+    "TILECAST_MEDIA_WORKERS",
+    "TILECAST_VIDEO_MAX_WIDTH",
+    "TILECAST_VIDEO_MAX_HEIGHT",
+    "TILECAST_VIDEO_MAX_FRAME_RATE",
+  ],
+  scheduling: [
+    "TILECAST_MAX_SCHEDULES",
+    "TILECAST_MAX_SCHEDULE_TARGETS",
+    "TILECAST_SCHEDULE_PREFETCH_DAYS",
+  ],
+  general: [
+    "TILECAST_LOG_LEVEL",
+    "TILECAST_FONT_CATALOG_ENABLED",
+    ...remaining.general,
+  ],
 };
 
 function displayValues(settings: ManagedTuningSettings): ManagedTuningSettings {
@@ -116,7 +151,9 @@ function TuningForm({
     // reinterpreted. A stale generation cannot overwrite another change.
     const settings = { ...view.settings };
     for (const key of sectionFields[section]) {
-      settings[key] = draft[key] * fields[key].unit;
+      if (key === "logLevel") settings.logLevel = draft.logLevel;
+      else if (key === "fontCatalog") settings.fontCatalog = draft.fontCatalog;
+      else settings[key] = draft[key] * fields[key].unit;
     }
     operation.run({ revision: view.revision, settings });
   });
@@ -128,9 +165,37 @@ function TuningForm({
     >
       <FieldGroup>
         {sectionFields[section].map((key) => {
-          const { min, max, unit } = fields[key];
           const fieldError = form.formState.errors[key];
           const inputId = `${id}-${key}`;
+          if (key === "logLevel" || key === "fontCatalog") {
+            const options = key === "logLevel" ? logLevels : catalogStates;
+            return (
+              <Field key={key} data-invalid={Boolean(fieldError)}>
+                <FieldLabel htmlFor={inputId}>
+                  {t(`tuning.fields.${key}.label`)}
+                </FieldLabel>
+                <NativeSelect
+                  id={inputId}
+                  className="w-full"
+                  disabled={!editable || busy}
+                  aria-invalid={Boolean(fieldError)}
+                  aria-describedby={`${inputId}-hint`}
+                  {...form.register(key, { required: true })}
+                >
+                  {options.map((option) => (
+                    <NativeSelectOption key={option} value={option}>
+                      {t(`tuning.options.${option}`)}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+                <FieldDescription id={`${inputId}-hint`}>
+                  {t(`tuning.fields.${key}.hint`)}
+                </FieldDescription>
+                <FieldError>{fieldError?.message}</FieldError>
+              </Field>
+            );
+          }
+          const { min, max, unit } = fields[key];
           return (
             <Field key={key} data-invalid={Boolean(fieldError)}>
               <FieldLabel htmlFor={inputId}>
@@ -145,6 +210,7 @@ function TuningForm({
                 step={unit === 1 ? 1 : "any"}
                 disabled={!editable || busy}
                 aria-invalid={Boolean(fieldError)}
+                aria-describedby={`${inputId}-hint`}
                 {...form.register(key, {
                   valueAsNumber: true,
                   validate: (value) => {
@@ -158,7 +224,7 @@ function TuningForm({
                   },
                 })}
               />
-              <FieldDescription>
+              <FieldDescription id={`${inputId}-hint`}>
                 {t(`tuning.fields.${key}.hint`)}
               </FieldDescription>
               <FieldError>{fieldError?.message}</FieldError>
@@ -217,7 +283,15 @@ export function TuningControls({ section }: { section: Section }) {
     ...installationQueries.tuning(),
     enabled: Boolean(supported),
   });
-  if (!supported) return <ConfigurationList section={section} />;
+  const configurationSection =
+    section === "scheduling" ? "performance" : section;
+  if (!supported)
+    return (
+      <ConfigurationList
+        section={configurationSection}
+        only={fallbackKeys[section]}
+      />
+    );
   return (
     <div className="grid gap-5">
       {query.error ? (
@@ -236,7 +310,10 @@ export function TuningControls({ section }: { section: Section }) {
         <FactListSkeleton rows={sectionFields[section].length} />
       )}
       {remaining[section].length ? (
-        <ConfigurationList section={section} only={remaining[section]} />
+        <ConfigurationList
+          section={configurationSection}
+          only={remaining[section]}
+        />
       ) : null}
     </div>
   );

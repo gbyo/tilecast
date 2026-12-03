@@ -1044,6 +1044,9 @@
       "TILECAST_MEDIA_WORKERS": "Media processing workers",
       "TILECAST_VIDEO_MAX_WIDTH": "Largest video width",
       "TILECAST_VIDEO_MAX_HEIGHT": "Largest video height",
+      "TILECAST_MAX_SCHEDULES": "Maximum schedules",
+      "TILECAST_MAX_SCHEDULE_TARGETS": "Maximum targets per schedule",
+      "TILECAST_SCHEDULE_PREFETCH_DAYS": "Deployment prefetch ceiling (days)",
       "TILECAST_VIDEO_MAX_FRAME_RATE": "Highest video frame rate",
       "TILECAST_ENV": "Environment",
       "TILECAST_LOG_LEVEL": "Log detail",
@@ -1279,11 +1282,44 @@
     "recoveryPointsEmpty": "No update has created a recovery point yet."
   },
   "tuning": {
+    "generalTitle": "Server settings",
+    "generalHint": "Manage installation-wide behavior. Changes restart the Server.",
+    "schedulingTitle": "Scheduling capacity",
+    "schedulingHint": "Set limits for schedules and how far ahead Players prepare content.",
+    "options": {
+      "debug": "Debug",
+      "info": "Information",
+      "warn": "Warnings",
+      "error": "Errors",
+      "enabled": "Enabled",
+      "disabled": "Disabled"
+    },
     "apply": "Apply and restart",
     "discard": "Discard changes",
     "restartHint": "Tilecast Server restarts briefly to apply these settings. Players continue playing cached content. If activation fails, the previous configuration is restored.",
     "invalid": "Enter a value from {{min}} to {{max}} within the supported precision.",
     "fields": {
+      "logLevel": {
+        "label": "Log level",
+        "hint": "Debug logging provides more detail and can increase log volume."
+      },
+      "fontCatalog": {
+        "label": "Online font catalog",
+        "hint": "Allow browsing the Google Fonts catalog. Uploaded and previously imported fonts are unaffected."
+      },
+      "maxSchedules": {
+        "label": "Maximum schedules",
+        "hint": "Limit creation of new schedules. Existing schedules are not removed."
+      },
+      "maxScheduleTargets": {
+        "label": "Maximum targets per schedule",
+        "hint": "Limit targets when creating or editing a schedule."
+      },
+      "prefetchDays": {
+        "label": "Deployment prefetch ceiling (days)",
+        "hint": "The organization can choose a shorter window. Reducing this limit may reduce offline preparation."
+      },
+
       "mediaWorkers": {
         "label": "Media workers",
         "hint": "Number of concurrent media processing jobs. More workers use more CPU and memory."
