@@ -609,7 +609,7 @@ func TestFeedIsAnOrdinaryDataSourceWithContentHealth(t *testing.T) {
 		health.SetEvents(recorded)
 		status := func() string {
 			var state string
-			err := e.pool.QueryRow(e.ctx, `SELECT status FROM incidents WHERE dedupe_key='data_source:source:'||$1::text ORDER BY opened_at DESC LIMIT 1`, first.Dataset).Scan(&state)
+			err := e.pool.QueryRow(e.ctx, `SELECT status FROM incidents WHERE dedupe_key='data_source:source:'||$1::text ORDER BY opened_at DESC, updated_at DESC LIMIT 1`, first.Dataset).Scan(&state)
 			if err != nil {
 				return "none"
 			}
@@ -634,6 +634,17 @@ func TestFeedIsAnOrdinaryDataSourceWithContentHealth(t *testing.T) {
 			len(recorded.named(plugin.CoreIncidentOpened)) != 1 {
 			t.Fatalf("stale events = %+v", recorded.events)
 		}
+		// An operator who closes the incident while the feed stays stale
+		// gets a new incident, but the outage is the same one.
+		if _, err := e.pool.Exec(e.ctx, `UPDATE incidents SET status='resolved' WHERE dedupe_key='data_source:source:'||$1::text`, first.Dataset); err != nil {
+			t.Fatal(err)
+		}
+		if err := health.Sweep(e.ctx); err != nil || status() != "open" {
+			t.Fatalf("reopened = %s %v", status(), err)
+		}
+		if opened, stale := len(recorded.named(plugin.CoreIncidentOpened)), len(recorded.named(plugin.CoreFeedStale)); opened != 2 || stale != 1 {
+			t.Fatalf("after closing the incident: opened %d, stale %d", opened, stale)
+		}
 		var code string
 		_ = e.pool.QueryRow(e.ctx, `SELECT failure_code FROM incidents WHERE dedupe_key='data_source:source:'||$1::text`, first.Dataset).Scan(&code)
 		e.clock.Set(time.Now().UTC())
@@ -647,6 +658,13 @@ func TestFeedIsAnOrdinaryDataSourceWithContentHealth(t *testing.T) {
 		listed, err := e.service.ListFeedDatasets(e.ctx, samplefeeds.ID)
 		if err != nil || len(listed) != 1 || listed[0].WidgetsUsing != 1 || listed[0].Stale {
 			t.Fatalf("list = %+v %v", listed, err)
+		}
+		// A publication ended that outage, so the next one is reported.
+		if _, err := e.pool.Exec(e.ctx, `UPDATE plugin_feed_datasets SET published_at=now()-interval '11 minutes' WHERE id=$1`, first.Dataset); err != nil {
+			t.Fatal(err)
+		}
+		if err := health.Sweep(e.ctx); err != nil || len(recorded.named(plugin.CoreFeedStale)) != 2 {
+			t.Fatalf("second outage: stale %d %v", len(recorded.named(plugin.CoreFeedStale)), err)
 		}
 	})
 }

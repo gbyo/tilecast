@@ -195,7 +195,7 @@ func (s *Service) PublishFeed(ctx context.Context, pluginID string, publication 
 		}
 		connectionsJSON, _ := json.Marshal(connections)
 		now := s.clock.Now().UTC()
-		if _, err := tx.Exec(ctx, `UPDATE plugin_feed_datasets SET revision=revision+1,published_at=$2,valid_until=$3,feed_version=$4,image_connections=$5,
+		if _, err := tx.Exec(ctx, `UPDATE plugin_feed_datasets SET revision=revision+1,published_at=$2,valid_until=$3,feed_version=$4,image_connections=$5,stale_reported_at=NULL,
 			expected_refresh_seconds=$6 WHERE id=$1`, dataset.id, now, publication.ValidUntil, feed.Version, connectionsJSON, feed.ExpectedRefreshSeconds); err != nil {
 			return err
 		}

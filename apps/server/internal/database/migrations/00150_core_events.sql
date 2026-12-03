@@ -29,11 +29,18 @@ CREATE TABLE plugin_event_schemas (
     PRIMARY KEY (plugin_id, event_name, version)
 );
 
+-- When Content Health reported the current outage of a plugin feed dataset
+-- with feed.stale@1. NULL while the dataset is fresh or no Widget uses it.
+-- The event follows this transition, not the incident: an operator who
+-- closes the incident while the feed stays stale does not repeat it.
+ALTER TABLE plugin_feed_datasets ADD COLUMN stale_reported_at TIMESTAMPTZ;
+
 -- +goose StatementEnd
 
 -- +goose Down
 -- +goose StatementBegin
 
+ALTER TABLE plugin_feed_datasets DROP COLUMN stale_reported_at;
 DROP TABLE plugin_event_schemas;
 DROP TABLE screen_connectivity;
 

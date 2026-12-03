@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/tilecast/tilecast/apps/server/internal/connectivity"
@@ -158,8 +159,9 @@ type server struct {
 	// plugin service implements it. Nil drops them.
 	events coreevents.Sink
 	// connectivity records screen connectivity transitions; see
-	// connectivitySweeper.
+	// connectivitySweeper. Concurrent incident reads build it once.
 	connectivity                  *connectivity.Sweeper
+	connectivityOnce              sync.Once
 	notifications                 *notify.Service
 	contentHealthService          *contenthealth.Service
 	fleet                         *fleetops.Service
@@ -312,9 +314,9 @@ func New(deps Dependencies) *API {
 // connectivitySweeper is the connectivity sweep of incident reads. The
 // notify worker runs the same sweep in the background.
 func (s *server) connectivitySweeper() *connectivity.Sweeper {
-	if s.connectivity == nil {
+	s.connectivityOnce.Do(func() {
 		s.connectivity = connectivity.NewSweeper(s.db, s.events)
-	}
+	})
 	return s.connectivity
 }
 
