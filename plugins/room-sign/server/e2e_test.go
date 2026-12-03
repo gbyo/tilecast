@@ -334,3 +334,97 @@ func TestRoomSignStoredMeetingsExpire(t *testing.T) {
 		t.Fatalf("meetings outlived the retention: %s", state)
 	}
 }
+
+// roomSignWithGoogle installs Room Sign against the mock Google servers and
+// returns a helper that saves a room.
+func roomSignWithGoogle(t *testing.T, google *mockGoogle) (*pluginharness.Harness, *pluginharness.SteppedClock, func(titles bool, revision string) (string, string)) {
+	t.Helper()
+	network := pluginharness.NewFakeNetwork(t, "accounts.google.com", "oauth2.googleapis.com", "www.googleapis.com")
+	network.Serve("oauth2.googleapis.com", http.HandlerFunc(google.token))
+	network.Serve("www.googleapis.com", http.HandlerFunc(google.calendar))
+	clock := pluginharness.NewClock(time.Date(2026, 11, 23, 9, 0, 0, 0, time.UTC))
+	plugin := roomsign.New().(*server.Plugin)
+	plugin.Now = clock.Now
+	h := pluginharness.New(t, plugin, pluginharness.Network(network), pluginharness.Clock(clock))
+	h.Install()
+	connection := h.CreateConnection("google", "Facilities Google", "room-client.apps.example", "room-secret")
+	if err := h.ConnectOAuth(connection, func(authorization *url.URL) string {
+		google.mu.Lock()
+		defer google.mu.Unlock()
+		google.challenges["code-1"] = authorization.Query().Get("code_challenge")
+		return "code-1"
+	}); err != nil {
+		t.Fatal(err)
+	}
+	save := func(titles bool, revision string) (string, string) {
+		method, path, extra := http.MethodPost, "/plugins/room-sign/rooms", ""
+		if revision != "" {
+			id := strings.Split(revision, "@")[0]
+			method, path, extra = http.MethodPut, path+"/"+id, `,"expectedRevision":`+strings.Split(revision, "@")[1]
+		}
+		r := h.Serve("owner", method, path, fmt.Sprintf(`{"name":"Board Room","enabled":true,"connection":%q,"calendarId":"board@example.org","lookAheadDays":7,"showTitles":%t,"sample":false%s}`,
+			connection, titles, extra))
+		if r.Status != http.StatusCreated && r.Status != http.StatusOK {
+			t.Fatalf("save room = %d %v", r.Status, r.Body)
+		}
+		id := fmt.Sprint(r.Data()["id"])
+		return id, fmt.Sprintf("%s@%v", id, r.Data()["revision"])
+	}
+	return h, clock, save
+}
+
+func settleTimers(h *pluginharness.Harness, clock *pluginharness.SteppedClock, by time.Duration) {
+	clock.Advance(by)
+	for range 3 {
+		for h.RunTimers() > 0 {
+		}
+		clock.Advance(time.Minute)
+	}
+}
+
+// An owner who turns meeting titles off while Google cannot be read must not
+// leave the titles on the sign, in the feed, or in the stored state.
+func TestRoomSignHidesTitlesWhileGoogleIsUnreadable(t *testing.T) {
+	google := &mockGoogle{challenges: map[string]string{}, gone: map[string]bool{}, events: map[string]string{
+		"": page("s1", event("offsite", "Leadership offsite", "2026-11-24T09:00:00Z", "2026-11-24T17:00:00Z")),
+	}}
+	h, clock, save := roomSignWithGoogle(t, google)
+	room, handle := save(true, "")
+	settleTimers(h, clock, 3*time.Second)
+	if records := feedRecords(t, h); records["offsite"].title != "Leadership offsite" {
+		t.Fatalf("before = %+v", records)
+	}
+	google.mu.Lock()
+	google.gone[""], google.gone["s1"] = true, true
+	google.mu.Unlock()
+	save(false, handle)
+	settleTimers(h, clock, 10*time.Second)
+	if records := feedRecords(t, h); records["offsite"].title != "Busy" {
+		t.Fatalf("a hidden title stayed in the feed: %+v", records)
+	}
+	if state := string(h.KV("room:" + room)); strings.Contains(state, "Leadership") {
+		t.Fatalf("a hidden title stayed in the stored state: %s", state)
+	}
+}
+
+// A plugin namespace that is full must not keep a successful Google read off
+// the sign.
+func TestRoomSignPublishesWhenTheCacheIsFull(t *testing.T) {
+	google := &mockGoogle{challenges: map[string]string{}, gone: map[string]bool{}, events: map[string]string{
+		"": page("s1", event("planning", "Planning", "2026-11-24T09:00:00Z", "2026-11-24T10:00:00Z")),
+	}}
+	h, clock, save := roomSignWithGoogle(t, google)
+	for i := 0; i < 17; i++ {
+		if _, err := h.Pool.Exec(h.Ctx, `INSERT INTO plugin_kv(plugin_id,key,value) VALUES('room_sign',$1,$2)`, fmt.Sprintf("filler:%d", i), make([]byte, 65536)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	room, _ := save(true, "")
+	settleTimers(h, clock, 3*time.Second)
+	if records := feedRecords(t, h); records["planning"].title != "Planning" {
+		t.Fatalf("a full cache kept the meeting off the sign: %+v", records)
+	}
+	if h.KV("room:"+room) != nil {
+		t.Fatal("the state was stored in a full namespace")
+	}
+}

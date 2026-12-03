@@ -320,7 +320,13 @@ func TestParseTrustedProxies(t *testing.T) {
 	if got, err := ParseTrustedProxies(""); err != nil || len(got) != 0 {
 		t.Fatalf("empty = %v, %v", got, err)
 	}
-	for _, bad := range []string{"proxy.example", "10.0.0.0/33", "0.0.0.0/0", "::/0", "10.0.0.1, nope"} {
+	// An IPv4-mapped entry means the IPv4 address or range: the Server
+	// compares IPv4 peers unmapped.
+	mapped, err := ParseTrustedProxies("::ffff:10.0.0.1, ::ffff:192.168.0.0/112")
+	if err != nil || len(mapped) != 2 || mapped[0].String() != "10.0.0.1/32" || mapped[1].String() != "192.168.0.0/16" {
+		t.Fatalf("mapped = %v, %v", mapped, err)
+	}
+	for _, bad := range []string{"proxy.example", "10.0.0.0/33", "0.0.0.0/0", "::/0", "10.0.0.1, nope", "::ffff:0:0/96", "::ffff:0:0/80"} {
 		if _, err := ParseTrustedProxies(bad); err == nil {
 			t.Errorf("%q accepted", bad)
 		}

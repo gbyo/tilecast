@@ -30,8 +30,10 @@ type money struct {
 }
 
 type locationOverride struct {
-	LocationID string `json:"location_id"`
-	SoldOut    bool   `json:"sold_out"`
+	LocationID  string `json:"location_id"`
+	SoldOut     bool   `json:"sold_out"`
+	PriceMoney  *money `json:"price_money"`
+	PricingType string `json:"pricing_type"`
 }
 
 type catalogObject struct {

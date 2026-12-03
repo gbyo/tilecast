@@ -132,11 +132,16 @@ func (p *Plugin) HandleTimer(ctx context.Context, timer plugin.Timer) error {
 		return errors.New("menu board: no service client")
 	}
 	if timer.Key == tickKey {
+		// The next tick is scheduled first: a failure below must not end the
+		// chain, which only a saved menu would start again.
+		now := p.Now()
+		if _, err := services.ScheduleTimer(ctx, tickKey, now.Add(tickInterval), nil); err != nil {
+			return err
+		}
 		menus, err := services.ListInstances(ctx, Kind)
 		if err != nil {
 			return err
 		}
-		now := p.Now()
 		for index, menu := range menus {
 			if menu.Enabled {
 				if _, err := services.ScheduleTimer(ctx, syncKey(menu.ID), now.Add(time.Duration(index%30)*2*time.Second), nil); err != nil {
@@ -144,8 +149,7 @@ func (p *Plugin) HandleTimer(ctx context.Context, timer plugin.Timer) error {
 				}
 			}
 		}
-		_, err = services.ScheduleTimer(ctx, tickKey, now.Add(tickInterval), nil)
-		return err
+		return nil
 	}
 	if id, ok := strings.CutPrefix(timer.Key, "sync:"); ok {
 		menu, err := uuid.Parse(id)

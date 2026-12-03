@@ -316,6 +316,52 @@ describe("feed pages", () => {
     });
   });
 
+  it("keeps the line breaks of a multiline override", async () => {
+    const sent = stub({
+      ...page,
+      fields: [
+        field({
+          key: "notes",
+          label: "Notes",
+          control: "multiline_text",
+          type: "text",
+          override: "local",
+        }),
+      ],
+      items: [
+        {
+          ...page.items[0]!,
+          upstream: {},
+          effective: {},
+          removedOverrides: {},
+          imageFailures: {},
+        },
+      ],
+    });
+    renderPluginRoute(
+      <HostedFeedRecordsPage pluginId="menu_board" manifest={manifest} />,
+      {
+        path: "/plugins/menu-board/feeds/d1",
+        patterns: ["/plugins/menu-board/feeds/:datasetId"],
+      },
+    );
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: "View record item-1" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    const notes = within(dialog).getByLabelText("Your value");
+    expect(notes.tagName).toBe("TEXTAREA");
+    fireEvent.change(notes, { target: { value: "Soup\nBread" } });
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]!.body).toEqual({
+      recordId: "item-1",
+      field: "notes",
+      value: "Soup\nBread",
+    });
+  });
+
   it("pages through every record", async () => {
     const reads: string[] = [];
     stub(

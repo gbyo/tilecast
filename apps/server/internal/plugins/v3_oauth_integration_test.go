@@ -1109,7 +1109,114 @@ func TestParseTokenResponse(t *testing.T) {
 	if tokens, _ := parseTokenResponse(200, []byte(`{"access_token":"a"}`), now); tokens.expiresAt != nil {
 		t.Fatal("no expiry invented an expiry")
 	}
-	if _, failure := parseTokenResponse(200, []byte(`{"access_token":"`+strings.Repeat("a", 4097)+`"}`), now); failure != tokenInvalid {
+	if _, failure := parseTokenResponse(200, []byte(`{"access_token":"`+strings.Repeat("a", maxAccessTokenLength+1)+`"}`), now); failure != tokenInvalid {
 		t.Fatal("an oversized token was accepted")
 	}
+	// The longest token the host accepts still fits the Authorization header
+	// that the outbound engine accepts.
+	longest, failure := parseTokenResponse(200, []byte(`{"access_token":"`+strings.Repeat("a", maxAccessTokenLength)+`"}`), now)
+	if failure != "" {
+		t.Fatalf("the longest token was refused: %s", failure)
+	}
+	if _, _, refused := outbound.ValidateHeaders([]outbound.RequestHeader{{Name: "Authorization", Value: "Bearer " + longest.access, Sensitive: true}}); refused != nil {
+		t.Fatalf("an accepted token does not fit the header: %v", refused)
+	}
+}
+
+// The longest client ID and secret that the host accepts, written with
+// characters that percent-encoding triples, still make a header that the
+// outbound engine accepts.
+func TestLongestClientCredentialsFitTheBasicHeader(t *testing.T) {
+	id := strings.Repeat("/", maxClientIDLength)
+	secret := strings.Repeat("%", maxClientSecretLength)
+	header := basicAuthorization(id, secret)
+	if _, _, refused := outbound.ValidateHeaders([]outbound.RequestHeader{{Name: "Authorization", Value: header, Sensitive: true}}); refused != nil {
+		t.Fatalf("a header of %d bytes is refused: %v", len(header), refused)
+	}
+}
+
+func TestOAuthNewerSignInWinsEvenWhenItFinishesFirst(t *testing.T) {
+	withOAuth(t, oauthPublicURL, func(e oauthEnvironment) {
+		document := e.calendar(t)
+		olderState, olderCode := e.authorize(t, e.service, document.ID)
+		gate, reached := make(chan struct{}), make(chan struct{}, 1)
+		e.provider.mu.Lock()
+		e.provider.exchangeGate, e.provider.exchangeReached = gate, reached
+		e.provider.mu.Unlock()
+		done := make(chan error, 1)
+		go func() {
+			_, err := e.service.CompleteOAuth(e.ctx, sampleconnections.ID, document.ID, e.userID, OAuthCallback{State: olderState, Code: olderCode})
+			done <- err
+		}()
+		<-reached
+		// The older exchange is waiting at the provider. The operator starts
+		// again, and the newer sign-in finishes first.
+		e.provider.mu.Lock()
+		e.provider.exchangeGate, e.provider.exchangeReached = nil, nil
+		e.provider.mu.Unlock()
+		e.connect(t, document.ID)
+		close(gate)
+		if err := <-done; oauthReason(err) != "plugin_oauth_failed:"+OAuthFailConnectionChanged {
+			t.Fatalf("older sign-in finishing last = %v", err)
+		}
+		if _, err := e.fetch(t, document.ID); err != nil {
+			t.Fatal(err)
+		}
+		// The newer sign-in issued the first tokens; the older one would have
+		// issued the second.
+		authorizations := e.provider.apiAuthorizations()
+		if len(authorizations) == 0 || authorizations[len(authorizations)-1] != "Bearer at-1-0a8f" {
+			t.Fatalf("the older sign-in replaced the newer tokens: %v", authorizations)
+		}
+	})
+}
+
+func TestOAuthConnectionOfARemovedDeclarationCanBeDeleted(t *testing.T) {
+	withOAuth(t, oauthPublicURL, func(e oauthEnvironment) {
+		document := e.calendar(t)
+		e.connect(t, document.ID)
+		// An upgrade removed the declaration the record names.
+		if _, err := e.pool.Exec(e.ctx, `UPDATE plugin_connections SET definition_id='removed_calendar' WHERE id=$1`, document.ID); err != nil {
+			t.Fatal(err)
+		}
+		if err := e.service.DeleteConnection(e.ctx, sampleconnections.ID, document.ID, e.userID); err != nil {
+			t.Fatalf("delete after the declaration was removed = %v", err)
+		}
+		if e.secretCount(t, document.ID, oauthAccessTokenKey)+e.secretCount(t, document.ID, oauthRefreshTokenKey) != 0 {
+			t.Fatal("delete kept tokens")
+		}
+		var metadata string
+		if err := e.pool.QueryRow(e.ctx, `SELECT metadata::text FROM audit_logs WHERE action='plugin.connection.deleted' ORDER BY created_at DESC LIMIT 1`).Scan(&metadata); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(metadata, "providerNotRevoked") {
+			t.Fatalf("audit metadata = %s", metadata)
+		}
+	})
+}
+
+func TestOAuthRevocationOfUnreadableTokensIsNotConfirmed(t *testing.T) {
+	withOAuth(t, oauthPublicURL, func(e oauthEnvironment) {
+		document := e.calendar(t)
+		e.connect(t, document.ID)
+		// A restore without the encryption key leaves the tokens stored but
+		// unreadable, so the host cannot ask the provider to revoke them.
+		ring, _, err := pluginsecrets.LoadOrCreate(filepath.Join(t.TempDir(), "other-kek.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		lost := pluginsecrets.NewStore(e.pool, ring, nil)
+		options := append(append([]Option{}, e.options...), WithSecrets(lost))
+		restarted := NewService(e.pool, nil, options...)
+		disconnected, err := restarted.DisconnectOAuth(e.ctx, sampleconnections.ID, document.ID, e.userID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if disconnected.OAuth.Revocation == nil || *disconnected.OAuth.Revocation != "failed" {
+			t.Fatalf("revocation = %v", disconnected.OAuth.Revocation)
+		}
+		if len(e.provider.revocations()) != 0 {
+			t.Fatal("the host sent a revocation without a readable token")
+		}
+	})
 }

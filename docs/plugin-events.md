@@ -121,7 +121,9 @@ The notify worker runs the sweep every 30 seconds. The incident list also
 runs it before it reads. A transaction advisory lock serializes sweeps of
 several Server processes. One outage is one change to `offline` and one
 change to `reachable`. The connectivity incident opens and recovers in the
-same transaction as the change.
+same transaction as the change. The incident follows the state that the sweep
+wrote, never a later heartbeat, so an `offline` change always has its
+incident.
 
 - A screen that the sweep sees for the first time gets a state and no event.
 - The sweep reads only enabled screens that are not archived or deleted and
@@ -151,7 +153,8 @@ One transaction expires a Takeover as a whole:
 4. It increments the manifest version of each affected screen one time.
 5. It emits one `takeover.ended@1` for each Takeover.
 
-The notify worker runs this transition every 30 seconds. A manifest build
+The notify worker and the maintenance loop run this transition, so no path
+ends a Takeover without the event. The worker runs it every 30 seconds. A manifest build
 also runs it for the Takeovers of its own screen, through
 `playlists.TakeoverExpirer`, before it reads the manifest version. The other
 screens of the Takeover end in the same transaction. A concurrent expiry
@@ -189,11 +192,13 @@ title or the description.
 
 - A save that changes nothing is not an event.
 - A save that changes only the enabled switch is `enabled` or `disabled`.
-- `targetsChanged` is true when the screens or groups that the schedule
-  targets changed.
+- `targetsChanged` is true when the screens, groups, or locations that the
+  schedule targets changed. A save that changes only the locations is
+  `updated`.
 - A Campaign publication deletes and creates its schedules. A Campaign
   archive deletes them.
-- The deletion of a group disables the schedules that targeted it.
+- The deletion of a group or of a location disables the schedules that
+  targeted it. Each one is `disabled`.
 - A screen that joins a sync group moves its screen targets to the group. A
   screen that leaves moves them back. Each move is `updated` with
   `targetsChanged`.

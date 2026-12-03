@@ -25,6 +25,7 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
+import { Textarea } from "@/components/ui/textarea";
 import { apiErrorMessage, useFormatLocale } from "@/i18n";
 import { useStudioSession } from "../../session";
 import {
@@ -232,6 +233,20 @@ export function FeedRecordDialog({
                           {t("hosted.feeds.booleanFalse")}
                         </NativeSelectOption>
                       </NativeSelect>
+                    ) : field.control === "multiline_text" ? (
+                      <Textarea
+                        id={id}
+                        className="min-w-0 flex-1"
+                        value={drafts[field.key] ?? ""}
+                        maxLength={field.maxLength}
+                        rows={3}
+                        disabled={readOnly}
+                        aria-describedby={describedBy}
+                        aria-invalid={problem ? true : undefined}
+                        onChange={(event) =>
+                          setDraft(field.key, event.target.value)
+                        }
+                      />
                     ) : (
                       <Input
                         id={id}

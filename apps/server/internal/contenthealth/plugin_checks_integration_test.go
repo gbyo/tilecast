@@ -126,3 +126,47 @@ func TestPluginCheckWorkerHonorsTheBackupGate(t *testing.T) {
 		t.Fatal("the worker did not run the check once the guard opened")
 	}
 }
+
+// slowFirstChecks has two checks. The first one is slow enough to use the
+// whole time of a sweep on its first item.
+type slowFirstChecks struct {
+	slow  time.Duration
+	first atomic.Int64
+	later atomic.Int64
+}
+
+func (c *slowFirstChecks) ContentChecks(context.Context) ([]PluginCheck, error) {
+	return []PluginCheck{
+		{PluginID: "fair_test", CheckID: "first", Title: "First", Kinds: []string{plugin.ContentKindMediaItem}},
+		{PluginID: "fair_test", CheckID: "later", Title: "Later", Kinds: []string{plugin.ContentKindMediaItem}},
+	}, nil
+}
+
+func (c *slowFirstChecks) RunContentCheck(_ context.Context, _, checkID string, _ plugin.ContentItem) ([]plugin.Condition, error) {
+	if checkID == "first" {
+		c.first.Add(1)
+		time.Sleep(c.slow)
+		return nil, nil
+	}
+	c.later.Add(1)
+	return nil, nil
+}
+
+// A check that uses the whole time of every sweep must not keep the checks
+// after it from running: the next sweep starts after the pair that ran last.
+func TestASlowCheckDoesNotStarveTheChecksAfterIt(t *testing.T) {
+	models := &crowdModels{}
+	for i := 0; i < 4; i++ {
+		models.live = append(models.live, uuid.New())
+	}
+	checks := &slowFirstChecks{slow: 80 * time.Millisecond}
+	service := pluginCheckService(t, checks, models)
+	for sweep := 0; sweep < 2; sweep++ {
+		if err := service.sweepPluginChecks(context.Background(), time.Now().Add(40*time.Millisecond)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if checks.later.Load() != 4 {
+		t.Fatalf("the check after it ran %d items, want 4", checks.later.Load())
+	}
+}

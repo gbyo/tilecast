@@ -129,14 +129,36 @@ func (s *Service) sweepPluginChecks(ctx context.Context, deadline time.Time) err
 	if err := s.retireChecks(ctx, checks); err != nil {
 		return err
 	}
+	type checkKind struct {
+		check PluginCheck
+		kind  string
+	}
+	var pairs []checkKind
 	for _, check := range checks {
 		for _, kind := range check.Kinds {
-			if time.Now().After(deadline) {
-				return nil
-			}
-			if err := s.sweepCheckKind(ctx, check, kind, deadline); err != nil {
-				return err
-			}
+			pairs = append(pairs, checkKind{check, kind})
+		}
+	}
+	if len(pairs) == 0 {
+		return nil
+	}
+	// A sweep goes on after the last pair the earlier sweep started, so a
+	// check that uses the whole bound cannot keep the checks after it from
+	// their turn. The pair it stopped in meets its remaining items again when
+	// the rotation comes back to it.
+	s.sweepMu.Lock()
+	start := s.sweepCursor % len(pairs)
+	s.sweepMu.Unlock()
+	for offset := 0; offset < len(pairs); offset++ {
+		if time.Now().After(deadline) {
+			return nil
+		}
+		index := (start + offset) % len(pairs)
+		s.sweepMu.Lock()
+		s.sweepCursor = index + 1
+		s.sweepMu.Unlock()
+		if err := s.sweepCheckKind(ctx, pairs[index].check, pairs[index].kind, deadline); err != nil {
+			return err
 		}
 	}
 	return nil
