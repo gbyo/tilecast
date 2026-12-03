@@ -342,39 +342,33 @@ func (s *Service) storeFeedImage(ctx context.Context, pluginID string, data []by
 	if used+int64(len(data)) > FeedImageQuotaBytes {
 		return uuid.Nil, ImageQuotaExceeded, false
 	}
-	asset, err := s.attachments.IngestPluginAsset(ctx, media.PluginAssetInput{PluginID: pluginID, Filename: "feed-image", Data: data,
+	// The asset and its blob row commit together, in this transaction, which
+	// already holds the plugin's lock. A second pooled connection here would
+	// deadlock a pool whose connections all wait for that lock.
+	stored, err := s.attachments.IngestPluginAssetTx(ctx, tx, media.PluginAssetInput{PluginID: pluginID, Filename: "feed-image", Data: data,
 		AuditAction: "plugin.feed.image_imported"})
 	if err != nil {
 		return uuid.Nil, ImageProcessing, false
 	}
 	// A deleted blob row of the same bytes (its asset was discarded) gives
-	// way to the new asset. If the row does not commit, the new asset has no
-	// blob row and collection would never find it: discard it now.
+	// way to the new asset.
 	if _, err := tx.Exec(ctx, `INSERT INTO plugin_feed_blobs(plugin_id,sha256,asset_id,byte_size) VALUES($1,$2,$3,$4)
 		ON CONFLICT (plugin_id,sha256) DO UPDATE SET asset_id=EXCLUDED.asset_id,byte_size=EXCLUDED.byte_size,orphaned_at=NULL,created_at=now()`,
-		pluginID, sum[:], asset.ID, len(data)); err != nil {
-		_ = tx.Rollback(ctx)
-		s.discardUnrecordedFeedImage(ctx, pluginID, asset.ID)
+		pluginID, sum[:], stored.ID, len(data)); err != nil {
+		s.attachments.DiscardPluginAssetBlob(stored)
 		return uuid.Nil, ImageProcessing, true
 	}
 	if err := tx.Commit(ctx); err != nil {
-		s.discardUnrecordedFeedImage(ctx, pluginID, asset.ID)
+		// A commit error is ambiguous. The asset stays when it committed
+		// after all, because its blob row committed with it.
+		var committed bool
+		if checkErr := s.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM plugin_feed_blobs WHERE asset_id=$1)`, stored.ID).Scan(&committed); checkErr == nil && committed {
+			return stored.ID, "", false
+		}
+		s.attachments.DiscardPluginAssetBlob(stored)
 		return uuid.Nil, ImageProcessing, true
 	}
-	return asset.ID, "", false
-}
-
-// discardUnrecordedFeedImage soft-deletes an ingested image whose blob row
-// did not commit. A commit error is ambiguous, so the asset stays when its
-// blob row exists after all.
-func (s *Service) discardUnrecordedFeedImage(ctx context.Context, pluginID string, asset uuid.UUID) {
-	var recorded bool
-	if err := s.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM plugin_feed_blobs WHERE asset_id=$1)`, asset).Scan(&recorded); err != nil || recorded {
-		return
-	}
-	if err := s.attachments.SoftDeletePrivateAsset(ctx, pluginID, asset); err != nil {
-		s.logger.Warn("plugin feed image not discarded", "plugin", pluginID, "asset", asset, "error", err)
-	}
+	return stored.ID, "", false
 }
 
 // failFeedImage records a failed import: a retry with backoff when one can
