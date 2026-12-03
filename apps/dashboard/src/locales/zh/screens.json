@@ -1664,7 +1664,7 @@
       "windows": {
         "title": "在 Windows 上设置 Tilecast Player",
         "description": "为电脑选择已签名的 MSIX 软件包。",
-        "instructions": "确认已安装 WebView2 且软件包发布者受信任。使用应用安装程序打开 MSIX，选择安装，然后从开始菜单启动 Tilecast Player。"
+        "instructions": "确认已安装 WebView2 且软件包发布者受信任。使用应用安装程序打开并安装 MSIX，然后从开始菜单启动 Tilecast Player。"
       }
     },
     "edgeNoticeTitle": "仅用于专用显示设备",
@@ -1677,11 +1677,11 @@
     "verifiedCached": "已验证，可从此服务器下载",
     "downloadRelease": "下载",
     "downloadInBrowser": "要下载此软件包，请在网页浏览器中打开 Studio 并登录此服务器。",
-    "noCachedRelease": "此设备没有已缓存的已验证稳定版软件包。安装指南说明如何获取。",
+    "noCachedRelease": "此设备没有已缓存的已验证稳定版软件包。",
     "installationGuide": "安装指南",
     "installPlayer": "在设备上安装",
     "connect": "连接到此服务器",
-    "connectDescription": "打开 Tilecast Player。如果未自动发现服务器，请输入下方服务器地址。",
+    "connectDescription": "如果 Tilecast Player 未找到此服务器，请输入下方地址。",
     "copyServer": "复制服务器地址",
     "codeHint": "显示屏出现配对码后继续。",
     "otherLinux": "桌面 Linux 或 Legacy（高级）",

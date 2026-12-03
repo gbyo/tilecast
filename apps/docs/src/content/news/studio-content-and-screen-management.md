@@ -3,6 +3,7 @@ title: "More ways to create content and manage screens"
 description: "The July updates to Layouts, Widgets, screen management, and Studio."
 publishedAt: 2026-07-31T19:02:15Z
 historical: true
+category: project-update
 ---
 
 _From the project archive. Written retrospectively; the date above marks the original release or development milestone (UTC)._

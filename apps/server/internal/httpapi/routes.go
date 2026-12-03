@@ -414,6 +414,7 @@ func (s *server) routes() chi.Router {
 			dashboard.With(s.requireCapability(auth.CapPlayerReleases), s.operationsRateLimit, s.requireCSRF, s.blockDuringBackup, s.requireScope("admin")).Post("/player-releases/{id}/cache", s.cachePlayerRelease)
 			dashboard.With(s.requireCapability(auth.CapPlayerReleases), s.operationsRateLimit, s.requireCSRF, s.blockDuringBackup, s.requireScope("admin")).Delete("/player-releases/{id}", s.deletePlayerRelease)
 			dashboard.With(s.requireCapability(auth.CapScreenRead), s.requireScope("read")).Get("/update-deployments", s.listUpdateDeployments)
+			dashboard.With(s.requireCapability(auth.CapScreenRead), s.requireScope("read")).Get("/update-deployments/recommendations", s.listUpdateRecommendations)
 			dashboard.With(s.requireCapability(auth.CapScreenRead), s.requireScope("read")).Get("/update-deployments/{id}", s.getUpdateDeployment)
 			dashboard.With(s.requireCapability(auth.CapScreenManage), s.operationsRateLimit, s.requireCSRF, s.requireScope("write")).Post("/update-deployments", s.createUpdateDeployment)
 			dashboard.With(s.requireCapability(auth.CapScreenManage), s.requireCSRF, s.requireScope("write")).Post("/update-deployments/preview", s.previewUpdateDeployment)

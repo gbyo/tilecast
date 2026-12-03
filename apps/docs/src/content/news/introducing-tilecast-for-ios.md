@@ -3,6 +3,7 @@ title: "Introducing Tilecast Studio for iPhone and iPad"
 description: "The first development milestones of the native Studio app."
 publishedAt: 2026-09-29T20:36:56Z
 historical: true
+category: announcement
 ---
 
 _From the project archive. Written retrospectively; the date above is the date of the development milestone (UTC)._

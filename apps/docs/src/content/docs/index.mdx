@@ -88,6 +88,8 @@ hero:
 import ProductTour from "../../components/ProductTour.astro";
 import HomeSections from "../../components/HomeSections.astro";
 import ProductFooter from "../../components/ProductFooter.astro";
+import { Card, CardGrid } from "@astrojs/starlight/components";
+import ManagedStatus from "../../components/ManagedStatus.astro";
 
 <ProductTour />
 
@@ -95,12 +97,25 @@ import ProductFooter from "../../components/ProductFooter.astro";
 
 ## Install Tilecast Server
 
-Run this on a host with local Docker Engine 28.0.0 or later, Docker Compose v2 with `up --wait --wait-timeout` support, Bash, curl, and OpenSSL:
+Choose how to run Tilecast on your own infrastructure. Both methods use the same Server and Studio.
 
-```sh
-curl -fsSL https://tilecast.org/install.sh -o tilecast-install.sh && bash tilecast-install.sh
-```
+<CardGrid>
+  <Card title="Tilecast Managed" icon="setting">
+    On a qualified, dedicated Linux host, the Tilecast Supervisor manages installation, updates, and backups for you.
 
-[Installation guide](installation/) · [Read the installer](/install.sh)
+    [Tilecast Managed guide](/administration/managed/) · [Introducing Tilecast Managed](/news/introducing-tilecast-managed/)
+
+  </Card>
+  <Card title="Tilecast Container" icon="seti:docker">
+    Run Tilecast with Docker Compose and manage the deployment yourself, including on a host that runs other services.
+
+    [Container installation guide](installation/) · [Read the installer](/install-container.sh)
+
+  </Card>
+</CardGrid>
+
+<ManagedStatus />
+
+[Compare installation methods](setup/installation-methods/) · [Find your setup](setup/)
 
 <ProductFooter />

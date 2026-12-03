@@ -27,6 +27,8 @@ class FakeGitHub:
         self.patches = []
         self.hidden_listings = 0
         self.reject_patches = False
+        self.immutable_setting = {"enabled": True, "enforced_by_owner": False}
+        self.immutable_status = 200
 
     def new_release(self, tag, draft=True, prerelease=False, assets=()):
         release = {"id": self.next_id, "tag_name": tag, "draft": draft, "prerelease": prerelease,
@@ -69,6 +71,10 @@ def handler_for(fake):
                 # The storage host the asset API redirects to.
                 fake.storage_authorization = self.headers.get("Authorization")
                 return self._send(200, fake.storage_data, "application/octet-stream")
+            if segments[-1] == "immutable-releases":
+                if self.headers.get("Authorization") != "Bearer read-only-token":
+                    return self._send(403, {"message": "Forbidden"})
+                return self._send(fake.immutable_status, fake.immutable_setting)
             if segments[-1] == "releases":
                 if fake.hidden_listings > 0:
                     fake.hidden_listings -= 1
@@ -269,6 +275,44 @@ class ClientTests(unittest.TestCase):
         before = len(self.fake.requests)
         self.client.publish(self.client.require("v1"), latest=True)
         self.assertEqual([r for r in self.fake.requests[before:] if r[0] == "PATCH"], [])
+
+    def test_managed_preflight_checks_effective_setting_immediately_before_publish(self):
+        release = self.fake.new_release("v1.6.0")
+        self.client.publish(release, latest=True, require_immutable=True, read_token="read-only-token")
+        self.assertFalse(release["draft"])
+        # Never use the read-only preflight credential for the mutation.
+        self.assertEqual(self.fake.requests, [
+            ("GET", "/repos/gbyo/tilecast/immutable-releases", "Bearer read-only-token"),
+            ("PATCH", f"/repos/gbyo/tilecast/releases/{release['id']}", "Bearer secret-token"),
+        ])
+
+    def test_managed_preflight_fails_closed_and_keeps_draft(self):
+        release = self.fake.new_release("v1.6.0")
+        for status, setting, token in (
+            (200, {"enabled": True}, None),
+            (200, {"enabled": True}, "insufficient-token"),
+            (404, {"message": "Not Found"}, "read-only-token"),
+            (500, {"message": "Server Error"}, "read-only-token"),
+            (200, {"enabled": False}, "read-only-token"),
+            (200, {"enabled": "true"}, "read-only-token"),
+            (200, {}, "read-only-token"),
+            (200, b"not JSON", "read-only-token"),
+        ):
+            with self.subTest(status=status, setting=setting, token=token):
+                self.fake.immutable_status, self.fake.immutable_setting = status, setting
+                with self.assertRaisesRegex(gr.GitHubError, "draft retained"):
+                    self.client.publish(release, latest=True, require_immutable=True, read_token=token)
+                self.assertTrue(release["draft"])
+                self.assertEqual(self.fake.patches, [])
+
+    def test_managed_published_resume_does_not_require_preflight_token(self):
+        release = self.fake.new_release("v1.6.0", draft=False)
+        release["immutable"] = True
+        self.assertEqual(self.client.publish(release, latest=True, require_immutable=True), release)
+        self.assertEqual(self.fake.requests, [])
+        release["immutable"] = False
+        with self.assertRaisesRegex(gr.GitHubError, "not immutable"):
+            self.client.publish(release, latest=True, require_immutable=True)
 
     def test_a_beta_is_published_without_becoming_latest(self):
         self.fake.new_release("v1-beta", prerelease=True)

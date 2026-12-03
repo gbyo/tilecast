@@ -6530,6 +6530,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/update-deployments/recommendations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Recommend Stable Player updates for screens in scope
+     * @description Read-only advisory recommendations from the signed local release catalog. Requires an authenticated dashboard user with screen.read and read scope. Creation still checks scope and a fully verified artifact.
+     */
+    get: operations["listUpdateRecommendations"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/update-deployments/preview": {
     parameters: {
       query?: never;
@@ -12252,8 +12272,21 @@ export interface components {
     UpdateDeploymentSelection: {
       /** Format: uuid */
       releaseId: string;
+      /** @description Allow advisory planning with a verified GitHub manifest before artifact verification. Does not permit deployment. */
+      allowUncached?: boolean;
       screenIds: string[];
       groupIds: string[];
+    };
+    UpdateRecommendation: {
+      /** Format: uuid */
+      screenId: string;
+      /** Format: uuid */
+      releaseId?: string;
+      /** Format: uuid */
+      deploymentId?: string;
+      /** @enum {string} */
+      status: "available" | "current" | "unavailable" | "unknown" | "updating";
+      reason?: string;
     };
     UpdateDeploymentPreview: {
       targetCount: number;
@@ -33337,6 +33370,30 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  listUpdateRecommendations: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Screen update recommendations */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              items: components["schemas"]["UpdateRecommendation"][];
+            };
+          };
+        };
       };
     };
   };

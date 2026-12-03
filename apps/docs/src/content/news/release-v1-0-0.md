@@ -3,6 +3,8 @@ title: "Tilecast 1.0 is here"
 description: "The first Stable release of Tilecast."
 publishedAt: 2026-11-05T16:55:15Z
 historical: true
+category: release
+version: "1.0.0"
 ---
 
 _From the release archive. Written retrospectively; the date above is the original GitHub release date (UTC)._

@@ -70,46 +70,31 @@ def load_tuf_roles(path=TUF_ROLES):
         config = json.load(handle)
     roles = config.get("roles", {})
     problems = []
-    for name, role in roles.items():
-        signers, threshold = role.get("signers", 0), role.get("threshold", 0)
-        if not 1 <= threshold <= signers:
-            problems.append(f"{name}: the threshold must be between 1 and the number of signers")
+    expected_roles = {"root": (3, 2), "targets": (1, 1),
+                      "snapshot": (1, 1), "timestamp": (1, 1)}
+    if set(roles) != set(expected_roles):
+        problems.append("require exactly the four top-level TUF roles")
+    for name, (signers, threshold) in expected_roles.items():
+        role = roles.get(name, {})
+        if (role.get("signers"), role.get("threshold")) != (signers, threshold):
+            problems.append(f"{name}: require {signers} keys, threshold {threshold}")
+        if role.get("keys") != ("offline" if name == "root" else "online"):
+            problems.append(f"{name}: incorrect key custody")
         if not 0 < role.get("signingPeriodDays", 0) < role.get("expiryDays", 0):
             problems.append(f"{name}: the signing period must be shorter than the expiry")
-        online = name in ("snapshot", "timestamp")
-        if role.get("keys") != ("online" if online else "offline"):
-            problems.append(f"{name}: {'online' if online else 'offline'} keys are required")
-        if "delegatedBy" in role and name not in roles.get(role["delegatedBy"], {}).get("delegations", []):
-            problems.append(f"{name}: {role['delegatedBy']} does not delegate it")
-    for name in TOP_LEVEL_ROLES:
-        if name not in roles:
-            problems.append(f"{name}: missing")
-    if roles.get("root", {}).get("threshold", 0) < 2:
-        problems.append("root: a root change needs at least two distinct keys")
-    for name in ("snapshot", "timestamp"):
-        role = roles.get(name, {})
-        if (role.get("signers"), role.get("threshold")) != (1, 1):
-            problems.append(f"{name}: use one dedicated online key")
-    online_signing = config.get("onlineSigning", {})
-    if online_signing != {
-        "method": "file2", "algorithm": "ed25519", "keyUri": "file2:online.pem",
-        "githubEnvironment": "tuf-online", "environmentSecret": "TUF_ONLINE_PRIVATE_KEY"
-    }:
-        problems.append("onlineSigning: use only the dedicated CI signing key")
-    # The pinned TUF-on-CI maps changed artifacts to their directory name.
-    for name in ("channels", "releases"):
-        role = roles.get(name, {})
-        if role.get("paths") != [f"{name}/*"] or role.get("delegatedBy") != "targets":
-            problems.append(f"{name}: require its own delegated role")
-    if roles.get("channels", {}).get("sharedKeysWith") != "releases":
-        problems.append("channels: share the offline release keys")
-    for field in ("signers", "threshold"):
-        if roles.get("channels", {}).get(field) != roles.get("releases", {}).get(field):
-            problems.append(f"channels: {field} must match releases")
+    for setting, environment, secret in (
+        ("onlineSigning", "tuf-online", "TUF_ONLINE_PRIVATE_KEY"),
+        ("releaseSigning", "tuf-release", "TUF_RELEASE_PRIVATE_KEY"),
+    ):
+        if config.get(setting) != {"method": "file", "algorithm": "ed25519",
+                                  "githubEnvironment": environment, "environmentSecret": secret}:
+            problems.append(f"{setting}: use the dedicated CI signing key")
     repository = config.get("repository", {})
-    for field in ("metadataUrl", "targetsUrl"):
-        if not str(repository.get(field, "")).startswith("https://"):
-            problems.append(f"repository.{field} must be an https URL")
+    if repository != {"name": "gbyo/tilecast", "branch": "managed-tuf",
+                      "hostName": "tilecast.org",
+                      "metadataUrl": "https://tilecast.org/managed-tuf/metadata/",
+                      "targetsUrl": "https://tilecast.org/managed-tuf/targets/"}:
+        problems.append("require the main Tilecast repository and publication path")
     if problems:
         raise ReadinessError("deploy/managed/tuf/roles.json: " + "; ".join(problems))
     return config
@@ -238,7 +223,7 @@ def trust_problems(trust_dir=TRUST):
         entry = roles.get(role) or {}
         keyids = entry.get("keyids", [])
         role_keys[role] = set(keyids)
-        if len(role_keys[role]) != len(keyids) or len(role_keys[role]) < keys or entry.get("threshold", 0) < threshold:
+        if len(role_keys[role]) != len(keyids) or len(role_keys[role]) != keys or entry.get("threshold", 0) != threshold:
             problems.append(f"the {role} role needs {keys} keys and threshold {threshold}")
     if len(role_keys["snapshot"]) != 1 or role_keys["snapshot"] != role_keys["timestamp"]:
         problems.append("snapshot and timestamp must share the dedicated online key")
