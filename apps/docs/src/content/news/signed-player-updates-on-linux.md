@@ -3,6 +3,7 @@ title: "Bringing signed Player updates to Linux"
 description: "How the update pipeline expanded beyond Android."
 publishedAt: 2026-07-20T23:07:27Z
 historical: true
+category: project-update
 ---
 
 _From the project archive. Written retrospectively; the date above is the date of the development milestone (UTC)._

@@ -4,6 +4,7 @@ import re
 import shutil
 import tempfile
 import unittest
+from unittest import mock
 
 import release_assemble as ra
 
@@ -25,6 +26,10 @@ class Fixture(unittest.TestCase):
         self.root = tempfile.mkdtemp()
         self.addCleanup(lambda: shutil.rmtree(self.root, ignore_errors=True))
         self.contract = ra.load_contract()
+        readiness = {**ra.mr.load(), "stage": "qualification", "launch": None}
+        patcher = mock.patch.object(ra, "load_readiness", return_value=readiness)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def path(self, *parts):
         return os.path.join(self.root, *parts)
@@ -374,9 +379,16 @@ class Contract(unittest.TestCase):
 
     def test_stable_requires_every_platform_and_beta_makes_windows_optional(self):
         contract = ra.load_contract()
-        required = {c: {x["id"] for x in contract["components"] if ra.is_required(x, c)} for c in ("stable", "beta")}
-        self.assertEqual(required["stable"], {"server", "edge-x86_64", "edge-aarch64", "windows-x86_64", "windows-aarch64", "android"})
-        self.assertEqual(required["beta"], {"server", "edge-x86_64", "edge-aarch64", "android"})
+        stable = {"server", "edge-x86_64", "edge-aarch64", "windows-x86_64", "windows-aarch64", "android"}
+        beta = {"server", "edge-x86_64", "edge-aarch64", "android"}
+        managed = {"managed-amd64", "managed-arm64", "managed-installer"}
+        for stage in ra.mr.STAGES:
+            with self.subTest(stage=stage):
+                readiness = {**ra.mr.load(), "stage": stage, "launch": None}
+                required = {c: {x["id"] for x in contract["components"] if ra.is_required(x, c, readiness)} for c in ("stable", "beta")}
+                extra = managed if stage in ("release", "enabled") else set()
+                self.assertEqual(required["stable"], stable | extra)
+                self.assertEqual(required["beta"], beta | extra)
 
 
 if __name__ == "__main__":

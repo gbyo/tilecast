@@ -293,11 +293,11 @@ function validFamily(family: string | undefined): family is UpdateFamilyTab {
 }
 
 export function DeployPlayerUpdatePresentation() {
-  const { family, releaseId } = useParams();
+  const { family, releaseId, screenId } = useParams();
   const auth = useAuth();
   const presentation = useNativePresentation();
   const manageable = hasCapability(auth.status, "screen.manage");
-  const enabled = manageable && validFamily(family);
+  const enabled = manageable && (family === "all" || validFamily(family));
   const [deploymentId, setDeploymentId] = useState<string>();
   const releases = useQuery({
     queryKey: ["player-releases"],
@@ -332,11 +332,13 @@ export function DeployPlayerUpdatePresentation() {
     <DeployUpdateSheet
       embedded
       releases={releases.data.items.filter(
-        (release) => releaseUpdateTab(release) === family,
+        (release) => family === "all" || releaseUpdateTab(release) === family,
       )}
       screens={screens.data.items}
       groups={groups.data.items}
       preselected={releaseId}
+      initialScreenIds={screenId ? [screenId] : undefined}
+      canPrepare={hasCapability(auth.status, "player.releases")}
       onClose={() => presentation?.close()}
       onCreated={setDeploymentId}
     />

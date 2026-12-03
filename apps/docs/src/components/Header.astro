@@ -5,8 +5,11 @@ import SocialIcons from "@astrojs/starlight/components/SocialIcons.astro";
 import Search from "@astrojs/starlight/components/Search.astro";
 import ThemeSelect from "@astrojs/starlight/components/ThemeSelect.astro";
 import AnalyticsConsent from "./AnalyticsConsent.astro";
+import { isNewsPath, isProductPath } from "../site-routes.mjs";
 
-const isProductPage = ["/", "/features/", "/setup/", "/download/"].includes(Astro.url.pathname);
+const isProductPage = isProductPath(Astro.url.pathname);
+const current = (href: string) => Astro.url.pathname === href
+  ? "page" : href === "/news/" && isNewsPath(Astro.url.pathname) ? "location" : undefined;
 const links = [
   { label: "Features", href: "/features/" },
   { label: "Docs", href: "/getting-started/" },
@@ -25,7 +28,7 @@ const links = [
         </a>
       </div>
       <nav class="home-nav print:hidden" aria-label="Main navigation">
-        {links.map(({ label, href }) => <a href={href} aria-current={Astro.url.pathname === href ? "page" : undefined}>{label}</a>)}
+        {links.map(({ label, href }) => <a href={href} aria-current={current(href)}>{label}</a>)}
       </nav>
       <div class="home-actions print:hidden">
         <div class="home-github">
@@ -54,7 +57,7 @@ const links = [
         </button>
         <div id="tilecast-home-menu" class="home-menu" popover="auto">
           <nav aria-label="Mobile navigation">
-            {links.map(({ label, href }) => <a href={href} aria-current={Astro.url.pathname === href ? "page" : undefined}>{label}</a>)}
+            {links.map(({ label, href }) => <a href={href} aria-current={current(href)}>{label}</a>)}
           </nav>
           <div class="home-menu-theme">
             <ThemeSelect />
@@ -192,8 +195,8 @@ const links = [
     line-height: 1.25;
   }
 
-  .home-nav a[aria-current="page"],
-  .home-menu a[aria-current="page"] {
+  .home-nav a[aria-current],
+  .home-menu a[aria-current] {
     color: var(--tc-text-primary);
   }
 
@@ -255,7 +258,7 @@ const links = [
     box-shadow: var(--sl-shadow-md);
   }
 
-  .home-nav a[aria-current="page"] {
+  .home-nav a[aria-current] {
     text-decoration: underline;
     text-underline-offset: 0.35em;
   }
@@ -272,7 +275,7 @@ const links = [
     border-radius: 0.5rem;
   }
 
-  .home-menu a[aria-current="page"] {
+  .home-menu a[aria-current] {
     background: var(--tc-site-selected);
     color: var(--tc-site-link);
   }
@@ -297,7 +300,7 @@ const links = [
   }
 
   @media (hover: hover) {
-    .home-menu a:hover:not([aria-current="page"]) {
+    .home-menu a:hover:not([aria-current]) {
       background: var(--tc-site-subtle);
     }
   }

@@ -52,6 +52,8 @@ def sha256_file(path):
 
 def build(release, managed, packages_dir, server_platforms, channels):
     """Returns {target name: document} for one published release."""
+    if release.get("repository") != "gbyo/tilecast":
+        raise InventoryError("release is not from gbyo/tilecast")
     version = release.get("version", "")
     parsed = rv.parse_tag("v" + version)
     channel = release.get("channel")

@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { defineRouteMiddleware } from "@astrojs/starlight/route-data";
+import { isProductPath } from "./site-routes.mjs";
 
 /**
  * The newest commit date of a file relative to the docs site root, which is
@@ -37,12 +38,8 @@ export const onRequest = defineRouteMiddleware((context) => {
   }
 
   if (
-    ["/", "/setup/", "/features/", "/download/"].includes(
-      context.url.pathname,
-    ) ||
-    context.url.pathname.includes("/reference/api/endpoints") ||
-    starlightRoute.id === "news" ||
-    starlightRoute.id.startsWith("news/")
+    isProductPath(context.url.pathname) ||
+    context.url.pathname.includes("/reference/api/endpoints")
   ) {
     starlightRoute.entry.data.pageContextActions = false;
   }

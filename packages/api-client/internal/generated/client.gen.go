@@ -6702,6 +6702,33 @@ func (e UpdateDeploymentStatus) Valid() bool {
 	}
 }
 
+// Defines values for UpdateRecommendationStatus.
+const (
+	UpdateRecommendationStatusAvailable   UpdateRecommendationStatus = "available"
+	UpdateRecommendationStatusCurrent     UpdateRecommendationStatus = "current"
+	UpdateRecommendationStatusUnavailable UpdateRecommendationStatus = "unavailable"
+	UpdateRecommendationStatusUnknown     UpdateRecommendationStatus = "unknown"
+	UpdateRecommendationStatusUpdating    UpdateRecommendationStatus = "updating"
+)
+
+// Valid indicates whether the value is a known member of the UpdateRecommendationStatus enum.
+func (e UpdateRecommendationStatus) Valid() bool {
+	switch e {
+	case UpdateRecommendationStatusAvailable:
+		return true
+	case UpdateRecommendationStatusCurrent:
+		return true
+	case UpdateRecommendationStatusUnavailable:
+		return true
+	case UpdateRecommendationStatusUnknown:
+		return true
+	case UpdateRecommendationStatusUpdating:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for UpdateRolloutMode.
 const (
 	UpdateRolloutModeCanary UpdateRolloutMode = "canary"
@@ -15757,9 +15784,11 @@ type UpdateDeploymentScreen struct {
 
 // UpdateDeploymentSelection defines model for UpdateDeploymentSelection.
 type UpdateDeploymentSelection struct {
-	GroupIds  []openapi_types.UUID `json:"groupIds"`
-	ReleaseId openapi_types.UUID   `json:"releaseId"`
-	ScreenIds []openapi_types.UUID `json:"screenIds"`
+	// AllowUncached Allow advisory planning with a verified GitHub manifest before artifact verification. Does not permit deployment.
+	AllowUncached *bool                `json:"allowUncached,omitempty"`
+	GroupIds      []openapi_types.UUID `json:"groupIds"`
+	ReleaseId     openapi_types.UUID   `json:"releaseId"`
+	ScreenIds     []openapi_types.UUID `json:"screenIds"`
 }
 
 // UpdateDeploymentStatus defines model for UpdateDeploymentStatus.
@@ -15793,6 +15822,18 @@ type UpdateDeploymentSummary struct {
 	VersionName         string                 `json:"versionName"`
 	WaitingForUserCount int                    `json:"waitingForUserCount"`
 }
+
+// UpdateRecommendation defines model for UpdateRecommendation.
+type UpdateRecommendation struct {
+	DeploymentId *openapi_types.UUID        `json:"deploymentId,omitempty"`
+	Reason       *string                    `json:"reason,omitempty"`
+	ReleaseId    *openapi_types.UUID        `json:"releaseId,omitempty"`
+	ScreenId     openapi_types.UUID         `json:"screenId"`
+	Status       UpdateRecommendationStatus `json:"status"`
+}
+
+// UpdateRecommendationStatus defines model for UpdateRecommendation.Status.
+type UpdateRecommendationStatus string
 
 // UpdateRolloutMode defines model for UpdateRolloutMode.
 type UpdateRolloutMode string
@@ -23749,6 +23790,13 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /api/v1/update-deployments/preview (the `PreviewUpdateDeployment` operationId).
 	PreviewUpdateDeployment(ctx context.Context, params *PreviewUpdateDeploymentParams, body PreviewUpdateDeploymentJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListUpdateRecommendations Recommend Stable Player updates for screens in scope
+	//
+	// Read-only advisory recommendations from the signed local release catalog. Requires an authenticated dashboard user with screen.read and read scope. Creation still checks scope and a fully verified artifact.
+	//
+	// Corresponds with GET /api/v1/update-deployments/recommendations (the `ListUpdateRecommendations` operationId).
+	ListUpdateRecommendations(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetUpdateDeployment Read the deployment header, release artifact size, and per-screen update state for the screens in the caller's scope
 	//
@@ -34489,6 +34537,23 @@ func (c *Client) PreviewUpdateDeploymentWithBody(ctx context.Context, params *Pr
 // Corresponds with POST /api/v1/update-deployments/preview (the `PreviewUpdateDeployment` operationId).
 func (c *Client) PreviewUpdateDeployment(ctx context.Context, params *PreviewUpdateDeploymentParams, body PreviewUpdateDeploymentJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPreviewUpdateDeploymentRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListUpdateRecommendations Recommend Stable Player updates for screens in scope
+//
+// Read-only advisory recommendations from the signed local release catalog. Requires an authenticated dashboard user with screen.read and read scope. Creation still checks scope and a fully verified artifact.
+//
+// Corresponds with GET /api/v1/update-deployments/recommendations (the `ListUpdateRecommendations` operationId).
+func (c *Client) ListUpdateRecommendations(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListUpdateRecommendationsRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -58226,6 +58291,33 @@ func NewPreviewUpdateDeploymentRequestWithBody(server string, params *PreviewUpd
 	return req, nil
 }
 
+// NewListUpdateRecommendationsRequest constructs an http.Request for the ListUpdateRecommendations method
+func NewListUpdateRecommendationsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/update-deployments/recommendations")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewGetUpdateDeploymentRequest constructs an http.Request for the GetUpdateDeployment method
 func NewGetUpdateDeploymentRequest(server string, id ResourceID) (*http.Request, error) {
 	var err error
@@ -64378,6 +64470,15 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /api/v1/update-deployments/preview (the `PreviewUpdateDeployment` operationId).
 	PreviewUpdateDeploymentWithResponse(ctx context.Context, params *PreviewUpdateDeploymentParams, body PreviewUpdateDeploymentJSONRequestBody, reqEditors ...RequestEditorFn) (*PreviewUpdateDeploymentResponse, error)
+
+	// ListUpdateRecommendationsWithResponse Recommend Stable Player updates for screens in scope
+	//
+	// Read-only advisory recommendations from the signed local release catalog. Requires an authenticated dashboard user with screen.read and read scope. Creation still checks scope and a fully verified artifact.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/update-deployments/recommendations (the `ListUpdateRecommendations` operationId).
+	ListUpdateRecommendationsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListUpdateRecommendationsResponse, error)
 
 	// GetUpdateDeploymentWithResponse Read the deployment header, release artifact size, and per-screen update state for the screens in the caller's scope
 	//
@@ -85790,6 +85891,55 @@ func (r PreviewUpdateDeploymentResponse) ContentType() string {
 	return ""
 }
 
+type ListUpdateRecommendationsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Items []UpdateRecommendation `json:"items"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListUpdateRecommendationsResponse) GetJSON200() *struct {
+	Data struct {
+		Items []UpdateRecommendation `json:"items"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ListUpdateRecommendationsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListUpdateRecommendationsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListUpdateRecommendationsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListUpdateRecommendationsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetUpdateDeploymentResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -95811,6 +95961,21 @@ func (c *ClientWithResponses) PreviewUpdateDeploymentWithResponse(ctx context.Co
 		return nil, err
 	}
 	return ParsePreviewUpdateDeploymentResponse(rsp)
+}
+
+// ListUpdateRecommendationsWithResponse Recommend Stable Player updates for screens in scope
+//
+// Read-only advisory recommendations from the signed local release catalog. Requires an authenticated dashboard user with screen.read and read scope. Creation still checks scope and a fully verified artifact.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/update-deployments/recommendations (the `ListUpdateRecommendations` operationId).
+func (c *ClientWithResponses) ListUpdateRecommendationsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListUpdateRecommendationsResponse, error) {
+	rsp, err := c.ListUpdateRecommendations(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListUpdateRecommendationsResponse(rsp)
 }
 
 // GetUpdateDeploymentWithResponse Read the deployment header, release artifact size, and per-screen update state for the screens in the caller's scope
@@ -111340,6 +111505,36 @@ func ParsePreviewUpdateDeploymentResponse(rsp *http.Response) (*PreviewUpdateDep
 
 	case rsp.StatusCode == 422:
 		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseListUpdateRecommendationsResponse parses an HTTP response from a ListUpdateRecommendationsWithResponse call
+func ParseListUpdateRecommendationsResponse(rsp *http.Response) (*ListUpdateRecommendationsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListUpdateRecommendationsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Items []UpdateRecommendation `json:"items"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
 
 	}
 

@@ -3,6 +3,7 @@ title: "Sharing playback decisions between Studio and Player"
 description: "Why the preview and the display use one presentation model."
 publishedAt: 2026-10-05T00:03:33Z
 historical: true
+category: project-update
 ---
 
 _From the project archive. Written retrospectively; the date above is the date of the development milestone (UTC)._

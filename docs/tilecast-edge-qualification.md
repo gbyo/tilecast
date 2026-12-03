@@ -15,7 +15,7 @@ hardware. Existing AppImage installations remain supported.
 
 Evidence:
 
-- The [October field record](tilecast-edge-sandbox-review.md#8-qualification-record)
+- The [October field record](records/edge/0.2.1-sandbox-review.md#8-qualification-record)
   documents Edge 0.2.0 on a real school screen (Debian 13, systemd 257,
   Intel i915, HDMI at 1920×1080 and 60 Hz). Legacy import, a healthy DRM
   renderer, server reconnection, playback evidence, and reboot recovery

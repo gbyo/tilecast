@@ -109,6 +109,14 @@ func (s *Supervisor) StartSupervisorUpdate(origin Origin, version string) (state
 		if inventory.Compatibility.DeploymentSchema > deployment.SchemaVersion+1 {
 			return &jobs.CodedError{Code: "package_incompatible", Message: "The new Supervisor expects a deployment schema that this installation cannot reach in one step"}
 		}
+		// TUF alone cannot authorize a root-running package. Verify both
+		// candidate and rollback package before downloading or handing off.
+		if err := s.releases.VerifyPackage(ctx, inventory, platform); err != nil {
+			return &jobs.CodedError{Code: "provenance_failed", Message: "The new Supervisor package does not have verified Tilecast release provenance", Err: err}
+		}
+		if err := s.releases.VerifyPackage(ctx, current, platform); err != nil {
+			return &jobs.CodedError{Code: "previous_package_unavailable", Message: "The rollback Supervisor package does not have verified Tilecast release provenance", Err: err}
+		}
 		dir := s.packageDir()
 		if err := dir.Ensure(); err != nil {
 			return err

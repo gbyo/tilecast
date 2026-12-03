@@ -258,8 +258,13 @@ func TestUnreachableRepository(t *testing.T) {
 }
 
 func TestRepositoryConfiguration(t *testing.T) {
-	if _, err := EmbeddedRepository(); !errors.Is(err, ErrNotConfigured) {
-		t.Fatalf("this build has no trust anchor yet: err = %v", err)
+	repository, err := EmbeddedRepository()
+	if strings.TrimSpace(string(embeddedRoot)) == "" {
+		if !errors.Is(err, ErrNotConfigured) {
+			t.Fatalf("empty trust anchor: err = %v, want ErrNotConfigured", err)
+		}
+	} else if err != nil || len(repository.Root) == 0 {
+		t.Fatalf("configured trust anchor is invalid: %v", err)
 	}
 	root := []byte(`{}`)
 	for name, repository := range map[string]Repository{

@@ -526,6 +526,11 @@ test("Tilecast Container is the installation method until Managed is released", 
 
   const released = recommend(answers, { managedAvailable: true });
   assert.equal(released.installation.id, "managed");
+  assert.match(released.installation.text, /qualified, dedicated/);
+  assert.equal(
+    released.steps.find((step) => step.id === "install-server")?.href,
+    "setup/installation-methods/",
+  );
   assert.match(
     buildSummary(answers, undefined, { managedAvailable: true }),
     /Installation method: Tilecast Managed/,
