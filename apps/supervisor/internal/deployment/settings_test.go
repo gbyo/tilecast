@@ -74,6 +74,51 @@ func TestCarriedSettingsAreNotManagedVariables(t *testing.T) {
 	}
 }
 
+func TestTuningVariablesAreOwnedAndBounded(t *testing.T) {
+	for _, setting := range ServerSettings() {
+		if !slices.Contains(ServerOwnedVariables(), setting.Name) {
+			t.Errorf("carried setting %s is not owned by the Supervisor", setting.Name)
+		}
+	}
+	for _, name := range TuningVariables() {
+		if !slices.Contains(ServerEditableVariables(), name) {
+			t.Errorf("tuning setting %s is not advertised", name)
+		}
+	}
+	min := TuningSettings{MediaWorkers: 1, MaxUploadBytes: 1 << 20, MediaReservedBytes: 1, UpdateRetentionDays: 1, VideoMaxWidth: 16, VideoMaxHeight: 16, VideoMaxFrameRate: 1, LogLevel: "debug", FontCatalog: "disabled", MaxSchedules: 1, MaxScheduleTargets: 1, PrefetchDays: 1}
+	max := TuningSettings{MediaWorkers: 32, MaxUploadBytes: 1 << 40, MediaReservedBytes: 1 << 40, UpdateRetentionDays: 3650, VideoMaxWidth: 16384, VideoMaxHeight: 16384, VideoMaxFrameRate: 240, LogLevel: "error", FontCatalog: "enabled", MaxSchedules: 10000, MaxScheduleTargets: 1000, PrefetchDays: 365}
+	for _, values := range []TuningSettings{min, max} {
+		if err := values.Validate(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for name, change := range map[string]func(*TuningSettings){
+		"workers":    func(s *TuningSettings) { s.MediaWorkers = 33 },
+		"upload":     func(s *TuningSettings) { s.MaxUploadBytes = 0 },
+		"reserve":    func(s *TuningSettings) { s.MediaReservedBytes = 0 },
+		"retention":  func(s *TuningSettings) { s.UpdateRetentionDays = 3651 },
+		"width":      func(s *TuningSettings) { s.VideoMaxWidth = 15 },
+		"height":     func(s *TuningSettings) { s.VideoMaxHeight = 16385 },
+		"frame rate": func(s *TuningSettings) { s.VideoMaxFrameRate = 241 },
+		"log level":  func(s *TuningSettings) { s.LogLevel = "trace" },
+		"catalog":    func(s *TuningSettings) { s.FontCatalog = "" },
+		"schedules":  func(s *TuningSettings) { s.MaxSchedules = 10001 },
+		"targets":    func(s *TuningSettings) { s.MaxScheduleTargets = 1001 },
+		"prefetch":   func(s *TuningSettings) { s.PrefetchDays = 366 },
+	} {
+		t.Run(name, func(t *testing.T) {
+			values := min
+			change(&values)
+			if err := values.Validate(); err == nil {
+				t.Fatalf("accepted invalid tuning %+v", values)
+			}
+		})
+	}
+	if err := (TuningSettings{}).Validate(); err == nil {
+		t.Fatal("accepted empty tuning")
+	}
+}
+
 func TestRenderCarriesSettings(t *testing.T) {
 	desired := testDesired()
 	desired.Settings = map[string]string{"TILECAST_MEDIA_WORKERS": "4", "TILECAST_SESSION_TTL": "12h"}
@@ -149,6 +194,36 @@ func TestPlayerReleasePolicySetting(t *testing.T) {
 	container := loadContainerCompose(t, env)
 	if got := container.Services[ServiceServer].Environment[name]; got == nil || *got != policy {
 		t.Fatal("Container render did not preserve the full policy")
+	}
+}
+
+func TestLegacyTuningGenerationRemainsUsable(t *testing.T) {
+	desired := testDesired()
+	desired.Settings = map[string]string{
+		"TILECAST_MEDIA_WORKERS": "64", "TILECAST_MEDIA_RESERVED_FREE_BYTES": "0",
+		"TILECAST_MAX_SCHEDULES": "1000000", "TILECAST_MAX_SCHEDULE_TARGETS": "1000000",
+		"TILECAST_SCHEDULE_PREFETCH_DAYS": "366",
+	}
+	if _, err := Render(context.Background(), desired, testSecrets(), DefaultPolicy(), t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	values, err := desired.Tuning()
+	if err != nil || values.MediaWorkers != 64 || values.MediaReservedBytes != 0 || values.MaxSchedules != 1000000 || values.MaxScheduleTargets != 1000000 || values.PrefetchDays != 366 {
+		t.Fatalf("legacy tuning = %+v, error = %v", values, err)
+	}
+	values.LogLevel = "debug"
+	next, err := desired.WithTuning(values)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for key, value := range desired.Settings {
+		if next.Settings[key] != value {
+			t.Errorf("%s changed to %q", key, next.Settings[key])
+		}
+	}
+	values.MediaWorkers = 63
+	if _, err := desired.WithTuning(values); err == nil {
+		t.Fatal("accepted a new out-of-range edit")
 	}
 }
 

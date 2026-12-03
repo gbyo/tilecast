@@ -32,11 +32,17 @@ curl -fsSL https://tilecast.org/install-managed.sh -o install-managed.sh
 sudo bash install-managed.sh
 ```
 
-`install-managed.sh` downloads the installer of the released version, checks its SHA-256, and runs it. To check the installer itself, download `tilecast-managed-install.sh` from the release page and verify its build provenance with the GitHub CLI:
+`install-managed.sh` downloads the installer of the released version, checks its SHA-256, and runs it. The site bootstrap relies on HTTPS for its first download. To authenticate the release installer independently, download `tilecast-managed-install.sh` and its `.sigstore.json` bundle from the release page. Set `COMMIT` to the source commit for the intended release. Verify with an independently installed GitHub CLI.
 
 ```sh
-gh attestation verify tilecast-managed-install.sh --repo gbyo/tilecast
+gh attestation verify tilecast-managed-install.sh \
+  --bundle tilecast-managed-install.sh.sigstore.json --repo gbyo/tilecast \
+  --signer-workflow gbyo/tilecast/.github/workflows/supervisor-release.yml \
+  --source-ref refs/heads/main --source-digest "$COMMIT" \
+  --predicate-type https://slsa.dev/provenance/v1
 ```
+
+After verification succeeds, run the verified copy with `sudo bash tilecast-managed-install.sh`. Its package digests bind the packages it installs before the Supervisor can verify TUF metadata.
 
 The installer checks the host, asks before it installs Docker Engine, installs the `tilecast-supervisor` package after it checks the package digest, verifies the signed release information, and starts Tilecast. It never adds an account to the `docker` group, never changes firewall rules, and never changes other Docker containers.
 

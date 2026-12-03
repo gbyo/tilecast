@@ -671,6 +671,8 @@ export function previewSettingsImport(
 ): Promise<{
   valid: boolean;
   changedKeys: string[];
+  resetKeys: string[];
+  organizationRevision: number;
   groupPolicyCount: number;
   screenPolicyCount: number;
   requiresConfirmation: boolean;
@@ -684,10 +686,17 @@ export function previewSettingsImport(
 export function applySettingsImport(
   document: SettingsExportDocument,
   csrfToken: string,
+  organizationRevision?: number,
 ): Promise<SettingsDocument> {
   return apiPost("/api/v1/system/settings/import/apply", {
     body: document,
     csrfToken,
+    headers:
+      organizationRevision === undefined
+        ? undefined
+        : {
+            "If-Match": `"${organizationRevision}"`,
+          },
   });
 }
 

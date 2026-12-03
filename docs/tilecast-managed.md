@@ -200,6 +200,7 @@ five seconds. A failed handshake does not change the installation method.
 | `GET /v1/logs`                                       | Read recent Server or PostgreSQL logs, up to 1,000 lines and 512 KiB, with credentials removed where detected. |
 | `POST /v1/repair`, `/v1/restart`                     | Reconcile or restart existing services.                                                                        |
 | `GET /v1/settings/email`, `PUT /v1/settings/email`   | Read or change the mail relay; never return the password.                                                      |
+| `GET /v1/settings/tuning`, `PUT /v1/settings/tuning` | Read or change the twelve bounded Server tuning settings.                                                      |
 | `GET /v1/network`, `GET /v1/network/interfaces`      | Read the network configuration and the host interfaces.                                                        |
 | `POST /v1/network/plan`                              | Validate a proposal and run the preflight. Changes nothing.                                                    |
 | `POST /v1/network/changes`                           | Start a network change. A tunnel token is accepted only with the `replace` action and never returned.          |
@@ -247,13 +248,17 @@ features available, but does not offer host operations.
 
 The Server reads deployment settings at start. Studio distinguishes
 Supervisor-owned, externally configured, and default settings. The mail
-relay and the network settings are editable. The network settings set
+relay, network settings, and selected Server tuning settings are editable. The network settings set
 `TILECAST_PUBLIC_URL`, `TILECAST_COOKIE_SECURE`, and
 `TILECAST_LOCAL_PLAYER_URL`, which Studio changes only through a network
 change. The restricted protocol gives the
 current configuration generation as a revision. A change with a stale
 revision is refused; the Supervisor also checks the revision after the
 maintenance slot is acquired.
+
+The carried-setting registry retains the original accepted ranges for stored
+generations. The tighter Studio tuning limits apply only to changed values.
+An unchanged legacy value does not prevent a different tuning change.
 
 The mail relay accepts a host, port, connection security, optional
 username, and a password action: keep, replace, or clear. Disabling email
@@ -275,6 +280,24 @@ The record is removed after readiness and the final commit checkpoint
 succeed, or after the old secret and desired state are restored.
 A test email uses the existing notification test endpoint and sends to
 the signed-in user's address. Readiness does not prove SMTP delivery.
+
+The tuning operation changes media worker count (1 to 32), maximum upload
+size (1 MiB to 1 TiB), media disk reserve (1 byte to 1 TiB), and cached
+Player release retention (1 to 3650 days). Video compatibility limits
+set maximum width and height (16 to 16384 pixels), and frame rate
+(1 to 240 frames per second). They apply to new compatibility processing,
+not existing playback variants. Log level accepts debug, info, warn, or error.
+The online font catalog can be enabled or disabled without removing
+previously imported fonts. Schedule capacity includes a maximum of 1 to
+10000 schedules and 1 to 1000 targets per schedule. The 1-to-365-day
+prefetch ceiling bounds both inherited and explicitly saved organization
+limits; it can reduce the amount of content prepared for offline playback.
+The operation preserves other carried
+settings. A value equal to its default removes the override. The request
+contains these twelve typed fields and the generation revision, not arbitrary
+environment variables. The same recovery record stores the previous
+generation without a secret name or value. Recovery does not change any
+credential. The Supervisor restarts the Server and checks readiness.
 
 Studio follows job IDs and reads persistent job history after a refresh
 or Server restart. Interrupted jobs are marked as such before new requests

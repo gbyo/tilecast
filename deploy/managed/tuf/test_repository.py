@@ -8,6 +8,9 @@ import unittest
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA44PrivateKey
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from tuf.api.metadata import Metadata
 from tuf.api.exceptions import UnsignedMetadataError, LengthOrHashMismatchError
 
@@ -66,6 +69,49 @@ class RepositoryTest(unittest.TestCase):
         self.assertEqual(stamp, (self.state / "metadata/timestamp.json").read_bytes())
         _, targets, snapshot, timestamp = repo.read_state(self.state, self.anchor, fresh=True)
         self.assertEqual((targets.signed.version, snapshot.signed.version, timestamp.signed.version), (1, 1, 1))
+
+    def test_post_quantum_metadata_and_client_limits(self):
+        self.initial()
+        root, targets, snapshot, stamp = repo.read_state(self.state, self.anchor, fresh=True)
+        self.assertEqual(len(root.signed.keys), 5)
+        for key in root.signed.keys.values():
+            self.assertEqual((key.keytype, key.scheme), ("ml-dsa", "ml-dsa-65/1"))
+            self.assertTrue(key.keyval["public"].startswith("-----BEGIN PUBLIC KEY-----"))
+        for metadata, count in ((root, 2), (targets, 1), (snapshot, 1), (stamp, 1)):
+            self.assertEqual(len(metadata.signatures), count)
+            for signature in metadata.signatures.values():
+                self.assertEqual(len(bytes.fromhex(signature.signature)), 3309)
+        # Retain go-tuf's existing bounded downloads, including timestamp.
+        for name, limit in (("1.root.json", 512000), ("1.targets.json", 5000000),
+                            ("1.snapshot.json", 2000000), ("timestamp.json", 16384)):
+            self.assertLess((self.state / "metadata" / name).stat().st_size, limit)
+        self.checker()
+
+    def test_non_policy_keys_are_refused(self):
+        path = self.keys / "release.pub.pem"
+        original = path.read_bytes()
+        for private in (Ed25519PrivateKey.generate(), MLDSA44PrivateKey.generate()):
+            with self.subTest(key=type(private).__name__):
+                path.write_bytes(private.public_key().public_bytes(Encoding.PEM, PublicFormat.SubjectPublicKeyInfo))
+                with self.assertRaisesRegex(ValueError, "ML-DSA-65 TAP 21"):
+                    repo.root_metadata(self.keys)
+        path.write_bytes(original)
+        root = Metadata.from_file(str(self.anchor))
+        key = root.signed.keys[root.signed.roles["targets"].keyids[0]]
+        key.scheme = "ml-dsa-44/1"
+        with self.assertRaisesRegex(ValueError, "ML-DSA-65 TAP 21"):
+            repo.validate_root(root)
+
+    def test_tampered_post_quantum_signature_fails_in_both_clients(self):
+        self.initial()
+        path = self.state / "metadata/timestamp.json"
+        doc = json.loads(path.read_bytes())
+        signature = doc["signatures"][0]
+        signature["sig"] = ("0" if signature["sig"][0] != "0" else "1") + signature["sig"][1:]
+        path.write_text(json.dumps(doc))
+        with self.assertRaises(UnsignedMetadataError):
+            repo.verify_tree(self.state, self.anchor)
+        self.checker(success=False)
 
     def test_root_threshold_and_separation(self):
         root = repo.root_metadata(self.keys)

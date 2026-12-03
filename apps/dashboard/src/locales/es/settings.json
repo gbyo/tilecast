@@ -2082,6 +2082,8 @@
       "importHint": "Tilecast valida el documento y muestra una vista previa antes de cambiar nada.",
       "fileLabel": "Archivo de ajustes",
       "validating": "Validando…",
+      "resetTitle": "Ajustes que se restablecerán",
+      "resetHint": "Estos valores personalizados no están en el archivo y volverán a los valores heredados.",
       "validatePreview": "Validar y previsualizar",
       "validKeys": "{{count}} claves de ajuste válidas.",
       "policiesPresent": "{{group}} políticas de grupo y {{screen}} políticas de pantalla presentes.",

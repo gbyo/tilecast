@@ -2,7 +2,9 @@ package release
 
 import (
 	"context"
+	"crypto"
 	"crypto/ed25519"
+	"crypto/mldsa"
 	"crypto/rand"
 	"errors"
 	"net/http"
@@ -144,19 +146,27 @@ func TestExpiredMetadataIsRefused(t *testing.T) {
 }
 
 func TestWrongTargetsKeyIsRefused(t *testing.T) {
-	f := newFixture(t)
-	_, attacker, err := ed25519.GenerateKey(rand.Reader)
+	_, classical, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := f.repo.AddJSONTarget("channels/stable.json", Channel{SchemaVersion: 1, Channel: "stable", Version: "0.29.0-beta.1"}); err != nil {
+	postQuantum, err := mldsa.GenerateKey(mldsa.MLDSA65())
+	if err != nil {
 		t.Fatal(err)
 	}
-	if err := f.repo.PublishSignedBy(attacker); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := f.resolve(t, "stable", ""); !errors.Is(err, ErrMetadataInvalid) {
-		t.Fatalf("err = %v, want ErrMetadataInvalid", err)
+	for name, attacker := range map[string]crypto.Signer{"classical": classical, "post-quantum": postQuantum} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t)
+			if err := f.repo.AddJSONTarget("channels/stable.json", Channel{SchemaVersion: 1, Channel: "stable", Version: "0.29.0-beta.1"}); err != nil {
+				t.Fatal(err)
+			}
+			if err := f.repo.PublishSignedBy(attacker); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := f.resolve(t, "stable", ""); !errors.Is(err, ErrMetadataInvalid) {
+				t.Fatalf("err = %v, want ErrMetadataInvalid", err)
+			}
+		})
 	}
 }
 

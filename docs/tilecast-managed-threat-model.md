@@ -36,11 +36,13 @@ record is [`adr/tilecast-managed.md`](adr/tilecast-managed.md).
    and a smaller operation set. The kernel peer uid must be 100 and the token
    must match the current root-only credential. The directory is mounted
    read-only; PostgreSQL has no mount.
-5. **Release publisher to Supervisor.** TUF metadata signed by a protected release key authenticates the inventory;
+5. **Release publisher to Supervisor.** TUF metadata signed by a protected ML-DSA-65 release key authenticates the inventory;
    a distinct automatic key authenticates freshness. Two of three offline
    root keys authorize role changes. Sigstore provenance authenticates
    the Server image and each Supervisor package, including rollback. See
    [`tilecast-managed-release-trust.md`](tilecast-managed-release-trust.md).
+   The TUF roles use post-quantum signatures. The installer bootstrap and
+   Sigstore trust chain are separate and are not claimed to be quantum-resistant.
 6. **Browser to a fresh Server.** Until the first Owner exists, anyone who
    can reach the Server could create the Owner. The setup code limits this
    to the person who has the host output.

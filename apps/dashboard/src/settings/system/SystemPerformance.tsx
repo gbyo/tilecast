@@ -6,7 +6,7 @@ import { installationQueries } from "../../data/installation";
 import { apiErrorMessage, useFormatLocale } from "../../i18n";
 import { formatBytes } from "../../lib/formatBytes";
 import { Alert, AlertDescription } from "../../components/ui/alert";
-import { ConfigurationList } from "./ConfigurationList";
+import { TuningControls } from "./TuningControls";
 import { FactList, FactListSkeleton, SystemSection, type Fact } from "./shared";
 import { formatPercent } from "./format";
 
@@ -132,7 +132,7 @@ export function SystemPerformance() {
         title={t("performance.settingsTitle")}
         description={t("performance.settingsHint")}
       >
-        <ConfigurationList section="performance" />
+        <TuningControls section="performance" />
       </SystemSection>
     </div>
   );
