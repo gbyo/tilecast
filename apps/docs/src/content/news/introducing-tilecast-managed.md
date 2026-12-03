@@ -30,4 +30,6 @@ Managed also includes an adoption workflow designed to move a compatible Contain
 
 Tilecast Managed is planned for Tilecast 1.6.0. At the time of this announcement, it is undergoing release qualification, including production signing, installation, updates, rollback, and recovery. Tilecast Container remains the installation method to use until that work is complete. The Managed installer will become available on qualified hosts after the release passes its checks.
 
+Development builds have passed 25 tests each on Debian 12, Debian 13, Ubuntu 22.04, and Ubuntu 24.04 ARM64 virtual machines, including installation and reboot recovery. Testing on x86-64 and qualification of the signed release are still pending. The [qualification record](https://github.com/gbyo/tilecast/blob/main/docs/tilecast-managed-phase7-qualification.md) details what's been tested and what remains.
+
 [Compare installation methods](/setup/installation-methods/) or [read the Tilecast Managed guide](/administration/managed/) for the current availability and supported hosts. Follow [Tilecast releases](https://github.com/gbyo/tilecast/releases) for downloads.

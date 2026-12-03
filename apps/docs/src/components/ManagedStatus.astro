@@ -2,9 +2,10 @@
 // Release status of Tilecast Managed, from deploy/managed/readiness.json.
 // It says "not released" until that model is enabled with a launch record,
 // and lists a platform as qualified only when the launch record names it.
-import { Aside } from "@astrojs/starlight/components";
+// Historical VM testing is displayed separately from release qualification.
+import { Aside, Badge } from "@astrojs/starlight/components";
 import readiness from "../../../../deploy/managed/readiness.json";
-import { managedStatus } from "../managed/status.mjs";
+import { managedPlatformEvidence, managedStatus } from "../managed/status.mjs";
 
 interface Props {
   platforms?: boolean;
@@ -14,6 +15,12 @@ const { platforms = false } = Astro.props;
 const status = managedStatus(readiness);
 const architectures = ["amd64", "arm64"];
 const systems = [...new Map(status.platforms.map((p) => [p.name, p])).keys()];
+const vmReports = Object.values(
+  import.meta.glob("../../../../docs/qualification/managed-phase7/vm/*.json", {
+    eager: true,
+    import: "default",
+  }),
+);
 ---
 
 {
@@ -30,7 +37,11 @@ const systems = [...new Map(status.platforms.map((p) => [p.name, p])).keys()];
     <Aside type="caution" title="Tilecast Managed is not released yet">
       Tilecast Managed is {status.label.toLowerCase()}. Don't use it for a
       production installation. Use Tilecast Container until Managed is released
-      for your host.
+      for your host.{!platforms && (
+        <>
+          {" "}<a href="/setup/installation-methods/">See platform test results.</a>
+        </>
+      )}
     </Aside>
   )
 }
@@ -53,11 +64,34 @@ const systems = [...new Map(status.platforms.map((p) => [p.name, p])).keys()];
               const platform = status.platforms.find(
                 (p) => p.name === system && p.architecture === arch,
               );
-              return <td>{platform?.qualified ? "Qualified" : "Not qualified yet"}</td>;
+              const evidence = managedPlatformEvidence(platform, vmReports);
+              return (
+                <td>
+                  <Badge text={evidence.label} variant={evidence.variant} />
+                  {evidence.detail && (
+                    <div>
+                      <small>{evidence.detail}</small>
+                    </div>
+                  )}
+                </td>
+              );
             })}
           </tr>
         ))}
       </tbody>
     </table>
+  )
+}
+{
+  platforms && (
+    <p>
+      <strong>VM tested</strong> means a development build ran in a virtual
+      machine. The results cover only the recorded build and scenarios, not a
+      signed production release. Only platforms marked <strong>Qualified</strong>
+      {" "}are supported for production installation. See the{" "}
+      <a href="https://github.com/gbyo/tilecast/blob/main/docs/tilecast-managed-phase7-qualification.md">
+        VM qualification record
+      </a>{" "}for the test coverage and remaining work.
+    </p>
   )
 }

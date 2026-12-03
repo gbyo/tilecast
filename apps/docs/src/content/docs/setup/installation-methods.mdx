@@ -12,7 +12,7 @@ Tilecast Server installs in one of two ways. Both run the same Tilecast Server a
 |            | Tilecast Container                                                                                       | Tilecast Managed                                                                                               |
 | ---------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | What it is | Tilecast Server and PostgreSQL in Docker Compose. You run the Compose commands.                          | A system service, the Tilecast Supervisor, that installs, runs, updates, and backs up Tilecast Server for you. |
-| Host       | Any computer with Docker Engine and Docker Compose v2, including a Docker host that runs other software. | A dedicated Debian or Ubuntu computer. Check the qualified platforms above.                                    |
+| Host       | Any computer with Docker Engine and Docker Compose v2, including a Docker host that runs other software. | A dedicated Debian or Ubuntu computer. Check the platform status above.                                        |
 | Updates    | You pull a new image and restart the containers.                                                         | Studio checks signed release information, backs up first, and rolls back a failed update.                      |
 | Backups    | Studio backups. You copy the archives off the host.                                                      | Studio backups, plus copies to an off-site Restic repository.                                                  |
 
