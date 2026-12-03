@@ -87,4 +87,3 @@ if plugin.IsServiceError(err, plugin.FetchPlaintextSecretRefused) {
 - `npm run plugins:check` refuses `http.Client`, `net.Dial`, and similar calls in a version 3 plugin. Use `http.fetch@1` for provider traffic.
 
 Test against `plugintest.Services` with a handler that answers `http.fetch@1/request`, so your tests never reach the internet.
-

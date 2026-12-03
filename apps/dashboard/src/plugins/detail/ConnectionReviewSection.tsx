@@ -7,6 +7,7 @@ import {
   ItemMedia,
   ItemTitle,
 } from "../../components/ui/item";
+import { useFormatLocale } from "../../i18n";
 import { connectionReviewLines } from "./connectionReview";
 import { DetailSection } from "./DetailSections";
 import { ItemRow } from "./CapabilityItems";
@@ -24,6 +25,7 @@ export function ConnectionReviewSection({
   view: PluginDetailViewModel;
 }) {
   const { t } = useTranslation("plugins");
+  const locale = useFormatLocale();
   const connections = view.plugin?.connections ?? [];
   if (connections.length === 0) return null;
   return (
@@ -33,7 +35,11 @@ export function ConnectionReviewSection({
     >
       <ItemGroup render={<ul />} className="gap-0">
         {connections.map((connection, index) => {
-          const { security, limits } = connectionReviewLines(connection, t);
+          const { security, limits } = connectionReviewLines(
+            connection,
+            t,
+            locale,
+          );
           const sensitive = connection.privateNetwork || connection.plainHttp;
           return (
             <ItemRow key={connection.id} separated={index > 0}>

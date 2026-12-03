@@ -13,9 +13,9 @@ configuration schema. It does not use this package.
 
 One vocabulary has two profiles. A schema is valid for one profile.
 
-| Profile  | Used by                                | Extra members                                  |
-| -------- | -------------------------------------- | ---------------------------------------------- |
-| `widget` | A Widget definition `configurationSchema` | None                                        |
+| Profile  | Used by                                      | Extra members                                                     |
+| -------- | -------------------------------------------- | ----------------------------------------------------------------- |
+| `widget` | A Widget definition `configurationSchema`    | None                                                              |
 | `plugin` | Plugin Manifest API 3 settings and instances | The controls `secret` and `connection`, and the `personal` marker |
 
 The validator enforces the difference. A Widget schema that uses `secret`,

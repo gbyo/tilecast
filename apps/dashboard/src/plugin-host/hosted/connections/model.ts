@@ -105,14 +105,6 @@ export function declarationLimits(declaration: ConnectionDeclaration): {
   };
 }
 
-/** Bytes as whole mebibytes or kibibytes for review text. */
-export function formatBytes(bytes: number): string {
-  if (bytes >= 1 << 20 && bytes % (1 << 20) === 0)
-    return `${bytes / (1 << 20)} MiB`;
-  if (bytes >= 1 << 10) return `${Math.round(bytes / (1 << 10))} KiB`;
-  return `${bytes} B`;
-}
-
 /** A configuration with one value set, or removed when it is undefined. */
 export function withValue(
   values: Record<string, unknown>,
