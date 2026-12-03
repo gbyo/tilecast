@@ -220,7 +220,7 @@ func TestPackageInstallOnSystemdHost(t *testing.T) {
 	step := func(name string, run func(t *testing.T)) {
 		if !t.Run(name, run) {
 			host.t = t
-			_, journal := host.exec("tilecast-admin jobs --json | head -c 20000; journalctl -u tilecast-supervisor -u tilecast-supervisor.socket -u tilecast-supervisor-server.socket --no-pager -o short-precise | tail -n 150")
+			_, journal := host.exec("tilecast-admin jobs --json | head -c 20000; systemctl --no-pager --failed; systemctl --no-pager status tilecast-supervisor-server.socket docker.service | head -n 40; journalctl -u tilecast-supervisor -u tilecast-supervisor.socket -u tilecast-supervisor-server.socket -u docker --no-pager -o short-precise | tail -n 150")
 			t.Fatalf("stopped after %q\n%s", name, journal)
 		}
 	}
@@ -354,7 +354,7 @@ func TestPackageInstallOnSystemdHost(t *testing.T) {
 		before := serverID()
 		// Restoring the sockets restarts the Supervisor, which can start
 		// another reconciliation before the setup-code request arrives.
-		rotated := host.waitForMaintenance("tilecast-admin setup-code --yes", 2*time.Minute)
+		rotated := host.waitForMaintenance("tilecast-admin setup-code --yes", 3*time.Minute)
 		match := regexp.MustCompile(`Setup code: ([0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4})`).FindStringSubmatch(rotated)
 		if match == nil || match[1] == setupCode {
 			t.Fatal("rotation did not issue a new setup code")

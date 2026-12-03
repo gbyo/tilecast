@@ -71,7 +71,7 @@ anyhow = "1"
 jiff = "1.0"
 ring = "0.17"
 async-trait = "0.1"
-base64 = "0.22"
+base64 = "0.23"
 bytes = "1"
 clap = { version = "4.6", features = ["derive"] }
 futures-util = { version = "0.3", default-features = false, features = ["std", "sink"] }
@@ -81,7 +81,7 @@ hyper-util = { version = "0.1", features = ["tokio", "http1", "server", "client-
 # Android platform host only: the shared Player crates never depend on JNI.
 jni = "0.22"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-manual-roots-no-provider", "stream", "json", "http2"] }
-rusqlite = { version = "0.37", features = ["bundled"] }
+rusqlite = { version = "0.43", features = ["bundled"] }
 rustix = { version = "1", features = ["fs"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "logging", "tls12"] }
 rustls-native-certs = "0.8"

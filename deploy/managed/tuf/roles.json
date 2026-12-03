@@ -13,32 +13,42 @@
     "targetsUrl": "https://tuf.tilecast.org/targets/"
   },
   "onlineSigning": {
-    "method": "gcpkms",
-    "algorithm": "EC_SIGN_P256_SHA256",
-    "protectionLevel": "HSM",
-    "repositoryVariables": ["GCP_WORKLOAD_IDENTITY_PROVIDER", "GCP_SERVICE_ACCOUNT"],
-    "serviceAccountRoles": ["roles/cloudkms.signerVerifier", "roles/cloudkms.publicKeyViewer"]
+    "method": "file2",
+    "algorithm": "ed25519",
+    "keyUri": "file2:online.pem",
+    "githubEnvironment": "tuf-online",
+    "environmentSecret": "TUF_ONLINE_PRIVATE_KEY"
   },
   "roles": {
     "root": {
-      "keys": "hardware",
+      "keys": "offline",
       "signers": 3,
       "threshold": 2,
       "expiryDays": 365,
       "signingPeriodDays": 60
     },
     "targets": {
-      "keys": "hardware",
+      "keys": "offline",
       "signers": 2,
       "threshold": 1,
       "expiryDays": 90,
       "signingPeriodDays": 30,
-      "delegations": ["releases"]
+      "delegations": ["channels", "releases"]
+    },
+    "channels": {
+      "delegatedBy": "targets",
+      "paths": ["channels/*"],
+      "keys": "offline",
+      "sharedKeysWith": "releases",
+      "signers": 2,
+      "threshold": 1,
+      "expiryDays": 90,
+      "signingPeriodDays": 30
     },
     "releases": {
       "delegatedBy": "targets",
-      "paths": ["channels/*", "releases/*"],
-      "keys": "hardware",
+      "paths": ["releases/*"],
+      "keys": "offline",
       "signers": 2,
       "threshold": 1,
       "expiryDays": 90,
@@ -48,15 +58,15 @@
       "keys": "online",
       "signers": 1,
       "threshold": 1,
-      "expiryDays": 7,
-      "signingPeriodDays": 4
+      "expiryDays": 14,
+      "signingPeriodDays": 7
     },
     "timestamp": {
       "keys": "online",
       "signers": 1,
       "threshold": 1,
-      "expiryDays": 2,
-      "signingPeriodDays": 1
+      "expiryDays": 7,
+      "signingPeriodDays": 5
     }
   }
 }

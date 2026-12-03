@@ -55,7 +55,11 @@ func TestLinkRecoveryNeedsASession(t *testing.T) {
 		response, decoded, _ := h.callWith(t, request, map[string]string{RecoveryHeader: session})
 		return response, decoded
 	}
-	for _, session := range []string{"", "tc_recovery_" + token[len(token)-64:len(token)-1] + "0", "wrong"} {
+	last := "0"
+	if token[len(token)-1:] == last {
+		last = "1"
+	}
+	for _, session := range []string{"", token[:len(token)-1] + last, "wrong"} {
 		if response, decoded := call(http.MethodGet, "/v1/recovery/offsite", session, nil); response.StatusCode != http.StatusUnauthorized {
 			t.Fatalf("offsite with session %q = %d %v", session, response.StatusCode, decoded)
 		}

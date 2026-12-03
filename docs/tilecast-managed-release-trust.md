@@ -8,8 +8,8 @@ The threat model is
 
 Status: Phase 4. The client, the inventory format with the optional Caddy and
 cloudflared images, the Server image attestation, and the inventory tooling
-exist. The TUF repository does not
-exist yet. Until the maintainers hold the root key ceremony, the Supervisor
+exist. The TUF repository is prepared but has no production root.
+Until the maintainers hold the root key ceremony, the Supervisor
 compiles in an empty trust anchor and refuses every verified installation.
 
 ## Two mechanisms, two questions
@@ -67,21 +67,31 @@ test writes and the Supervisor test parses, so both sides stay compatible.
 
 ### Roles and keys
 
-| Role      | Keys and threshold           | Expiry   | Where the keys live                                   |
-| --------- | ---------------------------- | -------- | ----------------------------------------------------- |
-| root      | 3 hardware keys, threshold 2 | 1 year   | Hardware security keys held by different maintainers. |
-| targets   | 2 hardware keys, threshold 1 | 3 months | Hardware security keys of release maintainers.        |
-| snapshot  | 1 online key                 | 7 days   | A cloud KMS key that only the signing workflow uses.  |
-| timestamp | 1 online key                 | 1 day    | The same KMS key or a second one.                     |
+| Role      | Keys and threshold          | Expiry   | Where the keys live                          |
+| --------- | --------------------------- | -------- | -------------------------------------------- |
+| root      | 3 offline keys, threshold 2 | 1 year   | Separate encrypted keys and backups.         |
+| targets   | 2 offline keys, threshold 1 | 3 months | Encrypted keys of release maintainers.       |
+| channels  | 2 offline keys, threshold 1 | 3 months | Same keys as the delegated releases role.    |
+| releases  | 2 offline keys, threshold 1 | 3 months | Separate from root and top-level targets.    |
+| snapshot  | 1 online key                | 14 days  | Dedicated GitHub Actions environment secret. |
+| timestamp | 1 online key                | 7 days   | The same online key.                         |
 
 Rules:
 
-- Use key types that go-tuf v2 verifies: `ecdsa-sha2-nistp256` from
-  hardware keys, and ECDSA P-256 or Ed25519 from the KMS. Before the
-  ceremony, sign a test repository with the chosen tooling and run the
-  Supervisor client against it.
-- Never put a root or targets private key in a repository secret, a CI
-  runner, or a file.
+- Use Ed25519, a key type that go-tuf v2 verifies. Before the ceremony,
+  sign a test repository with the chosen tooling and run the Supervisor
+  client against it.
+- Never put a root, targets, or release private key in CI or a Git
+  repository. Use encrypted offline keys and separate recoverable backups.
+  A single maintainer with three keys has key redundancy, not three
+  independent maintainers. Software keys have less protection from
+  extraction than hardware security keys.
+- Only the snapshot and timestamp key is available to CI, through a
+  main-only GitHub Actions environment. A compromised CI key cannot sign
+  a new release inventory.
+- The timestamp expires in seven days and is renewed with five days
+  remaining. This tolerates longer outages but increases the possible
+  freeze-attack window from two days to seven days.
 - A root change needs the threshold of the old root and of the new root.
   Clients follow the chain (`MaxRootRotations` 256).
 - Consistent snapshots are on. Metadata and targets are served with hash
@@ -90,10 +100,11 @@ Rules:
 ### Tooling and publication
 
 Use [tuf-on-ci](https://github.com/theupdateframework/tuf-on-ci) in a
-separate repository, for example `gbyo/tilecast-tuf`. It is maintained by
-the TUF project, signs with hardware keys through guided signing events,
-signs the online roles with a cloud KMS, and refreshes timestamp and
-snapshot metadata on a schedule. Publish its output as static files, for
+separate repository, `gbyo/tilecast-tuf`. Use its signing events and
+scheduled online signing with the standard file-backed signer in
+securesystemslib. The repository has a local signing tool that uses
+the Python TUF metadata API for encrypted offline keys. It needs no paid
+KMS, signing server, or hardware purchase. Publish its output as static files, for
 example with GitHub Pages behind a Tilecast host name. Tilecast does not
 run a release control plane.
 
@@ -123,8 +134,10 @@ the topology in `deploy/managed/tuf/roles.json`.
 3. After publication, a maintainer runs `managed_inventory.py` with the
    published `tilecast-release.json`, the packages, the Server image
    platforms, and the channels that `release_plan.py` moves.
-4. The output goes into a signing event in the TUF repository. Targets
-   signers check the inventory against the published release and sign.
+4. The output goes into a signing event in the TUF repository. The
+   `channels` and `releases` delegations share release keys. A release
+   signer checks the inventory against the published release and signs
+   each changed role.
 5. The online roles publish new snapshot and timestamp metadata. Only now
    can a Supervisor see the release.
 
