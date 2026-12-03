@@ -226,7 +226,8 @@ describe("BackupPanel restore", () => {
       </QueryClientProvider>,
     );
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: /^Restore/ }));
+    await user.click(await screen.findByRole("button", { name: "More" }));
+    await user.click(await screen.findByRole("menuitem", { name: /^Restore/ }));
     return user;
   }
 
