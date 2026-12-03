@@ -108,6 +108,19 @@ export function deployable(release: PlayerRelease) {
     release.cacheStatus === "cached"
   );
 }
+// Preparation is an Owner-reserved operation. Only signed GitHub manifests
+// can enter a new plan before the artifact is verified. Failed verification
+// and missing uploads still require explicit recovery in the release library.
+export function plannable(release: PlayerRelease, canPrepare: boolean) {
+  return (
+    deployable(release) ||
+    (canPrepare &&
+      release.source === "github" &&
+      release.verificationStatus === "verified_manifest" &&
+      (release.cacheStatus === "missing" ||
+        release.cacheStatus === "downloading"))
+  );
+}
 export function purgeAction(release: PlayerRelease) {
   if (
     release.activeDeploymentCount > 0 ||

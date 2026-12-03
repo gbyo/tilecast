@@ -125,6 +125,11 @@ func writeRegistryFixture(w http.ResponseWriter, descriptor ocispec.Descriptor, 
 // identity claims, and v0.3 bundle format as the release workflow.
 func serverBundleFixture(t *testing.T, digest, commit string) ([]byte, string, root.TrustedMaterial) {
 	t.Helper()
+	return artifactBundleFixture(t, testSigner, digest, commit, nil)
+}
+
+func artifactBundleFixture(t *testing.T, signerURI, digest, commit string, extra []pkix.Extension) ([]byte, string, root.TrustedMaterial) {
+	t.Helper()
 	sigstore := virtualSigstore(t)
 	rootCert, rootKey, err := ca.GenerateRootCa()
 	if err != nil {
@@ -135,7 +140,7 @@ func serverBundleFixture(t *testing.T, digest, commit string) ([]byte, string, r
 	if err != nil {
 		t.Fatal(err)
 	}
-	signer, err := url.Parse(testSigner)
+	signer, err := url.Parse(signerURI)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -163,6 +168,7 @@ func serverBundleFixture(t *testing.T, digest, commit string) ([]byte, string, r
 		}
 		leaf.ExtraExtensions = append(leaf.ExtraExtensions, pkix.Extension{Id: claim.id, Value: der})
 	}
+	leaf.ExtraExtensions = append(leaf.ExtraExtensions, extra...)
 	certBytes, err := x509.CreateCertificate(rand.Reader, leaf, rootCert, key.GetPublicKey(), rootKey)
 	if err != nil {
 		t.Fatal(err)

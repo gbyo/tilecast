@@ -64,6 +64,10 @@ class World(unittest.TestCase):
         os.makedirs(self.repo)
         self.git("init", "-q", "-b", "main")
         self.contract = ra.load_contract()
+        readiness = {**ra.mr.load(), "stage": "qualification", "launch": None}
+        patcher = mock.patch.object(ra, "load_readiness", return_value=readiness)
+        patcher.start()
+        self.addCleanup(patcher.stop)
         self.store = {}  # tag -> directory
         self.images = {}  # reference -> manifest
         self.rejected = set()  # (version, component id) the importer refuses

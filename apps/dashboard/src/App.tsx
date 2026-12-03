@@ -168,7 +168,7 @@ const presentationRoutes: RouteObject[] = [
   },
   { path: "role/:mode/:key?", element: <RolePresentation /> },
   {
-    path: "player-deploy/:family/:releaseId?",
+    path: "player-deploy/:family/:releaseId?/:screenId?",
     element: <DeployPlayerUpdatePresentation />,
   },
   { path: "player-release-source", element: <ReleaseSourcePresentation /> },

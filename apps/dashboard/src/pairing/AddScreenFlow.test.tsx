@@ -148,8 +148,17 @@ describe("guided Add screen", () => {
     await user.click(screen.getByRole("radio", { name: /Windows/ }));
     await user.click(screen.getByRole("button", { name: "Continue" }));
     expect(
-      await screen.findByText("https://signage.example.org"),
-    ).toBeInTheDocument();
+      await screen.findByRole("textbox", { name: "Connect to this server" }),
+    ).toHaveValue("https://signage.example.org");
+    expect(
+      screen.getByRole("textbox", { name: "Connect to this server" }),
+    ).toHaveAttribute("readonly");
+    await user.click(
+      screen.getByRole("button", { name: "Copy server address" }),
+    );
+    expect(await navigator.clipboard.readText()).toBe(
+      "https://signage.example.org",
+    );
     expect(screen.getByRole("link", { name: "Download" })).toHaveAttribute(
       "href",
       `/api/v1/install/native/${windowsID}`,
@@ -232,6 +241,32 @@ describe("guided Add screen", () => {
       "href",
       "/settings/player/updates?platform=android&view=releases",
     );
+    expect(
+      screen.getByRole("link", { name: "Installation guide" }),
+    ).toHaveAttribute("href", "https://tilecast.org/players/install-android/");
+    expect(screen.getAllByRole("button", { name: "Retry" })).toHaveLength(1);
+  });
+  it("shows one retry action after a setup error and recovers when downloads load", async () => {
+    const { user, options } = renderFlow();
+    options.mockRejectedValueOnce(new Error("offline"));
+    await user.click(screen.getByRole("radio", { name: /Windows/ }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(
+      await screen.findByText(
+        /Setup downloads and server address could not be loaded/,
+      ),
+    ).toBeVisible();
+    expect(screen.getAllByRole("button", { name: "Retry" })).toHaveLength(1);
+    expect(
+      screen.queryByRole("link", { name: "Download" }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    expect(
+      await screen.findByRole("link", { name: "Download" }),
+    ).toHaveAttribute("href", `/api/v1/install/native/${windowsID}`);
+    expect(
+      screen.queryByRole("button", { name: "Retry" }),
+    ).not.toBeInTheDocument();
   });
   it.each([
     ["Windows", "x64", windowsID, "tilecast-player-windows-x86_64.msix"],
@@ -335,6 +370,7 @@ describe("guided Add screen", () => {
     expect(
       screen.queryByRole("link", { name: "Manage player downloads" }),
     ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
   });
   it("offers browser setup without a terminal and explains the HTTPS requirement", async () => {
     const { user, options } = renderFlow();

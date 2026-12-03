@@ -2,20 +2,15 @@
   "schemaVersion": 1,
   "status": "prepared",
   "repository": {
-    "name": "gbyo/tilecast-tuf",
-    "template": "theupdateframework/tuf-on-ci-template",
-    "tufOnCI": {
-      "version": "v0.21.0",
-      "commit": "662382a8295b89a9d538390ce8b9bb85b207a93d"
-    },
-    "hostName": "tuf.tilecast.org",
-    "metadataUrl": "https://tuf.tilecast.org/metadata/",
-    "targetsUrl": "https://tuf.tilecast.org/targets/"
+    "name": "gbyo/tilecast",
+    "branch": "managed-tuf",
+    "hostName": "tilecast.org",
+    "metadataUrl": "https://tilecast.org/managed-tuf/metadata/",
+    "targetsUrl": "https://tilecast.org/managed-tuf/targets/"
   },
   "onlineSigning": {
-    "method": "file2",
+    "method": "file",
     "algorithm": "ed25519",
-    "keyUri": "file2:online.pem",
     "githubEnvironment": "tuf-online",
     "environmentSecret": "TUF_ONLINE_PRIVATE_KEY"
   },
@@ -28,28 +23,8 @@
       "signingPeriodDays": 60
     },
     "targets": {
-      "keys": "offline",
-      "signers": 2,
-      "threshold": 1,
-      "expiryDays": 90,
-      "signingPeriodDays": 30,
-      "delegations": ["channels", "releases"]
-    },
-    "channels": {
-      "delegatedBy": "targets",
-      "paths": ["channels/*"],
-      "keys": "offline",
-      "sharedKeysWith": "releases",
-      "signers": 2,
-      "threshold": 1,
-      "expiryDays": 90,
-      "signingPeriodDays": 30
-    },
-    "releases": {
-      "delegatedBy": "targets",
-      "paths": ["releases/*"],
-      "keys": "offline",
-      "signers": 2,
+      "keys": "online",
+      "signers": 1,
       "threshold": 1,
       "expiryDays": 90,
       "signingPeriodDays": 30
@@ -68,5 +43,11 @@
       "expiryDays": 7,
       "signingPeriodDays": 5
     }
+  },
+  "releaseSigning": {
+    "method": "file",
+    "algorithm": "ed25519",
+    "githubEnvironment": "tuf-release",
+    "environmentSecret": "TUF_RELEASE_PRIVATE_KEY"
   }
 }

@@ -23,6 +23,7 @@ type ReleaseSource interface {
 	// VerifyServer verifies the Server image provenance of an inventory
 	// against its originating build commit.
 	VerifyServer(ctx context.Context, inventory release.Inventory) (release.Provenance, error)
+	VerifyPackage(ctx context.Context, inventory release.Inventory, platform string) error
 }
 
 // TUFSource is the production ReleaseSource.
@@ -75,6 +76,13 @@ func (t TUFSource) VerifyServer(ctx context.Context, inventory release.Inventory
 	return verifier.VerifyForCommit(ctx, inventory.Server.Image, inventory.ServerCommit)
 }
 
+// VerifyPackage authenticates a Supervisor package for both installation and rollback.
+func (t TUFSource) VerifyPackage(ctx context.Context, inventory release.Inventory, platform string) error {
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
+	defer cancel()
+	return release.VerifySupervisorPackage(ctx, nil, release.SigstorePublicGood(filepath.Join(t.Dir, "sigstore")), inventory, platform)
+}
+
 // unconfiguredSource answers every question with ErrNotConfigured. A
 // build without a trust anchor uses it.
 type unconfiguredSource struct{}
@@ -89,6 +97,10 @@ func (unconfiguredSource) Inventory(context.Context, string) (release.Inventory,
 
 func (unconfiguredSource) VerifyServer(context.Context, release.Inventory) (release.Provenance, error) {
 	return release.Provenance{}, release.ErrNotConfigured
+}
+
+func (unconfiguredSource) VerifyPackage(context.Context, release.Inventory, string) error {
+	return release.ErrNotConfigured
 }
 
 // SetReleaseSource replaces the release source. main sets the TUF source;

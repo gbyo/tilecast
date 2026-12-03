@@ -58,7 +58,10 @@ export default defineConfig({
   integrations: [
     starlight({
       title: "Tilecast Docs",
-      components: { Header: "./src/components/Header.astro" },
+      components: {
+        Header: "./src/components/Header.astro",
+        PageTitle: "./src/components/PageTitle.astro",
+      },
       description:
         "Install Tilecast, connect Tilecast Player to your displays, and publish content from Tilecast Studio.",
       plugins: [

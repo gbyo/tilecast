@@ -139,6 +139,7 @@ func TestFailedRestoreStartsTheServerOnlyWhenThePreviousStateIsIntact(t *testing
 		starts   bool
 	}{
 		{"restore_failed", "restore_failed", true},
+		{"unreadable_secrets", "unreadable_secrets", true},
 		{"restore_rollback_failed", "restore_state_unknown", false},
 		{"maintenance_failed", "restore_state_unknown", false},
 	} {
@@ -299,6 +300,51 @@ func TestStagedSnapshotIsFinalizedAndRegisteredOnlyAfterVerification(t *testing.
 	}
 }
 
+// An archive whose plugin secrets need keys this Server does not hold is
+// refused from the plan, before the Server stops or any record is written.
+func TestLocalRestoreRefusesMissingSecretKeysBeforeStoppingTheServer(t *testing.T) {
+	const archive = "tilecast-backup-20261201T000000Z.tar"
+	h := newUpdateHarness(t)
+	h.maint.Volume[archive] = []byte("archive schema=100")
+	build := h.maint.Builds[supervisortest.Desired().Images.Server]
+	build.Features = append(build.Features, deployment.FeatureUnreadableSecrets)
+	h.maint.Builds[supervisortest.Desired().Images.Server] = build
+	h.maint.MissingSecretKeys = []string{"kek-old"}
+	plan, err := h.Supervisor.PlanLocalRestore(context.Background(), archive)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan.Restorable || !slices.Equal(plan.MissingSecretKeys, []string{"kek-old"}) {
+		t.Fatalf("plan = %+v", plan)
+	}
+	stops := func() (n int) {
+		for _, call := range h.Engine.CallList() {
+			if call != "apply" {
+				n++
+			}
+		}
+		return
+	}
+	before := stops()
+	job, err := h.Supervisor.RestoreLocalArchive(supervisor.Local("test"), archive)
+	if err != nil {
+		t.Fatal(err)
+	}
+	job = h.WaitJob(t, job.ID)
+	if job.Status != state.JobFailed || job.Error == nil || job.Error.Code != "unreadable_secrets" {
+		t.Fatalf("job = %+v, error = %+v", job.Status, job.Error)
+	}
+	if h.maint.RestoreArgs != nil {
+		t.Fatalf("the restore ran: %v", h.maint.RestoreArgs)
+	}
+	if after := stops(); after != before {
+		t.Fatalf("the Server was touched: %v", h.Engine.CallList())
+	}
+	if _, err := h.Store.RawRecord(state.RecordLocalRestore); !errors.Is(err, state.ErrNotFound) {
+		t.Fatalf("a refused restore left a record: %v", err)
+	}
+}
+
 // Docker may still be running the restore when the Supervisor restarts.
 // Startup must retry the busy lock without losing the record or starting
 // the live Server, and must finish recovery once the lock clears.
@@ -377,5 +423,42 @@ func TestStartupRetriesAnInterruptedRestoreWithBusyDatabase(t *testing.T) {
 	}
 	if _, err := h.Store.RawRecord(state.RecordLocalRestore); !errors.Is(err, state.ErrNotFound) {
 		t.Fatalf("completed recovery left its record: %v", err)
+	}
+}
+
+// Neither a candidate nor the rollback package may cross the executor
+// boundary without the independent provenance check.
+func TestSupervisorUpdateRejectsUnattestedPackage(t *testing.T) {
+	previousVersion := supervisor.Version
+	supervisor.Version = "0.27.0"
+	t.Cleanup(func() { supervisor.Version = previousVersion })
+	for _, tc := range []struct{ version, code string }{
+		{"0.28.0", "provenance_failed"}, {"0.27.0", "previous_package_unavailable"},
+	} {
+		t.Run(tc.version, func(t *testing.T) {
+			h := newUpdateHarness(t)
+			candidate := supervisortest.CandidateInventory()
+			previous := supervisortest.CandidateInventory()
+			previous.Version = "0.27.0"
+			h.releases.Offered = candidate
+			h.releases.Listed = map[string]release.Inventory{"0.27.0": previous}
+			h.releases.PackageVerifyErrors = map[string]error{tc.version: errors.New("invalid attestation")}
+			h.Supervisor.SetExecutorStarter(func(context.Context) error {
+				t.Error("unattested package reached the executor")
+				return errors.New("unexpected handoff")
+			})
+			h.Supervisor.SetPackageClient(&http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				t.Error("unattested package reached the downloader")
+				return nil, errors.New("unexpected download")
+			})})
+			job, err := h.Supervisor.StartSupervisorUpdate(supervisor.Local("test"), "0.28.0")
+			if err != nil {
+				t.Fatal(err)
+			}
+			finished := h.WaitJob(t, job.ID)
+			if finished.Status != state.JobFailed || finished.Error == nil || finished.Error.Code != tc.code {
+				t.Fatalf("job = %+v, error = %+v", finished, finished.Error)
+			}
+		})
 	}
 }

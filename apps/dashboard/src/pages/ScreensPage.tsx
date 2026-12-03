@@ -84,6 +84,7 @@ import {
 } from "@/native-presentation/openNativePresentation";
 import { ScreenDetailPanel } from "../screens/detail/ScreenDetailPanel";
 import { EdgeInstallGuidance } from "../screens/EdgeInstallGuidance";
+import { ScreenUpdateAction } from "../settings/player-updates/ScreenUpdateAction";
 import { ScreenPlaybackCard } from "../screens/detail/ScreenPlaybackCard";
 import { ScreenScheduleCard } from "../screens/detail/ScreenScheduleCard";
 import { PlaybackExplanationPanel } from "../screens/detail/PlaybackExplanationPanel";
@@ -1557,6 +1558,7 @@ export function ScreenListContent({
   onRefresh?: () => Promise<unknown>;
 }) {
   const { t } = useTranslation(["screens", "common"]);
+  const { t: updateT } = useTranslation("settings");
   const formatLocale = useFormatLocale();
   const openPairScreen = useNativePairScreen();
   const [search, setSearch] = useFleetPreference<string>(
@@ -2048,6 +2050,21 @@ export function ScreenListContent({
             onClick={() => setRestartTargets(selectedScreens)}
           >
             <RefreshCw aria-hidden="true" /> {t("list.restart")}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            nativeButton={false}
+            render={
+              <Link
+                to="/settings/player/updates"
+                state={{
+                  updateScreenIds: selectedScreens.map((screen) => screen.id),
+                }}
+              />
+            }
+          >
+            {updateT("updates.overview.availableBuilds")}
           </Button>
           <ButtonGroup>
             <FleetFilterSelect
@@ -4693,15 +4710,21 @@ export function ScreenDetailPage() {
                         <OverviewFact
                           label={t("detail.factPlayerVersion")}
                           value={
-                            screen.playerVersionCode
-                              ? t("detail.versionWithCode", {
-                                  version:
-                                    screen.playerVersion ??
-                                    t("shared.notReported"),
-                                  code: screen.playerVersionCode,
-                                })
-                              : (screen.playerVersion ??
-                                t("shared.notReported"))
+                            <>
+                              {screen.playerVersionCode
+                                ? t("detail.versionWithCode", {
+                                    version:
+                                      screen.playerVersion ??
+                                      t("shared.notReported"),
+                                    code: screen.playerVersionCode,
+                                  })
+                                : (screen.playerVersion ??
+                                  t("shared.notReported"))}
+                              <ScreenUpdateAction
+                                key={screen.id}
+                                screen={screen}
+                              />
+                            </>
                           }
                         />
                         {isAndroidScreen(screen.platform) && (
