@@ -236,6 +236,10 @@ jobs:
       - run: npm ci --workspace @tilecast/dashboard --include-workspace-root
       - run: npm run build --workspace @tilecast/dashboard
       - run: npx playwright install --with-deps chromium
+      - name: Install FFmpeg for the real Server
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
       - run: npx playwright test -c e2e/accessibility/playwright.config.ts
         env:
           TILECAST_A11Y_DATABASE_URL: postgres://tilecast:tilecast_test_password@localhost:5432/tilecast_test?sslmode=disable

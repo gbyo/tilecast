@@ -196,9 +196,11 @@ is the contract.
 - **TUF (go-tuf v2 updater)** authenticates channel documents and one
   inventory for each release. The inventory pins the Server image digest,
   the PostgreSQL digest, and the digest of each `tilecast-supervisor`
-  package. Root and targets keys are offline hardware keys; snapshot and
-  timestamp keys are online in a cloud KMS. The repository is static and
-  managed with tuf-on-ci. Rejected: signing the inventory with Sigstore
+  package. Root, targets and release keys are encrypted offline keys;
+  snapshot and timestamp share an online Ed25519 key restricted to the
+  signing workflow on protected main. The repository is static and
+  managed with tuf-on-ci. No paid signing service is required. Rejected:
+  signing the inventory with Sigstore
   alone (no freshness, rollback, or key rotation guarantees), an unsigned
   `SHA256SUMS` (no publisher authenticity), and a Tilecast release service
   (a control plane the project must not run).

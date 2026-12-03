@@ -86,3 +86,11 @@ func TestCheckWarnsAboutDelegatedReleaseExpiry(t *testing.T) {
 		t.Fatalf("delegated expiry warning missing: %+v", result)
 	}
 }
+
+func TestCheckRejectsExpiredDelegatedRelease(t *testing.T) {
+	root, metadata, targets := repository(t, time.Now().Add(-time.Hour))
+	result := check("", "", root, metadata, targets, time.Hour)
+	if result.Listed || result.Error == "" || result.Channels["stable"] != "0.30.0" {
+		t.Fatalf("expired release delegation passed: %+v", result)
+	}
+}
