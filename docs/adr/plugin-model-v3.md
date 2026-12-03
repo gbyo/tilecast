@@ -1,12 +1,14 @@
 # ADR: Plugin Model V3
 
-Status: proposed. Each phase below changes the related contracts in the same
+Status: accepted. Phases 0 through 3V are implemented; phases 4 through 7 are not.
+Each phase below changes the related contracts in the same
 change as its implementation.
 
-Implementation: phase 1 is implemented. See
+Implementation: phases 1, 2, 3, and the platform validation stage 3V are
+implemented for packages and bundled plugins where the text below says so. See
 [Plugin Manifest API 3](../plugin-api-v3.md),
 [configuration schema](../config-schema.md), and
-[plugin secrets](../plugin-secrets.md). Phase 2 is in progress: host
+[plugin secrets](../plugin-secrets.md). Phase 2 is implemented: host
 connections, local `http` origins, `http.fetch@1`, and OAuth 2.0 connections
 are implemented, and so are `storage.kv@1`, durable timers, feeds with
 overrides and remote images, and the proof plugins Room Sign (Google
@@ -51,7 +53,7 @@ plugin parity for its members stays in phase 6:
   harness prove each contract instead, including a screen that goes offline
   and reaches a plugin notification channel through a core incident.
 
-The platform validation stage between phases 3 and 4 is in progress. It
+The platform validation stage 3V between phases 3 and 4 is implemented. It
 adds no product feature and no example plugin:
 
 - One rule for unattended Server service calls is implemented for packages
@@ -67,6 +69,22 @@ adds no product feature and no example plugin:
   shows two to four kinds as tabs and more as a selector. A plugin without
   instance kinds lands on its first generated page, and
   `npm run plugins:new -- <id> --plugin-api 3 --no-instances` scaffolds one.
+
+Remaining limitations, none of which blocks phase 4:
+
+- The deferred proof plugins (Planning Center sync, an offline notifier with
+  ntfy, and bell schedule events) are not built. Their contracts have
+  harness coverage.
+- `public` webhooks stay deferred to phase 4. Every webhook that is
+  implemented needs a token, a signature, or a fetch-back check.
+- Installed packages do not yet reach parity for the phase 3 members
+  (`handle_event`, `handle_webhook`, `verify_webhook`, `check_content`, and
+  installed notification providers). Phase 6 adds them.
+- A plugin feed publishes to the library as a whole. Feeds do not grant an
+  asset to individual screens.
+- The Server host takes client addresses from forwarded headers only for
+  the proxies in `TILECAST_TRUSTED_PROXIES`. Without it, webhook quotas count
+  the address of the connection.
 
 Later phases are not implemented. The current contracts are [Plugin API v1](../plugin-api.md),
 [Plugin API v2](../plugin-api-v2.md), [Extension packages](../packages.md),
