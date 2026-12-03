@@ -221,6 +221,37 @@ A release that this check accepts is a release that the Server discovers and
 imports. The check runs twice: on the assembled directory, and on the draft as
 GitHub holds it.
 
+### ML-DSA-65 qualification
+
+The Server, Windows Player, and Edge verify a pinned Player release policy.
+The qualification policy line has the format
+`ML-DSA-65:<last legacy version code>:<base64 raw public key>`. The file
+`apps/server/internal/releasesignature/player-release-policy.txt` supplies
+the official policy and is empty before the key ceremony. Custom builds can
+use `TILECAST_PLAYER_RELEASE_ML_DSA_POLICY` at native build time and at Server
+start when the official file is empty. The signing key is independent of
+Managed TUF and the OS package signing keys.
+
+The bridge uses the existing Ed25519 detached signature. It carries the new
+public key and the bridge's own release code. Each subsequent version above
+that code requires one detached signature with the text form
+`ML-DSA-65:<base64 signature>`. The signature covers the exact manifest or
+envelope bytes. A missing, invalid, or classical signature fails for newer
+versions. Historical release versions keep their original signatures and
+files. Existing updater version checks still apply before installation.
+
+For disposable qualification, the existing verifier can write a signature
+with `--manifest FILE --sign-key KEY.pem --ml-dsa-policy POLICY`. The key
+must be a PEM PKCS#8 private key for the policy and release code. The same
+tool accepts `--manifest FILE --signature FILE.sig --ml-dsa-policy POLICY`
+for independent verification. Obtain the policy from a trusted checkout or
+other authenticated source. Use `--dir` to check the complete release assets.
+
+Complete the coordinated signing and bootstrap installer paths before you
+populate the official policy. Publish the classical bridge before a release
+requires ML-DSA-65. Qualify the transition, release reuse, and recovery on
+each build platform. Existing APK and MSIX platform signatures stay in place.
+
 ### Secrets
 
 | Secret                                                                                                                                  | Used by                |

@@ -194,11 +194,11 @@ func releaseUploadPartLimit(name, contentType string, maximum int64) (int64, boo
 	case updates.EdgeManifestName:
 		return 16 << 10, mediaType == "application/json" || mediaType == "application/octet-stream"
 	case updates.EdgeManifestName + ".sig":
-		return 4 << 10, mediaType == "application/octet-stream" || mediaType == "text/plain"
+		return updates.MaxReleaseSignatureBytes, mediaType == "application/octet-stream" || mediaType == "text/plain"
 	case updates.WindowsManifestName:
 		return 16 << 10, mediaType == "application/json" || mediaType == "application/octet-stream"
 	case updates.WindowsManifestName + ".sig":
-		return 4 << 10, mediaType == "application/octet-stream" || mediaType == "text/plain"
+		return updates.MaxReleaseSignatureBytes, mediaType == "application/octet-stream" || mediaType == "text/plain"
 	case "tilecast-player.apk":
 		return maximum, mediaType == "application/vnd.android.package-archive" || mediaType == "application/octet-stream"
 	case updates.LinuxArtifactName:
@@ -206,7 +206,7 @@ func releaseUploadPartLimit(name, contentType string, maximum int64) (int64, boo
 	case "tilecast-player-update.json", "tilecast-player-update-linux.json":
 		return 128 << 10, mediaType == "application/json" || mediaType == "application/octet-stream"
 	case "tilecast-player-update.json.sig", "tilecast-player-update-linux.json.sig":
-		return 4 << 10, mediaType == "application/octet-stream" || mediaType == "text/plain"
+		return updates.MaxReleaseSignatureBytes, mediaType == "application/octet-stream" || mediaType == "text/plain"
 	default:
 		return 0, false
 	}
@@ -823,6 +823,14 @@ func (s *server) playerUpdateMetadata(w http.ResponseWriter, r *http.Request) {
 	if err := s.db.QueryRow(r.Context(), `SELECT pr.platform,pr.player_family,pr.architecture,pr.version_code,pr.version_name,pr.minimum_sdk,pr.apk_size,pr.apk_sha256,pr.signing_certificate_sha256,pr.apk_name,pr.manifest_bytes,pr.manifest_signature,pr.state_schema_version FROM player_releases pr WHERE pr.id=$1 AND pr.verification_status='verified' AND EXISTS(SELECT 1 FROM screen_update_states st JOIN update_deployments d ON d.id=st.deployment_id WHERE st.screen_id=$2 AND d.release_id=pr.id AND d.status='active' AND st.state NOT IN ('cancelled','incompatible'))`, release, principal.ScreenID).Scan(&platform, &family, &architecture, &code, &name, &sdk, &size, &hash, &cert, &artifactName, &manifestBytes, &signature, &stateSchema); err != nil {
 		writeError(w, 404, "player_update_not_found", "Update is unavailable for this screen.")
 		return
+	}
+	if s.updates != nil && s.updates.RequiresPostQuantum(code) {
+		verified, err := s.updates.VerifyManifest(manifestBytes, []byte(signature))
+		if err != nil || verified.VersionCode != code || verified.VersionName != name || verified.NormalizedFamily() != family ||
+			verified.Architecture() != architecture || verified.ArtifactSize() != size || verified.ArtifactHash() != hash || verified.AssetName() != artifactName {
+			writeError(w, 404, "player_update_not_found", "Update is unavailable for this screen.")
+			return
+		}
 	}
 	data := map[string]any{"releaseId": release, "artifactId": artifactName, "platform": platform, "versionCode": code, "versionName": name}
 	switch family {

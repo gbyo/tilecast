@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/tilecast/tilecast/apps/server/internal/releasesignature"
 )
 
 // Names of the original standalone player assets. The unified release carries
@@ -125,6 +126,10 @@ type ReleaseCandidate struct {
 // importer and the release publication check both run this function, so a
 // release the check accepts is a release the server imports.
 func DiscoverRelease(ctx context.Context, provider Provider, key ed25519.PublicKey, release ProviderRelease) ([]ReleaseCandidate, []ReleaseProblem) {
+	return DiscoverReleaseWithPolicy(ctx, provider, key, release, releasesignature.Policy{})
+}
+
+func DiscoverReleaseWithPolicy(ctx context.Context, provider Provider, key ed25519.PublicKey, release ProviderRelease, policy releasesignature.Policy) ([]ReleaseCandidate, []ReleaseProblem) {
 	specs := releaseSpecs(release.Assets)
 	assets := make(map[string]Asset, len(release.Assets))
 	for _, asset := range release.Assets {
@@ -133,7 +138,7 @@ func DiscoverRelease(ctx context.Context, provider Provider, key ed25519.PublicK
 	var candidates []ReleaseCandidate
 	var problems []ReleaseProblem
 	for _, spec := range specs {
-		candidate, err := discoverSpec(ctx, provider, key, assets, spec)
+		candidate, err := discoverSpec(ctx, provider, key, assets, spec, policy)
 		if err != nil {
 			problems = append(problems, ReleaseProblem{Family: spec.family, Architecture: spec.architecture(), Err: err})
 			continue
@@ -143,7 +148,7 @@ func DiscoverRelease(ctx context.Context, provider Provider, key ed25519.PublicK
 	return candidates, problems
 }
 
-func discoverSpec(ctx context.Context, provider Provider, key ed25519.PublicKey, assets map[string]Asset, spec releaseSpec) (ReleaseCandidate, error) {
+func discoverSpec(ctx context.Context, provider Provider, key ed25519.PublicKey, assets map[string]Asset, spec releaseSpec, policy releasesignature.Policy) (ReleaseCandidate, error) {
 	manifestAsset, signatureAsset := assets[spec.manifestName], assets[spec.signatureName]
 	if signatureAsset.Name == "" {
 		return ReleaseCandidate{}, errors.New("release is missing the manifest signature")
@@ -159,11 +164,11 @@ func discoverSpec(ctx context.Context, provider Provider, key ed25519.PublicKey,
 	if err != nil {
 		return ReleaseCandidate{}, transientError{err}
 	}
-	signature, err := provider.Download(ctx, signatureAsset.URL, 4<<10)
+	signature, err := provider.Download(ctx, signatureAsset.URL, MaxReleaseSignatureBytes)
 	if err != nil {
 		return ReleaseCandidate{}, transientError{err}
 	}
-	manifest, err := ParseAndVerifyManifest(raw, signature, key)
+	manifest, err := parseAndVerifyManifest(raw, signature, key, policy)
 	if err != nil {
 		return ReleaseCandidate{}, err
 	}
@@ -234,7 +239,7 @@ func (s *Service) importRelease(ctx context.Context, release ProviderRelease) (i
 			return len(specs), nil
 		}
 	}
-	candidates, discovered := DiscoverRelease(ctx, s.provider, s.key, release)
+	candidates, discovered := DiscoverReleaseWithPolicy(ctx, s.provider, s.key, release, s.policy)
 	var problems []error
 	for _, problem := range discovered {
 		problems = append(problems, problem)

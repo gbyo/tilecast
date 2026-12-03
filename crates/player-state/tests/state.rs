@@ -741,7 +741,7 @@ fn external_presentation_row_lifecycle() {
     let owned: Vec<Migration> =
         player_state::MIGRATIONS.iter().map(|m| Migration { version: m.version, name: m.name, sql: m.sql }).collect();
     migrate_with(&connection, &owned).expect("migrate to latest");
-    assert_eq!(player_state::schema_version(&connection).expect("version"), 14);
+    assert_eq!(player_state::schema_version(&connection).expect("version"), player_state::latest_schema_version());
     assert_eq!(external_presentation::get(&connection).expect("get"), None);
 
     let session = ExternalPresentation {

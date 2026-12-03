@@ -26,12 +26,14 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/tilecast/tilecast/apps/server/internal/releasesignature"
 )
 
 const (
-	ApplicationID      = "org.tilecast.player"
-	SupportedMinSDK    = 23
-	CurrentVersionCode = 5
+	MaxReleaseSignatureBytes = releasesignature.MaxSignatureBytes
+	ApplicationID            = "org.tilecast.player"
+	SupportedMinSDK          = 23
+	CurrentVersionCode       = 5
 
 	PlatformAndroid = "android"
 	PlatformLinux   = "linux"
@@ -282,6 +284,7 @@ func manifestMinimumSDK(m Manifest) any {
 type Config struct {
 	Root                  string
 	TrustedPublicKey      string
+	MLDSAPolicy           string
 	MaxAPKBytes           int64
 	GitHubClientID        string
 	GitHubTokenConfigured bool
@@ -292,6 +295,7 @@ type Service struct {
 	provider Provider
 	root     string
 	key      ed25519.PublicKey
+	policy   releasesignature.Policy
 	maxAPK   int64
 	github   *githubAuthorization
 	// Serialize artifact replacement with Purge's post-commit file removal.
@@ -307,9 +311,11 @@ type ImportedRelease struct {
 	Duplicate          bool
 }
 
-func (s *Service) ManifestKeyConfigured() bool { return len(s.key) == ed25519.PublicKeySize }
-func (s *Service) MaximumUploadBytes() int64   { return s.maxAPK + (256 << 10) }
-func (s *Service) MaximumAPKBytes() int64      { return s.maxAPK }
+func (s *Service) ManifestKeyConfigured() bool {
+	return len(s.key) == ed25519.PublicKeySize || s.policy.Configured()
+}
+func (s *Service) MaximumUploadBytes() int64 { return s.maxAPK + (256 << 10) }
+func (s *Service) MaximumAPKBytes() int64    { return s.maxAPK }
 
 func NewService(db *pgxpool.Pool, provider Provider, cfg Config) (*Service, error) {
 	if err := os.MkdirAll(cfg.Root, 0o750); err != nil {
@@ -327,16 +333,26 @@ func NewService(db *pgxpool.Pool, provider Provider, cfg Config) (*Service, erro
 	if err != nil {
 		return nil, err
 	}
-	return &Service{db: db, provider: provider, root: cfg.Root, key: key, maxAPK: cfg.MaxAPKBytes, github: github}, nil
+	policy, err := releasesignature.ConfiguredPolicy(cfg.MLDSAPolicy)
+	if err != nil {
+		return nil, fmt.Errorf("TILECAST_PLAYER_RELEASE_ML_DSA_POLICY: %w", err)
+	}
+	return &Service{db: db, provider: provider, root: cfg.Root, key: key, policy: policy, maxAPK: cfg.MaxAPKBytes, github: github}, nil
 }
 
 func ParseAndVerifyManifest(raw, signature []byte, key ed25519.PublicKey) (Manifest, error) {
-	if len(key) != ed25519.PublicKeySize {
-		return Manifest{}, errors.New("trusted update manifest public key is not configured")
-	}
-	decodedSignature, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(signature)))
-	if err != nil || !ed25519.Verify(key, raw, decodedSignature) {
-		return Manifest{}, errors.New("invalid update manifest signature")
+	return parseAndVerifyManifest(raw, signature, key, releasesignature.Policy{})
+}
+
+func (s *Service) VerifyManifest(raw, signature []byte) (Manifest, error) {
+	return parseAndVerifyManifest(raw, signature, s.key, s.policy)
+}
+
+func (s *Service) RequiresPostQuantum(code int64) bool { return s.policy.RequiresPostQuantum(code) }
+
+func parseAndVerifyManifest(raw, signature []byte, key ed25519.PublicKey, policy releasesignature.Policy) (Manifest, error) {
+	if len(raw) == 0 || len(raw) > 128<<10 {
+		return Manifest{}, errors.New("missing or oversized update manifest")
 	}
 	var manifest Manifest
 	decoder := json.NewDecoder(strings.NewReader(string(raw)))
@@ -346,6 +362,9 @@ func ParseAndVerifyManifest(raw, signature []byte, key ed25519.PublicKey) (Manif
 	}
 	if decoder.Decode(&struct{}{}) != io.EOF {
 		return Manifest{}, errors.New("update manifest must contain one JSON object")
+	}
+	if err := policy.Verify(raw, signature, manifest.VersionCode, key); err != nil {
+		return Manifest{}, err
 	}
 	if manifest.SchemaVersion != 1 || manifest.VersionName == "" {
 		return Manifest{}, errors.New("update manifest metadata is invalid")
@@ -486,7 +505,7 @@ func validateWindowsManifest(m Manifest) error {
 // checks for Android). The caller owns artifactPath and may remove it after this
 // method returns.
 func (s *Service) ImportUpload(ctx context.Context, artifactPath, artifactName string, raw, signature []byte, importedBy *uuid.UUID) (ImportedRelease, error) {
-	manifest, err := ParseAndVerifyManifest(raw, signature, s.key)
+	manifest, err := s.VerifyManifest(raw, signature)
 	if err != nil {
 		return ImportedRelease{}, err
 	}
@@ -676,9 +695,18 @@ func (s *Service) Check(ctx context.Context) error {
 
 func (s *Service) Cache(ctx context.Context, releaseID uuid.UUID) error {
 	var platform, family, assetURL, expectedHash, expectedCert string
-	var expectedSize int64
-	if err := s.db.QueryRow(ctx, `SELECT platform,player_family,apk_download_url,apk_size,apk_sha256,signing_certificate_sha256 FROM player_releases WHERE id=$1 AND verification_status<>'failed'`, releaseID).Scan(&platform, &family, &assetURL, &expectedSize, &expectedHash, &expectedCert); err != nil {
+	var expectedSize, code int64
+	var raw []byte
+	var signature string
+	if err := s.db.QueryRow(ctx, `SELECT platform,player_family,apk_download_url,apk_size,apk_sha256,signing_certificate_sha256,version_code,manifest_bytes,manifest_signature FROM player_releases WHERE id=$1 AND verification_status<>'failed'`, releaseID).Scan(&platform, &family, &assetURL, &expectedSize, &expectedHash, &expectedCert, &code, &raw, &signature); err != nil {
 		return errors.New("verified player release was not found")
+	}
+	if s.RequiresPostQuantum(code) {
+		manifest, err := s.VerifyManifest(raw, []byte(signature))
+		if err != nil || manifest.VersionCode != code || manifest.NormalizedPlatform() != platform || manifest.NormalizedFamily() != family ||
+			manifest.ArtifactSize() != expectedSize || manifest.ArtifactHash() != expectedHash || !strings.EqualFold(manifest.SigningCertificateSHA256, expectedCert) {
+			return errors.New("cached release metadata does not match a verified update manifest")
+		}
 	}
 	response, err := s.provider.Open(ctx, assetURL)
 	if err != nil {
@@ -828,10 +856,18 @@ func apkMetadata(path string) (string, int64, int, error) {
 // ArtifactPath resolves the cached, verified release artifact on disk, returning
 // its path, byte size, SHA-256, and release family.
 func (s *Service) ArtifactPath(ctx context.Context, releaseID uuid.UUID) (string, int64, string, string, error) {
-	var size int64
+	var size, code int64
 	var hash, status, family string
-	if err := s.db.QueryRow(ctx, `SELECT player_family,apk_size,apk_sha256,verification_status FROM player_releases WHERE id=$1`, releaseID).Scan(&family, &size, &hash, &status); err != nil || status != "verified" {
+	var raw []byte
+	var signature string
+	if err := s.db.QueryRow(ctx, `SELECT player_family,apk_size,apk_sha256,verification_status,version_code,manifest_bytes,manifest_signature FROM player_releases WHERE id=$1`, releaseID).Scan(&family, &size, &hash, &status, &code, &raw, &signature); err != nil || status != "verified" {
 		return "", 0, "", "", errors.New("verified cached release was not found")
+	}
+	if s.RequiresPostQuantum(code) {
+		manifest, err := s.VerifyManifest(raw, []byte(signature))
+		if err != nil || manifest.VersionCode != code || manifest.NormalizedFamily() != family || manifest.ArtifactSize() != size || manifest.ArtifactHash() != hash {
+			return "", 0, "", "", errors.New("cached release metadata does not match a verified update manifest")
+		}
 	}
 	return filepath.Join(s.root, ArtifactFileName(releaseID, family)), size, hash, family, nil
 }
