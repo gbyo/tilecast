@@ -13,12 +13,12 @@ import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA65PrivateKey
 from cryptography.hazmat.primitives.serialization import (
     BestAvailableEncryption, Encoding, NoEncryption, PrivateFormat, PublicFormat,
     load_pem_private_key, load_pem_public_key,
 )
-from securesystemslib.signer import CryptoSigner, SSlibKey
+from securesystemslib.signer import CryptoSigner, SSlibKey, KEY_TYPE_MLDSA, MLDSA_65_1
 from tuf.api.metadata import Metadata, Root, Role, Targets, Snapshot, Timestamp, TargetFile, MetaFile
 
 POLICY = json.loads(Path(__file__).with_name("roles.json").read_text())
@@ -47,7 +47,7 @@ def keygen(directory, name, password):
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     if any((directory / (name + suffix)).exists() for suffix in (".pem", ".pub.pem")):
         raise FileExistsError("key already exists")
-    private = Ed25519PrivateKey.generate()
+    private = MLDSA65PrivateKey.generate()
     encryption = BestAvailableEncryption(password) if password else NoEncryption()
     # Never overwrite any key, including during recovery.
     for filename, data in (
@@ -64,12 +64,16 @@ def public(path):
     return SSlibKey.from_crypto(load_pem_public_key(path.read_bytes()))
 
 
+def managed_key(key):
+    return (key.keytype, key.scheme) == (KEY_TYPE_MLDSA, MLDSA_65_1)
+
+
 def root_metadata(public_dir, version=1):
     root_keys = [public(public_dir / f"root-{i}.pub.pem") for i in range(1, 4)]
     release, online = (public(public_dir / f"{role}.pub.pem") for role in ("release", "online"))
     keys = root_keys + [release, online]
-    if len({k.keyid for k in keys}) != 5 or any(k.keytype != "ed25519" for k in keys):
-        raise ValueError("five distinct Ed25519 keys are required")
+    if len({k.keyid for k in keys}) != 5 or not all(map(managed_key, keys)):
+        raise ValueError("five distinct ML-DSA-65 TAP 21 keys are required")
     return Metadata(Root(version=version, expires=expires("root"), consistent_snapshot=True,
                          keys={k.keyid: k for k in keys}, roles={
                              "root": Role([k.keyid for k in root_keys], 2),
@@ -95,8 +99,8 @@ def validate_root(md):
     roots, release, online = (set(root.roles[r].keyids) for r in ("root", "targets", "snapshot"))
     if online != set(root.roles["timestamp"].keyids) or len(roots | release | online) != 5:
         raise ValueError("root, release and freshness keys must be separate")
-    if any(key.keytype != "ed25519" for key in root.keys.values()) or set(root.keys) != roots | release | online:
-        raise ValueError("unexpected keys in root")
+    if not all(map(managed_key, root.keys.values())) or set(root.keys) != roots | release | online:
+        raise ValueError("unexpected keys in root: ML-DSA-65 TAP 21 required")
     if len({key.keyval["public"] for key in root.keys.values()}) != 5:
         raise ValueError("distinct public keys required")
     authenticate(md, "root", md)

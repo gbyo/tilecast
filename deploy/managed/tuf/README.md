@@ -8,11 +8,20 @@ not create another Pages site. No separate repository, custom App,
 separate DNS record, KMS, or paid signing service is needed.
 
 The reference libraries are pinned in `uv.lock`: python-tuf 7.0.1,
-securesystemslib 1.5.1 and cryptography 50.0.1. They implement the metadata
+securesystemslib 1.6.0 and cryptography 50.0.1. They implement the metadata
 format, signatures and hashes. The Tilecast script implements release
 policy and static publishing; it is tested against the actual Go client.
 This replaces tuf-on-ci's separate-repository/offline-release ceremony
 before a production root is distributed.
+
+All five keys use ML-DSA-65 (NIST FIPS 204), with the TUF
+[TAP 21](https://github.com/theupdateframework/taps/blob/master/tap21.md)
+scheme `ml-dsa-65/1`. The number of keys, passphrases, environments and
+approval steps is unchanged. We use the upstream signature implementations,
+not a Tilecast-specific signature format. Do not reuse earlier experimental
+Ed25519 keys for the production anchor. The production trust policy rejects
+other schemes. Existing test repositories need to be regenerated if they use
+the old signing tools; an active repository must never be reset.
 
 ## One-time setup (after this change is reviewed and merged)
 
@@ -163,7 +172,7 @@ upload production keys on an Actions runner, in chat, or in the checkout.**
 | Problem                                   | Recovery                                                                                                                                                                                                                                                                                   |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | GitHub/Pages/DNS outage, expired metadata | Existing verified deployments remain running; new updates fail closed. Restore the host or Pages workflow. Renew the signed metadata, preserving root history, inventories and versions.                                                                                                   |
-| Missing or compromised CI key             | Keep current public metadata. Generate a replacement Ed25519 key outside the checkout. Use two offline root keys to authorize the replacement (below). Replace the relevant environment secret, approve the root/targets signing job, and verify the served result.                        |
+| Missing or compromised CI key             | Keep current public metadata. Generate a replacement ML-DSA-65 key outside the checkout. Use two offline root keys to authorize the replacement (below). Replace the relevant environment secret, approve the root/targets signing job, and verify the served result.                        |
 | One offline root key is lost              | The other two authorize a fresh replacement root key. Replace only the lost key and keep separate backups.                                                                                                                                                                                 |
 | Metadata branch accidentally damaged      | Recover its last intact state from Git history or an offline Git bundle, as a new fast-forward commit; never restart versions at one.                                                                                                                                                      |
 | Fewer than two offline keys remain        | Threshold signing is deliberately impossible. Publish a new, independently verified Supervisor package with a new trust epoch and explicitly guide administrators through the recovery below.                                                                                              |
