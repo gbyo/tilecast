@@ -590,7 +590,7 @@ fn sha256_file(path: &std::path::Path) -> Option<String> {
         }
         digest.update(&chunk[..read]);
     }
-    Some(format!("{:x}", digest.finalize()))
+    Some(player_types::Sha256Digest::from_bytes(digest.finalize().into()).to_hex())
 }
 
 enum Reported {
@@ -864,12 +864,11 @@ mod tests {
 
     #[test]
     fn staged_files_hash_like_their_envelope() {
-        use sha2::Digest as _;
         let dir = tempfile::tempdir().expect("tempdir");
         let path = dir.path().join("a.msix");
         std::fs::write(&path, b"package-bytes").expect("fixture");
-        let expected = format!("{:x}", sha2::Sha256::digest(b"package-bytes"));
-        assert_eq!(sha256_file(&path).as_deref(), Some(expected.as_str()));
+        let expected = "9d7ec3059a3be4a437e8028d9a498f2fd4adfa7183af52ecc712704ee1dc8260";
+        assert_eq!(sha256_file(&path).as_deref(), Some(expected));
         assert_eq!(sha256_file(&dir.path().join("absent")), None);
     }
 
